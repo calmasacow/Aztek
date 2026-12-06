@@ -921,3 +921,122 @@ MBoundingBox MFnSubd::boundingBox(MStatus* status) const {
     setStatus(status, MS::kSuccess);
     return box;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Subdivision names
+
+MFnSubdNames::MFnSubdNames() {}
+MFnSubdNames::~MFnSubdNames() {}
+
+namespace {
+// The fields, as the packed id keeps them: base and first above bit 32, level, path and corner below it.
+struct SubdFields {
+    unsigned int base, first, level, path, corner;
+};
+
+SubdFields fieldsOf(MUint64 id) {
+    SubdFields f;
+    unsigned int high = (unsigned int)(id >> 32);
+    unsigned int low = (unsigned int)id;
+    f.base = high >> 8;
+    f.first = high & 0xff;
+    f.level = low >> 26;
+    if (f.level == 0) {
+        f.path = 0;
+        f.corner = low;
+    } else {
+        f.path = (low >> 2) & 0xffffff;
+        f.corner = low & 3;
+    }
+    return f;
+}
+
+MUint64 packed(unsigned int base, unsigned int first, unsigned int level, unsigned int path, unsigned int corner) {
+    unsigned int high = (base << 8) | first;
+    unsigned int low = (level << 26) | (path << 2) | (corner & 0xff);
+    return ((MUint64)high << 32) | low;
+}
+
+MUint64 withFields(const SubdFields& f) { return packed(f.base, f.first, f.level, f.path, f.corner); }
+}  // namespace
+
+int MFnSubdNames::base(MUint64 id) { return (int)fieldsOf(id).base; }
+int MFnSubdNames::first(MUint64 id) { return (int)fieldsOf(id).first; }
+int MFnSubdNames::level(MUint64 id) { return (int)fieldsOf(id).level; }
+int MFnSubdNames::path(MUint64 id) { return (int)fieldsOf(id).path; }
+int MFnSubdNames::corner(MUint64 id) { return (int)fieldsOf(id).corner; }
+
+MStatus MFnSubdNames::fromMUint64(MUint64 id, int& base, int& first, int& level, int& path, int& corner) {
+    SubdFields f = fieldsOf(id);
+    base = (int)f.base;
+    first = (int)f.first;
+    level = (int)f.level;
+    path = (int)f.path;
+    corner = (int)f.corner;
+    return MS::kSuccess;
+}
+
+MStatus MFnSubdNames::toMUint64(MUint64& id, int base, int first, int level, int path, int corner) {
+    id = packed((unsigned int)base, (unsigned int)first, (unsigned int)level, (unsigned int)path,
+                (unsigned int)corner);
+    return MS::kSuccess;
+}
+
+MUint64 MFnSubdNames::baseFaceId(MUint64 id) {
+    SubdFields f = fieldsOf(id);
+    return packed(f.base, 0, 0, 0, 0);
+}
+
+long MFnSubdNames::baseFaceIndex(MUint64 id) { return (long)baseFaceIndexFromId(id); }
+
+unsigned int MFnSubdNames::baseFaceIndexFromId(MUint64 id) { return fieldsOf(id).base; }
+
+MUint64 MFnSubdNames::levelOneFaceId(MUint64 id) { return (MUint64)(unsigned int)(id >> 32) << 32; }
+
+long MFnSubdNames::levelOneFaceAsLong(MUint64 id) { return (long)levelOneFaceIndexFromId(id); }
+
+unsigned int MFnSubdNames::levelOneFaceIndexFromId(MUint64 id) { return (unsigned int)(id >> 32); }
+
+MUint64 MFnSubdNames::levelOneFaceIdFromLong(long one) { return levelOneFaceIdFromIndex((unsigned int)one); }
+
+MUint64 MFnSubdNames::levelOneFaceIdFromIndex(unsigned int index) { return (MUint64)index << 32; }
+
+MUint64 MFnSubdNames::baseFaceIdFromLong(long base) { return baseFaceIdFromIndex((unsigned int)base); }
+
+MUint64 MFnSubdNames::baseFaceIdFromIndex(unsigned int index) { return (MUint64)index << 40; }
+
+MUint64 MFnSubdNames::parentFaceId(MUint64 id) {
+    SubdFields f = fieldsOf(id);
+    if (f.level <= 1) return packed(f.base, 0, 0, 0, 0);
+    unsigned int bits = 2 * (f.level - 2);
+    f.path = bits >= 24 ? f.path : f.path & ((1u << bits) - 1);
+    f.level -= 1;
+    f.corner = 0;
+    return withFields(f);
+}
+
+MStatus MFnSubdNames::nonBaseFaceVertices(MUint64 id, MUint64& vertex1, MUint64& vertex2, MUint64& vertex3,
+                                          MUint64& vertex4) {
+    SubdFields f = fieldsOf(id);
+    if (f.level < 1) return MS::kFailure;
+    vertex1 = packed(f.base, 0, f.level, f.path, f.corner);
+    vertex2 = packed(f.base, 1, f.level, f.path, f.corner);
+    vertex3 = packed(f.base, 2, f.level, f.path, f.corner);
+    vertex4 = packed(f.base, 3, f.level, f.path, f.corner);
+    return MS::kSuccess;
+}
+
+MStatus MFnSubdNames::nonBaseFaceEdges(MUint64 id, MUint64& edge1, MUint64& edge2, MUint64& edge3, MUint64& edge4) {
+    return nonBaseFaceVertices(id, edge1, edge2, edge3, edge4);
+}
+
+MStatus MFnSubdNames::fromSelectionIndices(MUint64& id, unsigned int firstIndex, unsigned int secondIndex) {
+    id = ((MUint64)firstIndex << 32) | secondIndex;
+    return MS::kSuccess;
+}
+
+MStatus MFnSubdNames::toSelectionIndices(MUint64 id, unsigned int& firstIndex, unsigned int& secondIndex) {
+    firstIndex = (unsigned int)(id >> 32);
+    secondIndex = (unsigned int)id;
+    return MS::kSuccess;
+}

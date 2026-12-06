@@ -1,0 +1,57 @@
+// hikCustomRigOperations through the bundled scripts, with no display: the custom rig state, mappings, offsets, source
+// switches and configuration actions.
+
+source hikGlobalUtils;
+source hikCustomRigOperations;
+
+string $made[] = `hikCreateDefinition`;
+string $character = $made[0];
+hikSetCurrentCharacter $character;
+optionVar -intValue hikCustomRigSelectedIndex 1;
+string $dest1[] = `polyCube -name hcBatchDest1`;
+string $dest2[] = `polyCube -name hcBatchDest2`;
+
+hikCreateCustomRig($character);
+if (`optionVar -q ("hikCustomRig_" + $character)` != 1)
+    error "hikCreateCustomRig did not record the custom rig.";
+
+hikCustomRigAddRemoveMapping("T", 1);
+if (!`optionVar -exists ("hikCustomRigMap_" + $character + "_Hips_T")`)
+    error "hikCustomRigAddRemoveMapping did not add a mapping.";
+select -r hcBatchDest1;
+hikCustomRigAssignEffector(1);
+if (`optionVar -q ("hikCustomRigMap_" + $character + "_Hips_T")` != "hcBatchDest1")
+    error "hikCustomRigAssignEffector did not assign the object.";
+select -r hcBatchDest2;
+hikCustomRigReplaceEffector(1);
+if (`optionVar -q ("hikCustomRigMap_" + $character + "_Hips_T")` != "hcBatchDest2")
+    error "hikCustomRigReplaceEffector did not replace the mapping.";
+
+hikCustomRigSetOffset("T");
+if (`optionVar -q ("hikCustomRigOffset_" + $character + "_Hips_T")` != "0 0 0")
+    error "hikCustomRigSetOffset did not record the offset.";
+hikCustomRigClearMapping(1);
+if (`optionVar -exists ("hikCustomRigMap_" + $character + "_Hips_T")`)
+    error "hikCustomRigClearMapping did not clear the mapping.";
+hikCustomRigAddRemoveMapping("T", 1);
+hikCustomRigClearAllMappings(1);
+if (`optionVar -exists ("hikCustomRigMap_" + $character + "_Hips_T")`)
+    error "hikCustomRigClearAllMappings did not clear the mapping.";
+hikCustomRigAddRemoveMapping("T", 1);
+hikCustomRigClearAllMappingsinView(1);
+
+hikCustomRigSetSourceToRemote();
+hikCustomRigSetSourceToNone();
+if (`hikGetCurrentSource()` != "None")
+    error "hikCustomRigSetSourceToNone did not set the source.";
+optionVar -stringValue hikCustomRigUIPath "/tmp/none.xml";
+hikUpdateCustomRigConfig();
+hikLoadCustomRigUIConfiguration();
+hikCustomRigRemoveRetargeter("none");
+hikNavigationPostCustomRig();
+hikImportCustomRigMapping($character);
+hikExportCustomRigMapping($character);
+
+hikDeleteCustomRig($character);
+if (`optionVar -exists ("hikCustomRig_" + $character)`)
+    error "hikDeleteCustomRig did not remove the custom rig state.";

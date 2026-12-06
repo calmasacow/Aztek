@@ -1,0 +1,47 @@
+// hyperGraphPanel through the bundled script, with no display: depth, heat map and saved state.
+
+source hyperGraphPanel;
+
+window hgBatchWin;
+createHyperGraphPanel("hgBatch");
+initHyperGraphPanel("hgBatch");
+addHyperGraphPanel("hgBatch");
+if (!`textField -exists hgDepthText`)
+    error "The depth field was not made.";
+
+hyperGraphDepthSet("hgBatchHyperGraphEd", 2);
+if (`optionVar -query azHgDepth_hgBatchHyperGraphEd` != 2)
+    error "The depth was not kept.";
+dropDepth("hgBatchHyperGraphEd");
+if (`optionVar -query azHgDepth_hgBatchHyperGraphEd` != 1)
+    error "The depth was not lowered.";
+raiseDepth("hgBatchHyperGraphEd");
+unlimitedDepth("hgBatchHyperGraphEd");
+zeroDepth("hgBatchHyperGraphEd");
+textField -edit -text 6 hgDepthText;
+setHGDepth("hgBatchHyperGraphEd");
+if (`optionVar -query azHgDepth_hgBatchHyperGraphEd` != 6)
+    error "The typed depth was not kept.";
+
+if (size(`hyperGraphs 1`) != 1)
+    error "The editor is not in the graph list.";
+updateHeatMapDisplay(1, "hgBatchHyperGraphEd");
+doHeatMapUpdate(0);
+if (`optionVar -query azHgHeat_hgBatchHyperGraphEd` != 1)
+    error "The heat map state was not kept.";
+terminateHeatMapAutoUpdateCheck();
+updateHeatMapDisplay(0, "hgBatchHyperGraphEd");
+
+if (`saveStateHyperGraphPanel("hgBatch")` == "")
+    error "The panel state is empty.";
+
+window hgBatchHelpWin;
+menu hgBatchMenu;
+buildHyperGraphContextHelpItems("hgBatch", "hgBatchMenu");
+if (!`menuItem -exists hgBatchHelp`)
+    error "The help item was not made.";
+deleteUI -window hgBatchHelpWin;
+
+removeHyperGraphPanel("hgBatch");
+deleteHyperGraphPanel("hgBatch");
+deleteUI -window hgBatchWin;

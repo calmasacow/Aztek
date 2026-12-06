@@ -6534,3 +6534,108 @@ scenes: the same picture but for line edges.
   and reload/edit/view actions, dims the filter, prefilter and cycling controls, and lays out the page. Tests are
   `crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_psd_file_tex_template.mel`. Unchecked against the reference.
+- 06/12/2026: exportAnimSharedOptions (21 procedures): the shared animation export page. It sets and reads the shared
+  option variables, fills the hierarchy, channel, time range, template and view controls, enables the controls the
+  choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
+  `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
+  `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEparticleFireworksNew (20 procedures): the fireworks rocket page. It lists the rocket particles, selects
+  one and tracks its burst and trail colours, edits the launch and burst positions and frames, makes the spark and trail
+  colour palettes, resets and replaces the palette, and chooses geometry or particles for the display. Tests are
+  `crates/aztek_host/tests/procs_ae_particle_fireworks.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_particle_fireworks.mel`. Unchecked against the reference.
+- 06/12/2026: loadFullBodyIKFunctions (18 procedures): full body IK joint and effector lookup, the slot-id body-part
+  table, effector pin state, character channel membership, and keying of a whole character, a body part, the chain up to
+  a pinned joint or one effector, including reach keys and the time-slider key clear. The host has no effector or handle
+  node type, so a transform carrying the same attributes is read as one and connections are filtered by those
+  attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_load_full_body_ik_functions.rs` and the batch script
+  `crates/aztek_host/tests/batch/load_full_body_ik_functions.mel`. Unchecked against the reference.
+- 06/12/2026: playbackRange (18 procedures): the range bar's callbacks. It keeps the min, max and animation fields in
+  step with the playback range, shows and hides the playback fields, changes the playback speed and loop mode, toggles
+  bar sections, builds the range popup menu and bookmark button, and updates the current character, animation-layer and
+  cut-view controls. Aztek's time slider is native, so the file leaves out the bar's layout block and the callbacks
+  touch only controls that exist; the icon and bookmark limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_playback_range.rs` and the batch script
+  `crates/aztek_host/tests/batch/playback_range.mel`. Unchecked against the reference.
+- 06/12/2026: mapcharWindow (20 procedures): the Character Mapper window. It loads two characters into the source and
+  target lists, lists the unmapped nodes or channels and the mappings, maps, unmaps and automaps by hierarchy, name or
+  order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
+  `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.
+- 06/12/2026: hyperGraphPanel (19 procedures): the scripted HyperGraph panel. It defines the panel callbacks, makes
+  and removes the editor, keeps the graph traversal depth with its increment, full and zero actions, lists the editors,
+  updates and stops the heat map display, and saves the panel state. Tests are
+  `crates/aztek_host/tests/procs_hyper_graph_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/hyper_graph_panel.mel`. Unchecked against the reference.
+- 06/12/2026: propertyPanel (18 procedures): the lightweight multi-node attribute panel. It builds the two-page root,
+  one tab per selected node with a rename field, a toolbar with the node type, name and preset button, a control page
+  per node type, tear-off windows, and the delete, rename, selection and window-close callbacks. The template-driven AE
+  custom view and the toolbar icons are not available, so the panel lists the node's keyable attributes and uses text
+  buttons; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_property_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/property_panel.mel`, with a window check on the running app. Unchecked against the reference.
+- 06/12/2026: menuSetEditor (19 procedures): the Menu Set Editor. It lists the sets, the menus of the chosen set and the
+  menus not in it, creates, renames and removes sets, moves menus in and out, reverts to the default sets, follows the
+  list selections, and handles the drag and drop between the lists. Tests are
+  `crates/aztek_host/tests/procs_menu_set_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/menu_set_editor.mel`. Unchecked against the reference.
+- 06/12/2026: updateModelPanelBar (19 procedures): the model panel toolbar. It follows the editor's shading, lights,
+  textures, shadows, wireframe, default material, depth of field, isolate and X-ray state, handles the camera,
+  decorations and shading buttons, fills the bookmark, camera, image plane, isolate, quality and grid popups, and
+  toggles the bar sections. Tests are `crates/aztek_host/tests/procs_update_model_panel_bar.rs` and the batch script
+  `crates/aztek_host/tests/batch/update_model_panel_bar.mel`. Unchecked against the reference.
+- 06/12/2026: AErenderPassTemplate (18 procedures): the render pass page. It builds the pass type, channel count and
+  frame buffer type menus from the node and the renderer's lists, sets the attributes from the menus, dims the AO and
+  threshold parameters that do not apply, maps the frame buffer type values to their names, and lays out the page.
+  Tests are `crates/aztek_host/tests/procs_ae_render_pass_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_render_pass_template.mel`. Unchecked against the reference.
+- 06/12/2026: uvTkBuildUVSetsOptions (18 procedures): the UV Toolkit's UV Sets section. It builds the toolbar, object
+  and UV set trees and copy menus, tracks the selected objects and sets, changes the current set, and creates, copies,
+  renames, deletes and propagates sets. The host has no polyUVSet reorder, so moving a set keeps its place, and the
+  toolkit icons are replaced by labels; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_tk_build_uv_sets_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEtransformNoScroll (18 procedures): the transform page without a scroll layout. It builds the translate,
+  rotate and scale limit rows, keeps the min and max fields and enable boxes in step with the transform limits and swaps
+  them when they are reversed, shows and sets the local and world space pivots, adds the specified-manipulator control,
+  and lays out the page. Tests are `crates/aztek_host/tests/procs_ae_transform_no_scroll.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_transform_no_scroll.mel`. Unchecked against the reference.
+- 06/12/2026: AEikHandleTemplate (17 procedures): the IK handle Attribute Editor page. It builds the chain, handle and
+  solver sections, the solver menu with its solver-dependent rows, the advanced twist rows, the two world-up object
+  fields with their matrix connections, and the dimming of both groups. The solver labels are not localized and the
+  transform and IK spring sections need host helpers that are absent; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_ae_ik_handle_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_ik_handle_template.mel`. Unchecked against the reference.
+- 06/12/2026: AEnurbsSurfaceTemplate (17 procedures): the NURBS surface Attribute Editor page. It builds the history,
+  display, tessellation and texture-map sections, the render-tessellation controls, the custom precision and grid
+  sliders, and the dimming rules for the tessellation and texture-map rows. The host's surface lacks several
+  tessellation attributes and the shape-base and cloth-ramp helpers are absent, so those rows guard what they touch; the
+  limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_nurbs_surface_template.mel`. Unchecked against the reference.
+- 06/12/2026: AEpolyRetopoTemplate (17 procedures): the polyRetopo Attribute Editor page. It builds the retopology
+  statistics, face-count, topology, feature-preservation and symmetry sections, the live-update switch, the preserve
+  hard-edges control, the axis-position radio group and its attribute follow. The object callback and the base
+  poly-modifier section need template features the host lacks; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_poly_retopo_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_poly_retopo_template.mel`. Unchecked against the reference.
+- 06/12/2026: colorProfileProcedures (17 procedures): the colour-profile menu lists, their label and value tables, the
+  Attribute Editor row with its menu and create button, the set and create callbacks, the node-type choice and applying
+  a profile node to the selection. The host has no colorProfile node type or display-string catalog, so a network node
+  with the same attributes stands in and plain labels are used; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_color_profile_procedures.rs` and the batch script
+  `crates/aztek_host/tests/batch/color_profile_procedures.mel`. Unchecked against the reference.
+- 06/12/2026: createShapePanelMenu (17 procedures): the Shape Editor menu bar. It builds the File, Edit, Create, Shapes
+  and Options menus and the context help item, and provides the target, in-between, keying, reset, rebuild, selection
+  and node-editor actions. The Shape Editor's tree selection and doBlendShapeAddTarget are absent, so the scene
+  selection and blendShape -edit -target stand in; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_create_shape_panel_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/create_shape_panel_menu.mel`. Unchecked against the reference.
+- 06/12/2026: hikCustomRigOperations (17 procedures): the custom rig actions. It creates and deletes a custom rig,
+  adds, assigns, replaces and clears mappings, records offsets, switches the source to remote or none, imports and
+  exports mapping files, loads the UI configuration, removes the retargeter and refreshes after navigation. The host has
+  no retargeter family or custom-rig widget, so the state lives in option variables and slot names stand in; the
+  limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.

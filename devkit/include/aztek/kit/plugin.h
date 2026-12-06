@@ -1191,10 +1191,121 @@ public:
     MStatus clear();
     void setSizeIncrement(unsigned int newIncrement);
     unsigned int sizeIncrement() const;
+    typedef std::vector<MAttributePattern>::iterator iterator;
+    typedef std::vector<MAttributePattern>::const_iterator const_iterator;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+    iterator begin() { return values_.begin(); }
+    iterator end() { return values_.end(); }
+    const_iterator begin() const { return values_.begin(); }
+    const_iterator end() const { return values_.end(); }
+    const_iterator cbegin() const { return values_.cbegin(); }
+    const_iterator cend() const { return values_.cend(); }
     static const char* className();
+    friend std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array);
 
 private:
     std::vector<MAttributePattern> values_;
+    unsigned int increment_;
+};
+
+std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array);
+
+// One index of an attribute specification: an integer or float value, optionally bounded by a range.
+class MAttributeIndex {
+public:
+    enum MIndexType { kInteger, kFloat };
+    MAttributeIndex();
+    ~MAttributeIndex();
+    MAttributeIndex(const MAttributeIndex& other);
+    MAttributeIndex(int value);
+    MAttributeIndex(double value);
+    MIndexType type() const;
+    bool hasRange() const;
+    bool hasValidRange() const;
+    bool hasLowerBound() const;
+    bool hasUpperBound() const;
+    MStatus getLower(int& value) const;
+    MStatus getLower(double& value) const;
+    MStatus getUpper(int& value) const;
+    MStatus getUpper(double& value) const;
+    bool isBounded() const;
+    MStatus getValue(int& value) const;
+    MStatus getValue(double& value) const;
+    MStatus setType(MIndexType type);
+    MStatus setValue(int value);
+    MStatus setValue(double value);
+    MStatus setLower(int value);
+    MStatus setLower(double value);
+    MStatus setUpper(int value);
+    MStatus setUpper(double value);
+    MAttributeIndex& operator=(const MAttributeIndex& other);
+    bool operator==(const MAttributeIndex& other) const;
+    bool operator!=(const MAttributeIndex& other) const;
+    static const char* className();
+
+private:
+    MIndexType type_;
+    bool hasValue_, hasLower_, hasUpper_;
+    double value_, lower_, upper_;
+};
+
+// A name and the indices that follow it in an attribute path, as ".foo.bar[3].x" has.
+class MAttributeSpec {
+public:
+    MAttributeSpec();
+    MAttributeSpec(const char* name);
+    MAttributeSpec(const MString& name);
+    MAttributeSpec(const MAttributeSpec& other);
+    ~MAttributeSpec();
+    const MString name() const;
+    int dimensions() const;
+    void setName(const MString& name);
+    void setDimensions(int value);
+    MAttributeSpec& operator=(const MAttributeSpec& rhs);
+    const MAttributeIndex operator[](int index) const;
+    bool operator==(const MAttributeSpec& other) const;
+    MAttributeIndex operator[](int index);
+    static const char* className();
+
+private:
+    MString name_;
+    std::vector<MAttributeIndex> indices_;
+};
+
+// A list of attribute specifications, one for each dotted step of a component path.
+class MAttributeSpecArray {
+public:
+    MAttributeSpecArray();
+    MAttributeSpecArray(const MAttributeSpecArray& other);
+    MAttributeSpecArray(unsigned int initializeSize, const MAttributeSpec& initialValue);
+    ~MAttributeSpecArray();
+    MAttributeSpec operator[](unsigned int index) const;
+    MAttributeSpecArray& operator=(const MAttributeSpecArray& other);
+    MStatus set(const MAttributeSpec& element, unsigned int index);
+    MStatus setLength(unsigned int length);
+    unsigned int length() const;
+    MStatus remove(unsigned int index);
+    MStatus insert(const MAttributeSpec& element, unsigned int index);
+    MStatus append(const MAttributeSpec& element);
+    MStatus copy(const MAttributeSpecArray& source);
+    MStatus clear();
+    void setSizeIncrement(unsigned int newIncrement);
+    unsigned int sizeIncrement() const;
+    typedef std::vector<MAttributeSpec>::iterator iterator;
+    typedef std::vector<MAttributeSpec>::const_iterator const_iterator;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+    iterator begin() { return values_.begin(); }
+    iterator end() { return values_.end(); }
+    const_iterator begin() const { return values_.begin(); }
+    const_iterator end() const { return values_.end(); }
+    const_iterator cbegin() const { return values_.cbegin(); }
+    const_iterator cend() const { return values_.cend(); }
+    static const char* className();
+
+private:
+    std::vector<MAttributeSpec> values_;
     unsigned int increment_;
 };
 
@@ -1427,6 +1538,38 @@ public:
 
 private:
     MPlug plug_;
+};
+
+// A curve attribute's entries: positions from 0 to 1 and the values they map to. The kit keeps them on the curve ramp
+// the attribute was made from.
+class MCurveAttribute {
+public:
+    MCurveAttribute();
+    MCurveAttribute(const MCurveAttribute& other);
+    MCurveAttribute(const MPlug& obj, MStatus* status = 0);
+    MCurveAttribute(const MObject& node, const MObject& attr, MStatus* status = 0);
+    MCurveAttribute& operator=(const MCurveAttribute& other);
+    ~MCurveAttribute();
+    unsigned int getNumEntries(MStatus* status = 0);
+    void getEntries(MIntArray& indexes, MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void addEntries(MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void deleteEntries(MIntArray& indexes, MStatus* status = 0);
+    void setValueAtIndex(float value, unsigned int index, MStatus* status = 0);
+    void setPositionAtIndex(float position, unsigned int index, MStatus* status = 0);
+    void getValuesAtPositions(const MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void getValueAtPosition(float position, float& value, MStatus* status = 0);
+    void sampleValueCurve(unsigned int numberOfSamples, MFloatArray& values, MStatus* status = 0);
+    bool hasIndex(unsigned int index, MStatus* status = 0) const;
+    MStatus sort(bool ascending = true);
+    MStatus pack();
+    MStatus setCurve(const MFloatArray& values, const MFloatArray& positions);
+    static MObject createCurveAttr(const MString& longName, const MString& shortName, MStatus* status = 0);
+    static MObject createCurve(const MString& longName, const MString& shortName, const MObject& node,
+                               const MFloatArray& values, const MFloatArray& positions, MStatus* status = 0);
+    static const char* className();
+
+private:
+    MRampAttribute ramp_;
 };
 
 class MPxDeformerNode : public MPxGeometryFilter {

@@ -1,0 +1,458 @@
+// hikCustomRigOperations: the custom rig actions. A character's custom rig stores its mappings, offsets and UI
+// configuration in option variables, and uses the retargeter commands when they are present. Every UI call is guarded,
+// so the actions also run without the character controls window.
+
+proc int hcReferenced(string $character)
+{
+    if ($character == "" || !`objExists $character`)
+        return 0;
+    int $there = 0;
+    catchQuiet($there = `referenceQuery -isNodeReferenced $character`);
+    return $there;
+}
+
+proc string hcFilters()
+{
+    return "XML (*.xml);;All (*.*)";
+}
+
+proc string hcBodyName(string $character, int $index)
+{
+    string $joint = "";
+    catchQuiet($joint = `hikGetSkNode $character $index`);
+    if ($joint != "")
+        return $joint;
+    string $name = "";
+    catchQuiet($name = `GetHIKNodeName $index`);
+    return $name;
+}
+
+proc string hcElementType(int $index)
+{
+    string $type = "button";
+    if (`exists hikCustomRigElementTypeFromId`)
+        catchQuiet($type = `hikCustomRigElementTypeFromId($index)`);
+    return $type;
+}
+
+proc string hcMapKey(string $character, string $body, string $type)
+{
+    return "hikCustomRigMap_" + $character + "_" + $body + "_" + $type;
+}
+
+proc hcSetMapping(string $character, string $body, string $type, string $destination)
+{
+    optionVar -stringValue (hcMapKey($character, $body, $type)) $destination;
+}
+
+proc string hcGetMapping(string $character, string $body, string $type)
+{
+    string $key = hcMapKey($character, $body, $type);
+    return (`optionVar -exists $key`) ? `optionVar -query $key` : "";
+}
+
+proc hcClearMappingKeys(string $character, string $body)
+{
+    for ($type in {"T", "R"}) {
+        string $key = hcMapKey($character, $body, $type);
+        if (`optionVar -exists $key`)
+            catchQuiet(`optionVar -remove $key`);
+    }
+}
+
+proc hcUpdateUI()
+{
+    if (`exists hikUpdateCustomRigUI`)
+        catchQuiet(`hikUpdateCustomRigUI`);
+}
+
+proc hcCurrentCharacter()
+{
+    string $character = "";
+    catchQuiet($character = `hikGetCurrentCharacter`);
+    return $character;
+}
+
+global proc hikCreateCustomRig(string $character)
+{
+    if (`hikHasCustomRig($character)`) {
+        warning "This character already has a custom rig.";
+        return;
+    }
+    if (!`exists hikHasDefinition` || !`hikHasDefinition($character)`) {
+        // The host has no definition dialog: make the definition when it can, then record the custom rig.
+        if (`exists hikCreateDefinition`)
+            catchQuiet(`hikCreateDefinition`);
+    }
+    if (`exists hikCheckDefinitionLocked` && !`hikCheckDefinitionLocked($character)`) {
+        if (`exists hikToggleLockDefinition`)
+            catchQuiet(`hikToggleLockDefinition($character)`);
+        if (`exists hikSelectControlRigTab`)
+            catchQuiet(`hikSelectControlRigTab`);
+    }
+    if (`exists hikIsCharacterizationInValidOrWarningState` && !`hikIsCharacterizationInValidOrWarningState()`) {
+        warning "Characterize the character before creating its custom rig.";
+        return;
+    }
+    if (`exists waitCursor`)
+        catchQuiet(`waitCursor -state 1`);
+    string $retargeter = "";
+    if (`exists RetargeterCreate`)
+        catchQuiet($retargeter = `RetargeterCreate($character)`);
+    optionVar -intValue ("hikCustomRig_" + $character) 1;
+    if ($retargeter != "")
+        optionVar -stringValue ("hikCustomRigRetargeter_" + $character) $retargeter;
+    catchQuiet(`select -clear`);
+    hcUpdateUI();
+    if (`exists hikSelectCustomRigTab`)
+        catchQuiet(`hikSelectCustomRigTab`);
+    if (`exists hikUpdateSourceList`)
+        catchQuiet(`hikUpdateSourceList`);
+    if (`exists hikUpdateCharacterList`)
+        catchQuiet(`hikUpdateCharacterList`);
+    if (`exists waitCursor`)
+        catchQuiet(`waitCursor -state 0`);
+}
+
+global proc hikDeleteCustomRig(string $character)
+{
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be deleted here.";
+        return;
+    }
+    string $result = "OK";
+    if (`exists confirmDialog`)
+        catchQuiet($result = `confirmDialog -title "Delete Custom Rig" -message "Delete this character's custom rig?"
+            -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`);
+    if ($result != "OK")
+        return;
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    if ($retargeter != "" && `exists RetargeterExists` && `RetargeterExists($retargeter)`)
+        hikCustomRigRemoveRetargeter($retargeter);
+    if (`exists hikGetStateToGlobalSk`) {
+        string $state = "";
+        catchQuiet($state = `hikGetStateToGlobalSk($character, 0)`);
+        if ($state != "" && `objExists $state`)
+            catchQuiet(`delete $state`);
+    }
+    catchQuiet(`optionVar -remove ("hikCustomRig_" + $character)`);
+    catchQuiet(`optionVar -remove ("hikCustomRigRetargeter_" + $character)`);
+    catchQuiet(`hikSetCurrentSource ""`);
+    if (`exists hikUpdateSourceList`)
+        catchQuiet(`hikUpdateSourceList`);
+    if (`exists hikSelectControlRigTab`)
+        catchQuiet(`hikSelectControlRigTab`);
+    if (`exists hikUpdateCharacterList`)
+        catchQuiet(`hikUpdateCharacterList`);
+    if (`exists hikOnSwitchContextualTabs`)
+        catchQuiet(`hikOnSwitchContextualTabs`);
+}
+
+global proc hikImportCustomRigMapping(string $character)
+{
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    string $file = "";
+    if (`exists fileDialog2`) {
+        string $files[] = {};
+        catchQuiet($files = `fileDialog2 -fileMode 1 -dialogStyle 2 -fileFilter (hcFilters()) -caption "Import Custom Rig File"`);
+        if (size($files) == 1)
+            $file = $files[0];
+    }
+    if ($file == "")
+        return;
+    optionVar -stringValue ("hikCustomRigMappingFile_" + $character) $file;
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    if ($retargeter != "" && `exists RetargeterReadFromFile`)
+        catchQuiet(`RetargeterReadFromFile($retargeter, $file)`);
+    hcUpdateUI();
+}
+
+global proc hikExportCustomRigMapping(string $character)
+{
+    string $file = "";
+    if (`exists fileDialog2`) {
+        string $files[] = {};
+        catchQuiet($files = `fileDialog2 -fileMode 0 -dialogStyle 2 -fileFilter (hcFilters()) -caption "Export Custom Rig File"`);
+        if (size($files) == 1)
+            $file = $files[0];
+    }
+    if ($file == "")
+        return;
+    optionVar -stringValue ("hikCustomRigMappingFile_" + $character) $file;
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    if ($retargeter != "" && `exists RetargeterWriteToFile`)
+        catchQuiet(`RetargeterWriteToFile($retargeter, $file)`);
+}
+
+global proc hikCustomRigAddRemoveMapping(string $type, int $state)
+{
+    if (`exists hikCustomRigToolWidget` && `exists workspaceControl` && !`workspaceControl -exists hikCharacterControlsDock`)
+        return;
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    int $index = -1;
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet($index = `hikCustomRigToolWidget -query -select`);
+    else if (`optionVar -exists hikCustomRigSelectedIndex`)
+        catchQuiet($index = `optionVar -query hikCustomRigSelectedIndex`);
+    if ($index == -1)
+        return;
+    string $body = hcBodyName($character, $index);
+    if ($body == "") {
+        print "Invalid custom rig element index.\n";
+        return;
+    }
+    if ($state) {
+        string $destination = "";
+        if (`exists hikCustomRigToolWidget`)
+            catchQuiet($destination = `hikCustomRigToolWidget -query -selectValue`);
+        hcSetMapping($character, $body, $type, $destination);
+    } else {
+        string $key = hcMapKey($character, $body, $type);
+        if (`optionVar -exists $key`)
+            catchQuiet(`optionVar -remove $key`);
+    }
+    hcUpdateUI();
+}
+
+global proc hikCustomRigAssignEffector(int $inx)
+{
+    string $selection[] = `ls -selection`;
+    if (size($selection) != 1) {
+        warning "Select one object to assign.";
+        return;
+    }
+    string $destination = $selection[0];
+    string $character = hcCurrentCharacter();
+    string $body = hcBodyName($character, $inx);
+    if ($body == "") {
+        print "Invalid custom rig element index.\n";
+        return;
+    }
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    string $type = hcElementType($inx);
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    int $success = 3;
+    if ($retargeter != "" && `exists RetargeterValidateMapping`) {
+        string $kind = ($type == "fk") ? "R" : (($type == "button") ? "TR" : "T");
+        catchQuiet($success = `RetargeterValidateMapping($retargeter, $body, $kind, $destination)`);
+        if ($success == 0)
+            return;
+    }
+    if (($type == "button" && ($success == 1 || $success == 3)) || $type == "fk")
+        hcSetMapping($character, $body, "R", $destination);
+    if (($type == "button" && ($success == 2 || $success == 3)) || ($type != "fk" && $type != "button"))
+        hcSetMapping($character, $body, "T", $destination);
+    if (`exists hikUpdateCustomRigAssignedMappings`)
+        catchQuiet(`hikUpdateCustomRigAssignedMappings($character)`);
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet(`hikCustomRigToolWidget -edit -select $inx`);
+    hcUpdateUI();
+}
+
+global proc hikCustomRigClearMapping(int $inx)
+{
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    string $body = hcBodyName($character, $inx);
+    if ($body == "")
+        return;
+    hcClearMappingKeys($character, $body);
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet(`hikCustomRigToolWidget -edit -assigned -1`);
+}
+
+global proc hikCustomRigClearAllMappings(int $inx)
+{
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    if ($retargeter != "" && `exists RetargeterDeleteAllMappings`)
+        catchQuiet(`RetargeterDeleteAllMappings($retargeter)`);
+    int $count = `hikGetNodeCount`;
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        string $body = hcBodyName($character, $i);
+        if ($body != "")
+            hcClearMappingKeys($character, $body);
+    }
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet(`hikCustomRigToolWidget -edit -assigned -1 -select -1`);
+}
+
+global proc hikCustomRigClearAllMappingsinView(int $inx)
+{
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    int $ids[];
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet($ids = `hikCustomRigToolWidget -query -ids`);
+    if (size($ids) == 0) {
+        int $count = `hikGetNodeCount`;
+        int $i;
+        for ($i = 0; $i < $count; $i++)
+            $ids[size($ids)] = $i;
+    }
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    int $assigned[];
+    if ($retargeter != "" && `exists RetargeterAssignedElementIndices`)
+        catchQuiet($assigned = `RetargeterAssignedElementIndices($retargeter)`);
+    for ($index in $assigned)
+        if (intArrayFind($index, 0, $ids) != -1)
+            hikCustomRigClearMapping($index);
+}
+
+global proc hikLoadCustomRigUIConfiguration()
+{
+    string $file = "";
+    if (`exists fileDialog2`) {
+        string $files[] = {};
+        if (`optionVar -exists hikCustomRigUIPath`)
+            catchQuiet($files = `fileDialog2 -directory (`optionVar -query hikCustomRigUIPath`) -fileMode 1 -dialogStyle 2 -fileFilter (hcFilters()) -caption "Import UI Configuration"`);
+        else
+            catchQuiet($files = `fileDialog2 -fileMode 1 -dialogStyle 2 -fileFilter (hcFilters()) -caption "Import UI Configuration"`);
+        if (size($files) == 1)
+            $file = $files[0];
+    }
+    if ($file == "")
+        return;
+    optionVar -category "HumanIK" -stringValue hikCustomRigUIPath $file;
+    if (`exists hikUpdateCustomRigConfigFromFile`)
+        catchQuiet(`hikUpdateCustomRigConfigFromFile($file)`);
+}
+
+global proc hikUpdateCustomRigConfig()
+{
+    string $file = "";
+    catchQuiet($file = `optionVar -query hikCustomRigUIPath`);
+    if ($file == "")
+        return;
+    if (`exists hikUpdateCustomRigConfigFromFile`)
+        catchQuiet(`hikUpdateCustomRigConfigFromFile($file)`);
+}
+
+global proc hikCustomRigRemoveRetargeter(string $retargeter)
+{
+    if (`exists RetargeterDelete`)
+        catchQuiet(`RetargeterDelete($retargeter)`);
+    hikCustomRigClearAllMappings(-1);
+    catchQuiet(`hikSetCurrentSource ""`);
+}
+
+global proc hikCustomRigReplaceEffector(int $inx)
+{
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    string $selection[] = `ls -selection`;
+    if (size($selection) != 1) {
+        warning "Select one object to assign.";
+        return;
+    }
+    string $destination = $selection[0];
+    hikCustomRigClearMapping($inx);
+    catchQuiet(`select -replace $destination`);
+    hikCustomRigAssignEffector($inx);
+}
+
+global proc hikCustomRigSetOffset(string $type)
+{
+    string $character = hcCurrentCharacter();
+    if (hcReferenced($character)) {
+        warning "This character comes from a reference; its custom rig cannot be changed here.";
+        return;
+    }
+    int $index = -1;
+    if (`exists hikCustomRigToolWidget`)
+        catchQuiet($index = `hikCustomRigToolWidget -query -select`);
+    else if (`optionVar -exists hikCustomRigSelectedIndex`)
+        catchQuiet($index = `optionVar -query hikCustomRigSelectedIndex`);
+    if ($index == -1)
+        return;
+    string $body = hcBodyName($character, $index);
+    if ($body == "")
+        return;
+    string $x = "0";
+    string $y = "0";
+    string $z = "0";
+    string $prefix = ($type == "T") ? "hikCustomRigSliderTrans" : "hikCustomRigSliderRot";
+    for ($axis in {"X", "Y", "Z"}) {
+        string $control = $prefix + $axis;
+        string $value = "0";
+        if (`floatSliderGrp -exists $control`)
+            catchQuiet($value = `floatSliderGrp -query -value $control`);
+        else
+            catchQuiet($value = `optionVar -query ($control + "Value")`);
+        if ($axis == "X") $x = $value;
+        else if ($axis == "Y") $y = $value;
+        else $z = $value;
+    }
+    optionVar -stringValue ("hikCustomRigOffset_" + $character + "_" + $body + "_" + $type) ($x + " " + $y + " " + $z);
+    string $retargeter = "";
+    catchQuiet($retargeter = `optionVar -query ("hikCustomRigRetargeter_" + $character)`);
+    if ($retargeter != "" && `exists RetargeterSetMappingOffsets`)
+        catchQuiet(`RetargeterSetMappingOffsets($retargeter, $body, $type, $x, $y, $z)`);
+}
+
+global proc hikNavigationPostCustomRig()
+{
+    if (`exists hikSchematicWidgetNavigationPost`)
+        catchQuiet(`hikSchematicWidgetNavigationPost`);
+    hcUpdateUI();
+}
+
+global proc hikCustomRigSetSourceToRemote()
+{
+    if (`exists hikUpdateSourceList`)
+        catchQuiet(`hikUpdateSourceList`);
+    string $character = hcCurrentCharacter();
+    string $remote = $character + "(remote)";
+    string $remotes[];
+    if (`exists hikGetRemoteCharacters`)
+        catchQuiet($remotes = `hikGetRemoteCharacters`);
+    if (stringArrayContains($remote, $remotes)) {
+        if (`optionMenuGrp -exists hikSourceList`)
+            catchQuiet(`optionMenuGrp -edit -value (" " + $remote) hikSourceList`);
+        catchQuiet(`hikSetCurrentSource $remote`);
+    }
+    hcUpdateUI();
+}
+
+global proc hikCustomRigSetSourceToNone()
+{
+    if (`exists hikUpdateSourceList`)
+        catchQuiet(`hikUpdateSourceList`);
+    string $none = "None";
+    if (`exists hikNoneString`)
+        catchQuiet($none = `hikNoneString`);
+    catchQuiet(`hikSetCurrentSource $none`);
+    if (`optionMenuGrp -exists hikSourceList`)
+        catchQuiet(`optionMenuGrp -edit -value (" " + $none) hikSourceList`);
+    hcUpdateUI();
+}

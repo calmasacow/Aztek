@@ -1,0 +1,827 @@
+// loadFullBodyIKFunctions: the lookup and keying helpers for full body IK characters. An effector is found from the
+// joint it drives, a joint's body part is read from its node id, and the key commands work on the joints and effectors
+// of a whole character, one body part, the chain up to a pinned joint, or one effector.
+//
+// The reference's effector and handle node types are not created by Aztek. A transform that carries the same
+// attributes is treated as one, so a rig built with addAttr behaves like the reference's and a real reference node keeps
+// working. The limitations are listed in docs/SCRIPT_GAPS.md.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Object kinds and connections.
+
+proc string fbik_kind(string $obj)
+{
+    string $kind = "";
+    if (`objExists $obj`)
+        catchQuiet($kind = `objectType $obj`);
+    if ($kind == "joint" || $kind == "hikEffector" || $kind == "hikHandle")
+        return $kind;
+    if ($kind != "" && `attributeExists "effectorID" $obj`)
+        return "hikEffector";
+    if ($kind != "" && `attributeExists "fkjoints" $obj`)
+        return "hikHandle";
+    return $kind;
+}
+
+proc string fbik_nodeOf(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".", $parts);
+    if (size($parts) == 0)
+        return $plug;
+    return $parts[0];
+}
+
+proc string fbik_jointOfEffector(string $eff)
+{
+    if (!`attributeExists "fkjoint" $eff`)
+        return "";
+    string $joints[] = `listConnections -source 1 -destination 0 ($eff + ".fkjoint")`;
+    if (size($joints) == 0)
+        return "";
+    return $joints[0];
+}
+
+proc string fbik_handleOfEffector(string $eff)
+{
+    if (!`attributeExists "handle" $eff`)
+        return "";
+    string $nodes[] = `listConnections ($eff + ".handle")`;
+    for ($node in $nodes)
+        if (fbik_kind($node) == "hikHandle")
+            return $node;
+    return "";
+}
+
+proc string[] fbik_effectorsAt(string $obj)
+{
+    string $found[];
+    if (`attributeExists "message" $obj`) {
+        string $nodes[] = `listConnections -source 0 -destination 1 ($obj + ".message")`;
+        for ($node in $nodes) {
+            if (fbik_kind($node) == "hikEffector" && !stringArrayContains($node, $found))
+                $found[size($found)] = $node;
+        }
+    }
+    if (size($found) == 0) {
+        // A rig whose effectors point home but whose message connection is not present.
+        string $all[] = `ls -type "transform"`;
+        for ($node in $all) {
+            if (fbik_kind($node) == "hikEffector" && fbik_jointOfEffector($node) == $obj
+                    && !stringArrayContains($node, $found))
+                $found[size($found)] = $node;
+        }
+    }
+    return $found;
+}
+
+proc string fbik_firstEffector(string $joint)
+{
+    string $here[] = fbik_effectorsAt($joint);
+    if (size($here) > 0)
+        return $here[0];
+    string $below[] = `listRelatives -path -allDescendents -type "joint" $joint`;
+    for ($child in $below) {
+        string $there[] = fbik_effectorsAt($child);
+        if (size($there) > 0)
+            return $there[0];
+    }
+    return "";
+}
+
+proc string[] fbik_members(string $connection)
+{
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        return `selectionConnection -query -object $connection`;
+    return `ls -selection`;
+}
+
+proc string fbik_literal(string $items[])
+{
+    if (size($items) == 0)
+        return "{}";
+    string $quoted[];
+    for ($item in $items)
+        $quoted[size($quoted)] = "\"" + $item + "\"";
+    return "{" + stringArrayToString($quoted, ",") + "}";
+}
+
+proc string fbik_topParent(string $obj)
+{
+    string $parents[] = `listRelatives -parent -path $obj`;
+    if (size($parents) > 0)
+        return fbik_topParent($parents[0]);
+    return $obj;
+}
+
+proc string fbik_characterFor(string $plug)
+{
+    string $node = fbik_nodeOf($plug);
+    string $characters[] = `ls -type "character"`;
+    for ($character in $characters) {
+        string $nodes[] = {};
+        catchQuiet($nodes = `character -query -nodesOnly $character`);
+        if (stringArrayContains($node, $nodes))
+            return $character;
+    }
+    return "";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Body parts, by the node ids the reference gives its slots.
+
+proc int fbik_hasId(int $id, int $ids[])
+{
+    for ($other in $ids)
+        if ($other == $id)
+            return 1;
+    return 0;
+}
+
+proc int[] fbik_groupIds(int $id)
+{
+    int $leftArm[] = {18, 9, 45, 150, 158, 166, 174, 182, 10, 46, 151, 159, 167, 175, 183, 11, 21};
+    int $rightArm[] = {19, 12, 47, 152, 160, 168, 176, 184, 13, 48, 153, 161, 169, 177, 185, 14, 22};
+    int $leftLeg[] = {2, 41, 146, 154, 162, 170, 178, 3, 42, 147, 155, 163, 171, 179, 4, 16};
+    int $rightLeg[] = {5, 43, 148, 156, 164, 172, 180, 6, 44, 149, 157, 165, 173, 181, 7, 17};
+    int $neck[] = {15, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40};
+    int $spine[] = {8, 23, 24, 25, 26, 27, 28, 29, 30, 31};
+    int $leftThumb[] = {50, 51, 52, 53};
+    int $leftIndex[] = {54, 55, 56, 57};
+    int $leftMiddle[] = {58, 59, 60, 61};
+    int $leftRing[] = {62, 63, 64, 65};
+    int $leftPinky[] = {66, 67, 68, 69};
+    int $leftExtra[] = {70, 71, 72, 73};
+    int $rightThumb[] = {74, 75, 76, 77};
+    int $rightIndex[] = {78, 79, 80, 81};
+    int $rightMiddle[] = {82, 83, 84, 85};
+    int $rightRing[] = {86, 87, 88, 89};
+    int $rightPinky[] = {90, 91, 92, 93};
+    int $rightExtra[] = {94, 95, 96, 97};
+    int $leftFootThumb[] = {98, 90, 100, 101};
+    int $leftFootIndex[] = {102, 103, 104, 105};
+    int $leftFootMiddle[] = {106, 107, 108, 109};
+    int $leftFootRing[] = {110, 111, 112, 113};
+    int $leftFootPinky[] = {114, 115, 116, 117};
+    int $leftFootExtra[] = {118, 119, 120, 121};
+    int $rightFootThumb[] = {122, 123, 124, 125};
+    int $rightFootIndex[] = {126, 127, 128, 129};
+    int $rightFootMiddle[] = {130, 131, 132, 133};
+    int $rightFootRing[] = {134, 135, 136, 137};
+    int $rightFootPinky[] = {138, 139, 140, 141};
+    int $rightFootExtra[] = {142, 143, 144, 145};
+
+    if (fbik_hasId($id, $leftArm))
+        return $leftArm;
+    if (fbik_hasId($id, $rightArm))
+        return $rightArm;
+    if (fbik_hasId($id, $leftLeg))
+        return $leftLeg;
+    if (fbik_hasId($id, $rightLeg))
+        return $rightLeg;
+    if (fbik_hasId($id, $neck))
+        return $neck;
+    if (fbik_hasId($id, $spine))
+        return $spine;
+    if (fbik_hasId($id, $leftThumb))
+        return $leftThumb;
+    if (fbik_hasId($id, $leftIndex))
+        return $leftIndex;
+    if (fbik_hasId($id, $leftMiddle))
+        return $leftMiddle;
+    if (fbik_hasId($id, $leftRing))
+        return $leftRing;
+    if (fbik_hasId($id, $leftPinky))
+        return $leftPinky;
+    if (fbik_hasId($id, $leftExtra))
+        return $leftExtra;
+    if (fbik_hasId($id, $rightThumb))
+        return $rightThumb;
+    if (fbik_hasId($id, $rightIndex))
+        return $rightIndex;
+    if (fbik_hasId($id, $rightMiddle))
+        return $rightMiddle;
+    if (fbik_hasId($id, $rightRing))
+        return $rightRing;
+    if (fbik_hasId($id, $rightPinky))
+        return $rightPinky;
+    if (fbik_hasId($id, $rightExtra))
+        return $rightExtra;
+    if (fbik_hasId($id, $leftFootThumb))
+        return $leftFootThumb;
+    if (fbik_hasId($id, $leftFootIndex))
+        return $leftFootIndex;
+    if (fbik_hasId($id, $leftFootMiddle))
+        return $leftFootMiddle;
+    if (fbik_hasId($id, $leftFootRing))
+        return $leftFootRing;
+    if (fbik_hasId($id, $leftFootPinky))
+        return $leftFootPinky;
+    if (fbik_hasId($id, $leftFootExtra))
+        return $leftFootExtra;
+    if (fbik_hasId($id, $rightFootThumb))
+        return $rightFootThumb;
+    if (fbik_hasId($id, $rightFootIndex))
+        return $rightFootIndex;
+    if (fbik_hasId($id, $rightFootMiddle))
+        return $rightFootMiddle;
+    if (fbik_hasId($id, $rightFootRing))
+        return $rightFootRing;
+    if (fbik_hasId($id, $rightFootPinky))
+        return $rightFootPinky;
+    if (fbik_hasId($id, $rightFootExtra))
+        return $rightFootExtra;
+    return {};
+}
+
+proc int fbik_addId(string $root, int $id, string $joints[], string $effectors[])
+{
+    string $below[] = `listRelatives -path -allDescendents $root`;
+    for ($node in $below) {
+        if (`nodeType $node` != "joint" || !`attributeExists "hikNodeID" $node`)
+            continue;
+        if (`getAttr ($node + ".hikNodeID")` != $id)
+            continue;
+        addJointAndEffector($node, $joints, $effectors);
+        return 1;
+    }
+    return 0;
+}
+
+proc int fbik_isHips(string $joint)
+{
+    if (!`attributeExists "hikNodeID" $joint`)
+        return 0;
+    return (`getAttr ($joint + ".hikNodeID")` == 1);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Keying.
+
+proc int fbik_keyJoints(string $joints[])
+{
+    if (size($joints) == 0)
+        return 0;
+    return `evalEcho ("setKeyframe -attribute rotate -minimizeRotation 1 " + fbik_literal($joints))`;
+}
+
+proc fbik_lockSpecial(string $effectors[], int $lock)
+{
+    for ($effector in $effectors) {
+        if (!`attributeExists "effectorID" $effector`)
+            continue;
+        int $referenced = 0;
+        catchQuiet($referenced = `referenceQuery -isNodeReferenced $effector`);
+        if ($referenced)
+            continue;
+        int $id = `getAttr ($effector + ".effectorID")`;
+        if ($id != 9 && $id != 16 && $id != 17)
+            continue;
+        for ($axis in {"tx", "ty", "tz"}) {
+            string $plug = $effector + "." + $axis;
+            if (!`attributeExists $axis $effector`)
+                continue;
+            if ($lock)
+                setAttr -lock on $plug;
+            else
+                setAttr -lock off $plug;
+        }
+    }
+}
+
+proc int fbik_keyEffectorTransforms(string $effectors[], int $keyType)
+{
+    if (size($effectors) == 0)
+        return 0;
+    fbik_lockSpecial($effectors, 0);
+    string $names = fbik_literal($effectors);
+    int $count = 0;
+    if ($keyType == 1 || $keyType == 2) {
+        $count += `evalEcho ("setKeyframe -attribute translate -inTangentType linear -outTangentType linear " + $names)`;
+        $count += `evalEcho ("setKeyframe -attribute rotate -minimizeRotation 1 -inTangentType linear -outTangentType linear " + $names)`;
+    } else if ($keyType == 3) {
+        $count += `evalEcho ("setKeyframe -attribute translate " + $names)`;
+        $count += `evalEcho ("setKeyframe -attribute rotate -minimizeRotation 1 " + $names)`;
+    } else {
+        warning "Full body IK: this keying mode is not supported.";
+    }
+    return $count;
+}
+
+proc int fbik_keyOneReach(string $plug, int $ikKey, float $value)
+{
+    int $time = `currentTime -query`;
+    catchQuiet(`cutKey -clear -time $time $plug`);
+    setAttr $plug $value;
+    if ($ikKey)
+        return `setKeyframe -outTangentType stepnext $plug`;
+    return `setKeyframe -outTangentType step $plug`;
+}
+
+proc int fbik_keyReach(string $active, string $effectors[], int $ikKey)
+{
+    if (size($effectors) == 0)
+        return 0;
+    int $count = 0;
+    for ($channel in {"reachTranslation", "reachRotation"}) {
+        for ($effector in $effectors) {
+            if (!`attributeExists $channel $effector`)
+                continue;
+            float $value = ($effector == $active) ? $ikKey : 0.0;
+            $count += fbik_keyOneReach($effector + "." + $channel, $ikKey, $value);
+        }
+    }
+    return $count;
+}
+
+proc int fbik_isPinned(string $joint)
+{
+    string $effectors[] = fbik_effectorsAt($joint);
+    for ($effector in $effectors) {
+        if (!`attributeExists "pinning" $effector`)
+            continue;
+        if (`getAttr ($effector + ".pinning")` != 0)
+            return 1;
+    }
+    return 0;
+}
+
+proc int fbik_walkToPin(string $joint, string $joints[], string $effectors[])
+{
+    if (!stringArrayContains($joint, $joints))
+        $joints[size($joints)] = $joint;
+    string $here[] = fbik_effectorsAt($joint);
+    for ($effector in $here)
+        if (!stringArrayContains($effector, $effectors))
+            $effectors[size($effectors)] = $effector;
+    string $parents[] = `listRelatives -parent -path $joint`;
+    if (size($parents) == 0 || `nodeType $parents[0]` != "joint") {
+        error "Full body IK: no pinned joint above the selection.";
+        return 0;
+    }
+    if (fbik_isPinned($parents[0])) {
+        if (!stringArrayContains($parents[0], $joints))
+            $joints[size($joints)] = $parents[0];
+        string $there[] = fbik_effectorsAt($parents[0]);
+        for ($effector in $there)
+            if (!stringArrayContains($effector, $effectors))
+                $effectors[size($effectors)] = $effector;
+        return 1;
+    }
+    return fbik_walkToPin($parents[0], $joints, $effectors);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Objects to clear.
+
+proc string[] fbik_wholeSystem(string $object, string $allEffectors[])
+{
+    string $joint = $object;
+    if (fbik_kind($object) == "hikEffector")
+        $joint = fbik_jointOfEffector($object);
+    if ($joint == "")
+        return {};
+    string $joints[];
+    string $effectors[];
+    findAllDescendentJointsAndEffectors(findRootJoint($joint), $joints, $effectors);
+    string $out[];
+    for ($item in $joints)
+        $out[size($out)] = $item;
+    for ($effector in $effectors) {
+        $out[size($out)] = $effector;
+        if (!stringArrayContains($effector, $allEffectors))
+            $allEffectors[size($allEffectors)] = $effector;
+    }
+    return $out;
+}
+
+proc string[] fbik_bodyPart(string $object, string $allEffectors[])
+{
+    string $joint = $object;
+    if (fbik_kind($object) == "hikEffector")
+        $joint = fbik_jointOfEffector($object);
+    if ($joint == "")
+        return {};
+    string $joints[];
+    string $effectors[];
+    findBodyPartsToKey($joint, $joints, $effectors);
+    string $out[];
+    for ($item in $joints)
+        $out[size($out)] = $item;
+    for ($effector in $effectors) {
+        $out[size($out)] = $effector;
+        if (!stringArrayContains($effector, $allEffectors))
+            $allEffectors[size($allEffectors)] = $effector;
+    }
+    return $out;
+}
+
+proc string[] fbik_ownPart(string $object, string $allEffectors[])
+{
+    string $joint = $object;
+    if (fbik_kind($object) == "hikEffector")
+        $joint = fbik_jointOfEffector($object);
+    if ($joint == "")
+        return {};
+    string $out[];
+    string $effectors[];
+    addJointAndEffector($joint, $out, $effectors);
+    for ($effector in $effectors) {
+        $out[size($out)] = $effector;
+        if (!stringArrayContains($effector, $allEffectors))
+            $allEffectors[size($allEffectors)] = $effector;
+    }
+    return $out;
+}
+
+proc string fbik_clearTargets(string $allEffectors[], string $which)
+{
+    string $selected[] = `ls -selection`;
+    string $targets[];
+    for ($object in $selected) {
+        if (stringArrayContains($object, $targets))
+            continue;
+        if (!isFullBodyIKObject($object, 0))
+            continue;
+        string $source = $object;
+        if (fbik_kind($object) == "joint" && fbik_characterFor($object + ".rx") == "") {
+            // An input skeleton joint has no character channel. Mapping it to the handle's FK joint needs the
+            // reference's per-slot handle attributes, which Aztek does not have, so the selection is left alone.
+            continue;
+        }
+        if (!stringArrayContains($source, $targets))
+            $targets[size($targets)] = $source;
+        string $group[];
+        if ($which == "all")
+            $group = fbik_wholeSystem($source, $allEffectors);
+        else if ($which == "bodypart")
+            $group = fbik_bodyPart($source, $allEffectors);
+        else if ($which == "selected")
+            $group = fbik_ownPart($source, $allEffectors);
+        for ($item in $group)
+            if (!stringArrayContains($item, $targets))
+                $targets[size($targets)] = $item;
+    }
+    return fbik_literal($targets);
+}
+
+proc fbik_makeSpecialKeyable(string $effectors[])
+{
+    for ($effector in $effectors) {
+        if (!`attributeExists "effectorID" $effector`)
+            continue;
+        int $id = `getAttr ($effector + ".effectorID")`;
+        if ($id != 9 && $id != 16 && $id != 17)
+            continue;
+        for ($axis in {"tx", "ty", "tz"}) {
+            if (!`attributeExists $axis $effector`)
+                continue;
+            string $plug = $effector + "." + $axis;
+            if (`getAttr -keyable $plug` == 0)
+                setAttr -keyable on $plug;
+        }
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The global procedures.
+
+global proc string findRootJoint(string $joint)
+{
+    string $parents[] = `listRelatives -parent -path $joint`;
+    if (size($parents) > 0 && `nodeType $parents[0]` == "joint")
+        return findRootJoint($parents[0]);
+    return $joint;
+}
+
+global proc findHikEffectors(string $itemIn, string $effectors[])
+{
+    string $items[] = `ls -selection`;
+    if (size($itemIn) > 0)
+        $items[size($items)] = $itemIn;
+    for ($item in $items) {
+        string $kind = fbik_kind($item);
+        if ($kind == "hikEffector") {
+            $effectors[size($effectors)] = $item;
+        } else if ($kind == "joint") {
+            string $effector = fbik_firstEffector($item);
+            if ($effector != "")
+                $effectors[size($effectors)] = $effector;
+        }
+    }
+}
+
+global proc findAllDescendentJointsAndEffectors(string $root, string $joints[], string $effectors[])
+{
+    if (!`objExists $root`)
+        return;
+    if (!stringArrayContains($root, $joints))
+        $joints[size($joints)] = $root;
+    string $here[] = fbik_effectorsAt($root);
+    for ($effector in $here)
+        if (!stringArrayContains($effector, $effectors))
+            $effectors[size($effectors)] = $effector;
+    string $below[] = `listRelatives -path -allDescendents -type "joint" $root`;
+    for ($joint in $below) {
+        if (!stringArrayContains($joint, $joints))
+            $joints[size($joints)] = $joint;
+        string $there[] = fbik_effectorsAt($joint);
+        for ($effector in $there)
+            if (!stringArrayContains($effector, $effectors))
+                $effectors[size($effectors)] = $effector;
+    }
+}
+
+global proc int findBodyPartsToKey(string $joint, string $bodyPartJoints[], string $bodyPartEffectors[])
+{
+    if (!`objExists $joint` || !`attributeExists "hikNodeID" $joint`)
+        return 0;
+    int $id = `getAttr ($joint + ".hikNodeID")`;
+    if ($id == 1) {
+        addJointAndEffector($joint, $bodyPartJoints, $bodyPartEffectors);
+        return 1;
+    }
+    int $ids[] = fbik_groupIds($id);
+    if (size($ids) == 0)
+        return 0;
+    string $root = findRootJoint($joint);
+    int $found = 0;
+    for ($wanted in $ids)
+        $found += fbik_addId($root, $wanted, $bodyPartJoints, $bodyPartEffectors);
+    return ($found > 0);
+}
+
+global proc addJointAndEffector(string $joint, string $jointsArray[], string $effectorsArray[])
+{
+    if (!stringArrayContains($joint, $jointsArray))
+        $jointsArray[size($jointsArray)] = $joint;
+    string $effectors[] = fbik_effectorsAt($joint);
+    for ($effector in $effectors)
+        if (!stringArrayContains($effector, $effectorsArray))
+            $effectorsArray[size($effectorsArray)] = $effector;
+}
+
+global proc string filterForHikEffectors(string $selectionConnection, int $wantHikEffectors)
+{
+    string $items[] = fbik_members($selectionConnection);
+    string $kept[];
+    for ($item in $items) {
+        int $isEffector = (fbik_kind($item) == "hikEffector");
+        if (($wantHikEffectors && $isEffector) || (!$wantHikEffectors && !$isEffector))
+            if (!stringArrayContains($item, $kept))
+                $kept[size($kept)] = $item;
+    }
+    return fbik_literal($kept);
+}
+
+global proc int isFullBodyIKObject(string $object, int $checkForFK)
+{
+    if (!`objExists $object`)
+        return 0;
+    string $kind = fbik_kind($object);
+    if ($kind == "hikEffector")
+        return (fbik_handleOfEffector($object) != "");
+    if ($kind != "joint")
+        return 0;
+    string $parts[];
+    if (tokenize($object, ".", $parts) > 1)
+        return 0;
+    if (!`attributeExists "message" $object`)
+        return 0;
+    string $plugs[] = `listConnections -plugs 1 -source 0 -destination 1 ($object + ".message")`;
+    for ($plug in $plugs)
+        if (`gmatch "*fkjoints*" $plug` != "")
+            return 1;
+    if (!$checkForFK) {
+        string $nodes[] = `listConnections -source 0 -destination 1 ($object + ".message")`;
+        for ($node in $nodes)
+            if (fbik_kind($node) == "hikHandle")
+                return 1;
+    }
+    return 0;
+}
+
+global proc int getEffectorTranslatePinState(string $obj)
+{
+    if (fbik_kind($obj) != "hikEffector" || !`attributeExists "pinning" $obj`)
+        return 0;
+    int $pinned = `getAttr ($obj + ".pinning")`;
+    return ($pinned == 1 || $pinned == 3);
+}
+
+global proc setEffectorTranslatePinState(string $obj, int $pinTranslate)
+{
+    if (fbik_kind($obj) != "hikEffector" || !`attributeExists "pinning" $obj`)
+        return;
+    string $plug = $obj + ".pinning";
+    int $pinned = `getAttr $plug`;
+    switch ($pinned) {
+        case 0:
+            if ($pinTranslate)
+                $pinned = 1;
+            break;
+        case 1:
+            if (!$pinTranslate)
+                $pinned = 0;
+            break;
+        case 2:
+            if ($pinTranslate)
+                $pinned = 3;
+            break;
+        case 3:
+            if (!$pinTranslate)
+                $pinned = 2;
+            break;
+        default:
+            warning "Full body IK: the effector has an unexpected pinning state.";
+            break;
+    }
+    setAttr $plug $pinned;
+}
+
+global proc int getEffectorRotatePinState(string $obj)
+{
+    if (fbik_kind($obj) != "hikEffector" || !`attributeExists "pinning" $obj`)
+        return 0;
+    int $pinned = `getAttr ($obj + ".pinning")`;
+    return ($pinned == 2 || $pinned == 3);
+}
+
+global proc setEffectorRotatePinState(string $obj, int $pinRotate)
+{
+    if (fbik_kind($obj) != "hikEffector" || !`attributeExists "pinning" $obj`)
+        return;
+    string $plug = $obj + ".pinning";
+    int $pinned = `getAttr $plug`;
+    switch ($pinned) {
+        case 0:
+            if ($pinRotate)
+                $pinned = 2;
+            break;
+        case 1:
+            if ($pinRotate)
+                $pinned = 3;
+            break;
+        case 2:
+            if (!$pinRotate)
+                $pinned = 0;
+            break;
+        case 3:
+            if (!$pinRotate)
+                $pinned = 1;
+            break;
+        default:
+            warning "Full body IK: the effector has an unexpected pinning state.";
+            break;
+    }
+    setAttr $plug $pinned;
+}
+
+global proc int setKeysOnAllJointsAndHikEffectors(string $hikEffectors[], int $setFullBodyKeys, int $keyType)
+{
+    int $total = 0;
+    int $ikKey = ($keyType == 1);
+    string $handlesKeyed[];
+    for ($effector in $hikEffectors) {
+        string $joint = fbik_jointOfEffector($effector);
+        if ($joint == "") {
+            error "Full body IK: the effector is not connected to a joint.";
+            return $total;
+        }
+        string $partJoints[];
+        string $partEffectors[];
+        if (findBodyPartsToKey($joint, $partJoints, $partEffectors) == 0) {
+            error "Full body IK: the joint's body part could not be found.";
+            return $total;
+        }
+        string $handle = fbik_handleOfEffector($effector);
+        if ($handle == "") {
+            error "Full body IK: the effector has no handle.";
+            return $total;
+        }
+        int $alreadyKeyed = stringArrayContains($handle, $handlesKeyed);
+        if ($setFullBodyKeys == 1 && !$alreadyKeyed) {
+            $handlesKeyed[size($handlesKeyed)] = $handle;
+            string $joints[];
+            string $effectors[];
+            findAllDescendentJointsAndEffectors(findRootJoint($joint), $joints, $effectors);
+            $total += fbik_keyJoints($joints);
+            $total += fbik_keyEffectorTransforms($effectors, $keyType);
+            for ($item in $joints)
+                if (fbik_isHips($item))
+                    $total += `setKeyframe -attribute translate $item`;
+        } else if ($setFullBodyKeys == 2) {
+            $total += fbik_keyJoints($partJoints);
+            $total += fbik_keyEffectorTransforms($partEffectors, $keyType);
+            for ($item in $partJoints)
+                if (fbik_isHips($item))
+                    $total += `setKeyframe -attribute translate $item`;
+        } else if ($setFullBodyKeys == 3) {
+            string $upJoints[];
+            string $upEffectors[];
+            if (fbik_walkToPin($joint, $upJoints, $upEffectors)) {
+                $total += fbik_keyJoints($upJoints);
+                $total += fbik_keyEffectorTransforms($upEffectors, $keyType);
+            }
+        } else if ($setFullBodyKeys == 4) {
+            string $one[];
+            $one[0] = $effector;
+            $total += fbik_keyEffectorTransforms($one, $keyType);
+            if ($keyType != 3)
+                $total += fbik_keyReach($effector, $one, $ikKey);
+        }
+        if ($setFullBodyKeys != 4 && $keyType != 3)
+            $total += fbik_keyReach($effector, $partEffectors, $ikKey);
+    }
+    return $total;
+}
+
+global proc string[] getEffectorsForJoints(string $jts[])
+{
+    string $effectors[];
+    for ($joint in $jts) {
+        string $effector = "";
+        string $current = $joint;
+        while ($effector == "" && $current != "") {
+            string $here[] = fbik_effectorsAt($current);
+            if (size($here) > 0) {
+                $effector = $here[0];
+            } else {
+                string $parents[] = `listRelatives -parent -path $current`;
+                $current = (size($parents) > 0) ? $parents[0] : "";
+            }
+        }
+        if ($effector != "" && !stringArrayContains($effector, $effectors))
+            $effectors[size($effectors)] = $effector;
+    }
+    return $effectors;
+}
+
+global proc string[] getFKJointsForEffectors(string $effs[])
+{
+    string $joints[];
+    for ($effector in $effs) {
+        string $joint = fbik_jointOfEffector($effector);
+        if ($joint != "" && !stringArrayContains($joint, $joints))
+            $joints[size($joints)] = $joint;
+    }
+    return $joints;
+}
+
+global proc string[] getParentsForFKJoints(string $fkJoints[])
+{
+    string $parents[];
+    for ($joint in $fkJoints) {
+        string $top = fbik_topParent($joint);
+        if (!stringArrayContains($top, $parents))
+            $parents[size($parents)] = $top;
+    }
+    return $parents;
+}
+
+global proc addEffectorAttrsToBodyPart(string $effs[])
+{
+    for ($effector in $effs) {
+        if (fbik_characterFor($effector + ".rx") != "")
+            continue;
+        string $joint = fbik_jointOfEffector($effector);
+        if ($joint == "") {
+            error "Full body IK: the effector is not connected to a joint.";
+            return;
+        }
+        string $character = fbik_characterFor($joint + ".rx");
+        if ($character == "")
+            continue;
+        string $command = "character -edit -forceElement \"" + $character + "\"";
+        for ($channel in {"rx", "ry", "rz", "tx", "ty", "tz", "reachTranslation", "reachRotation"})
+            if (`attributeExists $channel $effector`)
+                $command += " \"" + $effector + "." + $channel + "\"";
+        catchQuiet(`eval $command`);
+    }
+}
+
+global proc clearFBIKKeyFromTimeSlider(string $whichTypeOfKey)
+{
+    global string $gPlayBackSlider;
+    if ($gPlayBackSlider == "")
+        return;
+    string $display = "";
+    catchQuiet($display = `timeControl -query -showKeys $gPlayBackSlider`);
+    if ($display != "active")
+        return;
+    string $range = "";
+    catchQuiet($range = `timeControl -query -range $gPlayBackSlider`);
+    string $allEffectors[];
+    string $members = fbik_clearTargets($allEffectors, $whichTypeOfKey);
+    fbik_makeSpecialKeyable($allEffectors);
+    if ($members == "" || $members == "{}") {
+        warning "Full body IK: nothing is selected to clear.";
+        return;
+    }
+    string $command = "cutKey -clear -includeUpperBound false -animation objects -time " + $range + " -option keys";
+    eval ($command + " " + $members);
+}
+
+global proc loadFullBodyIKFunctions()
+{
+}

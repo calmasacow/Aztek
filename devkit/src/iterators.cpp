@@ -1856,6 +1856,316 @@ bool MItMeshEdge::onBoundary(MStatus* st) {
 MObject MItMeshEdge::currentItem(MStatus* st) { return oneComponent(MFn::kMeshEdgeComponent, index(), st); }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Mesh face vertices
+
+namespace {
+// A face-vertex component names its face and the corner within that face.
+MObject faceVertexComponent(int face, int local) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshVtxFaceComponent;
+    d->ids.push_back(face);
+    d->ids2.push_back(local);
+    return MObject(d);
+}
+}  // namespace
+
+MItMeshFaceVertex::MItMeshFaceVertex(const MObject& mesh, MStatus* st) : mesh_(mesh, st), at_(0) {
+    azBuild();
+    faceIds_ = all(faceCounts_.size());
+    azFill();
+}
+MItMeshFaceVertex::MItMeshFaceVertex(const MDagPath& path, const MObject& comp, MStatus* st) : mesh_(path, st), at_(0) {
+    azBuild();
+    faceIds_ = picked(comp, faceCounts_.size());
+    if (faceIds_.empty()) faceIds_ = all(faceCounts_.size());
+    azFill();
+}
+MItMeshFaceVertex::~MItMeshFaceVertex() {}
+
+void MItMeshFaceVertex::azBuild() {
+    MIntArray counts, connects;
+    mesh_.getVertices(counts, connects);
+    faceCounts_.assign(counts.length(), 0);
+    faceStart_.assign(counts.length(), 0);
+    connects_.assign(connects.length(), 0);
+    for (unsigned int i = 0; i < connects.length(); ++i) connects_[i] = connects[i];
+    int corner = 0;
+    for (unsigned int f = 0; f < counts.length(); ++f) {
+        faceCounts_[f] = counts[f];
+        faceStart_[f] = corner;
+        corner += counts[f];
+    }
+    slots_.clear();
+    at_ = 0;
+}
+
+void MItMeshFaceVertex::azFill() {
+    slots_.clear();
+    at_ = 0;
+    for (size_t i = 0; i < faceIds_.size(); ++i) {
+        int f = faceIds_[i];
+        if (f < 0 || (size_t)f >= faceCounts_.size()) continue;
+        for (int k = 0; k < faceCounts_[f]; ++k) {
+            Slot s;
+            s.face = f;
+            s.local = k;
+            slots_.push_back(s);
+        }
+    }
+}
+
+int MItMeshFaceVertex::azCorner() const {
+    if (at_ >= slots_.size()) return -1;
+    const Slot& s = slots_[at_];
+    if ((size_t)s.face >= faceStart_.size()) return -1;
+    int c = faceStart_[s.face] + s.local;
+    return (size_t)c < connects_.size() ? c : -1;
+}
+
+bool MItMeshFaceVertex::isDone(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return at_ >= slots_.size();
+}
+
+MStatus MItMeshFaceVertex::next() {
+    if (at_ < slots_.size()) ++at_;
+    return MS::kSuccess;
+}
+
+MStatus MItMeshFaceVertex::reset() {
+    at_ = 0;
+    return MS::kSuccess;
+}
+
+MStatus MItMeshFaceVertex::reset(const MObject& mesh) {
+    MStatus st;
+    mesh_ = MFnMesh(mesh, &st);
+    if (!st) return st;
+    azBuild();
+    faceIds_ = all(faceCounts_.size());
+    azFill();
+    return MS::kSuccess;
+}
+
+MStatus MItMeshFaceVertex::reset(const MDagPath& path, const MObject& comp) {
+    MStatus st;
+    mesh_ = MFnMesh(path, &st);
+    if (!st) return st;
+    azBuild();
+    faceIds_ = picked(comp, faceCounts_.size());
+    if (faceIds_.empty()) faceIds_ = all(faceCounts_.size());
+    azFill();
+    return MS::kSuccess;
+}
+
+int MItMeshFaceVertex::vertId(MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return connects_[c];
+}
+
+int MItMeshFaceVertex::faceId(MStatus* st) const {
+    if (at_ >= slots_.size()) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return slots_[at_].face;
+}
+
+int MItMeshFaceVertex::faceVertId(MStatus* st) const {
+    if (at_ >= slots_.size()) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return slots_[at_].local;
+}
+
+MObject MItMeshFaceVertex::faceVertex(MStatus* st) const {
+    if (at_ >= slots_.size()) {
+        if (st) *st = MS::kFailure;
+        return MObject();
+    }
+    if (st) *st = MS::kSuccess;
+    return faceVertexComponent(slots_[at_].face, slots_[at_].local);
+}
+
+MObject MItMeshFaceVertex::currentItem(MStatus* st) const { return faceVertex(st); }
+
+MPoint MItMeshFaceVertex::position(MSpace::Space space, MStatus* st) {
+    MPoint out;
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return out;
+    }
+    MStatus status = mesh_.getPoint(connects_[c], out, space);
+    if (st) *st = status;
+    return out;
+}
+
+MStatus MItMeshFaceVertex::getNormal(MVector& normal, MSpace::Space space) const {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    return mesh_.getFaceVertexNormal(slots_[at_].face, slots_[at_].local, normal, space);
+}
+
+int MItMeshFaceVertex::normalId(MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return c;
+}
+
+int MItMeshFaceVertex::tangentId(MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return c;
+}
+
+MVector MItMeshFaceVertex::getTangent(MSpace::Space space, const MString* uvSet, MStatus* st) const {
+    MVector out;
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return out;
+    }
+    MStatus status = mesh_.getFaceVertexTangent(slots_[at_].face, slots_[at_].local, out, space, uvSet);
+    if (st) *st = status;
+    return out;
+}
+
+MVector MItMeshFaceVertex::getBinormal(MSpace::Space space, const MString* uvSet, MStatus* st) const {
+    MVector out;
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return out;
+    }
+    MStatus status = mesh_.getFaceVertexBinormal(slots_[at_].face, slots_[at_].local, out, space, uvSet);
+    if (st) *st = status;
+    return out;
+}
+
+bool MItMeshFaceVertex::hasUVs(MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    MStatus status;
+    bool any = mesh_.numUVs(&status) > 0;
+    if (st) *st = status;
+    return any;
+}
+
+bool MItMeshFaceVertex::hasUVs(const MString& uvSet, MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    MStatus status;
+    bool any = mesh_.numUVs(uvSet, &status) > 0;
+    if (st) *st = status;
+    return any;
+}
+
+MStatus MItMeshFaceVertex::getUV(float2& uvPoint, const MString* uvSet) const {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    float u = 0, v = 0;
+    MStatus st = mesh_.getPolygonUV(slots_[at_].face, slots_[at_].local, u, v, uvSet);
+    if (!st) return st;
+    uvPoint[0] = u;
+    uvPoint[1] = v;
+    return MS::kSuccess;
+}
+
+MStatus MItMeshFaceVertex::getUVIndex(int& index, const MString* uvSet) {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    int id = -1;
+    MStatus st = mesh_.getPolygonUVid(slots_[at_].face, slots_[at_].local, id, uvSet);
+    if (!st) return st;
+    index = id;
+    return MS::kSuccess;
+}
+
+MStatus MItMeshFaceVertex::getUVIndex(int& index, float& u, float& v, const MString* uvSet) {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    int id = -1;
+    MStatus st = mesh_.getPolygonUVid(slots_[at_].face, slots_[at_].local, id, uvSet);
+    if (!st) return st;
+    st = mesh_.getPolygonUV(slots_[at_].face, slots_[at_].local, u, v, uvSet);
+    if (!st) return st;
+    index = id;
+    return MS::kSuccess;
+}
+
+bool MItMeshFaceVertex::hasColor(MStatus* st) const {
+    int c = azCorner();
+    if (c < 0) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    MStatus status;
+    bool any = mesh_.numColors(&status) > 0;
+    if (st) *st = status;
+    return any;
+}
+
+MStatus MItMeshFaceVertex::getColor(MColor& color, const MString* colorSetName) {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    int id = -1;
+    MStatus st = mesh_.getFaceVertexColorIndex(slots_[at_].face, slots_[at_].local, id, colorSetName);
+    if (!st) return st;
+    return mesh_.getColor(id, color, colorSetName);
+}
+
+MStatus MItMeshFaceVertex::getColorIndex(int& colorIndex, const MString* colorSetName) {
+    int c = azCorner();
+    if (c < 0) return MS::kFailure;
+    return mesh_.getFaceVertexColorIndex(slots_[at_].face, slots_[at_].local, colorIndex, colorSetName);
+}
+
+MStatus MItMeshFaceVertex::updateSurface() { return MS::kSuccess; }
+MStatus MItMeshFaceVertex::geomChanged() { return MS::kSuccess; }
+
+MStatus MItMeshFaceVertex::setIndex(int face, int local, int& prevFaceId, int& prevVertId) {
+    prevFaceId = at_ < slots_.size() ? slots_[at_].face : -1;
+    prevVertId = at_ < slots_.size() ? slots_[at_].local : -1;
+    if (face < 0 || (size_t)face >= faceCounts_.size() || local < 0 || local >= faceCounts_[face])
+        return MS::kInvalidParameter;
+    for (size_t i = 0; i < slots_.size(); ++i) {
+        if (slots_[i].face == face && slots_[i].local == local) {
+            at_ = i;
+            return MS::kSuccess;
+        }
+    }
+    // A pair outside the component the iterator was made with is still addressable.
+    slots_.push_back(Slot());
+    slots_.back().face = face;
+    slots_.back().local = local;
+    at_ = slots_.size() - 1;
+    return MS::kSuccess;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // DAG
 
 MItDag::MItDag(TraversalType t, MFn::Type filter, MStatus* st) : traversal_(t == kInvalidType ? kDepthFirst : t), filter_(filter), root_(-1), current_(-1), depth_(0) {

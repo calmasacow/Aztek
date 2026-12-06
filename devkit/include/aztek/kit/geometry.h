@@ -823,6 +823,38 @@ private:
     int64_t azShape(MStatus* status) const;
 };
 
+// The packed names of subdivision vertices, edges and faces: base, first, level, path and corner fields in one 64-bit
+// value, with the conversions and masks the subdivision tools use.
+class MFnSubdNames {
+public:
+    MFnSubdNames();
+    ~MFnSubdNames();
+    static int base(MUint64 id);
+    static int first(MUint64 id);
+    static int level(MUint64 id);
+    static int path(MUint64 id);
+    static int corner(MUint64 id);
+    static MStatus fromMUint64(MUint64 id, int& base, int& first, int& level, int& path, int& corner);
+    static MStatus toMUint64(MUint64& id, int base, int first, int level, int path, int corner);
+    static MUint64 baseFaceId(MUint64 id);
+    static long baseFaceIndex(MUint64 id);
+    static unsigned int baseFaceIndexFromId(MUint64 id);
+    static MUint64 levelOneFaceId(MUint64 id);
+    static long levelOneFaceAsLong(MUint64 id);
+    static unsigned int levelOneFaceIndexFromId(MUint64 id);
+    static MUint64 levelOneFaceIdFromLong(long one);
+    static MUint64 levelOneFaceIdFromIndex(unsigned int index);
+    static MUint64 baseFaceIdFromLong(long base);
+    static MUint64 baseFaceIdFromIndex(unsigned int index);
+    static MUint64 parentFaceId(MUint64 id);
+    static MStatus nonBaseFaceVertices(MUint64 id, MUint64& vertex1, MUint64& vertex2, MUint64& vertex3,
+                                       MUint64& vertex4);
+    static MStatus nonBaseFaceEdges(MUint64 id, MUint64& edge1, MUint64& edge2, MUint64& edge3, MUint64& edge4);
+    static MStatus fromSelectionIndices(MUint64& id, unsigned int firstIndex, unsigned int secondIndex);
+    static MStatus toSelectionIndices(MUint64 id, unsigned int& firstIndex, unsigned int& secondIndex);
+    static const char* className() { return "MFnSubdNames"; }
+};
+
 // A subdivision surface: a base polygon mesh, its control vertices, edits, creases and per-level queries. Aztek has no
 // subdivision node, so the kit keeps the base mesh and the edit state itself; conversion makes an empty mesh or NURBS
 // object with the host's node type and the query methods work from the stored base mesh.

@@ -121,7 +121,7 @@ pub fn read(g: &mut Graph, warnings: &mut Vec<String>) -> (Options, Common, Moti
         if !get_b(g, a, "threads_autodetect", true) && threads > 0 {
             o.threads = threads as usize;
         }
-        o.bucket_size = int(g, "bucketSize", 64).clamp(8, 256);
+        o.bucket_size = int(g, "bucketSize", 64).clamp(8, 64);
         motion.enabled = get_b(g, a, "motion_blur_enable", false) && !o.ignore_motion_blur;
         motion.deform = get_b(g, a, "mb_object_deform_enable", true);
         motion.camera = get_b(g, a, "mb_camera_enable", false);

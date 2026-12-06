@@ -818,6 +818,7 @@ MStatus setLightColor(const MObject& object, const char* prefix, const MColor& c
 }
 
 MFnLight::MFnLight() {}
+MFnLight::MFnLight(MObject& o, MStatus* st) : MFnDagNode(o, st) {}
 MFnLight::MFnLight(const MObject& o, MStatus* st) : MFnDagNode(o, st) {}
 MFnLight::MFnLight(const MDagPath& path, MStatus* st) : MFnDagNode(path, st) {}
 MFnLight::~MFnLight() {}
@@ -888,6 +889,7 @@ short MFnNonAmbientLight::decayRate(MStatus* st) const {
 MStatus MFnNonAmbientLight::setDecayRate(const short& rate) { return setLightValue(obj_, "decayRate", rate); }
 
 MFnNonExtendedLight::MFnNonExtendedLight() {}
+MFnNonExtendedLight::MFnNonExtendedLight(MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
 MFnNonExtendedLight::MFnNonExtendedLight(const MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
 MFnNonExtendedLight::MFnNonExtendedLight(const MDagPath& path, MStatus* st) : MFnNonAmbientLight(path, st) {}
 MFnNonExtendedLight::~MFnNonExtendedLight() {}

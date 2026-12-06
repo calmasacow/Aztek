@@ -9,16 +9,16 @@ MArrayDataHandle	present	16	24	0			17	0
 MAtomic	present	8	8	0			8	0
 MAttributeIndex	missing class	19	0	19	(whole class)		28	28
 MAttributePattern	missing class	13	0	13	(whole class)		16	16
-MAttributePatternArray	missing class	19	0	19	(whole class)		24	24
+MAttributePatternArray	present	19	20	0			24	0
 MAttributeSpec	missing class	10	0	10	(whole class)		14	14
-MAttributeSpecArray	missing class	19	0	19	(whole class)		23	23
+MAttributeSpecArray	present	19	20	0			23	0
 MAutoCLEvent	present	14	18	0			17	0
 MAutoCLKernel	present	14	19	0			17	0
 MAutoCLMem	present	14	19	0			17	0
 MBoundingBox	present	14	17	0		17	0
 MCacheConfigRuleRegistry	present	5	5	0			5	0
 MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
-MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
+MCallbackIdArray	present	20	21	0			26	0
 MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	present	3	3	0		3	0
 MColor	present	16	20	0		31	0
@@ -30,7 +30,7 @@ MComputation	missing class	12	0	12	(whole class)		12	12
 MConditionMessage	present	4	4	0		4	0
 MConnectDisconnectAttrEdit	present	7	8	0			7	0
 MContainerMessage	present	3	3	0			3	0
-MCurveAttribute	missing class	19	0	19	(whole class)		22	22
+MCurveAttribute	present	19	20	0			22	0
 MCustomEvaluatorClusterNode	present	7	12	0			7	0
 MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	10	0			11	0
@@ -44,7 +44,7 @@ MDagPathArray	present	19	19	0			24	0
 MDataBlock	present	11	15	0			17	0
 MDataHandle	present	96	104	0			122	0
 MDistance	present	24	26	0			26	0
-MDoubleArray	missing class	20	0	20	(whole class)		29	29
+MDoubleArray	present	20	21	0			29	0
 MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	54	0			53	0
 MEvaluationGraph	present	6	13	0			6	0
@@ -57,7 +57,7 @@ MExternalContentLocationTable	present	6	6	0			7	0
 MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	66	0			76	0
 MFileObject	present	31	34	0			35	0
-MFloatArray	missing class	20	0	20	(whole class)		29	29
+MFloatArray	present	20	21	0			29	0
 MFloatMatrix	present	24	37	0			32	0
 MFloatPoint	present	22	49	0			47	0
 MFloatPointArray	present	20	20	0		33	0
@@ -95,7 +95,7 @@ MFnIntArrayData	present	10	20	0			15	0
 MFnLambertShader	present	27	27	0			29	0
 MFnLatticeData	present	6	7	0		8	0
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
-MFnLight	missing class	25	0	25	(whole class)		29	29
+MFnLight	present	25	25	0			29	0
 MFnLightDataAttribute	present	8	8	0		10	0
 MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
 MFnMatrixAttribute	present	7	11	0			11	0
@@ -104,7 +104,7 @@ MFnMesh	present	214	301	0			277	0
 MFnMeshData	present	5	19	0			7	0
 MFnMessageAttribute	present	5	55	0			7	0
 MFnNonAmbientLight	present	6	8	0		9	0
-MFnNonExtendedLight	missing class	22	0	22	(whole class)		25	25
+MFnNonExtendedLight	present	22	22	0			25	0
 MFnNumericAttribute	present	24	66	0			66	0
 MFnNumericData	present	26	35	0			44	0
 MFnNurbsCurve	present	43	49	0			50	0
@@ -129,7 +129,7 @@ MFnStringArrayData	present	10	16	0			15	0
 MFnStringData	present	7	16	0			10	0
 MFnSubd	present	80	89	0			84	0
 MFnSubdData	present	5	5	0			7	0
-MFnSubdNames	missing class	25	0	25	(whole class)		25	25
+MFnSubdNames	present	25	25	0			25	0
 MFnToolContext	present	6	7	0			8	0
 MFnTransform	present	43	104	0			54	0
 MFnTripleIndexedComponent	missing class	11	0	11	(whole class)		13	13
@@ -146,8 +146,8 @@ MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
 MImageFileInfo	present	10	19	0		19	0
-MInt64Array	missing class	20	0	20	(whole class)		26	26
-MIntArray	missing class	20	0	20	(whole class)		26	26
+MInt64Array	present	20	21	0			26	0
+MIntArray	present	20	21	0			26	0
 MItCurveCV	missing class	14	0	14	(whole class)		17	17
 MItDag	present	20	28	0			24	0
 MItDependencyGraph	present	38	40	0			45	0
@@ -156,7 +156,7 @@ MItEdits	missing class	16	0	16	(whole class)		17	17
 MItGeometry	present	18	27	0			25	0
 MItInstancer	missing class	15	0	15	(whole class)		15	15
 MItMeshEdge	present	27	35	0			32	0
-MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
+MItMeshFaceVertex	present	26	26	0			31	0
 MItMeshPolygon	present	65	74	0			74	0
 MItMeshVertex	present	38	43	0			46	0
 MItSelectionList	present	13	16	0			14	0
@@ -210,7 +210,7 @@ MPxEditData	present	5	5	0		5	0
 MPxFileResolver	missing class	13	0	13	(whole class)		13	13
 MPxFileTranslator	present	13	14	0		13	0
 MPxGeometryData	missing class	12	0	12	(whole class)		14	14
-MPxGeometryIterator	missing class	21	0	21	(whole class)		22	22
+MPxGeometryIterator	present	21	21	0			22	0
 MPxImageFile	present	6	6	0		6	0
 MPxImagePlane	missing class	9	0	9	(whole class)		9	9
 MPxMaterialInformation	present	7	7	0			7	0

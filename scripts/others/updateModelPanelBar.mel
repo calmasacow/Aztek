@@ -1,0 +1,514 @@
+// updateModelPanelBar: the model panel's toolbar. It mirrors the editor's shading, camera, decorations, isolate and
+// X-ray state onto the toolbar buttons, handles the buttons the user presses, and fills the bookmark, camera, image
+// plane, isolate, quality and grid popups. Controls that are not there are skipped.
+
+proc int azMpbCheckExists(string $control)
+{
+    return ($control != "" && `iconTextCheckBox -exists $control`);
+}
+
+proc azMpbCheckValue(string $control, int $value)
+{
+    if (azMpbCheckExists($control))
+        catchQuiet(`iconTextCheckBox -edit -value $value $control`);
+}
+
+proc azMpbCheckEnable(string $control, int $value)
+{
+    if (azMpbCheckExists($control))
+        catchQuiet(`iconTextCheckBox -edit -enable $value $control`);
+}
+
+proc int azMpbQuery(string $control, int $fallback)
+{
+    int $value = $fallback;
+    if (azMpbCheckExists($control))
+        catchQuiet($value = `iconTextCheckBox -query -value $control`);
+    return $value;
+}
+
+proc int azMpbModelExists(string $editor)
+{
+    int $here = 0;
+    catchQuiet($here = `modelEditor -query -exists $editor`);
+    return $here;
+}
+
+proc int azMpbNormalView(string $editor)
+{
+    return (`objectTypeUI $editor` == "modelEditor");
+}
+
+proc azMpbSetButton(string $control, int $enable)
+{
+    if (`iconTextButton -exists $control`)
+        catchQuiet(`iconTextButton -edit -enable $enable $control`);
+}
+
+proc azMpbSetCheckEnable(string $control, int $enable)
+{
+    if (azMpbCheckExists($control))
+        catchQuiet(`iconTextCheckBox -edit -enable $enable $control`);
+}
+
+proc string azMpbCamera(string $editor)
+{
+    string $camera = "";
+    catchQuiet($camera = `modelEditor -query -camera $editor`);
+    return $camera;
+}
+
+proc string azMpbPanel(string $editor)
+{
+    string $panel = "";
+    catchQuiet($panel = `modelEditor -query -panel $editor`);
+    return $panel;
+}
+
+proc azMpbUpdateShading(string $editor)
+{
+    string $appearance = "";
+    catchQuiet($appearance = `modelEditor -query -displayAppearance $editor`);
+    string $lights = "";
+    catchQuiet($lights = `modelEditor -query -displayLights $editor`);
+    int $shadows = 0, $wire = 0, $textures = 0, $defaultMaterial = 0, $dof = 0;
+    catchQuiet($shadows = `modelEditor -query -shadows $editor`);
+    catchQuiet($wire = `modelEditor -query -wireframeOnShaded $editor`);
+    catchQuiet($textures = `modelEditor -query -displayTextures $editor`);
+    catchQuiet($defaultMaterial = `modelEditor -query -useDefaultMaterial $editor`);
+    catchQuiet($dof = `modelEditor -query -depthOfFieldPreview $editor`);
+
+    if ($appearance == "wireframe") {
+        azMpbCheckValue("WireframeBtn", 1);
+        azMpbCheckValue("ShadedBtn", 0);
+        azMpbCheckEnable("ShadowsBtn", 0);
+    } else if ($appearance == "smoothShaded" || $appearance == "flatShaded") {
+        azMpbCheckValue("WireframeBtn", 0);
+        azMpbCheckValue("ShadedBtn", 1);
+    }
+    if ($lights == "all") {
+        azMpbCheckValue("LightBtn", 1);
+        azMpbCheckEnable("ShadowsBtn", 1);
+    } else {
+        azMpbCheckValue("LightBtn", 0);
+    }
+    azMpbCheckValue("ShadowsBtn", $shadows);
+    azMpbCheckValue("WireframeOnShadedBtn", $wire);
+    azMpbCheckValue("TexturedBtn", $textures);
+    azMpbCheckValue("UseDefaultMaterialBtn", $defaultMaterial);
+    azMpbCheckValue("DOFBtn", $dof);
+}
+
+proc azMpbUpdateIsolate(string $editor)
+{
+    int $iso = 0;
+    catchQuiet($iso = `modelEditor -query -viewSelected $editor`);
+    azMpbCheckValue("IsolateSelectedBtn", $iso);
+}
+
+proc azMpbUpdateXray(string $editor)
+{
+    int $xray = 0, $components = 0, $joints = 0;
+    catchQuiet($xray = `modelEditor -query -xray $editor`);
+    catchQuiet($components = `modelEditor -query -activeComponentsXray $editor`);
+    catchQuiet($joints = `modelEditor -query -jointXray $editor`);
+    azMpbCheckValue("XRayBtn", $xray);
+    azMpbCheckValue("XRayActiveComponentsBtn", $components);
+    azMpbCheckValue("XRayJointsBtn", $joints);
+}
+
+proc azMpbUpdateDecorations(string $editor)
+{
+    int $normal = azMpbNormalView($editor);
+    string $camera = azMpbCamera($editor);
+    int $exists = ($camera != "" && `objExists $camera`);
+    int $resolution = 0, $film = 0, $mask = 0, $chart = 0, $title = 0, $action = 0;
+    if ($exists) {
+        catchQuiet($resolution = `camera -query -displayResolution $camera`);
+        catchQuiet($film = `camera -query -displayFilmGate $camera`);
+        catchQuiet($mask = `camera -query -displayGateMask $camera`);
+        catchQuiet($chart = `camera -query -displayFieldChart $camera`);
+        catchQuiet($title = `camera -query -displaySafeTitle $camera`);
+        catchQuiet($action = `camera -query -displaySafeAction $camera`);
+    }
+    azMpbCheckValue("ResolutionGateBtn", $resolution);
+    azMpbCheckValue("FilmGateBtn", $film);
+    azMpbCheckValue("GateMaskBtn", $mask);
+    azMpbCheckValue("FieldChartBtn", $chart);
+    azMpbCheckValue("SafeTitleBtn", $title);
+    azMpbCheckValue("SafeActionBtn", $action);
+    int $grid = 0;
+    catchQuiet($grid = `modelEditor -query -grid $editor`);
+    azMpbCheckValue("GridBtn", $grid);
+}
+
+proc azMpbUpdateCamera(string $editor)
+{
+    int $normal = azMpbNormalView($editor);
+    string $camera = azMpbCamera($editor);
+    int $exists = ($camera != "" && `objExists $camera`);
+    int $panZoom = 0;
+    if ($exists)
+        catchQuiet($panZoom = `camera -query -panZoomEnabled $camera`);
+    azMpbSetButton("ImageplaneBtn", $normal);
+    azMpbSetCheckEnable("PanZoomBtn", $normal);
+    azMpbCheckValue("PanZoomBtn", $panZoom);
+    azMpbSetCheckEnable("LockCameraBtn", $exists);
+    int $bluePencil = 0;
+    if (`optionVar -exists azMpbBluePencil`)
+        catchQuiet($bluePencil = `optionVar -query azMpbBluePencil`);
+    azMpbCheckValue("BluePencilBtn", $bluePencil);
+}
+
+global proc modelPanelBarShadingOptionsCallback(string $btnName, string $modelEditor, string $parent)
+{
+    string $current = `setParent -query`;
+    setParent $parent;
+    int $value = azMpbQuery($btnName, 0);
+    if ($btnName == "SSAOBtn")
+        catchQuiet(`setAttr hardwareRenderingGlobals.ssaoEnable $value`);
+    else if ($btnName == "MBBtn")
+        catchQuiet(`setAttr hardwareRenderingGlobals.motionBlurEnable $value`);
+    else if ($btnName == "MSAABtn")
+        catchQuiet(`setAttr hardwareRenderingGlobals.multiSampleEnable $value`);
+    setParent $current;
+}
+
+global proc modelPanelBarShadingCallback(string $btnName, string $modelEditor, string $parent)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    int $value = azMpbQuery($btnName, 0);
+    if ($btnName == "WireframeBtn") {
+        string $appearance = $value ? "wireframe" : "smoothShaded";
+        catchQuiet(`modelEditor -edit -displayAppearance $appearance -displayLights "default" $modelEditor`);
+    } else if ($btnName == "ShadedBtn") {
+        string $appearance = $value ? "smoothShaded" : "wireframe";
+        catchQuiet(`modelEditor -edit -displayAppearance $appearance -displayLights "default" $modelEditor`);
+    }
+    else if ($btnName == "UseDefaultMaterialBtn")
+        catchQuiet(`modelEditor -edit -useDefaultMaterial $value $modelEditor`);
+    else if ($btnName == "TexturedBtn")
+        catchQuiet(`modelEditor -edit -displayTextures $value $modelEditor`);
+    else if ($btnName == "LightBtn") {
+        string $lights = $value ? "all" : "default";
+        catchQuiet(`modelEditor -edit -displayLights $lights $modelEditor`);
+    }
+    else if ($btnName == "ShadowsBtn")
+        catchQuiet(`modelEditor -edit -shadows $value $modelEditor`);
+    else if ($btnName == "WireframeOnShadedBtn")
+        catchQuiet(`modelEditor -edit -wireframeOnShaded $value $modelEditor`);
+    else if ($btnName == "DOFBtn")
+        catchQuiet(`modelEditor -edit -depthOfFieldPreview $value $modelEditor`);
+    setParent $current;
+}
+
+proc azMpbCreateBookmarkPopup(string $parent, string $modelEditor, int $viewType)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    string $camera = azMpbCamera($modelEditor);
+    if ($camera != "") {
+        string $bookmarks[];
+        catchQuiet($bookmarks = `listConnections ($camera + ".bookmarks")`);
+        for ($bookmark in $bookmarks) {
+            int $type = 0;
+            catchQuiet($type = `getAttr ($bookmark + ".viewType")`);
+            if ($type == $viewType)
+                menuItem -label $bookmark -command ("camera -edit -camera " + $camera);
+        }
+    }
+    menuItem -divider true;
+    menuItem -label "Create 2D Bookmark" -command "cameraView -addBookmark -bookmarkType 1";
+    menuItem -label "Edit 2D Bookmarks" -command "cameraBookmarkEditor";
+    int $ignore = 0;
+    catchQuiet($ignore = `modelEditor -query -ignorePanZoom $modelEditor`);
+    menuItem -label "Ignore 2D Pan/Zoom" -checkBox $ignore -command ("modelEditor -edit -ignorePanZoom " + (!$ignore) + " " + $modelEditor);
+}
+
+global proc modelPanelBarCreate3DBookmarkPopup(string $parent, string $modelEditor)
+{
+    azMpbCreateBookmarkPopup($parent, $modelEditor, 0);
+}
+
+global proc modelPanelBarCreate2DBookmarkPopup(string $parent, string $modelEditor)
+{
+    azMpbCreateBookmarkPopup($parent, $modelEditor, 1);
+}
+
+global proc modelPanelBarCreateCameraPopup(string $parent, string $modelEditor)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    string $panel = azMpbPanel($modelEditor);
+    string $cameras[] = `listCameras`;
+    for ($camera in $cameras)
+        if (`startsWith $camera "stereo"` == 0)
+            menuItem -label $camera -command ("lookThroughModelPanel " + $camera + " " + $panel);
+    menuItem -divider true;
+    menuItem -label "New Perspective Camera" -command ("{ string $camera[] = `camera -n persp`; viewSet -p $camera[0]; lookThroughModelPanel $camera[0] " + $panel + "; }");
+    menuItem -label "New Orthographic Camera" -subMenu true;
+        menuItem -label "Front" -command ("{ string $camera[] = `camera -n front`; viewSet -f $camera[0]; lookThroughModelPanel $camera[0] " + $panel + "; }");
+        menuItem -label "Side" -command ("{ string $camera[] = `camera -n side`; viewSet -s $camera[0]; lookThroughModelPanel $camera[0] " + $panel + "; }");
+        menuItem -label "Top" -command ("{ string $camera[] = `camera -n top`; viewSet -t $camera[0]; lookThroughModelPanel $camera[0] " + $panel + "; }");
+    setParent -menu ..;
+    menuItem -label "Stereo Cameras" -subMenu true -enable false;
+}
+
+global proc modelPanelBarCreateImagePlanePopup(string $parent, string $modelEditor)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    string $camera = azMpbCamera($modelEditor);
+    menuItem -label "Import Image" -command ("importImagePlane { \"" + $camera + "\" }");
+    menuItem -divider true;
+    menuItem -label "Image Plane Display Mode" -subMenu true;
+    string $plane = "";
+    if ($camera != "") {
+        string $planes[];
+        catchQuiet($planes = `listConnections ($camera + ".imagePlane")`);
+        if (size($planes) > 0)
+            $plane = $planes[0];
+    }
+    string $modes[] = {"None", "Outline", "RGB", "RGBA", "Luminance", "Alpha"};
+    for ($i = 0; $i < size($modes); $i++) {
+        if ($plane != "")
+            menuItem -label $modes[$i] -command ("setAttr " + $plane + ".displayMode " + ($i + 1) + ";");
+        else
+            menuItem -label $modes[$i] -enable false;
+    }
+    menuItem -divider true;
+    if ($plane != "")
+        menuItem -label ("Delete Image Plane " + $plane) -command ("delete " + $plane);
+    else
+        menuItem -label "Delete Image Plane" -enable false;
+}
+
+global proc modelPanelBarIsolateSelectPopup(string $parent, string $modelEditor)
+{
+    if (`exists updateIsolateMenu`)
+        catchQuiet(`updateIsolateMenu $parent $modelEditor (azMpbPanel($modelEditor))`);
+    else if (`popupMenu -exists $parent`) {
+        setParent -menu $parent;
+        catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+        menuItem -label "View Selected" -command ("enableIsolateSelect " + $modelEditor + " 1");
+        menuItem -label "View All" -command ("enableIsolateSelect " + $modelEditor + " 0");
+    }
+}
+
+global proc updateCameraGroup(string $modelEditor)
+{
+    azMpbUpdateCamera($modelEditor);
+    global string $azMpbBluePencilUpdateCmds[];
+    string $cmd = "updateModelPanelBar(\"" + $modelEditor + "\");";
+    if (!`stringArrayContains $cmd $azMpbBluePencilUpdateCmds`)
+        $azMpbBluePencilUpdateCmds[size($azMpbBluePencilUpdateCmds)] = $cmd;
+}
+
+global proc cleanupModelPanelBar(string $modelEditor)
+{
+    global string $azMpbBluePencilUpdateCmds[];
+    string $cmd[] = {"updateModelPanelBar(\"" + $modelEditor + "\");"};
+    $azMpbBluePencilUpdateCmds = `stringArrayRemove $cmd $azMpbBluePencilUpdateCmds`;
+}
+
+global proc modelPanelBarCameraCallback(string $btnName, string $modelEditor, string $parent)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    string $camera = azMpbCamera($modelEditor);
+    string $panel = azMpbPanel($modelEditor);
+
+    if ($btnName == "BookmarkBtn")
+        catchQuiet(`cameraView -addBookmark -camera $camera`);
+    else if ($btnName == "CameraBtn")
+        catchQuiet(`select -replace $camera`);
+    else if ($btnName == "CameraAEBtn") {
+        if (`exists showPanelCameraEditor`)
+            catchQuiet(`showPanelCameraEditor $panel`);
+    } else if ($btnName == "LockCameraBtn") {
+        if (`exists changeCameraLockStatus`)
+            catchQuiet(`changeCameraLockStatus $panel`);
+    } else if ($btnName == "ImageplaneBtn") {
+        string $planes[];
+        if ($camera != "")
+            catchQuiet($planes = `listConnections ($camera + ".imagePlane")`);
+        if (size($planes) == 0 && $camera != "") {
+            string $cameras[] = {$camera};
+            catchQuiet(`importImagePlane $cameras`);
+        } else if (size($planes) > 0) {
+            int $mode = 0;
+            catchQuiet($mode = `getAttr ($planes[0] + ".displayMode")`);
+            int $next = ($mode == 0) ? 3 : 0;
+            catchQuiet(`setAttr ($planes[0] + ".displayMode") $next`);
+        }
+    } else if ($btnName == "PanZoomBtn")
+        catchQuiet(`camera -edit -panZoomEnabled (azMpbQuery("PanZoomBtn", 0)) $camera`);
+    else if ($btnName == "BluePencilBtn") {
+        int $on = azMpbQuery("BluePencilBtn", 0);
+        optionVar -intValue azMpbBluePencil $on;
+        if (`exists ToggleBluePencilToolBar`)
+            catchQuiet(`ToggleBluePencilToolBar`);
+    }
+    setParent $current;
+}
+
+global proc modelPanelBarIsolateSelectCallback(string $btnName, string $modelEditor, string $parent)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    if ($btnName == "IsolateSelectedBtn") {
+        int $on = azMpbQuery("IsolateSelectedBtn", 0);
+        if (`exists enableIsolateSelect`)
+            catchQuiet(`enableIsolateSelect $modelEditor $on`);
+        else
+            optionVar -intValue azMpbIsolate $on;
+    }
+    setParent $current;
+}
+
+global proc updateDecorationsGroup(string $modelEditor)
+{
+    azMpbUpdateDecorations($modelEditor);
+}
+
+global proc modelPanelBarDecorationsCallback(string $btnName, string $modelEditor, string $parent)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    string $camera = azMpbCamera($modelEditor);
+    if ($btnName == "GridBtn")
+        catchQuiet(`modelEditor -edit -grid (azMpbQuery("GridBtn", 0)) $modelEditor`);
+    else if ($btnName == "ResolutionGateBtn")
+        catchQuiet(`camera -edit -displayResolution (azMpbQuery("ResolutionGateBtn", 0)) $camera`);
+    else if ($btnName == "FilmGateBtn")
+        catchQuiet(`camera -edit -displayFilmGate (azMpbQuery("FilmGateBtn", 0)) $camera`);
+    else if ($btnName == "GateMaskBtn")
+        catchQuiet(`camera -edit -displayGateMask (azMpbQuery("GateMaskBtn", 0)) $camera`);
+    else if ($btnName == "FieldChartBtn")
+        catchQuiet(`camera -edit -displayFieldChart (azMpbQuery("FieldChartBtn", 0)) $camera`);
+    else if ($btnName == "SafeTitleBtn")
+        catchQuiet(`camera -edit -displaySafeTitle (azMpbQuery("SafeTitleBtn", 0)) $camera`);
+    else if ($btnName == "SafeActionBtn")
+        catchQuiet(`camera -edit -displaySafeAction (azMpbQuery("SafeActionBtn", 0)) $camera`);
+    setParent $current;
+}
+
+global proc modelPanelBarHighQualityOptionsPopup(string $parent, string $modelEditor)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    string $renderer = "";
+    catchQuiet($renderer = `modelEditor -query -rendererName $modelEditor`);
+    string $high = "";
+    catchQuiet($high = `optionVar -query azMpbHighQualityRenderer`);
+    int $isHQ = ($renderer == $high);
+    menuItem -label "High Quality Options" -command ("hwRendererOptions " + $modelEditor) -enable $isHQ;
+}
+
+global proc modelPanelBarGridOptionsPopup(string $parent, string $modelEditor)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    int $toggle = 0;
+    catchQuiet($toggle = `grid -query -toggle`);
+    menuItem -label "Toggle Main Grid" -command "ToggleGrid" -checkBox (!$toggle);
+    menuItem -label "Grid Options" -command "GridOptions";
+}
+
+global proc modelPanelBarToggleButtonCallback(string $parent, int $index)
+{
+    string $current = `setParent -query`;
+    setParent $parent;
+    string $children[] = `flowLayout -query -childArray $parent`;
+    if ($index >= 0 && $index + 1 < size($children)) {
+        int $visible = 0;
+        catchQuiet($visible = `control -query -manage $children[$index + 1]`);
+        if ($visible) {
+            if (`iconTextButton -exists $children[$index]`)
+                catchQuiet(`iconTextButton -edit -image1 "ShortCloseBar.png" $children[$index]`);
+            catchQuiet(`control -edit -manage false $children[$index + 1]`);
+        } else {
+            if (`iconTextButton -exists $children[$index]`)
+                catchQuiet(`iconTextButton -edit -image1 "ShortOpenBar.png" $children[$index]`);
+            catchQuiet(`control -edit -manage true $children[$index + 1]`);
+        }
+    }
+    setParent $current;
+}
+
+global proc modelPanelBarXRayCallback(string $btnName, string $modelEditor, string $parent)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    int $value = azMpbQuery($btnName, 0);
+    if ($btnName == "XRayBtn")
+        catchQuiet(`modelEditor -edit -xray $value $modelEditor`);
+    else if ($btnName == "XRayJointsBtn")
+        catchQuiet(`modelEditor -edit -jointXray $value $modelEditor`);
+    else if ($btnName == "XRayActiveComponentsBtn")
+        catchQuiet(`modelEditor -edit -activeComponentsXray $value $modelEditor`);
+    setParent $current;
+}
+
+global proc updateModelPanelBarV2Settings()
+{
+    string $current = `setParent -query`;
+    string $panels[] = `getPanel -type "modelPanel"`;
+    for ($panel in $panels) {
+        string $bar = "";
+        catchQuiet($bar = `modelPanel -query -barLayout $panel`);
+        if ($bar != "" && `control -exists $bar`) {
+            setParent $bar;
+            azMpbUpdateShading($panel);
+            azMpbCheckValue("SSAOBtn", (azMpbIntGlobal("ssaoEnable")));
+            azMpbCheckValue("MBBtn", (azMpbIntGlobal("motionBlurEnable")));
+            azMpbCheckValue("MSAABtn", (azMpbIntGlobal("multiSampleEnable")));
+        }
+    }
+    setParent $current;
+}
+
+proc int azMpbIntGlobal(string $attr)
+{
+    int $value = 0;
+    catchQuiet($value = `getAttr ("hardwareRenderingGlobals." + $attr)`);
+    return $value;
+}
+
+global proc updateModelPanelBar(string $modelEditor)
+{
+    if (!azMpbModelExists($modelEditor))
+        return;
+    string $parent = azMpbPanel($modelEditor);
+    if ($parent == "" || !`panel -exists $parent`)
+        return;
+    string $current = `setParent -query`;
+    setParent $parent;
+    azMpbUpdateShading($modelEditor);
+    azMpbUpdateIsolate($modelEditor);
+    azMpbUpdateXray($modelEditor);
+    azMpbUpdateDecorations($modelEditor);
+    azMpbUpdateCamera($modelEditor);
+    setParent $current;
+}

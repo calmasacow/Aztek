@@ -1,0 +1,286 @@
+// colorProfileProcedures: the colour-profile menus used by Attribute Editor pages and Render Settings, the callbacks
+// that set or connect a profile, and the helper that applies a profile node to the selection.
+
+proc string cpText(string $key)
+{
+    string $parts[];
+    tokenize($key, ".", $parts);
+    string $name = (size($parts) > 0) ? $parts[size($parts) - 1] : $key;
+    if ($name == "kColorProfileUseRender") return "Use Render Profile";
+    if ($name == "kColorProfileDefault") return "Default";
+    if ($name == "kColorProfileDefaultInput") return "Default Input Profile";
+    if ($name == "kColorProfileDefaultOutput") return "Default Output Profile";
+    if ($name == "kColorProfileSRGB") return "sRGB";
+    if ($name == "kColorProfileSRGBg") return "sRGB Gamma";
+    if ($name == "kColorProfileHDTV") return "HDTV";
+    if ($name == "kColorProfileRec709") return "Rec. 709";
+    if ($name == "kColorProfileNTSC") return "NTSC";
+    if ($name == "kColorProfileBoxRGB") return "Box RGB";
+    if ($name == "kColorProfileLineRGB") return "Line RGB";
+    if ($name == "kColorProfileSharpRGB") return "Sharp RGB";
+    if ($name == "kColorProfileCIEXYZ") return "CIE XYZ";
+    if ($name == "kColorProfileCIELab") return "CIE Lab";
+    if ($name == "kColorProfileCIELuv") return "CIE Luv";
+    if ($name == "kColorProfileSimpleCMY") return "Simple CMY";
+    if ($name == "kColorProfileSimpleCMYK") return "Simple CMYK";
+    return $name;
+}
+
+global proc string[] colorProfileBuiltInRenderProfileSettingsMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileNTSC"),
+            cpText("m_colorProfileProcedures.kColorProfileBoxRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileLineRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSharpRGB")};
+}
+
+global proc string[] colorProfileBuiltInInputProfileSettingsMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGBg"),
+            cpText("m_colorProfileProcedures.kColorProfileHDTV"),
+            cpText("m_colorProfileProcedures.kColorProfileRec709")};
+}
+
+global proc string[] colorProfileBuiltInOutputProfileSettingsMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGBg"),
+            cpText("m_colorProfileProcedures.kColorProfileHDTV"),
+            cpText("m_colorProfileProcedures.kColorProfileRec709"),
+            cpText("m_colorProfileProcedures.kColorProfileCIEXYZ")};
+}
+
+global proc string[] colorProfileBuiltInRenderMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileDefault"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileNTSC"),
+            cpText("m_colorProfileProcedures.kColorProfileBoxRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileLineRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSharpRGB")};
+}
+
+global proc string[] colorProfileBuiltInInputMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileDefaultInput"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGBg"),
+            cpText("m_colorProfileProcedures.kColorProfileHDTV"),
+            cpText("m_colorProfileProcedures.kColorProfileRec709")};
+}
+
+global proc string[] colorProfileBuiltInOutputMenuItemList()
+{
+    return {cpText("m_colorProfileProcedures.kColorProfileDefaultOutput"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGB"),
+            cpText("m_colorProfileProcedures.kColorProfileSRGBg"),
+            cpText("m_colorProfileProcedures.kColorProfileHDTV"),
+            cpText("m_colorProfileProcedures.kColorProfileRec709"),
+            cpText("m_colorProfileProcedures.kColorProfileCIEXYZ")};
+}
+
+proc int cpProfileInt(string $label)
+{
+    string $keys[] = {"kColorProfileUseRender", "kColorProfileSRGB", "kColorProfileSRGBg", "kColorProfileHDTV",
+        "kColorProfileRec709", "kColorProfileNTSC", "kColorProfileBoxRGB", "kColorProfileLineRGB",
+        "kColorProfileSharpRGB", "kColorProfileCIEXYZ", "kColorProfileCIELab", "kColorProfileCIELuv",
+        "kColorProfileSimpleCMY", "kColorProfileSimpleCMYK"};
+    int $values[] = {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+    int $i;
+    for ($i = 0; $i < size($keys); $i++)
+        if ($label == cpText("m_colorProfileProcedures." + $keys[$i]))
+            return $values[$i];
+    return -1;
+}
+
+proc string cpProfileLabel(int $type)
+{
+    string $keys[] = {"kColorProfileUseRender", "kColorProfileSRGB", "kColorProfileSRGBg", "kColorProfileHDTV",
+        "kColorProfileRec709", "kColorProfileNTSC", "kColorProfileBoxRGB", "kColorProfileLineRGB",
+        "kColorProfileSharpRGB", "kColorProfileCIEXYZ", "kColorProfileCIELab", "kColorProfileCIELuv",
+        "kColorProfileSimpleCMY", "kColorProfileSimpleCMYK"};
+    int $values[] = {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+    int $i;
+    for ($i = 0; $i < size($values); $i++)
+        if ($values[$i] == $type)
+            return cpText("m_colorProfileProcedures." + $keys[$i]);
+    return "";
+}
+
+global proc int colorProfileNodeMenuItemStringToInt(string $colorProfileString)
+{
+    if ($colorProfileString == cpText("m_colorProfileProcedures.kColorProfileDefault")
+            || $colorProfileString == cpText("m_colorProfileProcedures.kColorProfileDefaultInput")
+            || $colorProfileString == cpText("m_colorProfileProcedures.kColorProfileDefaultOutput"))
+        return 0;
+    return colorProfileSettingsMenuItemStringToInt($colorProfileString);
+}
+
+global proc int colorProfileSettingsMenuItemStringToInt(string $colorProfileString)
+{
+    return cpProfileInt($colorProfileString);
+}
+
+global proc string colorProfileNodeMenuItemIntToString(int $colorProfileType, string $colorProfileNodeType)
+{
+    if ($colorProfileType == 0) {
+        if ($colorProfileNodeType == "input")
+            return cpText("m_colorProfileProcedures.kColorProfileDefaultInput");
+        if ($colorProfileNodeType == "output")
+            return cpText("m_colorProfileProcedures.kColorProfileDefaultOutput");
+        return cpText("m_colorProfileProcedures.kColorProfileDefault");
+    }
+    return colorProfileSettingsMenuItemIntToString($colorProfileType);
+}
+
+global proc string colorProfileSettingsMenuItemIntToString(int $colorProfileType)
+{
+    return cpProfileLabel($colorProfileType);
+}
+
+global proc setColorProfileTypeAttrCB(string $menu, string $colorProfileTypeAttr)
+{
+    if (!`optionMenu -exists $menu`)
+        return;
+    string $nodeName = `cpNodeOf($colorProfileTypeAttr)`;
+    string $value = `optionMenu -query -value $menu`;
+    int $type = colorProfileNodeMenuItemStringToInt($value);
+    string $connected[] = `listConnections -type "colorProfile" $nodeName`;
+    if (size($connected) > 0)
+        catchQuiet(`evalEcho ("disconnectAttr " + $connected[0] + ".colorProfileType " + $colorProfileTypeAttr)`);
+    if ($type != -1)
+        catchQuiet(`evalEcho ("setAttr " + $colorProfileTypeAttr + " " + $type)`);
+    else if ($value != "")
+        catchQuiet(`evalEcho ("connectAttr -force " + $value + ".colorProfileType " + $colorProfileTypeAttr)`);
+}
+
+proc string cpNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".|", $parts);
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc string[] cpBuiltIns(string $nodeType)
+{
+    if ($nodeType == "input")
+        return colorProfileBuiltInInputMenuItemList();
+    if ($nodeType == "output")
+        return colorProfileBuiltInOutputMenuItemList();
+    return colorProfileBuiltInRenderMenuItemList();
+}
+
+global proc updateColorProfileMenu(string $menu, string $colorProfileTypeAttr)
+{
+    string $nodeName = cpNodeOf($colorProfileTypeAttr);
+    string $parts[];
+    tokenize($colorProfileTypeAttr, ".", $parts);
+    string $attr = (size($parts) > 1) ? $parts[1] : "";
+    if ($attr == "" || !`attributeExists $attr $nodeName`)
+        return;
+    string $connected[] = `listConnections -type "colorProfile" $nodeName`;
+    int $isConnected = (size($connected) > 0);
+    int $type = $isConnected ? 0 : `getAttr $colorProfileTypeAttr`;
+    string $nodeType = colorProfileEnabledNodeType($nodeName);
+    string $builtIns[] = cpBuiltIns($nodeType);
+
+    setParent -menu $menu;
+    string $existing[] = `optionMenu -query -itemListShort $menu`;
+    if (size($existing) == 0)
+        for ($label in $builtIns)
+            menuItem -label $label;
+    for ($i = size($builtIns); $i < size($existing); $i++)
+        catchQuiet(`deleteUI -menuItem $existing[$i]`);
+    string $profiles[] = `ls -type "colorProfile"`;
+    if (size($profiles) > 0)
+        menuItem -divider true;
+    for ($profile in $profiles)
+        menuItem -label $profile;
+    setParent -menu ..;
+
+    if ($isConnected)
+        optionMenu -edit -value $connected[0] $menu;
+    else
+        optionMenu -edit -value (colorProfileNodeMenuItemIntToString($type, $nodeType)) $menu;
+    global int $gSingleWidgetWidthIndex;
+    if ($gSingleWidgetWidthIndex > 0)
+        catchQuiet(`optionMenu -edit -width (3 * $gSingleWidgetWidthIndex) $menu`);
+}
+
+global proc createColorProfileCB(string $colorProfileTypeAttr)
+{
+    string $nodeName = cpNodeOf($colorProfileTypeAttr);
+    string $connected[] = `listConnections -type "colorProfile" $nodeName`;
+    if (size($connected) > 0)
+        catchQuiet(`evalEcho ("disconnectAttr " + $connected[0] + ".colorProfileType " + $colorProfileTypeAttr)`);
+    string $newNode = "";
+    catchQuiet($newNode = `evalEcho "shadingNode -asUtility colorProfile"`);
+    if ($newNode == "")
+        catchQuiet($newNode = `createNode colorProfile`);
+    if ($newNode == "") {
+        catchQuiet($newNode = `createNode network -name colorProfile1`);
+        if ($newNode != "") {
+            catchQuiet(`addAttr -longName colorProfileType -attributeType long $newNode`);
+            catchQuiet(`addAttr -longName colorProfile -attributeType message $newNode`);
+        }
+    }
+    if ($newNode != "")
+        catchQuiet(`evalEcho ("connectAttr " + $newNode + ".colorProfileType " + $nodeName + ".colorProfile")`);
+}
+
+global proc AEcolorProfileNew(string $colorProfileTypeAttr)
+{
+    rowLayout -numberOfColumns 3 colorProfileRowLayout;
+        text -label "Color Profile" colorProfileMenuText;
+        string $menu = `optionMenu -label "" colorProfileMenu`;
+        updateColorProfileMenu($menu, $colorProfileTypeAttr);
+        optionMenu -edit -changeCommand ("setColorProfileTypeAttrCB " + $menu + " " + $colorProfileTypeAttr) $menu;
+        setParent -menu ..;
+        symbolButton -image "colorProfile.png" -annotation "Create a new color profile"
+            -command ("createColorProfileCB " + $colorProfileTypeAttr) createNewColorProfileButton;
+    setParent ..;
+}
+
+global proc AEcolorProfileReplace(string $colorProfileTypeAttr)
+{
+    string $parent = `setParent -query`;
+    string $menu = $parent + "|colorProfileRowLayout|colorProfileMenu";
+    if (`optionMenu -exists $menu`) {
+        optionMenu -edit -changeCommand ("setColorProfileTypeAttrCB " + $menu + " " + $colorProfileTypeAttr) $menu;
+        updateColorProfileMenu($menu, $colorProfileTypeAttr);
+    }
+    string $button = $parent + "|colorProfileRowLayout|createNewColorProfileButton";
+    if (`symbolButton -exists $button`)
+        symbolButton -edit -command ("createColorProfileCB " + $colorProfileTypeAttr) $button;
+}
+
+global proc applyColorProfileToSelection(string $colorProfileNode)
+{
+    string $apiType = "";
+    catchQuiet($apiType = `nodeType -apiType $colorProfileNode`);
+    if ($apiType != "kColorProfile" && !`attributeExists "colorProfileType" $colorProfileNode`)
+        error ("Not a color profile node: " + $colorProfileNode);
+    string $selection[] = `ls -selection`;
+    for ($node in $selection) {
+        if (!`attributeExists "colorProfile" $node`)
+            continue;
+        catchQuiet(`evalEcho ("connectAttr -force " + $colorProfileNode + ".colorProfileType " + $node + ".colorProfile")`);
+    }
+}
+
+global proc string colorProfileEnabledNodeType(string $node)
+{
+    string $type = "";
+    catchQuiet($type = `nodeType -apiType $node`);
+    string $plain = "";
+    catchQuiet($plain = `nodeType $node`);
+    if ($type == "kRenderPass" || $type == "kPluginDependNode" || $type == "kRenderTarget"
+            || $plain == "renderPass" || $plain == "renderTarget")
+        return "output";
+    if ($type == "kFileTexture" || $type == "kMentalRayTexture"
+            || $plain == "file" || $plain == "mentalRayTexture")
+        return "input";
+    return "render";
+}

@@ -938,6 +938,7 @@ public:
 class MFnLight : public MFnDagNode {
 public:
     MFnLight();
+    MFnLight(MObject& o, MStatus* status = 0);
     MFnLight(const MObject& o, MStatus* status = 0);
     MFnLight(const MDagPath& path, MStatus* status = 0);
     virtual ~MFnLight();
@@ -982,6 +983,7 @@ public:
 class MFnNonExtendedLight : public MFnNonAmbientLight {
 public:
     MFnNonExtendedLight();
+    MFnNonExtendedLight(MObject& o, MStatus* status = 0);
     MFnNonExtendedLight(const MObject& o, MStatus* status = 0);
     MFnNonExtendedLight(const MDagPath& path, MStatus* status = 0);
     virtual ~MFnNonExtendedLight();

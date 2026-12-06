@@ -1,0 +1,66 @@
+// AErenderPassTemplate through the bundled script, with no display: pass type, channels and frame buffer.
+
+source AErenderPassTemplate;
+
+createNode transform -n rpBatch;
+addAttr -ln passID -at string rpBatch;
+addAttr -ln numChannels -at long rpBatch;
+addAttr -ln frameBufferType -at long rpBatch;
+addAttr -ln useLocalSettings -at bool rpBatch;
+addAttr -ln useGpu -at bool rpBatch;
+addAttr -ln useShadingEngineThreshold -at bool rpBatch;
+addAttr -ln transparencyThreshold -at float rpBatch;
+setAttr -type "string" rpBatch.passID "AO";
+setAttr rpBatch.numChannels 3;
+setAttr rpBatch.frameBufferType 512;
+
+window rpBatchWin;
+columnLayout rpBatchLayout;
+AErenderPassTypesNew("rpBatch.passID");
+AEnumChannelsNew("rpBatch.numChannels");
+AEframeBufferTypesNew("rpBatch.frameBufferType");
+
+if (`optionMenuGrp -query -value TypeMenu` != "Ambient Occlusion")
+    error "The pass type menu did not follow the pass.";
+if (`optionMenuGrp -query -value numChannelsMenu` != 3)
+    error "The channels menu did not follow the pass.";
+
+string $parent = `setParent -query`;
+optionMenuGrp -edit -value "Depth" TypeMenu;
+setPassIDAttr($parent + "|TypeMenu", "rpBatch.passID");
+if (`getAttr rpBatch.passID` != "depth")
+    error "The pass type was not set.";
+
+optionMenuGrp -edit -value "4" numChannelsMenu;
+setNumChannelsAttr($parent + "|numChannelsMenu", "rpBatch.numChannels");
+if (`getAttr rpBatch.numChannels` != 4)
+    error "The channel count was not set.";
+
+setAttr rpBatch.frameBufferType 1024;
+updateframeBufferTypesMenus($parent + "|frameBufferTypesMenu", "rpBatch.frameBufferType");
+if (`optionMenuGrp -query -value frameBufferTypesMenu` != "64 Bit Float")
+    error "The frame buffer menu did not follow the pass.";
+
+AErenderPassTypesReplace("rpBatch.passID");
+AEnumChannelsReplace("rpBatch.numChannels");
+AEframeBufferTypesReplace("rpBatch.frameBufferType");
+
+if (frameBufferTypeOptions_AttrToUI(512) != "32 Bit Float")
+    error "The frame buffer name is wrong.";
+if (frameBufferTypeOptions_UIToAttr("32 Bit Float") != 512)
+    error "The frame buffer value is wrong.";
+
+int $values[] = {1, 2};
+insertIntArray($values, 2);
+insertIntArray($values, 4);
+if (size($values) != 3)
+    error "insertIntArray did not add the new value only.";
+
+setAttr rpBatch.useLocalSettings 1;
+setAttr rpBatch.useGpu 0;
+setAttr rpBatch.useShadingEngineThreshold 1;
+AEAOPassAttrsActivate("rpBatch");
+AEThresholdAttrActivate("rpBatch");
+AErenderPassTemplate("rpBatch");
+
+deleteUI -window rpBatchWin;
