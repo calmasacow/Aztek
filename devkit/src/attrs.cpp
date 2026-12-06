@@ -170,6 +170,18 @@ MStatus MFnStringData::set(const MString& s) {
     MFn::Type Fn::type() const { return Kind; }
 
 AZ_ARRAY_DATA_COMMON(MFnDoubleArrayData, MFn::kDoubleArrayData)
+MFnDoubleArrayData::~MFnDoubleArrayData() {}
+MStatus MFnDoubleArrayData::set(double element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kDoubleArrayData);
+    if (!d || index >= d->nums.size()) return MS::kFailure;
+    d->nums[index] = element;
+    return MS::kSuccess;
+}
+double& MFnDoubleArrayData::operator[](unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kDoubleArrayData);
+    proxy_ = (d && index < d->nums.size()) ? d->nums[index] : 0.0;
+    return proxy_;
+}
 MObject MFnDoubleArrayData::create(const MDoubleArray& v, MStatus* st) {
     obj_ = newData(MFn::kDoubleArrayData);
     set(v);
