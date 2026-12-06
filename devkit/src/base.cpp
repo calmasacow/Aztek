@@ -1063,9 +1063,16 @@ unsigned int MObjectHandle::hashCode() const {
     if (n >= 0) return (unsigned int)n;
     return (unsigned int)(std::uintptr_t)o_.azData().get();
 }
+MObjectHandle& MObjectHandle::operator=(const MObject& o) { o_ = o; return *this; }
+MObjectHandle& MObjectHandle::operator=(const MObjectHandle& o) { o_ = o.o_; return *this; }
+unsigned int MObjectHandle::objectHashCode(const MObject& o) {
+    if (o.isNull()) return 0;
+    return (unsigned int)(std::uintptr_t)o.azData().get();
+}
 bool MObjectHandle::operator==(const MObjectHandle& o) const { return o_ == o.o_; }
 bool MObjectHandle::operator==(const MObject& o) const { return o_ == o; }
 bool MObjectHandle::operator!=(const MObjectHandle& o) const { return !(o_ == o.o_); }
+bool MObjectHandle::operator!=(const MObject& o) const { return !(o_ == o); }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Units
