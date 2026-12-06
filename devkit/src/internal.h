@@ -108,6 +108,11 @@ struct AttrSpec {
     void* blind = 0;
     bool readable = true, writable = true, storable = true, keyable = false, hidden = false, array = false;
     bool connectable = true, channelBox = false, color = false, builder = false, cached = true;
+    bool indexMattered = true, indeterminant = false, renderSource = false, extension = false;
+    bool worldSpace = false, affectsWorldSpace = false, usedAsFilename = false, affectsAppearance = false;
+    bool proxy = false, governing = false, enforcingUniqueName = false;
+    int disconnectBehavior = 2;  // MFnAttribute::kNothing
+    std::vector<std::string> categories;
     bool point = false;  // made by createPoint: its numbers are named X, Y and Z
     bool hasMin = false, hasMax = false, hasSoftMin = false, hasSoftMax = false;
     double min = 0, max = 0, softMin = 0, softMax = 0;

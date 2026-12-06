@@ -1,6 +1,7 @@
 // Aztek plug-in kit: attribute and data function sets.
 #include "internal.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace az;
@@ -654,6 +655,24 @@ AZ_GET(isHidden, hidden)
 AZ_GET(isChannelBoxFlagSet, channelBox)
 AZ_GET(isUsedAsColor, color)
 AZ_GET(usesArrayDataBuilder, builder)
+AZ_GET(indexMatters, indexMattered)
+AZ_GET(isIndeterminant, indeterminant)
+AZ_GET(isRenderSource, renderSource)
+AZ_GET(isExtension, extension)
+AZ_GET(isWorldSpace, worldSpace)
+AZ_GET(isAffectsWorldSpace, affectsWorldSpace)
+AZ_GET(isUsedAsFilename, usedAsFilename)
+AZ_GET(affectsAppearance, affectsAppearance)
+AZ_GET(isProxyAttribute, proxy)
+AZ_GET(isEnforcingUniqueName, enforcingUniqueName)
+bool MFnAttribute::internal(MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    return s ? s->governing : false;
+}
+MFnAttribute::DisconnectBehavior MFnAttribute::disconnectBehavior(MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    return s ? (DisconnectBehavior)s->disconnectBehavior : kNothing;
+}
 AZ_SET(setReadable, readable)
 AZ_SET(setWritable, writable)
 AZ_SET(setConnectable, connectable)
@@ -681,14 +700,17 @@ MObject MFnAttribute::parent(MStatus* st) const {
     }
     return MObject();
 }
-MStatus MFnAttribute::setUsedAsFilename(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setIndexMatters(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setDisconnectBehavior(DisconnectBehavior) { return MS::kSuccess; }
-MStatus MFnAttribute::setAffectsAppearance(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setAffectsWorldSpace(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setWorldSpace(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setInternal(bool) { return MS::kSuccess; }
-MStatus MFnAttribute::setRenderSource(bool) { return MS::kSuccess; }
+MStatus MFnAttribute::setUsedAsFilename(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->usedAsFilename = on; return st; }
+MStatus MFnAttribute::setIndexMatters(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->indexMattered = on; return st; }
+MStatus MFnAttribute::setDisconnectBehavior(DisconnectBehavior b) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->disconnectBehavior = (int)b; return st; }
+MStatus MFnAttribute::setAffectsAppearance(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->affectsAppearance = on; return st; }
+MStatus MFnAttribute::setAffectsWorldSpace(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->affectsWorldSpace = on; return st; }
+MStatus MFnAttribute::setWorldSpace(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->worldSpace = on; return st; }
+MStatus MFnAttribute::setInternal(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->governing = on; return st; }
+MStatus MFnAttribute::setRenderSource(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->renderSource = on; return st; }
+MStatus MFnAttribute::setIndeterminant(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->indeterminant = on; return st; }
+MStatus MFnAttribute::setProxyAttribute(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->proxy = on; return st; }
+MStatus MFnAttribute::setEnforcingUniqueName(bool on) { MStatus st; AttrSpec* s = azSpec(&st); if (s) s->enforcingUniqueName = on; return st; }
 MStatus MFnAttribute::setReadOnly(bool on) { return setWritable(!on); }
 MStatus MFnAttribute::setNiceNameOverride(const MString& n) {
     MStatus st;
@@ -696,7 +718,83 @@ MStatus MFnAttribute::setNiceNameOverride(const MString& n) {
     if (s) s->nice = n.asChar();
     return st;
 }
-MStatus MFnAttribute::addToCategory(const MString&) { return MS::kSuccess; }
+MStatus MFnAttribute::addToCategory(const MString& category) {
+    MStatus st;
+    AttrSpec* s = azSpec(&st);
+    if (!s) return st;
+    const std::string name = category.asChar();
+    if (std::find(s->categories.begin(), s->categories.end(), name) == s->categories.end()) s->categories.push_back(name);
+    return MS::kSuccess;
+}
+MStatus MFnAttribute::removeFromCategory(const MString& category) {
+    MStatus st;
+    AttrSpec* s = azSpec(&st);
+    if (!s) return st;
+    const std::string name = category.asChar();
+    std::vector<std::string>::iterator it = std::find(s->categories.begin(), s->categories.end(), name);
+    if (it == s->categories.end()) return MS::kFailure;
+    s->categories.erase(it);
+    return MS::kSuccess;
+}
+bool MFnAttribute::hasCategory(const MString& category) const {
+    AttrSpec* s = azSpec();
+    if (!s) return false;
+    const std::string name = category.asChar();
+    return std::find(s->categories.begin(), s->categories.end(), name) != s->categories.end();
+}
+MStatus MFnAttribute::getCategories(MStringArray& out) const {
+    out.clear();
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    for (size_t i = 0; i < s->categories.size(); ++i) out.append(MString(s->categories[i]));
+    return MS::kSuccess;
+}
+MString MFnAttribute::pathName(bool useLongName, bool, MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    if (!s) return MString();
+    std::vector<std::string> parts;
+    for (const AttrSpec* at = s; at; at = at->parent) parts.push_back(useLongName ? at->name : at->shortName);
+    std::string out;
+    for (size_t i = parts.size(); i > 0; --i) {
+        if (!out.empty()) out += ".";
+        out += parts[i - 1];
+    }
+    return MString(out);
+}
+MString MFnAttribute::getAddAttrCmd(bool useLongName, MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    if (!s) return MString();
+    const char* type = s->unit == "angle" ? "doubleAngle" : s->unit == "distance" ? "doubleLinear"
+                     : s->unit == "time" ? "time" : s->type == "float" ? "double" : s->type.c_str();
+    std::string cmd = "addAttr -ln \"" + s->name + "\" -sn \"" + s->shortName + "\"";
+    if (useLongName) cmd += " -longName";
+    if (s->array) cmd += " -multi";
+    if (std::string(type) == "string" || std::string(type) == "mesh" || std::string(type) == "matrix" ||
+        std::string(type) == "doubleArray" || std::string(type) == "floatArray" || std::string(type) == "intArray" ||
+        std::string(type) == "pointArray" || std::string(type) == "vectorArray" || std::string(type) == "stringArray")
+        cmd += std::string(" -dt \"") + type + "\"";
+    else
+        cmd += std::string(" -at \"") + type + "\"";
+    return MString(cmd);
+}
+bool MFnAttribute::acceptsAttribute(const MFnAttribute& attr, MStatus* st) const {
+    const AttrSpec* mine = azSpec(st);
+    const AttrSpec* theirs = attr.obj_.azData() ? attr.obj_.azData()->attr.get() : 0;
+    if (!mine || !theirs) return false;
+    if (mine->dataType && mine->dataType == theirs->dataType) return true;
+    if (mine->pluginType.size() && mine->pluginType == theirs->pluginType) return true;
+    return mine->type == theirs->type && mine->numeric == theirs->numeric;
+}
+bool MFnAttribute::accepts(MFnData::Type type, MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    return s && s->dataType == type;
+}
+bool MFnAttribute::accepts(const MTypeId& id, MStatus* st) const {
+    AttrSpec* s = azSpec(st);
+    if (!s || s->pluginType.empty()) return false;
+    PluginDataType* t = pluginDataTypeOfId(id);
+    return t && t->name == s->pluginType;
+}
 MStatus MFnAttribute::setMin(double v) { MStatus st; AttrSpec* s = azSpec(&st); if (s) { s->hasMin = true; s->min = v; } return st; }
 MStatus MFnAttribute::setMax(double v) { MStatus st; AttrSpec* s = azSpec(&st); if (s) { s->hasMax = true; s->max = v; } return st; }
 MStatus MFnAttribute::setSoftMin(double v) { MStatus st; AttrSpec* s = azSpec(&st); if (s) { s->hasSoftMin = true; s->softMin = v; } return st; }
