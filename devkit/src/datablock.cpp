@@ -744,6 +744,10 @@ MDataHandle MArrayDataBuilder::addElement(unsigned int index, MStatus* st) {
     return h;
 }
 MDataHandle MArrayDataBuilder::addLast(MStatus* st) { return addElement(azAdded.empty() ? 0 : (unsigned int)azAdded.back() + 1, st); }
+MArrayDataHandle MArrayDataBuilder::addLastArray(MStatus* st) { return MArrayDataHandle(addLast(st), st); }
+MArrayDataHandle MArrayDataBuilder::addElementArray(unsigned int index, MStatus* st) {
+    return MArrayDataHandle(addElement(index, st), st);
+}
 MStatus MArrayDataBuilder::removeElement(unsigned int index) {
     std::vector<int>::iterator it = std::find(azAdded.begin(), azAdded.end(), (int)index);
     if (it == azAdded.end()) return MS::kInvalidParameter;
