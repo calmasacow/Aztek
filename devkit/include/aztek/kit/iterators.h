@@ -43,6 +43,7 @@ public:
     static MStatus executeAndJoin(MThreadRootTask* root);
     static MStatus executeAndRelease(MThreadRootTask* root);
     static MStatus newParallelRegionWithSpinLock(MThreadCallbackFunc func, void* data);
+    static const char* className() { return "MThreadPool"; }
 };
 
 class MThreadUtils {
