@@ -577,6 +577,7 @@ public:
     void enableEdit(bool on = true);
     bool canQuery() const;
     bool canEdit() const;
+    static const char* className() { return "MSyntax"; }
 
     // The kit's own.
     struct Flag {
