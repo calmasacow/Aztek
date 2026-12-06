@@ -1540,6 +1540,38 @@ private:
     MPlug plug_;
 };
 
+// A curve attribute's entries: positions from 0 to 1 and the values they map to. The kit keeps them on the curve ramp
+// the attribute was made from.
+class MCurveAttribute {
+public:
+    MCurveAttribute();
+    MCurveAttribute(const MCurveAttribute& other);
+    MCurveAttribute(const MPlug& obj, MStatus* status = 0);
+    MCurveAttribute(const MObject& node, const MObject& attr, MStatus* status = 0);
+    MCurveAttribute& operator=(const MCurveAttribute& other);
+    ~MCurveAttribute();
+    unsigned int getNumEntries(MStatus* status = 0);
+    void getEntries(MIntArray& indexes, MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void addEntries(MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void deleteEntries(MIntArray& indexes, MStatus* status = 0);
+    void setValueAtIndex(float value, unsigned int index, MStatus* status = 0);
+    void setPositionAtIndex(float position, unsigned int index, MStatus* status = 0);
+    void getValuesAtPositions(const MFloatArray& positions, MFloatArray& values, MStatus* status = 0);
+    void getValueAtPosition(float position, float& value, MStatus* status = 0);
+    void sampleValueCurve(unsigned int numberOfSamples, MFloatArray& values, MStatus* status = 0);
+    bool hasIndex(unsigned int index, MStatus* status = 0) const;
+    MStatus sort(bool ascending = true);
+    MStatus pack();
+    MStatus setCurve(const MFloatArray& values, const MFloatArray& positions);
+    static MObject createCurveAttr(const MString& longName, const MString& shortName, MStatus* status = 0);
+    static MObject createCurve(const MString& longName, const MString& shortName, const MObject& node,
+                               const MFloatArray& values, const MFloatArray& positions, MStatus* status = 0);
+    static const char* className();
+
+private:
+    MRampAttribute ramp_;
+};
+
 class MPxDeformerNode : public MPxGeometryFilter {
 public:
     MPxDeformerNode();
