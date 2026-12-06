@@ -1141,8 +1141,15 @@ MAngle::Unit MAngle::unit() const { return unit_; }
 double MAngle::value() const { return radians_ / radiansPer(unit_); }
 MStatus MAngle::setUnit(Unit u) { if (u == kInvalid || u >= kLast) return MS::kInvalidParameter; unit_ = u; return MS::kSuccess; }
 MStatus MAngle::setValue(double v) { radians_ = v * radiansPer(unit_); return MS::kSuccess; }
-double MAngle::as(Unit u) const { return radians_ / radiansPer(u); }
-double MAngle::asUnits(Unit u) const { return as(u); }
+double MAngle::as(Unit u, MStatus* ReturnStatus) const {
+    if (u == kInvalid || u >= kLast) {
+        if (ReturnStatus) *ReturnStatus = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return radians_ / radiansPer(u);
+}
+double MAngle::asUnits(Unit u, MStatus* ReturnStatus) const { return as(u, ReturnStatus); }
 double MAngle::asRadians() const { return radians_; }
 double MAngle::asDegrees() const { return as(kDegrees); }
 double MAngle::asAngMinutes() const { return as(kAngMinutes); }
@@ -1150,6 +1157,10 @@ double MAngle::asAngSeconds() const { return as(kAngSeconds); }
 MAngle::Unit MAngle::uiUnit() { return kDegrees; }
 MStatus MAngle::setUIUnit(Unit u) { return u == kDegrees ? MStatus(MS::kSuccess) : MStatus(MS::kNotImplemented); }
 MAngle::Unit MAngle::internalUnit() { return kRadians; }
+double MAngle::internalToUI(double internalValue) { return internalValue / radiansPer(uiUnit()); }
+double MAngle::uiToInternal(double uiValue) { return uiValue * radiansPer(uiUnit()); }
+MStatus MAngle::setInternalUnit(Unit u) { return u == kRadians ? MStatus(MS::kSuccess) : MStatus(MS::kNotImplemented); }
+const char* MAngle::className() { return "MAngle"; }
 
 static double cmPer(MDistance::Unit u) {
     switch (u) {

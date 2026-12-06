@@ -854,8 +854,8 @@ public:
     double value() const;
     MStatus setUnit(Unit u);
     MStatus setValue(double v);
-    double as(Unit u) const;
-    double asUnits(Unit u) const;
+    double as(Unit u, MStatus* ReturnStatus = 0) const;
+    double asUnits(Unit u, MStatus* ReturnStatus = 0) const;
     double asRadians() const;
     double asDegrees() const;
     double asAngMinutes() const;
@@ -863,6 +863,10 @@ public:
     static Unit uiUnit();
     static MStatus setUIUnit(Unit u);
     static Unit internalUnit();
+    static double internalToUI(double internalValue);
+    static double uiToInternal(double uiValue);
+    static MStatus setInternalUnit(Unit internalUnit);
+    static const char* className();
 
 private:
     double radians_;
