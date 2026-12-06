@@ -790,6 +790,7 @@ private:
 
 class MTime {
 public:
+    typedef int64_t MTick;
     enum Unit {
         kInvalid = 0,
         kHours,
@@ -833,6 +834,13 @@ public:
     MTime operator/(double d) const;
     MTime& operator+=(const MTime& o);
     MTime& operator-=(const MTime& o);
+    MTime& operator*=(double d);
+    MTime& operator/=(double d);
+    MTime& operator++();
+    MTime& operator++(int);
+    MTime& operator--();
+    MTime& operator--(int);
+    static MTick ticksPerSecond();
     bool operator==(const MTime& o) const;
     bool operator!=(const MTime& o) const;
     bool operator<(const MTime& o) const;
