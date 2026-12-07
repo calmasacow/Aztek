@@ -204,7 +204,7 @@ MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	present	4	4	0			4	0
 MPxCommand	present	26	33	0		44	0
 MPxComponentShape	present	7	8	0			8	0
-MPxCustomEvaluator	missing class	18	0	18	(whole class)		18	18
+MPxCustomEvaluator	present	18	19	0			18	0
 MPxData	present	9	11	0			9	0
 MPxEditData	present	5	5	0		5	0
 MPxFileResolver	missing class	13	0	13	(whole class)		13	13
@@ -224,7 +224,7 @@ MPxPolyTrg	present	7	7	0		7	0
 MPxPolyTweakUVCommand	present	5	5	0		5	0
 MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	44	0			44	0
-MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
+MPxTopologyEvaluator	present	9	9	0			9	0
 MPxTransform	present	53	120	0			91	0
 MPxTransformPreRotation	present	4	5	0			5	0
 MPxTransformationMatrix	present	50	66	0			66	0
