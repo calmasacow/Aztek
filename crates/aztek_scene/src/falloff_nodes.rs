@@ -70,16 +70,26 @@ fn subset(d: &mut NodeData) {
     set(d, "outputWeightFunction", value(f));
 }
 
-/// One function per layer: its default weight (the painted tables are not read).
 fn component(d: &mut NodeData) {
     let dw = at(d, "weightInfoLayers.defaultWeight");
-    let mut layers: Vec<i32> = d.elements(dw).iter().map(|(k, _)| *k).collect();
+    let wt = at(d, "weightLayers.weights");
+    let mut layers: Vec<i32> = [dw, wt].into_iter().flat_map(|a| d.elements(a).iter().map(|(k, _)| *k)).collect();
+    layers.sort_unstable();
+    layers.dedup();
     if layers.is_empty() {
         layers.push(0);
     }
-    let out = layers.into_iter().map(|k| (k, value(WeightFn::Constant(d.element_or(dw, k).scalar().unwrap_or(1.0))))).collect();
+    let layers: Vec<_> = layers.into_iter().map(|k| {
+        let default = d.element_or(dw, k).scalar().unwrap_or(1.0);
+        let layer = match d.element(wt, k).and_then(crate::array_data::of) {
+            Some(weights) => WeightFn::Painted { default, weights: std::sync::Arc::new(weights.clone()) },
+            None => WeightFn::Constant(default),
+        };
+        (k, layer)
+    }).collect();
     let a = at(d, "outputWeightFunction");
-    d.set_output_elements(a, out);
+    d.set_output_elements(a, layers.iter().map(|(k, layer)| (*k, value(layer.clone()))).collect());
+    d.set_output(a, value(WeightFn::Layers(layers)));
 }
 
 fn blend(d: &mut NodeData) {
@@ -100,19 +110,22 @@ fn blend(d: &mut NodeData) {
 fn transfer(d: &mut NodeData) {
     let geometry = d.mesh(at(d, "weightedGeometry")).cloned();
     let ia = at(d, "weightFunction");
-    let out = d
-        .elements(ia)
-        .iter()
-        .filter_map(|(k, v)| {
-            let source = crate::falloff::function_of(v)?.clone();
-            Some((*k, match &geometry {
-                Some(g) => value(WeightFn::Transfer { source: std::sync::Arc::new(source), geometry: g.clone() }),
-                None => value(source),
-            }))
-        })
-        .collect();
+    let mut layers = Vec::new();
+    let transfer = |source: &WeightFn| match &geometry {
+        Some(g) => WeightFn::Transfer { source: std::sync::Arc::new(source.clone()), geometry: g.clone() },
+        None => source.clone(),
+    };
+    for (k, v) in d.elements(ia) {
+        match crate::falloff::function_of(v) {
+            Some(WeightFn::Layers(funcs)) => layers.extend(funcs.iter().map(|(j, f)| (*j, transfer(f)))),
+            Some(f) => layers.push((*k, transfer(f))),
+            None => {}
+        }
+    }
+    layers.sort_by_key(|(k, _)| *k);
     let a = at(d, "outputWeightFunction");
-    d.set_output_elements(a, out);
+    d.set_output_elements(a, layers.iter().map(|(k, layer)| (*k, value(layer.clone()))).collect());
+    d.set_output(a, value(WeightFn::Layers(layers)));
 }
 
 /// For each point of inputGeometry its tag expression names, the nearest point of targetGeometry.
@@ -191,7 +204,9 @@ pub(super) fn specs() -> Vec<Spec> {
             vec![
                 kid("weightInfoLayers", "wil", text("layerName", "lnm", "")),
                 kid("weightInfoLayers", "wil", stored(fin("defaultWeight", "dwt", 1.0))),
-                geometry("weightedGeometry", "wgm"),
+                kid("weightLayers", "whl", base("weights", "wht", PlugType::Data,
+                    crate::array_data::ArrayData::empty("componentWeights").value(), STORE)),
+                AttrDef { flags: STORE | OUT | flags::HIDDEN, ..geometry("weightedGeometry", "wgm") },
                 multi(data_out("outputWeightFunction", "wft")),
             ],
             component),

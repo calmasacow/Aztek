@@ -212,11 +212,12 @@ impl Build<'_> {
         }
     }
 
-    /// What a plug-in's deformer holds under its own compounds: `.bindData[0].sampleWeights[3]`.
-    fn nested_sets(&mut self, n: &MaNode, id: NodeId) {
+    /// Stored values under a deformer's compound attributes.
+    fn nested_sets(&mut self, n: &MaNode, id: NodeId, include: impl Fn(&[Seg]) -> bool) {
         let path = self.s.graph.path(id);
         for set in &n.sets {
-            if set.values.is_empty() || set.path.len() < 2 || matches!(set.path[0].name.as_str(), "ip" | "input" | "wl" | "weightList") {
+            if set.values.is_empty() || set.path.len() < 2 || matches!(set.path[0].name.as_str(), "ip" | "input" | "wl" | "weightList")
+                || !include(&set.path) {
                 continue;
             }
             let (lo, hi) = set.path.iter().rev().find_map(|s| s.range).unwrap_or((-1, -1));
@@ -261,7 +262,9 @@ impl Build<'_> {
         let _ = self.s.graph.connect(&deform::plug(xf, Transform::WORLD_MATRIX), &deform::plug(id, GEOM), false);
         self.scalar_sets(n, id);
         if !t.owner.is_empty() {
-            self.nested_sets(n, id);
+            self.nested_sets(n, id, |_| true);
+        } else if t.name == "proximityWrap" {
+            self.nested_sets(n, id, |p| p.len() == 2 && matches!(p[1].name.as_str(), "dorgcls" | "driverClusterRestMatrix"));
         }
 
         // What only Aztek's nodes hold, by the attributes' short names.
@@ -650,6 +653,8 @@ impl Writer<'_> {
         for (k, &d) in chain.iter().enumerate() {
             let dp = self.s.graph.path(d);
             let is_skin = self.s.graph.node(d).is_some_and(|n| n.ty().name == skin::SKIN_TYPE);
+            let joint_wrap = self.s.graph.node(d).is_some_and(|n| n.ty().name == "proximityWrap"
+                && n.ty().attr_index("driverWeightFunction").is_some_and(|a| self.s.graph.source(&deform::plug(d, a)).is_some()));
             let is_tweak = self.s.graph.node(d).is_some_and(|n| n.ty().name == crate::history::TWEAK_TYPE);
             if is_tweak && nurbs {
                 self.conn(&prev, &format!("{dp}.ip[0].ig"));
@@ -674,6 +679,11 @@ impl Writer<'_> {
             if is_skin {
                 self.conn(&prev, &format!("{dp}.ip[0].ig"));
                 text = self.skin_text(d, stored);
+            } else if joint_wrap {
+                self.conn(&prev, &format!("{dp}.ip[0].ig"));
+                let original = prev.strip_suffix(".w[0]").or_else(|| prev.strip_suffix(".w")).map_or_else(|| prev.clone(), |shape| format!("{shape}.o"));
+                self.conn(&original, &format!("{dp}.orggeom[0]"));
+                text = self.deformer_text(d, stored, true);
             } else {
                 let (parts, id) = (self.fresh(&format!("{dp}GroupParts")), self.fresh(&format!("{dp}GroupId")));
                 let _ = writeln!(text, "createNode groupId -n {};\n\tsetAttr \".ihi\" 0;", quoted(&id));
@@ -691,7 +701,7 @@ impl Writer<'_> {
                         self.conn(&format!("{dp}.msg"), &format!("{sp}.ub[0]"));
                     }
                 }
-                text.push_str(&self.deformer_text(d, stored));
+                text.push_str(&self.deformer_text(d, stored, false));
             }
             self.chain_written.insert(d);
             self.pending_nodes_push(text);
@@ -724,12 +734,20 @@ impl Writer<'_> {
         }
     }
 
-    fn deformer_text(&mut self, d: NodeId, stored: &Stored) -> String {
+    fn deformer_text(&mut self, d: NodeId, stored: &Stored, joint_wrap: bool) -> String {
         let mut o = String::new();
         let name = self.s.graph.path(d);
         let t = self.s.graph.node(d).unwrap().type_arc().clone();
         let nonlinear = t.is_a("nonLinear");
         let _ = writeln!(o, "createNode {} -n {};", if nonlinear { "nonLinear" } else { t.name.as_str() }, quoted(&name));
+        if joint_wrap {
+            let drivers = self.s.graph.group_indices(d, "drivers");
+            let _ = writeln!(o, "\tsetAttr -s {} \".drvr\";", drivers.len());
+            for index in drivers {
+                let _ = writeln!(o, "\tsetAttr -s 2 \".drvr[{index}].dfrmp[0:1]\" 0 1 2 1 0 2;");
+            }
+            let _ = writeln!(o, "\tsetAttr -s 2 \".frmp[0:1]\" 0 1 1 1 0 2;");
+        }
 
         let identity = stored.point_of.iter().enumerate().all(|(p, &d)| d as i64 == p as i64);
         let mut state = serde_json::Map::new();
@@ -779,7 +797,7 @@ impl Writer<'_> {
                 o.push_str(&attr_add_lines(a));
             }
         }
-        o.push_str(&self.attr_lines(d, |_, a| !a.has(flags::HIDDEN)));
+        o.push_str(&self.attr_lines(d, |_, a| !a.has(flags::HIDDEN) || a.name == "drivers.driverClusterRestMatrix"));
         if let Some(PlugValue::String(x)) = self.s.graph.node(d).map(|n| n.value(deform::COMPONENT_TAGS).clone()) {
             if !x.is_empty() {
                 let _ = writeln!(o, "\tsetAttr \".ip[0].gtg\" -type \"string\" {};", quoted(&x));
@@ -811,8 +829,10 @@ impl Writer<'_> {
             }
         }
 
-        let gm = self.s.graph.value(&deform::plug(d, GEOM)).ok().and_then(|v| if let PlugValue::Matrix(m) = v { Some(m) } else { None }).unwrap_or(DMat4::IDENTITY);
-        let _ = writeln!(o, "\tsetAttr \".gm[0]\" -type \"matrix\" {};", matrix_text(&gm));
+        if !joint_wrap {
+            let gm = self.s.graph.value(&deform::plug(d, GEOM)).ok().and_then(|v| if let PlugValue::Matrix(m) = v { Some(m) } else { None }).unwrap_or(DMat4::IDENTITY);
+            let _ = writeln!(o, "\tsetAttr \".gm[0]\" -type \"matrix\" {};", matrix_text(&gm));
+        }
         if t.name == "cluster" {
             let data = deform::json_of(self.s.graph.node(d).unwrap().data(), DATA);
             let bind = deform::mat_from(data.get("bindPre").unwrap_or(&Value::Null));

@@ -39,6 +39,8 @@ pub enum WeightFn {
     Proximity { geometry: Option<MeshPtr>, volume: i64, start: f64, end: f64, ramp: Ramp, world: bool, subset: String },
     Subset { tags: Option<String>, volume: bool, scale: f64, start: f64, end: f64, within: bool, ramp: Ramp },
     Constant(f64),
+    Painted { default: f64, weights: Arc<crate::array_data::ArrayData> },
+    Layers(Vec<(i32, WeightFn)>),
     /// (mode, weight, function) in order, over a base weight.
     Blend { base: f64, targets: Vec<(i64, f64, Option<Arc<WeightFn>>)> },
     /// A function evaluated on another geometry, carried over by nearest point.
@@ -117,6 +119,16 @@ impl WeightFn {
         let n = cx.mesh.point_capacity() as usize;
         match self {
             WeightFn::Uniform(w) | WeightFn::Constant(w) => vec![*w; n],
+            WeightFn::Painted { default, weights } => {
+                let mut out = vec![*default; n];
+                for pair in weights.nums.chunks_exact(2) {
+                    if let Some(w) = out.get_mut(pair[0] as usize) {
+                        *w = pair[1];
+                    }
+                }
+                out
+            }
+            WeightFn::Layers(layers) => layers.first().map_or_else(|| vec![1.0; n], |(_, layer)| layer.weights(cx)),
             WeightFn::Primitive { plane, inverse, positive, negative, start, end, ramp, world } => (0..n as u32)
                 .map(|p| {
                     if !cx.mesh.point_valid(p) {
@@ -216,6 +228,9 @@ impl WeightFn {
             }
             WeightFn::Transfer { source, geometry } => {
                 let from = source.weights(&Cx { mesh: geometry, geom: cx.geom, members: None });
+                if std::ptr::eq(cx.mesh, geometry.as_ref()) || cx.mesh.positions() == geometry.positions() {
+                    return from;
+                }
                 (0..n as u32)
                     .map(|p| {
                         if !cx.mesh.point_valid(p) {

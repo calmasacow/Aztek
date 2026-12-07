@@ -1289,6 +1289,23 @@ impl Interp<'_> {
         }
     }
 
+    pub(super) fn apply_bind_skin(&mut self) -> R<Value> {
+        let g = &mut self.core.s.graph;
+        let undo_disabled = (!g.undo_stack().enabled()).then(|| std::mem::take(g.undo_stack_mut()));
+        g.open_chunk("Bind Skin");
+        let mark = g.undo_stack().open_edits();
+        let result = self.call_proc("performBindSkin_create", Vec::new(), &[]);
+        let g = &mut self.core.s.graph;
+        if result.is_err() {
+            g.rollback_to(mark);
+        }
+        g.close_chunk();
+        if let Some(previous) = undo_disabled {
+            *g.undo_stack_mut() = previous;
+        }
+        result
+    }
+
     fn catch(&mut self, quiet: bool, e: Option<&Expr>) -> R<Value> {
         let Some(e) = e else { return Ok(Value::Int(0)) };
         match self.eval(e) {
