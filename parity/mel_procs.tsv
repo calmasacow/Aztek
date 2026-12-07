@@ -1046,7 +1046,7 @@ AEglobalCacheEnableReplace			AEglobalCacheControlTemplate.mel	missing
 AEglobalStitchLockSurfaceNew		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchLockSurfaceReplace		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchTemplate		string $nodeName	AEglobalStitchTemplate.mel	missing	
-AEglueStrengthMapCB		string $node	AEnComponentTemplate.mel	missing	
+AEglueStrengthMapCB		string $node	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
 AEgoToConnected		string $connected	AEgoToConnected.mel	missing	
 AEgoToMIConnected		string $connected	AEmaterialInfoTemplate.mel	missing	
 AEgpuCacheCacheFileBrowser		string $fileNameAttr	AEgpuCacheTemplate.mel	missing	
@@ -1531,17 +1531,17 @@ AEnClothTemplate		string $nodeName	AEnClothTemplate.mel	partial	scripts/AETempla
 AEnClothUpdateDisplayThickness		string $nodeName	AEnClothTemplate.mel	done	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs
 AEnClothUpdateInputAttract		string $nodeName	AEnClothTemplate.mel	done	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs
 AEnClothUpdatePressure		string $nodeName	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no pressure attribute; the display value is kept in optionVars
-AEnCompMapTypeCB		string $node, string $attr	AEnComponentTemplate.mel	missing	
-AEnComponentDimCompType		string $nodeName	AEnComponentTemplate.mel	missing	
-AEnComponentDimElements		string $nodeName	AEnComponentTemplate.mel	missing	
-AEnComponentGlueStrengthMapNew		string $attrName	AEnComponentTemplate.mel	missing	
-AEnComponentGlueStrengthMapReplace		string $attrName	AEnComponentTemplate.mel	missing	
+AEnCompMapTypeCB		string $node, string $attr	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentDimCompType		string $nodeName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentDimElements		string $nodeName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentGlueStrengthMapNew		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentGlueStrengthMapReplace		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
 AEnComponentRelated	string[]	string $nNode	AEnComponentRelated.mel	missing	
-AEnComponentStrengthMapNew		string $attrName	AEnComponentTemplate.mel	missing	
-AEnComponentStrengthMapReplace		string $attrName	AEnComponentTemplate.mel	missing	
-AEnComponentTemplate		string $nodeName	AEnComponentTemplate.mel	missing	
-AEnComponentWeightMapNew		string $attrName	AEnComponentTemplate.mel	missing	
-AEnComponentWeightMapReplace		string $attrName	AEnComponentTemplate.mel	missing	
+AEnComponentStrengthMapNew		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentStrengthMapReplace		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentTemplate		string $nodeName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentWeightMapNew		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
+AEnComponentWeightMapReplace		string $attrName	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
 AEnParticleChangeRenderType		string $nodeName	AEnParticleTemplate.mel	missing	
 AEnParticleDimOpacityInput		string $nodeName	AEnParticleTemplate.mel	missing	
 AEnParticleDimPointForce		string $nodeName	AEnParticleTemplate.mel	missing	
@@ -2176,7 +2176,7 @@ AEstereoRigTransformTemplate		string $nodeName	AEstereoRigTransformTemplate.mel	
 AEstickinessMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEstitchAsNurbsShellTemplate		string $nodeName	AEstitchAsNurbsShellTemplate.mel	missing	
 AEstitchSrfTemplate		string $nodeName	AEstitchSrfTemplate.mel	missing	
-AEstrengthMapCB		string $node	AEnComponentTemplate.mel	missing	
+AEstrengthMapCB		string $node	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
 AEstretchMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEstrokeDimUseNormal		string $nodeName	AEstrokeTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEstrokeGlobalsTemplate		string $nodeName	AEstrokeGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -2348,7 +2348,7 @@ AEvolumeShadowSamplesReplace		string $attrName	AEnonExtendedLightShapeDepthMapAt
 AEvortexFieldTemplate		string $nodeName	AEvortexFieldTemplate.mel	missing	
 AEwaterTemplate		string $nodeName	AEwaterTemplate.mel	missing	
 AEweightGeometryFilterTemplate		string $nodeName	AEweightGeometryFilterTemplate.mel	missing	
-AEweightMapCB		string $node	AEnComponentTemplate.mel	missing	
+AEweightMapCB		string $node	AEnComponentTemplate.mel	done	scripts/AETemplates/AEnComponentTemplate.mel; crates/aztek_host/tests/procs_ae_ncomponent_template.rs
 AEwhichCameraFilmback		string $hor, string $ver, string $squ, string $filmbackMenuFullPath	AEcameraFilmbackNew.mel	missing	
 AEwoodTemplate		string $nodeName	AEwoodTemplate.mel	missing	
 AEworldSpacePivotsNew		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
