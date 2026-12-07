@@ -1,0 +1,65 @@
+// hikCharacterControlsUtils through the bundled scripts, with no display: the state lookups, the animation layer,
+// enabling, the world-space state, the connections, renaming and deletion.
+
+source hikGlobalUtils;
+source hikControlRigUtils;
+source hikCharacterControlsUtils;
+
+string $made[] = `hikCreateSkeleton -name HccProbe -character true`;
+hikCreateControlRig HccProbe;
+
+if (`hikGetSolverNodeFromCharacter("HccProbe")` == "")
+    error "hikGetSolverNodeFromCharacter found no solver.";
+string $ik[] = `hikGetRigIkNodes("HccProbe")`;
+if (size($ik) != 4)
+    error "hikGetRigIkNodes did not give the four effectors.";
+if (`hikGetProperty2StateFromCharacter("HccProbe")` == "")
+    error "hikGetProperty2StateFromCharacter found no properties.";
+if (`hikGetFK2StateFromCharacter("HccProbe")` == "")
+    error "hikGetFK2StateFromCharacter found no FK state.";
+if (`hikGetPinning2StateFromCharacter("HccProbe")` != "")
+    error "hikGetPinning2StateFromCharacter invented a node.";
+if (`hikGetEff2StateFromCharacter("HccProbe")` != "")
+    error "hikGetEff2StateFromCharacter invented a node.";
+
+hikAddCharacterToLayer("HccProbe", "", 1);
+string $attrs[] = `animLayer -query -attribute "HccProbe_Layer"`;
+if (!stringArrayContains("HccProbe_Ctrl_Hips.rotateX", $attrs))
+    error "hikAddCharacterToLayer missed a hips channel.";
+if (stringArrayContains("HccProbe_Ctrl_Spine.translateX", $attrs))
+    error "hikAddCharacterToLayer added translation to a rotate-only control.";
+if (`getAttr "HccProbe_Layer.rotationAccumulationMode"` != 1)
+    error "hikAddCharacterToLayer did not set rotation accumulation.";
+if (!`hikIsBaseAnimationLayer("HccProbe_Layer")`)
+    error "hikIsBaseAnimationLayer missed a child layer.";
+if (`hikIsBaseAnimationLayer("BaseAnimation")`)
+    error "hikIsBaseAnimationLayer called the base layer a child.";
+
+string $src[] = `hikCreateSkeleton -name HccSrc -character true`;
+hikSetSource HccProbe HccSrc;
+if (!`hikIsCharacterEnabled("HccProbe")`)
+    error "hikIsCharacterEnabled missed an enabled character.";
+hikEnableCharacter HccProbe 0;
+if (`hikIsCharacterEnabled("HccProbe")`)
+    error "hikIsCharacterEnabled missed a disabled character.";
+hikEnableCharacter HccProbe 1;
+
+string $world = hikGetStateToGlobalSk("HccProbe", 1);
+if ($world == "" || `nodeType $world` != "HIKState2GlobalSK")
+    error "hikGetStateToGlobalSk did not make the world-space node.";
+
+rename HccProbe HccHero;
+hikRenameConnectedNodes("HccHero", "HccProbe");
+if (!`objExists "HccHero_Hips"` || !`objExists "HccHero_Ctrl_Hips"`)
+    error "hikRenameConnectedNodes did not rename the nodes.";
+hikBindEffectors2PropState("HccHero_ControlRig", `hikGetProperty2StateFromCharacter("HccHero")`);
+
+string $fk = hikGetFK2StateFromCharacter("HccHero");
+string $writer[] = `createNode HIKState2FK`;
+hikConnectCharacterStateObject($fk, $writer[0]);
+if (!`isConnected ($fk + ".OutputCharacterState") ($writer[0] + ".InputCharacterState")`)
+    error "hikConnectCharacterStateObject did not connect the state.";
+
+hikDeleteCharacter("HccHero");
+if (`objExists "HccHero"` || `objExists "HccHero_Ctrl_Hips"` || `objExists "HIKSolverNode1"`)
+    error "hikDeleteCharacter left nodes behind.";

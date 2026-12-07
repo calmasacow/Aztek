@@ -6682,6 +6682,15 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+- 07/12/2026: hikCharacterControlsUtils (17 procedures): the character controls helpers. It reads the solver, FK,
+  pinning, effector and property state nodes of a definition, returns the rig's IK effectors, moves pull and stiffness
+  channels to the property state, adds the rig to an animation layer, connects state objects, reports whether the
+  character drives its joints, makes the world-space state for a custom rig, renames the skeleton, rig and writer
+  nodes, and deletes every node a character owns. The host keeps its Humanoid IK connections at node level and has no
+  retargeter family, no pinning or effector state inputs on the solver and no `hikIKEffector` nodes, so those lookups
+  answer with an empty list and the remaining state is kept in the scene; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_hik_character_controls_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_character_controls_utils.mel`. Unchecked against the reference.
 
 ## Evaluation Manager HUD
 
