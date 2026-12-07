@@ -584,3 +584,4 @@ the script uses it.
 - createNormalSurfaceManip: all procedures: needs a dedicated normal-surface manipulator; the parts are an ordinary group, NURBS plane, curves, loft and ramp, and their names are kept as attributes on the group
 - creatorNamedCommandSetup: the paint-effects context, panel and brush commands are out of scope, so the named commands record their modes in option variables; making an object paintable adds its paintEffectsPaintable flag
 - gameVertexCountCreateUI: all procedures: needs a game vertex count section in the heads up display; the counts are shown in the script's own window and kept in option variables
+- hikSkeletonOperations: hikUpdateSkeletonFromSkeletonGeneratorNode: needs a skeleton generator node type; the character's stance is scaled instead. hikMirrorSkeleton swaps the world translations of paired Left/Right joints
