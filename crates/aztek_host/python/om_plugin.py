@@ -308,6 +308,17 @@ class MArgParser:
     def getFlagArgumentPosition(self, name, occurrence):
         return occurrence
 
+    def getFlagArgument(self, name, index):
+        return self._value(name, index)
+
+    def getCommandArgument(self, index):
+        if not 0 <= index < len(self._rest):
+            _fail(message="Command argument index out of range")
+        return self._rest[index]
+
+    def getObjects(self):
+        return MStringArray(self.getObjectStrings())
+
     def commandArgumentBool(self, index):
         return MArgList(self._rest).asBool(index)
 
