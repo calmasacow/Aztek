@@ -695,6 +695,12 @@ the script uses it.
 - AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
 - AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
 - AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
+
+- emitterPaint: (file): the emitter command has no min-distance and max-distance flags; the attributes are written after creation, and the values are kept in optionVars when an attribute is absent
+- emitterPaint: createEmitter: the surface kind is read from the shape; subdivision surfaces are treated as meshes, and a NURBS emitter's point-on-surface node connects direction through the shape's vector attribute
+- emitterPaint: setEmitterAttr, setParticlesAttr, getEmitterAttr, getParticlesAttr: the painted attributes live on the emitter or particle shape, so the procedures write and read the shape under the named transform; missing particle attributes (opacity, line width, tail fade, tail size, multi count, multi radius) are added to the shape
+- emitterPaint: epBuildWindow: the reference paints through the artisan context's extra command fields; the host context takes the initialize, finalize, cleanup, set-value and get-value commands only
+
 - hikDefinitionOperations: hikConfigureMirrorMatching and hikDefinitionUpdateCharacterLists: needs characterizationToolUICmd -configuremirrormatch and -characterlist (the mirror configuration and the character list are kept in option variables hikMirrorMatching* and hikDefinitionCharacterList).
 - hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition: needs the characterisation tool's own export (the mapping is written as XML through hikSaveTemplate, to a chosen file or the path in optionVar hikDefinitionMappingFile or hikDefinitionExportFile).
 - hikDefinitionOperations: hikDeleteDefinition: needs characterizationToolUICmd -deletecurrentchar (the character and its Humanoid IK state, solver, retargeter and property nodes are deleted directly and the skeleton joints stay).
@@ -711,3 +717,4 @@ the script uses it.
 - AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
 - editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
 - editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
+

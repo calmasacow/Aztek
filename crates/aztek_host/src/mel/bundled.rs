@@ -278,6 +278,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/editMetadataWindow.mel", include_str!("../../../../scripts/others/editMetadataWindow.mel")),
     ("others/editSelected.mel", include_str!("../../../../scripts/others/editSelected.mel")),
     ("others/editorNameFromPanel.mel", include_str!("../../../../scripts/others/editorNameFromPanel.mel")),
+    ("others/emitterPaint.mel", include_str!("../../../../scripts/others/emitterPaint.mel")),
     ("others/escapeCurrentTool.mel", include_str!("../../../../scripts/others/escapeCurrentTool.mel")),
     ("others/eventEdWin.mel", include_str!("../../../../scripts/others/eventEdWin.mel")),
     ("others/expandPolyGroupSelection.mel", include_str!("../../../../scripts/others/expandPolyGroupSelection.mel")),
