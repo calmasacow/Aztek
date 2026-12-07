@@ -39,8 +39,8 @@ int main() {
     CommandType command;
     CHECK(command.isUndoable());
     CHECK(command.doIt(MArgList()) == MS::kSuccess && runs == 1);
-    CHECK(command.hasSyntax() == false);
-    CHECK(command.isHistoryOn() == false);
+    CHECK(command.hasSyntax());
+    CHECK(command.isHistoryOn());
 
     void* made = CommandType::creator();
     CHECK(made != 0);

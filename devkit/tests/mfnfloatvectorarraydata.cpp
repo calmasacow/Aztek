@@ -41,7 +41,7 @@ int main() {
     CHECK(status == MS::kSuccess && !second.isNull());
     CHECK(maker.array(&status).length() == 1 && status == MS::kSuccess);
 
-    MFnFloatVectorArrayData fromObject(object, &status);
+    MFnFloatVectorArrayData fromObject(maker.object(), &status);
     CHECK(status == MS::kSuccess);
     CHECK(fromObject.length(&status) == 1 && status == MS::kSuccess);
     CHECK(fromObject[0].z == 0.125f);

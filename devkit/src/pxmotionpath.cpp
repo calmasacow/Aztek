@@ -72,7 +72,6 @@ struct MotionPathInit {
     }
 };
 
-MotionPathInit motionPathInit;
 
 struct Domain {
     double start;
@@ -157,9 +156,12 @@ MObject MPxMotionPathNode::rotateY;
 MObject MPxMotionPathNode::rotateZ;
 MObject MPxMotionPathNode::rotateOrder;
 
+MotionPathInit motionPathInit;
+
 MPxMotionPathNode::MPxMotionPathNode() {}
 MPxMotionPathNode::~MPxMotionPathNode() {}
 MPxNode::Type MPxMotionPathNode::type() const { return kMotionPathNode; }
+const char* MPxMotionPathNode::className() { return "MPxMotionPathNode"; }
 void MPxMotionPathNode::azSetPathCurve(const MObject& curve) { path_ = curve; }
 MObject MPxMotionPathNode::azPathCurve() const { return path_; }
 
@@ -227,7 +229,7 @@ MQuaternion MPxMotionPathNode::banking(MDataBlock& data, double f, const MVector
     MVector before = tangentOn(path_, param - step, &local).normal();
     MVector after = tangentOn(path_, param + step, &local).normal();
     MVector change = after - before;
-    double angle = bankScale * (change * side);
+    double angle = bankScale * (change * up);
     double limit = std::fabs(bankLimit);
     if (angle > limit) angle = limit;
     if (angle < -limit) angle = -limit;

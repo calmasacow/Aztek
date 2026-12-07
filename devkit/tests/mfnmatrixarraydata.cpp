@@ -28,7 +28,7 @@ int main() {
     values.append(second);
     CHECK(maker.set(values) == MS::kSuccess);
     CHECK(maker.length() == 2);
-    CHECK(maker[0][0][3] == 2.0 && maker[0][1][3] == 3.0);
+    CHECK(maker[0][0][3] == 2.0 && maker[1][1][3] == 3.0);
 
     MMatrix replacement;
     replacement[2][3] = 9.0;

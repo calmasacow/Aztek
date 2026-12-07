@@ -109,7 +109,7 @@ MFnNumericAttribute	present	24	66	0			66	0
 MFnNumericData	present	26	35	0			44	0
 MFnNurbsCurve	present	43	49	0			50	0
 MFnNurbsCurveData	present	5	19	0			7	0
-MFnNurbsSurface	present	86	91	53	copy; getDataObject; cv; cvsInU; cvsInV; setCVs; setCV; isBezier; isUniform; isParamOnSurface; numNonZeroSpansInU; numNonZeroSpansInV; setKnotsInU; setKnotsInV; setKnotInU; setKnotInV; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; isFoldedOnBispan; distanceToPoint; tesselate; intersect; hasHistoryOnCreate; updateSurface; numRegions; isFlipNorm; numBoundaries; boundaryType; numEdges; edge; isPointInTrimmedRegion; getTrimBoundaries; trimWithBoundaries; projectCurve; trim; numPatches; numPatchesInU; numPatchesInV; numUVs; setUVs; getUVs; setUV; getUV; getPatchUV; getPatchUVs; getPatchUVid; assignUV; assignUVs; clearUVs; getAssignedUVs; getConnectedShaders	create(ref 10/kit 2,3,4)	94	59
+MFnNurbsSurface	present	86	91	0			94	0
 MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	present	8	8	0			10	0
 MFnPhongEShader	missing class	11	0	11	(whole class)		13	13

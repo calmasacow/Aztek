@@ -123,7 +123,6 @@ struct ImagePlaneInit {
     }
 };
 
-ImagePlaneInit imagePlaneInit;
 
 }  // namespace
 
@@ -179,6 +178,8 @@ MObject MPxImagePlane::separateDepth;
 MObject MPxImagePlane::depthFile;
 MObject MPxImagePlane::depthBias;
 MObject MPxImagePlane::depthScale;
+
+ImagePlaneInit imagePlaneInit;
 
 MPxImagePlane::MPxImagePlane() : imageDirty_(false) {}
 MPxImagePlane::~MPxImagePlane() {}

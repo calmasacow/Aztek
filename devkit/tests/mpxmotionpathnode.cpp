@@ -110,10 +110,30 @@ int main() {
 
     MQuaternion banked = node.banking(data, 0.5, MVector(0.0, 1.0, 0.0), 1.0, 0.25, &status);
     CHECK(status == MS::kSuccess);
+    CHECK(banked.isEquivalent(MQuaternion()));
+
+    MPointArray arcCvs;
+    arcCvs.append(MPoint(0.0, 0.0, 0.0));
+    arcCvs.append(MPoint(5.0, 5.0, 0.0));
+    arcCvs.append(MPoint(10.0, 0.0, 0.0));
+    MDoubleArray arcKnots;
+    arcKnots.append(0.0);
+    arcKnots.append(0.0);
+    arcKnots.append(0.0);
+    arcKnots.append(1.0);
+    arcKnots.append(1.0);
+    arcKnots.append(1.0);
+    MObject arc = curveMaker.create(arcCvs, arcKnots, 2, MFnNurbsCurve::kOpen, false, false, MObject::kNullObj, &status);
+    CHECK(status == MS::kSuccess && !arc.isNull());
+    MPxMotionPathNode curved;
+    curved.azSetPathCurve(arc);
+    MQuaternion arcBank = curved.banking(data, 0.5, MVector(0.0, 1.0, 0.0), 10.0, 0.25, &status);
+    CHECK(status == MS::kSuccess);
     MVector axis;
     double angle = 0.0;
-    CHECK(banked.getAxisAngle(axis, angle));
+    CHECK(arcBank.getAxisAngle(axis, angle));
     CHECK(std::fabs(angle) <= 0.2500001);
+    CHECK(std::fabs(angle) > 1.0e-6);
 
     MVector twistFront = front;
     CHECK(node.evaluatePath(data, 0.5, 1.0, false, 0.0, 0.0, true, true, true, 1, 2, 0.1, 0.1, 0.1, true,

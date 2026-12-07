@@ -42,7 +42,7 @@ int MThreadUtils::getCacheLineSize() { return 64; }
 MFnComponent::MFnComponent() {}
 MFnComponent::MFnComponent(const MObject& o, MStatus* st) {
     obj_ = o;
-    if (st) *st = o.azData() && !o.azData()->str.empty() ? MS::kSuccess : MS::kInvalidParameter;
+    if (st) *st = o.azData() && o.azData()->type != MFn::kInvalid ? MS::kSuccess : MS::kInvalidParameter;
 }
 MFn::Type MFnComponent::type() const { return MFn::kComponent; }
 int MFnComponent::elementCount(MStatus* st) const {

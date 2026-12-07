@@ -163,6 +163,8 @@ struct ObjectData {
     std::vector<MUint64> ids64;   // a 64-bit single-indexed component's elements
     std::vector<unsigned int> uints;  // unsigned integer array data
     std::vector<MUint64> uints64;     // 64-bit unsigned integer array data
+    std::vector<MMatrix> matrices;    // matrix array data
+    std::vector<MFloatVector> fvectors;  // float-vector array data
     bool complete = false;        // a component standing for all
     int completeU = 0, completeV = 0, completeW = 0;  // the full range of a multi-indexed component
     MUint64 complete64 = 0;       // the full range of a 64-bit single-indexed component

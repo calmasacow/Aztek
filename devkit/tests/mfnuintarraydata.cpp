@@ -42,7 +42,7 @@ int main() {
     CHECK(status == MS::kSuccess && !second.isNull());
     CHECK(maker.array(&status).length() == 3 && status == MS::kSuccess);
 
-    MFnUintArrayData fromObject(object, &status);
+    MFnUintArrayData fromObject(maker.object(), &status);
     CHECK(status == MS::kSuccess);
     CHECK(fromObject.length(&status) == 3 && status == MS::kSuccess);
     CHECK(fromObject[2] == 3u);

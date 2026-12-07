@@ -795,7 +795,8 @@ public:
     virtual MStatus close();
 };
 
-// A motion path node: the path attributes and the orientation, banking and offset evaluation a moving object uses.
+// A motion path node: the path attributes and the orientation, banking and offset evaluation a moving object uses. The
+// path is the curve attached with azSetPathCurve; the data block is accepted for signature parity.
 class MPxMotionPathNode : public MPxNode {
 public:
     enum worldUpVectorValue { kUpScene, kUpObject, kUpObjectRotation, kUpVector, kUpNormal };
@@ -803,6 +804,7 @@ public:
     MPxMotionPathNode();
     ~MPxMotionPathNode() override;
     MPxNode::Type type() const override;
+    static const char* className();
     MPoint position(MDataBlock& data, double f, MStatus* status = 0) const;
     MStatus getVectors(MDataBlock& data, double f, MVector& front, MVector& side, MVector& up,
                        const MVector* worldUp = 0) const;
