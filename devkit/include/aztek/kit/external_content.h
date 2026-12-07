@@ -58,3 +58,32 @@ private:
     };
     std::vector<Entry> entries_;
 };
+
+// A plug-in URI resolver: turns a URI into the full path the file is read from or written to. A plug-in derives one and
+// sets its name; the kit keeps the live resolvers so the static lookups can find them.
+class MPxFileResolver {
+public:
+    enum MPxFileResolverMode { kNone = (1 << 0), kInput = (1 << 1) };
+
+    MPxFileResolver();
+    virtual ~MPxFileResolver();
+    virtual MString resolveURI(const MURI& uriValue, MPxFileResolver::MPxFileResolverMode mode, MStatus* ReturnStatus = 0);
+    virtual MString resolveURIWithContext(const MURI& uriValue, MPxFileResolver::MPxFileResolverMode mode,
+                                          const MString& contextNodeFullName, MStatus* ReturnStatus = 0);
+    virtual MString uriScheme() const;
+    MString resolverName() const;
+    virtual void performAfterSaveURI(const MURI& uriValue, const MString& resolvedFullPath);
+    static const char* className() { return "MPxFileResolver"; }
+    static MPxFileResolver* findURIResolverByScheme(const MString& uriScheme);
+    static MPxFileResolver* findURIResolverByName(const MString& resolverName);
+    static MStringArray getURIResolversByScheme();
+    static MStringArray getURIResolversByName();
+    static int numURIResolvers();
+
+    // The kit's own: names and registers the resolver so the static lookups can find it.
+    void azSetResolverName(const MString& resolverName);
+
+private:
+    MString resolverName_;
+    bool registered_;
+};
