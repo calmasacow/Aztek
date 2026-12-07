@@ -133,7 +133,7 @@ AEUpdateBakedTexturesNew		string $messagePlug	AEhardwareRenderingGlobalsTemplate
 AEUpdateBakedTexturesReplace		string $messagePlug	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEUpdateMaxTextureResNew		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEUpdateMaxTextureResReplace		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AEVRMatOverrideFlags		string $node	AEVRMatOverrideFlags.mel	missing	
+AEVRMatOverrideFlags		string $node	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 AEVROverrideFlags		string $node	AEVROverrideFlags.mel	missing	
 AEWResolutionNew		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEWResolutionReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3306,18 +3306,18 @@ VREnableEdgeStyleOps		string $strNodeName, int $nEnable	AEVROverrideFlags.mel	mi
 VREnableUI		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRFillObjectUIChanged		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRLoadAttributes		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRMATChangeEdgeWeights		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATCreateEdgeWeightControl		int $nCreateUI, string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATCreateEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATCreateEdgeWeightPreset		int $nCreateUI, string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATCreateEdgeWeightPresetUI		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATEdgeStyleControl		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATEnableEdgeStyleOps		string $strNodeName, int $nEnable	AEVRMatOverrideFlags.mel	missing	
-VRMATEnableUI		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATFillObjectUIChanged		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATReplaceEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATReplaceEdgeWeightPresetUI		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
-VRMATSetEdgeWeight		string $strNodeName	AEVRMatOverrideFlags.mel	missing	
+VRMATChangeEdgeWeights		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATCreateEdgeWeightControl		int $nCreateUI, string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATCreateEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATCreateEdgeWeightPreset		int $nCreateUI, string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATCreateEdgeWeightPresetUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATEdgeStyleControl		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATEnableEdgeStyleOps		string $strNodeName, int $nEnable	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATEnableUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATFillObjectUIChanged		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATReplaceEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATReplaceEdgeWeightPresetUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
+VRMATSetEdgeWeight		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 VRReplaceEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRReplaceEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRSetEdgeWeight		string $strNodeName	AEVROverrideFlags.mel	missing	
