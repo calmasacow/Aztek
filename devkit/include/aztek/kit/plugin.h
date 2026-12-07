@@ -282,6 +282,98 @@ private:
     mutable MVector proxy_;
 };
 
+// An unsigned integer array, the data behind a kUintArray attribute.
+class MFnUintArrayData : public MFnData {
+public:
+    MFnUintArrayData();
+    MFnUintArrayData(MObject& o, MStatus* status = 0);
+    MFnUintArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUintArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    unsigned int operator[](unsigned int index) const;
+    MStatus set(unsigned int element, unsigned int index);
+    MStatus copyTo(MUintArray& out) const;
+    MStatus set(const MUintArray& values);
+    MUintArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MUintArray& values, MStatus* status = 0);
+    unsigned int& operator[](unsigned int index);
+    static const char* className() { return "MFnUintArrayData"; }
+
+private:
+    mutable unsigned int proxy_;
+};
+
+// A 64-bit unsigned integer array, the data behind a kUInt64Array attribute.
+class MFnUInt64ArrayData : public MFnData {
+public:
+    MFnUInt64ArrayData();
+    MFnUInt64ArrayData(MObject& o, MStatus* status = 0);
+    MFnUInt64ArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUInt64ArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MUint64 element, unsigned int index);
+    MStatus copyTo(MUint64Array& out) const;
+    MStatus set(const MUint64Array& values);
+    MUint64Array array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MUint64Array& values, MStatus* status = 0);
+    MUint64 operator[](unsigned int index) const;
+    MUint64& operator[](unsigned int index);
+    static const char* className() { return "MFnUInt64ArrayData"; }
+
+private:
+    mutable MUint64 proxy_;
+};
+
+// A matrix array, the data behind a kMatrixArray attribute; one matrix follows another in the value.
+class MFnMatrixArrayData : public MFnData {
+public:
+    MFnMatrixArrayData();
+    MFnMatrixArrayData(MObject& o, MStatus* status = 0);
+    MFnMatrixArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnMatrixArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MMatrix& element, unsigned int index);
+    MStatus copyTo(MMatrixArray& out) const;
+    MStatus set(const MMatrixArray& values);
+    MMatrixArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MMatrixArray& values, MStatus* status = 0);
+    MMatrix& operator[](unsigned int index);
+    const MMatrix& operator[](unsigned int index) const;
+    static const char* className() { return "MFnMatrixArrayData"; }
+
+private:
+    mutable MMatrix proxy_;
+};
+
+// A float vector array, the data behind a kFloatVectorArray attribute.
+class MFnFloatVectorArrayData : public MFnData {
+public:
+    MFnFloatVectorArrayData();
+    MFnFloatVectorArrayData(MObject& o, MStatus* status = 0);
+    MFnFloatVectorArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnFloatVectorArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MFloatVector& element, unsigned int index);
+    MStatus copyTo(MFloatVectorArray& out) const;
+    MStatus set(const MFloatVectorArray& values);
+    MFloatVectorArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MFloatVectorArray& values, MStatus* status = 0);
+    const MFloatVector& operator[](unsigned int index) const;
+    MFloatVector& operator[](unsigned int index);
+    static const char* className() { return "MFnFloatVectorArrayData"; }
+
+private:
+    mutable MFloatVector proxy_;
+};
+
 class MFnGeometryData : public MFnData {
 public:
     enum ComponentTagCategory { kAuto, kNull, kVerts, kEdges, kFaces, kUnsupported };
@@ -1664,6 +1756,33 @@ public:
     static const char* className() { return "MPxData"; }
 };
 
+// A plug-in geometry data value: what a plug-in stores in a geometry attribute. The iterator and group hooks are for the
+// component tools; a type that has none says so, and the transformation matrix is kept with the value.
+class MPxGeometryIterator;
+class MPxGeometryData : public MPxData {
+public:
+    MPxGeometryData();
+    ~MPxGeometryData() override;
+    virtual MPxGeometryIterator* iterator(MObjectArray& componentList, MObject& component, bool useComponents);
+    virtual MPxGeometryIterator* iterator(MObjectArray& componentList, MObject& component, bool useComponents, bool world) const;
+    virtual bool updateCompleteVertexGroup(MObject& component) const;
+    virtual bool deleteComponent(const MObjectArray& compList);
+    virtual bool deleteComponentsFromGroups(const MObjectArray& compList, MIntArray& groupIdArray,
+                                            MObjectArray& groupComponentArray);
+    virtual bool smartCopy(const MPxGeometryData* srcGeom);
+    void copy(const MPxData& src) override = 0;
+    MTypeId typeId() const override = 0;
+    MString name() const override = 0;
+    void setMatrix(const MMatrix& matrix);
+    const MMatrix& matrix() const;
+    bool matrix(MMatrix& matrix) const;
+    static const char* className() { return "MPxGeometryData"; }
+
+private:
+    MMatrix matrix_;
+    bool hasMatrix_;
+};
+
 class MPxTransformationMatrix;
 typedef MPxTransformationMatrix* (*MCreateXformMatrixFunction)();
 
@@ -1782,6 +1901,81 @@ public:
     static MObject findPlugin(const MString& name);
     static bool isNodeRegistered(const MString& type);
     static const char* className() { return "MFnPlugin"; }
+};
+
+// A command built from an action class, a fixed command name and a syntax class. The action class gives doIt; the syntax
+// class gives a static newSyntax().
+template <class ActionClass, const char* CommandName, class CommandSyntax>
+class MTemplateAction : public MPxCommand {
+public:
+    MTemplateAction() {}
+    MStatus doIt(const MArgList& args) override {
+        ActionClass action;
+        return action.doIt(args);
+    }
+    static void* creator() { return new MTemplateAction<ActionClass, CommandName, CommandSyntax>(); }
+    static MStatus registerCommand(MObject obj) {
+        MFnPlugin plugin(obj);
+        return plugin.registerCommand(MString(CommandName), creator, &CommandSyntax::newSyntax);
+    }
+    static MStatus deregisterCommand(MObject obj) {
+        MFnPlugin plugin(obj);
+        return plugin.deregisterCommand(MString(CommandName));
+    }
+};
+
+// The same command, marked undoable so the host keeps its undo and redo steps.
+template <class CommandClass, const char* CommandName, class CommandSyntax>
+class MTemplateCommand : public MTemplateAction<CommandClass, CommandName, CommandSyntax> {
+public:
+    bool isUndoable() const override { return true; }
+};
+
+// The syntax a create-node template command registers: an optional node name and the usual edit/query switches.
+class MTemplateCreateNodeCommand_newSyntax {
+public:
+    static MSyntax newSyntax() {
+        MSyntax syntax;
+        syntax.addFlag("-n", "-name", MSyntax::kString);
+        syntax.setObjectType(MSyntax::kStringObjects, 0);
+        syntax.enableQuery(true);
+        syntax.enableEdit(true);
+        return syntax;
+    }
+};
+
+// A command that makes one node of NodeName, removes it on undo and makes it again on redo.
+template <class CommandClass, const char* CommandName, class NodeName>
+class MTemplateCreateNodeCommand
+    : public MTemplateCommand<CommandClass, CommandName, MTemplateCreateNodeCommand_newSyntax> {
+public:
+    MStatus doIt(const MArgList& args) override {
+        MStatus status;
+        name_ = args.length() > 0 ? args.asString(0, &status) : MString();
+        if (!status) name_ = MString();
+        return create();
+    }
+    MStatus redoIt() override { return create(); }
+    MStatus undoIt() override {
+        if (node_.isNull()) return MS::kFailure;
+        MDGModifier modifier;
+        MStatus status = modifier.deleteNode(node_);
+        if (status) node_ = MObject();
+        return status;
+    }
+
+private:
+    MStatus create() {
+        MDGModifier modifier;
+        MStatus status;
+        MObject made = modifier.createNode(MString(NodeName::className()), &status);
+        if (!status) return status;
+        if (name_.length() > 0 && !(status = modifier.renameNode(made, name_))) return status;
+        node_ = made;
+        return MS::kSuccess;
+    }
+    MObject node_;
+    MString name_;
 };
 
 #endif

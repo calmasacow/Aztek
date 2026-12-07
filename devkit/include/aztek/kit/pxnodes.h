@@ -795,6 +795,144 @@ public:
     virtual MStatus close();
 };
 
+// A motion path node: the path attributes and the orientation, banking and offset evaluation a moving object uses. The
+// path is the curve attached with azSetPathCurve; the data block is accepted for signature parity.
+class MPxMotionPathNode : public MPxNode {
+public:
+    enum worldUpVectorValue { kUpScene, kUpObject, kUpObjectRotation, kUpVector, kUpNormal };
+
+    MPxMotionPathNode();
+    ~MPxMotionPathNode() override;
+    MPxNode::Type type() const override;
+    static const char* className();
+    MPoint position(MDataBlock& data, double f, MStatus* status = 0) const;
+    MStatus getVectors(MDataBlock& data, double f, MVector& front, MVector& side, MVector& up,
+                       const MVector* worldUp = 0) const;
+    MQuaternion banking(MDataBlock& data, double f, const MVector& worldUp, double bankScale, double bankLimit,
+                        MStatus* status = 0) const;
+    MStatus evaluatePath(MDataBlock& data, double u, double uRange, bool wraparound, double sideOffset,
+                         double upOffset, bool follow, bool inverseFront, bool inverseUp, int frontAxis, int upAxis,
+                         double frontTwist, double upTwist, double sideTwist, bool bank, double bankScale,
+                         double bankLimit, MPoint& resultPosition, MMatrix& resultOrientation) const;
+    double parametricToFractional(double u, MStatus* status = 0) const;
+    double fractionalToParametric(double f, MStatus* status = 0) const;
+    double wraparoundFractionalValue(double f, MStatus* status = 0) const;
+    MMatrix matrix(const MVector& front, const MVector& side, const MVector& up, int frontAxisIdx = 1,
+                   int upAxisIdx = 2, MStatus* status = 0) const;
+
+    // The kit's own: the curve the path is read from. A host node can also supply it in the data block.
+    void azSetPathCurve(const MObject& curve);
+    MObject azPathCurve() const;
+
+    static MObject uValue;
+    static MObject frontTwist;
+    static MObject upTwist;
+    static MObject sideTwist;
+    static MObject flowNode;
+    static MObject pathGeometry;
+    static MObject positionMarkerTime;
+    static MObject orientationMarkerTime;
+    static MObject follow;
+    static MObject normal;
+    static MObject inverseUp;
+    static MObject inverseFront;
+    static MObject frontAxis;
+    static MObject upAxis;
+    static MObject worldUpType;
+    static MObject worldUpVector;
+    static MObject worldUpMatrix;
+    static MObject bank;
+    static MObject bankScale;
+    static MObject bankThreshold;
+    static MObject fractionMode;
+    static MObject updateOrientationMarkers;
+    static MObject allCoordinates;
+    static MObject xCoordinate;
+    static MObject yCoordinate;
+    static MObject zCoordinate;
+    static MObject orientMatrix;
+    static MObject rotate;
+    static MObject rotateX;
+    static MObject rotateY;
+    static MObject rotateZ;
+    static MObject rotateOrder;
+
+private:
+    MObject path_;
+};
+
+// An image plane node: the attributes an image plane exposes and the file it resolves for a frame. A derived node
+// supplies the drawing; the base keeps the file and dirty state.
+class MPxImagePlane : public MPxNode {
+public:
+    MPxImagePlane();
+    ~MPxImagePlane() override;
+    MPxNode::Type type() const override;
+    virtual MStatus loadImageMap(const MString& fileName, int frame, MImage& image);
+    bool getExactImageFile(const MString& refFileName, MString& actualName);
+    MString exactImageFile(const MString& refFileName);
+    void refreshImage();
+    void setImageDirty();
+    static const char* className();
+    bool azImageDirty() const { return imageDirty_; }
+
+    static MObject imageType;
+    static MObject imageName;
+    static MObject useFrameExtension;
+    static MObject frameExtension;
+    static MObject coverage;
+    static MObject coverageX;
+    static MObject coverageY;
+    static MObject coverageOrigin;
+    static MObject coverageOriginX;
+    static MObject coverageOriginY;
+    static MObject sourceTexture;
+    static MObject fit;
+    static MObject displayMode;
+    static MObject displayOnlyIfCurrent;
+    static MObject colorGain;
+    static MObject colorGainR;
+    static MObject colorGainG;
+    static MObject colorGainB;
+    static MObject colorOffset;
+    static MObject colorOffsetR;
+    static MObject colorOffsetG;
+    static MObject colorOffsetB;
+    static MObject alphaGain;
+    static MObject shadingSamplesOverride;
+    static MObject shadingSamples;
+    static MObject maxShadingSamples;
+    static MObject lockedToCamera;
+    static MObject depth;
+    static MObject squeezeCorrection;
+    static MObject size;
+    static MObject sizeX;
+    static MObject sizeY;
+    static MObject offset;
+    static MObject offsetX;
+    static MObject offsetY;
+    static MObject center;
+    static MObject centerX;
+    static MObject centerY;
+    static MObject centerZ;
+    static MObject width;
+    static MObject height;
+    static MObject visibleInReflections;
+    static MObject visibleInRefractions;
+    static MObject rotate;
+    static MObject alreadyPremult;
+    static MObject useDepthMap;
+    static MObject composite;
+    static MObject depthOversample;
+    static MObject separateDepth;
+    static MObject depthFile;
+    static MObject depthBias;
+    static MObject depthScale;
+
+private:
+    bool imageDirty_;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

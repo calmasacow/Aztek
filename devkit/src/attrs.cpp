@@ -506,6 +506,241 @@ MStatus MFnVectorArrayData::copyTo(MVectorArray& out) const {
     return MS::kSuccess;
 }
 
+// Unsigned integer, 64-bit integer, matrix and float-vector arrays. Each keeps its own typed vector so no value loses
+// bits on the way in or out.
+
+#define AZ_SIMPLE_ARRAY_CTORS(Fn, Kind)                                                                                  \
+    Fn::Fn() : proxy_() {}                                                                                               \
+    Fn::Fn(MObject& o, MStatus* st) : Fn(static_cast<const MObject&>(o), st) {}                                          \
+    Fn::Fn(const MObject& o, MStatus* st) {                                                                              \
+        obj_ = o;                                                                                                        \
+        if (st) *st = dataOf(o, Kind) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);                          \
+    }                                                                                                                    \
+    Fn::~Fn() {}                                                                                                         \
+    MFn::Type Fn::type() const { return Kind; }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnUintArrayData, MFn::kUintArrayData)
+unsigned int MFnUintArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->uints.size() : 0;
+}
+unsigned int MFnUintArrayData::operator[](unsigned int i) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    return d && i < d->uints.size() ? d->uints[i] : 0;
+}
+unsigned int& MFnUintArrayData::operator[](unsigned int i) {
+    static unsigned int fallback = 0;
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d || i >= d->uints.size()) {
+        fallback = 0;
+        return fallback;
+    }
+    return d->uints[i];
+}
+MStatus MFnUintArrayData::set(unsigned int element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d || index >= d->uints.size()) return MS::kInvalidParameter;
+    d->uints[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnUintArrayData::copyTo(MUintArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->uints.size(); ++i) out.append(d->uints[i]);
+    return MS::kSuccess;
+}
+MStatus MFnUintArrayData::set(const MUintArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->uints.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->uints.push_back(values[i]);
+    return MS::kSuccess;
+}
+MUintArray MFnUintArrayData::array(MStatus* st) {
+    MUintArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kUintArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnUintArrayData::create(const MUintArray& values, MStatus* st) {
+    obj_ = newData(MFn::kUintArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnUintArrayData::create(MStatus* st) { return create(MUintArray(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnUInt64ArrayData, MFn::kUInt64ArrayData)
+unsigned int MFnUInt64ArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->uints64.size() : 0;
+}
+MUint64 MFnUInt64ArrayData::operator[](unsigned int i) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    return d && i < d->uints64.size() ? d->uints64[i] : 0;
+}
+MUint64& MFnUInt64ArrayData::operator[](unsigned int i) {
+    static MUint64 fallback = 0;
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d || i >= d->uints64.size()) {
+        fallback = 0;
+        return fallback;
+    }
+    return d->uints64[i];
+}
+MStatus MFnUInt64ArrayData::set(MUint64 element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d || index >= d->uints64.size()) return MS::kInvalidParameter;
+    d->uints64[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnUInt64ArrayData::copyTo(MUint64Array& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->uints64.size(); ++i) out.append(d->uints64[i]);
+    return MS::kSuccess;
+}
+MStatus MFnUInt64ArrayData::set(const MUint64Array& values) {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->uints64.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->uints64.push_back(values[i]);
+    return MS::kSuccess;
+}
+MUint64Array MFnUInt64ArrayData::array(MStatus* st) {
+    MUint64Array out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kUInt64ArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnUInt64ArrayData::create(const MUint64Array& values, MStatus* st) {
+    obj_ = newData(MFn::kUInt64ArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnUInt64ArrayData::create(MStatus* st) { return create(MUint64Array(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnMatrixArrayData, MFn::kMatrixArrayData)
+unsigned int MFnMatrixArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->matrices.size() : 0;
+}
+const MMatrix& MFnMatrixArrayData::operator[](unsigned int i) const {
+    static MMatrix fallback;
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || i >= d->matrices.size()) {
+        fallback.setToIdentity();
+        return fallback;
+    }
+    return d->matrices[i];
+}
+MMatrix& MFnMatrixArrayData::operator[](unsigned int i) {
+    static MMatrix fallback;
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || i >= d->matrices.size()) {
+        fallback.setToIdentity();
+        return fallback;
+    }
+    return d->matrices[i];
+}
+MStatus MFnMatrixArrayData::set(MMatrix& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || index >= d->matrices.size()) return MS::kInvalidParameter;
+    d->matrices[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnMatrixArrayData::copyTo(MMatrixArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->matrices.size(); ++i) out.append(d->matrices[i]);
+    return MS::kSuccess;
+}
+MStatus MFnMatrixArrayData::set(const MMatrixArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->matrices.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->matrices.push_back(values[i]);
+    return MS::kSuccess;
+}
+MMatrixArray MFnMatrixArrayData::array(MStatus* st) {
+    MMatrixArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kMatrixArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnMatrixArrayData::create(const MMatrixArray& values, MStatus* st) {
+    obj_ = newData(MFn::kMatrixArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnMatrixArrayData::create(MStatus* st) { return create(MMatrixArray(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnFloatVectorArrayData, MFn::kFloatVectorArrayData)
+unsigned int MFnFloatVectorArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->fvectors.size() : 0;
+}
+const MFloatVector& MFnFloatVectorArrayData::operator[](unsigned int i) const {
+    static MFloatVector fallback;
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || i >= d->fvectors.size()) {
+        fallback = MFloatVector();
+        return fallback;
+    }
+    return d->fvectors[i];
+}
+MFloatVector& MFnFloatVectorArrayData::operator[](unsigned int i) {
+    static MFloatVector fallback;
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || i >= d->fvectors.size()) {
+        fallback = MFloatVector();
+        return fallback;
+    }
+    return d->fvectors[i];
+}
+MStatus MFnFloatVectorArrayData::set(MFloatVector& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || index >= d->fvectors.size()) return MS::kInvalidParameter;
+    d->fvectors[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnFloatVectorArrayData::copyTo(MFloatVectorArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->fvectors.size(); ++i) out.append(d->fvectors[i]);
+    return MS::kSuccess;
+}
+MStatus MFnFloatVectorArrayData::set(const MFloatVectorArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->fvectors.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->fvectors.push_back(values[i]);
+    return MS::kSuccess;
+}
+MFloatVectorArray MFnFloatVectorArrayData::array(MStatus* st) {
+    MFloatVectorArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kFloatVectorArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnFloatVectorArrayData::create(const MFloatVectorArray& values, MStatus* st) {
+    obj_ = newData(MFn::kFloatVectorArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnFloatVectorArrayData::create(MStatus* st) { return create(MFloatVectorArray(), st); }
+
 MFnData::MFnData() {}
 MFnData::MFnData(MObject& object, MStatus* status) : MFnBase() {
     obj_ = object;

@@ -527,11 +527,17 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
         AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
         AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kSphereData) AZ_FN_NAME(kWeightFunctionData)
+        AZ_FN_NAME(kDoubleArrayData) AZ_FN_NAME(kFloatArrayData) AZ_FN_NAME(kIntArrayData)
+        AZ_FN_NAME(kUintArrayData) AZ_FN_NAME(kUInt64ArrayData) AZ_FN_NAME(kMatrixArrayData)
+        AZ_FN_NAME(kFloatVectorArrayData) AZ_FN_NAME(kStringArrayData) AZ_FN_NAME(kPointArrayData)
+        AZ_FN_NAME(kVectorArrayData)
         AZ_FN_NAME(kComponent)
-        AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
+        AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kTripleIndexedComponent)
+        AZ_FN_NAME(kUint64SingleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
         AZ_FN_NAME(kMeshMapComponent) AZ_FN_NAME(kMeshVtxFaceComponent) AZ_FN_NAME(kCurveCVComponent)
-        AZ_FN_NAME(kCurveEPComponent) AZ_FN_NAME(kPlugin) AZ_FN_NAME(kWorld)
+        AZ_FN_NAME(kCurveEPComponent) AZ_FN_NAME(kSurfaceCVComponent) AZ_FN_NAME(kSurfaceEPComponent)
+        AZ_FN_NAME(kSurfaceKnotComponent) AZ_FN_NAME(kIsoparmComponent) AZ_FN_NAME(kPlugin) AZ_FN_NAME(kWorld)
     }
     return "kInvalid";
 }
@@ -1043,21 +1049,28 @@ bool MObject::hasFn(MFn::Type t) const {
     case MFn::kData:
         return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
                mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
-               mine == MFn::kSubdivData || mine == MFn::kSphereData || mine == MFn::kWeightFunctionData;
+               mine == MFn::kSubdivData || mine == MFn::kSphereData || mine == MFn::kWeightFunctionData ||
+               mine == MFn::kDoubleArrayData || mine == MFn::kFloatArrayData || mine == MFn::kIntArrayData ||
+               mine == MFn::kUintArrayData || mine == MFn::kUInt64ArrayData || mine == MFn::kMatrixArrayData ||
+               mine == MFn::kFloatVectorArrayData || mine == MFn::kStringArrayData || mine == MFn::kPointArrayData ||
+               mine == MFn::kVectorArrayData;
     case MFn::kGeometryData:
         return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
                mine == MFn::kSubdivData;
     // The reference's numbers aren't in ranges by kind: each kind is named.
     case MFn::kComponent:
-        return mine == MFn::kSingleIndexedComponent || mine == MFn::kDoubleIndexedComponent || mine == MFn::kMeshComponent || mine == MFn::kMeshVertComponent ||
+        return mine == MFn::kSingleIndexedComponent || mine == MFn::kDoubleIndexedComponent || mine == MFn::kTripleIndexedComponent ||
+               mine == MFn::kUint64SingleIndexedComponent || mine == MFn::kMeshComponent || mine == MFn::kMeshVertComponent ||
                mine == MFn::kMeshEdgeComponent || mine == MFn::kMeshPolygonComponent || mine == MFn::kMeshMapComponent || mine == MFn::kMeshVtxFaceComponent ||
-               mine == MFn::kCurveCVComponent || mine == MFn::kCurveEPComponent;
+               mine == MFn::kCurveCVComponent || mine == MFn::kCurveEPComponent || mine == MFn::kSurfaceCVComponent ||
+               mine == MFn::kSurfaceEPComponent || mine == MFn::kSurfaceKnotComponent || mine == MFn::kIsoparmComponent;
     case MFn::kMeshComponent:
         return mine == MFn::kMeshVertComponent || mine == MFn::kMeshEdgeComponent || mine == MFn::kMeshPolygonComponent || mine == MFn::kMeshMapComponent ||
                mine == MFn::kMeshVtxFaceComponent;
     case MFn::kSingleIndexedComponent:
         return mine == MFn::kMeshVertComponent || mine == MFn::kMeshEdgeComponent || mine == MFn::kMeshPolygonComponent || mine == MFn::kMeshMapComponent ||
-               mine == MFn::kCurveCVComponent || mine == MFn::kCurveEPComponent;
+               mine == MFn::kCurveCVComponent || mine == MFn::kCurveEPComponent || mine == MFn::kSurfaceCVComponent ||
+               mine == MFn::kSurfaceEPComponent || mine == MFn::kSurfaceKnotComponent || mine == MFn::kIsoparmComponent;
     case MFn::kDoubleIndexedComponent: return mine == MFn::kMeshVtxFaceComponent;
     default: return false;
     }

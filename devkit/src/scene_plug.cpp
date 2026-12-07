@@ -1724,13 +1724,95 @@ void MGlobal::removeOptionVar(const MString& n) {
     command("optionVar", Json::array(), Json::object().set("remove", n.asChar()));
 }
 
-MRichSelection::MRichSelection() {}
+MRichSelection::MRichSelection() : symmetrySpace_(MSpace::kObject), hasSymmetryMatrix_(false), hasPlane_(false) {
+    symmetryMatrix_.setToIdentity();
+    plane_[0] = plane_[1] = plane_[2] = 0.0;
+    plane_[3] = 1.0;
+}
+MRichSelection::MRichSelection(const MRichSelection& src)
+    : selection_(src.selection_), symmetry_(src.symmetry_), symmetryMatrix_(src.symmetryMatrix_),
+      symmetrySpace_(src.symmetrySpace_), hasSymmetryMatrix_(src.hasSymmetryMatrix_), hasPlane_(src.hasPlane_) {
+    for (int i = 0; i < 4; ++i) plane_[i] = src.plane_[i];
+}
 MRichSelection::~MRichSelection() {}
-MStatus MRichSelection::clear() { return selection_.clear(); }
-MSelectionList& MRichSelection::selection() { return selection_; }
-const MSelectionList& MRichSelection::selection() const { return selection_; }
+MRichSelection& MRichSelection::operator=(const MRichSelection& src) {
+    if (this == &src) return *this;
+    selection_ = src.selection_;
+    symmetry_ = src.symmetry_;
+    symmetryMatrix_ = src.symmetryMatrix_;
+    symmetrySpace_ = src.symmetrySpace_;
+    hasSymmetryMatrix_ = src.hasSymmetryMatrix_;
+    hasPlane_ = src.hasPlane_;
+    for (int i = 0; i < 4; ++i) plane_[i] = src.plane_[i];
+    return *this;
+}
+MStatus MRichSelection::clear() {
+    MStatus status = selection_.clear();
+    if (!status) return status;
+    symmetry_.clear();
+    symmetryMatrix_.setToIdentity();
+    symmetrySpace_ = MSpace::kObject;
+    hasSymmetryMatrix_ = false;
+    hasPlane_ = false;
+    plane_[0] = plane_[1] = plane_[2] = 0.0;
+    plane_[3] = 1.0;
+    return MS::kSuccess;
+}
 MStatus MRichSelection::setSelection(const MSelectionList& list) {
     selection_ = list;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::getSelection(MSelectionList& selection) const {
+    selection = selection_;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::getSymmetry(MSelectionList& symmetry) const {
+    symmetry = symmetry_;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::azSetSymmetry(const MSelectionList& symmetry) {
+    symmetry_ = symmetry;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::azSetSymmetryMatrix(const MMatrix& matrix, MSpace::Space space) {
+    symmetryMatrix_ = matrix;
+    symmetrySpace_ = space;
+    hasSymmetryMatrix_ = true;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::azSetSymmetryPlane(double a, double b, double c, double d) {
+    plane_[0] = a;
+    plane_[1] = b;
+    plane_[2] = c;
+    plane_[3] = d;
+    hasPlane_ = true;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::getSymmetryMatrix(MMatrix& symmetryMatrix, MSpace::Space& space) const {
+    if (!hasSymmetryMatrix_) return MS::kFailure;
+    symmetryMatrix = symmetryMatrix_;
+    space = symmetrySpace_;
+    return MS::kSuccess;
+}
+MStatus MRichSelection::getSymmetryMatrix(const MDagPath& path, MSpace::Space space, MMatrix& symmetryMatrix) const {
+    if (!hasSymmetryMatrix_) return MS::kFailure;
+    symmetryMatrix = symmetryMatrix_;
+    if (space == symmetrySpace_) return MS::kSuccess;
+    // Move the stored matrix between object and world space through the path's inclusive matrix, when it has one.
+    MStatus status;
+    if (symmetrySpace_ == MSpace::kObject && space == MSpace::kWorld) {
+        symmetryMatrix = symmetryMatrix_ * path.inclusiveMatrix(&status);
+        return status ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+    }
+    if (symmetrySpace_ == MSpace::kWorld && space == MSpace::kObject) {
+        symmetryMatrix = symmetryMatrix_ * path.inclusiveMatrixInverse(&status);
+        return status ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+    }
+    return MS::kSuccess;
+}
+MStatus MRichSelection::getSymmetryPlane(const MDagPath&, MSpace::Space, MPlane& plane) const {
+    if (!hasPlane_) return MS::kFailure;
+    plane.setPlane(plane_[0], plane_[1], plane_[2], plane_[3]);
     return MS::kSuccess;
 }
 MStatus MPlug::getSetAttrCmds(MStringArray& cmds, MValueSelector, bool) { (void)cmds; return MS::kSuccess; }

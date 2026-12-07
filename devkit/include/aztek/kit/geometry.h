@@ -5,6 +5,9 @@
 
 struct AzCurve;
 
+// The default tolerance of the NURBS surface and curve queries.
+const double kMFnNurbsEpsilon = 1.0e-3;
+
 namespace az {
 // A curve a compute holds: the host's handle, released with the last object that points at it. A curve made or copied
 // in the kit keeps its own CVs and knots instead.
@@ -17,6 +20,7 @@ struct CurveData {
     std::vector<MPoint> cvs;
     ~CurveData();
 };
+struct SurfaceData;
 MObject curveObject(AzCurve* handle);
 }
 
@@ -125,6 +129,8 @@ public:
     double vDistanceFraction() const;
 
     static const char* className() { return "MTesselationParams"; }
+    // The defaults a tesselate() call uses when the caller gives no parameters.
+    static MTesselationParams fsDefaultTesselationParams;
 
 private:
     TessFormat format_;
@@ -780,47 +786,166 @@ private:
     bool created_;
 };
 
+// A NURBS surface's trim boundaries: each region is a list of boundary curves in parameter space.
+class MTrimBoundaryArray {
+public:
+    typedef std::vector<MObjectArray>::iterator Iterator;
+    typedef std::vector<MObjectArray>::const_iterator ConstIterator;
+
+    MTrimBoundaryArray();
+    MTrimBoundaryArray(const MTrimBoundaryArray& other);
+    ~MTrimBoundaryArray();
+    MStatus reserve(unsigned int length);
+    unsigned int length() const;
+    unsigned int size() const;
+    const MObjectArray& operator[](unsigned int index) const;
+    const MObjectArray& get(unsigned int index) const;
+    MStatus set(const MObjectArray& boundary, unsigned int index);
+    MStatus insert(const MObjectArray& boundary, unsigned int index);
+    MStatus append(const MObjectArray& boundary);
+    MStatus remove(unsigned int index);
+    MStatus clear();
+    MObject getMergedBoundary(unsigned int index, MStatus* status = 0) const;
+    Iterator begin() { return boundaries_.begin(); }
+    Iterator end() { return boundaries_.end(); }
+    ConstIterator begin() const { return boundaries_.begin(); }
+    ConstIterator end() const { return boundaries_.end(); }
+    ConstIterator cbegin() const { return boundaries_.cbegin(); }
+    ConstIterator cend() const { return boundaries_.cend(); }
+    static const char* className() { return "MTrimBoundaryArray"; }
+
+private:
+    std::vector<MObjectArray> boundaries_;
+};
+
+// A NURBS surface: a shape in the scene or a surface the kit owns. A surface made by create() or copy() keeps its CVs,
+// knots, weights, trims and UV assignments so it can be edited; a scene surface answers the same queries from the host's
+// data, which carries CV positions but not weights, so an edit or trim call on a scene surface reports failure rather
+// than changing only a copy.
 class MFnNurbsSurface : public MFnDagNode {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };
+    enum BoundaryType { kInvalidBoundary = 0, kOuter, kInner, kSegment, kClosedSegment };
     MFnNurbsSurface();
-    MFnNurbsSurface(const MObject& o, MStatus* status = 0);
-    MFnNurbsSurface(const MDagPath& path, MStatus* status = 0);
+    MFnNurbsSurface(MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurface(const MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurface(const MDagPath& object, MStatus* ret = 0);
+    virtual ~MFnNurbsSurface();
     virtual MFn::Type type() const;
     static const char* className() { return "MFnNurbsSurface"; }
-    int numCVsInU(MStatus* status = 0) const;
-    int numCVsInV(MStatus* status = 0) const;
-    int numSpansInU(MStatus* status = 0) const;
-    int numSpansInV(MStatus* status = 0) const;
-    int degreeU(MStatus* status = 0) const;
-    int degreeV(MStatus* status = 0) const;
-    Form formInU(MStatus* status = 0) const;
-    Form formInV(MStatus* status = 0) const;
-    int numKnotsInU(MStatus* status = 0) const;
-    int numKnotsInV(MStatus* status = 0) const;
-    MStatus getKnotsInU(MDoubleArray& out) const;
-    MStatus getKnotsInV(MDoubleArray& out) const;
-    // Read a knot by index, or check whether a parameter in the domain is a knot.
-    double knotInU(unsigned int index, MStatus* status = 0) const;
-    double knotInV(unsigned int index, MStatus* status = 0) const;
-    bool isKnotU(double param, MStatus* status = 0) const;
-    bool isKnotV(double param, MStatus* status = 0) const;
+
+    MObject create(const MPointArray& controlVertices, const MDoubleArray& uKnotSequences, const MDoubleArray& vKnotSequences,
+                   unsigned int degreeInU, unsigned int degreeInV, Form formU, Form formV, bool createRational,
+                   MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject copy(const MObject& source, MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject getDataObject() const;
+    MObject cv(unsigned int indexU, unsigned int indexV, MStatus* ReturnStatus = 0);
+    MObject cvsInU(unsigned int startIndex, unsigned int endIndex, unsigned int rowIndex, MStatus* ReturnStatus = 0);
+    MObject cvsInV(unsigned int startIndex, unsigned int endIndex, unsigned int rowIndex, MStatus* ReturnStatus = 0);
+    MStatus getCVs(MPointArray& array, MSpace::Space space = MSpace::kObject) const;
+    MStatus setCVs(const MPointArray& array, MSpace::Space space = MSpace::kObject);
+    MStatus getCV(unsigned int indexU, unsigned int indexV, MPoint& pnt, MSpace::Space space = MSpace::kObject) const;
+    MStatus setCV(unsigned int indexU, unsigned int indexV, MPoint& pnt, MSpace::Space space = MSpace::kObject) const;
+    Form formInU(MStatus* ReturnStatus = 0) const;
+    Form formInV(MStatus* ReturnStatus = 0) const;
+    bool isBezier(MStatus* ReturnStatus = 0) const;
+    bool isUniform(MStatus* ReturnStatus = 0) const;
+    bool isKnotU(double param, MStatus* ReturnStatus = 0) const;
+    bool isKnotV(double param, MStatus* ReturnStatus = 0) const;
+    bool isParamOnSurface(double paramU, double paramV, MStatus* ReturnStatus = 0) const;
     MStatus getKnotDomain(double& startU, double& endU, double& startV, double& endV) const;
-    bool isTrimmedSurface(MStatus* status = 0) const;
-    MStatus getCVs(MPointArray& out, MSpace::Space space = MSpace::kObject) const;
-    MStatus getCV(unsigned int u, unsigned int v, MPoint& out, MSpace::Space space = MSpace::kObject) const;
-    MStatus getPointAtParam(double u, double v, MPoint& out, MSpace::Space space = MSpace::kObject) const;
-    MVector normal(double u, double v, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
-    MStatus getTangents(double u, double v, MVector& uTangent, MVector& vTangent, MSpace::Space space = MSpace::kObject) const;
-    MStatus getDerivativesAtParm(double u, double v, MPoint& point, MVector& dU, MVector& dV, MSpace::Space space = MSpace::kObject, MVector* dUU = 0, MVector* dVV = 0, MVector* dUV = 0) const;
-    MPoint closestPoint(const MPoint& to, double* u = 0, double* v = 0, bool ignoreTrimBoundaries = false, double tolerance = 1.0e-3, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
-    MStatus getParamAtPoint(const MPoint& at, double& u, double& v, MSpace::Space space = MSpace::kObject);
-    MStatus getParamAtPoint(const MPoint& at, double& u, double& v, bool ignoreTrimBoundaries, MSpace::Space space = MSpace::kObject, double tolerance = 1.0e-3);
-    bool isPointOnSurface(const MPoint& at, double tolerance = 1.0e-3, MSpace::Space space = MSpace::kObject, MStatus* status = 0);
-    double area(MSpace::Space space = MSpace::kObject, double tolerance = 1.0e-3, MStatus* status = 0) const;
+    int degreeU(MStatus* ReturnStatus = 0) const;
+    int degreeV(MStatus* ReturnStatus = 0) const;
+    int numSpansInU(MStatus* ReturnStatus = 0) const;
+    int numSpansInV(MStatus* ReturnStatus = 0) const;
+    int numNonZeroSpansInU(MStatus* ReturnStatus = 0) const;
+    int numNonZeroSpansInV(MStatus* ReturnStatus = 0) const;
+    int numCVsInU(MStatus* ReturnStatus = 0) const;
+    int numCVsInV(MStatus* ReturnStatus = 0) const;
+    int numKnotsInU(MStatus* ReturnStatus = 0) const;
+    int numKnotsInV(MStatus* ReturnStatus = 0) const;
+    MStatus getKnotsInU(MDoubleArray& array) const;
+    MStatus getKnotsInV(MDoubleArray& array) const;
+    MStatus setKnotsInU(const MDoubleArray& array, unsigned int startIndex, unsigned int endIndex);
+    MStatus setKnotsInV(const MDoubleArray& array, unsigned int startIndex, unsigned int endIndex);
+    double knotInU(unsigned int index, MStatus* ReturnStatus = 0) const;
+    double knotInV(unsigned int index, MStatus* ReturnStatus = 0) const;
+    MStatus setKnotInU(unsigned int index, double param);
+    MStatus setKnotInV(unsigned int index, double param);
+    MStatus removeKnotInU(double atThisParam, bool removeAll = false);
+    MStatus removeKnotInV(double atThisParam, bool removeAll = false);
+    MStatus removeOneKnotInU(double atThisParam);
+    MStatus removeOneKnotInV(double atThisParam);
+    MVector normal(double paramInU, double paramInV, MSpace::Space space = MSpace::kObject,
+                   MStatus* ReturnStatus = 0) const;
+    MStatus getTangents(double paramInU, double paramInV, MVector& vectorInU, MVector& vectorInV,
+                        MSpace::Space space = MSpace::kObject) const;
+    MStatus getDerivativesAtParm(double paramInU, double paramInV, MPoint& pos, MVector& dU, MVector& dV,
+                                 MSpace::Space space, MVector* dUU = 0, MVector* dVV = 0, MVector* dUV = 0) const;
+    bool isFoldedOnBispan() const;
+    double area(double tolerance = kMFnNurbsEpsilon, MStatus* ReturnStatus = 0) const;
+    double area(MSpace::Space space, double tolerance = kMFnNurbsEpsilon, MStatus* ReturnStatus = 0) const;
+    MPoint closestPoint(const MPoint& toThisPoint, double* paramU = 0, double* paramV = 0,
+                        bool ignoreTrimBoundaries = false, double tolerance = kMFnNurbsEpsilon,
+                        MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MPoint closestPoint(const MPoint& toThisPoint, bool paramAsStart, double* paramU, double* paramV,
+                        bool ignoreTrimBoundaries = false, double tolerance = kMFnNurbsEpsilon,
+                        MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    bool isPointOnSurface(const MPoint& point, double tolerance = kMFnNurbsEpsilon, MSpace::Space space = MSpace::kObject,
+                          MStatus* ReturnStatus = 0) const;
+    MStatus getParamAtPoint(const MPoint& atThisPoint, double& paramU, double& paramV, bool ignoreTrimBoundaries,
+                            MSpace::Space space = MSpace::kObject, double tolerance = kMFnNurbsEpsilon) const;
+    MStatus getParamAtPoint(const MPoint& atThisPoint, double& paramU, double& paramV,
+                            MSpace::Space space = MSpace::kObject) const;
+    MStatus getPointAtParam(double paramU, double paramV, MPoint& point, MSpace::Space space = MSpace::kObject) const;
+    double distanceToPoint(const MPoint& pt, MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MObject tesselate(MTesselationParams& parms = MTesselationParams::fsDefaultTesselationParams,
+                      MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject tesselate(MTesselationParams& parms, MStatus* ReturnStatus);
+    bool intersect(const MPoint& rayStartingPoint, const MVector& alongThisDirection, double& u, double& v,
+                   MPoint& intersectionData, double tolerance = kMFnNurbsEpsilon, MSpace::Space space = MSpace::kObject,
+                   bool calculateDistance = false, double* distance = 0, bool calculateExactHit = false,
+                   bool* wasExactHit = 0, MStatus* ReturnStatus = 0) const;
+    bool intersect(const MPoint& rayStartingPoint, const MVector& alongThisDirection, MDoubleArray& u, MDoubleArray& v,
+                   MPointArray& intersectionData, double tolerance = kMFnNurbsEpsilon, MSpace::Space space = MSpace::kObject,
+                   bool calculateDistance = false, MDoubleArray* distances = 0, bool calculateExactHit = false,
+                   bool* wasExactHit = 0, MStatus* ReturnStatus = 0) const;
+    bool hasHistoryOnCreate(MStatus* ReturnStatus = 0) const;
+    MStatus updateSurface();
+    bool isTrimmedSurface(MStatus* ReturnStatus = 0) const;
+    unsigned int numRegions(MStatus* ReturnStatus = 0) const;
+    bool isFlipNorm(unsigned int region, MStatus* ReturnStatus = 0) const;
+    unsigned int numBoundaries(unsigned int region, MStatus* ReturnStatus = 0);
+    BoundaryType boundaryType(unsigned int region, unsigned int boundary, MStatus* ReturnStatus = 0);
+    unsigned int numEdges(unsigned int region, unsigned int boundary, MStatus* ReturnStatus = 0);
+    MObjectArray edge(unsigned int region, unsigned int boundary, unsigned int edge, bool paramEdge = false,
+                      MStatus* ReturnStatus = 0);
+    bool isPointInTrimmedRegion(double u, double v, MStatus* ReturnStatus = 0);
+    MStatus getTrimBoundaries(MTrimBoundaryArray& result, unsigned int region, bool paramEdge = true);
+    MStatus trimWithBoundaries(const MTrimBoundaryArray& mBoundaries, bool flipNormal = false, double e_tol = kMFnNurbsEpsilon,
+                               double pe_tol = 1.0e-5, bool createNewRegion = false);
+    MStatus projectCurve(const MDagPath& curve, const MVector* direction = 0, bool constructionHistory = false);
+    MStatus trim(const MDoubleArray& locatorU, const MDoubleArray& locatorV, bool constructionHistory = false);
+    unsigned int numPatches(MStatus* ReturnStatus = 0) const;
+    unsigned int numPatchesInU(MStatus* ReturnStatus = 0) const;
+    unsigned int numPatchesInV(MStatus* ReturnStatus = 0) const;
+    int numUVs(MStatus* ReturnStatus = 0) const;
+    MStatus setUVs(const MFloatArray& uArray, const MFloatArray& vArray);
+    MStatus getUVs(MFloatArray& uArray, MFloatArray& vArray) const;
+    MStatus setUV(int uvId, float u, float v);
+    MStatus getUV(int uvId, float& u, float& v) const;
+    MStatus getPatchUV(int patchId, int cornerIndex, float& u, float& v) const;
+    MStatus getPatchUVs(int patchId, MFloatArray& uArray, MFloatArray& vArray) const;
+    MStatus getPatchUVid(int patchId, int cornerIndex, int& uvId) const;
+    MStatus assignUV(int patchId, int cornerIndex, int uvId);
+    MStatus assignUVs(const MIntArray& uvCounts, const MIntArray& uvIds);
+    MStatus clearUVs();
+    MStatus getAssignedUVs(MIntArray& uvCounts, MIntArray& uvIds) const;
+    MStatus getConnectedShaders(unsigned int instanceNumber, MObjectArray& shaders, MIntArray& indices) const;
 
 private:
-    int64_t azShape(MStatus* status) const;
+    az::SurfaceData* azLocal() const;
+    bool azRead(az::SurfaceData& out, MStatus* status) const;
 };
 
 // The packed names of subdivision vertices, edges and faces: base, first, level, path and corner fields in one 64-bit
