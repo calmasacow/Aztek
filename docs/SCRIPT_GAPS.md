@@ -628,3 +628,7 @@ the script uses it.
 - hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
 - hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
 - OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+
+- createATOMTemplate: createATOMTemplate: needs containerTemplate (the command is out of scope, so the assembled text is kept in optionVar atomTemplatePendingCommand and a warning says the file was not written)
+- createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
+- createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)

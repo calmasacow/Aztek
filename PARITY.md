@@ -6692,6 +6692,15 @@ scenes: the same picture but for line edges.
   Tests are `crates/aztek_host/tests/procs_hik_character_controls_utils.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_character_controls_utils.mel`. Unchecked against the reference.
 
+- 07/12/2026: createATOMTemplate (16 procedures): the Create ATOM Template option box and the command it builds. The
+  directory, file name, hierarchy, view and channel choices live in option variables, the directory and file widgets
+  read and write them, the Channel Box supplies the attribute list, and the assembled command carries the hierarchy,
+  keyable or Channel Box channels and the optional view. The host has no container templates and `containerTemplate`
+  is out of scope, so applying keeps the command in an option variable and says so; the box itself is built through the
+  shared option box. The limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_create_atom_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/create_atom_template.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
