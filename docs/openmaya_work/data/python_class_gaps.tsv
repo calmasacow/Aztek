@@ -56,7 +56,7 @@ MExternalContentInfoTable		missing class	7	0	7	(whole class)
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
 MFileIO		missing class	66	0	66	(whole class)		
-MFileObject	maya.OpenMaya	present	31	23	12	fullName; getResolvedFullName; isAbsolutePath; ithFullName; ithPath; name; path; pathCount; resolveMethod; setFullName; setName; setResolveMethod	kBaseName; kInputReference; kReferenceMappings	
+MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
 MFloatPoint	maya.OpenMaya	present	22	12	1	setCast		kTolerance
