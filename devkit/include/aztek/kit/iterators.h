@@ -469,6 +469,8 @@ private:
 };
 
 // A NURBS surface's control vertices, row by row. Rows run along U when useURows is true, otherwise along V.
+// Reading uses the surface's stored CVs; setPosition writes the scene surface's controlPoints attribute, so an object
+// with no scene node behind it can be read but not moved.
 class MItSurfaceCV {
 public:
     MItSurfaceCV(const MObject& surface, bool useURows = true, MStatus* ReturnStatus = 0);
@@ -506,7 +508,8 @@ private:
     bool valid_;
 };
 
-// The instanced paths in the scene: each instance's instancer, path, matrix and identifiers.
+// The instanced paths in the scene: each instance's instancer, path, matrix and identifiers. The kit has no instancer
+// node of its own, so this walks the instancers the host scene provides and is empty when there are none.
 class MItInstancer {
 public:
     MItInstancer();

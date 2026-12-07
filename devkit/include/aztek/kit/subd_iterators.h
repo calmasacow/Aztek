@@ -1,4 +1,6 @@
 // Aztek plug-in kit: iterators over a subdivision surface's vertices, edges and faces.
+// The kit keeps a subdivision base mesh, so level() reports the requested level while these iterators walk the base
+// components the mesh holds.
 #pragma once
 #include "geometry.h"
 
