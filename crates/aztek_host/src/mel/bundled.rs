@@ -931,6 +931,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/uvSetEditCmd.mel", include_str!("../../../../scripts/others/uvSetEditCmd.mel")),
     ("others/uvSetEditor.mel", include_str!("../../../../scripts/others/uvSetEditor.mel")),
     ("others/uvTkBuildAlignSnapOptions.mel", include_str!("../../../../scripts/others/uvTkBuildAlignSnapOptions.mel")),
+    ("others/uvTkBuildArrangeLayoutOptions.mel", include_str!("../../../../scripts/others/uvTkBuildArrangeLayoutOptions.mel")),
     ("others/uvTkBuildTransformOptions.mel", include_str!("../../../../scripts/others/uvTkBuildTransformOptions.mel")),
     ("others/uvTkBuildUVSetsOptions.mel", include_str!("../../../../scripts/others/uvTkBuildUVSetsOptions.mel")),
     ("others/visorPanel.mel", include_str!("../../../../scripts/others/visorPanel.mel")),
