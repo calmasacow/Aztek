@@ -4474,4 +4474,3 @@ MStatus MNurbsIntersector::getIntersect(const MPoint& rayStartingPoint, const MV
     pointOfIntersection = points[0];
     return MS::kSuccess;
 }
-
