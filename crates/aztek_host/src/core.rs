@@ -144,6 +144,9 @@ impl Core {
         crate::mgear::register_commands(&mut c.s);
         crate::environment::register_commands(&mut c.s);
         crate::environment::startup();
+        if aztek_core::env::get("AZTEK_VULKAN_GEODESIC").as_deref() == Some("1") {
+            c.s.geodesic_accelerator = Some(crate::voxel_gpu::accelerate);
+        }
         aztek_scene::unit_tables::tag_commands(&mut c.s.commands);
         c
     }

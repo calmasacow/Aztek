@@ -377,7 +377,7 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
         || settings.is_none_or(|n| n.bool(attr("gvPostVoxelCheck"))),
         |v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0),
     );
-    let weights = crate::skin::voxel_weights(g, &skins, resolution, validate, max, falloff)?;
+    let weights = crate::skin::voxel_weights(g, &skins, resolution, validate, max, falloff, s.geodesic_accelerator)?;
 
     // Record just this commit on a temporary stack when scene undo is disabled.
     let previous_undo = (!g.undo_stack().enabled()).then(|| {

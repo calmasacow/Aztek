@@ -1397,6 +1397,7 @@ pub fn bind_imported(g: &mut Graph, object: NodeId, joints: &[NodeId], bind_pre:
 /// Computes weights for all skins against one world-space volume before changing any bind data.
 pub(crate) fn voxel_weights(
     g: &mut Graph, skins: &[NodeId], resolution: i64, validate: bool, max: usize, stiffness: f64,
+    mut accelerator: Option<aztek_geo::voxel_bind::DistanceBackend>,
 ) -> CmdResult<Vec<Vec<Vec<(u32, f64)>>>> {
     use aztek_geo::mesh::Bounds;
     use aztek_geo::triangulate::triangulate;
@@ -1454,6 +1455,14 @@ pub(crate) fn voxel_weights(
     for (&sk, (points, joints)) in skins.iter().zip(geometry) {
         volume.clear_targets();
         let vertices: Vec<_> = points.iter().map(|p| p.map(|p| volume.vertex(p))).collect();
+        let mut accelerated = accelerator.and_then(|backend| match volume.accelerate(backend) {
+            Ok(pass) => Some(pass),
+            Err(e) => {
+                log::warn!("geomBind: GPU setup failed, using CPU: {e}");
+                accelerator = None;
+                None
+            }
+        });
         let mut weights: Vec<Vec<(u32, f64)>> = vec![Vec::new(); points.len()];
         for &(index, joint, position) in &joints {
             let mut segments: Vec<_> = joints.iter().filter(|(_, child, _)| g.parent(*child) == joint)
@@ -1461,7 +1470,18 @@ pub(crate) fn voxel_weights(
             if segments.is_empty() {
                 segments.push((position, position));
             }
-            if !volume.propagate(&segments) {
+            let seeded = accelerated.as_mut().map(|pass| volume.propagate_accelerated(&segments, pass));
+            let seeded = match seeded {
+                Some(Ok(seeded)) => seeded,
+                Some(Err(e)) => {
+                    log::warn!("geomBind: GPU traversal failed, using CPU: {e}");
+                    accelerated = None;
+                    accelerator = None;
+                    volume.propagate(&segments)
+                }
+                None => volume.propagate(&segments),
+            };
+            if !seeded {
                 if validate {
                     fail!("geomBind: {} influence {} has no occupied bind voxels. Enclose the influence or disable voxel validation.", g.path(sk), g.path(joint));
                 }

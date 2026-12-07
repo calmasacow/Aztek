@@ -13,6 +13,17 @@ const UNREACHED: u32 = u32::MAX;
 const TARGET: u8 = 8;
 const VISITED: u8 = 16;
 
+/// An optional backend for the same integer six-neighbor distances as the CPU traversal.
+/// The backend receives packed occupancy and sorted target indices. Each solve takes occupied seed indices
+/// and reports a distance for each target in order, using `u32::MAX` for unreachable targets.
+pub type DistanceSolve = Box<dyn FnMut(&[u32]) -> Result<Vec<u32>, String>>;
+pub type DistanceBackend = fn([u32; 3], &[u32], &[u32]) -> Result<DistanceSolve, String>;
+
+pub struct AcceleratedDistances {
+    targets: Vec<u32>,
+    solve: DistanceSolve,
+}
+
 pub struct Volume {
     grid: Grid,
     scale: f64,
@@ -70,8 +81,7 @@ impl Volume {
         })
     }
 
-    fn seed(&mut self, start: DVec3, end: DVec3) {
-        let g = &mut self.grid;
+    fn visit_segment(g: &Grid, start: DVec3, end: DVec3, mut visit: impl FnMut(usize)) {
         let start = (start - g.origin) / g.cell;
         let delta = (end - g.origin) / g.cell - start;
         if !start.is_finite() || !delta.is_finite() {
@@ -101,9 +111,8 @@ impl Volume {
         let step = delta.signum().as_ivec3();
         while g.inside(cell[0], cell[1], cell[2]) {
             let i = g.index(cell[0], cell[1], cell[2]);
-            if occupied(g.state[i]) && g.state[i] & VISITED == 0 {
-                g.state[i] |= VISITED;
-                self.queue.push_back(i as u32);
+            if occupied(g.state[i]) {
+                visit(i);
             }
             let next = std::array::from_fn::<_, 3, _>(|axis| {
                 if delta[axis] == 0.0 {
@@ -124,6 +133,39 @@ impl Volume {
         }
     }
 
+    pub fn accelerate(&self, backend: DistanceBackend) -> Result<AcceleratedDistances, String> {
+        let mut targets: Vec<_> = self.distances.keys().map(|&voxel| voxel as u32).collect();
+        targets.sort_unstable();
+        let mut occupancy = Vec::new();
+        occupancy.try_reserve_exact(self.grid.state.len().div_ceil(32)).map_err(|e| e.to_string())?;
+        occupancy.extend(self.grid.state.chunks(32).map(|word| {
+            word.iter().enumerate().fold(0, |bits, (i, &s)| bits | (u32::from(occupied(s)) << i))
+        }));
+        let solve = backend(self.grid.n.map(|n| n as u32), &occupancy, &targets)?;
+        Ok(AcceleratedDistances { targets, solve })
+    }
+
+    pub fn propagate_accelerated(&mut self, segments: &[(DVec3, DVec3)], pass: &mut AcceleratedDistances) -> Result<bool, String> {
+        let mut seeds = Vec::new();
+        for &(start, end) in segments {
+            Self::visit_segment(&self.grid, start, end, |i| seeds.push(i as u32));
+        }
+        seeds.sort_unstable();
+        seeds.dedup();
+        if seeds.is_empty() {
+            self.distances.values_mut().for_each(|step| *step = UNREACHED);
+            return Ok(false);
+        }
+        let distances = (pass.solve)(&seeds)?;
+        if distances.len() != pass.targets.len() {
+            return Err("accelerated solver returned an invalid distance field".into());
+        }
+        for (&voxel, distance) in pass.targets.iter().zip(distances) {
+            self.distances.insert(voxel as usize, distance);
+        }
+        Ok(true)
+    }
+
     /// Reuses one field for each influence. All its occupied segment cells are distance zero.
     pub fn propagate(&mut self, segments: &[(DVec3, DVec3)]) -> bool {
         for state in &mut self.grid.state {
@@ -131,8 +173,15 @@ impl Volume {
         }
         self.distances.values_mut().for_each(|step| *step = UNREACHED);
         for &(start, end) in segments {
-            self.seed(start, end);
+            Self::visit_segment(&self.grid, start, end, |i| self.queue.push_back(i as u32));
         }
+        // Overlapping segments can name the same seed more than once.
+        self.queue.retain(|&i| {
+            let state = &mut self.grid.state[i as usize];
+            let fresh = *state & VISITED == 0;
+            *state |= VISITED;
+            fresh
+        });
         let seeded = !self.queue.is_empty();
         let g = &mut self.grid;
         let [nx, ny, nz] = g.n.map(|n| n as usize);

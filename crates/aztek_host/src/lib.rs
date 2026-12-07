@@ -15,6 +15,7 @@ mod core;
 pub mod ctx_cmds;
 pub mod feedback;
 mod gpu;
+mod voxel_gpu;
 mod gl;
 mod harold_view;
 pub mod mel;
