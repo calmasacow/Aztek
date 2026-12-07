@@ -1,0 +1,219 @@
+// AEnonExtendedLightShapeDepthMapAttr: the depth-map rows of a light's Attribute Editor page. It turns depth-map
+// shadows on and off, chooses automatic clipping and focus, allows a single map and reuses a map that was read. The
+// light's attributes are written when they exist; a light without them keeps the switches in option variables.
+
+proc int dmHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int dmInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (dmHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string dmNodeOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $attr;
+}
+
+proc string dmAttrOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string dmKey(string $node, string $name)
+{
+    return ("AEdmap_" + $node + "_" + $name);
+}
+
+proc dmStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue (dmKey($node, $name)) $value;
+}
+
+proc string dmStored(string $node, string $name, string $fallback)
+{
+    if (!`optionVar -exists (dmKey($node, $name))`)
+        return $fallback;
+    return `optionVar -query (dmKey($node, $name))`;
+}
+
+proc int dmSwitch(string $node, string $name, int $fallback)
+{
+    int $value = (int)dmStored($node, $name, ("" + $fallback));
+    if (dmHas($node, $name))
+        catchQuiet($value = `getAttr ($node + "." + $name)`);
+    return $value;
+}
+
+proc dmDim(string $node, string $attr, int $on)
+{
+    catchQuiet(`editorTemplate -dimControl $node $attr (!$on)`);
+}
+
+global proc checkUseDepthMapShadows(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = dmSwitch($node, "useDepthMapShadows", 0);
+    dmDim($node, "depthMapResolution", $on);
+    dmDim($node, "useDepthMapAutoClipping", $on);
+    dmDim($node, "useDepthMapAutoFocus", $on);
+    dmDim($node, "useOnlySingleDepthMap", $on);
+    dmDim($node, "readDepthMap", $on);
+    dmDim($node, "reuseDepthMap", $on);
+}
+
+global proc checkuseDepthMapreadDepthMap(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = dmSwitch($node, "readDepthMap", 0);
+    dmDim($node, "depthMapName", $on);
+    dmDim($node, "reuseDepthMap", $on);
+}
+
+global proc checkNonExtendedLightShapeNodeUseDepthMapAutoClipping(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = dmSwitch($node, "useDepthMapAutoClipping", 0);
+    dmDim($node, "depthMapNearClipPlane", $on);
+    dmDim($node, "depthMapFarClipPlane", $on);
+}
+
+global proc checkNonExtendedLightShapeNodeUseDepthMapAutoFocus(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = dmSwitch($node, "useDepthMapAutoFocus", 0);
+    dmDim($node, "depthMapFocus", $on);
+}
+
+global proc checkNonExtendedLightShapeNodeUseOnlySingleDepthMap(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = dmSwitch($node, "useOnlySingleDepthMap", 1);
+    dmDim($node, "depthMapCount", $on);
+}
+
+global proc AEvolumeShadowSamplesNew(string $attrName)
+{
+    if (!`attrFieldSliderGrp -exists "AEVolumeShadowSamples"`)
+        attrFieldSliderGrp -label "Volume Shadow Samples" -minValue 1 -maxValue 128 -attribute $attrName "AEVolumeShadowSamples";
+    AEvolumeShadowSamplesReplace($attrName);
+}
+
+global proc AEvolumeShadowSamplesReplace(string $attrName)
+{
+    if (`attrFieldSliderGrp -exists "AEVolumeShadowSamples"`)
+        catchQuiet(`attrFieldSliderGrp -edit -attribute $attrName "AEVolumeShadowSamples"`);
+}
+
+global proc showReuseDmap(string $readDmapAttr, string $reuseDmapAttr)
+{
+    string $node = dmNodeOf($readDmapAttr);
+    int $on = 0;
+    if (dmHas($node, "readDepthMap"))
+        catchQuiet($on = `getAttr ($node + ".readDepthMap")`);
+    if (`checkBox -exists "AEDmapReuseCheck"`)
+        catchQuiet(`checkBox -edit -enable ($on != 0) "AEDmapReuseCheck"`);
+    if (`textField -exists "AEDmapFileField"`)
+        catchQuiet(`textField -edit -enable ($on != 0) "AEDmapFileField"`);
+}
+
+global proc showReuseDmapChange(string $readDmapAttr, string $reuseDmapAttr)
+{
+    string $node = dmNodeOf($readDmapAttr);
+    int $on = 0;
+    if (`checkBox -exists "AEDmapReadCheck"`)
+        catchQuiet($on = `checkBox -query -value "AEDmapReadCheck"`);
+    dmStore($node, "readDepthMap", ("" + $on));
+    if (dmHas($node, "readDepthMap"))
+        catchQuiet(`setAttr ($node + ".readDepthMap") $on`);
+    showReuseDmap($readDmapAttr, $reuseDmapAttr);
+}
+
+global proc setDmapAttrs(string $nodeName, string $layout)
+{
+    string $node = $nodeName;
+    string $names[] = {"useDepthMapShadows", "useDepthMapAutoClipping", "useDepthMapAutoFocus", "useOnlySingleDepthMap", "readDepthMap", "reuseDepthMap"};
+    for ($name in $names) {
+        int $value = dmSwitch($node, $name, (int)dmStored($node, $name, "0"));
+        string $control = ("AEDmap_" + $name);
+        if ($layout != "" && `checkBox -exists ($layout + "|" + $control)`)
+            catchQuiet($value = `checkBox -query -value ($layout + "|" + $control)`);
+        else if (`checkBox -exists $control`)
+            catchQuiet($value = `checkBox -query -value $control`);
+        dmStore($node, $name, ("" + $value));
+        if (dmHas($node, $name))
+            catchQuiet(`setAttr ($node + "." + $name) $value`);
+    }
+}
+
+global proc updateFromDmapMenu(string $nodeName, string $layout)
+{
+    string $node = $nodeName;
+    if (`optionMenuGrp -exists "AEDmapFromMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value (dmStored($node, "depthMapFrom", "Light")) "AEDmapFromMenu"`);
+}
+
+global proc updateReuseDmapMenu(string $nodeName, string $layout)
+{
+    string $node = $nodeName;
+    if (`optionMenuGrp -exists "AEDmapReuseMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value (dmStored($node, "reuseDepthMapFrom", "Light")) "AEDmapReuseMenu"`);
+}
+
+global proc AEnonExtendedLightShapeDepthMapAttr(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    checkBox -label "Use Depth Map Shadows" -value (dmSwitch($node, "useDepthMapShadows", 0)) -changeCommand ("setDmapAttrs \"" + $node + "\" \"\"") "AEDmap_useDepthMapShadows";
+    checkBox -label "Auto Clipping" -value (dmSwitch($node, "useDepthMapAutoClipping", 0)) "AEDmap_useDepthMapAutoClipping";
+    checkBox -label "Auto Focus" -value (dmSwitch($node, "useDepthMapAutoFocus", 0)) "AEDmap_useDepthMapAutoFocus";
+    checkBox -label "Use Only One Map" -value (dmSwitch($node, "useOnlySingleDepthMap", 1)) "AEDmap_useOnlySingleDepthMap";
+    checkBox -label "Read This Map" -value (dmSwitch($node, "readDepthMap", 0)) "AEDmap_readDepthMap";
+    textField -editable 0 -width 220 -text (dmStored($node, "depthMapName", "")) "AEDmapFileField";
+    checkBox -label "Reuse Map" -value (dmSwitch($node, "reuseDepthMap", 0)) "AEDmap_reuseDepthMap";
+    checkBox -label "Reuse" -value (dmSwitch($node, "reuseDepthMap", 0)) "AEDmapReuseCheck";
+    optionMenuGrp -label "From" "AEDmapFromMenu";
+    menuItem -label "Light";
+    menuItem -label "File";
+    optionMenuGrp -label "Reuse From" "AEDmapReuseMenu";
+    menuItem -label "Light";
+    menuItem -label "File";
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Depth Map Shadows" -collapse 0;
+    editorTemplate -addControl "useDepthMapShadows";
+    editorTemplate -addControl "depthMapResolution";
+    editorTemplate -addControl "useDepthMapAutoClipping";
+    editorTemplate -addControl "useDepthMapAutoFocus";
+    editorTemplate -addControl "useOnlySingleDepthMap";
+    editorTemplate -addControl "readDepthMap";
+    editorTemplate -addControl "reuseDepthMap";
+    editorTemplate -addControl "depthMapName";
+    editorTemplate -callCustom "AEvolumeShadowSamplesNew" "AEvolumeShadowSamplesReplace" ($node + ".volumeShadowSamples");
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    checkUseDepthMapShadows($node);
+    checkuseDepthMapreadDepthMap($node);
+    checkNonExtendedLightShapeNodeUseDepthMapAutoClipping($node);
+    checkNonExtendedLightShapeNodeUseDepthMapAutoFocus($node);
+    checkNonExtendedLightShapeNodeUseOnlySingleDepthMap($node);
+    updateFromDmapMenu($node, "");
+    updateReuseDmapMenu($node, "");
+}

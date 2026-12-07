@@ -1569,7 +1569,7 @@ AEnewtonFieldTemplate		string $nodeName	AEnewtonFieldTemplate.mel	missing
 AEnoiseTemplate		string $nodeName	AEnoiseTemplate.mel	missing	
 AEnonAmbientLightShapeNodeDecay		string $nodeName	AEnonAmbientLightShapeNodeDecay.mel	missing	
 AEnonAmbientLightShapeNodeTemplate		string $nodeName	AEnonAmbientLightShapeNodeTemplate.mel	missing	
-AEnonExtendedLightShapeDepthMapAttr		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+AEnonExtendedLightShapeDepthMapAttr		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 AEnonExtendedLightShapeNodeTemplate		string $nodeName	AEnonExtendedLightShapeNodeTemplate.mel	missing	
 AEnonExtendedLightShapeShadowAttr		string $nodeName	AEnonExtendedLightShapeShadowAttr.mel	missing	
 AEnormalConstraintTemplate		string $nodeName	AEnormalConstraintTemplate.mel	missing	
@@ -2343,8 +2343,8 @@ AEvolumeLightUpdateShadow		string $nodeName	AEvolumeLightTemplate.mel	missing
 AEvolumeLightUpdateShape		string $nodeName	AEvolumeLightTemplate.mel	missing	
 AEvolumeNoiseTemplate		string $nodeName	AEvolumeNoiseTemplate.mel	missing	
 AEvolumeShaderTemplate		string $nodeName	AEvolumeShaderTemplate.mel	missing	
-AEvolumeShadowSamplesNew		string $attrName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-AEvolumeShadowSamplesReplace		string $attrName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+AEvolumeShadowSamplesNew		string $attrName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
+AEvolumeShadowSamplesReplace		string $attrName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 AEvortexFieldTemplate		string $nodeName	AEvortexFieldTemplate.mel	missing	
 AEwaterTemplate		string $nodeName	AEwaterTemplate.mel	missing	
 AEweightGeometryFilterTemplate		string $nodeName	AEweightGeometryFilterTemplate.mel	missing	
@@ -5337,9 +5337,9 @@ checkMeshUseMinEdgeLength		string $nodeName	AEmeshTemplate.mel	done	scripts/AETe
 checkMeshUseMinScreen		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 checkModifyExtension		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkMultiSelectPinState	int	string $item, int $translate	doPinHikEffectors.mel	missing	
-checkNonExtendedLightShapeNodeUseDepthMapAutoClipping		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-checkNonExtendedLightShapeNodeUseDepthMapAutoFocus		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-checkNonExtendedLightShapeNodeUseOnlySingleDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+checkNonExtendedLightShapeNodeUseDepthMapAutoClipping		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
+checkNonExtendedLightShapeNodeUseDepthMapAutoFocus		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
+checkNonExtendedLightShapeNodeUseOnlySingleDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 checkOrientCollection		string $value, string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkOutFormatControl		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkParticleUseLifespanPP		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
@@ -5388,7 +5388,7 @@ checkType		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint 
 checkUpdateSubMenu		string $value, string $collectionName, string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkUseCanvasLight		string $nodeName	AEstrokeGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkUseDecayRegions		string $nodeName	AEspotLightTemplate.mel	missing	
-checkUseDepthMapShadows		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+checkUseDepthMapShadows		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 checkUseDirection		string $nodeName	AEdragFieldTemplate.mel	missing	
 checkUseFrameExtension		string $nodeName	checkUseFrameExtension.mel	missing	
 checkUseFrameExtensionNoConnect		string $nodeName	checkUseFrameExtensionNoConnect.mel	missing	
@@ -5402,7 +5402,7 @@ checkViewType		string $nodeName	AEcameraViewTemplate.mel	missing
 checkWhichClipPlanes		string $nodeName	AEenvFogTemplate.mel	missing	
 checkblindDataTemplateEnable		string $nodeName	AEblindDataTemplateTemplate.mel	missing	
 checkpolyBlindDataEnable		string $nodeName	AEpolyBlindDataTemplate.mel	missing	
-checkuseDepthMapreadDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+checkuseDepthMapreadDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 circFilletProperties			circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
 circFilletToolScript	string	int $setToTool	circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
 circFilletToolSetup		int $forceFactorySettings, string $goToTool	circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
@@ -13317,7 +13317,7 @@ setDisplayLayerHideOnPlayback		string $layer, int $layerHideOnPlayback	layerEdit
 setDisplayLayerVisibility		string $layer, int $layerVisibility	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setDisplaySmoothness	int	int $smoothness	setDisplaySmoothness.mel	missing	
 setDistanceThreshold		int $level, string $lodGroup	lodUtils.mel	missing	
-setDmapAttrs		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+setDmapAttrs		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 setDopeSheetOutlinerPaneSize		string $dopeSheetPaneLayout	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
@@ -13905,8 +13905,8 @@ showRenameAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simp
 showRendRelPanelMenu		int $show, string $menuBarLayout	rendRelPanel.mel	missing	
 showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-showReuseDmap		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-showReuseDmapChange		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+showReuseDmap		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
+showReuseDmapChange		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 showSG		string $item	dagMenuProc.mel	missing	
 showScriptEditorPanel			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showSelectedCmdHelp		int $quickHelp	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -15250,7 +15250,7 @@ updateFlexorTypeCB			createFlexorWin.mel	missing
 updateFlipbookMenuRW		string $label, string $cbArgList	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFloatingPointRenderTarget			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFloatingPointRenderTargetCM		int $fpEnabled	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-updateFromDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+updateFromDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 updateGeoType			performPolyMirror.mel	missing	
 updateGoalWeight		string $node, int $goalIndex, string $weightSlider, string $ppWeightButton	AEdynObjectGoalWeightNew.mel	missing	
 updateGraphEdSelectMenu		string $graphEd, string $parent	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -15472,7 +15472,7 @@ updateRenderViewGammaState			colorManagementRenderViewUtilities.mel	done	scripts
 updateRenderViewTransformSelMenu			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 updateRenderWindowPanelRendererSpecificUI			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 updateRendererUI			supportRenderers.mel	done	scripts/others/supportRenderers.mel
-updateReuseDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
+updateReuseDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 updateSMPAttrs		int $smoothMesh, int $selMode, int $newLevel, int $subDivs, float $newCont, int $smoothUVs, int $propEdgeHardness, int $newMapBorders, int $keepBorder, int $keepHardEdge, int $affectsAll	polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 updateSSAO			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing	
