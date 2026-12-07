@@ -3,7 +3,27 @@
 
 proc int hikInputSourceValid(string $character)
 {
-    return $character != "" && `objExists $character` && `nodeType $character` == "HIKCharacterNode";
+    return $character != "" && !`gmatch $character "*.*"` && `objExists $character`
+        && `nodeType $character` == "HIKCharacterNode";
+}
+
+// The shared HIK scripts also define hikGetCharacterInputString as a message plug helper.
+proc string hikInputSourceGraph(string $character)
+{
+    string $source = `mayaHIKgetInputCharacter $character`;
+    if ($source != "")
+        return $source;
+    string $solvers[] = `listConnections -source false -destination true
+        -type "HIKSolverNode" ($character + ".OutputCharacterDefinition")`;
+    for ($solver in $solvers) {
+        if (`getAttr ($solver + ".InputStance")`)
+            return "Stance";
+        string $rig[] = `listConnections -source true -destination false
+            -type "HIKFK2State" ($solver + ".InputCharacterState")`;
+        if (size($rig))
+            return "Control Rig";
+    }
+    return "None";
 }
 
 // Keep unrepresented input modes with the character's identity and the source observed when setting the mode.
@@ -36,7 +56,7 @@ proc hikInputSourceSetFallback(string $character, int $mode)
         $index = size($gHikInputFallbackIds);
         $gHikInputFallbackIds[$index] = $ids[0];
     }
-    $gHikInputFallbackSources[$index] = `hikGetCharacterInputString $character`;
+    $gHikInputFallbackSources[$index] = hikInputSourceGraph($character);
     $gHikInputFallbackModes[$index] = $mode;
 }
 
@@ -44,7 +64,7 @@ global proc int hikGetInputType(string $pCharacter)
 {
     if (!hikInputSourceValid($pCharacter))
         return -1;
-    string $source = `hikGetCharacterInputString $pCharacter`;
+    string $source = hikInputSourceGraph($pCharacter);
     global string $gHikInputFallbackSources[];
     global int $gHikInputFallbackModes[];
     int $index = hikInputSourceFallbackIndex($pCharacter);
@@ -68,7 +88,7 @@ global proc string[] hikGetRetargetCharacters(string $pCharacter, int $pGetLayer
     string $result[];
     if (hikGetInputType($pCharacter) != 3)
         return $result;
-    $result[0] = `hikGetCharacterInputString $pCharacter`;
+    $result[0] = hikInputSourceGraph($pCharacter);
     if ($pGetLayers)
         $result[1] = "";
     return $result;

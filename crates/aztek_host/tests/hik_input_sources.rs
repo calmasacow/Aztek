@@ -16,6 +16,7 @@ fn character_reports_no_input_before_a_source_is_set() {
 #[test]
 fn input_setters_report_the_character_source() {
     let mut core = Core::new();
+    mel(&mut core, "source hikGlobalUtils;");
     mel(&mut core, "hikCreateSkeleton -name Actor -character true; hikCreateSkeleton -name Driver -character true;");
     mel(&mut core, r#"hikSetStanceInput("Actor");"#);
     assert_eq!(
