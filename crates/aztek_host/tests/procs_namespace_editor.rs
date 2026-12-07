@@ -38,7 +38,9 @@ fn namespace_editor_restores_selection_and_updates_menu_state() {
     mel(&mut c, "editorRenameTreeViewItem(\":outer:inner\");");
     assert_eq!(mel(&mut c, "namespace -exists :outer:inner;"), json!(true));
 
-    mel(&mut c, "namespace -setNamespace \":\"; namespace -deleteNamespaceContent -removeNamespace \":outer\"; updateNamespaceEditor;");
+    mel(&mut c, "file -new -force;");
+    c.idle();
+    assert_eq!(mel(&mut c, "namespaceInfo -currentNamespace -absoluteName;"), json!(":"));
     assert_eq!(mel(&mut c, &format!("treeView -q -itemExists \":outer\" {tree};")), json!(false));
     assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:"));
     let new_button = mel(&mut c, "button -q -fullPathName newButton;");

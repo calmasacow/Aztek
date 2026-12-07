@@ -1267,6 +1267,8 @@ impl Graph {
         self.restructured();
         self.scene_serial = self.structure;
         self.default_lines.clear();
+        self.namespaces.clear();
+        self.current_namespace.clear();
         self.nodes.clear();
         self.names.clear();
         self.name_hints.lock().unwrap().clear();

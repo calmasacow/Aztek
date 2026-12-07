@@ -6695,7 +6695,7 @@ scenes: the same picture but for line edges.
 
 07/12/2026. Namespace tree callbacks can create, rename, select, display, collapse and remove namespaces. The contents window refreshes without changing the current namespace. Dialogs default to cancelling edits when no interface answers them.
 
-07/12/2026, #898. The Windows menu, runtime command and MEL entry point open the same Namespace Editor. The tree restores selection on refresh, marks the current namespace, and enables actions based on the namespace and scene selections. The Options menu retains the relative names setting until the host supports relative name resolution. The Help menu uses Aztek documentation and the current namespace is marked with text.
+07/12/2026, #898. The Windows menu, runtime command and MEL entry point open the same Namespace Editor. The tree restores selection on refresh, marks the current namespace, and enables actions based on the namespace and scene selections. The Options menu retains the relative names setting until the host supports relative name resolution. The Help menu uses Aztek documentation and the current namespace is marked with text. New and opened scenes reset the previous namespace state.
 
 ## Multi-mesh UV layout
 
