@@ -1992,3 +1992,111 @@ MString MNamespace::makeNamepathAbsolute(const MString& namepath, MStatus* Retur
     if (ReturnStatus) *ReturnStatus = MS::kSuccess;
     return MString(absoluteName(normalizePath(namepath.str())));
 }
+
+namespace {
+MObject makeLightNode(MFn::Type type, const char* name, MStatus* status) {
+    static unsigned int serial = 0;
+    std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+    data->type = type;
+    data->str = std::string(name) + std::to_string(++serial);
+    if (status) *status = MS::kSuccess;
+    return MObject(data);
+}
+}  // namespace
+
+MFnAmbientLight::MFnAmbientLight() {}
+MFnAmbientLight::MFnAmbientLight(MObject& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::MFnAmbientLight(const MDagPath& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.node().apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                       : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::MFnAmbientLight(const MObject& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::~MFnAmbientLight() {}
+MFn::Type MFnAmbientLight::type() const { return MFn::kAmbientLight; }
+const char* MFnAmbientLight::className() { return "MFnAmbientLight"; }
+
+MObject MFnAmbientLight::create(bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kAmbientLight, "ambientLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnAmbientLight::create(const MObject&, bool, bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kAmbientLight, "ambientLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnAmbientLight::create(const MObject& parent, bool visible, MStatus* status) {
+    return create(parent, visible, false, status);
+}
+float MFnAmbientLight::ambientShade(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "ambientShade", 0.45f);
+}
+MStatus MFnAmbientLight::setAmbientShade(const float& value) {
+    return setLightValue(obj_, "ambientShade", value);
+}
+bool MFnAmbientLight::castSoftShadows(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "castSoftShadows", false);
+}
+MStatus MFnAmbientLight::setCastSoftShadows(const bool& value) {
+    return setLightFlag(obj_, "castSoftShadows", value);
+}
+float MFnAmbientLight::shadowRadius(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "shadowRadius", 1.0f);
+}
+MStatus MFnAmbientLight::setShadowRadius(const float& value) {
+    return setLightValue(obj_, "shadowRadius", value);
+}
+
+MFnDirectionalLight::MFnDirectionalLight() {}
+MFnDirectionalLight::MFnDirectionalLight(MObject& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::MFnDirectionalLight(const MDagPath& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.node().apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                           : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::MFnDirectionalLight(const MObject& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::~MFnDirectionalLight() {}
+MFn::Type MFnDirectionalLight::type() const { return MFn::kDirectionalLight; }
+const char* MFnDirectionalLight::className() { return "MFnDirectionalLight"; }
+
+MObject MFnDirectionalLight::create(bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kDirectionalLight, "directionalLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnDirectionalLight::create(const MObject&, bool, bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kDirectionalLight, "directionalLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnDirectionalLight::create(const MObject& parent, bool visible, MStatus* status) {
+    return create(parent, visible, false, status);
+}
+float MFnDirectionalLight::shadowAngle(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "shadowAngle", 0.0f);
+}
+MStatus MFnDirectionalLight::setShadowAngle(const float& value) {
+    return setLightValue(obj_, "shadowAngle", value);
+}
+bool MFnDirectionalLight::useLightPosition(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "useLightPosition", false);
+}
+MStatus MFnDirectionalLight::setUseLightPosition(const bool value) {
+    return setLightFlag(obj_, "useLightPosition", value);
+}

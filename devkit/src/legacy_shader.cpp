@@ -281,3 +281,129 @@ bool MFnAnisotropyShader::anisotropicReflectivity(MStatus* status) const {
 MStatus MFnAnisotropyShader::setAnisotropicReflectivity(const bool& value) {
     return setBool(obj_, "anisotropicReflectivity", value);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MFnBlinnShader
+
+MFnBlinnShader::MFnBlinnShader() : MFnReflectShader() {}
+MFnBlinnShader::MFnBlinnShader(MObject& object, MStatus* status) : MFnReflectShader(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kBlinn) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnBlinnShader::MFnBlinnShader(const MObject& object, MStatus* status) : MFnReflectShader(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kBlinn) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnBlinnShader::~MFnBlinnShader() {}
+MFn::Type MFnBlinnShader::type() const { return MFn::kBlinn; }
+const char* MFnBlinnShader::className() { return "MFnBlinnShader"; }
+
+MObject MFnBlinnShader::create(bool, MStatus* status) {
+    MObject object;
+    makeShader(MFn::kBlinn, "blinn", object, status);
+    obj_ = object;
+    return object;
+}
+float MFnBlinnShader::eccentricity(MStatus* status) const {
+    return getFloat(obj_, "eccentricity", 0.3f, status);
+}
+MStatus MFnBlinnShader::setEccentricity(const float& value) { return setFloat(obj_, "eccentricity", value); }
+float MFnBlinnShader::specularRollOff(MStatus* status) const {
+    return getFloat(obj_, "specularRollOff", 0.7f, status);
+}
+MStatus MFnBlinnShader::setSpecularRollOff(const float& value) { return setFloat(obj_, "specularRollOff", value); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MFnPhongEShader
+
+MFnPhongEShader::MFnPhongEShader() : MFnDependencyNode() {}
+MFnPhongEShader::MFnPhongEShader(MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kPhongExplorer) ? MStatus(MS::kSuccess)
+                                                                        : MStatus(MS::kInvalidParameter);
+}
+MFnPhongEShader::MFnPhongEShader(const MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kPhongExplorer) ? MStatus(MS::kSuccess)
+                                                                        : MStatus(MS::kInvalidParameter);
+}
+MFnPhongEShader::~MFnPhongEShader() {}
+MFn::Type MFnPhongEShader::type() const { return MFn::kPhongExplorer; }
+const char* MFnPhongEShader::className() { return "MFnPhongEShader"; }
+
+MObject MFnPhongEShader::create(bool, MStatus* status) {
+    MObject object;
+    makeShader(MFn::kPhongExplorer, "phongE", object, status);
+    obj_ = object;
+    return object;
+}
+float MFnPhongEShader::roughness(MStatus* status) const { return getFloat(obj_, "roughness", 0.5f, status); }
+MStatus MFnPhongEShader::setRoughness(const float& value) { return setFloat(obj_, "roughness", value); }
+float MFnPhongEShader::highlightSize(MStatus* status) const {
+    return getFloat(obj_, "highlightSize", 0.5f, status);
+}
+MStatus MFnPhongEShader::setHighlightSize(const float& value) { return setFloat(obj_, "highlightSize", value); }
+MColor MFnPhongEShader::whiteness(MStatus* status) const {
+    return getColor(obj_, "whiteness", MColor(1.0f, 1.0f, 1.0f), status);
+}
+MStatus MFnPhongEShader::setWhiteness(const MColor& value) { return storeSetColor(obj_, "whiteness", value); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MFnLayeredShader
+
+MFnLayeredShader::MFnLayeredShader() : MFnDependencyNode() {}
+MFnLayeredShader::MFnLayeredShader(MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kLayeredShader) ? MStatus(MS::kSuccess)
+                                                                        : MStatus(MS::kInvalidParameter);
+}
+MFnLayeredShader::MFnLayeredShader(const MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kLayeredShader) ? MStatus(MS::kSuccess)
+                                                                        : MStatus(MS::kInvalidParameter);
+}
+MFnLayeredShader::~MFnLayeredShader() {}
+MFn::Type MFnLayeredShader::type() const { return MFn::kLayeredShader; }
+const char* MFnLayeredShader::className() { return "MFnLayeredShader"; }
+
+MObject MFnLayeredShader::create(bool, MStatus* status) {
+    MObject object;
+    makeShader(MFn::kLayeredShader, "layeredShader", object, status);
+    obj_ = object;
+    return object;
+}
+short MFnLayeredShader::compositingFlag(MStatus* status) const {
+    return static_cast<short>(getFloat(obj_, "compositingFlag", 0.0f, status));
+}
+MStatus MFnLayeredShader::setCompositingFlag(const short& value) { return setFloat(obj_, "compositingFlag", value); }
+
+namespace {
+std::string layerKey(const char* prefix, unsigned int index) {
+    return std::string(prefix) + std::to_string(index);
+}
+} // namespace
+
+MColor MFnLayeredShader::color(unsigned int index, MStatus* status) const {
+    return getColor(obj_, layerKey("color", index).c_str(), MColor(0.5f, 0.5f, 0.5f), status);
+}
+MStatus MFnLayeredShader::setColor(const MColor& value, unsigned int index) {
+    return storeSetColor(obj_, layerKey("color", index).c_str(), value);
+}
+MColor MFnLayeredShader::transparency(unsigned int index, MStatus* status) const {
+    return getColor(obj_, layerKey("transparency", index).c_str(), MColor(0.0f, 0.0f, 0.0f), status);
+}
+MStatus MFnLayeredShader::setTransparency(const MColor& value, unsigned int index) {
+    return storeSetColor(obj_, layerKey("transparency", index).c_str(), value);
+}
+MColor MFnLayeredShader::glowColor(unsigned int index, MStatus* status) const {
+    return getColor(obj_, layerKey("glowColor", index).c_str(), MColor(0.0f, 0.0f, 0.0f), status);
+}
+MStatus MFnLayeredShader::setGlowColor(const MColor& value, unsigned int index) {
+    return storeSetColor(obj_, layerKey("glowColor", index).c_str(), value);
+}
+MColor MFnLayeredShader::hardwareColor(MStatus* status) const {
+    return getColor(obj_, "hardwareColor", MColor(0.5f, 0.5f, 0.5f), status);
+}
+MStatus MFnLayeredShader::setHardwareColor(const MColor& value) {
+    return storeSetColor(obj_, "hardwareColor", value);
+}
+MColor MFnLayeredShader::hardwareShader(MStatus* status) const {
+    return getColor(obj_, "hardwareShader", MColor(0.0f, 0.0f, 0.0f), status);
+}
+MStatus MFnLayeredShader::setHardwareShader(const MColor& value) {
+    return storeSetColor(obj_, "hardwareShader", value);
+}

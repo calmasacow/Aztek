@@ -1078,6 +1078,95 @@ public:
     static MObjectArray getTopLevelAssemblies();
 };
 
+// A reference or reference-edits file in the scene: its file names, its namespace, the nodes it owns and its parent.
+class MFnReference : public MFnDependencyNode {
+public:
+    MFnReference();
+    MFnReference(MObject& object, MStatus* ReturnStatus = 0);
+    MFnReference(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnReference();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    bool isValidReference(MStatus* ReturnStatus = 0) const;
+    MString fileName(bool resolvedName, bool includePath, bool includeCopyNumber, MStatus* ReturnStatus = 0) const;
+    MString associatedNamespace(bool shortName, MStatus* ReturnStatus = 0) const;
+    MString parentFileName(bool resolvedName, bool includePath, bool includeCopyNumber,
+                           MStatus* ReturnStatus = 0) const;
+    MObject parentReference(MStatus* ReturnStatus = 0) const;
+    MObject parentAssembly(MStatus* ReturnStatus = 0) const;
+    bool containsNode(const MObject& node, MStatus* ReturnStatus = 0) const;
+    bool containsNodeExactly(const MObject& node, MStatus* ReturnStatus = 0) const;
+    void nodes(MObjectArray& nodes, MStatus* ReturnStatus = 0) const;
+    bool isLoaded(MStatus* ReturnStatus = 0) const;
+    bool isLocked(MStatus* ReturnStatus = 0) const;
+    bool isExportEditsFile(MStatus* ReturnStatus = 0) const;
+    static bool ignoreReferenceEdits();
+    static void setIgnoreReferenceEdits(bool ignoreEdits);
+
+    // The kit's own: makes a reference object the queries above describe.
+    MObject create(const MString& fileName, const MString& nameSpace = MString(), MStatus* status = 0);
+    void azSetParent(const MObject& parent);
+    void azAddNode(const MObject& node);
+};
+
+// An expression node: its text, its default object, whether it is animated, its evaluation and unit conversion.
+class MFnExpression : public MFnDependencyNode {
+public:
+    enum UnitConversion { kAll, kNone, kAngularOnly };
+
+    MFnExpression();
+    MFnExpression(MObject& object, MStatus* ReturnStatus = 0);
+    MFnExpression(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnExpression();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(const MString& expression, const MObject& object = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MString expression(MStatus* ReturnStatus = 0);
+    MStatus setExpression(const MString& expression);
+    MStatus getDefaultObject(MObject& object);
+    MStatus setDefaultObject(MObject& object);
+    bool isAnimated(MStatus* ReturnStatus = 0);
+    MStatus setAnimated(bool value = false);
+    MStatus evaluate(MDoubleArray& result);
+    UnitConversion unitConversion(MStatus* ReturnStatus = 0) const;
+    MStatus setUnitConversion(UnitConversion conversion);
+    MStatus getExpression(MString& expression);
+};
+
+// A container node: its published names and plugs, its members and subcontainers, its parent and root transform.
+class MFnContainerNode : public MFnDependencyNode {
+public:
+    enum MPublishNodeType { kParentAnchor, kChildAnchor, kGeneric };
+
+    MFnContainerNode();
+    MFnContainerNode(MObject& object, MStatus* ReturnStatus = 0);
+    MFnContainerNode(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnContainerNode();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MStatus getPublishedPlugs(MPlugArray& publishedPlugs, MStringArray& publishedNames) const;
+    MStatus getPublishedNames(MStringArray& publishedNames, bool unboundOnly) const;
+    MStatus getMembers(MObjectArray& members) const;
+    MStatus getSubcontainers(MObjectArray& members) const;
+    MStatus getParentContainer(MObject& parent) const;
+    MStatus getRootTransform(MObject& root) const;
+    MStatus getPublishedNodes(MPublishNodeType type, MStringArray& publishedNames, MObjectArray& nodes) const;
+    MStatus clear();
+    MStatus makeCurrent(bool isCurrent = true);
+    bool isCurrent(MStatus* status = 0);
+    static MObject getCurrentAsMObject();
+
+    // The kit's own: makes a container and gives it members and published names the queries return.
+    MObject create(const MString& name, MStatus* status = 0);
+    void azAddMember(const MObject& member);
+    void azPublishName(const MString& name, const MPlug& plug = MPlug());
+    void azSetParentContainer(const MObject& parent);
+    void azSetRootTransform(const MObject& root);
+};
+
 // The common light values: colour, intensity, shadows and the three shading contributions.
 class MFnLight : public MFnDagNode {
 public:
