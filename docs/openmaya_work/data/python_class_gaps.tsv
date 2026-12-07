@@ -3,7 +3,7 @@ MAddRemoveAttrEdit		missing class	6	0	6	(whole class)
 MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
-MArgParser	maya.OpenMaya	present	27	30	3	getCommandArgument; getFlagArgument; getObjects		
+MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
@@ -36,7 +36,7 @@ MDAGDrawOverrideInfo		missing class	0	0	0	(whole class)
 MDGContext	maya.OpenMaya	present	9	3	3	current; isCurrent; makeCurrent		kNormal
 MDGContextGuard		missing class	2	0	2	(whole class)		
 MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAction
-MDGModifier	maya.OpenMaya	present	36	22	11	addExtensionAttribute; deleteMetadata; linkExtensionAttributeToPlugin; newPlugValueInt64; removeExtensionAttribute; removeExtensionAttributeIfUnset; removeMultiInstance; renameAttribute; setMetadata; setNodeLockState; unlinkExtensionAttributeFromPlugin		
+MDGModifier	maya.OpenMaya	present	36	33	0			
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDagModifier	maya.OpenMaya	present	5	23	0			
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid

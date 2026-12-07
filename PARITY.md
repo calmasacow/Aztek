@@ -6750,6 +6750,22 @@ a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
 
 
+
 ## Namespace Editor callbacks
 
 07/12/2026. The scripted Namespace Editor keeps its tree selection, makes a selected namespace current, restores the stored selection after a refresh, renames through the tree helper, and enables its buttons from the selection. The Options menu carries the relative-names item and the Help menu its entry. The editor window remains Aztek's native one; the relative-names preference is answered by the namespace command. Tests are `crates/aztek_host/tests/procs_namespace_editor.rs` and the batch script `crates/aztek_host/tests/batch/namespace_editor.mel`.
+
+## Humanoid IK rig creation
+
+07/12/2026. `hikDoCreateControlRig` builds a character's control rig and records its scale; `hikCreateControlRigNode` and
+`hikCreateControlRigWithScale` make the set and use the current character. `hikAddFkToControlRig` and
+`hikAddIkToControlRig` link controls and effectors to their slots, lock their channels and add the effector channels the
+solve reads. `hikBuildFKFromState`, `hikBuildStateFromFK`, `hikBuildStateFromEffector`,
+`hikBuildEffectorFromCharacterState` and `hikBuildFKIKSyncFromState` make the state readers and writers, and
+`hikControlRigAddAlignSupport` and `hikControlRigAddDoubleEvalSupport` add the alignment and double-evaluation links.
+`hikCreateAuxEffector`, `hikCreateAuxPivot` and their `FromNode` forms make and attach auxiliary effectors and pivots,
+and `hikGetEffectorFromCharacterStateFromCharacter` finds a solver's effector readers. Host state channels and
+connectors that are absent are recorded in option variables or message links, as `docs/SCRIPT_GAPS.md` says. Tests are
+`crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
+
