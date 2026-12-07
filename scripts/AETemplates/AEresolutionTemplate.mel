@@ -1,0 +1,159 @@
+// AEresolutionTemplate: the Attribute Editor page for a resolution node. Width and height, the device and pixel aspect
+// ratios, the aspect lock, the dots per inch and the lock's dimension are shown; the aspect procedures keep the two
+// ratios in step with each other.
+
+// A number passed as a string, or the fallback when it is not one.
+proc float aresNumber(string $text, float $fallback)
+{
+    float $value = $fallback;
+    catchQuiet($value = (float)$text);
+    return $value;
+}
+
+proc string aresNode(string $nodeName)
+{
+    if ($nodeName != "" && `objExists $nodeName`)
+        return $nodeName;
+    if (`objExists defaultResolution`)
+        return "defaultResolution";
+    return "";
+}
+
+proc int aresHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "")
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc float aresAttr(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (aresHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc aresSet(string $node, string $attr, float $value)
+{
+    if (aresHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc aresSetControl(string $control, float $value)
+{
+    if (`control -exists $control`)
+        catchQuiet(`floatField -edit -value $value $control`);
+}
+
+// A number, or the value of a node attribute the text names.
+proc float aresValue(string $node, string $text, float $fallback)
+{
+    if (aresHas($node, $text))
+        return aresAttr($node, $text, $fallback);
+    return aresNumber($text, $fallback);
+}
+
+// Pixel aspect = device aspect * height / width. A zero width or height keeps the device aspect.
+proc float aresPixel(string $devAspect, string $x, string $y)
+{
+    float $device = aresNumber($devAspect, 1.0);
+    float $width = aresNumber($x, 0.0);
+    float $height = aresNumber($y, 0.0);
+    if ($width <= 0.0 || $height <= 0.0)
+        return $device;
+    return ($device * $height) / $width;
+}
+
+global proc float AEcalculatePixelAspect(string $devAspect, string $x, string $y)
+{
+    return aresPixel($devAspect, $x, $y);
+}
+
+// The controls are given their attribute names, so the values are read from the node.
+global proc AEpixelAspect(string $devAspect, string $x, string $y)
+{
+    string $node = aresNode("");
+    float $device = aresValue($node, $devAspect, 1.0);
+    float $width = aresValue($node, $x, 0.0);
+    float $height = aresValue($node, $y, 0.0);
+    float $value = aresPixel(("" + $device), ("" + $width), ("" + $height));
+    aresSet($node, "pixelAspect", $value);
+    aresSetControl("AEresolutionPixelAspect", $value);
+}
+
+global proc AEpixelAspectReplace(string $devAspect, string $x, string $y)
+{
+    string $node = aresNode("");
+    float $value = aresAttr($node, "pixelAspect", 1.0);
+    aresSetControl("AEresolutionPixelAspect", $value);
+}
+
+// Device aspect = pixel aspect * width / height.
+global proc AEadjustDeviceAspect(string $devAspect, string $x, string $y)
+{
+    string $node = aresNode("");
+    float $width = aresValue($node, $x, 0.0);
+    float $height = aresValue($node, $y, 0.0);
+    float $pixel = aresAttr($node, "pixelAspect", 1.0);
+    if ($width <= 0.0 || $height <= 0.0)
+        return;
+    float $value = ($pixel * $width) / $height;
+    aresSet($node, "deviceAspectRatio", $value);
+    aresSetControl("AEresolutionDeviceAspect", $value);
+}
+
+// A new device aspect keeps its pixel aspect, so the pixel aspect is the value given.
+global proc AEadjustPixelAspect(string $devAspect, string $x, string $y)
+{
+    string $node = aresNode("");
+    float $value = aresValue($node, $devAspect, 1.0);
+    if ($value <= 0.0)
+        $value = 1.0;
+    aresSet($node, "pixelAspect", $value);
+    aresSetControl("AEresolutionPixelAspect", $value);
+}
+
+global proc int checkAspectLock2(string $nodeName)
+{
+    string $node = aresNode($nodeName);
+    return (aresAttr($node, "aspectLock", 0.0) != 0.0) ? 1 : 0;
+}
+
+// The lock's dimension: lockDeviceAspectRatio picks height, its absence width.
+global proc int checkAspectLockHeight2(string $nodeName)
+{
+    if (!checkAspectLock2($nodeName))
+        return 0;
+    string $node = aresNode($nodeName);
+    return (aresAttr($node, "lockDeviceAspectRatio", 0.0) != 0.0) ? 1 : 0;
+}
+
+global proc int checkAspectLockWidth2(string $nodeName)
+{
+    if (!checkAspectLock2($nodeName))
+        return 0;
+    string $node = aresNode($nodeName);
+    return (aresAttr($node, "lockDeviceAspectRatio", 0.0) == 0.0) ? 1 : 0;
+}
+
+global proc AEresolutionTemplate(string $nodeName)
+{
+    string $node = aresNode($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Image Size" -collapse 0;
+    editorTemplate -addControl "width";
+    editorTemplate -addControl "height";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Device Aspect Ratio" -collapse 0;
+    editorTemplate -callCustom "AEpixelAspect" "AEpixelAspectReplace" "deviceAspectRatio" "width" "height";
+    editorTemplate -addControl "deviceAspectRatio";
+    editorTemplate -addControl "pixelAspect";
+    editorTemplate -addControl "aspectLock";
+    editorTemplate -addControl "lockDeviceAspectRatio";
+    editorTemplate -addControl "dotsPerInch";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

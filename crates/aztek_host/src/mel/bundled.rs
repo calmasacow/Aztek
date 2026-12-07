@@ -28,6 +28,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AErenderLayerNoScroll.mel", include_str!("../../../../scripts/AETemplates/AErenderLayerNoScroll.mel")),
     ("AETemplates/AErenderQualityTemplate.mel", include_str!("../../../../scripts/AETemplates/AErenderQualityTemplate.mel")),
     ("AETemplates/AErenderPassTemplate.mel", include_str!("../../../../scripts/AETemplates/AErenderPassTemplate.mel")),
+    ("AETemplates/AEresolutionTemplate.mel", include_str!("../../../../scripts/AETemplates/AEresolutionTemplate.mel")),
     ("AETemplates/AEsculptTemplate.mel", include_str!("../../../../scripts/AETemplates/AEsculptTemplate.mel")),
     ("AETemplates/AEtransformNoScroll.mel", include_str!("../../../../scripts/AETemplates/AEtransformNoScroll.mel")),
     ("AETemplates/uvControlUtils.mel", include_str!("../../../../scripts/AETemplates/uvControlUtils.mel")),

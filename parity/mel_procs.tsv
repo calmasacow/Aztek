@@ -155,10 +155,10 @@ AEaddMatrixTemplate		string $nodeName	AEaddMatrixTemplate.mel	missing
 AEaddRampControl		string $rampName	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEaddRampControlAS		string $rampName	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEaddRampControl_doIt		string $rampName, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
-AEadjustDeviceAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
+AEadjustDeviceAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 AEadjustFOV		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEadjustFocal		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
-AEadjustPixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
+AEadjustPixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 AEadskMaterialTemplate		string $nodeName	AEadskMaterialTemplate.mel	missing	
 AEadvancedSculptAddAttrNew		string $attr	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 AEadvancedSculptAddAttrReplace		string $attr	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
@@ -410,7 +410,7 @@ AEcacheInfoNew		string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplat
 AEcacheInfoReplace		string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcachePathNew		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcachePathReplace		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
-AEcalculatePixelAspect	float	string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
+AEcalculatePixelAspect	float	string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraClipNew		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
@@ -1701,8 +1701,8 @@ AEpfxToonWidthmapReplace		string $attrName	AEpfxToonTemplate.mel	n/a	out of scop
 AEphongETemplate		string $nodeName	AEphongETemplate.mel	missing	
 AEphongTemplate		string $nodeName	AEphongTemplate.mel	missing	
 AEpiTemplate		string $nodeName	AEpiTemplate.mel	missing	
-AEpixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
-AEpixelAspectReplace		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
+AEpixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
+AEpixelAspectReplace		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 AEpixelFilterTypeControl		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AEplace2dTextureTemplate		string $nodeName	AEplace2dTextureTemplate.mel	missing	
 AEplace3dTextureTemplate		string $nodeName	AEplace3dTextureTemplate.mel	missing	
@@ -2013,7 +2013,7 @@ AEreplaceTexIblMaxRes			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope 
 AEreplaceTexMaxRes			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEreplaceTexMaxResAuto			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEresetFilmbackMenu		string $hor, string $ver, string $squ, string $filmbackMenuFullPath	AEcameraFilmbackNew.mel	missing	
-AEresolutionTemplate		string $nodeName	AEresolutionTemplate.mel	missing	
+AEresolutionTemplate		string $nodeName	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 AErestLengthScaleMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AErestitutionAngleMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEresultCurveCommon		string $nodeName	AEresultCurveCommon.mel	missing	
@@ -5242,9 +5242,9 @@ checkAnimated		string $nodeName	AEfractalTemplate.mel	missing
 checkAnimationRange		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkAnisotropicReflectivity		string $nodeName	AEanisotropicTemplate.mel	missing	
 checkAntiAliasing		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
-checkAspectLock2		string $nodeName	AEresolutionTemplate.mel	missing	
-checkAspectLockHeight2		string $nodeName	AEresolutionTemplate.mel	missing	
-checkAspectLockWidth2		string $nodeName	AEresolutionTemplate.mel	missing	
+checkAspectLock2		string $nodeName	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
+checkAspectLockHeight2		string $nodeName	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
+checkAspectLockWidth2		string $nodeName	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
 checkAttachmentParams	int	string $deviceName, string $axisName, string $nodeName, string $attrName	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 checkAutoConvert		string $nodeName	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 checkBarnDoors		string $nodeName	AEspotLightTemplate.mel	missing	
