@@ -1,0 +1,182 @@
+// AErenderLayerNoScroll: the Attribute Editor page for a render layer, without a scroll layout. It shows the layer's
+// number and renderable switch, the attribute override script, the shading group override, and the preset menu.
+
+global string $gAErenderLayerNode = "";
+
+proc string arlayerNode(string $nodeName)
+{
+    global string $gAErenderLayerNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAErenderLayerNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+        else if (`objExists defaultRenderLayer`)
+            $name = "defaultRenderLayer";
+    }
+    $gAErenderLayerNode = $name;
+    return $name;
+}
+
+proc string arlayerNodeOfPlug(string $plug)
+{
+    if ($plug != "") {
+        string $parts[];
+        tokenize $plug "." $parts;
+        if (size($parts) > 1)
+            return $parts[0];
+    }
+    return arlayerNode($plug);
+}
+
+proc int arlayerHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc arlayerSetText(string $node, string $attr, string $value)
+{
+    if (arlayerHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $value`);
+}
+
+proc string arlayerText(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (arlayerHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The layer number.
+
+global proc AErenderLayerNumberNew(string $identificationPlug)
+{
+    string $node = arlayerNodeOfPlug($identificationPlug);
+    if (`intField -exists AErenderLayerNumberField`)
+        return;
+    int $number = 0;
+    if (arlayerHas($node, "identification"))
+        catchQuiet($number = `getAttr ($node + ".identification")`);
+    intField -value $number -minValue 0 -step 1
+        -changeCommand ("AErenderLayerNumberReplace \"" + `encodeString $identificationPlug` + "\"") AErenderLayerNumberField;
+}
+
+global proc AErenderLayerNumberReplace(string $identificationPlug)
+{
+    string $node = arlayerNodeOfPlug($identificationPlug);
+    int $number = 0;
+    if (arlayerHas($node, "identification"))
+        catchQuiet($number = `getAttr ($node + ".identification")`);
+    if (`intField -exists AErenderLayerNumberField`) {
+        catchQuiet($number = `intField -query -value AErenderLayerNumberField`);
+        if (arlayerHas($node, "identification"))
+            catchQuiet(`setAttr ($node + ".identification") $number`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The override script and group.
+
+global proc AErenderLayerOverrideNew(string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug)
+{
+    string $node = arlayerNodeOfPlug($attributeOverrideScriptPlug);
+    if (!`textField -exists AErenderLayerOverrideField`)
+        textField -text (arlayerText($node, "attributeOverrideScript", "")) -width 300
+            -changeCommand ("AErenderLayerOverrideChanged \"AErenderLayerOverrideField\" \"" + `encodeString $attributeOverrideScriptPlug` + "\"") AErenderLayerOverrideField;
+    if (!`textField -exists AErenderLayerGroupField`)
+        textField -text (arlayerText($node, "shadingGroupOverride", "")) -width 220 -editable false AErenderLayerGroupField;
+    if (!`button -exists AErenderLayerNewGroupButton`)
+        button -label "New Group" -command ("AErenderLayerNewGroup \"" + `encodeString $shadingGroupOverridePlug` + "\"") AErenderLayerNewGroupButton;
+    if (!`button -exists AErenderLayerReplaceGroupButton`)
+        button -label "Replace Group" -command ("AErenderLayerReplaceGroup \"" + `encodeString $shadingGroupOverridePlug` + "\" \"\" \"" + `encodeString $node` + "\"") AErenderLayerReplaceGroupButton;
+}
+
+global proc AErenderLayerOverrideReplace(string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug)
+{
+    string $node = arlayerNodeOfPlug($attributeOverrideScriptPlug);
+    if (`textField -exists AErenderLayerOverrideField`)
+        catchQuiet(`textField -edit -text (arlayerText($node, "attributeOverrideScript", "")) AErenderLayerOverrideField`);
+    if (`textField -exists AErenderLayerGroupField`)
+        catchQuiet(`textField -edit -text (arlayerText($node, "shadingGroupOverride", "")) AErenderLayerGroupField`);
+}
+
+global proc AErenderLayerOverrideChanged(string $control, string $attributeOverrideScriptPlug)
+{
+    string $node = arlayerNodeOfPlug($attributeOverrideScriptPlug);
+    string $value = arlayerText($node, "attributeOverrideScript", "");
+    if (`textField -exists $control`)
+        catchQuiet($value = `textField -query -text $control`);
+    arlayerSetText($node, "attributeOverrideScript", $value);
+}
+
+global proc AErenderLayerNewGroup(string $shadingGroupOverridePlug)
+{
+    string $node = arlayerNodeOfPlug($shadingGroupOverridePlug);
+    string $group = $node + "_overrideGrp";
+    if (!`objExists $group`) {
+        string $made = "";
+        catchQuiet($made = `createNode transform -n $group`);
+        if ($made == "")
+            $group = "";
+    }
+    optionVar -stringValue ("AErenderLayerGroup_" + $node) $group;
+    if (`textField -exists AErenderLayerGroupField`)
+        catchQuiet(`textField -edit -text $group AErenderLayerGroupField`);
+}
+
+global proc AErenderLayerReplaceGroup(string $shadingGroupOverridePlug, string $dashSource, string $node)
+{
+    string $layer = arlayerNodeOfPlug($shadingGroupOverridePlug);
+    if ($node != "")
+        $layer = arlayerNodeOfPlug($node);
+    string $key = "AErenderLayerGroup_" + $layer;
+    string $group = "";
+    if (`optionVar -exists $key`)
+        $group = `optionVar -query $key`;
+    else if ($dashSource != "")
+        $group = $dashSource;
+    optionVar -stringValue $key $group;
+    if (`textField -exists AErenderLayerGroupField`)
+        catchQuiet(`textField -edit -text $group AErenderLayerGroupField`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The preset menu.
+
+global proc AErenderLayerPreset(string $messagePlug)
+{
+    string $node = arlayerNodeOfPlug($messagePlug);
+    if (`optionMenu -exists AErenderLayerPresetMenu`)
+        return;
+    optionMenu -label "Preset" AErenderLayerPresetMenu;
+    menuItem -label "Master Layer";
+    menuItem -label "Lights";
+    menuItem -label "Shadows";
+    menuItem -label "Diffuse";
+    menuItem -label "Specular";
+    optionVar -stringValue ("AErenderLayerPreset_" + $node) "Master Layer";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AErenderLayerNoScroll(string $nodeName)
+{
+    global string $gAErenderLayerNode;
+    $gAErenderLayerNode = arlayerNode($nodeName);
+    string $node = $gAErenderLayerNode;
+    editorTemplate -beginLayout "Render Layer" -collapse 0;
+    if (arlayerHas($node, "renderable"))
+        editorTemplate -addControl "renderable";
+    editorTemplate -callCustom "AErenderLayerNumberNew" "AErenderLayerNumberReplace" "identification";
+    editorTemplate -callCustom "AErenderLayerOverrideNew" "AErenderLayerOverrideReplace" "shadingGroupOverride" "attributeOverrideScript";
+    editorTemplate -callCustom "AErenderLayerPreset" "AErenderLayerPreset" "message";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+}

@@ -578,3 +578,4 @@ the script uses it.
 - AElightCommon: AElightTypeCB: a light keeps its node type, so a chosen type is recorded and a warning says why the node did not change
 - AEobjectSetNoScroll: AEobjectSetHiddenInOutlinerNew/AEobjectSetHiddenInOutlinerReplace: needs hiddenInOutliner on sets (it exists on transforms); the state is kept in an option variable. memberWireframeColor is a shading group attribute in the host, so the colour is written only when the set has that attribute
 - AEparticleCloudTemplate: setupDiffuseCoeff/setupNoise: needs per-material noise controls beyond noise; values are written to the material's own attributes when present
+- AErenderLayerNoScroll: AErenderLayerNewGroup/AErenderLayerReplaceGroup: needs a shading group override node and a connection from shadingGroupOverride; the group's name is kept in an option variable

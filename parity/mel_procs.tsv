@@ -1968,15 +1968,15 @@ AErenderConeTemplate		string $nodeName	AErenderConeTemplate.mel	missing
 AErenderGlobalsListTemplate		string $nodeName	AErenderGlobalsListTemplate.mel	missing	
 AErenderGlobalsTemplate		string $nodeName	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own render settings page; the script template is recorded through editorTemplate but not drawn by the host
 AErenderLayerManagerTemplate		string $nodeName	AErenderLayerManagerTemplate.mel	missing	
-AErenderLayerNewGroup		string $shadingGroupOverridePlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerNoScroll		string $nodeName	AErenderLayerNoScroll.mel	missing	
-AErenderLayerNumberNew		string $identificationPlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerNumberReplace		string $identificationPlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerOverrideChanged		string $control, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerOverrideNew		string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerOverrideReplace		string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerPreset		string $messagePlug	AErenderLayerNoScroll.mel	missing	
-AErenderLayerReplaceGroup		string $shadingGroupOverridePlug, string $dashSource, string $node	AErenderLayerNoScroll.mel	missing	
+AErenderLayerNewGroup		string $shadingGroupOverridePlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerNoScroll		string $nodeName	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerNumberNew		string $identificationPlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerNumberReplace		string $identificationPlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerOverrideChanged		string $control, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerOverrideNew		string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerOverrideReplace		string $shadingGroupOverridePlug, string $attributeOverrideScriptPlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerPreset		string $messagePlug	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
+AErenderLayerReplaceGroup		string $shadingGroupOverridePlug, string $dashSource, string $node	AErenderLayerNoScroll.mel	done	scripts/AETemplates/AErenderLayerNoScroll.mel; crates/aztek_host/tests/procs_ae_render_layer_no_scroll.rs
 AErenderLayerTemplate		string $nodeName	AErenderLayerTemplate.mel	missing	
 AErenderObjNew		string $renderAll	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
 AErenderObjReplace		string $renderAll	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
