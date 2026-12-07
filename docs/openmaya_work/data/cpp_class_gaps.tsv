@@ -7,17 +7,17 @@ MArgParser	present	27	34	0			41	0
 MArrayDataBuilder	present	12	15	0			14	0
 MArrayDataHandle	present	16	24	0			17	0
 MAtomic	present	8	8	0			8	0
-MAttributeIndex	missing class	19	0	19	(whole class)		28	28
-MAttributePattern	missing class	13	0	13	(whole class)		16	16
+MAttributeIndex	present	19	19	0			28	0
+MAttributePattern	present	13	13	0			16	0
 MAttributePatternArray	present	19	20	0			24	0
-MAttributeSpec	missing class	10	0	10	(whole class)		14	14
+MAttributeSpec	present	10	10	0			14	0
 MAttributeSpecArray	present	19	20	0			23	0
 MAutoCLEvent	present	14	18	0			17	0
 MAutoCLKernel	present	14	19	0			17	0
 MAutoCLMem	present	14	19	0			17	0
 MBoundingBox	present	14	17	0		17	0
 MCacheConfigRuleRegistry	present	5	5	0			5	0
-MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
+MCacheFormatDescription	present	18	18	0			19	0
 MCallbackIdArray	present	20	21	0			26	0
 MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	present	3	3	0		3	0
@@ -26,13 +26,13 @@ MColorArray	present	20	35	0			33	0
 MCommandMessage	present	5	5	0			5	0
 MCommandResult	present	6	8	0			16	0
 MCommonSystemUtils	present	4	4	0			5	0
-MComputation	missing class	12	0	12	(whole class)		12	12
+MComputation	present	12	12	0			12	0
 MConditionMessage	present	4	4	0		4	0
 MConnectDisconnectAttrEdit	present	7	8	0			7	0
 MContainerMessage	present	3	3	0			3	0
 MCurveAttribute	present	19	20	0			22	0
 MCustomEvaluatorClusterNode	present	7	12	0			7	0
-MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
+MDAGDrawOverrideInfo	present	0	0	0			0	0
 MDGContext	present	9	10	0			11	0
 MDGContextGuard	present	2	2	0			2	0
 MDGMessage	present	9	21	0			9	0
@@ -67,7 +67,7 @@ MFn	present	1	2	0			1	0
 MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	present	21	21	0			23	0
 MFnAreaLight	present	5	5	0			10	0
-MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
+MFnArrayAttrsData	present	17	17	0			19	0
 MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	76	0			62	0
 MFnBase	present	8	10	0			10	0
@@ -75,7 +75,7 @@ MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
 MFnCamera	present	137	137	0		147	0
 MFnCameraSet	present	21	21	0			29	0
 MFnComponent	present	17	21	0			17	0
-MFnComponentListData	missing class	11	0	11	(whole class)		14	14
+MFnComponentListData	present	11	11	0			14	0
 MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
 MFnDagNode	present	53	62	0			62	0
@@ -173,8 +173,8 @@ MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	present	6	7	0			6	0
 MMutexLock	present	5	5	0			5	0
-MNamespace	missing class	18	0	18	(whole class)		19	19
-MNodeClass	missing class	15	0	15	(whole class)		17	17
+MNamespace	present	18	18	0			19	0
+MNodeClass	present	15	15	0			17	0
 MNodeMessage	present	11	22	0			15	0
 MNurbsIntersector	present	8	8	0		8	0
 MObject	present	9	11	0			10	0
@@ -188,7 +188,7 @@ MParentingEdit	present	6	7	0		6	0
 MPlane	present	6	7	0			9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
 MPlugArray	present	20	20	0			26	0
-MPluginCallableInfo	missing class	0	0	0	(whole class)		0	0
+MPluginCallableInfo	present	0	0	0			0	0
 MPoint	present	21	24	0		operator()(ref 0/kit 1)	44	1
 MPointArray	present	20	33	0			33	0
 MPointOnMesh	present	6	12	0			6	0
@@ -236,10 +236,10 @@ MSceneMessage	present	9	20	0			12	0
 MScriptUtil	present	103	103	2	createIntArrayFromList; createFloatArrayFromList		119	1
 MSelectionList	present	19	31	0			31	0
 MSetAttrEdit	present	4	5	0			4	0
-MSharedPtr< T >	missing class	7	0	7	(whole class)		11	11
+MSharedPtr< T >	present	7	7	0			11	0
 MSpinLock	present	5	5	0			5	0
 MStatus	present	13	17	0		18	0
-MStreamUtils	missing class	12	0	12	(whole class)		12	12
+MStreamUtils	present	12	12	0			12	0
 MString	present	40	49	0			69	0
 MStringArray	present	20	20	0			29	0
 MStringResource	present	4	4	0			4	0
@@ -254,19 +254,19 @@ MThreadPool	present	6	8	0			6	0
 MThreadUtils	present	3	4	0			3	0
 MTime	present	29	30	0			37	0
 MTimeArray	present	20	26	0			26	0
-MTimer	missing class	9	0	9	(whole class)		10	10
+MTimer	present	9	9	0			10	0
 MTimerMessage	present	4	4	0			4	0
 MTopologyClusterNode	present	4	10	0			4	0
 MTransformationMatrix	present	44	52	0			54	0
-MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
+MTrimBoundaryArray	present	18	18	0			21	0
 MTypeId	present	7	9	0			10	0
 MURI	present	44	44	0			47	0
 MUint64Array	present	20	20	0			26	0
 MUintArray	present	20	20	0			26	0
-MUniqueString	missing class	12	0	12	(whole class)		18	18
+MUniqueString	present	12	12	0			18	0
 MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	16	0			16	0
 MVector	present	26	53	0			53	0
 MVectorArray	present	20	31	0			31	0
-MWeight	missing class	8	0	8	(whole class)		9	9
-MaterialInputData	missing class	0	0	0	(whole class)		0	0
+MWeight	present	8	8	0			9	0
+MaterialInputData	present	0	0	0			0	0
