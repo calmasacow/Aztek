@@ -602,8 +602,8 @@ AEcolorProfileNew		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	
 AEcolorProfileRelated	string[]	string $node	AEcolorProfileRelated.mel	missing	
 AEcolorProfileReplace		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 AEcolorProfileTemplate		string $nodeName	AEcolorProfileTemplate.mel	missing	
-AEcolorRegionNew		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
-AEcolorRegionReplace		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
+AEcolorRegionNew		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
+AEcolorRegionReplace		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEcolorRemap		string $targetname	AEcolorRemap.mel	missing	
 AEcolorRemapNew		string $outColor	AEcolorRemapNew.mel	missing	
 AEcolorRemapPointer		string $outColor	AEcolorRemapNew.mel	missing	
@@ -677,8 +677,8 @@ AEdagNodeInclude		string $nodeName	AEdagNodeInclude.mel	missing
 AEdagNodeTemplate		string $nodeName	AEdagNodeTemplate.mel	missing	
 AEdagPoseTemplate		string $nodeName	AEdagPoseTemplate.mel	missing	
 AEdampMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEdecayRegionNew		string $intensity	AEspotLightEffects.mel	missing	
-AEdecayRegionReplace		string $intensity	AEspotLightEffects.mel	missing	
+AEdecayRegionNew		string $intensity	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
+AEdecayRegionReplace		string $intensity	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEdefaultLightListTemplate		string $nodeName	AEdefaultLightListTemplate.mel	missing	
 AEdefaultQualityNew		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
 AEdefaultQualityReplace		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
@@ -1297,7 +1297,7 @@ AEinstancerNodeChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing
 AEinstancerRelated	string[]	string $node	AEinstancerRelated.mel	missing	
 AEinstancerReplace		string $instancerName	AEinstancerNew.mel	missing	
 AEinstancerTemplate		string $nodeName	AEinstancerTemplate.mel	missing	
-AEintensityCurvePointer		string $name	AEspotLightEffects.mel	missing	
+AEintensityCurvePointer		string $name	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEintersectSurfaceTemplate		string $nodeName	AEintersectSurfaceTemplate.mel	missing	
 AEinverseLerpDLTemplate		string $nodeName	AEinverseLerpDLTemplate.mel	missing	
 AEinverseLerpTemplate		string $nodeName	AEinverseLerpTemplate.mel	missing	
@@ -1389,13 +1389,13 @@ AElutFileNew		string $lutAttribute	AEviewColorManagerTemplate.mel	missing
 AElutFileReplace		string $lutAttribute	AEviewColorManagerTemplate.mel	missing	
 AEmaintainImageAspectRatioEdit		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEmaintainImageAspectRatioNew		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
-AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
+AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	missing	
-AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	missing	
+AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEmakeCurveControlInteractiveNew		string $nodeAttr	AEaddCurveControl.mel	missing	
 AEmakeCurveControlInteractiveNew_doIt		string $nodeAttr	AEaddCurveControl.mel	missing	
 AEmakeCurveControlInteractiveReplace		string $nodeAttr	AEaddCurveControl.mel	missing	
-AEmakeDecayRegion		string $intensity	AEspotLightEffects.mel	missing	
+AEmakeDecayRegion		string $intensity	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEmakeDynRampClothCollisionInteractiveNew		string $nodeAttr	AEaddDynRampClothCollision.mel	missing	
 AEmakeDynRampClothCollisionInteractiveReplace		string $nodeAttr	AEaddDynRampClothCollision.mel	missing	
 AEmakeDynRampControlInteractiveNew		string $nodeAttr	AEaddDynRampControl.mel	missing	
@@ -2153,11 +2153,11 @@ AEsourceTextureNew		string $type, string $texture	AEimagePlaneTemplate.mel	parti
 AEsourceTextureReplace		string $type, string $texture	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEspBirailSrfTemplate		string $nodeName	AEspBirailSrfTemplate.mel	missing	
 AEsplineSolverTemplate		string $nodeName	AEsplineSolverTemplate.mel	missing	
-AEspotLightEffects		string $nodeName	AEspotLightEffects.mel	missing	
+AEspotLightEffects		string $nodeName	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEspotLightFogNew		string $fogGeometry	AEspotLightTemplate.mel	missing	
 AEspotLightFogReplace		string $fogGeometry	AEspotLightTemplate.mel	missing	
-AEspotLightGlowNew		string $lightGlow	AEspotLightEffects.mel	missing	
-AEspotLightGlowReplace		string $lightGlow	AEspotLightEffects.mel	missing	
+AEspotLightGlowNew		string $lightGlow	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
+AEspotLightGlowReplace		string $lightGlow	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEspotLightPreviewPortNew		string $nodeName, string $coneAngle	AEspotLightTemplate.mel	missing	
 AEspotLightPreviewPortReplace		string $nodeName, string $coneAngle	AEspotLightTemplate.mel	missing	
 AEspotLightTemplate		string $nodeName	AEspotLightTemplate.mel	missing	
