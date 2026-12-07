@@ -6721,6 +6721,14 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_dyn_particle_instancer_new.mel`. Unchecked against the reference.
 
+- 07/12/2026: AEVROverrideFlags (16 procedures): the vector renderer override Attribute Editor page. It adds the
+  override attributes to a shape, offers the overwrite switch, fill object, edge style, edge colour, hidden-edge
+  switches, edge priority and the edge-weight preset and slider, and follows the overwrite and edge-style switches when
+  it dims the controls. The host renders with Harold and has no vector renderer or vector render globals, so the
+  attributes only record the choices and the fill compatibility warning has nothing to read; the limitations are in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ae_vr_override_flags.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_vr_override_flags.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
@@ -6770,6 +6778,15 @@ a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
 
 
+## Humanoid IK input sources
+
+07/12/2026. `hikInputSourceUtils` (15 procedures) reads and sets what drives a Humanoid IK character: the stance, the
+control rig, another character directly, a retargeting layer and a live input. It reports the input type and answers the
+type questions, lists a character's retarget sources with their layers, builds and finds the retargeter, property state
+and live client the input needs, and switches the active solver. The scene's solver, retargeter, state and layer nodes
+carry the state; a live input without a client node is kept in an option variable, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_hik_input_source_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_input_source_utils.mel`.
 
 ## Namespace Editor callbacks
 
@@ -6790,6 +6807,44 @@ connectors that are absent are recorded in option variables or message links, as
 `crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
 
 
+
 ## Emitter painting
 
 07/12/2026. The script paint tool's emitter mode keeps a slot per painted surface and makes the emitter group, the particle shape and one emitter per painted grid point. It removes them again, paints the emitter and particle attributes, and switches the particle render type on one render type operation. The tool window holds the grid, operation, attribute and creation controls. The host lacks the paint tool's creation-range flags on the emitter command, so the ranges are written after creation; the other differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_emitter_paint.rs` and the batch script `crates/aztek_host/tests/batch/emitter_paint.mel`.
+
+## Marking menu editor
+
+07/12/2026. `menuEditorWnd` lists the marking menus and their Hotbox or Hotkey Editor use, and
+`markingMenuEditorOpenEditWnd`, `markingMenuEditorSaveChanges`, `markingMenuEditorDeleteMM` and
+`markingMenuEditorRestoreDefaultMenus` create, edit, remove and clear them. A menu's cells are kept field by field in
+option variables, and `menuEditorCreateMenuItemEditDialog`, `menuEditorSaveEditInfo`, `menuEditorCreateSubMenu` and
+`createMenuEditorCellMenu` edit them and open submenu and cell menus. `markingMenuEditorApplySettings`,
+`markingMenuEditorUndoSettings` and `markingMenuEditorUpdateMappingInfo` place a menu in a Hotbox region and mouse
+button or export it to the Hotkey Editor. `hotkeyEditor_createMarkingMenu`, `hotkeyEditor_deleteMarkingMenu`,
+`hotkeyEditor_renameMarkingMenu` and `hotkeyEditor_doesMarkingMenuExist` keep the press and release named commands.
+Without the host's menuEditor widget and menu files, the cells live in option variables and the exported command builds
+the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
+`crates/aztek_host/tests/batch/menu_editor_wnd.mel`.
+
+## Humanoid IK definition operations
+
+07/12/2026. `hikDefinitionOperations` (14 procedures) locks and checks a character definition, maps the skeleton's
+joints to its slots by name, reworks and resets the property state, renames or deletes the current character, exports
+the definition and its mapping, refreshes the bone assignments and the character list, and opens the character and
+property pages. The character, solver, property and joint nodes carry the work; the characterisation window's list and
+mirror configuration are kept in option variables, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_hik_definition_operations.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_definition_operations.mel`.
+## Humanoid IK rig display
+
+07/12/2026. `hikSetRigLookAndFeel`, `hikSetRigFkLookAndFeel` and `hikSetRigIkLookAndFeel` give the FK controls and IK
+effectors a look, radius, offset and colour, with `hikGetRigStyleName`, `getRigStyleColorRGB`,
+`hikGetLastSelectedRigStyle` and `hikSetLastSelectedRigStyle` naming and remembering it. `hikShowHideRigFkNodes`,
+`hikShowHideRigIKNodes`, `hikShowHideSkeletonNodes`, `hikShowHideRigAuxiliaryNodes` and
+`hikShowHideSkOrRigOnSourceInput` show and hide the rig, its auxiliary effectors and pivots, and the skeleton, and
+`hikIsRigFKVisible`, `hikIsRigIKVisible`, `hikIsCharacterSkeletonVisible` and `hikIsRigAuxiliaryNodesVisible` report
+it. The built-in looks stand in for the style files, and the input type is kept in an option variable;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
+batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
+

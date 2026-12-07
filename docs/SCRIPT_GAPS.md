@@ -663,6 +663,8 @@ the script uses it.
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
 
+- hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
+- hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
 
 
 - namespaceEditor: setRelativeNamespaceFromUI, buildNamespaceEditorOptionsMenu: the namespace command accepts -relativeNames but the host keeps no relative-names preference and answers false; the menu item is built and the call is made, and the item reads back unchecked
@@ -679,11 +681,38 @@ the script uses it.
 - hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
 - hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
 - hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+- menuEditorWnd: (file): needs the menuEditor widget (cells are kept as option variables and edited through dialogs, and the editor lists them)
+- menuEditorWnd: markingMenuEditorSaveChanges/markingMenuEditorOpenEditWnd: needs saveMenu and the user marking menu folder (menus stay in option variables; the Hotkey Editor commands build them from those cells)
+- menuEditorWnd: menuEditorWnd/markingMenuEditorRestoreDefaultMenus: needs the Hotbox menu builders and the file scan for unregistered menus (the default menus and files are not restored; the list is cleared)
+- menuEditorWnd: hotkeyEditor_deleteMarkingMenu/hotkeyEditor_renameMarkingMenu: needs deleteRunTimeCommand (runTimeCommand -del removes the pair)
+- menuEditorWnd: menuEditorCreateSubMenu: needs menuEditor submenu editors (a list of the eight radial cells and the overflow rows stands in)
+- menuEditorWnd: createMenuEditorCellMenu: needs findPanelPopupParent for a menu shown from a hotkey (the saved menu opens from the focused panel when there is one)
+- menuEditorWnd: markingMenuEditorApplySettings: needs buildHotboxMenus and hotBox -updateMenus (the mapping option variables are written, but the Hotbox is not rebuilt)
+- menuEditorWnd: menuEditorWnd: needs the Hotkey Editor's warning dialogs after a save or rename (the save is silent)
+- OpenMaya.MFnAttribute: internal/setInternal and isProxyAttribute/setProxyAttribute: an ordinary node attribute has no internal-set or proxy flag in the host, so the values are kept with the attribute description; extension attributes keep their own switches in the host
+- OpenMaya.MFnAttribute: getCategories/addToCategory/removeFromCategory: categories changed after the attribute is on a node are kept with the attribute description, not written back to the node's attribute definition
 
 - AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
 - AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
 - AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
+
 - emitterPaint: (file): the emitter command has no min-distance and max-distance flags; the attributes are written after creation, and the values are kept in optionVars when an attribute is absent
 - emitterPaint: createEmitter: the surface kind is read from the shape; subdivision surfaces are treated as meshes, and a NURBS emitter's point-on-surface node connects direction through the shape's vector attribute
 - emitterPaint: setEmitterAttr, setParticlesAttr, getEmitterAttr, getParticlesAttr: the painted attributes live on the emitter or particle shape, so the procedures write and read the shape under the named transform; missing particle attributes (opacity, line width, tail fade, tail size, multi count, multi radius) are added to the shape
 - emitterPaint: epBuildWindow: the reference paints through the artisan context's extra command fields; the host context takes the initialize, finalize, cleanup, set-value and get-value commands only
+
+- hikDefinitionOperations: hikConfigureMirrorMatching and hikDefinitionUpdateCharacterLists: needs characterizationToolUICmd -configuremirrormatch and -characterlist (the mirror configuration and the character list are kept in option variables hikMirrorMatching* and hikDefinitionCharacterList).
+- hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition: needs the characterisation tool's own export (the mapping is written as XML through hikSaveTemplate, to a chosen file or the path in optionVar hikDefinitionMappingFile or hikDefinitionExportFile).
+- hikDefinitionOperations: hikDeleteDefinition: needs characterizationToolUICmd -deletecurrentchar (the character and its Humanoid IK state, solver, retargeter and property nodes are deleted directly and the skeleton joints stay).
+- hikDefinitionOperations: hikRenameDefinition: needs the characterisation tool's prompt (a path in optionVar hikDefinitionRenameTo stands in for the prompt, and the skeleton, rig and writer nodes are renamed with the character).
+ HEAD
+- hikRigDisplayUtils: (file): needs the rig style files (RigFkStyle*.txt and RigIkStyle*.txt); the looks use built-in style, radius, offset and colour values instead
+- hikRigDisplayUtils: hikSetRigFkLookAndFeel/hikSetRigIkLookAndFeel: needs the FK joints to be hikFKJoint nodes with look, radius, scaleOffset, translateOffset and rotateOffset (the channels are added to whatever control the rig holds)
+- hikRigDisplayUtils: hikIsRigFKVisible/hikShowHideRigFkNodes: needs hikGetSkNode to accept a control set (the rig's FK controls are read with hikGetRigFKNodes)
+- hikRigDisplayUtils: hikShowHideSkOrRigOnSourceInput: needs hikGetInputType and the enabled state (the input type is kept in hikInputType_<character> and decides on its own)
+- hikRigDisplayUtils: hikIsRigAuxiliaryNodesVisible/hikShowHideRigAuxiliaryNodes: needs the control set's effector slots to list every set (hikGetIkNodesFromControlRig lists them)
+- AEVROverrideFlags: AEVROverrideFlags: needs the vector renderer's attribute customisations (the page adds the attributes and lays out the controls, but editorTemplate records no custom interface here)
+- AEVROverrideFlags: VRFillObjectUIChanged: needs defaultRenderGlobals.ren and a vectorRenderGlobals image format (without a vector renderer the fill is left as set)
+- AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
+- AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
+

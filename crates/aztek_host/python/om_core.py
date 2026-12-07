@@ -3058,6 +3058,8 @@ def _extension_flags(type_name, spec):
             flags[flag] = True
     if spec.get("nice"):
         flags["niceName"] = spec["nice"]
+    if spec.get("categories"):
+        flags["category"] = list(spec["categories"])
     if spec.get("default") is not None and kind in ("float", "int", "bool", "enum"):
         flags["dv"] = spec["default"]
     for key, flag in (("min", "minValue"), ("max", "maxValue"), ("softMin", "softMinValue"), ("softMax", "softMaxValue")):

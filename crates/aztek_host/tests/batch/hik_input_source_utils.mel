@@ -1,0 +1,64 @@
+// hikInputSourceUtils through the bundled scripts, with no display: the direct, rig, stance and live inputs, the
+// retarget characters and the type queries.
+
+source hikGlobalUtils;
+source hikControlRigUtils;
+source hikCharacterControlsUtils;
+source hikInputSourceUtils;
+
+hikCreateSkeleton -name HisBatchTarget -character true;
+hikCreateSkeleton -name HisBatchSource -character true;
+
+if (`hikGetInputType("HisBatchTarget")` != -1)
+    error "A fresh character should have no input.";
+if (!`hikIsCharacterInputTypeNone("HisBatchTarget")`)
+    error "hikIsCharacterInputTypeNone missed the empty input.";
+
+hikSetCharacterInput("HisBatchTarget", "HisBatchSource");
+if (`hikGetInputType("HisBatchTarget")` != 3)
+    error "hikSetCharacterInput did not make a direct input.";
+if (!`hikIsCharacterInputTypeDirect("HisBatchTarget")`)
+    error "hikIsCharacterInputTypeDirect missed the direct input.";
+string $characters[] = `hikGetRetargetCharacters("HisBatchTarget", 0)`;
+if (size($characters) != 1 || $characters[0] != "HisBatchSource")
+    error "hikGetRetargetCharacters missed the source character.";
+if (`hikGetRetargetCharacterInput("HisBatchTarget")` != "HisBatchSource")
+    error "hikGetRetargetCharacterInput missed the source character.";
+
+hikSetRigInput("HisBatchTarget");
+if (`hikGetInputType("HisBatchTarget")` != 1)
+    error "hikSetRigInput did not make a rig input.";
+if (`hikGetControlRig("HisBatchTarget")` == "")
+    error "hikSetRigInput did not make a control rig.";
+
+hikSetStanceInput("HisBatchTarget");
+if (`hikGetInputType("HisBatchTarget")` != 0)
+    error "hikSetStanceInput did not make a stance input.";
+hikSetInactiveStanceInput("HisBatchTarget");
+if (!`hikIsCharacterInputTypeStance("HisBatchTarget")`)
+    error "hikSetInactiveStanceInput did not keep the stance.";
+
+hikSetDirectCharacterInputNoRetarget("HisBatchTarget", "HisBatchSource");
+if (`hikGetInputType("HisBatchTarget")` != 3)
+    error "hikSetDirectCharacterInputNoRetarget did not make a direct input.";
+
+optionVar -intValue hikRetargetUsingRig 1;
+hikSetCharacterInput("HisBatchTarget", "HisBatchSource");
+if (`hikGetInputType("HisBatchTarget")` != 2)
+    error "hikSetCharacterInput did not make a layered input.";
+if (!`hikIsCharacterInputTypeLayered("HisBatchTarget")`)
+    error "hikIsCharacterInputTypeLayered missed the layered input.";
+string $pairs[] = `hikGetRetargetCharacters("HisBatchTarget", 1)`;
+if (size($pairs) < 2 || $pairs[1] == "")
+    error "hikGetRetargetCharacters did not give the retarget layer.";
+optionVar -intValue hikRetargetUsingRig 0;
+
+hikSetLiveCharacterInput("HisBatchTarget");
+if (`hikGetInputType("HisBatchTarget")` != 4)
+    error "hikSetLiveCharacterInput did not make a live input.";
+if (!`hikIsCharacterInputTypeLive("HisBatchTarget")`)
+    error "hikIsCharacterInputTypeLive missed the live input.";
+if (`optionVar -q hikInputLive_HisBatchTarget` == 0)
+    error "hikSetLiveCharacterInput did not record the live input.";
+
+print "hikInputSourceUtils ok\n";
