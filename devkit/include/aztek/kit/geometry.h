@@ -176,6 +176,39 @@ public:
     MObject create(MStatus* ReturnStatus = 0);
 };
 
+// An array of trim boundaries. Each entry is the edge list of one boundary. The kit keeps the entries; merging one
+// returns an empty curve data object because the boundary edges do not carry curve geometry on their own.
+class MTrimBoundaryArray {
+public:
+    typedef std::vector<MObjectArray>::iterator Iterator;
+    typedef std::vector<MObjectArray>::const_iterator ConstIterator;
+
+    MTrimBoundaryArray();
+    MTrimBoundaryArray(const MTrimBoundaryArray& other);
+    ~MTrimBoundaryArray();
+    MStatus reserve(unsigned int length);
+    unsigned int length() const;
+    unsigned int size() const;
+    const MObjectArray& operator[](unsigned int index) const;
+    const MObjectArray& get(unsigned int index) const;
+    MStatus set(const MObjectArray& boundary, unsigned int index);
+    MStatus insert(const MObjectArray& boundary, unsigned int index);
+    MStatus append(const MObjectArray& boundary);
+    MStatus remove(unsigned int index);
+    MStatus clear();
+    MObject getMergedBoundary(unsigned int index, MStatus* status = 0) const;
+    Iterator begin() { return boundaries_.begin(); }
+    Iterator end() { return boundaries_.end(); }
+    ConstIterator begin() const { return boundaries_.begin(); }
+    ConstIterator end() const { return boundaries_.end(); }
+    ConstIterator cbegin() const { return boundaries_.cbegin(); }
+    ConstIterator cend() const { return boundaries_.cend(); }
+    static const char* className();
+
+private:
+    std::vector<MObjectArray> boundaries_;
+};
+
 class MFnSubdData : public MFnGeometryData {
 public:
     MFnSubdData();

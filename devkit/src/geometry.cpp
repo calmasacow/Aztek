@@ -4708,3 +4708,50 @@ MStatus MNurbsIntersector::getIntersect(const MPoint& rayStartingPoint, const MV
     pointOfIntersection = points[0];
     return MS::kSuccess;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MTrimBoundaryArray
+
+MTrimBoundaryArray::MTrimBoundaryArray() {}
+MTrimBoundaryArray::MTrimBoundaryArray(const MTrimBoundaryArray& other) : boundaries_(other.boundaries_) {}
+MTrimBoundaryArray::~MTrimBoundaryArray() {}
+MStatus MTrimBoundaryArray::reserve(unsigned int length) {
+    boundaries_.reserve(length);
+    return MS::kSuccess;
+}
+unsigned int MTrimBoundaryArray::length() const { return (unsigned int)boundaries_.size(); }
+unsigned int MTrimBoundaryArray::size() const { return (unsigned int)boundaries_.size(); }
+const MObjectArray& MTrimBoundaryArray::operator[](unsigned int index) const { return boundaries_[index]; }
+const MObjectArray& MTrimBoundaryArray::get(unsigned int index) const { return boundaries_[index]; }
+MStatus MTrimBoundaryArray::set(const MObjectArray& boundary, unsigned int index) {
+    if (index >= boundaries_.size()) return MS::kFailure;
+    boundaries_[index] = boundary;
+    return MS::kSuccess;
+}
+MStatus MTrimBoundaryArray::insert(const MObjectArray& boundary, unsigned int index) {
+    if (index > boundaries_.size()) return MS::kFailure;
+    boundaries_.insert(boundaries_.begin() + index, boundary);
+    return MS::kSuccess;
+}
+MStatus MTrimBoundaryArray::append(const MObjectArray& boundary) {
+    boundaries_.push_back(boundary);
+    return MS::kSuccess;
+}
+MStatus MTrimBoundaryArray::remove(unsigned int index) {
+    if (index >= boundaries_.size()) return MS::kFailure;
+    boundaries_.erase(boundaries_.begin() + index);
+    return MS::kSuccess;
+}
+MStatus MTrimBoundaryArray::clear() {
+    boundaries_.clear();
+    return MS::kSuccess;
+}
+MObject MTrimBoundaryArray::getMergedBoundary(unsigned int index, MStatus* status) const {
+    if (index >= boundaries_.size()) {
+        if (status) *status = MS::kFailure;
+        return MObject();
+    }
+    if (status) *status = MS::kSuccess;
+    return az::curveObject(0);
+}
+const char* MTrimBoundaryArray::className() { return "MTrimBoundaryArray"; }
