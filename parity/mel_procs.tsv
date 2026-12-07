@@ -3778,7 +3778,7 @@ artAttrSetFiler		string $node, string $artCommand	artAttrCallback.mel	done	scrip
 artAttrSetPaintableNode	int		artAttrInitPaintableAttr.mel	done	scripts/others/artAttrInitPaintableAttr.mel
 artAttrShowInfluences		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrShowSkinClusterForInfluence	int	string $influence	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
-artAttrSkinBuildPopupMenu	int	string $parentMenu, string $item	skinClusterInflMenu.mel	missing	
+artAttrSkinBuildPopupMenu	int	string $parentMenu, string $item	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 artAttrSkinCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinJointMenu		string $parent, string $artCommand	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artAttrSkinJointMenuRebuild		string $artCommand	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
@@ -9323,7 +9323,7 @@ incrementalSaveScene			incrementalSaveScene.mel	done	scripts/others/incrementalS
 incrementalSaveUpdateControls			fileOptions.mel	done	scripts/others/fileOptions.mel
 indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-inflRowIncrementDialogCallback			skinClusterInflMenu.mel	missing	
+inflRowIncrementDialogCallback			skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 influenceDuplicate	string[]	string $shape	influenceDuplicate.mel	missing	
 influenceRemoveSiblings		string $under, string $except	influenceRemoveSiblings.mel	missing	
 initAddAttr			initAddAttr.mel	missing	
@@ -13737,7 +13737,7 @@ setupPrecompExportTreeViewDataLayerCameraPass		string $renderLayers[], string $c
 setupRendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supportRenderers.mel
 setupScriptJobAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
 setupShotImagePlane		string $shot, int $handles, float $start, float $end, string $image, float $opacity	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
-setupSkinClusterTreeViewState		string $treeView, string $skinClusters[]	skinClusterInflMenu.mel	missing	
+setupSkinClusterTreeViewState		string $treeView, string $skinClusters[]	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 setupSubdDeformerSet		string $blendNode	performBlendShape.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 setupWaterShaderForParticles		string $blinn	initNParticleShader.mel	missing	
 sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
@@ -13933,19 +13933,19 @@ skinBindSelectionSetup		string $currContext	skinBindValues.mel	done	scripts/othe
 skinBindSetColorRampKey			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
 skinBindToolReset			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
 skinBindValues		string $toolName	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
-skinClusterBuildList	string	int $listWidth, int $listHeight	skinClusterInflMenu.mel	missing	
+skinClusterBuildList	string	int $listWidth, int $listHeight	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 skinClusterChain	string[]	string $obj	skinClusterChain.mel	done	scripts/others/skinClusterChain.mel
 skinClusterFilterList	string[]	string $clusters[], string $filter	skinClusterFilterList.mel	missing	
-skinClusterInflBuildList	string	int $listWidth, int $listHeight, string $refreshCallback	skinClusterInflMenu.mel	missing	
-skinClusterInflFindInfluenceNodes		string $skinClusters[], string $inflList[], string $inflListShortNames[], int $inflListParents[], int $influenceType[], int $sortList	skinClusterInflMenu.mel	missing	
-skinClusterInflMenu			skinClusterInflMenu.mel	missing	
-skinClusterInflMenuColorCallBack		string $treeView, string $item, int $buttonState	skinClusterInflMenu.mel	missing	
-skinClusterInflMenuColorPostCallBack		string $treeView, string $infl	skinClusterInflMenu.mel	missing	
-skinClusterInflMenuLockCallBack		string $treeView, string $item, int $buttonState	skinClusterInflMenu.mel	missing	
-skinClusterInflPinCallback		string $pinBtn, string $treeView, int $pPressed	skinClusterInflMenu.mel	missing	
-skinClusterInflPopulate		string $skinClusters[], string $treeView	skinClusterInflMenu.mel	missing	
-skinClusterInflResizeList		string $inflList, int $defaultHeight, int $change	skinClusterInflMenu.mel	missing	
-skinClusterInflUpdateSelectionColors		string $treeView	skinClusterInflMenu.mel	missing	
+skinClusterInflBuildList	string	int $listWidth, int $listHeight, string $refreshCallback	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflFindInfluenceNodes		string $skinClusters[], string $inflList[], string $inflListShortNames[], int $inflListParents[], int $influenceType[], int $sortList	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflMenu			skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflMenuColorCallBack		string $treeView, string $item, int $buttonState	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflMenuColorPostCallBack		string $treeView, string $infl	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflMenuLockCallBack		string $treeView, string $item, int $buttonState	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflPinCallback		string $pinBtn, string $treeView, int $pPressed	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflPopulate		string $skinClusters[], string $treeView	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflResizeList		string $inflList, int $defaultHeight, int $change	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
+skinClusterInflUpdateSelectionColors		string $treeView	skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 skinClusterInfluence		int $op, string $flags	skinClusterInfluence.mel	done	scripts/others/skinClusterInfluence.mel
 skinClusterList		string $operation	skinClusterList.mel	done	scripts/others/skinClusterList.mel
 skinClusterListClearScriptJobs			skinClusterList.mel	done	scripts/others/skinClusterList.mel
@@ -13953,7 +13953,7 @@ skinClusterListCopyOptionVars		string $srcOperation, string $dstOperation	skinCl
 skinClusterListRefresh		string $operation, int $reset	skinClusterList.mel	done	scripts/others/skinClusterList.mel
 skinClusterListSelectCopySource			skinClusterList.mel	done	scripts/others/skinClusterList.mel
 skinClusterListUpdateOptionVars		string $operation	skinClusterList.mel	done	scripts/others/skinClusterList.mel
-skinClusterSelectCallback			skinClusterInflMenu.mel	missing	
+skinClusterSelectCallback			skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 skinClusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 skinPaintUseColorFeedback			dagMenuProc.mel	missing	
 skinPaintXrayJoints			dagMenuProc.mel	missing	
