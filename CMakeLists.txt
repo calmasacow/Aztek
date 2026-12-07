@@ -153,6 +153,7 @@ add_executable(aztek WIN32
   app/src/icons_render.cpp
   app/src/renderview.cpp
   app/src/rendersettings.cpp
+  app/src/rendertotexture.cpp
   app/src/scriptui.cpp
   app/src/examples.cpp
   app/src/resources.qrc

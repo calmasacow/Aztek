@@ -448,6 +448,27 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
             ],
         ),
         ("aiAOV", "One output beside the beauty: its name, data type and which light group or lobe it holds.", vec![s("name", "name", ""), i("type", "type", 5), b("enabled", "enabled", true), s("lightGroupsList", "lightGroupsList", ""), b("lightGroups", "lightGroups", false), b("globalAov", "globalAov", true), hidden(slots("outputs", "outputs")), message()]),
+        ("haroldBakeSettings", "Render to texture settings saved with the scene: objects and UV sets, passes, output and format.", vec![
+            s("objects", "objects", "[]"),
+            s("aovs", "aovs", ""),
+            s("attributes", "attributes", "baseColor,baseMetalness,baseDiffuseRoughness,specularColor,specularRoughness,specularIOR,coatRoughness,emissionColor,emissionLuminance,geometryOpacity"),
+            s("passFormat", "passFormat", ""),
+            s("passDepth", "passDepth", ""),
+            s("folder", "folder", "textures"),
+            s("name", "name", ""),
+            s("background", "background", "0 0 0 0"),
+            i("width", "width", 512),
+            i("height", "height", 512),
+            i("samples", "samples", 16),
+            i("aa", "aa", 1),
+            i("padding", "padding", 4),
+            e("view", "view", 0, &["normal", "camera"]),
+            b("isolate", "isolate", false),
+            b("mergePasses", "mergePasses", false),
+            s("format", "format", "exr"),
+            i("depth", "depth", 16),
+            message(),
+        ]),
         ("aiAOVDriver", "Where AOVs go: a file format and its settings, or the render view.", vec![s("ai_translator", "ai_translator", "exr"), e("exrCompression", "exrCompression", 3, &["none", "rle", "zips", "zip", "piz", "pxr24", "b44", "b44a", "dwaa", "dwab"]), b("halfPrecision", "halfPrecision", false), b("mergeAOVs", "mergeAOVs", false), b("tiled", "tiled", false), i("outputMode", "output_mode", 2), b("prefix", "prefix", false), i("quality", "quality", 100), message()]),
         ("aiAOVFilter", "How samples are weighted into pixels: the filter and its width.", vec![s("ai_translator", "ai_translator", "gaussian"), f("width", "width", 2.0), message()]),
     ]
@@ -590,12 +611,12 @@ pub fn classification(ty: &str) -> Option<&'static str> {
 }
 
 /// Default nodes rendering keeps in every scene, created once with the scene's other defaults.
-pub const DEFAULT_NODES: &[(&str, &str)] = &[("defaultRenderGlobals", "renderGlobals"), ("defaultResolution", "resolution"), ("defaultHaroldRenderOptions", "aiOptions"), ("defaultHaroldFilter", "aiAOVFilter"), ("defaultHaroldDriver", "aiAOVDriver"), ("defaultHaroldDisplayDriver", "aiAOVDriver")];
+pub const DEFAULT_NODES: &[(&str, &str)] = &[("defaultRenderGlobals", "renderGlobals"), ("defaultResolution", "resolution"), ("defaultHaroldRenderOptions", "aiOptions"), ("defaultHaroldFilter", "aiAOVFilter"), ("defaultHaroldDriver", "aiAOVDriver"), ("defaultHaroldDisplayDriver", "aiAOVDriver"), ("haroldBakeSettings", "haroldBakeSettings")];
 
 /// Written with createNode -s, as the reference writes nodes a plug-in shares between scenes.
 pub fn is_shared_node(name: &str) -> bool {
     let name = crate::harold::compat::node_name(name);
-    name.starts_with("defaultHarold") && is_default_node(&name)
+    name == "haroldBakeSettings" || (name.starts_with("defaultHarold") && is_default_node(&name))
 }
 
 pub fn is_default_node(name: &str) -> bool {

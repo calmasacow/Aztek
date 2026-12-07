@@ -1,6 +1,7 @@
 //! The renderer from the scene: translation of materials, lights, cameras and settings, render commands, files.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use aztek_scene::harold::{self, Request, Translator};
 use aztek_scene::Session;
@@ -672,6 +673,126 @@ fn harold_bake_camera_isolate_and_merge_flags() {
     assert_eq!(manifest["view"], "camera");
     assert_eq!(manifest["isolate"], true);
     assert_eq!(manifest["merge"], true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_async_status_and_cancel() {
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({}));
+    let dir = bake_dir("async");
+    let idle = run(&mut s, "haroldBake", json!({"status": true}));
+    assert_eq!(idle["running"], json!(false));
+    let started = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1",
+        "width": 128,
+        "height": 128,
+        "samples": 8,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "aovs": "N,Z",
+        "async": true,
+    }));
+    assert_eq!(started["started"], json!(true), "{started}");
+    let mut saw_running = false;
+    let mut status = idle;
+    for _ in 0..2000 {
+        status = run(&mut s, "haroldBake", json!({"status": true}));
+        if status["running"] == true {
+            saw_running = true;
+        }
+        if status["done"] == true {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(saw_running, "the async bake finished before status was read: {status}");
+    assert_eq!(status["done"], json!(true), "{status}");
+    assert!(status["texelsTotal"].as_u64().unwrap() > 0, "{status}");
+    assert!(status["files"].as_array().unwrap().len() >= 3, "{status}");
+
+    let started = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1",
+        "width": 1024,
+        "height": 1024,
+        "samples": 16,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "aovs": "N,Z",
+        "async": true,
+    }));
+    assert_eq!(started["started"], json!(true));
+    assert_eq!(run(&mut s, "haroldBake", json!({"cancel": true})), json!(true));
+    let status = run(&mut s, "haroldBake", json!({"status": true}));
+    assert_eq!(status["done"], json!(true), "{status}");
+    assert_eq!(status["cancelled"], json!(true), "{status}");
+
+    let sync = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1",
+        "width": 4,
+        "height": 4,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "png",
+        "aovs": "N",
+    }));
+    assert_eq!(sync["files"].as_array().unwrap().len(), 2, "{sync}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_settings_round_trip_through_a_file() {
+    let mut s = scene();
+    assert_eq!(run(&mut s, "objExists", json!({"args": ["haroldBakeSettings"]})), json!(true));
+    set(&mut s, "haroldBakeSettings.objects", json!("[{\"name\":\"pCube1\",\"uvSet\":\"map1\",\"uvIndex\":0}]"));
+    set(&mut s, "haroldBakeSettings.aovs", json!("N,Z"));
+    set(&mut s, "haroldBakeSettings.attributes", json!("baseColor,baseMetalness"));
+    set(&mut s, "haroldBakeSettings.passFormat", json!("N=tiff"));
+    set(&mut s, "haroldBakeSettings.passDepth", json!("N=32"));
+    set(&mut s, "haroldBakeSettings.folder", json!("baked"));
+    set(&mut s, "haroldBakeSettings.name", json!("shot_"));
+    set(&mut s, "haroldBakeSettings.background", json!("0.1 0.2 0.3 0"));
+    set(&mut s, "haroldBakeSettings.width", json!(123));
+    set(&mut s, "haroldBakeSettings.height", json!(456));
+    set(&mut s, "haroldBakeSettings.samples", json!(7));
+    set(&mut s, "haroldBakeSettings.aa", json!(4));
+    set(&mut s, "haroldBakeSettings.padding", json!(3));
+    set(&mut s, "haroldBakeSettings.view", json!(1));
+    set(&mut s, "haroldBakeSettings.isolate", json!(true));
+    set(&mut s, "haroldBakeSettings.mergePasses", json!(true));
+    set(&mut s, "haroldBakeSettings.format", json!("png"));
+    set(&mut s, "haroldBakeSettings.depth", json!(8));
+    let dir = std::env::temp_dir().join(format!("aztek-bake-settings-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.ma");
+    run(&mut s, "file", json!({"args": [path.display().to_string()], "save": true}));
+    let mut t = scene();
+    run(&mut t, "file", json!({"args": [path.display().to_string()], "open": true, "force": true}));
+    let get = |t: &mut Session, name: &str| run(t, "getAttr", json!({"args": [format!("haroldBakeSettings.{name}")]}));
+    assert_eq!(get(&mut t, "objects"), json!("[{\"name\":\"pCube1\",\"uvSet\":\"map1\",\"uvIndex\":0}]"));
+    assert_eq!(get(&mut t, "aovs"), json!("N,Z"));
+    assert_eq!(get(&mut t, "attributes"), json!("baseColor,baseMetalness"));
+    assert_eq!(get(&mut t, "passFormat"), json!("N=tiff"));
+    assert_eq!(get(&mut t, "passDepth"), json!("N=32"));
+    assert_eq!(get(&mut t, "folder"), json!("baked"));
+    assert_eq!(get(&mut t, "name"), json!("shot_"));
+    assert_eq!(get(&mut t, "background"), json!("0.1 0.2 0.3 0"));
+    assert_eq!(get(&mut t, "width"), json!(123));
+    assert_eq!(get(&mut t, "height"), json!(456));
+    assert_eq!(get(&mut t, "samples"), json!(7));
+    assert_eq!(get(&mut t, "aa"), json!(4));
+    assert_eq!(get(&mut t, "padding"), json!(3));
+    assert_eq!(get(&mut t, "view"), json!(1));
+    assert_eq!(get(&mut t, "isolate"), json!(true));
+    assert_eq!(get(&mut t, "mergePasses"), json!(true));
+    assert_eq!(get(&mut t, "format"), json!("png"));
+    assert_eq!(get(&mut t, "depth"), json!(8));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
