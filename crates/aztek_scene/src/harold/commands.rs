@@ -824,6 +824,7 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
         seed: 0,
         merge_passes: merge,
         isolate,
+        stream_threshold: 1024 * 1024,
     };
     if let Some(mut j) = s.extras.harold.job.take() {
         j.cancel();

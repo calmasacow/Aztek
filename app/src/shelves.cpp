@@ -174,7 +174,8 @@ const char* kLangMime = "application/x-aztek-script-language";
 QJsonObject rendering_shelf() {
     QJsonArray items{
         item("Render", "renderFrame", "RenderIntoNewWindow;"), item("IPR", "renderIpr", "IPRRenderIntoNewWindow;"), item("Render Settings", "renderSettings", "RenderGlobalsWindow;"),
-        item("Render View", "renderView", "RenderViewWindow;"), item("Sky Dome Light", "skyDome", "shadingNode -asLight aiSkyDomeLight;"),
+        item("Render View", "renderView", "RenderViewWindow;"), item("Render to Texture", "renderToTexture", "RenderToTextureWindow;"),
+        item("Sky Dome Light", "skyDome", "shadingNode -asLight aiSkyDomeLight;"),
         item("Area Light", "haroldAreaLight", "shadingNode -asLight aiAreaLight;"), item("Standard Surface", "standardSurface", "shadingNode -asShader standardSurface;")};
     return shelf("Rendering", items);
 }
@@ -384,6 +385,29 @@ ShelfBar::ShelfBar(std::function<void(const QString&, const QString&)> run, QWid
         if (!there) shelves_.insert(at, rendering_shelf());
         s.setValue("shelves/hasRendering", true);
         if (!there && d.isArray() && !d.array().isEmpty()) save();
+    }
+    // Shelves saved before the Render to Texture button get it once; removing it afterwards sticks.
+    if (!s.value("shelves/hasRenderToTexture", false).toBool()) {
+        bool changed = false;
+        for (int k = 0; k < shelves_.size(); ++k) {
+            QJsonObject o = shelves_.at(k).toObject();
+            if (o["name"].toString() != "Rendering") continue;
+            QJsonArray items = o["items"].toArray();
+            bool there = false;
+            int at = items.size();
+            for (int i = 0; i < items.size(); ++i) {
+                const QString command = items.at(i).toObject()["command"].toString();
+                if (command == "RenderToTextureWindow;") there = true;
+                if (command == "RenderViewWindow;") at = i + 1;
+            }
+            if (there) continue;
+            items.insert(at, item("Render to Texture", "renderToTexture", "RenderToTextureWindow;"));
+            o["items"] = items;
+            shelves_[k] = o;
+            changed = true;
+        }
+        s.setValue("shelves/hasRenderToTexture", true);
+        if (changed && d.isArray() && !d.array().isEmpty()) save();
     }
     // Shelves saved before there was a Hair shelf get it once, before Rendering. One saved under its first name, XGen,
     // takes the new name.
