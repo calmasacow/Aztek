@@ -190,6 +190,7 @@ pub struct View {
     parity: bool,
     pub show_grid: bool,
     pub needs_redraw: bool,
+    menu_triangles: Vec<LineVertex>,
     /// Last frame read back on request, as RGB.
     pub capture: Option<(u32, u32, Vec<u8>)>,
     pub want_capture: bool,
@@ -272,6 +273,7 @@ impl View {
             parity: false,
             show_grid: true,
             needs_redraw: true,
+            menu_triangles: Vec::new(),
             capture: None,
             want_capture: false,
             rt_warned: false,
@@ -1274,37 +1276,68 @@ impl View {
         if let Some((at, t)) = &readout {
             text::label(t, *at + DVec2::new(14.0 * s, -10.0 * s), size, c8([255, 240, 150, 255]), &mut tris);
         }
-        if lines.is_empty() && tris.is_empty() {
+        if lines.is_empty() && tris.is_empty() && self.menu_triangles.is_empty() {
             return;
         }
         // Pixels straight to clip space.
         let m = DMat4::from_cols_array(&[2.0 / w, 0.0, 0.0, 0.0, 0.0, 2.0 / h, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0]);
-        if !tris.is_empty() {
-            let b = self.gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &tris);
+        self.screen_triangles(&tris, w, h, m);
+        if !lines.is_empty() {
+            let b = self.gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lines);
             self.r.set_viewport(&self.gpu, 0.0, 0.0, w as f32, h as f32);
-            self.r.bind(&self.gpu, Kind::ColorTrisOnTop);
+            self.r.bind(&self.gpu, Kind::LinesOnTop);
+            self.r.set_line_width(&self.gpu, s as f32);
             let mut p: Push = bytemuck::Zeroable::zeroed();
             p.mvp = m.as_mat4().to_cols_array();
             p.n1[3] = 1.0;
             p.color = [1.0; 4];
             self.r.push(&self.gpu, &p);
-            self.r.draw(&self.gpu, &b, None, tris.len() as u32);
+            self.r.draw(&self.gpu, &b, None, lines.len() as u32);
             self.gpu.drop_buffer(b);
         }
-        if lines.is_empty() {
+        let menu = std::mem::take(&mut self.menu_triangles);
+        self.screen_triangles(&menu, w, h, m);
+        self.menu_triangles = menu;
+    }
+
+    fn screen_triangles(&mut self, vertices: &[LineVertex], w: f64, h: f64, m: DMat4) {
+        if vertices.is_empty() {
             return;
         }
-        let b = self.gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lines);
+        let b = self.gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, vertices);
         self.r.set_viewport(&self.gpu, 0.0, 0.0, w as f32, h as f32);
-        self.r.bind(&self.gpu, Kind::LinesOnTop);
-        self.r.set_line_width(&self.gpu, (1.0 * s) as f32);
+        self.r.bind(&self.gpu, Kind::ColorTrisOnTop);
         let mut p: Push = bytemuck::Zeroable::zeroed();
         p.mvp = m.as_mat4().to_cols_array();
         p.n1[3] = 1.0;
         p.color = [1.0; 4];
         self.r.push(&self.gpu, &p);
-        self.r.draw(&self.gpu, &b, None, lines.len() as u32);
+        self.r.draw(&self.gpu, &b, None, vertices.len() as u32);
         self.gpu.drop_buffer(b);
+    }
+
+    pub(crate) fn set_menu_overlay(&mut self, x: i32, y: i32, width: usize, rgba: &[u8]) {
+        self.menu_triangles.clear();
+        // ponytail: menu rows are mostly flat colours. Use the existing screen pass until large overlays need textures.
+        for (row, pixels) in rgba.chunks_exact(width * 4).enumerate() {
+            let pixels: &[[u8; 4]] = bytemuck::cast_slice(pixels);
+            let top = y as f32 + row as f32;
+            let mut left = x as f32;
+            for run in pixels.chunk_by(|a, b| a == b) {
+                let right = left + run.len() as f32;
+                if run[0][3] != 0 {
+                    let bottom = top + 1.0;
+                    let color = c8(run[0]);
+                    let vertex = |x, y| LineVertex { pos: [x, y, 0.5], color };
+                    self.menu_triangles.extend([
+                        vertex(left, top), vertex(right, top), vertex(right, bottom),
+                        vertex(left, top), vertex(right, bottom), vertex(left, bottom),
+                    ]);
+                }
+                left = right;
+            }
+        }
+        self.needs_redraw = true;
     }
 
     /// The drag's offset in numbers, as the reference shows in the view during a manipulator drag.

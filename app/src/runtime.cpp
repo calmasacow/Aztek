@@ -504,7 +504,7 @@ void MainWindow::build_runtime() {
     r("HotBoxPress", "Menus", "Hold for the hotbox, tap for one or four views", [this] {
         space_held_ = true;
         // At once, as the reference's: a quick tap with nothing picked still toggles the view.
-        if (hotbox_ && !hotbox_->isVisible()) show_hotbox(QCursor::pos(), false);
+        if (!hotbox_ || !hotbox_->isVisible()) show_hotbox(QCursor::pos(), false);
     });
     r("HotBoxRelease", "Menus", "Hold for the hotbox, tap for one or four views", [this] {
         space_held_ = false;
@@ -745,7 +745,7 @@ void MainWindow::set_pivot_mode(bool on) {
     help_line_->setText(on ? "Edit Pivot: drag the manipulator to move the pivot. D or Insert leaves." : QString());
 }
 
-bool MainWindow::hotkey(QKeyEvent* k, bool press) {
+bool MainWindow::hotkey(QKeyEvent* k, bool press, bool only_hotbox) {
     int code = k->key();
     QString key = key_name(code);
     if (k->isAutoRepeat()) return held_.contains(code);
@@ -762,6 +762,7 @@ bool MainWindow::hotkey(QKeyEvent* k, bool press) {
     bool ctrl = m & Qt::ControlModifier, shift = (m & Qt::ShiftModifier) && !shifted_symbol(code), alt = m & Qt::AltModifier;
     for (const HotkeyBinding& h : hotkeys_) {
         if (h.key.compare(key, Qt::CaseInsensitive) != 0 || h.ctrl != ctrl || h.shift != shift || h.alt != alt) continue;
+        if (only_hotbox && h.press != "HotBoxPress") return false;
         // Modelling tools take Tab themselves.
         held_[code] = h.release;
         run_command(h.press);

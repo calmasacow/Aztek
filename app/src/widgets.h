@@ -8,6 +8,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QPixmap>
+#include <QPointer>
 #include <QWidget>
 #include <QWidgetAction>
 #include <functional>
@@ -226,8 +227,9 @@ public:
     // Popped by something other than a key (hotBox -noKeyPress): the key's release doesn't put it away.
     void set_hold(bool hold) { hold_ = hold; }
     bool holding() const { return hold_; }
-    void popup(QPoint global, const QList<QAction*>& panel_actions);
+    void popup(QWidget* window, QPoint global, const QList<QAction*>& panel_actions);
     void finish();
+    QRect painted_bounds() const;
     // Zone: 0 north, 1 east, 2 south, 3 west, 4 the Aztek box in the middle.
     void set_zones(std::function<QList<MarkItem>(int, QPoint)> f) { zones_ = std::move(f); }
 signals:
@@ -260,6 +262,7 @@ private:
     QHash<QString, bool> rows_;
     QPoint center_;
     QPoint origin_;
+    QPointer<QWidget> previous_focus_;
     qint64 shown_ms_ = 0;
     bool used_ = false;
     bool hold_ = false;

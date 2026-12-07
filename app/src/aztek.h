@@ -1,5 +1,6 @@
 // The Rust host library's C interface. Strings are UTF-8; returned strings are freed with aztek_free.
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -99,6 +100,7 @@ void aztek_view_gl_target(int id, unsigned int framebuffer, int samples);
 void aztek_view_destroy(int id);
 void aztek_view_resize(int id, int width, int height);
 void aztek_view_render(int id);
+void aztek_view_menu_overlay(int id, int x, int y, int width, const unsigned char* rgba, size_t len);
 int aztek_view_mouse(int id, int kind, int button, double x, double y, int mods, int buttons);
 int aztek_view_on_cube(int id, double x, double y);
 void aztek_view_wheel(int id, double delta);

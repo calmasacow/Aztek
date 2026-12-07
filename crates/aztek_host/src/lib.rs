@@ -996,6 +996,26 @@ pub extern "C" fn aztek_view_get(id: i32, key: *const c_char) -> *mut c_char {
     with(|h| out_json(use_view(h, id, |_, v| v.get(&key)).unwrap_or(Value::Null)))
 }
 
+/// Updates a menu in the native view. The borrowed image is tightly packed RGBA.
+///
+/// # Safety
+/// A non-null `rgba` must point to `len` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn aztek_view_menu_overlay(id: i32, x: i32, y: i32, width: i32, rgba: *const u8, len: usize) {
+    let rgba = if width > 0 && !rgba.is_null() && len <= isize::MAX as usize {
+        let stride = width as usize * 4;
+        if len % stride != 0 {
+            return;
+        }
+        unsafe { std::slice::from_raw_parts(rgba, len) }
+    } else {
+        &[]
+    };
+    with(|h| {
+        use_view(h, id, |_, v| v.set_menu_overlay(x, y, width.max(1) as usize, rgba));
+    });
+}
+
 /// Renders a view and writes it as a binary PPM (for tests and bug reports). Returns 1 on success.
 #[no_mangle]
 pub extern "C" fn aztek_view_capture(id: i32, path: *const c_char) -> i32 {

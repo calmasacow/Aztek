@@ -1339,7 +1339,7 @@ void MainWindow::build_menu_set(const QString& set) {
         held_.remove(Qt::Key_Space);
         space_held_ = false;
         exec_quiet("hotBox", QJsonObject{{"release", true}});
-        if (tap) panels_->toggle();
+        if (tap && hotbox_ && hotbox_->parentWidget() == this) panels_->toggle();
     });
     connect(hotbox_, &Hotbox::used, this, [] { ask("aztekHotBox", QJsonObject{{"used", true}}); });
     // Hotbox Controls rows go to hotBox, so they hold for the next pop and scripts see them.
@@ -1349,7 +1349,10 @@ void MainWindow::build_menu_set(const QString& set) {
 }
 
 void MainWindow::show_hotbox(QPoint global, bool hold) {
-    if (!hotbox_) return;
+    if (!hotbox_) build_menu_set(menu_set_);
+    QWidget* at = QApplication::widgetAt(global);
+    QWidget* window = at ? at->window() : QApplication::activeWindow();
+    if (!window || window->windowType() == Qt::Popup) window = this;
     const QJsonObject st = ask("aztekHotBox").toObject();
     const QJsonObject on = st["rows"].toObject();
     QHash<QString, bool> rows;
@@ -1358,8 +1361,8 @@ void MainWindow::show_hotbox(QPoint global, bool hold) {
                       set_menus_.mid(7, std::max(0, int(set_menus_.size()) - 8)));
     hotbox_->set_rows_shown(rows);
     hotbox_->set_hold(hold);
-    ModelPanel* panel = panels_ ? panels_->panel_at(global) : nullptr;
-    hotbox_->popup(global, panel ? panel->panel_menu_actions() : QList<QAction*>());
+    ModelPanel* panel = panels_ && window == this ? panels_->panel_at(global) : nullptr;
+    hotbox_->popup(window, global, panel ? panel->panel_menu_actions() : QList<QAction*>());
     ask("aztekHotBox", QJsonObject{{"shown", QJsonArray{global.x(), global.y()}}});
 }
 
@@ -2665,9 +2668,9 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
             if (!rel.isEmpty()) run_command(rel);
     }
     if (e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) {
-        // Only for this window's widgets, and never while typing in a field.
+        // The hotbox also works in floating editors. Other shortcuts belong to the main window.
         QWidget* w = qobject_cast<QWidget*>(o);
-        if (!w || w->window() != this) return QMainWindow::eventFilter(o, e);
+        if (!w) return QMainWindow::eventFilter(o, e);
         auto* k = static_cast<QKeyEvent*>(e);
         QWidget* focus = QApplication::focusWidget();
         // A key held down lets go wherever the focus has gone since.
@@ -2679,6 +2682,11 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
         // A number field has no use for a plain letter: it goes to the hotkeys.
         bool letter_in_number = qobject_cast<QAbstractSpinBox*>(focus) && k->key() >= Qt::Key_A && k->key() <= Qt::Key_Z && !(k->modifiers() & (Qt::ControlModifier | Qt::AltModifier));
         if (typing_widget(focus) && !letter_in_number) return QMainWindow::eventFilter(o, e);
+        if (w->window() != this) {
+            if ((!focus || o == focus) && w->window()->windowType() != Qt::Popup
+                && hotkey(k, e->type() == QEvent::KeyPress, true)) return true;
+            return QMainWindow::eventFilter(o, e);
+        }
         // A key goes to the panel under the pointer, as the reference's hotkeys do (#112): the keyboard follows the
         // pointer into another panel before the key is read, so F over a view frames the view whatever had the
         // keyboard before.

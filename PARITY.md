@@ -4950,6 +4950,15 @@ scenes: the same picture but for line edges.
   sflip, tflip and swapSt are not read in the view, as Harold does not read them either; the dome's format is read as
   latlong whatever it says, as in Harold.
 
+### Hotbox and marking menus (07/12/2026)
+
+- The Hotbox and marking menus draw inside the window that opened them, including floating Hypershade and Node Editor.
+  Their native viewport portions draw with the view's other overlays. A Space tap still changes pane layout in the main
+  window.
+- Hypershade swatches have a marking menu for graphing and material assignment. The Hypershade work area and Node
+  Editor also open marking menus for node creation, selection and materials. The full reference menu contents remain
+  incomplete. Harold's material swatches keep the default material's bake attribute slot.
+
 ### What changed (30/11/2026, #344, #346)
 
 - Paths shown through an Attribute Editor template get their browse button too: aiImage's Filename and the other

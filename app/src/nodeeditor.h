@@ -49,6 +49,7 @@ private:
     QPointF to_graph(QPointF p) const { return (p - pan_) / zoom_; }
     void layout_new();
     void load(const QJsonObject& data);
+    void open_marking_menu(QPointF at, QPoint global);
     void new_node_field(QPoint at);
 
     QVector<NodeBox> nodes_;

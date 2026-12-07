@@ -1,6 +1,7 @@
 // The hotbox: Space held, or hotBox from a script. Rows of menus at the cursor, the zones around them each with a
 // marking menu on a press. Which rows show, how much is drawn and how see-through it is come from hotBox's settings.
 #include "markingmenu.h"
+#include "viewport.h"
 #include "widgets.h"
 
 #include <QDateTime>
@@ -8,13 +9,11 @@
 #include <QBoxLayout>
 #include <QGraphicsOpacityEffect>
 #include <QGridLayout>
-#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QScreen>
 #include <QSignalBlocker>
 #include <QTimer>
 #include <QToolButton>
@@ -34,8 +33,8 @@ QString set_row(const QString& label) {
 } // namespace
 
 Hotbox::Hotbox(const QList<QMenu*>& common, const QList<QPair<QString, QList<QMenu*>>>& sets, QMenu* recent, QWidget* parent)
-    : QWidget(parent, Qt::Popup | Qt::FramelessWindowHint) {
-    setAttribute(Qt::WA_TranslucentBackground);
+    : QWidget(parent) {
+    hide();
     setMouseTracking(true);
     // The hotbox takes the keyboard itself: a focused menu button would open its menu on the space bar's repeats and
     // keep the release (#346).
@@ -196,8 +195,10 @@ void Hotbox::place(QPoint target) {
     update();
 }
 
-void Hotbox::popup(QPoint global, const QList<QAction*>& panel_actions) {
+void Hotbox::popup(QWidget* window, QPoint global, const QList<QAction*>& panel_actions) {
+    if (parentWidget() != window) setParent(window);
     origin_ = global;
+    previous_focus_ = QApplication::focusWidget();
     for (auto* b : panel_buttons_) {
         QMenu* menu = nullptr;
         for (auto* action : panel_actions) {
@@ -211,29 +212,47 @@ void Hotbox::popup(QPoint global, const QList<QAction*>& panel_actions) {
         if (menu) connect(menu, &QMenu::aboutToShow, this, &Hotbox::mark_used, Qt::UniqueConnection);
     }
     apply_rows();
-    QScreen* s = QGuiApplication::screenAt(global);
-    QRect area = s ? s->geometry() : parentWidget()->window()->geometry();
-    setGeometry(area);
-    center_ = global - area.topLeft();
+    setGeometry(window->rect());
+    center_ = window->mapFromGlobal(global);
     shown_ms_ = QDateTime::currentMSecsSinceEpoch();
     used_ = false;
     space_down_ = !hold_;
     qApp->installEventFilter(this);
     show();
+    raise();
     place(center_);
-    activateWindow();
     setFocus();
+    update_menu_overlays(window);
 }
 
 void Hotbox::hideEvent(QHideEvent* e) {
     qApp->removeEventFilter(this);
     QWidget::hideEvent(e);
+    update_menu_overlays(window());
+    if (previous_focus_ && previous_focus_->isVisible()
+        && previous_focus_->window() == window())
+        previous_focus_->setFocus(Qt::PopupFocusReason);
 }
 
 bool Hotbox::eventFilter(QObject* watched, QEvent* e) {
     if (!isVisible()) return false;
+    if (e->type() == QEvent::Paint) {
+        if (auto* widget = qobject_cast<QWidget*>(watched); widget && (widget == this || isAncestorOf(widget)))
+            update_menu_overlays(window());
+    }
+    if (e->type() == QEvent::ApplicationDeactivate || (e->type() == QEvent::Resize && watched == window())) {
+        mark_used();
+        finish();
+        return false;
+    }
     if (e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) {
         auto* k = static_cast<QKeyEvent*>(e);
+        if (k->key() == Qt::Key_Escape && e->type() == QEvent::KeyPress
+            && !QApplication::activePopupWidget()) {
+            mark_used();
+            finish();
+            return true;
+        }
         if (k->key() != Qt::Key_Space) return false;
         // Taken where it is first seen, so nothing past it, a focused button or a menu, acts on it.
         if (e->type() == QEvent::KeyPress || k->isAutoRepeat()) return true;
@@ -251,6 +270,19 @@ bool Hotbox::eventFilter(QObject* watched, QEvent* e) {
             if (isVisible() && !(popup && popup->inherits("QMenu"))) finish();
         });
     }
+    // A native model view receives mouse events above the Qt backing store.
+    if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonRelease || e->type() == QEvent::MouseMove) {
+        auto* view = qobject_cast<ViewportWidget*>(watched);
+        if (view && view->window() == window() && !QApplication::activePopupWidget()) {
+            auto* mouse = static_cast<QMouseEvent*>(e);
+            QWidget* target = childAt(mapFromGlobal(mouse->globalPosition().toPoint()));
+            if (!target) target = this;
+            QMouseEvent copy(mouse->type(), target->mapFromGlobal(mouse->globalPosition()), mouse->globalPosition(),
+                             mouse->button(), mouse->buttons(), mouse->modifiers(), mouse->pointingDevice());
+            QApplication::sendEvent(target, &copy);
+            return true;
+        }
+    }
     return false;
 }
 
@@ -266,13 +298,18 @@ int Hotbox::zone_at(QPoint p) const {
     return d.y() > 0 ? 2 : 0;
 }
 
+QRect Hotbox::painted_bounds() const {
+    QRect bounds;
+    if (style_ != "dco") bounds = box_->geometry().adjusted(-28, -28, 28, 28);
+    for (auto* menu : findChildren<MarkingMenu*>(Qt::FindDirectChildrenOnly)) {
+        if (menu->isVisible()) bounds = bounds.united(menu->geometry());
+    }
+    return bounds;
+}
+
 void Hotbox::paintEvent(QPaintEvent*) {
-    QPainter p(this);
-    p.setCompositionMode(QPainter::CompositionMode_Source);
-    // Nearly invisible, but still hit-testable in the marking zones on Windows.
-    p.fillRect(rect(), QColor(0, 0, 0, 1));
-    p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     if (style_ == "dco") return;
+    QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     QRect mid = box_->geometry();
     // Short diagonal guides mark the outer zones without covering the viewport.
