@@ -1,0 +1,195 @@
+// AEreferenceTemplate: the Attribute Editor page for a reference node. It shows the referenced file, the shared nodes,
+// the connection list, the reference's namespace and its state, and switches the reference between loaded and
+// unloaded. Reference state is read through referenceQuery and changed through file; a node without the matching
+// attribute keeps the page's text in an option variable.
+
+proc int refHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string refNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc string refAttrOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string refStored(string $node, string $name, string $fallback)
+{
+    string $key = "AERef_" + $node + "_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc refStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue ("AERef_" + $node + "_" + $name) $value;
+}
+
+proc string refFileName(string $node)
+{
+    string $file = "";
+    catchQuiet($file = `referenceQuery -filename $node`);
+    if ($file == "" && refHas($node, "fileName"))
+        catchQuiet($file = `getAttr ($node + ".fileName")`);
+    if ($file == "")
+        $file = refStored($node, "file", "");
+    return $file;
+}
+
+proc int refLoaded(string $node)
+{
+    int $loaded = -1;
+    catchQuiet($loaded = `referenceQuery -isLoaded $node`);
+    if ($loaded < 0)
+        $loaded = `int(refStored($node, "loaded", "1"))`;
+    return $loaded;
+}
+
+global proc AEloadUnloadReference(int $load, string $refNode)
+{
+    if ($refNode == "" || !`objExists $refNode`)
+        return;
+    if ($load)
+        catchQuiet(`file -loadReference $refNode`);
+    else
+        catchQuiet(`file -unloadReference $refNode`);
+    refStore($refNode, "loaded", ("" + $load));
+    if (`textField -exists "AERefStateField"`)
+        catchQuiet(`textField -edit -text (($load) ? "Loaded" : "Unloaded") AERefStateField`);
+}
+
+global proc AErefFileNew(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    textField -editable 0 -width 260 -text (refFileName($node)) "AERefFileField";
+    AErefFileReplace($nodeAttr);
+}
+
+global proc AErefFileReplace(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    string $file = refFileName($node);
+    refStore($node, "file", $file);
+    if (`textField -exists "AERefFileField"`)
+        catchQuiet(`textField -edit -text $file AERefFileField`);
+}
+
+global proc AErefMultiStrNew(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    scrollField -editable 0 -width 260 -height 80 "AERefMultiField";
+    AErefMultiStrReplace($nodeAttr);
+}
+
+global proc AErefMultiStrReplace(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    string $attr = refAttrOf($nodeAttr);
+    string $text = refStored($node, "multi", "");
+    if (refHas($node, $attr))
+        catchQuiet($text = `getAttr ($node + "." + $attr)`);
+    if (`scrollField -exists "AERefMultiField"`)
+        catchQuiet(`scrollField -edit -text $text "AERefMultiField"`);
+}
+
+global proc AErefConnectListNew(string $nodeAttr)
+{
+    textScrollList -numberOfRows 6 -width 260 "AERefConnectList";
+    AErefConnectListReplace($nodeAttr);
+}
+
+global proc AErefConnectListReplace(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    string $attr = refAttrOf($nodeAttr);
+    if (!`textScrollList -exists "AERefConnectList"`)
+        return;
+    string $entries[];
+    string $text = refStored($node, "connections", "");
+    if (refHas($node, $attr))
+        catchQuiet($text = `getAttr ($node + "." + $attr)`);
+    if ($text != "")
+        tokenize $text "|" $entries;
+    textScrollList -edit -removeAll "AERefConnectList";
+    for ($entry in $entries)
+        textScrollList -edit -append $entry "AERefConnectList";
+}
+
+global proc AESharedRefNodesNew(string $nodeAttr)
+{
+    textScrollList -numberOfRows 4 -width 260 "AERefSharedList";
+    AESharedRefNodesReplace($nodeAttr);
+}
+
+global proc AESharedRefNodesReplace(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    if (!`textScrollList -exists "AERefSharedList"`)
+        return;
+    string $attr = refAttrOf($nodeAttr);
+    string $text = refStored($node, "shared", "");
+    if (refHas($node, $attr))
+        catchQuiet($text = `getAttr ($node + "." + $attr)`);
+    string $entries[];
+    if ($text != "")
+        tokenize $text "|" $entries;
+    textScrollList -edit -removeAll "AERefSharedList";
+    for ($entry in $entries)
+        textScrollList -edit -append $entry "AERefSharedList";
+}
+
+global proc AErefLockingDimming(string $nodeAttr)
+{
+    string $node = refNodeOf($nodeAttr);
+    int $locked = 0;
+    catchQuiet($locked = `getAttr ($node + ".locked")`);
+    catchQuiet(`editorTemplate -dimControl $node "sharedNodes" (!$locked)`);
+    catchQuiet(`editorTemplate -dimControl $node "connectionList" (!$locked)`);
+}
+
+global proc AEreferenceTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Reference" -collapse 0;
+    editorTemplate -callCustom "AErefFileNew" "AErefFileReplace" ($node + ".fileName");
+    editorTemplate -addControl "namespace";
+    editorTemplate -addControl "sharedNodes";
+    editorTemplate -addControl "connectionList";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Shared Nodes" -collapse 1;
+    editorTemplate -callCustom "AESharedRefNodesNew" "AESharedRefNodesReplace" ($node + ".sharedNodes");
+    editorTemplate -callCustom "AErefMultiStrNew" "AErefMultiStrReplace" ($node + ".sharedReferenceNodes");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Connections" -collapse 1;
+    editorTemplate -callCustom "AErefConnectListNew" "AErefConnectListReplace" ($node + ".connectionList");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "State" -collapse 0;
+    editorTemplate -addControl "loaded";
+    editorTemplate -addControl "locked";
+    editorTemplate -addControl "deferred";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AErefLockingDimming($node + ".sharedNodes");
+    AEloadUnloadReference(refLoaded($node), $node);
+}

@@ -117,8 +117,8 @@ AEShaderFX_suppressExtraNew			AEShaderfxShaderTemplate.mel	n/a	out of scope (CLA
 AEShaderFX_suppressExtraReplace			AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEShaderfxGameHairTemplate		string $nodeName	AEShaderfxGameHairTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEShaderfxShaderTemplate		string $nodeName	AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-AESharedRefNodesNew		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AESharedRefNodesReplace		string $nodeAttr	AEreferenceTemplate.mel	missing	
+AESharedRefNodesNew		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AESharedRefNodesReplace		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
 AEStingrayPBSOpen			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEStingrayPBSPropUI			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEStingrayPBSReplaceUI			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
@@ -1369,7 +1369,7 @@ AElineModifierCheckOccupy		string $node	AElineModifierTemplate.mel	missing
 AElineModifierTemplate		string $nodeName	AElineModifierTemplate.mel	missing	
 AElinkProj		string $projection	AEprojectionTemplate.mel	missing	
 AElinkProjReplace		string $projection	AEprojectionTemplate.mel	missing	
-AEloadUnloadReference		int $load, string $refNode	AEreferenceTemplate.mel	missing	
+AEloadUnloadReference		int $load, string $refNode	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
 AElocalSpacePivotsNew		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AElocalSpacePivotsReplace		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AElocatorCommon		string $nodeName	AElocatorCommon.mel	missing	
@@ -1941,14 +1941,14 @@ AErbfSrfTemplate		string $nodeName	AErbfSrfTemplate.mel	missing
 AErebuildCurveTemplate		string $nodeName	AErebuildCurveTemplate.mel	missing	
 AErebuildSurfaceTemplate		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
 AErecordTemplate		string $nodeName	AErecordTemplate.mel	missing	
-AErefConnectListNew		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefConnectListReplace		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefFileNew		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefFileReplace		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefLockingDimming		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefMultiStrNew		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AErefMultiStrReplace		string $nodeAttr	AEreferenceTemplate.mel	missing	
-AEreferenceTemplate		string $nodeName	AEreferenceTemplate.mel	missing	
+AErefConnectListNew		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefConnectListReplace		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefFileNew		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefFileReplace		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefLockingDimming		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefMultiStrNew		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AErefMultiStrReplace		string $nodeAttr	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
+AEreferenceTemplate		string $nodeName	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
 AErefitButtonNew		string $nodeNameExtra	AEbulletRigidBodyShapeTemplate.mel	missing	
 AErefitButtonReplace		string $nodeNameExtra	AEbulletRigidBodyShapeTemplate.mel	missing	
 AEreflectCommon		string $nodeName	AEreflectCommon.mel	missing	
