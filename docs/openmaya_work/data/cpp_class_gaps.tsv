@@ -142,7 +142,7 @@ MFnVectorArrayData	present	15	22	0			15	0
 MFnVolumeLight	present	19	21	0			24	0
 MGlobal	present	92	95	0			116	0
 MGraphNodeIterator	present	6	10	0		7	0
-MIffFile	missing class	15	0	15	(whole class)		16	16
+MIffFile	present	15	15	0			16	0
 MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
 MImageFileInfo	present	10	19	0		19	0

@@ -793,9 +793,11 @@ public:
         kLocator = 281,
         kCamera = 250,
         kLight = 302,
+        kAmbientLight = 303,
         kNonAmbientLight = 304,
         kAreaLight = 305,
         kNonExtendedLight = 307,
+        kDirectionalLight = 308,
         kPointLight = 309,
         kSpotLight = 310,
         kVolumeLight = 898,
@@ -828,9 +830,13 @@ public:
         kScaleConstraint = 244,
         kSet = 471,
         kShadingEngine = 320,
+        kExpression = 327,
         kLambert = 371,
         kReflect = 372,
+        kBlinn = 373,
         kPhong = 374,
+        kPhongExplorer = 375,
+        kLayeredShader = 376,
         kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
@@ -849,6 +855,8 @@ public:
         kPluginConstraintNode = 1018,
         kPluginShape = 712,
         kPluginIkSolver = 762,
+        kReference = 756,
+        kInstancer = 763,
         kPluginData = 602,
         kSphereData = 605,
         kWeightFunctionData = 1148,
@@ -889,6 +897,10 @@ public:
         kComponent = 535,
         kSingleIndexedComponent = 714,
         kDoubleIndexedComponent = 715,
+        kSurfaceCVComponent = 542,
+        kSubdivCVComponent = 703,
+        kSubdivEdgeComponent = 704,
+        kSubdivFaceComponent = 705,
         kMeshComponent = 550,
         kMeshVertComponent = 554,
         kMeshEdgeComponent = 551,
@@ -900,6 +912,7 @@ public:
         kPlugin = 582,
         kWorld = 247,
         kAssembly = 1082,
+        kContainer = 1014,
         kToolContext = 1095,
         kCameraSet = 1012,
     };
@@ -1252,6 +1265,42 @@ public:
 
 private:
     unsigned int value_;
+    friend class MIffFile;
+};
+
+// Reads an IFF image file: groups, chunks and the numbers they hold.
+class MIffFile {
+public:
+    MIffFile();
+    MIffFile(const MString& fileName);
+    virtual ~MIffFile();
+    MStatus open(const MString& fileName);
+    MStatus close();
+    bool isActive() const;
+    MStatus beginReadGroup(MIffTag& id, MIffTag& type);
+    MStatus endReadGroup();
+    const void* getChunk(MIffTag& chunkTag, unsigned* byteCount);
+    MStatus beginGet(MIffTag& chunkTag, unsigned* byteCount);
+    MStatus endGet();
+    int get(void* buf, unsigned byteCount, MStatus* stat = 0);
+    MStatus iffGetShort(short int& result);
+    MStatus iffGetInt(int& result);
+    MStatus iffGetFloat(float& result);
+    static const char* className();
+
+private:
+    struct Group {
+        size_t begin;
+        size_t end;
+    };
+    bool inGroup() const;
+    size_t currentEnd() const;
+    std::vector<unsigned char> bytes_;
+    size_t at_;
+    size_t chunkAt_;
+    size_t chunkEnd_;
+    std::vector<Group> groups_;
+    bool active_;
 };
 
 class MImage {
