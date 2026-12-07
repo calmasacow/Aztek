@@ -663,3 +663,4 @@ the script uses it.
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
 
+- OpenMaya.MFileObject: kDirMap, kReferenceMappings, kRelative and kBaseName resolution: the host keeps no dirmap or reference-mapping table, so a non-kNone resolve method accepts only a file found at the expanded or workspace-expanded path
