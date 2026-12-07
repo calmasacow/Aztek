@@ -152,9 +152,9 @@ AEaddDynRampStaticEPControl		string $rampName	AEaddDynRampStaticEPControl.mel	mi
 AEaddDynamicAttrNew		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEaddDynamicAttrReplace		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEaddMatrixTemplate		string $nodeName	AEaddMatrixTemplate.mel	missing	
-AEaddRampControl		string $rampName	AEaddRampControl.mel	missing	
-AEaddRampControlAS		string $rampName	AEaddRampControl.mel	missing	
-AEaddRampControl_doIt		string $rampName, int $adaptiveScaling	AEaddRampControl.mel	missing	
+AEaddRampControl		string $rampName	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
+AEaddRampControlAS		string $rampName	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
+AEaddRampControl_doIt		string $rampName, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEadjustDeviceAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
 AEadjustFOV		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEadjustFocal		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
@@ -1390,7 +1390,7 @@ AElutFileReplace		string $lutAttribute	AEviewColorManagerTemplate.mel	missing
 AEmaintainImageAspectRatioEdit		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEmaintainImageAspectRatioNew		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
-AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	missing	
+AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	missing	
 AEmakeCurveControlInteractiveNew		string $nodeAttr	AEaddCurveControl.mel	missing	
 AEmakeCurveControlInteractiveNew_doIt		string $nodeAttr	AEaddCurveControl.mel	missing	
@@ -1405,7 +1405,7 @@ AEmakeDynRampStaticEPControlInteractiveReplace		string $nodeAttr	AEaddDynRampSta
 AEmakeGroupTemplate		string $nodeName	AEmakeGroupTemplate.mel	missing	
 AEmakeIllustratorCurvesTemplate		string $nodeName	AEmakeIllustratorCurvesTemplate.mel	missing	
 AEmakeLargeCurve		string $nodeAttr, int $bound	AEaddCurveControl.mel	missing	
-AEmakeLargeRamp		string $nodeAttr, int $bound, int $indent, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	missing	
+AEmakeLargeRamp		string $nodeAttr, int $bound, int $indent, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeLightExclusive		string $instObjGroups	AElightCommon.mel	missing	
 AEmakeLightLinkTool			AEdefaultLightListTemplate.mel	missing	
 AEmakeNurbCircleTemplate		string $nodeName	AEmakeNurbCircleTemplate.mel	missing	
@@ -1420,10 +1420,10 @@ AEmakePlacementActive		string $pName	AEplace3dTextureTemplate.mel	missing
 AEmakeProjNew		string $pName	AEprojectionTemplate.mel	missing	
 AEmakeProjReplace		string $pName	AEprojectionTemplate.mel	missing	
 AEmakeProjectionActive		string $pName	AEprojectionTemplate.mel	missing	
-AEmakeRampControlInteractiveNew		string $nodeAttr	AEaddRampControl.mel	missing	
-AEmakeRampControlInteractiveNewAS		string $nodeAttr	AEaddRampControl.mel	missing	
-AEmakeRampControlInteractiveNew_doIt		string $nodeAttr, int $adaptiveScaling	AEaddRampControl.mel	missing	
-AEmakeRampControlInteractiveReplace		string $nodeAttr	AEaddRampControl.mel	missing	
+AEmakeRampControlInteractiveNew		string $nodeAttr	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
+AEmakeRampControlInteractiveNewAS		string $nodeAttr	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
+AEmakeRampControlInteractiveNew_doIt		string $nodeAttr, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
+AEmakeRampControlInteractiveReplace		string $nodeAttr	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeRampInteractiveNew		string $colorEntry1, string $colorEntry2, string $colorEntry3, string $colorEntry4, string $colorEntry5	AErampTemplate.mel	missing	
 AEmakeRampInteractiveReplace		string $colorEntry1, string $colorEntry2, string $colorEntry3, string $colorEntry4, string $colorEntry5	AErampTemplate.mel	missing	
 AEmakeTextCurvesNew		string $inputFont	AEmakeTextCurvesTemplate.mel	missing	

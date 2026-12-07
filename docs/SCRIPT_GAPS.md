@@ -572,3 +572,4 @@ the script uses it.
 - hikCustomRigOperations: hikCustomRigAddRemoveMapping/hikCustomRigAssignEffector/hikCustomRigSetOffset: needs hikCustomRigToolWidget and its element-name/type helpers (the selected index comes from optionVar hikCustomRigSelectedIndex and the slot name from hikGetSkNode/GetHIKNodeName)
 - hikCustomRigOperations: hikCreateCustomRig: needs hikCheckDefinitionLocked and hikIsCharacterizationInValidOrWarningState (a missing definition is created when possible and the custom rig state is still recorded)
 - hikCustomRigOperations: hikImportCustomRigMapping/hikExportCustomRigMapping/hikLoadCustomRigUIConfiguration: needs fileDialog2 with a usable file (without a chosen file the action only records the path)
+- AEaddRampControl: all procedures: needs a ramp control that edits the ramp attribute's entries; the entry count, positions and adaptive setting are kept in option variables and the page uses ordinary colour and number fields
