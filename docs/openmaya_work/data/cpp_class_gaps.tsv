@@ -71,7 +71,7 @@ MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
 MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	76	0			62	0
 MFnBase	present	8	10	0			10	0
-MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
+MFnBlinnShader	present	9	9	0			11	0
 MFnCamera	present	137	137	0		147	0
 MFnCameraSet	present	21	21	0			29	0
 MFnComponent	present	17	21	0			17	0
@@ -94,7 +94,7 @@ MFnGeometryData	present	32	34	0			34	0
 MFnIntArrayData	present	10	20	0			15	0
 MFnLambertShader	present	27	27	0			29	0
 MFnLatticeData	present	6	7	0		8	0
-MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
+MFnLayeredShader	present	17	17	0			19	0
 MFnLight	present	25	25	0			29	0
 MFnLightDataAttribute	present	8	8	0		10	0
 MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
@@ -112,7 +112,7 @@ MFnNurbsCurveData	present	5	19	0			7	0
 MFnNurbsSurface	present	86	91	53	copy; getDataObject; cv; cvsInU; cvsInV; setCVs; setCV; isBezier; isUniform; isParamOnSurface; numNonZeroSpansInU; numNonZeroSpansInV; setKnotsInU; setKnotsInV; setKnotInU; setKnotInV; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; isFoldedOnBispan; distanceToPoint; tesselate; intersect; hasHistoryOnCreate; updateSurface; numRegions; isFlipNorm; numBoundaries; boundaryType; numEdges; edge; isPointInTrimmedRegion; getTrimBoundaries; trimWithBoundaries; projectCurve; trim; numPatches; numPatchesInU; numPatchesInV; numUVs; setUVs; getUVs; setUV; getUV; getPatchUV; getPatchUVs; getPatchUVid; assignUV; assignUVs; clearUVs; getAssignedUVs; getConnectedShaders	create(ref 10/kit 2,3,4)	94	59
 MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	present	8	8	0			10	0
-MFnPhongEShader	missing class	11	0	11	(whole class)		13	13
+MFnPhongEShader	present	11	11	0			13	0
 MFnPhongShader	present	7	7	0			9	0
 MFnPlugin	present	70	78	0			78	0
 MFnPluginData	present	8	17	0			10	0
