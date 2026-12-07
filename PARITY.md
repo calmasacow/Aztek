@@ -6820,3 +6820,15 @@ Without the host's menuEditor widget and menu files, the cells live in option va
 the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
 `crates/aztek_host/tests/batch/menu_editor_wnd.mel`.
+
+## Humanoid IK rig display
+
+07/12/2026. `hikSetRigLookAndFeel`, `hikSetRigFkLookAndFeel` and `hikSetRigIkLookAndFeel` give the FK controls and IK
+effectors a look, radius, offset and colour, with `hikGetRigStyleName`, `getRigStyleColorRGB`,
+`hikGetLastSelectedRigStyle` and `hikSetLastSelectedRigStyle` naming and remembering it. `hikShowHideRigFkNodes`,
+`hikShowHideRigIKNodes`, `hikShowHideSkeletonNodes`, `hikShowHideRigAuxiliaryNodes` and
+`hikShowHideSkOrRigOnSourceInput` show and hide the rig, its auxiliary effectors and pivots, and the skeleton, and
+`hikIsRigFKVisible`, `hikIsRigIKVisible`, `hikIsCharacterSkeletonVisible` and `hikIsRigAuxiliaryNodesVisible` report
+it. The built-in looks stand in for the style files, and the input type is kept in an option variable;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
+batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
