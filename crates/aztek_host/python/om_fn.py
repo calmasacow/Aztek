@@ -817,6 +817,41 @@ def _set_vec_attr(name, v):
 
 class MFnTransform(MFnDagNode):
     kScaleMinLimit = 0
+    kScaleMinX = 0
+    kScaleMaxX = 1
+    kScaleMinY = 2
+    kScaleMaxY = 3
+    kScaleMinZ = 4
+    kScaleMaxZ = 5
+    kShearMinXY = 6
+    kShearMaxXY = 7
+    kShearMinXZ = 8
+    kShearMaxXZ = 9
+    kShearMinYZ = 10
+    kShearMaxYZ = 11
+    kRotateMinX = 12
+    kRotateMaxX = 13
+    kRotateMinY = 14
+    kRotateMaxY = 15
+    kRotateMinZ = 16
+    kRotateMaxZ = 17
+    kTranslateMinX = 18
+    kTranslateMaxX = 19
+    kTranslateMinY = 20
+    kTranslateMaxY = 21
+    kTranslateMinZ = 22
+    kTranslateMaxZ = 23
+
+    _limit_attr = "aztekTransformLimits"
+    _rest_attr = "aztekRestTransform"
+
+    # The 24 limits in enum order: a value each, then whether each is on.
+    _limit_defaults = (
+        [0.001, 1000.0, 0.001, 1000.0, 0.001, 1000.0]
+        + [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0]
+        + [-360.0, 360.0, -360.0, 360.0, -360.0, 360.0]
+        + [-100000.0, 100000.0, -100000.0, 100000.0, -100000.0, 100000.0]
+    )
 
     def _check(self, obj):
         if not obj.hasFn(MFn.kTransform):
@@ -833,6 +868,12 @@ class MFnTransform(MFnDagNode):
 
     def _has(self, a):
         return _node_has_attr(self._nm(), a)
+
+    def _hidden_array(self, name):
+        if not self._has(name):
+            _cmds.addAttr(self._nm(), longName=name, dataType="doubleArray", hidden=True)
+        v = _cmds.getAttr(self._attr(name))
+        return [float(x) for x in v] if isinstance(v, (list, tuple)) else []
 
     def _parent_matrix(self):
         return MMatrix(_api("dag.matrices", id=self._id())["parent"])
@@ -854,6 +895,9 @@ class MFnTransform(MFnDagNode):
         if space == MSpace.kWorld:
             return MVector(MPoint(t) * self._parent_matrix())
         return MVector(t)
+
+    def getTranslation(self, space=MSpace.kTransform):
+        return self.translation(space)
 
     def setTranslation(self, vector, space=MSpace.kTransform):
         v = vector
@@ -921,6 +965,9 @@ class MFnTransform(MFnDagNode):
         cur = self._euler().asQuaternion()
         out = q * cur if space in (MSpace.kObject, MSpace.kPreTransform) else cur * q
         return self.setRotation(out)
+
+    def rotateByQuaternion(self, x, y, z, w, space=MSpace.kTransform):
+        return self.rotateBy(MQuaternion(x, y, z, w), space)
 
     def rotateOrientation(self, space=MSpace.kTransform):
         if not self._has("rotateAxis"):
@@ -1028,8 +1075,73 @@ class MFnTransform(MFnDagNode):
         _set_vec_attr(self._attr("scalePivotTranslate"), tm._spt)
         return self
 
-    def resetFromRestPosition(self):
+    def set(self, transform):
+        return self.setTransformation(transform)
+
+    # Rest position, limits
+
+    def restPosition(self):
+        if not self._has(self._rest_attr):
+            return self.transformation()
+        v = self._hidden_array(self._rest_attr)
+        if len(v) != 16:
+            return self.transformation()
+        return MTransformationMatrix(MMatrix(v))
+
+    def setRestPosition(self, matrix):
+        if not isinstance(matrix, MTransformationMatrix):
+            _fail()
+        if not self._has(self._rest_attr):
+            _cmds.addAttr(self._nm(), longName=self._rest_attr, dataType="doubleArray", hidden=True)
+        _cmds.setAttr(self._attr(self._rest_attr), list(matrix.asMatrix()), type="doubleArray")
         return self
+
+    def resetFromRestPosition(self):
+        if not self._has(self._rest_attr):
+            return self
+        return self.setTransformation(self.restPosition())
+
+    def clearRestPosition(self):
+        if self._has(self._rest_attr):
+            _cmds.deleteAttr(self._attr(self._rest_attr))
+        return self
+
+    def _limit_state(self):
+        v = self._hidden_array(self._limit_attr) if self._has(self._limit_attr) else []
+        if len(v) != 2 * len(self._limit_defaults):
+            return list(self._limit_defaults) + [0.0] * len(self._limit_defaults)
+        return v
+
+    def _store_limit_state(self, v):
+        if not self._has(self._limit_attr):
+            _cmds.addAttr(self._nm(), longName=self._limit_attr, dataType="doubleArray", hidden=True)
+        _cmds.setAttr(self._attr(self._limit_attr), list(v), type="doubleArray")
+        return self
+
+    def _limit_slot(self, kind):
+        n = len(self._limit_defaults)
+        if not isinstance(kind, int) or isinstance(kind, bool) or not 0 <= kind < n:
+            _fail(message="Unknown limit type")
+        return kind
+
+    def isLimited(self, kind):
+        v = self._limit_state()
+        return v[len(self._limit_defaults) + self._limit_slot(kind)] != 0.0
+
+    def limitValue(self, kind):
+        return self._limit_state()[self._limit_slot(kind)]
+
+    def setLimit(self, kind, value):
+        slot = self._limit_slot(kind)
+        v = self._limit_state()
+        v[slot] = float(value)
+        return self._store_limit_state(v)
+
+    def enableLimit(self, kind, flag):
+        slot = self._limit_slot(kind)
+        v = self._limit_state()
+        v[len(self._limit_defaults) + slot] = 1.0 if flag else 0.0
+        return self._store_limit_state(v)
 
 
 def _strip_scale(m):

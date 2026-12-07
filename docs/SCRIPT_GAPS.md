@@ -621,7 +621,27 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+
 - skinClusterInflMenu: (file): needs the paint skin weights tool's own joint-menu rebuild and Python influence-menu updater; the tree is rebuilt from the current selection when no rebuild procedure exists
 - skinClusterInflMenu: skinClusterInflMenuColorCallBack: needs the shared object colour palette command; a small palette window writes objectColor and refreshes the tree button
 - skinClusterInflMenu: skinClusterInflMenuLockCallBack, setupSkinClusterTreeViewState: needs the paint tool's lock checkbox and its collapsed-item store in the host; the lock is written through artSkinLockInfPassedIn when the paint callbacks are loaded, and setupSkinClusterTreeViewState keeps the cluster and collapsed lists in optionVars
 - skinClusterInflMenu: skinClusterInflBuildList: needs the reference's filter field and pin layouts; the filter field is built by filterUICreateField when the filter UI is loaded and the pin state stands in
+
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs artSelectCtx before/after stroke hooks (-bsc/-asc) so a stroke runs the mask and its command; the control procedures run them instead, and the tool is entered without per-stroke callbacks
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs popupMenu parent (-p) and findPanelPopupParent; the marking menus are made in the current window, and nothing is made when there is no window
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs setComponentPickMask; the masks are set through selectType -allComponents false and the one component kind
+- polyBrushControl: pb3dPaint: needs Art3dPaintTool and Art3dPaintToolOptions; the 3D texture paint operation does nothing when they are absent
+- polyBrushControl: pbColorPaint: needs PaintVertexColorTool and PaintVertexColorToolOptions; the built-in artAttrPaintVertexCtx context and the tool settings window stand in
+- polyBrushControl: pbSculpt: needs SculptGeometryTool and SculptGeometryToolOptions; setMeshSculptTool and the tool settings window stand in
+- polyBrushControl: pbUVCameraProjection: needs polyProjection -md p (camera-plane projection); -md c projects through the current camera instead
+- polyBrushControl: table operations: needs DeleteEdge, SplitPolygonTool, BestPlaneTexturingTool, setPolyColorKeyframe, performPrelight, performApplyColor, performPolyForceUV, performPolyUntangleUV, ConvertSelectionToUVs and polySoftEdgeWin; an operation that needs one warns and does nothing
+
+- hikCharacterControlsUtils: hikGetPinning2StateFromCharacter/hikGetEff2StateFromCharacter: needs a pinning input and an effector-state input on the solver (the host solver has the character and property inputs only, so these answer with an empty name)
+- hikCharacterControlsUtils: hikBindEffectors2PropState: needs hikIKEffector nodes with pull and stiffness channels and the GetHIKEffectorCount/GetHIKEffectorName pair (the host control sets drive plain transforms, so no channel is moved)
+- hikCharacterControlsUtils: hikIsCharacterEnabled/hikGetStateToGlobalSk: needs the RetargeterGetName/RetargeterIsConnected family (a custom rig reports whether it has an input character instead)
+- hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
+- hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
+- OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+
+- OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+
