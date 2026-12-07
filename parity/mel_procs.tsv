@@ -1341,8 +1341,8 @@ AElerpDLTemplate		string $nodeName	AElerpDLTemplate.mel	missing
 AElerpTemplate		string $nodeName	AElerpTemplate.mel	missing	
 AElessThanDLTemplate		string $nodeName	AElessThanDLTemplate.mel	missing	
 AElessThanTemplate		string $nodeName	AElessThanTemplate.mel	missing	
-AElifeControlsNew		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	missing	
-AElifeControlsReplace		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	missing	
+AElifeControlsNew		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
+AElifeControlsReplace		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEliftMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AElightCommon		string $nodeName	AElightCommon.mel	done	scripts/AETemplates/AElightCommon.mel; crates/aztek_host/tests/procs_ae_light_common.rs
 AElightCommonShadow1		string $nodeName	AElightCommon.mel	done	scripts/AETemplates/AElightCommon.mel; crates/aztek_host/tests/procs_ae_light_common.rs
@@ -1652,7 +1652,7 @@ AEparticleAgeMapperTemplate		string $nodeName	AEparticleAgeMapperTemplate.mel	mi
 AEparticleAttrChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
 AEparticleClipEffectsNew		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
 AEparticleClipEffectsReplace		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
-AEparticleCloudTemplate		string $nodeName	AEparticleCloudTemplate.mel	missing	
+AEparticleCloudTemplate		string $nodeName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEparticleCollisionNew		string $nodeAttr	AEparticleCollisionNew.mel	missing	
 AEparticleCollisionReplace		string $nodeAttr	AEparticleCollisionNew.mel	missing	
 AEparticleColorMapperTemplate		string $nodeName	AEparticleColorMapperTemplate.mel	missing	
@@ -2079,9 +2079,9 @@ AEsetRangeTemplate		string $nodeName	AEsetRangeTemplate.mel	missing
 AEsetWorldPivots		string $nodeName	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AEshaderAbbeNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
 AEshaderBumpNew		string $attrName	AElambertCommon.mel	missing	
-AEshaderBumpNew2		string $attrName	AEparticleCloudTemplate.mel	missing	
+AEshaderBumpNew2		string $attrName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEshaderBumpReplace		string $attrName	AElambertCommon.mel	missing	
-AEshaderBumpReplace2		string $attrName	AEparticleCloudTemplate.mel	missing	
+AEshaderBumpReplace2		string $attrName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEshaderCoatBumpNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
 AEshaderCoatBumpReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
 AEshaderCoatTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
@@ -2165,8 +2165,8 @@ AEspringEditComponent		string $nodeName, string $attrName	AEspringEditComponent.
 AEspringRelated	string[]	string $node	AEspringRelated.mel	missing	
 AEspringTemplate		string $nodeName	AEspringTemplate.mel	missing	
 AEsquareSrfTemplate		string $nodeName	AEsquareSrfTemplate.mel	missing	
-AEstandardControlsNew		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	missing	
-AEstandardControlsReplace		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	missing	
+AEstandardControlsNew		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
+AEstandardControlsReplace		string $color, string $transparency, string $incandescence	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEstandardSurfaceOnAttrChanged		string $nodeName	AEstandardSurfaceTemplate.mel	missing	
 AEstandardSurfaceTemplate		string $nodeName	AEstandardSurfaceTemplate.mel	missing	
 AEstencilTemplate		string $nodeName	AEstencilTemplate.mel	missing	
@@ -13720,7 +13720,7 @@ setupActiveFluidPBCaches			doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): f
 setupActiveHairPBCaches			doHairDiskCache.mel	missing	
 setupAnimatedDisplacement			setupAnimatedDisplacement.mel	missing	
 setupAutoResizeForFluid		string $fluid	setupFluidAutoResize.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-setupDiffuseCoeff		string $nodeName	AEparticleCloudTemplate.mel	missing	
+setupDiffuseCoeff		string $nodeName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 setupFluidAutoResize			setupFluidAutoResize.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setupFluidPBCache		string $fluid	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setupFluidShaderForParticles		string $fluid	initNParticleShader.mel	missing	
@@ -13731,7 +13731,7 @@ setupLodCallback		string $parent, int $doIt	performSetupLod.mel	missing
 setupLodSetup		string $parent, int $forceFactorySettings	performSetupLod.mel	missing	
 setupNParticleConnections		string $nParticle	setupNParticleConnections.mel	missing	
 setupNewMesh			setupNewMesh.mel	done	scripts/others/setupNewMesh.mel
-setupNoise		string $nodeName	AEparticleCloudTemplate.mel	missing	
+setupNoise		string $nodeName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 setupPfxToonOffsetMesh		string $pfxToon	setupPfxToonOffsetMesh.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setupPrecompExportTreeViewDataLayerCameraPass		string $renderLayers[], string $cameras[], string $renderPasses[]	performExportToPrecompFile.mel	missing	
 setupRendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supportRenderers.mel

@@ -577,3 +577,4 @@ the script uses it.
 - AEglobalCacheControlTemplate: AEdeleteAllCache/AEdeleteAllCacheReplace: needs cacheFile nodes in the scene; only nodes of that type are deleted and counted
 - AElightCommon: AElightTypeCB: a light keeps its node type, so a chosen type is recorded and a warning says why the node did not change
 - AEobjectSetNoScroll: AEobjectSetHiddenInOutlinerNew/AEobjectSetHiddenInOutlinerReplace: needs hiddenInOutliner on sets (it exists on transforms); the state is kept in an option variable. memberWireframeColor is a shading group attribute in the host, so the colour is written only when the set has that attribute
+- AEparticleCloudTemplate: setupDiffuseCoeff/setupNoise: needs per-material noise controls beyond noise; values are written to the material's own attributes when present
