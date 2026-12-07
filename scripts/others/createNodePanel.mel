@@ -1,0 +1,227 @@
+// createNodePanel: the Create Node panel. It is a scripted panel whose tree lists the node types by category and whose
+// Options menu controls the shading group and placement defaults. The host has no nodeTreeLister, so the panel uses a
+// treeView filled by the render-bar tree content; the library name is kept in an option variable and the limitation is
+// in docs/SCRIPT_GAPS.md.
+
+global int $gCreateNodePanelInitDone = false;
+
+source "renderCreateBarUI.mel";
+
+proc string _cnpLibraryKey(string $ned)
+{
+    return "createNodeLibrary_" + $ned;
+}
+
+proc string _cnpCurrentLibrary(string $ned)
+{
+    if (`exists nodeTreeLister` && `nodeTreeLister -q -ex $ned`) {
+        string $library = "";
+        catchQuiet($library = `nodeTreeLister -q -nodeLibrary $ned`);
+        return $library;
+    }
+    string $key = `_cnpLibraryKey($ned)`;
+    return (`optionVar -exists $key`) ? `optionVar -q $key` : "";
+}
+
+proc _cnpRememberLibrary(string $ned, string $library)
+{
+    if (`exists nodeTreeLister` && `nodeTreeLister -q -ex $ned`)
+        catchQuiet(`nodeTreeLister -edit -nodeLibrary $library $ned`);
+    else
+        optionVar -stringValue `_cnpLibraryKey($ned)` $library;
+}
+
+proc _cnpClearLister(string $ned)
+{
+    if (`exists nodeTreeLister` && `nodeTreeLister -q -ex $ned`) {
+        catchQuiet(`nodeTreeLister -edit -clearContents $ned`);
+    } else if (`treeView -exists $ned`) {
+        catchQuiet(`treeView -edit -removeAll $ned`);
+    }
+}
+
+proc int _cnpListerExists(string $ned)
+{
+    if (`exists nodeTreeLister`)
+        return `nodeTreeLister -q -ex $ned`;
+    return `treeView -exists $ned`;
+}
+
+proc _cnpAddMenuItem(string $parent, string $label, string $item, string $annotation)
+{
+    catchQuiet(`menuItem -label $label -checkBox true -annotation $annotation $item`);
+}
+
+proc createNodeAddMenus(string $ned)
+{
+    catchQuiet(`menu -label "Options" -postMenuCommand ("createNodeSyncMenus(\"" + $ned + "\")")`);
+    _cnpAddMenuItem("", "Include Shading Group with Materials", ($ned + "ISGI"), "Create a shading group with each material.");
+    catchQuiet(`menuItem -edit -checkBox (`optionVar -q createMaterialsWithShadingGroup`) -command ("optionVar -intValue createMaterialsWithShadingGroup `menuItem -query -checkBox " + $ned + "ISGI`; catchQuiet(eval(\"refreshCreateNodeUI\"));") ($ned + "ISGI")`);
+    _cnpAddMenuItem("", "Include Placement with Textures", ($ned + "CIPI"), "Create a placement node with each texture.");
+    catchQuiet(`menuItem -edit -checkBox (`optionVar -q createTexturesWithPlacement`) -command ("optionVar -intValue createTexturesWithPlacement `menuItem -query -checkBox " + $ned + "CIPI`; catchQuiet(eval(\"refreshCreateNodeUI\"));") ($ned + "CIPI")`);
+    catchQuiet(`setParent -menu ..`);
+}
+
+proc createNodeOneTimeInit()
+{
+    global int $gCreateNodePanelInitDone;
+    if ($gCreateNodePanelInitDone)
+        return;
+    catchQuiet(`loadPlugin -addCallback createNodeLoadPluginCallback`);
+    catchQuiet(`unloadPlugin -addCallback createNodeUnloadPluginCallback`);
+    optionVar -init true -iv createMaterialsWithShadingGroup 0;
+    optionVar -init true -iv createTexturesWithPlacement 0;
+    $gCreateNodePanelInitDone = true;
+}
+
+proc createNodePluginChange(string $changeType, string $plugin)
+{
+    string $types[] = {};
+    catchQuiet($types = `pluginInfo -query -dependNode $plugin`);
+    if (size($types) == 0)
+        return;
+    string $panels[] = `lsUI -panels`;
+    for ($panel in $panels) {
+        if (`startsWith $panel "createNodePanel"`) {
+            string $ned = $panel + "CreateNodeEd";
+            if (!`_cnpListerExists($ned)`)
+                continue;
+            _cnpClearLister($ned);
+            if ($changeType == "unload")
+                catchQuiet(`evalDeferred ("createNodeBuildListerContent(\"" + $ned + "\")")`);
+            else
+                createNodeBuildListerContent($ned);
+        }
+    }
+}
+
+// ---- Global procedures ---------------------------------------------------------------------------------------------
+
+global proc createNodePanel(string $panelName)
+{
+    global string $gMainPane;
+    if (!`scriptedPanelType -exists createNodePanel`) {
+        scriptedPanelType
+            -createCallback "createNodeCreateCallback"
+            -initCallback "createNodeInitCallback"
+            -addCallback "createNodeAddCallback"
+            -removeCallback "createNodeRemoveCallback"
+            -deleteCallback "createNodeDeleteCallback"
+            -saveStateCallback "createNodeSaveStateCallback"
+            createNodePanel;
+    }
+    if ($gMainPane != "")
+        catchQuiet(`setParent $gMainPane`);
+    catchQuiet(`scriptedPanel -unParent -type createNodePanel $panelName`);
+}
+
+global proc createNodeCreateCallback(string $panelName)
+{
+    catchQuiet(`addContextHelpProc $panelName "createNodeBuildContextHelpItems"`);
+}
+
+global proc createNodeInitCallback(string $panelName)
+{
+    string $ned = $panelName + "CreateNodeEd";
+    if (`_cnpListerExists($ned)`)
+        refreshListerContent($ned);
+}
+
+global proc createNodeSyncMenus(string $ned)
+{
+    if (`menuItem -query -exists ($ned + "ISGI")`)
+        catchQuiet(`menuItem -edit -checkBox (`optionVar -q createMaterialsWithShadingGroup`) ($ned + "ISGI")`);
+    if (`menuItem -query -exists ($ned + "CIPI")`)
+        catchQuiet(`menuItem -edit -checkBox (`optionVar -q createTexturesWithPlacement`) ($ned + "CIPI")`);
+}
+
+global proc changeNodeLibrary(string $ned, string $library, int $force)
+{
+    if (!`_cnpListerExists($ned)`)
+        return;
+    string $current = `_cnpCurrentLibrary($ned)`;
+    if ($current != "" && $current == $library && !$force)
+        return;
+    _cnpClearLister($ned);
+    createNodeBuildListerContent($ned);
+    _cnpRememberLibrary($ned, $library);
+}
+
+global proc refreshListerContent(string $ned)
+{
+    string $library = `_cnpCurrentLibrary($ned)`;
+    if ($library != "")
+        changeNodeLibrary($ned, $library, true);
+}
+
+global proc createNodeBuildListerContent(string $ned)
+{
+    if (!`exists buildRenderNodeTreeListerContent`)
+        catchQuiet(`source "renderCreateBarUI.mel"`);
+    if (`exists buildRenderNodeTreeListerContent`)
+        catchQuiet(`buildRenderNodeTreeListerContent($ned, "", "")`);
+}
+
+global proc createNodeAddCallback(string $panelName)
+{
+    string $ned = $panelName + "CreateNodeEd";
+    catchQuiet(`waitCursor -state on`);
+    catchQuiet(`setUITemplate -pushTemplate NONE`);
+    createNodeOneTimeInit();
+    createNodeAddMenus($ned);
+    string $baseForm = `formLayout`;
+    if (`exists nodeTreeLister`)
+        catchQuiet(`nodeTreeLister -nodeLibrary "Hypershade" $ned`);
+    else
+        treeView -numberOfButtons 0 -allowMultiSelection false $ned;
+    optionVar -stringValue `_cnpLibraryKey($ned)` "Hypershade";
+    createNodeBuildListerContent($ned);
+    formLayout -edit
+        -attachForm $ned "left" 0
+        -attachForm $ned "right" 0
+        -attachForm $ned "bottom" 0
+        -attachForm $ned "top" 0
+        $baseForm;
+    catchQuiet(`setParent -top`);
+    catchQuiet(`setUITemplate -popTemplate`);
+    catchQuiet(`waitCursor -state off`);
+}
+
+global proc createNodeRemoveCallback(string $panelName)
+{
+    string $ned = $panelName + "CreateNodeEd";
+    catchQuiet(`callPython "maya.app.general.tlfavorites" "detachStore" {$ned}`);
+    if (`_cnpListerExists($ned)`)
+        catchQuiet(`deleteUI -control $ned`);
+}
+
+global proc createNodeDeleteCallback(string $panelName)
+{
+    string $ned = $panelName + "CreateNodeEd";
+    if (`_cnpListerExists($ned)`)
+        catchQuiet(`deleteUI -control $ned`);
+}
+
+global proc string createNodeSaveStateCallback(string $panelName)
+{
+    string $ned = $panelName + "CreateNodeEd";
+    string $library = `_cnpCurrentLibrary($ned)`;
+    if ($library == "")
+        return "";
+    return "createNodeLibrary_" + $ned + "=\"" + $library + "\";";
+}
+
+global proc createNodeBuildContextHelpItems(string $nameRoot, string $menuParent)
+{
+    catchQuiet(`menuItem -label "Help on Create Node" -enableCommandRepeat false -command "showHelp CreateNodePanel"`);
+}
+
+global proc createNodeLoadPluginCallback(string $plugin)
+{
+    createNodePluginChange("load", $plugin);
+}
+
+global proc createNodeUnloadPluginCallback(string $plugin)
+{
+    createNodePluginChange("unload", $plugin);
+}

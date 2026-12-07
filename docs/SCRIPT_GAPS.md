@@ -731,3 +731,6 @@ the script uses it.
 - hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
+- createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
+- createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.

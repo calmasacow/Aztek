@@ -5161,7 +5161,7 @@ changeMayaSoftwareResolution			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of
 changeMayaSoftwareUseCustomExtension			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeMenuSetName			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
 changeNParticleInput		string $nParticle, string $attr, int $newVal	changeNParticleInput.mel	missing	
-changeNodeLibrary		string $ned, string $library, int $force	createNodePanel.mel	missing	
+changeNodeLibrary		string $ned, string $library, int $force	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 changeObjColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 changeObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 changeObjRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
@@ -6045,18 +6045,18 @@ createNoConnectionNoLocalHelpPrompt		string $showHelpCmd	initHelp.mel	done	scrip
 createNoHelpFoundAtCustomPathPrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoLocalHelpInDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoLocalHelpInNonDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
-createNodeAddCallback		string $panelName	createNodePanel.mel	missing	
-createNodeBuildContextHelpItems		string $nameRoot, string $menuParent	createNodePanel.mel	missing	
-createNodeBuildListerContent		string $ned	createNodePanel.mel	missing	
-createNodeCreateCallback		string $panelName	createNodePanel.mel	missing	
-createNodeDeleteCallback		string $panelName	createNodePanel.mel	missing	
-createNodeInitCallback		string $panelName	createNodePanel.mel	missing	
-createNodeLoadPluginCallback		string $plugin	createNodePanel.mel	missing	
-createNodePanel		string $panelName	createNodePanel.mel	missing	
-createNodeRemoveCallback		string $panelName	createNodePanel.mel	missing	
-createNodeSaveStateCallback	string	string $panelName	createNodePanel.mel	missing	
-createNodeSyncMenus		string $ned	createNodePanel.mel	missing	
-createNodeUnloadPluginCallback		string $plugin	createNodePanel.mel	missing	
+createNodeAddCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeBuildContextHelpItems		string $nameRoot, string $menuParent	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeBuildListerContent		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeCreateCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeDeleteCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeInitCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeLoadPluginCallback		string $plugin	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodePanel		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeRemoveCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeSaveStateCallback	string	string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeSyncMenus		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeUnloadPluginCallback		string $plugin	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 createNodeWindow	string		createNodeWindow.mel	missing	
 createNodeWindowClosed		string $whichPanel	createNodeWindow.mel	missing	
 createNormalSurfaceManip	string	string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
@@ -12463,7 +12463,7 @@ refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	d
 refreshIprImage			refreshIprImage.mel	missing	
 refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshLightsItem			ModCreateMenu.mel	missing	
-refreshListerContent		string $ned	createNodePanel.mel	missing	
+refreshListerContent		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 refreshMapCharWindow		int $force	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 refreshModelPanelMenu		string $camera	createModelPanelMenu.mel	missing	
 refreshModelingGenerateMenu			ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
