@@ -1,0 +1,56 @@
+// emitterPaint through the bundled script, with no display: the surface slots, emitter and particle creation, the
+// painted attributes, the render type, the shared particle shape and the tool window.
+
+source emitterPaint;
+
+artUserPaintCtx epBatchCtx;
+polyPlane -w 4 -h 4 -sx 2 -sy 2 -n epBatchPlane;
+string $shape[] = `listRelatives -shapes epBatchPlane`;
+string $options = `initEmitterPaint($shape[0])`;
+if ($options == "" || !`objExists epBatchPlaneEmitterGrp`)
+    error "The emitter group was not made.";
+changeCurRenderType("Spheres");
+createEmitter(0, 5, 1, 0.2, 0.8, 1, 2, 3, 0, 0, 1);
+if (!`objExists epBatchPlaneEmitter5` || !`objExists epBatchPlaneEParticles5`)
+    error "The emitter was not made.";
+
+changeEmitterOp(3, "epBatchCtx");
+updateEmitterAttr("Rate", "epBatchCtx");
+setEmitterAttr(0, 5, 33);
+if (`getEmitterAttr(0, 5)` != 33)
+    error "The emitter rate was not painted.";
+
+changeEmitterOp(4, "epBatchCtx");
+updateParticleAttr("Point Size", "epBatchCtx");
+setParticlesAttr(0, 5, 6);
+if (`getParticlesAttr(0, 5)` != 6)
+    error "The particle point size was not painted.";
+
+changeParticleRenderType(0, 5, 1);
+string $particleShapes[] = `listRelatives -shapes epBatchPlaneEParticles5`;
+if (`getAttr ($particleShapes[0] + ".particleRenderType")` != 4)
+    error "The particle render type was not set.";
+
+deleteEmitter(0, 5, 1);
+if (`objExists epBatchPlaneEmitter5`)
+    error "The emitter was not removed.";
+finishEmitterPaint(0);
+
+optionVar -intValue emitterPaintOneShape 0;
+string $shape2[] = `listRelatives -shapes epBatchPlane`;
+initEmitterPaint($shape2[0]);
+createEmitter(0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1);
+createEmitter(0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 1);
+if (`objExists epBatchPlaneEParticles1`)
+    error "The emitters did not share a particle shape.";
+deleteEmitter(0, 1, 1);
+deleteEmitter(0, 2, 1);
+
+emitterPaint("epBatchCtx");
+if (!`window -exists emitterPaintWindow`)
+    error "The emitter paint window did not open.";
+if (`intSliderGrp -query -value emitterPaintU` != 25)
+    error "The grid size control is wrong.";
+cleanupEmitterPaint("epBatchCtx");
+if (`window -exists emitterPaintWindow`)
+    error "The emitter paint window did not close.";
