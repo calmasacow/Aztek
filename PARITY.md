@@ -6848,6 +6848,12 @@ it. The built-in looks stand in for the style files, and the input type is kept 
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
 batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
 
+
+
+## Render node creation bar
+
+07/12/2026. The Hypershade's render creation bar lists the render node types by classification in a tree, with their creation commands, display names, the default favourites and the 2D texture create options. The bar sits in a managed form and can be shown or hidden. The host has no nodeTreeLister or treeLister control, so the bar uses a tree control and keeps item commands beside it; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_render_create_bar_ui.rs` and the batch script `crates/aztek_host/tests/batch/render_create_bar_ui.mel`.
+
 ## Edit Metadata window
 
 07/12/2026. `editMetadataWindow` (14 procedures) builds the window that edits a metadata stream's members on the selected

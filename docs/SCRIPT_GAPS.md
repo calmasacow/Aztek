@@ -721,3 +721,9 @@ the script uses it.
 - dynRelEditorPane: displayDynRelEdConnections: needs collision -q per body and soft -q (the colliders come from the collider nodes' input meshes and a body is marked as colliding when it shares the collider's solver; soft bodies have no query and are skipped).
 - dynRelEditorPane: addDynREPanel: needs createOutlinerDisplayMenu and filterUICreateField (the outliner, tree, solver menu and selection modes are built with the host's controls; the display menu and filter field are made when those scripts are present).
 - dynRelEditorPane: nucleusSolverFilterScript and refreshNucleusSolverFilter: the item filter records the script, and the outliner applies it where the host's outliner supports a named filter.
+- renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
+- renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
+- renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run
+- renderCreateBarUI: buildRenderNodeTreeListerContent: needs the asset list and a favourites store attached to the lister; the favourites are kept in a script array and the asset list is not built
+- renderCreateBarUI: renderCreateBarPopupMenuCB: needs treeLister -resultsPathUnderCursor and -itemScript; the selected tree item and its stored command stand in, and third-party right-click items are not added
+- renderCreateBarUI: renderCreateBarPopupCreate2DTexture: needs treeLister -executeItem; the stored command is run, and refreshCreateNodeUI is called when it exists
