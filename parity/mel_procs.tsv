@@ -9896,15 +9896,15 @@ lookdevKitInitStrings			lookdevKitInitStrings.mel	missing
 lookdevNodeTypes	string[]	string $typesIn[]	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 looksLikeAttr	int	string $nodeAttr	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 lookupHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
-lookupTable		string $table[], string $columnLabels[]	lookupTable.mel	missing	
-lookupTableAddRow		string $lookupTable[], string $row[]	lookupTable.mel	missing	
-lookupTableEdit		string $lookupTable[], string $keyColumnLabel, string $keyValue, string $editColumnLabel, string $editValue	lookupTable.mel	missing	
-lookupTableGetColumn	string[]	string $lookupTable[], string $columnLabel	lookupTable.mel	missing	
-lookupTableLookup	string	string $lookupTable[], string $keyColumnLabel, string $keyValue, string $lookupColumnLabel	lookupTable.mel	missing	
-lookupTablePrint		string $lookupTable[]	lookupTable.mel	missing	
-lookupTableRemoveRow		string $lookupTable[], string $keyColumnLabel, string $keyValue	lookupTable.mel	missing	
-lookupTableReset		string $table[]	lookupTable.mel	missing	
-lookupTableRowExists	int	string $lookupTable[], string $keyColumnLabel, string $keyValue	lookupTable.mel	missing	
+lookupTable		string $table[], string $columnLabels[]	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableAddRow		string $lookupTable[], string $row[]	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableEdit		string $lookupTable[], string $keyColumnLabel, string $keyValue, string $editColumnLabel, string $editValue	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableGetColumn	string[]	string $lookupTable[], string $columnLabel	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableLookup	string	string $lookupTable[], string $keyColumnLabel, string $keyValue, string $lookupColumnLabel	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTablePrint		string $lookupTable[]	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableRemoveRow		string $lookupTable[], string $keyColumnLabel, string $keyValue	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableReset		string $table[]	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
+lookupTableRowExists	int	string $lookupTable[], string $keyColumnLabel, string $keyValue	lookupTable.mel	done	scripts/others/lookupTable.mel; crates/aztek_host/tests/procs_lookup_table.rs
 loopBrushAnim		int $loopFrames, int $turbMult, int $flowMult	loopBrushAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 loopBrushAnimCallback		string $parent, int $doIt	performLoopBrushAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 loopBrushAnimSetup		string $parent, int $forceFactorySettings	performLoopBrushAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines

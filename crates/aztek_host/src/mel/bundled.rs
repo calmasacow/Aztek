@@ -389,6 +389,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/lookThroughModelPanel.mel", include_str!("../../../../scripts/others/lookThroughModelPanel.mel")),
     ("others/lookThroughModelPanelClipped.mel", include_str!("../../../../scripts/others/lookThroughModelPanelClipped.mel")),
     ("others/lookThroughSelected.mel", include_str!("../../../../scripts/others/lookThroughSelected.mel")),
+    ("others/lookupTable.mel", include_str!("../../../../scripts/others/lookupTable.mel")),
     ("others/mSkinCluster.mel", include_str!("../../../../scripts/others/mSkinCluster.mel")),
     ("others/makeCameraRenderable.mel", include_str!("../../../../scripts/others/makeCameraRenderable.mel")),
     ("others/manipMoveOrient.mel", include_str!("../../../../scripts/others/manipMoveOrient.mel")),
