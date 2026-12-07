@@ -1462,6 +1462,36 @@ def _iv_normals(self, arr=None, space=MSpace.kObject):
     return _out(arr, _om2.MItMeshVertex.getNormals(self, space))
 
 
+def _iv_normal_indices(self, arr=None):
+    return _out(arr, _om2.MItMeshVertex.getNormalIndices(self))
+
+
+def _iv_colors(self, arr=None, colorSetName=None):
+    return _out(arr, _om2.MItMeshVertex.getColors(self, colorSetName))
+
+
+def _iv_color_indices(self, arr=None, colorSetName=None):
+    return _out(arr, _om2.MItMeshVertex.getColorIndices(self, colorSetName))
+
+
+def _iv_uv_indices(self, arr=None, uvSet=""):
+    return _out(arr, _om2.MItMeshVertex.getUVIndices(self, uvSet))
+
+
+def _iv_opposite(self, a, b=None):
+    if b is None:
+        return _om2.MItMeshVertex.getOppositeVertex(self, a)
+    _put(a, _om2.MItMeshVertex.getOppositeVertex(self, b))
+
+
+def _iv_set_uv(self, *args):
+    return _om2.MItMeshVertex.setUV(self, *args)
+
+
+def _iv_set_uvs(self, *args):
+    return _om2.MItMeshVertex.setUVs(self, *args)
+
+
 def _iv_uv(self, *args):
     # 1.0: getUV(float2 ptr, uvSet=None).
     if args and isinstance(args[0], _Ptr):
@@ -1492,6 +1522,13 @@ MItMeshVertex = _v1(
         "numUVs": _it_count(_om2.MItMeshVertex, "numUVs"),
         "getNormal": _iv_normal,
         "getNormals": _iv_normals,
+        "getNormalIndices": _iv_normal_indices,
+        "getColors": _iv_colors,
+        "getColorIndices": _iv_color_indices,
+        "getUVIndices": _iv_uv_indices,
+        "getOppositeVertex": _iv_opposite,
+        "setUV": _iv_set_uv,
+        "setUVs": _iv_set_uvs,
         "getUV": _iv_uv,
         "getUVs": _iv_uvs,
     },
