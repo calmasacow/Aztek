@@ -36,7 +36,7 @@ MDAGDrawOverrideInfo		missing class	0	0	0	(whole class)
 MDGContext	maya.OpenMaya	present	9	3	3	current; isCurrent; makeCurrent		kNormal
 MDGContextGuard		missing class	2	0	2	(whole class)		
 MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAction
-MDGModifier	maya.OpenMaya	present	36	22	11	addExtensionAttribute; deleteMetadata; linkExtensionAttributeToPlugin; newPlugValueInt64; removeExtensionAttribute; removeExtensionAttributeIfUnset; removeMultiInstance; renameAttribute; setMetadata; setNodeLockState; unlinkExtensionAttributeFromPlugin		
+MDGModifier	maya.OpenMaya	present	36	33	0			
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDagModifier	maya.OpenMaya	present	5	23	0			
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid
