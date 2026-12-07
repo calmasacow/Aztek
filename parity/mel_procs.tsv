@@ -134,7 +134,7 @@ AEUpdateBakedTexturesReplace		string $messagePlug	AEhardwareRenderingGlobalsTemp
 AEUpdateMaxTextureResNew		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEUpdateMaxTextureResReplace		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEVRMatOverrideFlags		string $node	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
-AEVROverrideFlags		string $node	AEVROverrideFlags.mel	missing	
+AEVROverrideFlags		string $node	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
 AEWResolutionNew		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEWResolutionReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEabsOverrideTemplate		string $nodeName	AEabsOverrideTemplate.mel	missing	
@@ -3294,18 +3294,18 @@ UnstackShellsCallback		string $parent, int $doIt	performUnstackShells.mel	done	s
 UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
 UpdatePlaybackAndAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 UpdateTab		string $selection, string $parent, string $window	lockingKeyableWnd.mel	missing	
-VRChangeEdgeWeights			AEVROverrideFlags.mel	missing	
-VRCreateAttributes		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRCreateEdgeWeightControl		int $nCreateUI, string $strNodeName	AEVROverrideFlags.mel	missing	
-VRCreateEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRCreateEdgeWeightPreset		int $nCreateUI, string $strNodeName	AEVROverrideFlags.mel	missing	
-VRCreateEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRCreateUI		int $nCreateButton, string $strNodeName	AEVROverrideFlags.mel	missing	
-VREdgeStyleControl		string $strNodeName	AEVROverrideFlags.mel	missing	
-VREnableEdgeStyleOps		string $strNodeName, int $nEnable	AEVROverrideFlags.mel	missing	
-VREnableUI		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRFillObjectUIChanged		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRLoadAttributes		string $strNodeName	AEVROverrideFlags.mel	missing	
+VRChangeEdgeWeights			AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateAttributes		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateEdgeWeightControl		int $nCreateUI, string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateEdgeWeightPreset		int $nCreateUI, string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRCreateUI		int $nCreateButton, string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VREdgeStyleControl		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VREnableEdgeStyleOps		string $strNodeName, int $nEnable	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VREnableUI		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRFillObjectUIChanged		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRLoadAttributes		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
 VRMATChangeEdgeWeights		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 VRMATCreateEdgeWeightControl		int $nCreateUI, string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 VRMATCreateEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
@@ -3318,9 +3318,9 @@ VRMATFillObjectUIChanged		string $strNodeName	AEVRMatOverrideFlags.mel	done	scri
 VRMATReplaceEdgeWeightControlUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 VRMATReplaceEdgeWeightPresetUI		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
 VRMATSetEdgeWeight		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AETemplates/AEVRMatOverrideFlags.mel; crates/aztek_host/tests/procs_ae_vrmat_override_flags.rs
-VRReplaceEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRReplaceEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	missing	
-VRSetEdgeWeight		string $strNodeName	AEVROverrideFlags.mel	missing	
+VRReplaceEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRReplaceEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
+VRSetEdgeWeight		string $strNodeName	AEVROverrideFlags.mel	done	scripts/AETemplates/AEVROverrideFlags.mel; crates/aztek_host/tests/procs_ae_vr_override_flags.rs
 WarnAboutSerialExecutionFallback			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 WindowMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 __INST_OBJ_LIST_addItemsFromList		string $list[]	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -8150,7 +8150,7 @@ getRenderableCameras	string[]		getRenderableCameras.mel	done	scripts/others/getR
 getRendererTabLayout	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 getResolutionPlaneFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getRigFkNodes	string[]	string $pCharacter, int $includeRefNode	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-getRigStyleColorRGB	float[]	string $c	hikRigDisplayUtils.mel	missing	
+getRigStyleColorRGB	float[]	string $c	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 getRunTimeCommandAnnotation	string	string $runTimeCommand	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 getSceneBaseName	string		performExportToPrecompFile.mel	missing	
@@ -8553,7 +8553,7 @@ hikGetIKEffectorNode	string	string $pCharacter, int $nodeId	hikControlRigUtils.m
 hikGetIKWriter	string	string $ctrlset	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetIkNodesFromControlRig	string[]	string $controlSet, int $includeAux	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetInputType	int	string $pCharacter	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
-hikGetLastSelectedRigStyle	int		hikRigDisplayUtils.mel	missing	
+hikGetLastSelectedRigStyle	int		hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikGetLiveStateClient	string	string $pCharacter, int $pCreate	hikLiveConnectionUtils.mel	missing	
 hikGetNodeNameFromNode	string	string $node	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetOrBuildSolverNode	string	string $pCharacter	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
@@ -8569,7 +8569,7 @@ hikGetRigFKNodes	string[]	string $character, int $includeRefNode	hikControlRigUt
 hikGetRigFkNodes	string[]	string $pCharacter, int $includeRefNode	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetRigIKNodes	string[]	string $character	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetRigIkNodes	string[]	string $pCharacter	hikCharacterControlsUtils.mel	done	scripts/others/hikCharacterControlsUtils.mel; crates/aztek_host/tests/procs_hik_character_controls_utils.rs
-hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	missing	
+hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	native command
 hikGetSkeletonGeneratorNode	string	string $pCharacter	hikSkeletonUtils.mel	missing	
@@ -8600,7 +8600,7 @@ hikIsCharacterInputTypeNone	int	string $character	hikInputSourceUtils.mel	done	s
 hikIsCharacterInputTypeRig	int	string $character	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikIsCharacterInputTypeStance	int	string $character	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikIsCharacterLiveActive	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
-hikIsCharacterSkeletonVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
+hikIsCharacterSkeletonVisible	int	string $pCharacter	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikIsCharacterizationInValidOrWarningState	int		hikDefinitionUtils.mel	missing	
 hikIsCharacterizationToolUICmdPluginLoaded	int		hikDefinitionUtils.mel	missing	
 hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
@@ -8608,9 +8608,9 @@ hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hi
 hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
-hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
-hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
-hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
+hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikIsRotateOnlyFK	int	int $nodeId	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
@@ -8673,15 +8673,15 @@ hikSetDirectCharacterInputNoRetarget		string $pCharacter, string $pNewCharacterS
 hikSetInactiveStanceInput		string $pCharacter	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikSetKeyframeCB			hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikSetKeyingMode			hikKeyingModeOperation.mel	done	scripts/others/hikKeyingModeOperation.mel
-hikSetLastSelectedRigStyle		int $inx	hikRigDisplayUtils.mel	missing	
+hikSetLastSelectedRigStyle		int $inx	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikSetLiveCharacterInput		string $pCharacter	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikSetLiveState		string $pCharacter, int $pState	hikLiveConnectionUtils.mel	missing	
 hikSetModalKey		string $keyType	hikKeyingModeOperation.mel	done	scripts/others/hikKeyingModeOperation.mel
-hikSetRigFkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	missing	
-hikSetRigIkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	missing	
+hikSetRigFkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikSetRigIkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikSetRigInput		string $pCharacter	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikSetRigLook		string $look	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
-hikSetRigLookAndFeel		string $character, int $inx	hikRigDisplayUtils.mel	missing	
+hikSetRigLookAndFeel		string $character, int $inx	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikSetRollBonesDefaultsOnPropertyState		string $pProperty2State	hikSkeletonOperations.mel	done	scripts/others/hikSkeletonOperations.mel; crates/aztek_host/tests/procs_hik_skeleton_operations.rs
 hikSetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikSetSkROffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $rx, float $ry, float $rz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
@@ -8695,11 +8695,11 @@ hikSetSkeletonRadius		string $pCharacter	hikSkeletonUtils.mel	done	scripts/other
 hikSetSpineOrNeckGlobalTRS		string $pCharacter, string $skeletonGeneratorNode, string $pSpineOrNeck	hikSkeletonUtils.mel	missing	
 hikSetStanceInput		string $pCharacter	hikInputSourceUtils.mel	done	scripts/others/hikInputSourceUtils.mel; crates/aztek_host/tests/procs_hik_input_source_utils.rs; #909
 hikShowHide		string $type	hikCharacterControlsUI.mel	missing	
-hikShowHideRigAuxiliaryNodes		string $character, int $showOrHide, int $auxType	hikRigDisplayUtils.mel	missing	
-hikShowHideRigFkNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	missing	
-hikShowHideRigIKNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	missing	
-hikShowHideSkOrRigOnSourceInput		string $character	hikRigDisplayUtils.mel	missing	
-hikShowHideSkeletonNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	missing	
+hikShowHideRigAuxiliaryNodes		string $character, int $showOrHide, int $auxType	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikShowHideRigFkNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikShowHideRigIKNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikShowHideSkOrRigOnSourceInput		string $character	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
+hikShowHideSkeletonNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikShowLiveConnectionTool			hikLiveConnectionUI.mel	missing	
 hikStancePose			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikSyncControlRig		string $pControlSet	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)

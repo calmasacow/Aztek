@@ -1,0 +1,436 @@
+// hikRigDisplayUtils: the visibility of a character's skeleton, its control rig's FK and IK controls, and its auxiliary
+// effectors and pivots, plus the rig looks. Host look-up helpers are used where they exist; a control set's slots and
+// option variables stand in otherwise.
+
+proc string[] hduPositions()
+{
+    return {"Yellow", "Red", "Blue", "White"};
+}
+
+proc string hduRig(string $character)
+{
+    string $rig = "";
+    if ($character != "" && `exists hikGetControlRig`)
+        catchQuiet($rig = `hikGetControlRig $character`);
+    if ($rig == "" && `objExists ($character + "_ControlRig")`)
+        $rig = $character + "_ControlRig";
+    return $rig;
+}
+
+proc string[] hduEffectorNames(string $rig)
+{
+    string $slots[] = {};
+    if ($rig != "" && `objExists $rig`)
+        catchQuiet($slots = `listAttr -string "*Effector" $rig`);
+    return $slots;
+}
+
+proc int hduEffectorCount(string $rig)
+{
+    int $count = 0;
+    if (`exists GetHIKEffectorCount`)
+        catchQuiet($count = `GetHIKEffectorCount`);
+    if ($count > 0)
+        return $count;
+    return size(hduEffectorNames($rig));
+}
+
+proc string hduEffectorName(string $rig, int $index)
+{
+    string $name = "";
+    if (`exists GetHIKEffectorName`)
+        catchQuiet($name = `GetHIKEffectorName($index)`);
+    if ($name != "")
+        return $name;
+    string $slots[] = hduEffectorNames($rig);
+    return ($index >= 0 && $index < size($slots)) ? $slots[$index] : "";
+}
+
+proc int hduEffectorNodeCount(string $character, string $rig, int $index)
+{
+    string $name = hduEffectorName($rig, $index);
+    if ($name == "")
+        return 0;
+    string $slot = $rig + "." + $name;
+    if (!`objExists $slot`)
+        return 0;
+    string $nodes[] = {};
+    catchQuiet($nodes = `listConnections $slot`);
+    return size($nodes);
+}
+
+proc string hduEffectorNode(string $character, string $rig, int $index, int $set)
+{
+    string $node = "";
+    if (`exists hikGetIKEffectorNode`)
+        catchQuiet($node = `hikGetIKEffectorNode $character $index`);
+    if ($node != "")
+        return $node;
+    string $name = hduEffectorName($rig, $index);
+    if ($name == "")
+        return "";
+    string $slot = $rig + "." + $name + "[" + $set + "]";
+    if (`objExists $slot`)
+        catchQuiet($node = `hikGetIKEffectorNode $character $index`);
+    if ($node == "" && `objExists ($rig + "." + $name)`) {
+        string $nodes[] = {};
+        catchQuiet($nodes = `listConnections ($rig + "." + $name)`);
+        if ($set < size($nodes))
+            $node = $nodes[$set];
+    }
+    return $node;
+}
+
+proc string[] hduFkNodes(string $character, string $rig)
+{
+    string $nodes[] = {};
+    if ($rig == "")
+        return $nodes;
+    if (`exists hikGetRigFKNodes`)
+        catchQuiet($nodes = `hikGetRigFKNodes $character 0`);
+    if (size($nodes) == 0 && `exists hikGetFkNodesFromControlRig`)
+        catchQuiet($nodes = `hikGetFkNodesFromControlRig $rig`);
+    return $nodes;
+}
+
+proc int hduIsAuxiliary(string $node)
+{
+    if (`exists hikIsAuxiliary`)
+        return `hikIsAuxiliary $node`;
+    if (`objExists ($node + ".auxEffector")`)
+        return `getAttr ($node + ".auxEffector")`;
+    return 0;
+}
+
+proc string[] hduAuxiliaryNodes(string $character)
+{
+    string $aux[] = {};
+    string $rig = hduRig($character);
+    if ($rig == "")
+        return $aux;
+    string $all[] = {};
+    if (`exists hikGetIkNodesFromControlRig`)
+        catchQuiet($all = `hikGetIkNodesFromControlRig $rig 1`);
+    for ($node in $all)
+        if (hduIsAuxiliary($node))
+            $aux[size($aux)] = $node;
+    if (size($aux) > 0 || size($all) > 0)
+        return $aux;
+    int $count = hduEffectorCount($rig);
+    int $index = 0;
+    while ($index < $count) {
+        int $sets = hduEffectorNodeCount($character, $rig, $index);
+        int $set = 1;
+        while ($set < $sets) {
+            string $node = hduEffectorNode($character, $rig, $index, $set);
+            if ($node != "")
+                $aux[size($aux)] = $node;
+            $set += 1;
+        }
+        $index += 1;
+    }
+    return $aux;
+}
+
+proc int hduVisible(string $node)
+{
+    if ($node == "" || !`objExists ($node + ".visibility")`)
+        return 0;
+    int $visible = 0;
+    catchQuiet($visible = `getAttr ($node + ".visibility")`);
+    return $visible;
+}
+
+proc hduShowHide(string $node, int $show)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    if ($show)
+        catchQuiet(`showHidden $node`);
+    else
+        catchQuiet(`hide $node`);
+}
+
+proc int hduStyleIndex(string $look, int $ik)
+{
+    string $name = `tolower $look`;
+    if ($name == "wire" || $name == "none")
+        return 0;
+    if ($name == "stick")
+        return $ik ? 1 : 2;
+    if ($name == "box")
+        return $ik ? 3 : 3;
+    return 0;
+}
+
+proc int hduColorIndex(string $name)
+{
+    string $color = `tolower $name`;
+    if ($color == "yellow")
+        return 25;
+    if ($color == "red")
+        return 4;
+    if ($color == "blue")
+        return 6;
+    return 0;
+}
+
+proc hduAddDouble3(string $node, string $long, float $x, float $y, float $z)
+{
+    if (`attributeExists $long $node`)
+        return;
+    catchQuiet(`addAttr -longName $long -attributeType "double3" $node`);
+    if (`attributeExists $long $node`)
+        catchQuiet(`setAttr ($node + "." + $long) $x $y $z`);
+}
+
+proc hduAddLookAttrs(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    if (!`attributeExists "look" $node`)
+        catchQuiet(`addAttr -longName "look" -attributeType "long" $node`);
+    if (!`attributeExists "radius" $node`)
+        catchQuiet(`addAttr -longName "radius" -attributeType "double" $node`);
+    hduAddDouble3($node, "scaleOffset", 1.0, 1.0, 1.0);
+    hduAddDouble3($node, "translateOffset", 0.0, 0.0, 0.0);
+    hduAddDouble3($node, "rotateOffset", 0.0, 0.0, 0.0);
+}
+
+proc hduSetLook(string $node, string $look, int $ik, float $scale)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    hduAddLookAttrs($node);
+    int $style = hduStyleIndex($look, $ik);
+    if (`attributeExists "look" $node`)
+        catchQuiet(`setAttr ($node + ".look") $style`);
+    if (`attributeExists "radius" $node`)
+        catchQuiet(`setAttr ($node + ".radius") (0.5 * $scale)`);
+    if (`attributeExists "scaleOffset" $node`)
+        catchQuiet(`setAttr ($node + ".scaleOffset") 1.0 1.0 1.0`);
+    if (`attributeExists "translateOffset" $node`)
+        catchQuiet(`setAttr ($node + ".translateOffset") 0.0 0.0 0.0`);
+    if (`attributeExists "rotateOffset" $node`)
+        catchQuiet(`setAttr ($node + ".rotateOffset") 0.0 0.0 0.0`);
+    if (`attributeExists "overrideColor" $node`)
+        catchQuiet(`setAttr ($node + ".overrideColor") (hduColorIndex($look))`);
+}
+
+// The look names the rig uses.
+global proc string hikGetRigStyleName(int $style)
+{
+    switch ($style) {
+        case 0: return "Wire";
+        case 1: return "Stick";
+        case 2: return "Box";
+        default: return "Invalid";
+    }
+}
+
+// A style colour as red, green and blue.
+global proc float[] getRigStyleColorRGB(string $c)
+{
+    string $name = `tolower $c`;
+    switch ($name) {
+        case "yellow": return {1.0, 1.0, 0.0};
+        case "red": return {1.0, 0.25, 0.25};
+        case "blue": return {0.25, 0.25, 1.0};
+        default: return {1.0, 1.0, 1.0};
+    }
+}
+
+global proc int hikGetLastSelectedRigStyle()
+{
+    int $style = 0;
+    if (`optionVar -exists "mayahikLastSelectedRigStyle"`)
+        catchQuiet($style = `optionVar -query "mayahikLastSelectedRigStyle"`);
+    return $style;
+}
+
+global proc hikSetLastSelectedRigStyle(int $inx)
+{
+    optionVar -category "HumanIK" -intValue "mayahikLastSelectedRigStyle" $inx;
+}
+
+// Sets one FK control's look.
+global proc hikSetRigFkLookAndFeel(string $character, string $look)
+{
+    string $rig = hduRig($character);
+    if ($rig == "")
+        return;
+    float $scale = 1.0;
+    if (`exists hikGetCharacterScale`)
+        catchQuiet($scale = `hikGetCharacterScale $character`);
+    for ($node in hduFkNodes($character, $rig))
+        hduSetLook($node, $look, 0, $scale);
+    optionVar -stringValue ("hikFkLook_" + $character) $look;
+}
+
+// Sets one IK effector's look.
+global proc hikSetRigIkLookAndFeel(string $character, string $look)
+{
+    string $rig = hduRig($character);
+    if ($rig == "")
+        return;
+    float $scale = 1.0;
+    if (`exists hikGetCharacterScale`)
+        catchQuiet($scale = `hikGetCharacterScale $character`);
+    int $count = hduEffectorCount($rig);
+    int $index = 0;
+    while ($index < $count) {
+        string $node = hduEffectorNode($character, $rig, $index, 0);
+        if ($node != "")
+            hduSetLook($node, $look, 1, $scale);
+        $index += 1;
+    }
+    optionVar -stringValue ("hikIkLook_" + $character) $look;
+}
+
+global proc hikSetRigLookAndFeel(string $character, int $inx)
+{
+    string $style = hikGetRigStyleName($inx);
+    hikSetRigIkLookAndFeel($character, $style);
+    hikSetRigFkLookAndFeel($character, $style);
+    hikSetLastSelectedRigStyle($inx);
+}
+
+global proc hikShowHideRigIKNodes(string $pCharacter, int $pShowOrHide)
+{
+    string $rig = hduRig($pCharacter);
+    if ($rig == "")
+        return;
+    int $count = hduEffectorCount($rig);
+    int $index = 0;
+    while ($index < $count) {
+        hduShowHide(hduEffectorNode($pCharacter, $rig, $index, 0), $pShowOrHide);
+        $index += 1;
+    }
+}
+
+global proc hikShowHideRigFkNodes(string $pCharacter, int $pShowOrHide)
+{
+    string $rig = hduRig($pCharacter);
+    if ($rig == "")
+        return;
+    for ($node in hduFkNodes($pCharacter, $rig))
+        hduShowHide($node, $pShowOrHide);
+}
+
+global proc hikShowHideSkeletonNodes(string $pCharacter, int $pShowOrHide)
+{
+    string $nodes[] = {};
+    if (`exists hikGetSkeletonNodes`)
+        catchQuiet($nodes = `hikGetSkeletonNodes $pCharacter`);
+    int $index = 1;
+    while ($index < size($nodes)) {
+        string $node = $nodes[$index];
+        if (`objExists ($node + ".drawStyle")`) {
+            if (!$pShowOrHide)
+                catchQuiet(`setAttr ($node + ".drawStyle") 2`);
+            else
+                catchQuiet(`setAttr ($node + ".drawStyle") 0`);
+        } else {
+            hduShowHide($node, $pShowOrHide);
+        }
+        $index += 1;
+    }
+}
+
+global proc hikShowHideRigAuxiliaryNodes(string $character, int $showOrHide, int $auxType)
+{
+    if ($character == "")
+        return;
+    for ($node in hduAuxiliaryNodes($character)) {
+        int $isAux = hduIsAuxiliary($node);
+        if ($auxType == 2 || ($auxType == 0 && $isAux) || ($auxType == 1 && !$isAux))
+            hduShowHide($node, $showOrHide);
+    }
+}
+
+global proc int hikIsRigIKVisible(string $pCharacter)
+{
+    string $rig = hduRig($pCharacter);
+    if ($rig == "")
+        return 0;
+    return hduVisible(hduEffectorNode($pCharacter, $rig, 1, 0));
+}
+
+global proc int hikIsRigFKVisible(string $pCharacter)
+{
+    string $rig = hduRig($pCharacter);
+    if ($rig == "")
+        return 0;
+    string $nodes[] = hduFkNodes($pCharacter, $rig);
+    if (size($nodes) == 0)
+        return 0;
+    return hduVisible($nodes[0]);
+}
+
+global proc int hikIsCharacterSkeletonVisible(string $pCharacter)
+{
+    if ($pCharacter == "" || !`exists hikGetSkNode`)
+        return 0;
+    string $node = "";
+    catchQuiet($node = `hikGetSkNode $pCharacter 1`);
+    if ($node == "")
+        return 0;
+    if (`objExists ($node + ".drawStyle")`) {
+        int $style = 0;
+        catchQuiet($style = `getAttr ($node + ".drawStyle")`);
+        return ($style != 2) ? 1 : 0;
+    }
+    return hduVisible($node);
+}
+
+global proc int hikIsRigAuxiliaryNodesVisible(string $character, int $auxType)
+{
+    if ($character == "")
+        return 0;
+    string $aux[] = hduAuxiliaryNodes($character);
+    if (size($aux) == 0)
+        return 1;
+    for ($node in $aux) {
+        int $isAux = hduIsAuxiliary($node);
+        if (($auxType == 2 || ($auxType == 0 && $isAux) || ($auxType == 1 && !$isAux)) && !hduVisible($node))
+            return 0;
+    }
+    return 1;
+}
+
+// The input a character is shown through: 1 means its control rig, anything else its skeleton. A host without the
+// input query keeps the value in an option variable, rig input when a rig exists.
+proc int hduInputType(string $character)
+{
+    int $input = 0;
+    if (`exists hikGetInputType`)
+        catchQuiet($input = `hikGetInputType $character`);
+    else {
+        if (`optionVar -exists ("hikInputType_" + $character)`)
+            catchQuiet($input = `optionVar -query ("hikInputType_" + $character)`);
+        else
+            $input = (hduRig($character) != "") ? 1 : 0;
+    }
+    return $input;
+}
+
+global proc hikShowHideSkOrRigOnSourceInput(string $character)
+{
+    if ($character == "")
+        return;
+    int $enabled = 0;
+    if (`exists hikIsCharacterEnabled`)
+        catchQuiet($enabled = `hikIsCharacterEnabled $character`);
+    else
+        $enabled = 1;
+    int $input = hduInputType($character);
+    if ($input == 1) {
+        hikShowHideRigIKNodes($character, 1);
+        hikShowHideRigFkNodes($character, 1);
+        hikShowHideSkeletonNodes($character, 0);
+    } else {
+        hikShowHideRigIKNodes($character, 0);
+        hikShowHideRigFkNodes($character, 0);
+        hikShowHideSkeletonNodes($character, 1);
+    }
+}

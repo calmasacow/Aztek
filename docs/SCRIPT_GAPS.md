@@ -699,3 +699,13 @@ the script uses it.
 - hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition: needs the characterisation tool's own export (the mapping is written as XML through hikSaveTemplate, to a chosen file or the path in optionVar hikDefinitionMappingFile or hikDefinitionExportFile).
 - hikDefinitionOperations: hikDeleteDefinition: needs characterizationToolUICmd -deletecurrentchar (the character and its Humanoid IK state, solver, retargeter and property nodes are deleted directly and the skeleton joints stay).
 - hikDefinitionOperations: hikRenameDefinition: needs the characterisation tool's prompt (a path in optionVar hikDefinitionRenameTo stands in for the prompt, and the skeleton, rig and writer nodes are renamed with the character).
+ HEAD
+- hikRigDisplayUtils: (file): needs the rig style files (RigFkStyle*.txt and RigIkStyle*.txt); the looks use built-in style, radius, offset and colour values instead
+- hikRigDisplayUtils: hikSetRigFkLookAndFeel/hikSetRigIkLookAndFeel: needs the FK joints to be hikFKJoint nodes with look, radius, scaleOffset, translateOffset and rotateOffset (the channels are added to whatever control the rig holds)
+- hikRigDisplayUtils: hikIsRigFKVisible/hikShowHideRigFkNodes: needs hikGetSkNode to accept a control set (the rig's FK controls are read with hikGetRigFKNodes)
+- hikRigDisplayUtils: hikShowHideSkOrRigOnSourceInput: needs hikGetInputType and the enabled state (the input type is kept in hikInputType_<character> and decides on its own)
+- hikRigDisplayUtils: hikIsRigAuxiliaryNodesVisible/hikShowHideRigAuxiliaryNodes: needs the control set's effector slots to list every set (hikGetIkNodesFromControlRig lists them)
+- AEVROverrideFlags: AEVROverrideFlags: needs the vector renderer's attribute customisations (the page adds the attributes and lays out the controls, but editorTemplate records no custom interface here)
+- AEVROverrideFlags: VRFillObjectUIChanged: needs defaultRenderGlobals.ren and a vectorRenderGlobals image format (without a vector renderer the fill is left as set)
+- AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
+- AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
