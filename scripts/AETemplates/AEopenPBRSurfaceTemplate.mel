@@ -1,0 +1,183 @@
+// AEopenPBRSurfaceTemplate: the Attribute Editor page for an open PBR surface shader. It groups the base, specular, coat,
+// transmission and subsurface rows and keeps the numeric controls on their attributes. A shader that lacks a row's
+// attribute still shows the row; the control then edits an option variable so the page is not left empty.
+
+proc int pbrHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string pbrKey(string $node, string $attr)
+{
+    return ("AEPBR_" + $node + "_" + $attr);
+}
+
+proc string pbrStored(string $node, string $attr, string $fallback)
+{
+    if (!`optionVar -exists (pbrKey($node, $attr))`)
+        return $fallback;
+    return `optionVar -query (pbrKey($node, $attr))`;
+}
+
+proc string pbrNodeOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $attr;
+}
+
+proc string pbrAttrOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+global proc AEshaderNamedReplace(string $attrName)
+{
+    string $node = pbrNodeOf($attrName);
+    string $attr = pbrAttrOf($attrName);
+    string $control = ("AEPBR_" + $attr + "Field");
+    if (!`textField -exists $control`)
+        return;
+    string $value = pbrStored($node, $attr, "");
+    if (pbrHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    catchQuiet(`textField -edit -text $value $control`);
+}
+
+proc pbrFileNew(string $attrName)
+{
+    string $attr = pbrAttrOf($attrName);
+    string $node = pbrNodeOf($attrName);
+    string $control = ("AEPBR_" + $attr + "Field");
+    if (!`textFieldButtonGrp -exists $control`) {
+        textFieldButtonGrp -label "" -text (pbrStored($node, $attr, "")) -buttonLabel "..." -buttonCommand ("AEshaderBrowse \"" + $attrName + "\"") $control;
+        setParent ..;
+    }
+    pbrFileReplace($attrName);
+}
+
+proc pbrFileReplace(string $attrName)
+{
+    string $attr = pbrAttrOf($attrName);
+    string $node = pbrNodeOf($attrName);
+    string $control = ("AEPBR_" + $attr + "Field");
+    if (!`textFieldButtonGrp -exists $control`)
+        return;
+    string $value = pbrStored($node, $attr, "");
+    if (pbrHas($node, $attr)) {
+        string $source[] = `listConnections -source 1 -plugs 1 ($node + "." + $attr)`;
+        if (size($source))
+            $value = $source[0];
+    }
+    catchQuiet(`textFieldButtonGrp -edit -text $value $control`);
+}
+
+global proc AEshaderBrowse(string $attrName)
+{
+    string $node = pbrNodeOf($attrName);
+    string $attr = pbrAttrOf($attrName);
+    string $picked[] = `fileDialog2 -fileMode 1 -caption "Choose a Texture"`;
+    if (!size($picked))
+        return;
+    optionVar -stringValue (pbrKey($node, $attr)) $picked[0];
+    if (`textFieldButtonGrp -exists ("AEPBR_" + $attr + "Field")`)
+        catchQuiet(`textFieldButtonGrp -edit -text $picked[0] ("AEPBR_" + $attr + "Field")`);
+    if (pbrHas($node, $attr))
+        catchQuiet(`connectAttr -force $picked[0] ($node + "." + $attr)`);
+}
+
+global proc AEshaderAbbeNew(string $attrName)
+{
+    string $attr = pbrAttrOf($attrName);
+    string $control = ("AEPBR_" + $attr + "Slider");
+    if (!`attrFieldSliderGrp -exists $control`)
+        attrFieldSliderGrp -label "Abbe Number" -minValue 0 -maxValue 100 -attribute $attrName $control;
+    AEshaderNamedReplace($attrName);
+}
+
+global proc AEshaderIORNew(string $attrName)
+{
+    string $attr = pbrAttrOf($attrName);
+    string $control = ("AEPBR_" + $attr + "Slider");
+    if (!`attrFieldSliderGrp -exists $control`)
+        attrFieldSliderGrp -label "IOR" -minValue 1.0 -maxValue 3.0 -attribute $attrName $control;
+    AEshaderNamedReplace($attrName);
+}
+
+global proc AEshaderSSSNew(string $attrName) { pbrFileNew($attrName); }
+global proc AEshaderSSSReplace(string $attrName) { pbrFileReplace($attrName); }
+global proc AEshaderCoatBumpNew(string $attrName) { pbrFileNew($attrName); }
+global proc AEshaderCoatBumpReplace(string $attrName) { pbrFileReplace($attrName); }
+global proc AEshaderCoatTangentNew(string $attrName) { pbrFileNew($attrName); }
+global proc AEshaderCoatTangentReplace(string $attrName) { pbrFileReplace($attrName); }
+global proc AEshaderTangentNew(string $attrName) { pbrFileNew($attrName); }
+global proc AEshaderTangentReplace(string $attrName) { pbrFileReplace($attrName); }
+
+global proc AEopenPBRSurfaceOnAttrChanged(string $nodeName)
+{
+    string $node = $nodeName;
+    int $coat = 0, $transmission = 0, $sss = 0;
+    if (pbrHas($node, "coat"))
+        catchQuiet($coat = `getAttr ($node + ".coat")`);
+    if (pbrHas($node, "transmission"))
+        catchQuiet($transmission = `getAttr ($node + ".transmission")`);
+    if (pbrHas($node, "subsurface"))
+        catchQuiet($sss = `getAttr ($node + ".subsurface")`);
+    catchQuiet(`editorTemplate -dimControl $node "coatRoughness" ($coat == 0)`);
+    catchQuiet(`editorTemplate -dimControl $node "coatIOR" ($coat == 0)`);
+    catchQuiet(`editorTemplate -dimControl $node "transmissionDepth" ($transmission == 0)`);
+    catchQuiet(`editorTemplate -dimControl $node "transmissionColor" ($transmission == 0)`);
+    catchQuiet(`editorTemplate -dimControl $node "subsurfaceColor" ($sss == 0)`);
+    catchQuiet(`editorTemplate -dimControl $node "subsurfaceRadius" ($sss == 0)`);
+}
+
+global proc AEopenPBRSurfaceTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Base" -collapse 0;
+    editorTemplate -addControl "base";
+    editorTemplate -addControl "baseColor";
+    editorTemplate -addControl "diffuseRoughness";
+    editorTemplate -addControl "metalness";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Specular" -collapse 0;
+    editorTemplate -callCustom "AEshaderIORNew" "AEshaderNamedReplace" ($node + ".specularIOR");
+    editorTemplate -callCustom "AEshaderAbbeNew" "AEshaderNamedReplace" ($node + ".specularAbbe");
+    editorTemplate -addControl "specularRoughness";
+    editorTemplate -addControl "specularAnisotropy";
+    editorTemplate -callCustom "AEshaderTangentNew" "AEshaderTangentReplace" ($node + ".specularTangent");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Coat" -collapse 1;
+    editorTemplate -addControl "coat";
+    editorTemplate -addControl "coatRoughness";
+    editorTemplate -addControl "coatIOR";
+    editorTemplate -callCustom "AEshaderCoatBumpNew" "AEshaderCoatBumpReplace" ($node + ".coatBump");
+    editorTemplate -callCustom "AEshaderCoatTangentNew" "AEshaderCoatTangentReplace" ($node + ".coatTangent");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Transmission" -collapse 1;
+    editorTemplate -addControl "transmission";
+    editorTemplate -addControl "transmissionColor";
+    editorTemplate -addControl "transmissionDepth";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Subsurface" -collapse 1;
+    editorTemplate -addControl "subsurface";
+    editorTemplate -addControl "subsurfaceColor";
+    editorTemplate -addControl "subsurfaceRadius";
+    editorTemplate -callCustom "AEshaderSSSNew" "AEshaderSSSReplace" ($node + ".subsurfaceColor");
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEopenPBRSurfaceOnAttrChanged($node);
+}

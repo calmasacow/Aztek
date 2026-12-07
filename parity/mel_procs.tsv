@@ -1623,8 +1623,8 @@ AEoffsetCurveTemplate		string $nodeName	AEoffsetCurveTemplate.mel	missing
 AEoffsetDeformerTemplate		string $nodeName	AEoffsetDeformerTemplate.mel	missing	
 AEoffsetSurfaceTemplate		string $nodeName	AEoffsetSurfaceTemplate.mel	missing	
 AEoldPlace3dTxTemplate		string $nodeName	AEoldPlace3dTxTemplate.mel	missing	
-AEopenPBRSurfaceOnAttrChanged		string $nodeName	AEopenPBRSurfaceTemplate.mel	missing	
-AEopenPBRSurfaceTemplate		string $nodeName	AEopenPBRSurfaceTemplate.mel	missing	
+AEopenPBRSurfaceOnAttrChanged		string $nodeName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEopenPBRSurfaceTemplate		string $nodeName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEopticalFXTemplate		string $nodeName	AEopticalFXTemplate.mel	missing	
 AEorTemplate		string $nodeName	AEorTemplate.mel	missing	
 AEorientCacheNew		string $plug	AEorientConstraintTemplate.mel	missing	
@@ -2077,26 +2077,26 @@ AEsetDisplayToNodes			showEditor.mel	done	scripts/others/showEditor.mel
 AEsetLocalPivots		string $nodeName	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AEsetRangeTemplate		string $nodeName	AEsetRangeTemplate.mel	missing	
 AEsetWorldPivots		string $nodeName	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
-AEshaderAbbeNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
+AEshaderAbbeNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderBumpNew		string $attrName	AElambertCommon.mel	missing	
 AEshaderBumpNew2		string $attrName	AEparticleCloudTemplate.mel	missing	
 AEshaderBumpReplace		string $attrName	AElambertCommon.mel	missing	
 AEshaderBumpReplace2		string $attrName	AEparticleCloudTemplate.mel	missing	
-AEshaderCoatBumpNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatBumpReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatTangentReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
+AEshaderCoatBumpNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderCoatBumpReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderCoatTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderCoatTangentReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderGlowTemplate		string $nodeName	AEshaderGlowTemplate.mel	missing	
-AEshaderIORNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
+AEshaderIORNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderListTemplate		string $nodeName	AEshaderListTemplate.mel	missing	
-AEshaderNamedReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
+AEshaderNamedReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderOverrideShaderNew		string $attr	AEshaderOverrideTemplate.mel	missing	
 AEshaderOverrideShaderReplace		string $attr	AEshaderOverrideTemplate.mel	missing	
 AEshaderOverrideTemplate		string $nodeName	AEshaderOverrideTemplate.mel	missing	
-AEshaderSSSNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderSSSReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderTangentReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
+AEshaderSSSNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderSSSReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
+AEshaderTangentReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderTypeCB		string $parent, string $shaderNode	AEshaderTypeNew.mel	missing	
 AEshaderTypeDropCB		string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type	AEshaderTypeNew.mel	missing	
 AEshaderTypeNew		string $messagePlug	AEshaderTypeNew.mel	missing	
