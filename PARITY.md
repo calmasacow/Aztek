@@ -6806,6 +6806,12 @@ connectors that are absent are recorded in option variables or message links, as
 `crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
 
+
+
+## Emitter painting
+
+07/12/2026. The script paint tool's emitter mode keeps a slot per painted surface and makes the emitter group, the particle shape and one emitter per painted grid point. It removes them again, paints the emitter and particle attributes, and switches the particle render type on one render type operation. The tool window holds the grid, operation, attribute and creation controls. The host lacks the paint tool's creation-range flags on the emitter command, so the ranges are written after creation; the other differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_emitter_paint.rs` and the batch script `crates/aztek_host/tests/batch/emitter_paint.mel`.
+
 ## Marking menu editor
 
 07/12/2026. `menuEditorWnd` lists the marking menus and their Hotbox or Hotkey Editor use, and
@@ -6841,3 +6847,4 @@ effectors a look, radius, offset and colour, with `hikGetRigStyleName`, `getRigS
 it. The built-in looks stand in for the style files, and the input type is kept in an option variable;
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
 batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
+
