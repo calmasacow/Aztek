@@ -184,7 +184,7 @@ pub(crate) fn evaluation_manager(s: &mut Session, a: &Args) -> Option<CmdResult>
         if asked(a, "manipulationReady") {
             return Some(Ok(json!(true)));
         }
-        for (k, def) in [("idleAction", json!(1)), ("manipulationPrevalidation", json!(true)), ("reduceGraphRebuild", json!(false)), ("safeMode", json!(true))] {
+        for (k, def) in [("idleAction", json!(1)), ("manipulation", json!(false)), ("manipulationPrevalidation", json!(true)), ("reduceGraphRebuild", json!(false)), ("safeMode", json!(true))] {
             if asked(a, k) {
                 return Some(Ok(setting(k, def)));
             }
@@ -192,7 +192,7 @@ pub(crate) fn evaluation_manager(s: &mut Session, a: &Args) -> Option<CmdResult>
         return None;
     }
     let mut set_any = false;
-    for k in ["idleAction", "manipulationPrevalidation", "reduceGraphRebuild", "safeMode"] {
+    for k in ["idleAction", "manipulation", "manipulationPrevalidation", "reduceGraphRebuild", "safeMode"] {
         if let Some(v) = a.get(k) {
             let v = if k == "idleAction" {
                 let i = v.as_i64().unwrap_or(0);

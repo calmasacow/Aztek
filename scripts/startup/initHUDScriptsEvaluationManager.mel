@@ -1,0 +1,119 @@
+// Evaluation shelf and HUD callbacks use the shell's existing settings. Aztek does not load a separate
+// OpenCL evaluator or create the reference's evaluation and cache display blocks at startup.
+
+global proc int isEvaluatorSupported(string $evaluatorName)
+{
+    string $available[] = `evaluator -query`;
+    for ($name in $available)
+        if ($name == $evaluatorName)
+            return 1;
+    return 0;
+}
+
+global proc int isEvaluatorActive(string $evaluatorName)
+{
+    if (!isEvaluatorSupported($evaluatorName))
+        return 0;
+    return `evaluator -query -name $evaluatorName`;
+}
+
+global proc ToggleEvaluator(string $evaluatorName)
+{
+    if (!isEvaluatorSupported($evaluatorName))
+        return;
+    int $enable = !isEvaluatorActive($evaluatorName);
+    evaluator -name $evaluatorName -enable $enable;
+}
+
+proc updateEvaluationHUDBlocks(string $blocks[], int $visible)
+{
+    for ($block in $blocks)
+        if (`headsUpDisplay -exists $block`)
+            headsUpDisplay -edit -visible $visible $block;
+}
+
+global proc SetEvaluationManagerHUDVisibility(int $newVisibleState)
+{
+    int $visible = ($newVisibleState != 0);
+    optionVar -intValue evaluationVisibility $visible;
+    if (`menuItem -exists evaluationItem`)
+        menuItem -edit -checkBox $visible evaluationItem;
+
+    string $blocks[] = {"HUDEvaluation", "HUDEMState", "HUDEMManip", "HUDGPUOverride"};
+    updateEvaluationHUDBlocks($blocks, $visible);
+}
+
+global proc ToggleEvaluationManagerHUDVisibility()
+{
+    SetEvaluationManagerHUDVisibility(!`optionVar -query evaluationVisibility`);
+}
+
+global proc ToggleCacheHUDVisibility()
+{
+    int $visible = !`optionVar -query cacheVisibility`;
+    optionVar -intValue cacheVisibility $visible;
+    string $blocks[] = {"HUDVP2ResourceLimit", "HUDResourceLimit", "HUDCacheState"};
+    updateEvaluationHUDBlocks($blocks, $visible);
+}
+
+global proc WarnAboutSerialExecutionFallback()
+{
+    warning "Parallel evaluation fell back to serial evaluation.";
+}
+
+proc refreshEvaluationHUD()
+{
+    float $frame = `currentTime -query`;
+    currentTime $frame;
+    refresh -force;
+}
+
+proc setEvaluationHUDMode(string $mode)
+{
+    evaluationManager -mode $mode;
+    SetEvaluationManagerHUDVisibility($mode != "off");
+    refreshEvaluationHUD();
+}
+
+global proc setEvaluationManagerModeDefaultDG()
+{
+    setEvaluationHUDMode("off");
+}
+
+global proc setEvaluationManagerModeSerial()
+{
+    setEvaluationHUDMode("serial");
+}
+
+global proc setEvaluationManagerModeParallel()
+{
+    setEvaluationHUDMode("parallel");
+}
+
+global proc toggleOpenCLEvaluator()
+{
+    ToggleEvaluator("deformer");
+    refreshEvaluationHUD();
+}
+
+global proc turnOnOpenCLEvaluatorActive()
+{
+    if (!isEvaluatorActive("deformer"))
+        toggleOpenCLEvaluator();
+}
+
+global proc turnOffOpenCLEvaluatorActive()
+{
+    if (isEvaluatorActive("deformer"))
+        toggleOpenCLEvaluator();
+}
+
+global proc toggleEvaluationManagerManipulation()
+{
+    int $enable = !`evaluationManager -query -manipulation`;
+    evaluationManager -manipulation $enable;
+    if ($enable)
+        warning "Evaluation Manager manipulation enabled.";
+    else
+        warning "Evaluation Manager manipulation disabled.";
+}
