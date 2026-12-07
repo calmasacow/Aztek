@@ -18,6 +18,7 @@ struct _object;
 typedef _object PyObject;
 #endif
 class MFnDagNode;
+class MRampAttribute;
 class MDataHandle;
 class MPxNode;
 class MPxData;
@@ -807,6 +808,86 @@ public:
     MStatus removeMember(const MObject& set);
 };
 
+// A set: a named list of objects and components. The kit keeps the membership itself; when the host is there the set
+// commands also see it.
+class MFnSet : public MFnDependencyNode {
+public:
+    enum Restriction {
+        kNone,
+        kVerticesOnly,
+        kEdgesOnly,
+        kFacetsOnly,
+        kEditPointsOnly,
+        kRenderableOnly
+    };
+
+    MFnSet();
+    MFnSet(MObject& object, MStatus* status = 0);
+    MFnSet(const MObject& object, MStatus* status = 0);
+    virtual MFn::Type type() const;
+    virtual ~MFnSet();
+    MObject create(const MSelectionList& members, Restriction restriction = kNone, MStatus* status = 0);
+    MStatus getUnion(const MObject& withSet, MSelectionList& result);
+    MStatus getUnion(const MObjectArray& setList, MSelectionList& result);
+    MStatus getIntersection(const MObject& withSet, MSelectionList& result);
+    MStatus getIntersection(const MObjectArray& setList, MSelectionList& result);
+    MStatus clear();
+    MStatus getMembers(MSelectionList& members, bool flatten) const;
+    MStatus addMember(const MObject& object);
+    MStatus addMember(const MDagPath& object, const MObject& component = MObject::kNullObj);
+    MStatus addMember(const MPlug& plug);
+    MStatus addMembers(const MSelectionList& list);
+    MStatus removeMember(const MObject& object);
+    MStatus removeMember(const MDagPath& object, const MObject& component);
+    MStatus removeMember(const MPlug& plug);
+    MStatus removeMembers(const MSelectionList& list);
+    bool isMember(const MObject& object, MStatus* status = 0) const;
+    bool isMember(const MDagPath& object, const MObject& component = MObject::kNullObj, MStatus* status = 0) const;
+    bool isMember(const MPlug& plug, MStatus* status = 0) const;
+    bool intersectsWith(const MObject& otherSet, MStatus* status = 0) const;
+    bool hasRestrictions(MStatus* status = 0) const;
+    Restriction restriction(MStatus* status = 0) const;
+    MString annotation(MStatus* status = 0) const;
+    MStatus setAnnotation(const MString& annotation);
+    static const char* className();
+};
+
+// A camera set: an ordered list of camera layers, each with a camera, an optional scene-data set, an active flag,
+// a sort order and a clear-depth flag.
+class MFnCameraSet : public MFnDependencyNode {
+public:
+    MFnCameraSet();
+    MFnCameraSet(MObject& object, MStatus* status = 0);
+    MFnCameraSet(const MObject& object, MStatus* status = 0);
+    virtual ~MFnCameraSet();
+    virtual MFn::Type type() const;
+    MObject create(MStatus* status = 0);
+    MObject create(const MDagPathArray& camList, MStatus* status = 0);
+    MObject create(const MString& name, MStatus* status = 0);
+    MObject create(const MDagPathArray& camList, const MObjectArray& setList, MStatus* status = 0);
+    MObject create(const MString& name, const MDagPathArray& camList, const MObjectArray& setList,
+                   MStatus* status = 0);
+    MStatus appendLayer(const MDagPath& camera, const MObject& set);
+    MStatus appendLayer(const MDagPath& camera);
+    MStatus insertLayer(unsigned int index, const MDagPath& camera, const MObject& set);
+    MStatus insertLayer(unsigned int index, const MDagPath& camera);
+    MStatus deleteLayer(unsigned int index);
+    MStatus clear();
+    unsigned int getNumLayers(MStatus* status = 0);
+    MStatus setLayerCamera(unsigned int index, const MDagPath& camera);
+    MStatus getLayerCamera(unsigned int index, MDagPath& camera);
+    MStatus setLayerSceneData(unsigned int index, const MObject& set);
+    MStatus getLayerSceneData(unsigned int index, MObject& set);
+    MStatus setLayerActive(unsigned int index, bool isActive);
+    bool isLayerActive(unsigned int index, MStatus* status = 0);
+    MStatus setLayerOrder(unsigned int index, int order);
+    MStatus getLayerOrder(unsigned int index, int& order);
+    MStatus getSortedIndices(MUintArray& sortedIndices);
+    MStatus setLayerClearDepthValue(unsigned int index, bool depth);
+    MStatus getLayerClearDepthValue(unsigned int index, bool& depth) const;
+    static const char* className() { return "MFnCameraSet"; }
+};
+
 class MFnDagNode : public MFnDependencyNode {
 public:
     enum { kNextPos = 0xFFFFFFFF };
@@ -1020,6 +1101,73 @@ public:
     MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
     MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
     static const char* className() { return "MFnPointLight"; }
+};
+
+// A spot light: its cone, penumbra and drop-off, the four barn doors and the three decay regions.
+class MFnSpotLight : public MFnNonExtendedLight {
+public:
+    enum MBarnDoor { kLeft, kRight, kTop, kBottom };
+    enum MDecayRegion { kFirst, kSecond, kThird };
+    MFnSpotLight();
+    MFnSpotLight(MObject& object, MStatus* status = 0);
+    MFnSpotLight(const MObject& object, MStatus* status = 0);
+    MFnSpotLight(const MDagPath& object, MStatus* status = 0);
+    virtual ~MFnSpotLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    double coneAngle(MStatus* status = 0) const;
+    MStatus setConeAngle(const double& angle);
+    double penumbraAngle(MStatus* status = 0) const;
+    MStatus setPenumbraAngle(const double& angle);
+    double dropOff(MStatus* status = 0) const;
+    MStatus setDropOff(const double& dropOff);
+    bool barnDoors(MStatus* status = 0) const;
+    MStatus setBarnDoors(const bool& barnDoors);
+    double barnDoorAngle(MBarnDoor whichDoor, MStatus* status = 0) const;
+    MStatus setBarnDoorAngle(MBarnDoor whichDoor, const double& angle);
+    bool useDecayRegions(MStatus* status = 0) const;
+    MStatus setUseDecayRegions(const bool& useDecayRegions);
+    float startDistance(MDecayRegion whichRegion, MStatus* status = 0) const;
+    MStatus setStartDistance(MDecayRegion whichRegion, const float& distance);
+    float endDistance(MDecayRegion whichRegion, MStatus* status = 0) const;
+    MStatus setEndDistance(MDecayRegion whichRegion, const float& distance);
+    static const char* className() { return "MFnSpotLight"; }
+};
+
+// A light inside a box, sphere, cylinder or cone, with the direction its light travels and the ramps that shape it.
+class MFnVolumeLight : public MFnPointLight {
+public:
+    enum Axis { kXaxis, kYaxis, kZaxis };
+    enum MLightShape { kBoxVolume, kSphereVolume, kCylinderVolume, kConeVolume };
+    enum MLightDirection { kOutward, kInward, kDownAxis };
+
+    MFnVolumeLight();
+    MFnVolumeLight(MObject& object, MStatus* status = 0);
+    MFnVolumeLight(const MDagPath& object, MStatus* ret = 0);
+    MFnVolumeLight(const MObject& object, MStatus* ret = 0);
+    virtual ~MFnVolumeLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    MLightShape lightShape(MStatus* status = 0) const;
+    MStatus setLightShape(const MLightShape& lightShape);
+    MLightDirection volumeLightDirection(MStatus* status = 0) const;
+    MStatus setVolumeLightDirection(const MLightDirection& direction);
+    MStatus setFaceAxis(const Axis axis);
+    float arc(MStatus* status = 0) const;
+    MStatus setArc(const float& arc);
+    float coneEndRadius(MStatus* status = 0) const;
+    MStatus setConeEndRadius(const float& radius);
+    bool emitAmbient(MStatus* status = 0) const;
+    MStatus setEmitAmbient(const bool& emit);
+    MRampAttribute colorRamp(MStatus* status = 0) const;
+    MRampAttribute penumbraRamp(MStatus* status = 0) const;
+    float shadowAngle(MStatus* status = 0) const;
+    MStatus setShadowAngle(const float& angle);
+    static const char* className();
 };
 
 class MFnTransform : public MFnDagNode {

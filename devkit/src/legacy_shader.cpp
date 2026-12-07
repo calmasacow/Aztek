@@ -222,3 +222,62 @@ MObject MFnPhongShader::create(bool, MStatus* status) {
 }
 float MFnPhongShader::cosPower(MStatus* status) const { return getFloat(obj_, "cosPower", 20.0f, status); }
 MStatus MFnPhongShader::setCosPower(const float& value) { return setFloat(obj_, "cosPower", value); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MFnAnisotropyShader
+
+MFnAnisotropyShader::MFnAnisotropyShader() : MFnDependencyNode() {}
+MFnAnisotropyShader::MFnAnisotropyShader(MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kAnisotropy) ? MStatus(MS::kSuccess)
+                                                                     : MStatus(MS::kInvalidParameter);
+}
+MFnAnisotropyShader::MFnAnisotropyShader(const MObject& object, MStatus* status) : MFnDependencyNode(object, status) {
+    if (status) *status = shaderTypeMatches(object, MFn::kAnisotropy) ? MStatus(MS::kSuccess)
+                                                                     : MStatus(MS::kInvalidParameter);
+}
+MFnAnisotropyShader::~MFnAnisotropyShader() {}
+MFn::Type MFnAnisotropyShader::type() const { return MFn::kAnisotropy; }
+
+MObject MFnAnisotropyShader::create(bool, MStatus* status) {
+    MObject object;
+    makeShader(MFn::kAnisotropy, "anisotropy", object, status);
+    obj_ = object;
+    return object;
+}
+
+MColor MFnAnisotropyShader::tangentUCamera(MStatus* status) const {
+    return getColor(obj_, "tangentUCamera", MColor(1.0f, 1.0f, 1.0f), status);
+}
+MStatus MFnAnisotropyShader::setTangentUCamera(const MColor& value) {
+    return storeSetColor(obj_, "tangentUCamera", value);
+}
+MColor MFnAnisotropyShader::tangentVCamera(MStatus* status) const {
+    return getColor(obj_, "tangentVCamera", MColor(1.0f, 1.0f, 1.0f), status);
+}
+MStatus MFnAnisotropyShader::setTangentVCamera(const MColor& value) {
+    return storeSetColor(obj_, "tangentVCamera", value);
+}
+float MFnAnisotropyShader::correlationX(MStatus* status) const {
+    return getFloat(obj_, "correlationX", 0.0f, status);
+}
+MStatus MFnAnisotropyShader::setCorrelationX(const float& value) { return setFloat(obj_, "correlationX", value); }
+float MFnAnisotropyShader::correlationY(MStatus* status) const {
+    return getFloat(obj_, "correlationY", 0.0f, status);
+}
+MStatus MFnAnisotropyShader::setCorrelationY(const float& value) { return setFloat(obj_, "correlationY", value); }
+float MFnAnisotropyShader::roughness(MStatus* status) const { return getFloat(obj_, "roughness", 0.5f, status); }
+MStatus MFnAnisotropyShader::setRoughness(const float& value) { return setFloat(obj_, "roughness", value); }
+float MFnAnisotropyShader::rotateAngle(MStatus* status) const {
+    return getFloat(obj_, "rotateAngle", 0.0f, status);
+}
+MStatus MFnAnisotropyShader::setRotateAngle(const float& value) { return setFloat(obj_, "rotateAngle", value); }
+float MFnAnisotropyShader::refractiveIndex(MStatus* status) const {
+    return getFloat(obj_, "refractiveIndex", 1.0f, status);
+}
+MStatus MFnAnisotropyShader::setRefractiveIndex(const float& value) { return setFloat(obj_, "refractiveIndex", value); }
+bool MFnAnisotropyShader::anisotropicReflectivity(MStatus* status) const {
+    return getBool(obj_, "anisotropicReflectivity", false, status);
+}
+MStatus MFnAnisotropyShader::setAnisotropicReflectivity(const bool& value) {
+    return setBool(obj_, "anisotropicReflectivity", value);
+}

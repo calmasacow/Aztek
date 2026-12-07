@@ -947,6 +947,119 @@ MObject MFnPointLight::create(const MObject& parent, bool, bool, MStatus* st) {
 }
 MObject MFnPointLight::create(const MObject& parent, bool visible, MStatus* st) { return create(parent, visible, false, st); }
 
+namespace {
+const char* doorKey(MFnSpotLight::MBarnDoor door) {
+    switch (door) {
+        case MFnSpotLight::kLeft: return "barnDoorAngleLeft";
+        case MFnSpotLight::kRight: return "barnDoorAngleRight";
+        case MFnSpotLight::kTop: return "barnDoorAngleTop";
+        default: return "barnDoorAngleBottom";
+    }
+}
+const char* startKey(MFnSpotLight::MDecayRegion region) {
+    switch (region) {
+        case MFnSpotLight::kFirst: return "startDistanceFirst";
+        case MFnSpotLight::kSecond: return "startDistanceSecond";
+        default: return "startDistanceThird";
+    }
+}
+const char* endKey(MFnSpotLight::MDecayRegion region) {
+    switch (region) {
+        case MFnSpotLight::kFirst: return "endDistanceFirst";
+        case MFnSpotLight::kSecond: return "endDistanceSecond";
+        default: return "endDistanceThird";
+    }
+}
+MObject makeSpotLight(const MObject& parent, bool useParent, MStatus* st) {
+    std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+    data->type = MFn::kSpotLight;
+    data->str = useParent && !parent.isNull() ? "spotLightParented" : "spotLight";
+    if (st) *st = MS::kSuccess;
+    return MObject(data);
+}
+}  // namespace
+
+MFnSpotLight::MFnSpotLight() {}
+MFnSpotLight::MFnSpotLight(MObject& object, MStatus* st) : MFnNonExtendedLight(object, st) {
+    if (st) *st = object.apiType() == MFn::kSpotLight ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnSpotLight::MFnSpotLight(const MObject& object, MStatus* st) : MFnNonExtendedLight(object, st) {
+    if (st) *st = object.apiType() == MFn::kSpotLight ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnSpotLight::MFnSpotLight(const MDagPath& object, MStatus* st) : MFnNonExtendedLight(object, st) {
+    if (st) *st = object.node().apiType() == MFn::kSpotLight ? MStatus(MS::kSuccess)
+                                                            : MStatus(MS::kInvalidParameter);
+}
+MFnSpotLight::~MFnSpotLight() {}
+MFn::Type MFnSpotLight::type() const { return MFn::kSpotLight; }
+
+MObject MFnSpotLight::create(bool, MStatus* st) {
+    MObject object = makeSpotLight(MObject(), false, st);
+    obj_ = object;
+    return object;
+}
+
+MObject MFnSpotLight::create(const MObject& parent, bool, bool, MStatus* st) {
+    MObject object = makeSpotLight(parent, true, st);
+    obj_ = object;
+    return object;
+}
+
+MObject MFnSpotLight::create(const MObject& parent, bool visible, MStatus* st) {
+    return create(parent, visible, false, st);
+}
+
+double MFnSpotLight::coneAngle(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "coneAngle", 40.0f);
+}
+MStatus MFnSpotLight::setConeAngle(const double& angle) { return setLightValue(obj_, "coneAngle", (float)angle); }
+double MFnSpotLight::penumbraAngle(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "penumbraAngle", 0.0f);
+}
+MStatus MFnSpotLight::setPenumbraAngle(const double& angle) {
+    return setLightValue(obj_, "penumbraAngle", (float)angle);
+}
+double MFnSpotLight::dropOff(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "dropOff", 0.0f);
+}
+MStatus MFnSpotLight::setDropOff(const double& dropOff) { return setLightValue(obj_, "dropOff", (float)dropOff); }
+bool MFnSpotLight::barnDoors(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "barnDoors", false);
+}
+MStatus MFnSpotLight::setBarnDoors(const bool& barnDoors) { return setLightFlag(obj_, "barnDoors", barnDoors); }
+double MFnSpotLight::barnDoorAngle(MBarnDoor whichDoor, MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, doorKey(whichDoor), 0.0f);
+}
+MStatus MFnSpotLight::setBarnDoorAngle(MBarnDoor whichDoor, const double& angle) {
+    return setLightValue(obj_, doorKey(whichDoor), (float)angle);
+}
+bool MFnSpotLight::useDecayRegions(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "useDecayRegions", false);
+}
+MStatus MFnSpotLight::setUseDecayRegions(const bool& useDecayRegions) {
+    return setLightFlag(obj_, "useDecayRegions", useDecayRegions);
+}
+float MFnSpotLight::startDistance(MDecayRegion whichRegion, MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, startKey(whichRegion), 0.0f);
+}
+MStatus MFnSpotLight::setStartDistance(MDecayRegion whichRegion, const float& distance) {
+    return setLightValue(obj_, startKey(whichRegion), distance);
+}
+float MFnSpotLight::endDistance(MDecayRegion whichRegion, MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, endKey(whichRegion), 0.0f);
+}
+MStatus MFnSpotLight::setEndDistance(MDecayRegion whichRegion, const float& distance) {
+    return setLightValue(obj_, endKey(whichRegion), distance);
+}
+
 MFnDagNode::MFnDagNode() {}
 MFnDagNode::MFnDagNode(MObject& o, MStatus* st) : MFnDagNode(static_cast<const MObject&>(o), st) {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }
