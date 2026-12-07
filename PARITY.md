@@ -6676,3 +6676,7 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+
+## Scripted Namespace Editor
+
+07/12/2026. Namespace tree callbacks can create, rename, select, display, collapse and remove namespaces. The contents window refreshes without changing the current namespace. Dialogs default to cancelling edits when no interface answers them.

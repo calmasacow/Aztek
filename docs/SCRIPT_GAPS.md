@@ -276,7 +276,6 @@ the script uses it.
 - skinClusterList: skinClusterList: needs textScrollList's empty-list label (left out)
 - skinClusterList: skinClusterListRefresh: needs skinClusterChain (stand-in from listHistory), canFilterCopySkinWeights/doCopySkinWeightsArgList.mel (filtering taken as allowed), artSkinFindSkinClusterNodesFiltered/artAttrSkinJointMenu.mel (paint list left empty)
 - skinClusterList: skinClusterListRefresh: needs objectType -isAType controlPoint to be true for shapes (any shape from ls -shapes is taken instead), skinCluster's .ptt attribute, and skinCluster nodes reachable with listConnections -destination -type skinCluster from the deformed object
-- namespaceTreeView: all procs: needs the treeView control (namespaceTreeView, _update, _rename, _select, _getSelectedItems fail or report an invalid tree without it)
 - namespaceTreeView: namespaceTreeView_update, namespaceTreeView_rename: needs namespaceInfo -absoluteName with -listOnlyNamespaces (returns ":") and with -parent (returns the current namespace); relative results are made absolute instead
 - performCreateDynamicConstraint: performCreateDynamicConstraint: needs doCreateNConstraint (warns)
 - performCreateDynamicConstraint: option box: needs uiTemplate DefaultTemplate (pushed only when it exists)
@@ -613,3 +612,4 @@ the script uses it.
 - dynSetClipEffectsOptionControls: the option rows write the same dynClip* option variables the effect command strings read; the parent layout is the caller's, and each row's control has a fixed name.
 - dynSetClipEffectsOptionVars: factory values are the defaults of the command strings in performDynamicsClipEffects; without the factory flag existing values are kept.
 - iiWindowEditor: Aztek has no image window editor, so the editor is a window with a picture control, a menu bar and a popup; the image, buffer mode, axis switch and written file live in optionVars, and loading and writing go through fileDialog2.
+- namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.

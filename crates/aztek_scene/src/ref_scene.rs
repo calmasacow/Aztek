@@ -3159,7 +3159,8 @@ pub fn register(c: &mut Commands<Session>) {
             ("addNamespace", "add", S), ("setNamespace", "set", S), ("removeNamespace", "rm", S), ("parent", "p", S), ("exists", "ex", A), ("relativeNames", "rel", B), ("isRootNamespace", "ir", A), ("validateName", "vn", S),
             ("mergeNamespaceWithRoot", "mnr", B), ("mergeNamespaceWithParent", "mnp", B), ("mergeNamespaceWithOther", "mno", S), ("collapseAncestors", "ch", S), ("deleteNamespaceContent", "dnc", B), ("rename", "ren", A), ("moveNamespace", "mv", A), ("force", "f", B), ("recurse", "r", B), ("absoluteName", "an", B),
         ] {
-            ns = ns.flag(f(name, short, ty, "As in the reference."));
+            let flag = f(name, short, ty, "As in the reference.");
+            ns = ns.flag(if matches!(name, "rename" | "moveNamespace") { flag.multi(2) } else { flag });
         }
         c.register(ns);
     }

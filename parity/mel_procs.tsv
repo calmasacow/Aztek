@@ -5514,7 +5514,7 @@ clusterCurve			clusterCurve.mel	done	scripts/others/clusterCurve.mel
 clusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 cmdShellPrompt			shellWnd.mel	missing	
 cnctBumpProjNormal		string $nodeName	cnctBumpProjNormal.mel	missing	
-collapseEmptyNamespaces		string $namespaceName	namespaceEditCmd.mel	missing	
+collapseEmptyNamespaces		string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 collapseHwFogTab			createViewport20OptionsUI.mel	missing	
 collectionUI	string	string $parentFormLayout, string $hypershadeName	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 collectionUIAdvancedFilter	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
@@ -6811,7 +6811,7 @@ displayLayerNumberNew		string $id	AEdisplayLayerNoScroll.mel	missing
 displayLayerNumberReplace		string $id	AEdisplayLayerNoScroll.mel	missing	
 displayLineWidthOptionBox		string $panel	createModelPanelMenu.mel	missing	
 displayNClothMesh		string $mType	displayNClothMesh.mel	missing	
-displayNamespaceContents		string $namespaceName	namespaceEditCmd.mel	missing	
+displayNamespaceContents		string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 displayPluginInfo		string $path	pluginWin.mel	done	scripts/others/pluginWin.mel
 displayRenderGlobalsWindow			displayRenderGlobalsWindow.mel	done	scripts/others/displayRenderGlobalsWindow.mel
 displaySmoothnessCustomCallback		string $parent, int $doIt	performDisplaySmoothnessCustom.mel	done	scripts/others/performDisplaySmoothnessCustom.mel
@@ -8084,7 +8084,7 @@ getNComponentToEdit	string	int $componentsOK	getNComponentToEdit.mel	missing
 getNConstraintToEdit	string	string $action, int $matchComponentType	getNConstraintToEdit.mel	missing	
 getNMeshToPaint	string[]	string $useThisMesh, int $componentsOK	getNMeshToPaint.mel	missing	
 getNameForCacheSubDir	string	int $unique, string $mainDir, string $subDirName	getNameForCacheSubDir.mel	missing	
-getNamespacePathToRoot	string[]	string $namespaceName	namespaceEditCmd.mel	missing	
+getNamespacePathToRoot	string[]	string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 getNclothObjectsToCache	string[]	int $showError	getNclothObjectsToCache.mel	missing	
 getNextCacheGroup	int	string $list[], int $currIndex	getNextCacheGroup.mel	missing	
 getNextFaceToSplit	string	string $startEdge, string $previousFaceSplit	crackShatter.mel	missing	
@@ -10263,15 +10263,15 @@ nComponentTextureMapToVtxMap		string $attr	nComponentTextureMapToVtxMap.mel	miss
 nConstraintMembershipTool			nConstraintMembershipTool.mel	missing	
 nPerformPolyBridgeEdge	string[]		drInit.mel	done	scripts/startup/drInit.mel
 nPolyBridgeFaces	string[]		drInit.mel	done	scripts/startup/drInit.mel
-namespaceEditCmd		string $cmd, string $namespaceTreeView	namespaceEditCmd.mel	missing	
+namespaceEditCmd		string $cmd, string $namespaceTreeView	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 namespaceEditor			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
-namespaceEditorCheckboxPrompt			namespaceEditCmd.mel	missing	
-namespaceEditorDeleteNamespaces		string $selSets[]	namespaceEditCmd.mel	missing	
-namespaceEditorDeleteOptionConfirm	int	string $namespaceName	namespaceEditCmd.mel	missing	
-namespaceEditorDoDelete		string $namespaceName	namespaceEditCmd.mel	missing	
-namespaceEditorDoMergeWithParent		string $namespaceName	namespaceEditCmd.mel	missing	
-namespaceEditorDoMergeWithRoot		string $namespaceName	namespaceEditCmd.mel	missing	
-namespaceEditorPromptYes			namespaceEditCmd.mel	missing	
+namespaceEditorCheckboxPrompt			namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorDeleteNamespaces		string $selSets[]	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorDeleteOptionConfirm	int	string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorDoDelete		string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorDoMergeWithParent		string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorDoMergeWithRoot		string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
+namespaceEditorPromptYes			namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 namespaceTreeView	string	int $mode, string $doubleClickCallback, string $selectionChangedCallback	namespaceTreeView.mel	done	scripts/others/namespaceTreeView.mel
 namespaceTreeView_ReadOnlyDoubleClick		string $itemName	namespaceTreeView.mel	done	scripts/others/namespaceTreeView.mel
 namespaceTreeView_getSelectedItems	string[]	string $treeViewName	namespaceTreeView.mel	done	scripts/others/namespaceTreeView.mel
@@ -12624,7 +12624,7 @@ renameDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crate
 renameItem	int	string $list[], string $name, string $newName	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 renameJointsFromLabels			ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 renameLayer		string $currentLayerName	layerEditorWin.mel	missing	
-renameNamespace		string $selectedNamespace	namespaceEditCmd.mel	missing	
+renameNamespace		string $selectedNamespace	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 renameNiceDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 renamePublishedCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 renameSelectedMenuSet			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
@@ -15368,7 +15368,7 @@ updateMultiCamCustomToken			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of sc
 updateMultiCameraBufferNamingMenu			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMuteAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNParticleStyleMenu		string $parent	DynParticlesMenu.mel	missing	
-updateNamespaceContentsList		string $namespaceName, string $contentsList	namespaceEditCmd.mel	missing	
+updateNamespaceContentsList		string $namespaceName, string $contentsList	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 updateNamespaceEditor			namespaceEditor.mel	missing	
 updateNiceOverrideDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 updateNiceOverridePoseDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs

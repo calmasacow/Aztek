@@ -81,7 +81,6 @@ proc ntvPlainItem(string $control, string $item)
         -enableButton $item 1 0
         -buttonVisible $item 1 0
         -ignoreButtonClick $item 1 1
-        -buttonErase $item 1 0
         -selectionColor $item 0.255 0.302 0.353
         $control;
 }
@@ -149,7 +148,6 @@ global proc namespaceTreeView_update(string $control, string $updateCallback)
             -enableButton $current 1 1
             -buttonTransparencyColor $current 1 0.18 0.18 0.18
             -ignoreButtonClick $current 1 1
-            -buttonErase $current 1 0
             -image $current 1 "currentNamespace.png"
             -buttonTooltip $current 1 "The current namespace"
             $control;
@@ -162,7 +160,6 @@ global proc namespaceTreeView_update(string $control, string $updateCallback)
                 -buttonTransparencyColor $up 1 0.18 0.18 0.18
                 -image $up 1 "currentNamespaceParent.png"
                 -ignoreButtonClick $up 1 1
-                -buttonErase $up 1 0
                 $control;
             $up = `treeView -query -itemParent $up $control`;
         }
