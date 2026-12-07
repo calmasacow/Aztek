@@ -131,7 +131,7 @@ MFnSubd		missing class	80	0	80	(whole class)
 MFnSubdData		missing class	5	0	5	(whole class)		
 MFnSubdNames		missing class	25	0	25	(whole class)		
 MFnToolContext		missing class	6	0	6	(whole class)		
-MFnTransform	maya.OpenMaya	present	43	100	10	clearRestPosition; enableLimit; getTranslation; isLimited; limitValue; restPosition; rotateByQuaternion; set; setLimit; setRestPosition	kRotateMaxX; kRotateMaxY; kRotateMaxZ; kRotateMinX; kRotateMinY; kRotateMinZ; kScaleMaxX; kScaleMaxY; kScaleMaxZ; kScaleMinX; kScaleMinY; kScaleMinZ; kShearMaxXY; kShearMaxXZ; kShearMaxYZ; kShearMinXY; kShearMinXZ; kShearMinYZ; kTranslateMaxX; kTranslateMaxY; kTranslateMaxZ; kTranslateMinX; kTranslateMinY; kTranslateMinZ	kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
+MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
 MFnTripleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnTypedAttribute	maya.OpenMaya	present	8	79	2	getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
 MFnUInt64ArrayData		missing class	10	0	10	(whole class)		

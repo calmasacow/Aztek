@@ -636,3 +636,5 @@ the script uses it.
 - hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
 - hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
 - OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+
+- OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
