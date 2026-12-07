@@ -6676,3 +6676,7 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+
+## Evaluation Manager HUD
+
+07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.

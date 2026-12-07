@@ -977,6 +977,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/initChannelBox.mel", include_str!("../../../../scripts/startup/initChannelBox.mel")),
     ("startup/initChannels.mel", include_str!("../../../../scripts/startup/initChannels.mel")),
     ("startup/initHUDScripts.mel", include_str!("../../../../scripts/startup/initHUDScripts.mel")),
+    ("startup/initHUDScriptsEvaluationManager.mel", include_str!("../../../../scripts/startup/initHUDScriptsEvaluationManager.mel")),
     ("startup/initHelp.mel", include_str!("../../../../scripts/startup/initHelp.mel")),
     ("startup/initOutliner.mel", include_str!("../../../../scripts/startup/initOutliner.mel")),
     ("startup/initPolygonsUI.mel", include_str!("../../../../scripts/startup/initPolygonsUI.mel")),
