@@ -2237,7 +2237,17 @@ impl Build<'_> {
             let (lo, hi) = set.path.last().and_then(|s| s.range).or(set.path.first().and_then(|s| s.range)).unwrap_or((-1, -1));
             let count = (hi - lo + 1).max(1) as usize;
             let stride = (set.values.len() / count).max(1);
-            for (k, chunk) in set.values.chunks(stride).enumerate().take(count) {
+            let sparse_weights = n.ty == "componentFalloff" && set.path.last().is_some_and(|p| matches!(p.name.as_str(), "wht" | "weights"));
+            let mut remaining = set.values.as_slice();
+            for k in 0..count {
+                let width = if sparse_weights {
+                    let Some(n) = remaining.first().and_then(Tok::num) else { break };
+                    (n as usize).saturating_mul(2).saturating_add(1)
+                } else {
+                    stride.min(remaining.len())
+                };
+                let Some(chunk) = remaining.get(..width).filter(|c| !c.is_empty()) else { break };
+                remaining = &remaining[width..];
                 let text: Vec<String> = set
                     .path
                     .iter()
@@ -3632,6 +3642,7 @@ fn plug_value(def: &AttrDef, comp: i32, values: &[Tok], _factor: f64) -> Option<
         }
         PlugType::String => PlugValue::String(f0.text()?.to_string()),
         PlugType::Matrix => PlugValue::Matrix(matrix_from(values)?),
+        PlugType::Mesh if def.name == "weightedGeometry" => PlugValue::Mesh(Some(Arc::new(read_weight_mesh(values)?))),
         // A plug-in's data: what its readASCII takes, the words after -type and its name.
         PlugType::Data if def.category.starts_with(crate::scripted::PLUGIN_DATA) => {
             let kind = &def.category[crate::scripted::PLUGIN_DATA.len()..];
@@ -3664,6 +3675,35 @@ fn plug_value(def: &AttrDef, comp: i32, values: &[Tok], _factor: f64) -> Option<
         }
         _ => return None,
     })
+}
+
+fn read_weight_mesh(mut values: &[Tok]) -> Option<Mesh> {
+    let section = |v: &mut &[Tok], name| {
+        if v.first()?.text()? != name {
+            return None;
+        }
+        let count = v.get(1)?.num()? as usize;
+        *v = &v[2..];
+        Some(count)
+    };
+    let points = section(&mut values, "verts")?.checked_mul(3)?;
+    let lin = FILE_UNITS.with(Cell::get).0;
+    let mut mesh = MaMesh {
+        points: values.get(..points)?.chunks_exact(3).map(|p| tok_vec3(p) * lin).collect(),
+        ..Default::default()
+    };
+    values = &values[points..];
+    let edges = section(&mut values, "edges")?.checked_mul(3)?;
+    mesh.edges = values.get(..edges)?.chunks_exact(3).map(|e| [0, 1, 2].map(|i| e[i].num().unwrap_or(0.0) as i64)).collect();
+    values = &values[edges..];
+    let faces = section(&mut values, "faces")?;
+    for _ in 0..faces {
+        let count = values.first()?.num()? as usize;
+        let ids = values.get(1..=count)?;
+        mesh.faces.push(MaFace { edges: ids.iter().filter_map(Tok::num).map(|x| x as i64).collect(), ..Default::default() });
+        values = values.get(count.checked_add(1)?..)?;
+    }
+    Some(mesh.build("weightedGeometry", &mut Vec::new()))
 }
 
 fn apply_tweaks(doc: &Doc, m: &mut Mesh, tweaks: &[usize]) {
@@ -4348,6 +4388,25 @@ fn write_stored(out: &mut String, m: &Stored) {
         }
         let _ = writeln!(out, " ;");
     }
+}
+
+fn write_weight_mesh(out: &mut String, attr: &str, m: &Stored) {
+    let _ = write!(out, "\tsetAttr \".{attr}\" -type \"mesh\" \"verts\" {}", m.points.len());
+    for &point in &m.points {
+        let _ = write!(out, " {}", vec_text(file_vec(units::Unit::Linear, point)));
+    }
+    let _ = write!(out, "\n\t\t\"edges\" {}", m.edges.len());
+    for &(a, b, smooth) in &m.edges {
+        let _ = write!(out, " {a} {b} {}", 1 - smooth);
+    }
+    let _ = write!(out, "\n\t\t\"faces\" {}", m.faces.len());
+    for (edges, _) in &m.faces {
+        let _ = write!(out, " {}", edges.len());
+        for e in edges {
+            let _ = write!(out, " {e}");
+        }
+    }
+    let _ = writeln!(out, "\n\t\t\"uvMaps\" 1 0 \"mi\" \"map1\" \"uv\" 0 \"fv\" 0;");
 }
 
 fn matrix_text(m: &DMat4) -> String {
@@ -5483,6 +5542,17 @@ impl Writer<'_> {
         let n = g.node(id).unwrap();
         let t = n.type_arc().clone();
         let mut text = String::new();
+        let weight_mesh = (t.name == "componentFalloff").then(|| {
+            t.attr_index("weightedGeometry").and_then(|a| n.value(a).as_mesh()).map(|m| stored_mesh(m))
+        }).flatten();
+        if weight_mesh.is_some() {
+            for (name, short) in [("weightInfoLayers", "wil"), ("weightLayers", "whl")] {
+                let count = g.group_indices(id, name).len();
+                if count > 0 {
+                    let _ = writeln!(text, "\tsetAttr -s {count} \".{short}\";");
+                }
+            }
+        }
         let line = |p: &PlugRef, v: &PlugValue, out: &mut String| {
             let name = if shading::writes_short(g, p.node) { shading::short_plug(g, p) } else { g.plug_name(p) };
             let attr = name.split_once('.').map_or("", |x| x.1);
@@ -5512,9 +5582,25 @@ impl Writer<'_> {
                 PlugValue::Matrix(m) => {
                     let _ = writeln!(out, "\tsetAttr \".{attr}\" -type \"matrix\" {};", matrix_text(m));
                 }
+                PlugValue::Mesh(Some(_)) if g.attr(p).name == "weightedGeometry" => {
+                    if let Some(mesh) = &weight_mesh {
+                        write_weight_mesh(out, attr, mesh);
+                    }
+                }
                 v @ PlugValue::Data(_) => {
                     if let Some(d) = crate::array_data::of(v) {
-                        let _ = writeln!(out, "\tsetAttr \".{attr}\" {};", crate::array_data::file_text(d, fmt_num, quoted));
+                        let text = if let Some(m) = weight_mesh.as_ref().filter(|m| d.kind == "componentWeights" && m.points.len() != m.point_of.len()) {
+                            let mut remapped = crate::array_data::ArrayData::empty("componentWeights");
+                            for pair in d.nums.chunks_exact(2) {
+                                if let Some(&p) = m.point_of.get(pair[0] as usize).filter(|&&p| p >= 0) {
+                                    remapped.nums.extend([p as f64, pair[1]]);
+                                }
+                            }
+                            crate::array_data::file_text(&remapped, fmt_num, quoted)
+                        } else {
+                            crate::array_data::file_text(d, fmt_num, quoted)
+                        };
+                        let _ = writeln!(out, "\tsetAttr \".{attr}\" {text};");
                     } else if let Some((kind, text)) = crate::scripted::plugin_data_text(v) {
                         let _ = writeln!(out, "\tsetAttr \".{attr}\" -type {} {text};", quoted(&kind));
                     }
@@ -5578,6 +5664,13 @@ impl Writer<'_> {
                 continue;
             }
             if !self.keep.contains(&dst.node) || !self.keep.contains(&src.node) {
+                continue;
+            }
+            if dn.ty().name == "transferFalloff" && sn.ty().name == "componentFalloff" && dst.element == 0
+                && src.element < 0 && g.attr(&dst).name == "weightFunction" && g.attr(&src).name == "outputWeightFunction"
+            {
+                let (a, b) = (g.path(src.node), g.path(dst.node));
+                self.conn(&format!("{a}.wft"), &format!("{b}.iwf"));
                 continue;
             }
             // A character and its clips: written by write_character, with a member's keys going to the character's value.

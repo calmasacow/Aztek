@@ -416,11 +416,13 @@ own encoder, or PPM), `polyEvaluate -b2 -bc2`.
 Rigging (`rig_misc.rs`): `bindSkin` and `rigidBind` (a skinCluster with one influence a point), `geomBind` (`-bm 3` computes CPU geodesic voxel weights in
 shared bind space, with resolution, stiffness, influence limits and optional validation, 05/12/2026). The command returns
 the settings node. The node uses `gvResolution`, `gvPostVoxelCheck`, and links to the skinClusters and common bind pose
-by message. The Skin menu and the Rigging shelf use Bind Skin's saved options. Apply creates one shared bind for
-the selected meshes, selects the joints and resulting skins, and groups the edits into one undo step. The option box
-completes the bind when an outside influence leaves vertices unreachable, using the closest influence for those points.
-The option box handles the Skin Cluster path. The CPU bind limits the grid to 20 million cells.
-Older Aztek files and skin-targeted edit/query calls remain readable. Six-neighbor distance propagation approximates the reference's weights. In the close-limb
+by message. The Skin menu and the Rigging shelf use Bind Skin's saved options. Skin Cluster Apply creates one shared bind
+for the selected meshes, selects the joints and resulting skins, and groups the edits into one undo step. Proximity Wrap
+applies the bind weights through joint matrices and component and transfer falloff nodes. The option box completes the
+bind when an outside influence leaves vertices unreachable, using the closest influence for those points. The CPU grid
+supports all five option-box resolutions, and keeps distances only at mesh vertex cells.
+Older Aztek files and skin-targeted edit/query calls remain readable. Six-neighbor distance propagation approximates the
+reference's weights. In the close-limb
 fixtures, all weights matched at resolutions 128 and 256. At 16 and 64, differences reached 54.8 percentage points.
 On a closed single-mesh fixture, differences reached 18.3 points. Identical edits on one reference node at resolution
 64 varied by up to 5.9 points with the same bind positions. Improving numerical agreement remains future work.

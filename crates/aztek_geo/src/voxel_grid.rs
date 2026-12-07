@@ -36,13 +36,32 @@ impl Grid {
     }
 
     pub fn mark_triangle(&mut self, v: [DVec3; 3], pad: f64) {
-        let half = DVec3::splat(self.cell * 0.5 * (1.0 + 1e-9));
         let mut bounds = Bounds::default();
         for p in v {
             bounds.extend(p);
         }
         let lo = self.cell_of(bounds.min - DVec3::splat(pad));
         let hi = self.cell_of(bounds.max + DVec3::splat(pad));
+        self.mark_triangle_region(v, lo, hi);
+    }
+
+    fn mark_triangle_region(&mut self, v: [DVec3; 3], lo: IVec3, hi: IVec3) {
+        let size = hi - lo + IVec3::ONE;
+        let half = DVec3::splat(self.cell * 0.5 * (1.0 + 1e-9));
+        if size.x as i64 * size.y as i64 * size.z as i64 > 512 {
+            let mid = (self.center(lo.x, lo.y, lo.z) + self.center(hi.x, hi.y, hi.z)) * 0.5;
+            if !triangle_overlaps_box(mid, half * size.as_dvec3(), v[0], v[1], v[2]) {
+                return;
+            }
+            let axis = if size.x >= size.y && size.x >= size.z { 0 } else if size.y >= size.z { 1 } else { 2 };
+            let mut left = hi;
+            left[axis] = lo[axis] + (size[axis] - 1) / 2;
+            let mut right = lo;
+            right[axis] = left[axis] + 1;
+            self.mark_triangle_region(v, lo, left);
+            self.mark_triangle_region(v, right, hi);
+            return;
+        }
         for z in lo.z..=hi.z {
             for y in lo.y..=hi.y {
                 for x in lo.x..=hi.x {

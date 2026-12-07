@@ -9,6 +9,7 @@ proc performBindSkin_options(int $force)
         -iv bindSkinBindTo 1
         -iv bindSkinBindMethod 1
         -iv bindSkinSkinMethod 1
+        -iv bindSkinDeformerNode 1
         -iv bindSkinNormalizeWeights 2
         -iv bindSkinWeightDistribution 1
         -iv bindSkinInitializeLayers 0
@@ -64,8 +65,6 @@ proc performBindSkin_enable(string $parent)
 {
     setParent $parent;
     int $method = `optionMenuGrp -query -select bindSkinBindMethod`;
-    int $normalization = `optionMenuGrp -query -select bindSkinNormalizeWeights`;
-    optionMenuGrp -edit -enable ($normalization == 2) bindSkinWeightDistribution;
     floatSliderGrp -edit -manage ($method < 3) bindSkinDropoffRate;
     floatSliderGrp -edit -manage ($method == 3) -enable ($method == 3) bindSkinHeatmapFalloff;
     floatSliderGrp -edit -manage ($method == 4) -enable ($method == 4) bindSkinGeodesicFalloff;
@@ -81,6 +80,7 @@ global proc bindSkinSetup(string $parent, int $forceFactorySettings)
     optionMenuGrp -edit -select `optionVar -query bindSkinBindTo` bindSkinBindTo;
     optionMenuGrp -edit -select `optionVar -query bindSkinBindMethod` bindSkinBindMethod;
     optionMenuGrp -edit -select `optionVar -query bindSkinSkinMethod` bindSkinSkinMethod;
+    optionMenuGrp -edit -select `optionVar -query bindSkinDeformerNode` bindSkinDeformerNode;
     optionMenuGrp -edit -select `optionVar -query bindSkinNormalizeWeights` bindSkinNormalizeWeights;
     optionMenuGrp -edit -select `optionVar -query bindSkinWeightDistribution` bindSkinWeightDistribution;
     checkBoxGrp -edit -value1 `optionVar -query bindSkinInitializeLayers` bindSkinInitializeLayers;
@@ -105,6 +105,7 @@ global proc bindSkinCallback(string $parent, int $doIt)
     optionVar -intValue bindSkinBindTo `optionMenuGrp -query -select bindSkinBindTo`;
     optionVar -intValue bindSkinBindMethod `optionMenuGrp -query -select bindSkinBindMethod`;
     optionVar -intValue bindSkinSkinMethod `optionMenuGrp -query -select bindSkinSkinMethod`;
+    optionVar -intValue bindSkinDeformerNode `optionMenuGrp -query -select bindSkinDeformerNode`;
     optionVar -intValue bindSkinNormalizeWeights `optionMenuGrp -query -select bindSkinNormalizeWeights`;
     optionVar -intValue bindSkinWeightDistribution `optionMenuGrp -query -select bindSkinWeightDistribution`;
     optionVar -intValue bindSkinInitializeLayers `checkBoxGrp -query -value1 bindSkinInitializeLayers`;
@@ -131,28 +132,28 @@ global proc bindSkinOptions()
     string $layout = getOptionBox();
     setParent $layout;
 
-    string $scroll = `scrollLayout -childResizable true bindSkinOptionsScroll`;
+    string $scroll = `scrollLayout -childResizable true -borderVisible true bindSkinOptionsScroll`;
     formLayout -edit -attachForm $scroll "top" 0 -attachForm $scroll "left" 2
         -attachForm $scroll "right" 2 -attachForm $scroll "bottom" 0 $layout;
-    string $parent = `columnLayout bindSkinOptionsLayout`;
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Bind to:" bindSkinBindTo;
+    string $parent = `columnLayout -margins4 0 7 0 0 bindSkinOptionsLayout`;
+    optionMenuGrp -width 307 -height 25 -columnWidth2 178 125 -label "Bind to:" bindSkinBindTo;
         menuItem -label "Joint hierarchy";
         menuItem -label "Selected joints";
         menuItem -label "Object hierarchy";
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Bind method:" -changeCommand ("performBindSkin 3") bindSkinBindMethod;
+    optionMenuGrp -width 323 -height 25 -columnWidth2 178 141 -label "Bind method:" -changeCommand ("performBindSkin 3") bindSkinBindMethod;
         menuItem -label "Closest distance";
         menuItem -label "Closest in hierarchy";
         menuItem -label "Heat Map";
         menuItem -label "Geodesic Voxel";
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Skinning method:" bindSkinSkinMethod;
+    optionMenuGrp -width 304 -height 25 -columnWidth2 178 122 -label "Skinning method:" bindSkinSkinMethod;
         menuItem -label "Classic linear";
         menuItem -label "Dual quaternion";
         menuItem -label "Weight blended";
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Normalize weights:" -changeCommand ("performBindSkin 3") bindSkinNormalizeWeights;
+    optionMenuGrp -width 276 -height 25 -columnWidth2 178 94 -label "Normalize weights:" bindSkinNormalizeWeights;
         menuItem -label "None";
         menuItem -label "Interactive";
         menuItem -label "Post";
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Weight distribution:" bindSkinWeightDistribution;
+    optionMenuGrp -width 277 -height 25 -columnWidth2 178 95 -label "Weight distribution:" bindSkinWeightDistribution;
         menuItem -label "Distance";
         menuItem -label "Neighbors";
     checkBoxGrp -width 467 -columnWidth2 178 285 -numberOfCheckBoxes 1 -label "" -label1 "Initialize skin layers" bindSkinInitializeLayers;
@@ -163,17 +164,20 @@ global proc bindSkinOptions()
     checkBoxGrp -width 467 -columnWidth2 178 285 -numberOfCheckBoxes 1 -label "" -label1 "Remove unused influences" bindSkinRemoveUnused;
     checkBoxGrp -width 467 -columnWidth2 178 285 -numberOfCheckBoxes 1 -label "" -label1 "Colorize skeleton" bindSkinColorize;
     checkBoxGrp -width 467 -columnWidth2 178 285 -numberOfCheckBoxes 1 -label "" -label1 "Include hidden selections on creation" bindSkinIncludeHidden;
-    floatSliderGrp -width 426 -height 24 -columnWidth3 178 80 160 -precision 2 -sliderStep 0.01 -label "Dropoff rate:" -field true -minValue 0.1 -maxValue 10 -fieldMaxValue 100
+    floatSliderGrp -width 426 -height 24 -columnWidth3 178 80 160 -precision 1 -sliderStep 0.1 -label "Dropoff rate:" -field true -minValue 0.1 -maxValue 10 -fieldMaxValue 100
         bindSkinDropoffRate;
-    floatSliderGrp -width 426 -height 24 -columnWidth3 178 80 160 -precision 2 -sliderStep 0.01 -label "Heat map falloff:" -field true -minValue 0 -maxValue 1 bindSkinHeatmapFalloff;
+    floatSliderGrp -width 426 -height 24 -columnWidth3 178 80 160 -precision 2 -sliderStep 0.01 -label "Heatmap falloff:" -field true -minValue 0 -maxValue 1 bindSkinHeatmapFalloff;
     floatSliderGrp -width 426 -height 24 -columnWidth3 178 80 160 -precision 2 -sliderStep 0.01 -label "Falloff:" -field true -minValue 0 -maxValue 1 bindSkinGeodesicFalloff;
-    optionMenuGrp -width 327 -height 24 -columnWidth2 178 145 -label "Resolution:" bindSkinResolution;
+    optionMenuGrp -width 251 -height 29 -columnWidth2 178 69 -label "Resolution:" bindSkinResolution;
         menuItem -label "1024";
         menuItem -label "512";
         menuItem -label "256";
         menuItem -label "128";
         menuItem -label "64";
     checkBoxGrp -width 467 -columnWidth2 178 285 -numberOfCheckBoxes 1 -label "" -label1 "Validate voxel state" bindSkinValidateVoxels;
+    optionMenuGrp -width 301 -height 25 -columnWidth2 178 119 -label "Deformer node:" bindSkinDeformerNode;
+        menuItem -label "Skin Cluster";
+        menuItem -label "Proximity Wrap";
 
     button -edit -command ("bindSkinCallback " + $parent + " 1") (getOptionBoxApplyBtn());
     button -edit -command ("bindSkinCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
@@ -187,7 +191,27 @@ global proc bindSkinOptions()
 
 proc performBindSkin_create()
 {
-    string $made[] = `newSkinCluster (performBindSkin_flags())`;
+    string $flags = performBindSkin_flags();
+    int $wrap = `optionVar -query bindSkinDeformerNode` == 2;
+    string $alreadyBound[];
+    string $selected[] = `ls -selection -objectsOnly`;
+    if (!`optionVar -query bindSkinIncludeHidden`)
+        $selected = `ls -selection -objectsOnly -visible`;
+    for ($object in $selected)
+        if (`findRelatedSkinCluster $object` != "")
+            $alreadyBound[size($alreadyBound)] = $object;
+    if (size($alreadyBound)) {
+        if (!$wrap) {
+            string $message = "There is already a skin cluster on " + stringArrayToString($alreadyBound, ", ")
+                + "\nDo you want to create another?";
+            string $answer = `confirmDialog -title "Bind Skin Options" -message $message
+                -button "Yes" -button "No" -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
+            if ($answer != "Yes")
+                return;
+        }
+        $flags += " -multi true";
+    }
+    string $made[] = `newSkinCluster $flags`;
     if (!size($made))
         return;
     if (`optionVar -query bindSkinBindMethod` == 4) {
@@ -213,14 +237,19 @@ proc performBindSkin_create()
             for ($skin in $made)
                 skinCluster -edit -removeUnusedInfluence true $skin;
     }
-    if (`optionVar -query bindSkinInitializeLayers`)
-        for ($skin in $made)
-            skinLayers -initialize $skin;
     if (`optionVar -query bindSkinColorize`) {
         string $joints[] = `ls -selection -objectsOnly -long -type joint`;
         for ($joint in $joints)
             colorizeSkeleton $joint 1;
     }
+    if ($wrap) {
+        string $wraps[] = aztekWrapBoundSkins($made);
+        select -replace $wraps;
+        return;
+    }
+    if (`optionVar -query bindSkinInitializeLayers`)
+        for ($skin in $made)
+            skinLayers -initialize $skin;
     for ($skin in $made) {
         string $shapes[] = `skinCluster -query -geometry $skin`;
         for ($shape in $shapes) {
@@ -247,12 +276,7 @@ global proc string performBindSkin(int $action)
         return "";
     }
     string $cmd = performBindSkin_command();
-    if ($action == 0) {
-        undoInfo -openChunk -chunkName "Bind Skin";
-        int $failed = catch(performBindSkin_create());
-        undoInfo -closeChunk;
-        if ($failed)
-            error "Bind Skin failed.";
-    }
+    if ($action == 0)
+        aztekApplyBindSkin();
     return $cmd;
 }

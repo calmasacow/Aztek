@@ -1,19 +1,22 @@
 //! CPU geodesic voxel volume, following Dionne and de Lasa's oriented interior classification.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 use glam::DVec3;
 
 use crate::mesh::Bounds;
-use crate::voxel_grid::{Grid, STEP6, SURFACE};
+use crate::voxel_grid::{Grid, SURFACE};
 
-const MAX_CELLS: usize = 20_000_000;
+// Include the padding around the 1024 setting in the Bind Skin dialog.
+const MAX_CELLS: usize = 1027usize.pow(3);
 const UNREACHED: u32 = u32::MAX;
+const TARGET: u8 = 8;
+const VISITED: u8 = 16;
 
 pub struct Volume {
     grid: Grid,
     scale: f64,
-    distances: Vec<u32>,
+    distances: HashMap<usize, u32>,
     queue: VecDeque<u32>,
 }
 
@@ -34,7 +37,7 @@ impl Volume {
             .iter()
             .try_fold(1usize, |count, &n| count.checked_mul(n as usize));
         let Some(cells) = cells.filter(|&n| n <= MAX_CELLS) else {
-            return Err(format!("resolution {resolution} exceeds the 20 million voxel limit. Lower -geodesicVoxelParams resolution."));
+            return Err(format!("resolution {resolution} exceeds the bind grid limit. Lower -geodesicVoxelParams resolution."));
         };
         if grid.cell <= 0.0 || !grid.origin.is_finite() {
             return Err("bind geometry cannot be represented by the voxel grid".into());
@@ -48,6 +51,8 @@ impl Volume {
             .collect();
         grid.origin = DVec3::ZERO;
         grid.cell = 1.0;
+        grid.state.try_reserve_exact(cells)
+            .map_err(|_| format!("could not allocate the voxel grid at resolution {resolution}. Lower -geodesicVoxelParams resolution."))?;
         grid.state.resize(cells, 0);
         for &triangle in &triangles {
             grid.mark_triangle(triangle, 1e-9);
@@ -60,13 +65,13 @@ impl Volume {
         Ok(Self {
             grid,
             scale,
-            distances: vec![UNREACHED; cells],
+            distances: HashMap::new(),
             queue: VecDeque::new(),
         })
     }
 
     fn seed(&mut self, start: DVec3, end: DVec3) {
-        let g = &self.grid;
+        let g = &mut self.grid;
         let start = (start - g.origin) / g.cell;
         let delta = (end - g.origin) / g.cell - start;
         if !start.is_finite() || !delta.is_finite() {
@@ -96,8 +101,8 @@ impl Volume {
         let step = delta.signum().as_ivec3();
         while g.inside(cell[0], cell[1], cell[2]) {
             let i = g.index(cell[0], cell[1], cell[2]);
-            if occupied(g.state[i]) && self.distances[i] == UNREACHED {
-                self.distances[i] = 0;
+            if occupied(g.state[i]) && g.state[i] & VISITED == 0 {
+                g.state[i] |= VISITED;
                 self.queue.push_back(i as u32);
             }
             let next = std::array::from_fn::<_, 3, _>(|axis| {
@@ -121,38 +126,70 @@ impl Volume {
 
     /// Reuses one field for each influence. All its occupied segment cells are distance zero.
     pub fn propagate(&mut self, segments: &[(DVec3, DVec3)]) -> bool {
-        self.distances.fill(UNREACHED);
+        for state in &mut self.grid.state {
+            *state &= !VISITED;
+        }
+        self.distances.values_mut().for_each(|step| *step = UNREACHED);
         for &(start, end) in segments {
             self.seed(start, end);
         }
         let seeded = !self.queue.is_empty();
-        let g = &self.grid;
-        while let Some(i) = self.queue.pop_front() {
-            let c = g.coords(i as usize);
-            let distance = self.distances[i as usize] + 1;
-            for [dx, dy, dz] in STEP6 {
-                let (x, y, z) = (c.x + dx, c.y + dy, c.z + dz);
-                if g.inside(x, y, z) {
-                    let j = g.index(x, y, z);
-                    if occupied(g.state[j]) && self.distances[j] == UNREACHED {
-                        self.distances[j] = distance;
-                        self.queue.push_back(j as u32);
+        let g = &mut self.grid;
+        let [nx, ny, nz] = g.n.map(|n| n as usize);
+        let slab = nx * ny;
+        let mut remaining = self.distances.len();
+        let mut distance = 0;
+        while !self.queue.is_empty() && remaining > 0 {
+            for _ in 0..self.queue.len() {
+                let i = self.queue.pop_front().unwrap() as usize;
+                if g.state[i] & TARGET != 0 {
+                    self.distances.insert(i, distance);
+                    remaining -= 1;
+                    if remaining == 0 {
+                        break;
                     }
                 }
+                let row = i / nx;
+                let x = i - row * nx;
+                let y = row % ny;
+                let mut visit = |j: usize| {
+                    let state = &mut g.state[j];
+                    if *state & VISITED == 0 && occupied(*state) {
+                        *state |= VISITED;
+                        self.queue.push_back(j as u32);
+                    }
+                };
+                if x + 1 < nx { visit(i + 1); }
+                if x > 0 { visit(i - 1); }
+                if y + 1 < ny { visit(i + nx); }
+                if y > 0 { visit(i - nx); }
+                if i < (nz - 1) * slab { visit(i + slab); }
+                if i >= slab { visit(i - slab); }
             }
+            distance += 1;
         }
+        self.queue.clear();
         seeded
     }
 
-    pub fn vertex(&self, p: DVec3) -> (usize, f64) {
-        let g = &self.grid;
+    pub fn clear_targets(&mut self) {
+        for voxel in self.distances.drain().map(|(voxel, _)| voxel) {
+            self.grid.state[voxel] &= !TARGET;
+        }
+    }
+
+    pub fn vertex(&mut self, p: DVec3) -> (usize, f64) {
+        let g = &mut self.grid;
         let c = g.cell_of(p);
-        (g.index(c.x, c.y, c.z), p.distance(g.center(c.x, c.y, c.z)))
+        let voxel = g.index(c.x, c.y, c.z);
+        g.state[voxel] |= TARGET;
+        self.distances.insert(voxel, UNREACHED);
+        (voxel, p.distance(g.center(c.x, c.y, c.z)))
     }
 
     /// Equations 7 and 8, with the longest extent as the linear scale.
     pub fn weight(&self, (voxel, offset): (usize, f64), stiffness: f64) -> Option<f64> {
-        let steps = self.distances[voxel];
+        let steps = self.distances[&voxel];
         if steps == UNREACHED {
             return None;
         }
@@ -162,7 +199,7 @@ impl Volume {
 }
 
 fn occupied(state: u8) -> bool {
-    state & SURFACE != 0 || state >> 1 >= 2
+    state & SURFACE != 0 || state & 6 >= 4
 }
 
 /// A pair votes inside when either ray first sees a back face. Each column is swept once,
@@ -220,16 +257,21 @@ fn vote(grid: &mut Grid, triangles: &[[DVec3; 3]], axis: usize) {
         {
             hits.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             cell[u] = col as i32;
-            let mut after = 0;
-            for depth in 0..grid.n[axis] {
-                while after < hits.len() && hits[after].0 < depth as f64 + 0.5 {
-                    after += 1;
+            let end = grid.n[axis];
+            let stride = match axis { 0 => 1, 1 => grid.n[0] as usize, _ => grid.n[0] as usize * grid.n[1] as usize };
+            let base = grid.index(cell[0], cell[1], cell[2]);
+            let mut start = 0;
+            let mut negative_before = false;
+            for &(depth, positive) in hits.iter().chain(std::iter::once(&(end as f64, false))) {
+                // First cell center strictly after this hit. Equal hits leave an empty run.
+                let next = (((depth - 0.5).floor() as i32) + 1).clamp(start, end);
+                if negative_before || positive {
+                    for i in (base + start as usize * stride..base + next as usize * stride).step_by(stride) {
+                        grid.state[i] += 2;
+                    }
                 }
-                if (after > 0 && !hits[after - 1].1) || (after < hits.len() && hits[after].1) {
-                    cell[axis] = depth;
-                    let i = grid.index(cell[0], cell[1], cell[2]);
-                    grid.state[i] += 2;
-                }
+                negative_before = !positive;
+                start = next;
             }
             hits.clear();
         }

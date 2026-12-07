@@ -22,6 +22,16 @@ proc int newSkinClusterIsGeometry(string $node)
 global proc string[] newSkinCluster(string $inArgs)
 {
     string $sel[] = `ls -selection -objectsOnly -long`;
+    string $args[];
+    int $count = tokenize($inArgs, " \t\r\n", $args);
+    int $includeHidden = 0;
+    for ($argIndex = 0; $argIndex < $count; ++$argIndex)
+        if ($args[$argIndex] == "-includeHiddenSelections" || $args[$argIndex] == "-ihs") {
+            string $next = $argIndex + 1 < $count ? $args[$argIndex + 1] : "";
+            $includeHidden = ($next != "false" && $next != "0" && $next != "off");
+        }
+    if (!$includeHidden)
+        $sel = `ls -selection -objectsOnly -long -visible`;
     string $geometry[];
     string $influences[];
     for ($s in $sel) {

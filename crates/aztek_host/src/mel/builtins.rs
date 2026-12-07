@@ -23,6 +23,7 @@ pub const NAMES: &[&str] = &[
     "bessely0", "bessely1", "besselyn", "hsv_to_rgb", "rgb_to_hsv", "maxfloat", "minfloat", "maxint", "minint", "normalize", "pointMatrixMult", "randstate",
     "delrandstr", "containsMultibyte", "copyArray", "interToUI", "nodeAttrJoin", "stringArrayAddPrefix", "stringArrayRemovePrefix",
     "stringArrayDuplicates", "stringArrayIntersection", "floatArrayRemoveAtIndex", "intArrayRemoveAtIndex",
+    "SmoothBindSkin", "SmoothBindSkinOptions", "aztekApplyBindSkin", "aztekWrapBoundSkins",
 ];
 
 /// melOptions -duplicateVariableWarnings: as a script is sourced, a warning for each variable declared twice in one scope.
@@ -297,6 +298,17 @@ fn run(it: &mut Interp, name: &str, a: &mut Vec<Value>) -> R<Value> {
                 it.core.push(src.clone(), LineKind::Echo);
             }
             it.run_quiet(&src, None)
+        }
+        "SmoothBindSkin" => it.run_quiet("performBindSkin 0;", None),
+        "SmoothBindSkinOptions" => it.run_quiet("performBindSkin 1;", None),
+        "aztekApplyBindSkin" => it.apply_bind_skin(),
+        "aztekWrapBoundSkins" => {
+            need(1)?;
+            let skins: Vec<_> = a[0].elements().iter().map(s).collect();
+            match aztek_scene::deform_extra::wrap_bound_skins(&mut it.core.s.graph, &skins) {
+                Ok(nodes) => Ok(Value::StrArr(nodes)),
+                Err(e) => err(e.to_string()),
+            }
         }
         "evalDeferred" => {
             let src = a.iter().filter(|v| !matches!(v, Value::Str(t) if t.starts_with('-') && t.len() > 1 && !t.contains(' '))).map(s).collect::<Vec<_>>().join(" ");
