@@ -1756,6 +1756,33 @@ public:
     static const char* className() { return "MPxData"; }
 };
 
+// A plug-in geometry data value: what a plug-in stores in a geometry attribute. The iterator and group hooks are for the
+// component tools; a type that has none says so, and the transformation matrix is kept with the value.
+class MPxGeometryIterator;
+class MPxGeometryData : public MPxData {
+public:
+    MPxGeometryData();
+    ~MPxGeometryData() override;
+    virtual MPxGeometryIterator* iterator(MObjectArray& componentList, MObject& component, bool useComponents);
+    virtual MPxGeometryIterator* iterator(MObjectArray& componentList, MObject& component, bool useComponents, bool world) const;
+    virtual bool updateCompleteVertexGroup(MObject& component) const;
+    virtual bool deleteComponent(const MObjectArray& compList);
+    virtual bool deleteComponentsFromGroups(const MObjectArray& compList, MIntArray& groupIdArray,
+                                            MObjectArray& groupComponentArray);
+    virtual bool smartCopy(const MPxGeometryData* srcGeom);
+    void copy(const MPxData& src) override = 0;
+    MTypeId typeId() const override = 0;
+    MString name() const override = 0;
+    void setMatrix(const MMatrix& matrix);
+    const MMatrix& matrix() const;
+    bool matrix(MMatrix& matrix) const;
+    static const char* className() { return "MPxGeometryData"; }
+
+private:
+    MMatrix matrix_;
+    bool hasMatrix_;
+};
+
 class MPxTransformationMatrix;
 typedef MPxTransformationMatrix* (*MCreateXformMatrixFunction)();
 
