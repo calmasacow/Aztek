@@ -282,6 +282,98 @@ private:
     mutable MVector proxy_;
 };
 
+// An unsigned integer array, the data behind a kUintArray attribute.
+class MFnUintArrayData : public MFnData {
+public:
+    MFnUintArrayData();
+    MFnUintArrayData(MObject& o, MStatus* status = 0);
+    MFnUintArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUintArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    unsigned int operator[](unsigned int index) const;
+    MStatus set(unsigned int element, unsigned int index);
+    MStatus copyTo(MUintArray& out) const;
+    MStatus set(const MUintArray& values);
+    MUintArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MUintArray& values, MStatus* status = 0);
+    unsigned int& operator[](unsigned int index);
+    static const char* className() { return "MFnUintArrayData"; }
+
+private:
+    mutable unsigned int proxy_;
+};
+
+// A 64-bit unsigned integer array, the data behind a kUInt64Array attribute.
+class MFnUInt64ArrayData : public MFnData {
+public:
+    MFnUInt64ArrayData();
+    MFnUInt64ArrayData(MObject& o, MStatus* status = 0);
+    MFnUInt64ArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUInt64ArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MUint64 element, unsigned int index);
+    MStatus copyTo(MUint64Array& out) const;
+    MStatus set(const MUint64Array& values);
+    MUint64Array array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MUint64Array& values, MStatus* status = 0);
+    MUint64 operator[](unsigned int index) const;
+    MUint64& operator[](unsigned int index);
+    static const char* className() { return "MFnUInt64ArrayData"; }
+
+private:
+    mutable MUint64 proxy_;
+};
+
+// A matrix array, the data behind a kMatrixArray attribute; one matrix follows another in the value.
+class MFnMatrixArrayData : public MFnData {
+public:
+    MFnMatrixArrayData();
+    MFnMatrixArrayData(MObject& o, MStatus* status = 0);
+    MFnMatrixArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnMatrixArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MMatrix& element, unsigned int index);
+    MStatus copyTo(MMatrixArray& out) const;
+    MStatus set(const MMatrixArray& values);
+    MMatrixArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MMatrixArray& values, MStatus* status = 0);
+    MMatrix& operator[](unsigned int index);
+    const MMatrix& operator[](unsigned int index) const;
+    static const char* className() { return "MFnMatrixArrayData"; }
+
+private:
+    mutable MMatrix proxy_;
+};
+
+// A float vector array, the data behind a kFloatVectorArray attribute.
+class MFnFloatVectorArrayData : public MFnData {
+public:
+    MFnFloatVectorArrayData();
+    MFnFloatVectorArrayData(MObject& o, MStatus* status = 0);
+    MFnFloatVectorArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnFloatVectorArrayData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* status = 0) const;
+    MStatus set(MFloatVector& element, unsigned int index);
+    MStatus copyTo(MFloatVectorArray& out) const;
+    MStatus set(const MFloatVectorArray& values);
+    MFloatVectorArray array(MStatus* status = 0);
+    MObject create(MStatus* status = 0);
+    MObject create(const MFloatVectorArray& values, MStatus* status = 0);
+    const MFloatVector& operator[](unsigned int index) const;
+    MFloatVector& operator[](unsigned int index);
+    static const char* className() { return "MFnFloatVectorArrayData"; }
+
+private:
+    mutable MFloatVector proxy_;
+};
+
 class MFnGeometryData : public MFnData {
 public:
     enum ComponentTagCategory { kAuto, kNull, kVerts, kEdges, kFaces, kUnsupported };

@@ -92,6 +92,7 @@ std::string quoted(const std::string& s);
 
 struct MeshData;
 struct CurveData;
+struct SurfaceData;
 struct NodeClass;
 
 // An attribute as the plug-in made it.
@@ -150,13 +151,18 @@ struct ObjectData {
     std::shared_ptr<AttrSpec> attr;
     std::shared_ptr<MeshData> mesh;
     std::shared_ptr<CurveData> curve;
+    std::shared_ptr<SurfaceData> surface;
     std::shared_ptr<MFalloffFunction> falloff;
-    std::vector<double> nums;  // numeric and matrix data
+    std::vector<double> nums;  // numeric, matrix and float-vector data
     int numericType = 0;
     std::string str;              // string data; a component's node path
     std::vector<std::string> strs;  // string array data
     std::vector<int> ids;         // component indices
     std::vector<int> ids2;        // second indices of a double-indexed component
+    std::vector<int> ids3;        // third indices of a triple-indexed component
+    std::vector<MUint64> ids64;   // a 64-bit single-indexed component's elements
+    std::vector<unsigned int> uints;  // unsigned integer array data
+    std::vector<MUint64> uints64;     // 64-bit unsigned integer array data
     bool complete = false;        // a component standing for all
     std::vector<double> geomMatrix;  // a geometry data object's matrix, row-major
     bool hasGeomMatrix = false;

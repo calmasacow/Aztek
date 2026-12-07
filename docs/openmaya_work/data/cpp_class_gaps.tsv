@@ -88,7 +88,7 @@ MFnEnumAttribute	present	13	63	0			17	0
 MFnExpression	missing class	15	0	15	(whole class)		17	17
 MFnFalloffData	present	6	6	0			8	0
 MFnFloatArrayData	present	10	22	0			15	0
-MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
+MFnFloatVectorArrayData	present	10	20	0			15	0
 MFnGenericAttribute	present	11	17	0			17	0
 MFnGeometryData	present	32	34	0			34	0
 MFnIntArrayData	present	10	20	0			15	0
@@ -97,7 +97,7 @@ MFnLatticeData	present	6	7	0		8	0
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	present	25	25	0			29	0
 MFnLightDataAttribute	present	8	8	0		10	0
-MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
+MFnMatrixArrayData	present	10	20	0			15	0
 MFnMatrixAttribute	present	7	11	0			11	0
 MFnMatrixData	present	9	22	0			14	0
 MFnMesh	present	214	301	0			277	0
@@ -134,9 +134,9 @@ MFnToolContext	present	6	7	0			8	0
 MFnTransform	present	43	104	0			54	0
 MFnTripleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnTypedAttribute	present	8	58	0			12	0
-MFnUInt64ArrayData	missing class	10	0	10	(whole class)		15	15
+MFnUInt64ArrayData	present	10	20	0			15	0
 MFnUint64SingleIndexedComponent	missing class	11	0	11	(whole class)		13	13
-MFnUintArrayData	missing class	10	0	10	(whole class)		15	15
+MFnUintArrayData	present	10	20	0			15	0
 MFnUnitAttribute	present	20	93	0			55	0
 MFnVectorArrayData	present	15	22	0			15	0
 MFnVolumeLight	present	19	21	0			24	0
