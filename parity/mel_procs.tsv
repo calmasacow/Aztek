@@ -2251,7 +2251,7 @@ AEtextureBakeFormatReplace		string $formatAttribute	AEtextureBakeSetTemplate.mel
 AEtextureBakeSetTemplate		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEtextureDeformerTemplate		string $nodeName	AEtextureDeformerTemplate.mel	missing	
 AEtextureEnvTemplate		string $nodeName	AEtextureEnvTemplate.mel	missing	
-AEtextureToGeomTemplate		string $nodeName	AEtextureToGeomTemplate.mel	missing	
+AEtextureToGeomTemplate		string $nodeName	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
 AEthicknessMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEthresholdTypeNew		string $useScreenHeightPercentage	AElodGroupTemplate.mel	missing	
 AEthresholdTypeReplace		string $useScreenHeightPercentage	AElodGroupTemplate.mel	missing	
@@ -3210,18 +3210,18 @@ TGcolorChangeAttr		string $attr	TGcolorChange.mel	done	scripts/others/TGcolorCha
 TGdisableFloatTxtUI		string $parent, string $uifloat, string $uitxt, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 TGdisableFloatUI		string $parent, string $ui, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 TGdisableIntUI		string $parent, string $ui, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
-TGfileTextureReloadCmd		string $ftn	AEtextureToGeomTemplate.mel	missing	
+TGfileTextureReloadCmd		string $ftn	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
 TGgroupMappings	int[]	string $cnv, string $mesh	textureToGeomApplyColor.mel	missing	
 TGgroupNodes	string[]	string $cnv	textureToGeomApplyColor.mel	missing	
-TGimageFileNew		string $attrName	AEtextureToGeomTemplate.mel	missing	
-TGimageFileReload		string $ftn	AEtextureToGeomTemplate.mel	missing	
-TGimageFileReloadReplace		string $ftn	AEtextureToGeomTemplate.mel	missing	
-TGimageFileReplace		string $attrName	AEtextureToGeomTemplate.mel	missing	
-TGlaunchBrowser		string $attrName	AEtextureToGeomTemplate.mel	missing	
-TGlaunchBrowserCB		string $attr, string $filename, string $fileType	AEtextureToGeomTemplate.mel	missing	
-TGquantizeCB		string $nodeName	AEtextureToGeomTemplate.mel	missing	
-TGquantizeNew		string $attr	AEtextureToGeomTemplate.mel	missing	
-TGquantizeReplace		string $attr	AEtextureToGeomTemplate.mel	missing	
+TGimageFileNew		string $attrName	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGimageFileReload		string $ftn	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGimageFileReloadReplace		string $ftn	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGimageFileReplace		string $attrName	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGlaunchBrowser		string $attrName	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGlaunchBrowserCB		string $attr, string $filename, string $fileType	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGquantizeCB		string $nodeName	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGquantizeNew		string $attr	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
+TGquantizeReplace		string $attr	AEtextureToGeomTemplate.mel	done	scripts/AETemplates/AEtextureToGeomTemplate.mel; crates/aztek_host/tests/procs_ae_texture_to_geom_template.rs
 TODO		string $type, string $description, string $jiraEntry	TODO.mel	missing	
 TextureViewUVStatisticsHUDCallback		string $parent, int $doIt	performTextureViewUVStatisticsHUDOptions.mel	missing	
 TextureViewUVStatisticsHUDSetup		string $parent, int $forceFactorySettings	performTextureViewUVStatisticsHUDOptions.mel	missing	
