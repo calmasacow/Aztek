@@ -985,6 +985,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AErenderTargetTemplate.mel", include_str!("../../../../scripts/AETemplates/AErenderTargetTemplate.mel")),
     ("AETemplates/AEVRMatOverrideFlags.mel", include_str!("../../../../scripts/AETemplates/AEVRMatOverrideFlags.mel")),
     ("AETemplates/AEnComponentTemplate.mel", include_str!("../../../../scripts/AETemplates/AEnComponentTemplate.mel")),
+    ("AETemplates/AEnRigidTemplate.mel", include_str!("../../../../scripts/AETemplates/AEnRigidTemplate.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

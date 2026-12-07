@@ -1548,12 +1548,12 @@ AEnParticleDimPointForce		string $nodeName	AEnParticleTemplate.mel	missing
 AEnParticleDimRotation		string $nodeName	AEnParticleTemplate.mel	missing	
 AEnParticleRelated	string[]	string $nNode	AEnParticleRelated.mel	missing	
 AEnParticleTemplate		string $nodeName	AEnParticleTemplate.mel	missing	
-AEnRigidDimForce		string $nodeName	AEnRigidTemplate.mel	missing	
-AEnRigidDimWindDist		string $nodeName	AEnRigidTemplate.mel	missing	
-AEnRigidMapNew		string $attrName	AEnRigidTemplate.mel	missing	
-AEnRigidMapReplace		string $attrName	AEnRigidTemplate.mel	missing	
+AEnRigidDimForce		string $nodeName	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AEnRigidDimWindDist		string $nodeName	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AEnRigidMapNew		string $attrName	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AEnRigidMapReplace		string $attrName	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
 AEnRigidRelated	string[]	string $nNode	AEnRigidRelated.mel	missing	
-AEnRigidTemplate		string $nodeName	AEnRigidTemplate.mel	missing	
+AEnRigidTemplate		string $nodeName	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
 AEnearestPointOnCurveTemplate		string $nodeName	AEnearestPointOnCurveTemplate.mel	missing	
 AEnearestPointOnMeshTemplate		string $nodeName	AEnearestPointOnMeshTemplate.mel	missing	
 AEnegateDLTemplate		string $nodeName	AEnegateDLTemplate.mel	missing	
@@ -2032,18 +2032,18 @@ AErevolvedPrimitiveInclude		string $nodeName	AErevolvedPrimitiveInclude.mel	miss
 AErevolvedPrimitiveTemplate		string $nodeName	AErevolvedPrimitiveTemplate.mel	missing	
 AErgbToHsvTemplate		string $nodeName	AErgbToHsvTemplate.mel	missing	
 AErigidBodyTemplate		string $nodeName	AErigidBodyTemplate.mel	missing	
-AErigidBounceMapCB		string $node	AEnRigidTemplate.mel	missing	
-AErigidCollideStrengthMapCB		string $node	AEnRigidTemplate.mel	missing	
+AErigidBounceMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AErigidCollideStrengthMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
 AErigidConstraintTemplate		string $nodeName	AErigidConstraintTemplate.mel	missing	
-AErigidFieldMagnitudeMapCB		string $node	AEnRigidTemplate.mel	missing	
-AErigidFrictionMapCB		string $node	AEnRigidTemplate.mel	missing	
-AErigidMapTypeCB		string $node, string $attr	AEnRigidTemplate.mel	missing	
-AErigidMassMapCB		string $node	AEnRigidTemplate.mel	missing	
+AErigidFieldMagnitudeMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AErigidFrictionMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AErigidMapTypeCB		string $node, string $attr	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AErigidMassMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
 AErigidSolverDeleteCacheNew		string $isDataCached	AErigidSolverTemplate.mel	missing	
 AErigidSolverDeleteCacheReplace		string $isDataCached	AErigidSolverTemplate.mel	missing	
 AErigidSolverTemplate		string $nodeName	AErigidSolverTemplate.mel	missing	
-AErigidStickinessMapCB		string $node	AEnRigidTemplate.mel	missing	
-AErigidThicknessMapCB		string $node	AEnRigidTemplate.mel	missing	
+AErigidStickinessMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
+AErigidThicknessMapCB		string $node	AEnRigidTemplate.mel	done	scripts/AETemplates/AEnRigidTemplate.mel; crates/aztek_host/tests/procs_ae_nrigid_template.rs
 AErigidityMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AErockTemplate		string $nodeName	AErockTemplate.mel	missing	
 AErotateVectorDLTemplate		string $nodeName	AErotateVectorDLTemplate.mel	missing	
