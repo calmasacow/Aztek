@@ -38,7 +38,7 @@ int main() {
     CHECK(direct.length() == 2);
     MStringArray recursive = MNamespace::getNamespaces(true);
     CHECK(recursive.length() == 3);
-    MStringArray children = MNamespace::getNamespaces(":a", false);
+    MStringArray children = MNamespace::getNamespaces(MString(":a"), false);
     CHECK(children.length() == 2);
     MStringArray missing = MNamespace::getNamespaces(":missing", false, &status);
     CHECK(missing.length() == 0 && status == MS::kInvalidParameter);
