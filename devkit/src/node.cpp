@@ -16,6 +16,8 @@
 
 using namespace az;
 
+static std::string& pluginName();
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Crash guard
 
@@ -938,6 +940,7 @@ MStatus MFnPlugin::registerNode(const MString& name, const MTypeId& id, MCreator
     c->id = id;
     c->creator = creator;
     c->kind = kind;
+    c->owner = pluginName();
     if (classification) c->classification = classification->asChar();
     NodeClass* was = registering;
     registering = c;

@@ -144,6 +144,14 @@ struct GeomComponentTag {
     int subsetState = 0;
 };
 
+struct ArrayAttrValue {
+    int kind = 0;  // MFnArrayAttrsData::Type
+    std::vector<double> doubles;
+    std::vector<MVector> vectors;
+    std::vector<int> ints;
+    std::vector<std::string> strings;
+};
+
 struct ObjectData {
     MFn::Type type = MFn::kInvalid;
     int64_t node = -1;  // a scene node
@@ -162,6 +170,8 @@ struct ObjectData {
     bool hasGeomMatrix = false;
     std::map<unsigned int, GeomObjectGroup> objectGroups;
     std::map<std::string, GeomComponentTag> componentTags;
+    std::map<std::string, ArrayAttrValue> arrayAttrs;  // MFnArrayAttrsData contents
+    std::vector<MObject> components;                   // MFnComponentListData contents
     void* plugin = 0;
     std::shared_ptr<struct PluginDataBox> pxData;  // a plug-in data value
 };
@@ -272,6 +282,7 @@ struct NodeClass {
     MCreatorFunction creator = 0;
     int kind = 0;  // AZ_NODE_DEPEND, AZ_NODE_DEFORMER or AZ_NODE_LOCATOR
     std::string classification;  // as registered: a draw override is found by it
+    std::string owner;           // the plug-in that registered it, as its file name
     std::vector<std::shared_ptr<AttrSpec> > attrs;  // as added
     std::vector<std::pair<AttrSpec*, AttrSpec*> > affects;
     // Each attribute's index on the host's type, and the component of a vec3 child.
