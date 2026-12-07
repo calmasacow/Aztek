@@ -47,7 +47,6 @@ const HOOKS: &[(&str, &str, &str)] = &[
     ("createRenderNodeSelectNodeCategories", "string $flag, string $treeLister", ""),
     ("createRenderNodePluginChange", "string $classification", "int"),
     ("createRenderNodeCommand", "string $postCommand, string $type", "string: a MEL command that creates the node"),
-    ("buildRenderNodeTreeListerContent", "string $renderNodeTreeLister, string $postCommand, string $filterString", ""),
     ("AETemplateCustomContent", "string $nodeName", ""),
     ("provideAETemplateForNodeType", "string $nodeType", "string: a template command or procedure name"),
     ("AEnewMultiHandler", "string $nodeName, string $attributeName, string $uiName, string $changedCommand, string $elementIndexString", "string"),

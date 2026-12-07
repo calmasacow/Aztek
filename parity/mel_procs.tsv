@@ -3441,7 +3441,7 @@ addToKeyingGroups		string $node, int $isIkEffector, string $keyingGroups[]	fbxWr
 addToLayeredTx	string	string $layeredTx, string $newTexture, int $blendMode, int $killColorLayer, int $connectAlpha	addToLayeredTx.mel	missing	
 addToRREpanel		string $whichPanel	rendRelPanel.mel	missing	
 addToRecentCommandQueue		string $cmd, string $label	initAuxiliary.mel	done	scripts/startup/initAuxiliary.mel
-addToRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $frame, string $classification, string $as, string $flag	renderCreateBarUI.mel	missing	
+addToRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $frame, string $classification, string $as, string $flag	renderCreateBarUI.mel	done	bundled script
 addToSearchAndSelectHistory		string $query	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 addTwoCurves	int		addTwoCurves.mel	missing	
 addUVShelfSeparator		string $parent	textureWindowShelf.mel	missing	
@@ -4657,7 +4657,7 @@ buildRenderFlagsContextHelpItems		string $nameRoot, string $menuParent	renderFla
 buildRenderLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 buildRenderManipMenu		string $parent	buildRenderManipMenu.mel	missing	
 buildRenderMenuRenderUsingSubmenu		string $subMenuName	RenRenderMenu.mel	missing	
-buildRenderNodeTreeListerContent		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	missing	
+buildRenderNodeTreeListerContent		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	done	bundled script
 buildRenderUsingMenu		string $subMenuName, string $panelName	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 buildRenderViewContextHelpItems		string $nameRoot, string $menuParent	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 buildRendererMenu		string $parent, string $panel	createModelPanelMenu.mel	missing	
@@ -6007,7 +6007,7 @@ createMaskPopup		string $selectionGrp	statusLine.mel	done	scripts/others/statusL
 createMayaHardware2GlobalsTab			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaHardwareGlobalsTab			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaImageFormatControl	string		createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createMayaNodesTreeLister_Content		string $renderNodeTreeLister, string $postCommand, string $filterClasses[]	renderCreateBarUI.mel	missing	
+createMayaNodesTreeLister_Content		string $renderNodeTreeLister, string $postCommand, string $filterClasses[]	renderCreateBarUI.mel	done	bundled script
 createMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -6180,7 +6180,7 @@ createRenderLayerSetup		string $parent, int $forceFactorySettings	performCreateR
 createRenderNode		string $nodeTypesFlag, string $command, string $flag	createRenderNode.mel	missing	
 createRenderNodeCB	string	string $as, string $flag, string $type, string $postCommand	createRenderNode.mel	missing	
 createRenderNodeLoadPluginCallback		string $plugin	createRenderNode.mel	missing	
-createRenderNodeTreeLister	string	string $postCommand, string $filterString	renderCreateBarUI.mel	missing	
+createRenderNodeTreeLister	string	string $postCommand, string $filterString	renderCreateBarUI.mel	done	bundled script
 createRenderNodeUnloadPluginCallback		string $plugin	createRenderNode.mel	missing	
 createRenderOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createRenderQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -9378,7 +9378,7 @@ initialStatesSetup		string $parent, int $forceFactorySettings	performInitialStat
 initializeColorManagementOptionVars			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 initializeDeviceEditor			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 initializeHyperShadeTabFilterTypes			filteredCollection.mel	missing	
-initializeMayaNodeTypeInfo			renderCreateBarUI.mel	missing	
+initializeMayaNodeTypeInfo			renderCreateBarUI.mel	done	bundled script
 initializeOpenHyperGraphMode		string $type	initializeOpenHyperGraphMode.mel	missing	
 initializeSuitesInteractionModeSettings			createSuitesInteractionModeDialog.mel	missing	
 initializeWizardFromParticleShape		string $particle, string $newImage	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
@@ -10074,7 +10074,7 @@ mayaBatchRenderProcedure		int $isInteractiveBatch, // interactive batch or comma
 mayaClockDemo	string		mayaClockDemo.mel	missing	
 mayaClockRemove			defineMayaClock.mel	missing	
 mayaFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	mayaFileOptions.mel	missing	
-mayaGetNodeCategory	string[]	int $whichCat	renderCreateBarUI.mel	missing	
+mayaGetNodeCategory	string[]	int $whichCat	renderCreateBarUI.mel	done	bundled script
 mayaHIKInitStrings			mayaHIKInitStrings.mel	missing	
 mayaHIKcharacterLock		string $pCharacter, int $pLock, int $pValidateAndSaveStance	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 mayaHIKenableCharacter		string $pCharacter, int $activateAndDirtyFlags	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
@@ -10090,7 +10090,7 @@ mayaHardware2Render	string	int $width, int $height, int $doShadows, int $doGlowP
 mayaHardwareBatchRenderOptionsString	string		mayaHardwareBatchRenderOptionsString.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 mayaHardwareRender	string	int $width, int $height, int $doShadows, int $doGlowPass, string $camera, string $option	mayaHardwareRender.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 mayaHardwareRenderDiagnostics			mayaHardwareRenderDiagnostics.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-mayaNumNodeCategories	int		renderCreateBarUI.mel	missing	
+mayaNumNodeCategories	int		renderCreateBarUI.mel	done	bundled script
 mayaPreviewRender	string	int $renderAllLayers, string $editor, string $camera, int $resolution[], int $doShadows, int $doGlowPass, string $global	mayaPreviewRender.mel	missing	
 mayaRenderDiagnostics			mayaRenderDiagnostics.mel	missing	
 mayaRenderMenu		string $parent	mayaRenderMenu.mel	missing	
@@ -12474,7 +12474,7 @@ refreshPauseButtonCmd		int $state	hyperShadePanel.mel	done	scripts/others/hyperS
 refreshPolyColorsMenu		string $parent	PolyColorsMenu.mel	missing	
 refreshPolygonsColorMenu		string $parent	PolygonsColorMenu.mel	missing	
 refreshPreviewImage		string $previewPath	fileOptions.mel	done	scripts/others/fileOptions.mel
-refreshRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	missing	
+refreshRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	done	bundled script
 refreshRenderViewIcons		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshRenderViewPlaneMenu		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshShadingMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
@@ -12635,12 +12635,12 @@ renameUVSet		string $currentUvSetName	uvSetEditCmd.mel	done	scripts/others/uvSet
 renameWordInList	int	string $oldWord, string $newWord, string $list[]	hyperShadeBinsUI.mel	missing	
 rendRelPanel		string $panelName	rendRelPanel.mel	missing	
 renderChecker		int $numTri	renderChecker.mel	missing	
-renderCreateBarFavorites	string[]		renderCreateBarUI.mel	missing	
-renderCreateBarPopupCreate2DTexture		string $path, string $lister, string $texType	renderCreateBarUI.mel	missing	
-renderCreateBarPopupMenuCB		string $lister, string $menu	renderCreateBarUI.mel	missing	
-renderCreateBarUI	string	string $parentForm	renderCreateBarUI.mel	missing	
-renderCreateBarUIIsManaged	int	string $renderCreateBarUI	renderCreateBarUI.mel	missing	
-renderCreateBarUIManage		string $renderCreateBarUI, int $manage	renderCreateBarUI.mel	missing	
+renderCreateBarFavorites	string[]		renderCreateBarUI.mel	done	bundled script
+renderCreateBarPopupCreate2DTexture		string $path, string $lister, string $texType	renderCreateBarUI.mel	done	bundled script
+renderCreateBarPopupMenuCB		string $lister, string $menu	renderCreateBarUI.mel	done	bundled script
+renderCreateBarUI	string	string $parentForm	renderCreateBarUI.mel	done	bundled script
+renderCreateBarUIIsManaged	int	string $renderCreateBarUI	renderCreateBarUI.mel	done	bundled script
+renderCreateBarUIManage		string $renderCreateBarUI, int $manage	renderCreateBarUI.mel	done	bundled script
 renderCreateNode	string	string $as, string $flag, string $type, string $command, int $projection, int $stencil, int $placement, int $shadingGroup, int $createAndDrop, string $editor	renderCreateNode.mel	missing	
 renderFlagsWindow			renderFlagsWindow.mel	missing	
 renderIntoNewWindow		string $renderMode	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel

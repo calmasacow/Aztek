@@ -1,0 +1,211 @@
+// Render node browser backed by the scene's registered node classifications.
+
+global proc initializeMayaNodeTypeInfo()
+{
+    global string $gMayaNodeTypeInfo[];
+    $gMayaNodeTypeInfo = {
+        "Aztek/", "Surface", "shader/surface", "-asShader", "surfaceShader",
+        "Aztek/", "Volume", "shader/volume", "-asShader", "volumeShader",
+        "Aztek/", "Displacement", "shader/displacement", "-asShader", "displacementShader",
+        "Aztek/", "2D Textures", "texture/2d", "-as2DTexture", "",
+        "Aztek/", "3D Textures", "texture/3d", "-as3DTexture", "",
+        "Aztek/", "Environment", "texture/environment", "-asEnvTexture", "",
+        "Aztek/", "Other Textures", "texture/other", "-asTexture", "",
+        "Aztek/", "Lights", "light", "-asLight", "",
+        "Aztek/", "Math", "math", "-asUtility", "",
+        "Aztek/", "Linear Math", "mathLinear", "-asUtility", "",
+        "Aztek/", "Utilities", "utility", "-asUtility", "",
+        "Aztek/", "Image Planes", "imageplane", "-asUtility", "",
+        "Aztek/", "Optical Effects", "postprocess/opticalFX", "-asPostProcess", "",
+        "Aztek/", "Rendering", "rendering", "-asRendering", ""
+    };
+}
+
+global proc int mayaNumNodeCategories()
+{
+    global string $gMayaNodeTypeInfo[];
+    if (!size($gMayaNodeTypeInfo))
+        initializeMayaNodeTypeInfo();
+    return size($gMayaNodeTypeInfo) / 5;
+}
+
+global proc string[] mayaGetNodeCategory(int $whichCat)
+{
+    global string $gMayaNodeTypeInfo[];
+    string $category[];
+    if ($whichCat < 0 || $whichCat >= mayaNumNodeCategories())
+        return $category;
+    int $start = $whichCat * 5;
+    for ($i = 0; $i < 5; $i++)
+        $category[$i] = $gMayaNodeTypeInfo[$start + $i];
+    return $category;
+}
+
+proc string renderCreateBarType(string $path)
+{
+    string $parts[];
+    tokenize $path "/|" $parts;
+    if (!size($parts))
+        return "";
+    return $parts[size($parts) - 1];
+}
+
+proc renderCreateBarAddType(string $lister, string $group, string $type)
+{
+    if (!`treeView -query -itemExists $group $lister`)
+        treeView -edit -addItem $group "" $lister;
+    string $item = $group + "/" + $type;
+    if (!`treeView -query -itemExists $item $lister`) {
+        treeView -edit -addItem $item $group $lister;
+        treeView -edit -displayLabel $item $type $lister;
+    }
+}
+
+global proc addToRenderNodeTreeLister(string $renderNodeTreeLister, string $postCommand, string $frame,
+    string $classification, string $as, string $flag)
+{
+    if (!`treeView -exists $renderNodeTreeLister`)
+        return;
+    string $types[] = `listNodeTypes $classification`;
+    for ($type in $types)
+        renderCreateBarAddType($renderNodeTreeLister, $frame, $type);
+}
+
+global proc string[] renderCreateBarFavorites()
+{
+    string $favorites[];
+    if (`optionVar -exists renderNodeTypeFavorites`)
+        $favorites = `optionVar -query renderNodeTypeFavorites`;
+    else
+        $favorites = {"Aztek/Surface/lambert", "lambert"};
+    return $favorites;
+}
+
+proc int renderCreateBarMatches(string $classification, string $filters[])
+{
+    if (!size($filters))
+        return 1;
+    for ($filter in $filters) {
+        if ($classification == $filter || `gmatch $classification ($filter + "/*")`)
+            return 1;
+    }
+    return 0;
+}
+
+global proc createMayaNodesTreeLister_Content(string $renderNodeTreeLister, string $postCommand, string $filterClasses[])
+{
+    if (!`treeView -exists $renderNodeTreeLister`)
+        return;
+    int $count = mayaNumNodeCategories();
+    for ($i = 0; $i < $count; $i++) {
+        string $category[] = mayaGetNodeCategory($i);
+        if (renderCreateBarMatches($category[2], $filterClasses))
+            addToRenderNodeTreeLister($renderNodeTreeLister, $postCommand,
+                $category[1], $category[2], $category[3], $category[4]);
+    }
+    string $favorites[] = renderCreateBarFavorites();
+    for ($i = 1; $i < size($favorites); $i += 2) {
+        string $classifications[] = `getClassification $favorites[$i]`;
+        for ($class in $classifications) {
+            if (renderCreateBarMatches($class, $filterClasses)) {
+                renderCreateBarAddType($renderNodeTreeLister, "Favorites", $favorites[$i]);
+                break;
+            }
+        }
+    }
+}
+
+global proc renderCreateBarActivate(string $lister, string $path)
+{
+    if (!`treeView -query -itemExists $path $lister` || !`treeView -query -isLeaf $path $lister`)
+        return;
+    string $type = renderCreateBarType($path);
+    string $node;
+    if (`getClassification -satisfies "shader" $type`)
+        $node = `shadingNode -asShader $type`;
+    else if (`getClassification -satisfies "texture" $type`)
+        $node = `shadingNode -asTexture $type`;
+    else if (`getClassification -satisfies "light" $type`)
+        $node = `shadingNode -asLight $type`;
+    else
+        $node = `shadingNode -asUtility $type`;
+    string $postCommand = `treeView -query -docTag $lister`;
+    if ($node != "" && $postCommand != "")
+        eval(substituteAllString($postCommand, "%node", $node));
+}
+
+global proc renderCreateBarPopupCreate2DTexture(string $path, string $lister, string $texType)
+{
+    if ($texType == "normal" || $texType == "projection" || $texType == "stencil") {
+        optionVar -stringValue create2dTextureType $texType;
+        renderCreateBarActivate($lister, $path);
+    }
+}
+
+global proc renderCreateBarPopupMenuCB(string $lister, string $menu)
+{
+    if (!`popupMenu -exists $menu`)
+        return;
+    popupMenu -edit -deleteAllItems $menu;
+    string $selected[] = `treeView -query -selectItem $lister`;
+    if (!size($selected) || !`treeView -query -isLeaf $selected[0] $lister`)
+        return;
+    string $args = "\"" + encodeString($selected[0]) + "\", \"" + encodeString($lister) + "\"";
+    setParent -menu $menu;
+    if (`getClassification -satisfies "texture/2d" (renderCreateBarType($selected[0]))`)
+        menuItem -label "Create Texture" -command ("renderCreateBarPopupCreate2DTexture(" + $args + ", \"normal\");");
+    else
+        menuItem -label "Create Node" -command ("renderCreateBarActivate(\"" + encodeString($lister)
+            + "\", \"" + encodeString($selected[0]) + "\");");
+}
+
+global proc buildRenderNodeTreeListerContent(string $renderNodeTreeLister, string $postCommand, string $filterString)
+{
+    if (!`treeView -exists $renderNodeTreeLister`)
+        return;
+    string $filters[];
+    tokenize $filterString " |,\t\n" $filters;
+    treeView -edit -docTag $postCommand $renderNodeTreeLister;
+    createMayaNodesTreeLister_Content($renderNodeTreeLister, $postCommand, $filters);
+}
+
+global proc refreshRenderNodeTreeLister(string $renderNodeTreeLister, string $postCommand, string $filterString)
+{
+    if (!`treeView -exists $renderNodeTreeLister`)
+        return;
+    treeView -edit -removeAll $renderNodeTreeLister;
+    buildRenderNodeTreeListerContent($renderNodeTreeLister, $postCommand, $filterString);
+}
+
+global proc string createRenderNodeTreeLister(string $postCommand, string $filterString)
+{
+    string $lister = `treeView -allowMultiSelection false -numberOfButtons 0`;
+    string $listerArg = "\"" + encodeString($lister) + "\"";
+    treeView -edit -itemDblClickCommand ("renderCreateBarActivate " + $listerArg) $lister;
+    string $menu = `popupMenu -parent $lister -button 3`;
+    popupMenu -edit -postMenuCommand ("renderCreateBarPopupMenuCB(" + $listerArg + ", \""
+        + encodeString($menu) + "\");") $menu;
+    buildRenderNodeTreeListerContent($lister, $postCommand, $filterString);
+    return $lister;
+}
+
+global proc string renderCreateBarUI(string $parentForm)
+{
+    if ($parentForm != "")
+        setParent $parentForm;
+    string $bar = `columnLayout -adjustableColumn true`;
+    createRenderNodeTreeLister("", "");
+    setParent "..";
+    return $bar;
+}
+
+global proc renderCreateBarUIManage(string $renderCreateBarUI, int $manage)
+{
+    if (`layout -exists $renderCreateBarUI`)
+        layout -edit -manage $manage $renderCreateBarUI;
+}
+
+global proc int renderCreateBarUIIsManaged(string $renderCreateBarUI)
+{
+    return `layout -exists $renderCreateBarUI` && `layout -query -manage $renderCreateBarUI`;
+}
