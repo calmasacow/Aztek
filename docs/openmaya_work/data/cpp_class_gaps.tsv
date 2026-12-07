@@ -77,7 +77,7 @@ MFnCameraSet	present	21	21	0			29	0
 MFnComponent	present	17	21	0			17	0
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	13	0			12	0
-MFnContainerNode	missing class	15	0	15	(whole class)		17	17
+MFnContainerNode	present	15	15	0			17	0
 MFnDagNode	present	53	62	0			62	0
 MFnData	present	4	7	0			6	0
 MFnDependencyNode	present	69	81	0			81	0
@@ -85,7 +85,7 @@ MFnDirectionalLight	missing class	9	0	9	(whole class)		14	14
 MFnDoubleArrayData	present	15	20	0			15	0
 MFnDoubleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnEnumAttribute	present	13	63	0			17	0
-MFnExpression	missing class	15	0	15	(whole class)		17	17
+MFnExpression	present	15	15	0			17	0
 MFnFalloffData	present	6	6	0			8	0
 MFnFloatArrayData	present	10	22	0			15	0
 MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
@@ -118,7 +118,7 @@ MFnPlugin	present	70	78	0			78	0
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	14	0		15	0
 MFnPointLight	present	5	9	0		10	0
-MFnReference	missing class	18	0	18	(whole class)		20	20
+MFnReference	present	18	18	0			20	0
 MFnReflectShader	present	12	12	0			14	0
 MFnSet	present	19	20	0			29	0
 MFnSingleIndexedComponent	present	12	30	0			14	0
