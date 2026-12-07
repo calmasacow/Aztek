@@ -3605,7 +3605,7 @@ apply2DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallback
 apply3DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyActionLegacyBooleanOpChange		int $useLegacy	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
 applyAirCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyAndCloseMetadataEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
+applyAndCloseMetadataEditWindow		string $componentArguments	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 applyAttrPreset		string $node, string $presetName, float $blend	applyAttrPreset.mel	done	native command
 applyCaddyAttribPreset		string $node	applyCaddyAttribPreset.mel	missing	
 applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -3633,7 +3633,7 @@ applyHypergraphSettings		string $thePanel	applyHypergraphSettings.mel	missing
 applyLightningCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
-applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
+applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyNamedPanelLayout			panelEditor.mel	missing	
 applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -5909,7 +5909,7 @@ createDragLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCrea
 createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	done	scripts/others/createDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 createDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 createDynamicsOptions		string $type, int $createFlag	performDynamics.mel	done	scripts/others/performDynamics.mel
-createEditMetadataWindow		string $item	editMetadataWindow.mel	missing	
+createEditMetadataWindow		string $item	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 createEmitter		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	emitterPaint.mel	missing	
 createEmitterLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createEmptyColorSet	string	int $action	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
@@ -6278,7 +6278,7 @@ createUVToolkitDockControl			UVToolkitPanel.mel	done	scripts/others/UVToolkitPan
 createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
 createUniformLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createUrchinOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetadataWindow.mel	missing	
+createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 createViewCubeMenuItems		string $parent	dagMenuProc.mel	missing	
 createViewport20OptionsUI			createViewport20OptionsUI.mel	missing	
 createVisorPanel		string $panel	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
@@ -7307,7 +7307,7 @@ editCurrentCharAttrs			editCurrentCharAttrs.mel	missing
 editIconCommands		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 editLayerName			editLayerName.mel	missing	
 editMenuUpdate		string $parent	buildEditMenu.mel	missing	
-editMetadataWindowLayout			editMetadataWindow.mel	missing	
+editMetadataWindowLayout			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 editNormalizationGroups			editNormalizationGroups.mel	missing	
 editNormalizationGroupsEditId		string $blendShape, int $multiIndex, string $attr, string $ctrl	editNormalizationGroups.mel	missing	
 editNormalizationGroupsRefreshGroups		string $blendShape, int $multiIndex	editNormalizationGroups.mel	missing	
@@ -7962,10 +7962,10 @@ getCurrentOutlinerPanel	string		createOutlinerPanelMenu.mel	done	scripts/others/
 getCurrentPond	string		getCurrentPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentRGBAlpha	float	string $alphaAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 getCurrentRGBColor	float[]	string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
-getCurrentSelectedMemberAndType	string[]		editMetadataWindow.mel	missing	
+getCurrentSelectedMemberAndType	string[]		editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 getCurrentSelectedNamaespaces	string		namespaceEditor.mel	done	scripts/others/namespaceEditor.mel; crates/aztek_host/tests/procs_namespace_editor.rs
 getCurrentSelectedNamespacesFromArray	string	string $selectedArray[]	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel; crates/aztek_host/tests/procs_namespace_editor.rs
-getCurrentSelectedStream	string		editMetadataWindow.mel	missing	
+getCurrentSelectedStream	string		editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 getCurrentStreamMember	string		performVisualizeMetadataOptions.mel	missing	
 getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
 getCustomViewEditorFromPanel	string	string $panel	getCustomViewEditorFromPanel.mel	missing	
@@ -12804,7 +12804,7 @@ resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	d
 resetDefaultWeightsCallback		string $parent, int $doIt	performResetToDefault.mel	missing	
 resetDefaultWeightsOptions			performResetToDefault.mel	missing	
 resetDefaultWeightsSetup		string $parent, int $forceFactorySettings	performResetToDefault.mel	missing	
-resetEditMetadataWindow			editMetadataWindow.mel	missing	
+resetEditMetadataWindow			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 resetFontAttr		string $inputFont, string $parent, string $fontName	AEmakeTextCurvesTemplate.mel	missing	
 resetFontFieldText		string $parent, string $fontName	resetFontFieldText.mel	missing	
 resetGridToDefault			resetGridToDefault.mel	missing	
@@ -14306,8 +14306,8 @@ switchDirection			performTextureDeformer.mel	done	scripts/others/performTextureD
 switchDisplayMode			createModelPanelMenu.mel	missing	
 switchGlowPassVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchMember			performVisualizeMetadataOptions.mel	missing	
-switchMemberInEditMetadataWindow			editMetadataWindow.mel	missing	
-switchMetadataVisualization		string $streamName, string $memberNameAndType[]	editMetadataWindow.mel	missing	
+switchMemberInEditMetadataWindow			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
+switchMetadataVisualization		string $streamName, string $memberNameAndType[]	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 switchModelView		string $viewType	HotboxCenterMenu.mel	missing	
 switchPanelToType		string $panelType	HotboxSouthMenu.mel	done	scripts/startup/HotboxSouthMenu.mel; crates/aztek_host/tests/procs_hotbox_south_menu.rs
 switchPanes		string $doWhat, int $usePointer	switchPanes.mel	done	scripts/startup/switchPanes.mel
@@ -14318,7 +14318,7 @@ switchSelectObj			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.me
 switchShadowsVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchShotCamera		string $shot, string $camera	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 switchStream		int $resetOption	performVisualizeMetadataOptions.mel	missing	
-switchStreamInEditMetadataWindow			editMetadataWindow.mel	missing	
+switchStreamInEditMetadataWindow			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 switchTask		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 switchTextureDeformerVectorModeUI		string $nodeName	AEtextureDeformerTemplate.mel	missing	
 switchToStereoPanel		string $panel	buildStereoLookthruMenu.mel	missing	
@@ -15159,7 +15159,7 @@ updateAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/laye
 updateAnimLayerRemoveObjectsWidgetsCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 updateAnimatedDisplacement		string $obj, string $mesh, string $displacementInput	updateAnimatedDisplacement.mel	missing	
 updateAnimationApplyButton			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
-updateApplyCommand			editMetadataWindow.mel	missing	
+updateApplyCommand			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 updateAssignShaderMenu			buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 updateAttachmentCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 updateAutoUnwrapMethodAndInitProjection			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
@@ -15231,7 +15231,7 @@ updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	m
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
 updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-updateEditMetadataWindow			editMetadataWindow.mel	missing	
+updateEditMetadataWindow			editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 updateEditPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the edit flag is kept, but there is no UV manipulator pivot to edit
 updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
@@ -15711,7 +15711,7 @@ validMultiCamBufferNamingCustomToken			createMayaSoftwareCommonGlobalsTab.mel	n/
 validNodeTypeAttrForCurrentPreset	int	string $type, string $attr	validNodeTypeAttrForCurrentPreset.mel	missing	
 validOrthoCamera	string	string $name	HotboxCenterMenu.mel	missing	
 validPerspCamera	string	string $name	HotboxCenterMenu.mel	missing	
-validateBoolWidgetInEditWindow		string $boolWidget	editMetadataWindow.mel	missing	
+validateBoolWidgetInEditWindow		string $boolWidget	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 validateMaxDistance		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 validateMinDistance		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
