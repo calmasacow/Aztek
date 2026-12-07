@@ -3,7 +3,7 @@ MAddRemoveAttrEdit		missing class	6	0	6	(whole class)
 MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
-MArgParser	maya.OpenMaya	present	27	30	3	getCommandArgument; getFlagArgument; getObjects		
+MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
