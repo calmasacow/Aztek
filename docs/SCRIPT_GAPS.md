@@ -582,6 +582,7 @@ the script uses it.
 - AErenderQualityTemplate: AEdefaultQualityNew/AEdefaultQualityReplace: needs a stored quality preset on the render quality node; the six preset values are kept in option variables and written to the matching attributes
 - AEresolutionTemplate: all procedures: needs separate lock controls for width and height; the aspect lock and lockDeviceAspectRatio attributes stand in for them
 - AEinstancerNew: all procedures: needs an instancer node type and an instancer command; the instanced-object list is kept in an option variable and no instancer node is made
+- AElodGroupTemplate: all procedures: needs a lodGroup node type; the threshold type, camera matrix and distances are kept in option variables (node attributes are used when present)
 - createNormalSurfaceManip: all procedures: needs a dedicated normal-surface manipulator; the parts are an ordinary group, NURBS plane, curves, loft and ramp, and their names are kept as attributes on the group
 - creatorNamedCommandSetup: the paint-effects context, panel and brush commands are out of scope, so the named commands record their modes in option variables; making an object paintable adds its paintEffectsPaintable flag
 - gameVertexCountCreateUI: all procedures: needs a game vertex count section in the heads up display; the counts are shown in the script's own window and kept in option variables

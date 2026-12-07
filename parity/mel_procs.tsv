@@ -433,8 +433,8 @@ AEcameraImagePlaneNew		string $ip, string $hfa, string $vfa	AEcameraImagePlaneNe
 AEcameraImagePlaneReplace		string $ip, string $hfa, string $vfa	AEcameraImagePlaneNew.mel	missing	
 AEcameraListNew			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEcameraListReplace			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
-AEcameraMatrixNew		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
-AEcameraMatrixReplace		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
+AEcameraMatrixNew		string $plugCameraMatrix	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
+AEcameraMatrixReplace		string $plugCameraMatrix	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraNodeCountReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraPrecompTemplateFilePathCB	int	string $fileAttribute, string $fileName, string $fileType	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
@@ -1375,7 +1375,7 @@ AElocalSpacePivotsReplace		string $rotatePivot	AEtransformNoScroll.mel	done	scri
 AElocatorCommon		string $nodeName	AElocatorCommon.mel	missing	
 AElocatorInclude		string $nodeName	AElocatorInclude.mel	missing	
 AElocatorTemplate		string $nodeName	AElocatorTemplate.mel	missing	
-AElodGroupTemplate		string $nodeName	AElodGroupTemplate.mel	missing	
+AElodGroupTemplate		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 AElodThresholdsTemplate		string $nodeName	AElodThresholdsTemplate.mel	missing	
 AEloftReverseInputNew		string $attributeUIName, string $inputCrvs, string $inputReverse	AEloftTemplate.mel	missing	
 AEloftReverseInputReplace		string $attributeUIName, string $inputCrvs, string $inputReverse	AEloftTemplate.mel	missing	
@@ -2253,8 +2253,8 @@ AEtextureDeformerTemplate		string $nodeName	AEtextureDeformerTemplate.mel	missin
 AEtextureEnvTemplate		string $nodeName	AEtextureEnvTemplate.mel	missing	
 AEtextureToGeomTemplate		string $nodeName	AEtextureToGeomTemplate.mel	missing	
 AEthicknessMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEthresholdTypeNew		string $useScreenHeightPercentage	AElodGroupTemplate.mel	missing	
-AEthresholdTypeReplace		string $useScreenHeightPercentage	AElodGroupTemplate.mel	missing	
+AEthresholdTypeNew		string $useScreenHeightPercentage	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
+AEthresholdTypeReplace		string $useScreenHeightPercentage	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 AEtimeEditorClipAssignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AEtimeEditorClipTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEtimeEditorClipAudioFileBrowser		string $cmd	AEtimeEditorClipTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEtimeEditorClipAudioFileNew		string $fileAttribute	AEtimeEditorClipTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -5083,7 +5083,7 @@ cameraImagePlaneUpdate		string $camera, string $imagePlane	cameraImagePlaneUpdat
 cameraMakeNode	string	int $count, string $camera	cameraMakeNode.mel	missing	
 cameraManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 cameraMaskChange		string $ui, string $camera, string $mask_name	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	missing	
+cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 cameraSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -15355,7 +15355,7 @@ updateMenusMenuItems			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; 
 updateMetadataOptionBox			performVisualizeMetadataOptions.mel	missing	
 updateMetadataUI			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 updateMetadataVisualMenu			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-updateMinMaxDistances		string $nodeName	AElodGroupTemplate.mel	missing	
+updateMinMaxDistances		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 updateMirrorAxis			performPolyMirror.mel	missing	
 updateModObjectsMenu		string $parent	ModObjectsMenu.mel	done	scripts/startup/ModObjectsMenu.mel; crates/aztek_host/tests/procs_mod_objects_menu.rs
 updateModelPanelBar		string $modelEditor	updateModelPanelBar.mel	done	scripts/others/updateModelPanelBar.mel; crates/aztek_host/tests/procs_update_model_panel_bar.rs
@@ -15521,7 +15521,7 @@ updateTemplateMenu		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 
 updateTextureWindow		int $reason	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateTextureWindowGridColors		string $colorType	performTextureViewGridOptions.mel	missing	
 updateThreshold			performPolyMirror.mel	done	scripts/others/performPolyMirror.mel
-updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroupTemplate.mel	missing	
+updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 updateTimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updateTimecodeData			performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
 updateToggleCutViewButton			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
@@ -15712,8 +15712,8 @@ validNodeTypeAttrForCurrentPreset	int	string $type, string $attr	validNodeTypeAt
 validOrthoCamera	string	string $name	HotboxCenterMenu.mel	missing	
 validPerspCamera	string	string $name	HotboxCenterMenu.mel	missing	
 validateBoolWidgetInEditWindow		string $boolWidget	editMetadataWindow.mel	missing	
-validateMaxDistance		string $nodeName	AElodGroupTemplate.mel	missing	
-validateMinDistance		string $nodeName	AElodGroupTemplate.mel	missing	
+validateMaxDistance		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
+validateMinDistance		string $nodeName	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 validateShelfName	int	string $newName	validateShelfName.mel	missing	
 verifyClipsAreValid	int	string $character, string $offset	verifyClipsAreValid.mel	missing	
