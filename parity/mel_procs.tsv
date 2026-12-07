@@ -3417,7 +3417,7 @@ addRowLayout		string $assetInfo, string $frameLayout, string $columnLayout, int 
 addScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
 addSelectedAEFilter			addSelectedAEFilter.mel	missing	
-addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
+addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/addSelectedToEditor.mel
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
 addSelectedToIsolation			dagMenuProc.mel	missing	
@@ -8806,7 +8806,7 @@ hyperGraphWindowList		string $hyperGraphPanelsWithSceneHierarchy[], string $hype
 hyperGraphs	string[]	int $all	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	missing	
 hyperShadeBinButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	hyperShadeBinsUI.mel	missing	
-hyperShadeBinPopupMenuUI		string $menu, string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	missing	
+hyperShadeBinPopupMenuUI		string $menu, string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeBinSelect		string $binUIFullPath, string $gridLayout	hyperShadeBinsUI.mel	missing	
 hyperShadeBinUIForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeBinsUI		string $parentForm	hyperShadeBinsUI.mel	missing	
@@ -8814,15 +8814,15 @@ hyperShadeCreateAndOrganizeFormName	string		hyperShadePanel.mel	done	scripts/oth
 hyperShadeCreateBarForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateEmptyNewBin		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 hyperShadeCreateNewBin	string	string $gridLayout, string $suggestedBinName	hyperShadeCreateNewBin.mel	missing	
-hyperShadeDeleteThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
-hyperShadeDuplicateBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	missing	
+hyperShadeDeleteThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
+hyperShadeDuplicateBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeEditTexture		string $node	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
-hyperShadeEmptyThisBins		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
+hyperShadeEmptyThisBins		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeEndConstruction		string $panel, int $stillAround	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeGetNodesInBins		string $binList[], string $nodes[]	hyperShadeBinsUI.mel	missing	
 hyperShadeGetSelectedNodes		string $selectedNodes[]	hyperShadeBinsUI.mel	missing	
 hyperShadeIsInConstruction	int	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeMakeSelectedExclusive		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
+hyperShadeMakeSelectedExclusive		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeMasterBinMultiBinOperationMenu		string $multiBinOperationMenu, string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 hyperShadeMultiBinOperationMenu		string $binsToolbarForm, string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 hyperShadeNodeDeletedCallback		string $node	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -8862,7 +8862,7 @@ hyperShadePanelUnloadPluginCallback		string $panel, string $pluginName	hyperShad
 hyperShadePropertyPanelActiveNodeCallback		string $node	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadePropertyPanelSelectionCallback	string[]		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeRefreshActiveNode			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeRenameBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	missing	
+hyperShadeRenameBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeRenameCallback		string $binButton, string $newBinName	hyperShadeBinsUI.mel	missing	
 hyperShadeSelectionChangedCallback			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeSetMergeConnectionsCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no merge-connections display; optionVar state
@@ -12590,7 +12590,7 @@ removeRenderWindowPanel		string $whichPanel	renderWindowPanel.mel	done	scripts/o
 removeScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 removeSelectedMenuSet			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
-removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
+removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 removeShaderInstances		string $shader	removeShaderInstances.mel	missing	
 removeSharedOutlinerEditor	string	string $outliner	removeSharedOutlinerEditor.mel	missing	
@@ -13108,7 +13108,7 @@ selectCB		string $assetInfo, int $mode	assetWindow.mel	n/a	out of scope (decided
 selectCacheGeometry		string $clipName	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; there are no geometry cache clips; a gpuCache node is selected when one exists
 selectCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 selectContainerContents			selectContainerContents.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-selectContentOfThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
+selectContentOfThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 selectCurrentExecuterControl			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 selectCurrentExecuterControlWithoutFocus			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 selectCurveCV		string $CVsToSelect	selectCurveCV.mel	done	scripts/others/selectCurveCV.mel

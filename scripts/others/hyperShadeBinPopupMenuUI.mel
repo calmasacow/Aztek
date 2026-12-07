@@ -1,0 +1,205 @@
+// hyperShadeBinPopupMenuUI: the menu a Hypershade bin's button opens. It renames, duplicates, empties and deletes the
+// bin, selects its contents and adds or removes the selected objects. The bin list is kept in an option variable and
+// each node's membership in the node's own binMembership attribute.
+
+global string $gHyperShadeBin = "Master";
+
+proc string hsbBinName(string $binButton)
+{
+    string $name = $binButton;
+    if ($name != "" && `control -exists $name`)
+        catchQuiet($name = `control -query -label $name`);
+    if ($name == "")
+        $name = $gHyperShadeBin;
+    return $name;
+}
+
+proc string[] hsbBins()
+{
+    string $bins[] = {"Master"};
+    if (`optionVar -exists hyperShadeBins`) {
+        catchQuiet($bins = `optionVar -query hyperShadeBins`);
+    }
+    if (size($bins) == 0)
+        $bins[0] = "Master";
+    return $bins;
+}
+
+proc hsbSetBins(string $bins[])
+{
+    if (size($bins) == 0)
+        $bins[0] = "Master";
+    if (`optionVar -exists hyperShadeBins`)
+        catchQuiet(`optionVar -remove hyperShadeBins`);
+    optionVar -stringValueAppend hyperShadeBins $bins[0];
+    int $at = 1;
+    while ($at < size($bins)) {
+        optionVar -stringValueAppend hyperShadeBins $bins[$at];
+        $at += 1;
+    }
+}
+
+proc int hsbHasBin(string $bin)
+{
+    string $bins[] = hsbBins();
+    return stringArrayContains($bin, $bins) ? 1 : 0;
+}
+
+proc hsbAddBin(string $bin)
+{
+    if ($bin == "" || hsbHasBin($bin))
+        return;
+    string $bins[] = hsbBins();
+    $bins[size($bins)] = $bin;
+    hsbSetBins($bins);
+}
+
+proc hsbRemoveBin(string $bin)
+{
+    string $kept[] = {};
+    for ($one in hsbBins())
+        if ($one != $bin)
+            $kept[size($kept)] = $one;
+    hsbSetBins($kept);
+}
+
+// The nodes whose binMembership names this bin.
+proc string[] hsbNodesInBin(string $bin)
+{
+    string $nodes[] = {};
+    string $all[] = `ls -dependencyNodes`;
+    for ($node in $all) {
+        if (!`attributeQuery -exists -node $node binMembership`)
+            continue;
+        string $bins[] = {};
+        catchQuiet($bins = `binMembership -listBins $node`);
+        if (stringArrayContains($bin, $bins))
+            $nodes[size($nodes)] = $node;
+    }
+    return $nodes;
+}
+
+proc string hsbNewBinName(string $basedOn)
+{
+    string $base = ($basedOn != "") ? $basedOn : "bin";
+    int $at = 1;
+    string $name = $base + $at;
+    while (hsbHasBin($name)) {
+        $at += 1;
+        $name = $base + $at;
+    }
+    return $name;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The bin's actions.
+
+global proc addSelectedObjectToThisBin(string $binButton)
+{
+    string $bin = hsbBinName($binButton);
+    hsbAddBin($bin);
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0)
+        catchQuiet(`binMembership -addToBin $bin $selected`);
+    optionVar -intValue ("hyperShadeBinCount_" + $bin) (size(hsbNodesInBin($bin)));
+}
+
+global proc removeSelectedObjectFromThisBin(string $binButton)
+{
+    string $bin = hsbBinName($binButton);
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0)
+        catchQuiet(`binMembership -removeFromBin $bin $selected`);
+    optionVar -intValue ("hyperShadeBinCount_" + $bin) (size(hsbNodesInBin($bin)));
+}
+
+global proc selectContentOfThisBin(string $binButton)
+{
+    string $bin = hsbBinName($binButton);
+    string $nodes[] = hsbNodesInBin($bin);
+    global string $gHyperShadeBin;
+    $gHyperShadeBin = $bin;
+    if (size($nodes) > 0)
+        catchQuiet(`select -replace $nodes`);
+    else
+        catchQuiet(`select -clear`);
+}
+
+global proc hyperShadeMakeSelectedExclusive(string $binButton)
+{
+    string $bin = hsbBinName($binButton);
+    hsbAddBin($bin);
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0)
+        catchQuiet(`binMembership -makeExclusive $bin $selected`);
+}
+
+// The old name's membership moves to the new name.
+global proc hyperShadeRenameBin(string $binButton, string $gridLayout)
+{
+    string $old = hsbBinName($binButton);
+    string $new = "";
+    if (`textField -exists hyperShadeBinNameField`)
+        catchQuiet($new = `textField -query -text hyperShadeBinNameField`);
+    if ($new == "" || $new == $old) {
+        $new = hsbNewBinName($old);
+    }
+    string $nodes[] = hsbNodesInBin($old);
+    for ($node in $nodes) {
+        catchQuiet(`binMembership -removeFromBin $old $node`);
+        catchQuiet(`binMembership -addToBin $new $node`);
+    }
+    hsbRemoveBin($old);
+    hsbAddBin($new);
+    optionVar -stringValue "hyperShadeBinRenamedFrom" $old;
+    optionVar -stringValue "hyperShadeBinRenamedTo" $new;
+}
+
+global proc hyperShadeDuplicateBin(string $binButton, string $gridLayout)
+{
+    string $old = hsbBinName($binButton);
+    string $new = hsbNewBinName($old);
+    hsbAddBin($new);
+    for ($node in hsbNodesInBin($old))
+        catchQuiet(`binMembership -addToBin $new $node`);
+    optionVar -stringValue "hyperShadeBinDuplicatedFrom" $old;
+    optionVar -stringValue "hyperShadeBinDuplicatedTo" $new;
+}
+
+global proc hyperShadeEmptyThisBins(string $binButton)
+{
+    string $bin = hsbBinName($binButton);
+    string $nodes[] = hsbNodesInBin($bin);
+    for ($node in $nodes)
+        catchQuiet(`binMembership -removeFromBin $bin $node`);
+    optionVar -intValue ("hyperShadeBinCount_" + $bin) 0;
+}
+
+global proc hyperShadeDeleteThisBin(string $binButton)
+{
+    hyperShadeEmptyThisBins($binButton);
+    hsbRemoveBin(hsbBinName($binButton));
+    if (size(hsbBins()) == 0)
+        optionVar -stringArray hyperShadeBins "Master";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The popup menu itself.
+
+global proc hyperShadeBinPopupMenuUI(string $menu, string $binButton, string $gridLayout)
+{
+    if ($menu == "" || !`menu -exists $menu`)
+        return;
+    string $bin = hsbBinName($binButton);
+    global string $gHyperShadeBin;
+    $gHyperShadeBin = $bin;
+    catchQuiet(`menuItem -parent $menu -label "Rename Bin" -command ("hyperShadeRenameBin \"" + `encodeString $binButton` + "\" \"" + `encodeString $gridLayout` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Duplicate Bin" -command ("hyperShadeDuplicateBin \"" + `encodeString $binButton` + "\" \"" + `encodeString $gridLayout` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Empty Bin" -command ("hyperShadeEmptyThisBins \"" + `encodeString $binButton` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Delete Bin" -command ("hyperShadeDeleteThisBin \"" + `encodeString $binButton` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -divider true`);
+    catchQuiet(`menuItem -parent $menu -label "Select Contents" -command ("selectContentOfThisBin \"" + `encodeString $binButton` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Add Selected" -command ("addSelectedObjectToThisBin \"" + `encodeString $binButton` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Remove Selected" -command ("removeSelectedObjectFromThisBin \"" + `encodeString $binButton` + "\"")`);
+    catchQuiet(`menuItem -parent $menu -label "Make Exclusive" -command ("hyperShadeMakeSelectedExclusive \"" + `encodeString $binButton` + "\"")`);
+}
