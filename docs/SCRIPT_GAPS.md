@@ -576,3 +576,4 @@ the script uses it.
 - AEcacheFileTemplate: all procedures: needs a cacheFile node type and a cacheFile command; the cache path, base name and information come from the node's cacheFile attribute when it has one and from option variables otherwise
 - AEglobalCacheControlTemplate: AEdeleteAllCache/AEdeleteAllCacheReplace: needs cacheFile nodes in the scene; only nodes of that type are deleted and counted
 - AElightCommon: AElightTypeCB: a light keeps its node type, so a chosen type is recorded and a warning says why the node did not change
+- AEobjectSetNoScroll: AEobjectSetHiddenInOutlinerNew/AEobjectSetHiddenInOutlinerReplace: needs hiddenInOutliner on sets (it exists on transforms); the state is kept in an option variable. memberWireframeColor is a shading group attribute in the host, so the colour is written only when the set has that attribute
