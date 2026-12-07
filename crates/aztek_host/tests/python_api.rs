@@ -1328,6 +1328,31 @@ fn python_api() {
     real_world();
     rig_tools();
     skin_tools();
+    geodesic_bind();
+}
+
+fn geodesic_bind() {
+    fresh();
+    py(r#"
+left = cmds.polyCube(name="left", width=4)[0]
+right = cmds.polyCube(name="right", width=4)[0]
+cmds.move(3, 0, 0, right)
+cmds.select(clear=True)
+root = cmds.joint(name="root", position=(-1, 0, 0))
+skins = [cmds.skinCluster(root, mesh, toSelectedBones=True, bindMethod=3)[0] for mesh in (left, right)]
+node = cmds.geomBind(skins, bindMethod=3, geodesicVoxelParams=(64, True))
+assert node == "geomBind1", node
+assert cmds.geomBind(node, q=True, gvp=True) == "64 1 "
+assert cmds.geomBind(node, q=True, fo=True) == "0.2 "
+assert cmds.geomBind(node, q=True, mi=True) == "-1 "
+assert cmds.geomBind(node, q=True, bm=True) is None
+assert cmds.getAttr(node + ".gvr") == 64
+assert cmds.connectionInfo(skins[1] + ".gb", sfd=True) == node + ".skinClusters"
+assert cmds.connectionInfo(node + ".bp", sfd=True) == "bindPose1.message"
+assert cmds.geomBind(node, edit=True, maxInfluences=1, geodesicVoxelParams=(32, False)) is None
+assert cmds.geomBind(node, query=True, maxInfluences=True) == "1 "
+assert cmds.geomBind(node, query=True, geodesicVoxelParams=True) == "32 0 "
+"#);
 }
 
 /// Skin Tools' API, the reference's ngSkinTools2.api, on a bound cylinder.

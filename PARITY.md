@@ -413,8 +413,19 @@ UVs (`uv_misc.rs`): `polyMapDel` (corners always hold a UV: they go to 0), `poly
 (squares the border on its bounding box, not from two edges), `polyUVOverlap`, `polyUVCoverage` (512 a side),
 `polyUVStackSimilarShells`, `polyStraightenUVBorder`, `u3dAutoSeam`, `u3dOptimize`, `untangleUV`, `uvSnapshot` (PNG with its
 own encoder, or PPM), `polyEvaluate -b2 -bc2`.
-Rigging (`rig_misc.rs`): `bindSkin` and `rigidBind` (a skinCluster with one influence a point), `geomBind` (`-bm 3` runs the heat
-bind), `pairBlend`, `matchTransform`, `inheritTransform`, `container`, `controller`, `annotate`, `distanceDimension`,
+Rigging (`rig_misc.rs`): `bindSkin` and `rigidBind` (a skinCluster with one influence a point), `geomBind` (`-bm 3` computes CPU geodesic voxel weights in
+shared bind space, with resolution, stiffness, influence limits and optional validation, 05/12/2026). The command returns
+the settings node. The node uses `gvResolution`, `gvPostVoxelCheck`, and links to the skinClusters and common bind pose
+by message. The Skin menu and the Rigging shelf use Bind Skin's saved options. Apply creates one shared bind for
+the selected meshes, selects the joints and resulting skins, and groups the edits into one undo step. The option box
+completes the bind when an outside influence leaves vertices unreachable, using the closest influence for those points.
+The option box handles the Skin Cluster path. The CPU bind limits the grid to 20 million cells.
+Older Aztek files and skin-targeted edit/query calls remain readable. Six-neighbor distance propagation approximates the reference's weights. In the close-limb
+fixtures, all weights matched at resolutions 128 and 256. At 16 and 64, differences reached 54.8 percentage points.
+On a closed single-mesh fixture, differences reached 18.3 points. Identical edits on one reference node at resolution
+64 varied by up to 5.9 points with the same bind positions. Improving numerical agreement remains future work.
+Use repeated reference runs when measuring the difference. See [PR #864](https://github.com/srlegrand/Aztek/pull/864).
+Also here are `pairBlend`, `matchTransform`, `inheritTransform`, `container`, `controller`, `annotate`, `distanceDimension`,
 `paramDimension` (drawn with labels), `findDeformers`, `copyDeformerWeights` (closest point). `jointCluster` holds settings and
 softens nothing; `dropoffLocator` marks the place and doesn't change the wire. Not here: `flexor`, `combinationShape`,
 `skeletonEmbed`, `weightsColor`.

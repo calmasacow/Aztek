@@ -1356,7 +1356,7 @@ const DRAW_CHANNELS: &[&str] = &[
 ];
 
 /// Rigging and animation nodes that are all attributes and connections.
-const PLAIN_NODES: &[&str] = &[crate::skin_layers::DATA_TYPE, "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeNurbCircle", "makeNurbPlane", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
+const PLAIN_NODES: &[&str] = &[crate::skin_layers::DATA_TYPE, "geomBind", "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeNurbCircle", "makeNurbPlane", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
 /// The same under a transform.
 const PLAIN_SHAPES: &[&str] = &["hairSystem", "imagePlane", "poseInterpolator", "xgmSplineDescription", "solver", "particles", "field", "emitter", "follicle", "distanceDimShape", "paramDimension", "annotationShape", "dropoffLocator", "lattice", "baseLattice", "softModHandle", "mayaUsdProxyShape", "AL_usdmaya_ProxyShape", "ProxyUsdGeomCamera"];
 
@@ -2666,6 +2666,9 @@ impl Build<'_> {
         if let Some(v) = n.num(&["nw", "normalizeWeights"]) {
             let _ = g.set_value(PlugRef::new(id, at("normalizeWeights") as i32), PlugValue::Int(v as i64));
         }
+        if let Some(v) = n.num(&["bm", "bindMethod"]) {
+            let _ = g.set_value(PlugRef::new(id, at("bindMethod") as i32), PlugValue::Int(v as i64));
+        }
         Some(id)
     }
 
@@ -3167,6 +3170,14 @@ impl Build<'_> {
             let (sn, sa) = self.real_source(c);
             let Some(src) = self.id(sn) else { continue };
             let st = self.s.graph.node(src).unwrap().type_arc().clone();
+            if matches!(sa.as_str(), "msg" | "message") {
+                if let Some((from, to)) = crate::rig_misc::legacy_geom_bind_link(&self.s.graph, src, dst, &c.dst_attr) {
+                    if let Err(e) = self.s.graph.connect(&from, &to, false) {
+                        self.warnings.push(format!("geomBind: {e}"));
+                    }
+                    continue;
+                }
+            }
             // A plug-in's deformer on a curve: read by `curve_deformers`.
             if crate::scripted::is_plugin_deformer(&st.name) && dt.name == crate::curves::SHAPE_TYPE && matches!(plain_attr(&sa).as_str(), "og" | "outputGeometry") {
                 continue;
@@ -3875,6 +3886,16 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     for i in 0..count {
         if doc.nodes[i].ty == "dagPose" {
             b.create_pose(i);
+        }
+    }
+    // The pose is created after the other nodes' connections were read.
+    for c in &doc.conns {
+        if doc.nodes[c.src].ty == "dagPose" && doc.nodes[c.dst].ty == "geomBind"
+            && matches!(c.dst_attr.as_str(), "bp" | "bindPose")
+        {
+            if let (Some(src), Some(dst)) = (b.id(c.src), b.id(c.dst)) {
+                b.plain_connection(c, c.src, &c.src_attr, src, dst);
+            }
         }
     }
     for i in 0..count {
@@ -4907,6 +4928,10 @@ impl Writer<'_> {
         let _ = writeln!(o, "\tsetAttr \".dr\" {dr};");
         let _ = writeln!(o, "\tsetAttr \".skm\" {sm};");
         let _ = writeln!(o, "\tsetAttr \".nw\" {nw};");
+        let bm = n.int(t.attr_index("bindMethod").unwrap());
+        if bm != 0 {
+            let _ = writeln!(o, "\tsetAttr \".bm\" {bm};");
+        }
         let _ = writeln!(o, "\tsetAttr \".ucm\" yes;");
         for &(e, j) in &infs {
             let jp = self.s.graph.path(j);

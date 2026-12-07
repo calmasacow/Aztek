@@ -16,6 +16,8 @@ pub mod lasso;
 pub mod loop_tools;
 pub mod mix;
 pub mod multibox;
+mod voxel_grid;
+pub mod voxel_bind;
 pub mod normals;
 pub mod nurbs;
 pub mod obj;

@@ -416,7 +416,18 @@ pub fn instantiate(g: &mut Graph, doc: &Value, warnings: &mut Vec<String>) -> Ve
                 _ => return Err(GraphError::invalid(format!("bad connection {c}"))),
             };
             let src = g.plug(&map_plug(g, a)?)?;
-            let dst = g.plug(&map_plug(g, b)?)?;
+            let target = map_plug(g, b)?;
+            if g.attr(&src).has(flags::MESSAGE) {
+                if let Some((name, attr)) = target.split_once('.') {
+                    if let Some(node) = g.find(name)? {
+                        if let Some((from, to)) = crate::rig_misc::legacy_geom_bind_link(g, src.node, node, attr) {
+                            g.connect(&from, &to, false)?;
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+            let dst = g.plug(&target)?;
             g.connect(&src, &dst, false)?;
             Ok(())
         })();

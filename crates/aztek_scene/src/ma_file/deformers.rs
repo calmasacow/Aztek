@@ -883,6 +883,10 @@ impl Writer<'_> {
     pub(super) fn deformer_connection(&mut self, src: PlugRef, dst: PlugRef) {
         let g = &self.s.graph;
         let (dt, st) = (g.node(dst.node).unwrap().type_arc().clone(), g.node(src.node).unwrap().type_arc().clone());
+        if st.name == "geomBind" && g.attr(&src).name == "skinClusters" && skin::geom_bind_plug(g, dst.node) == Some(dst) {
+            self.conn(&format!("{}.scs", g.path(src.node)), &format!("{}.gb", g.path(dst.node)));
+            return;
+        }
         let is_def = |t: &NodeType| deform::is_deformer(&t.name) || crate::scripted::is_plugin_deformer(&t.name);
         if is_def(&dt) && matches!(dst.attr as usize, IN | GEOM | deform::DEFORMER_SET) {
             return;
