@@ -715,6 +715,8 @@ the script uses it.
 - AEVROverrideFlags: VRFillObjectUIChanged: needs defaultRenderGlobals.ren and a vectorRenderGlobals image format (without a vector renderer the fill is left as set)
 - AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
 - AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
+- editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
+- editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
 
 - renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
 - renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
