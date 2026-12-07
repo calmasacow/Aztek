@@ -1,0 +1,152 @@
+// gameVertexCountCreateUI: the game vertex-count options and their display. The settings are option variables; the count
+// itself is read with polyEvaluate for the selected meshes (all meshes when nothing is selected).
+
+global string $gGameVertexCountParent = "";
+
+proc string[] gvcMeshes()
+{
+    string $meshes[] = {};
+    string $selected[] = `ls -selection`;
+    for ($node in $selected) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "mesh") {
+            $meshes[size($meshes)] = $node;
+        } else {
+            string $shapes[] = {};
+            catchQuiet($shapes = `listRelatives -shapes $node`);
+            for ($shape in $shapes) {
+                string $shapeType = "";
+                catchQuiet($shapeType = `nodeType $shape`);
+                if ($shapeType == "mesh")
+                    $meshes[size($meshes)] = $shape;
+            }
+        }
+    }
+    if (size($meshes) == 0)
+        $meshes = `ls -type mesh`;
+    return $meshes;
+}
+
+proc int gvcMeshCount()
+{
+    return size(gvcMeshes());
+}
+
+global proc gameVertexCountOptionsInit()
+{
+    optionVar -init 1
+        -intValue gameVertexCountShow 1
+        -intValue gameVertexCountTriangles 0
+        -intValue gameVertexCountEval 1
+        -intValue gameVertexCountRate 1;
+}
+
+global proc gameVertexCountOptions()
+{
+    global string $gGameVertexCountParent;
+    gameVertexCountOptionsInit();
+    gameVertexCountSetup($gGameVertexCountParent, 0);
+}
+
+global proc gameVertexCountSetup(string $parent, int $forceFactorySettings)
+{
+    global string $gGameVertexCountParent;
+    $gGameVertexCountParent = $parent;
+    if ($forceFactorySettings)
+        gameVertexCountOptionsInit();
+    if ($parent != "")
+        catchQuiet(`setParent $parent`);
+    if (!`checkBoxGrp -exists gameVertexCountShowChk`)
+        checkBoxGrp -numberOfCheckBoxes 2 -label "Show" -labelArray2 "Vertices" "Triangles"
+            -value1 (`optionVar -query gameVertexCountShow` != 0)
+            -value2 (`optionVar -query gameVertexCountTriangles` != 0)
+            -changeCommand ("gameVertexCountCallback \"" + `encodeString $parent` + "\" 1") gameVertexCountShowChk;
+    if (!`intFieldGrp -exists gameVertexCountRateField`)
+        intFieldGrp -numberOfFields 1 -label "Refresh Every" -value1 (`optionVar -query gameVertexCountRate`) gameVertexCountRateField;
+    if (!`checkBox -exists gameVertexCountEvalChk`)
+        checkBox -label "Evaluate on Selection" -value (`optionVar -query gameVertexCountEval` != 0)
+            -changeCommand "gameVertexCountEvalChanged" gameVertexCountEvalChk;
+}
+
+global proc gameVertexCountCallback(string $parent, int $doIt)
+{
+    if (`checkBoxGrp -exists gameVertexCountShowChk`) {
+        int $show = 1;
+        int $tris = 0;
+        catchQuiet($show = `checkBoxGrp -query -value1 gameVertexCountShowChk`);
+        catchQuiet($tris = `checkBoxGrp -query -value2 gameVertexCountShowChk`);
+        optionVar -intValue gameVertexCountShow $show;
+        optionVar -intValue gameVertexCountTriangles $tris;
+    }
+    if (`intFieldGrp -exists gameVertexCountRateField`) {
+        int $rate = 1;
+        catchQuiet($rate = `intFieldGrp -query -value1 gameVertexCountRateField`);
+        optionVar -intValue gameVertexCountRate $rate;
+    }
+    if ($doIt)
+        gameVertexCountRefresh();
+}
+
+global proc gameVertexCountEvalChanged()
+{
+    int $on = 1;
+    if (`checkBox -exists gameVertexCountEvalChk`)
+        catchQuiet($on = `checkBox -query -value gameVertexCountEvalChk`);
+    optionVar -intValue gameVertexCountEval $on;
+    gameVertexCountRefresh();
+}
+
+global proc int[] gameVertexCountUpdate()
+{
+    int $values[2] = {0, 0};
+    string $meshes[] = gvcMeshes();
+    int $at = 0;
+    while ($at < size($meshes)) {
+        string $mesh = $meshes[$at];
+        int $vertices = 0;
+        int $triangles = 0;
+        catchQuiet($vertices = `polyEvaluate -vertex $mesh`);
+        catchQuiet($triangles = `polyEvaluate -triangle $mesh`);
+        $values[0] += $vertices;
+        $values[1] += $triangles;
+        $at += 1;
+    }
+    return $values;
+}
+
+global proc gameVertexCountRefresh()
+{
+    int $values[] = gameVertexCountUpdate();
+    optionVar -intValue gameVertexCountVertices $values[0];
+    optionVar -intValue gameVertexCountTriangleCount $values[1];
+    if (`control -exists gameVertexCountText`) {
+        string $text = "Vertices: " + $values[0];
+        if (`optionVar -query gameVertexCountTriangles` != 0)
+            $text += "  Triangles: " + $values[1];
+        catchQuiet(`text -edit -label $text gameVertexCountText`);
+    }
+    if (`headsUpDisplay -exists headsUpDisplayGameVertexCount`)
+        catchQuiet(`headsUpDisplay -edit -visible (`optionVar -query gameVertexCountShow` != 0) headsUpDisplayGameVertexCount`);
+}
+
+global proc setGameVertexCountVisibility(int $vis)
+{
+    optionVar -intValue gameVertexCountShow $vis;
+    if (`checkBoxGrp -exists gameVertexCountShowChk`)
+        catchQuiet(`checkBoxGrp -edit -value1 ($vis != 0) gameVertexCountShowChk`);
+    if (`headsUpDisplay -exists headsUpDisplayGameVertexCount`)
+        catchQuiet(`headsUpDisplay -edit -visible ($vis != 0) headsUpDisplayGameVertexCount`);
+}
+
+global proc gameVertexCountCreateUI()
+{
+    if (!`window -exists gameVertexCountWindow`) {
+        window -title "Game Vertex Count" -widthHeight 320 160 gameVertexCountWindow;
+        columnLayout gameVertexCountLayout;
+        text -label "Vertices: 0" gameVertexCountText;
+        gameVertexCountSetup("gameVertexCountLayout", 0);
+        showWindow gameVertexCountWindow;
+    }
+    gameVertexCountRefresh();
+}

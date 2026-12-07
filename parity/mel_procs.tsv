@@ -7813,16 +7813,16 @@ fwSetTrailAttributes		string $fireworks, float $emitRate, float $emitSpeed, floa
 fwSparksSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 fwTrailSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 gameInputDeviceInitStrings			gameInputDeviceInitStrings.mel	n/a	out of scope (decided 02/12/2026): input devices
-gameVertexCountCallback		string $parent, int $doIt	gameVertexCountCreateUI.mel	missing	
-gameVertexCountCreateUI			gameVertexCountCreateUI.mel	missing	
+gameVertexCountCallback		string $parent, int $doIt	gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
+gameVertexCountCreateUI			gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
 gameVertexCountDeleteUI			gameVertexCountDeleteUI.mel	missing	
-gameVertexCountEvalChanged			gameVertexCountCreateUI.mel	missing	
+gameVertexCountEvalChanged			gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
 gameVertexCountInitStrings			gameVertexCountInitStrings.mel	missing	
-gameVertexCountOptions			gameVertexCountCreateUI.mel	missing	
-gameVertexCountOptionsInit			gameVertexCountCreateUI.mel	missing	
-gameVertexCountRefresh			gameVertexCountCreateUI.mel	missing	
-gameVertexCountSetup		string $parent, int $forceFactorySettings	gameVertexCountCreateUI.mel	missing	
-gameVertexCountUpdate	int[]		gameVertexCountCreateUI.mel	missing	
+gameVertexCountOptions			gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
+gameVertexCountOptionsInit			gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
+gameVertexCountRefresh			gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
+gameVertexCountSetup		string $parent, int $forceFactorySettings	gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
+gameVertexCountUpdate	int[]		gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
 gameVertexCount_evalOptPrefix	string	string $eval	gameVertexCountUtils.mel	missing	
 gameVertexCount_evalOptPrefixActive	string		gameVertexCountUtils.mel	missing	
 gameVertexCount_evalOptPrefixesAll	string[]		gameVertexCountUtils.mel	missing	
@@ -13393,7 +13393,7 @@ setFrameRateVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/
 setFullBodyIKKeysCallback		string $parent, int $doIt	performSetFullBodyIKKeys.mel	missing	
 setFullBodyIKKeysOptions			performSetFullBodyIKKeys.mel	missing	
 setFullBodyIKKeysSetup		string $parent, int $forceFactorySettings	performSetFullBodyIKKeys.mel	missing	
-setGameVertexCountVisibility		int $vis	gameVertexCountCreateUI.mel	missing	
+setGameVertexCountVisibility		int $vis	gameVertexCountCreateUI.mel	done	scripts/others/gameVertexCountCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_count_create_ui.rs
 setGeometryPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	geometryPaint.mel	missing	
 setGlobalView		string $globalView	showEditor.mel	done	scripts/others/showEditor.mel
 setGoalControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
