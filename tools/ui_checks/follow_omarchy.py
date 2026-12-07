@@ -9,7 +9,7 @@ import tomllib
 
 slug = "follow-omarchy"
 dark, light = "tokyo-night", "flexoki-light"
-current = Path.home() / ".local/state/omarchy/current"
+current = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "omarchy/current"
 
 
 def palette_file(name):
@@ -64,9 +64,15 @@ def probe():
         switch(name)
         settle()
         check(name)
+    # Omarchy may replace the current directory as well as the palette beneath it.
+    current.rename(current.with_name("previous"))
+    current.mkdir()
+    switch(light)
+    settle()
+    check(light)
     select("classic")
     old = app.palette()
-    switch(light)
+    switch(dark)
     settle()
     assert app.palette() == old
     Path(os.environ["RESULT"]).touch()
@@ -83,11 +89,12 @@ if "RESULT" in os.environ:
 
 with tempfile.TemporaryDirectory() as temp:
     home = Path(temp)
-    current = home / ".local/state/omarchy/current"
+    state = home / "state"
+    current = state / "omarchy/current"
     current.mkdir(parents=True)
     switch(dark)
     result = home / "pass"
-    env = dict(os.environ, HOME=temp, XDG_CONFIG_HOME=str(home / ".config"), AZTEK_PREFS=str(home / "prefs"),
+    env = dict(os.environ, HOME=temp, XDG_STATE_HOME=str(state), XDG_CONFIG_HOME=str(home / ".config"), AZTEK_PREFS=str(home / "prefs"),
                AZTEK_APP_DIR=str(home / "app"), RESULT=str(result), QT_QPA_PLATFORM="offscreen")
     subprocess.run([sys.argv[1], "--script", str(Path(__file__).resolve())], env=env, check=True, timeout=45)
     assert result.exists()
