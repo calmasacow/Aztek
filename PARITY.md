@@ -6821,6 +6821,15 @@ the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
 `crates/aztek_host/tests/batch/menu_editor_wnd.mel`.
 
+## Humanoid IK definition operations
+
+07/12/2026. `hikDefinitionOperations` (14 procedures) locks and checks a character definition, maps the skeleton's
+joints to its slots by name, reworks and resets the property state, renames or deletes the current character, exports
+the definition and its mapping, refreshes the bone assignments and the character list, and opens the character and
+property pages. The character, solver, property and joint nodes carry the work; the characterisation window's list and
+mirror configuration are kept in option variables, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_hik_definition_operations.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_definition_operations.mel`.
 ## Humanoid IK rig display
 
 07/12/2026. `hikSetRigLookAndFeel`, `hikSetRigFkLookAndFeel` and `hikSetRigIkLookAndFeel` give the FK controls and IK

@@ -695,6 +695,10 @@ the script uses it.
 - AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
 - AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
 - AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
+- hikDefinitionOperations: hikConfigureMirrorMatching and hikDefinitionUpdateCharacterLists: needs characterizationToolUICmd -configuremirrormatch and -characterlist (the mirror configuration and the character list are kept in option variables hikMirrorMatching* and hikDefinitionCharacterList).
+- hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition: needs the characterisation tool's own export (the mapping is written as XML through hikSaveTemplate, to a chosen file or the path in optionVar hikDefinitionMappingFile or hikDefinitionExportFile).
+- hikDefinitionOperations: hikDeleteDefinition: needs characterizationToolUICmd -deletecurrentchar (the character and its Humanoid IK state, solver, retargeter and property nodes are deleted directly and the skeleton joints stay).
+- hikDefinitionOperations: hikRenameDefinition: needs the characterisation tool's prompt (a path in optionVar hikDefinitionRenameTo stands in for the prompt, and the skeleton, rig and writer nodes are renamed with the character).
  HEAD
 - hikRigDisplayUtils: (file): needs the rig style files (RigFkStyle*.txt and RigIkStyle*.txt); the looks use built-in style, radius, offset and colour values instead
 - hikRigDisplayUtils: hikSetRigFkLookAndFeel/hikSetRigIkLookAndFeel: needs the FK joints to be hikFKJoint nodes with look, radius, scaleOffset, translateOffset and rotateOffset (the channels are added to whatever control the rig holds)
