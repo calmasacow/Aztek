@@ -765,6 +765,102 @@ fn harold_bake_missing_uv_set_warns_and_skips() {
 }
 
 #[test]
+fn render_to_texture_corpus_bakes_beauty_aovs_and_every_attribute() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/render_to_texture.ma");
+    let mut s = Session::new();
+    run(&mut s, "file", json!({"args": [path], "open": true, "force": true}));
+    let info = run(&mut s, "haroldBakeInfo", json!({"objects": "bakeCube"}));
+    let object = &info["objects"][0];
+    assert_eq!(object["uvSets"], json!(["map1", "map2"]));
+    assert_eq!(object["currentUvSet"], json!("map1"));
+    let attributes: Vec<String> = info["attributes"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    for required in ["baseColor", "baseMetalness", "specularRoughness", "coatWeight", "transmissionWeight", "emissionColor"] {
+        assert!(attributes.iter().any(|a| a == required), "{required} missing from {attributes:?}");
+    }
+
+    let dir = bake_dir("corpus");
+    let call = json!({
+        "objects": "bakeCube",
+        "aovs": "N,Z",
+        "attributes": attributes.join(","),
+        "width": 4,
+        "height": 4,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "depth": 16,
+        "passFormat": "N=png",
+        "passDepth": "N=8",
+    });
+    let first = run(&mut s, "haroldBake", call.clone());
+    let files: Vec<String> = first["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files.len(), 3 + attributes.len(), "{files:?}");
+    for file in &files {
+        assert!(std::path::Path::new(file).is_file(), "{file}");
+    }
+    assert!(files.iter().any(|f| f.ends_with("beauty.exr")));
+    assert!(files.iter().any(|f| f.ends_with("N.png")));
+    assert!(files.iter().any(|f| f.ends_with("Z.exr")));
+    let manifest: Value = serde_json::from_slice(&std::fs::read(first["manifests"][0].as_str().unwrap()).unwrap()).unwrap();
+    let rows = manifest["passes"].as_array().unwrap();
+    assert_eq!(rows.len(), 3 + attributes.len());
+    let n = rows.iter().find(|p| p["pass"] == "N").unwrap();
+    assert_eq!(n["format"], json!("png"));
+    assert_eq!(n["bit_depth"], json!(8));
+    assert_eq!(manifest["object"]["uv_set"], json!("map1"));
+    assert_eq!(manifest["object"]["uv_set_index"], json!(0));
+
+    let second = run(&mut s, "haroldBake", call);
+    let files2: Vec<String> = second["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files, files2);
+    for (a, b) in files.iter().zip(files2.iter()) {
+        assert_eq!(std::fs::read(a).unwrap(), std::fs::read(b).unwrap(), "{a} must bake the same bytes again");
+    }
+
+    // The attribute values come from the materials themselves, every one of them constant in the sample scene.
+    let mut tr = Translator::default();
+    let (scene, _) = harold::translate(&mut s, &mut tr, &Request::default()).unwrap();
+    let instance = scene.geo.instances.iter().position(|i| i.name == "bakeCubeShape").unwrap() as u32;
+    let mut r = aztek_render::bake::BakeRequest::beauty(instance, &dir);
+    r.width = 4;
+    r.height = 4;
+    r.samples = 1;
+    r.aa = 1;
+    r.padding = 0;
+    r.format = aztek_render::bake::BakeFormat::Exr;
+    r.depth = aztek_render::bake::BitDepth::Sixteen;
+    r.passes = vec![aztek_render::bake::BakePassSpec::beauty(), aztek_render::bake::BakePassSpec::aov("N"), aztek_render::bake::BakePassSpec::aov("Z")];
+    for name in &attributes {
+        r.passes.push(aztek_render::bake::BakePassSpec::attribute(name));
+    }
+    let baked = aztek_render::bake::bake_object(&scene, &r, &r.objects[0]).unwrap();
+    let find = |name: &str| baked.passes.iter().find(|p| p.pass.name() == name).unwrap();
+    let red = (0.8f32, 0.2, 0.1);
+    let blue = (0.1f32, 0.4, 0.8);
+    let has = |pixels: &[glam::Vec4], v: (f32, f32, f32)| pixels.iter().any(|p| (p.x - v.0).abs() < 1e-4 && (p.y - v.1).abs() < 1e-4 && (p.z - v.2).abs() < 1e-4);
+    let base = find("baseColor");
+    assert!(has(&base.pixels, red) && has(&base.pixels, blue), "both materials contribute their base colour");
+    let metal = find("baseMetalness");
+    assert!(metal.pixels.iter().any(|p| (p.x - 0.25).abs() < 1e-4) && metal.pixels.iter().any(|p| (p.x - 0.75).abs() < 1e-4), "both metalness values appear");
+    let rough = find("specularRoughness");
+    assert!(rough.pixels.iter().any(|p| (p.x - 0.2).abs() < 1e-4) && rough.pixels.iter().any(|p| (p.x - 0.6).abs() < 1e-4), "both roughness values appear");
+    let coat = find("coatWeight");
+    assert!(coat.pixels.iter().any(|p| (p.x - 0.3).abs() < 1e-4) && coat.pixels.iter().any(|p| (p.x - 0.1).abs() < 1e-4), "both coat weights appear");
+    let transmission = find("transmissionWeight");
+    assert!(transmission.pixels.iter().any(|p| p.x.abs() < 1e-4) && transmission.pixels.iter().any(|p| (p.x - 0.2).abs() < 1e-4), "both transmission weights appear");
+    let emission = find("emissionColor");
+    assert!(has(&emission.pixels, (0.1, 0.0, 0.0)) && has(&emission.pixels, (0.0, 0.05, 0.1)), "both emission colours appear");
+    let beauty = find("beauty");
+    assert!(beauty.pixels.iter().all(|p| p.is_finite()), "beauty is finite");
+    assert!(beauty.pixels.iter().any(|p| p.w > 0.5), "beauty covers the UV islands");
+    let normal = find("N");
+    assert!(normal.pixels.iter().any(|p| p.truncate().length() > 0.5), "the normal pass has a direction");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn harold_bake_validates_names_and_format_pairs() {
     let mut s = scene();
     let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();

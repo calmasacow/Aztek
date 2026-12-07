@@ -1095,6 +1095,14 @@ subsurface noisier than it should be at default samples; whole-image texture loa
 memory limit rather than an evicting tile cache; no vector displacement or autobump; a simple non-local means
 denoiser run on the interface thread; light group AOVs by the light that started the light, mesh lights' direct light
 seen in reflections counted as indirect; rough metal at roughness 1 keeps 90% of the light (99.9% at 0.6).
+
+Render to texture (07/12/2026): `haroldBake` and Render > Render to Texture bake beauty, any AOV and every OpenPBR
+attribute over object UVs, one row per object with its own UV set, one folder per object and one file per pass plus a
+`bake.json` manifest. The job runs in the background with status and cancel, and every setting is saved in the scene's
+`haroldBakeSettings` node. Limits: beauty is baked from the shading normal unless `-view camera`, UV overlap is
+warned about with the last triangle winning, 24-bit sources select 8-bit output and 24-bit output does not exist, mix,
+flat and shadow-matte materials have no attribute source, and there is no atlas, UDIM output, cage or offset bake,
+height pass or motion blur over the shutter. [docs/RENDER_TO_TEXTURE.md](docs/RENDER_TO_TEXTURE.md) is the reference.
 ## Unified dynamics (07/11/2026)
 
 One solver (`aztek_dyn`, XPBD on particles in substeps) for cloth, particles and rigid bodies, which collide with and

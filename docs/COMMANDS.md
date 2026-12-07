@@ -10816,6 +10816,44 @@ Arguments: CVs (the selection when none)
 | `caching` | `cch` | The node's caching: keeps every attribute computed so nothing is computed again. |
 | `nodeState` | `nds` | The node's state: 0 normal, 1 has no effect (the input passes through), 2 blocking (it stops computing and keeps what it gave). |
 
+## haroldBake
+
+Bakes beauty, AOVs and material attributes over object UVs into image files and a manifest. Beauty is always included. Returns the files, manifests and warnings.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `objects` | `obj` | Objects to bake, each name or name:uvSet; the selection when empty. |
+| `aovs` | `aovs` | AOV names: N, Z, diffuse_direct, RGBA_key and the rest of the renderer's list. |
+| `attributes` | `attr` | OpenPBR, standard surface or translated attribute names. |
+| `width` | `w` | Image width; 512 without it. |
+| `height` | `h` | Image height; 512 without it. |
+| `samples` | `s` | Path samples per texel; 16 without it. |
+| `aa` | `aa` | Coverage samples: 1, or 4 for 2x2. |
+| `padding` | `pad` | Texels of seam fill; 4 without it. |
+| `uvSet` | `uv` | Default UV set for rows without one; the object's current set without it. |
+| `folder` | `f` | Output folder; textures without it. |
+| `name` | `n` | File name prefix. |
+| `background` | `bg` | Background outside coverage: red green blue alpha. |
+| `format` | `fmt` | Global format: exr, png, tif, jpg or tga. |
+| `depth` | `d` | Global bit depth: 8, 16 or 32. 24 is not supported. |
+| `passFormat` | `pf` | Per-pass formats: pass=format pairs. |
+| `passDepth` | `pd` | Per-pass bit depths: pass=depth pairs. |
+| `view` | `v` | normal, the default, or camera. |
+| `isolate` | `iso` | Remove surrounding geometry from the bake; keep lights, IBL, sky and atmosphere. |
+| `mergePasses` | `mp` | One EXR per object with every pass as channels. |
+| `async` | `as` | Start the bake and return at once; poll -status. |
+| `status` | `st` | The running or last bake's status. |
+| `cancel` | `c` | Stop the running bake and wait for it. |
+
+## haroldBakeInfo
+
+The AOV names, the attributes present on the selected objects' materials, the default attribute subset and each object's UV sets.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `objects` | `obj` | Objects to inspect, each name or name:uvSet; the selection when empty. |
+| `uvSet` | `uv` | Default UV set for rows without one. |
+
 ## haroldExportHss
 
 Writes the scene as Harold renders it to a Harold scene file (.hss) for the harold program; a file per frame with -startFrame and -endFrame. Returns the files written.

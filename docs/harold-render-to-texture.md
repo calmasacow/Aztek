@@ -1,6 +1,7 @@
 # Render to texture for Harold
 
-Status: plan and design. Nothing in this document is implemented yet.
+Status: implemented. The user and script reference is [RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md); this document keeps
+the design record and the issue breakdown that led to it.
 
 Goal: bake Harold's rendered result into textures over an object's UVs, from the interface or a command, with:
 
