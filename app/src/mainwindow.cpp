@@ -785,9 +785,9 @@ QMenu* MainWindow::skeleton_menu() {
 QMenu* MainWindow::skin_menu() {
     auto* m = new QMenu("Skin", this);
     auto* bind = new OptionRow("Bind Skin", QString(),
-        [this] { run_repeatable("Bind Skin", [] { mel("performBindSkin 0;"); }); },
-        [] { mel("performBindSkin 1;"); }, m);
-    bind->setProperty("melCommand", "performBindSkin 0;");
+        [this] { run_repeatable("Bind Skin", [] { mel("SmoothBindSkin;"); }); },
+        [] { mel("SmoothBindSkinOptions;"); }, m);
+    bind->setProperty("melCommand", "SmoothBindSkin;");
     m->addAction(bind);
     cmd(m, "Unbind Skin", "skinCluster", QJsonObject{{"edit", true}, {"unbind", true}});
     cmd(m, "Go to Bind Pose", "dagPose", QJsonObject{{"restore", true}, {"global", true}, {"bindPose", true}});

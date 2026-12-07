@@ -220,7 +220,7 @@ QJsonArray ShelfBar::defaults() {
         sculpt.append(o);
     }
     QJsonArray rig{
-        item("Create Joints", "joint", "JointTool;"), item("IK Handle", "ik", "IKHandleTool;"), item("Bind Skin", "skin", "performBindSkin 0;"), item("Paint Weights", "paintSkin", "ArtPaintSkinWeightsToolOptions;"),
+        item("Create Joints", "joint", "JointTool;"), item("IK Handle", "ik", "IKHandleTool;"), item("Bind Skin", "skin", "SmoothBindSkin;"), item("Paint Weights", "paintSkin", "ArtPaintSkinWeightsToolOptions;"),
         item("Parent", "parentCon", "parentConstraint -maintainOffset;"), item("Point", "pointCon", "pointConstraint;"), item("Orient", "orientCon", "orientConstraint;"),
         item("Scale", "scaleCon", "scaleConstraint;"), item("Aim", "aimCon", "aimConstraint;"), item("Locator", "locator", "spaceLocator;"), item("Group", "group", "group;"),
         item("Cluster", "cluster", "cluster;"), item("Blend Shape", "blendShape", "blendShape;")};
@@ -373,6 +373,21 @@ ShelfBar::ShelfBar(std::function<void(const QString&, const QString&)> run, QWid
     QSettings s;
     QJsonDocument d = QJsonDocument::fromJson(s.value("shelves/json").toByteArray());
     shelves_ = d.isArray() && !d.array().isEmpty() ? d.array() : defaults();
+    for (int i = 0; i < shelves_.size(); ++i) {
+        QJsonObject tab = shelves_[i].toObject();
+        if (tab["name"] != "Rigging" || tab.contains("shared")) continue;
+        QJsonArray items = tab["items"].toArray();
+        bool updated = false;
+        for (int j = 0; j < items.size(); ++j) {
+            if (items[j] != item("Bind Skin", "skin", "skinCluster;")) continue;
+            items[j] = item("Bind Skin", "skin", "SmoothBindSkin;");
+            updated = true;
+        }
+        if (updated) {
+            tab["items"] = items;
+            shelves_[i] = tab;
+        }
+    }
     // Shelves saved before there was a Rendering shelf get it once, before General; removing it afterwards sticks.
     if (!s.value("shelves/hasRendering", false).toBool()) {
         bool there = false;

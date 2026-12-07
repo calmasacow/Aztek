@@ -24,7 +24,7 @@ use crate::transform::Transform;
 
 pub const SKIN_TYPE: &str = "skinCluster";
 pub(crate) const SK_IN: usize = 0;
-const SK_OUT: usize = 1;
+pub(crate) const SK_OUT: usize = 1;
 const SK_MATRIX: usize = 2;
 const SK_BIND: usize = 3;
 const SK_ENVELOPE: usize = 4;
@@ -1452,6 +1452,7 @@ pub(crate) fn voxel_weights(
     let mut volume = Volume::new(bounds, &triangles, resolution).map_err(|e| aztek_ops::CommandError::new(format!("geomBind: {e}")))?;
     let mut result = Vec::new();
     for (&sk, (points, joints)) in skins.iter().zip(geometry) {
+        volume.clear_targets();
         let vertices: Vec<_> = points.iter().map(|p| p.map(|p| volume.vertex(p))).collect();
         let mut weights: Vec<Vec<(u32, f64)>> = vec![Vec::new(); points.len()];
         for &(index, joint, position) in &joints {

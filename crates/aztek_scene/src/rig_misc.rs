@@ -1389,7 +1389,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("bindMethod", "bm", I, "3 geodesic voxel (3), the only method."))
         .flag(f("falloff", "fo", F, "0 to 1: the bind's stiffness, how far influences reach."))
         .flag(f("maxInfluences", "mi", I, "Most influences on a point (-1: all)."))
-        .flag(f("geodesicVoxelParams", "gvp", L, "Longest grid dimension before padding, a power of two (256), and whether to reject unseeded influences or unreachable vertices (on). Grid limit: 20 million cells.").multi(2))
+        .flag(f("geodesicVoxelParams", "gvp", L, "Longest grid dimension before padding, a power of two (256), and whether to reject unseeded influences or unreachable vertices (on). The grid supports up to 1024 on all three axes.").multi(2))
         .flag(f("postVoxelSmooth", "pvs", I, "Smoothing passes after voxelising, held for existing scripts.")),
     );
     c.register(

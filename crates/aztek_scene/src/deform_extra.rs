@@ -681,6 +681,11 @@ const PW_DROPOFF: usize = BASE_COUNT + 3;
 const PW_DRIVER: usize = BASE_COUNT + 4;
 const PW_MATRIX: usize = BASE_COUNT + 5;
 const PW_BIND: usize = BASE_COUNT + 6;
+const PW_JOINT: usize = BASE_COUNT + 7;
+const PW_REST_JOINT: usize = BASE_COUNT + 8;
+const PW_DRIVER_WEIGHTS: usize = BASE_COUNT + 9;
+const PW_ORIGINAL: usize = BASE_COUNT + 10;
+const PW_CLUSTER_MODE: i64 = 4;
 
 /// The stored binding, flat: how many drivers; each one's element, point count and bind points in world space; then per point
 /// the number of bindings and each as driver, point, weight.
@@ -729,6 +734,10 @@ struct ProximityWrap;
 impl NodeBehavior for ProximityWrap {
     fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
         let Some(input) = pass(d) else { return };
+        if d.int(PW_MODE) == PW_CLUSTER_MODE {
+            pw_deform_joints(d, &input);
+            return;
+        }
         let Some(bind) = floats_of(d, PW_BIND).map(|b| pw_unpack(&b.0)) else {
             d.set_output(OUT, PlugValue::Mesh(Some(input)));
             return;
@@ -758,6 +767,105 @@ impl NodeBehavior for ProximityWrap {
     fn as_any(&self) -> &dyn Any {
         self
     }
+}
+
+fn pw_deform_joints(d: &mut NodeData, input: &Arc<Mesh>) {
+    use crate::falloff::{function_of, Cx, WeightFn};
+    let Some(WeightFn::Layers(layers)) = function_of(d.value(PW_DRIVER_WEIGHTS)) else {
+        d.set_output(OUT, PlugValue::Mesh(Some(input.clone())));
+        return;
+    };
+    let original = d.element(PW_ORIGINAL, 0).and_then(PlugValue::as_mesh).unwrap_or(input);
+    let cx = Cx { mesh: original, geom: d.matrix(GEOM), members: None };
+    let drivers: Vec<_> = layers.iter().filter_map(|(index, function)| {
+        let matrix = d.element(PW_JOINT, *index)?.as_matrix();
+        let rest = d.element_or(PW_REST_JOINT, *index).as_matrix();
+        Some((matrix * rest.inverse(), function.weights(&cx)))
+    }).collect();
+    let geom_inverse = d.matrix(GEOM).inverse();
+    let rate = d.float(PW_DROPOFF).max(1e-6);
+    deform_world(d, input, |p, at| {
+        // Cluster-mode drivers act on the original object-space points using their world-space bind matrices.
+        let at = geom_inverse.transform_point3(at);
+        let mut moved = DVec3::ZERO;
+        let mut total = 0.0;
+        for (matrix, weights) in &drivers {
+            let w = weights.get(p as usize).copied().unwrap_or(0.0);
+            let w = if rate == 1.0 { w } else { w.max(0.0).powf(rate) };
+            if w > 0.0 {
+                moved += matrix.transform_point3(at) * w;
+                total += w;
+            }
+        }
+        (total > 0.0).then(|| moved / total)
+    });
+}
+
+/// Replace the just-bound skins with joint-driven wraps sharing their initial weights.
+pub fn wrap_bound_skins(g: &mut Graph, skins: &[String]) -> CmdResult<Vec<String>> {
+    use crate::array_data::ArrayData;
+    use crate::skin::{bind_mesh, bind_of, geom_bind_plug, influences, skin_geometry, skin_named, SK_IN, SK_OUT};
+
+    let component_type = types::find("componentFalloff").unwrap();
+    let transfer_type = types::find("transferFalloff").unwrap();
+    let at = |n, ty: &NodeType, attr| plug(n, ty.attr_index(attr).unwrap());
+    let mut wraps = Vec::new();
+    let mut settings = std::collections::BTreeSet::new();
+    let mut last_transfer = None;
+    for name in skins {
+        let Some(sk) = skin_named(g, name) else { fail!("Bind Skin: {name} has no skinCluster") };
+        let Some(mesh) = skin_geometry(g, sk) else { fail!("Bind Skin: {name} has no bound mesh") };
+        let Some(bind) = bind_of(g, sk) else { fail!("Bind Skin: {name} has no weights") };
+        let Some((rest_mesh, _)) = bind_mesh(g, sk) else { fail!("Bind Skin: {name} has no original mesh") };
+        let drivers = influences(g, sk);
+        let Some(source) = g.source(&plug(sk, SK_IN)) else { fail!("Bind Skin: {name} has no input geometry") };
+        let outputs = g.destinations(&plug(sk, SK_OUT));
+        let max = g.node(sk).unwrap().int(crate::skin::SK_MAX_INF);
+        if let Some(link) = geom_bind_plug(g, sk).and_then(|p| g.source(&p)) {
+            settings.insert((link.node, link.attr));
+        }
+        g.delete_node(sk)?;
+        for output in outputs {
+            g.connect(&source, &output, true)?;
+        }
+        let wrap = deform::insert(g, mesh, "proximityWrap", "proximityWrap1")?;
+        g.set_value(plug(wrap, PW_MODE), PlugValue::Int(PW_CLUSTER_MODE))?;
+        g.set_value(plug(wrap, PW_MAX), PlugValue::Int(max))?;
+        g.connect(&source, &PlugRef::element(wrap, PW_ORIGINAL as i32, 0), false)?;
+        let component = g.create_node(&component_type, "componentFalloff1", crate::plug::NO_NODE, true)?;
+        let transfer = g.create_node(&transfer_type, "transferFalloff1", crate::plug::NO_NODE, true)?;
+        let geometry = at(component, &component_type, "weightedGeometry");
+        g.set_value(geometry, PlugValue::Mesh(Some(Arc::new(rest_mesh))))?;
+        g.connect(&geometry, &at(transfer, &transfer_type, "weightedGeometry"), false)?;
+        g.connect(&at(component, &component_type, "outputWeightFunction"), &at(transfer, &transfer_type, "weightFunction"), false)?;
+        g.connect(&at(transfer, &transfer_type, "outputWeightFunction"), &plug(wrap, PW_DRIVER_WEIGHTS), false)?;
+        let mut layers: BTreeMap<u32, ArrayData> = drivers.iter().map(|&(index, _)| (index as u32, ArrayData::empty("componentWeights"))).collect();
+        for (point, weights) in bind.weights.iter().enumerate() {
+            for &(index, weight) in weights {
+                if let Some(layer) = layers.get_mut(&index) {
+                    layer.nums.extend([point as f64, weight]);
+                }
+            }
+        }
+        for (index, joint) in drivers {
+            let elem = |attr| PlugRef::element(wrap, attr as i32, index);
+            g.connect(&plug(joint, Transform::WORLD_MATRIX), &elem(PW_JOINT), false)?;
+            g.set_value(elem(PW_REST_JOINT), PlugValue::Matrix(bind.bind_pre[index as usize].inverse()))?;
+            let field = |attr| PlugRef::element(component, component_type.attr_index(attr).unwrap() as i32, index);
+            let joint_name = g.node(joint).unwrap().name().to_string();
+            g.set_value(field("weightInfoLayers.layerName"), PlugValue::String(joint_name))?;
+            g.set_value(field("weightInfoLayers.defaultWeight"), PlugValue::Float(0.0))?;
+            g.set_value(field("weightLayers.weights"), layers.remove(&(index as u32)).unwrap().value())?;
+        }
+        last_transfer = Some(transfer);
+        wraps.push(wrap);
+    }
+    for (node, attr) in settings {
+        if g.destinations(&PlugRef::new(node, attr)).is_empty() {
+            g.delete_node(node)?;
+        }
+    }
+    Ok(last_transfer.into_iter().chain(wraps).map(|n| g.path(n)).collect())
 }
 
 fn pw_bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
@@ -1533,13 +1641,20 @@ pub(crate) fn register_types(gf: Arc<NodeType>) {
         "Points follow nearby points of driver meshes, weighted by how close they were at binding.",
         false,
         vec![
-            short(enum_attr("wrapMode", &["Offset", "Surface", "Snap"], 0, "Keep the distance from the drivers, or snap onto them."), "wm"),
-            int_attr("maxDrivers", "md", 4, "How many driver points each point follows.", Some(1.0)),
+            AttrDef { aliases: vec!["wm".into()], ..short(enum_attr("wrapMode", &["Offset", "Surface", "Snap", "Rigid", "Cluster"], 0,
+                "How the surface follows mesh or joint drivers."), "wmd") },
+            AttrDef { aliases: vec!["md".into()], ..int_attr("maxDrivers", "maxd", 4, "How many driver points each point follows.", Some(1.0)) },
             float_attr_short("falloffScale", "fsc", 1.0, "How far each binding reaches.", Some(0.0), None),
             float_attr_short("dropoffRateScale", "drs", 1.0, "How fast a binding's weight falls with distance.", Some(0.0), None),
             array(mesh_attr("driverGeometry", "dg", flags::INPUT | flags::HIDDEN, "The drivers.")),
             AttrDef { flags: flags::INPUT | flags::HIDDEN | flags::ARRAY, ..matrix_in("driverMatrix", "dm", "Their world matrices.") },
             data_attr("proximityBind", "pb", "Each point's bindings and the drivers as they were."),
+            array(matrix_in("drivers.driverClusterMatrix", "drvr.dcurcls", "Live joint driver matrix.")),
+            AttrDef { flags: flags::INPUT | flags::STORABLE | flags::HIDDEN | flags::ARRAY,
+                ..matrix_in("drivers.driverClusterRestMatrix", "drvr.dorgcls", "Joint driver matrix at bind.") },
+            AttrDef { flags: flags::INPUT | flags::HIDDEN,
+                ..data_attr("driverWeightFunction", "dwfl", "Per-driver component weights.") },
+            array(mesh_attr("originalGeometry", "orggeom", flags::INPUT | flags::HIDDEN, "Original input for the driver weights.")),
         ],
         Arc::new(|| Box::new(ProximityWrap)),
     );
