@@ -374,6 +374,57 @@ private:
     mutable MFloatVector proxy_;
 };
 
+// A data object holding several named arrays over one connection. The kit's arrays are value types, so the accessors
+// return a copy; a copy taken here does not write back through this function set.
+class MFnArrayAttrsData : public MFnData {
+public:
+    enum Type { kInvalid, kVectorArray, kDoubleArray, kIntArray, kStringArray };
+    MFnArrayAttrsData();
+    MFnArrayAttrsData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnArrayAttrsData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnArrayAttrsData();
+    virtual MFn::Type type() const;
+    MStatus clear();
+    unsigned int count() const;
+    MStringArray list(MStatus* ReturnStatus = 0) const;
+    bool checkArrayExist(const MString attrName, MFnArrayAttrsData::Type& arrayType, MStatus* ReturnStatus = 0);
+    MVectorArray vectorArray(const MString attrName, MStatus* ReturnStatus = 0);
+    MDoubleArray doubleArray(const MString attrName, MStatus* ReturnStatus = 0);
+    MIntArray intArray(const MString attrName, MStatus* ReturnStatus = 0);
+    MStringArray stringArray(const MString attrName, MStatus* ReturnStatus = 0);
+    MObject create(MStatus* ReturnStatus = 0);
+    MVectorArray getVectorData(const MString attrName, MStatus* ReturnStatus = 0);
+    MDoubleArray getDoubleData(const MString attrName, MStatus* ReturnStatus = 0);
+    MIntArray getIntData(const MString attrName, MStatus* ReturnStatus = 0);
+    MStringArray getStringData(const MString attrName, MStatus* ReturnStatus = 0);
+    static const char* className();
+
+private:
+    bool azAttached(MStatus* status) const;
+};
+
+// A data object holding a list of component objects.
+class MFnComponentListData : public MFnData {
+public:
+    MFnComponentListData();
+    MFnComponentListData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnComponentListData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnComponentListData();
+    virtual MFn::Type type() const;
+    unsigned int length(MStatus* ReturnStatus = 0) const;
+    bool has(const MObject& obj, MStatus* ReturnStatus = 0) const;
+    MObject operator[](unsigned int index) const;
+    MStatus add(MObject& obj);
+    MStatus remove(const MObject& obj);
+    MStatus remove(unsigned int index);
+    MStatus clear();
+    MObject create(MStatus* ReturnStatus = 0);
+    static const char* className();
+
+private:
+    bool azAttached(MStatus* status) const;
+};
+
 class MFnGeometryData : public MFnData {
 public:
     enum ComponentTagCategory { kAuto, kNull, kVerts, kEdges, kFaces, kUnsupported };
@@ -1247,21 +1298,35 @@ private:
 // ---------------------------------------------------------------------------------------------------------------------
 // Nodes
 
-// One attribute pattern: a named pattern expression. The kit keeps its name and text.
+// One attribute pattern: a named tree of root attributes. Copies share the same pattern, as the reference's do.
 class MAttributePattern {
 public:
     MAttributePattern();
+    MAttributePattern(const MString& name);
     MAttributePattern(const MString& name, const MString& expression);
-    MAttributePattern(const MAttributePattern& other);
+    MAttributePattern(const MAttributePattern& rhs);
     ~MAttributePattern();
-    MAttributePattern& operator=(const MAttributePattern& other);
-    MString name() const;
-    MString expression() const;
+    MAttributePattern& operator=(const MAttributePattern& rhs);
+    bool operator==(const MAttributePattern& rhs) const;
+    MString name(MStatus* ReturnStatus = 0) const;
+    unsigned int rootAttrCount(MStatus* ReturnStatus = 0) const;
+    MObject rootAttr(unsigned int idx, MStatus* ReturnStatus = 0) const;
+    MStatus removeRootAttr(unsigned int idx);
+    MStatus removeRootAttr(const MObject& attr);
+    MStatus addRootAttr(const MObject& attr);
+    static MAttributePattern* findPattern(const MString& name);
+    static unsigned int attrPatternCount();
+    static MAttributePattern* attrPattern(unsigned int n);
     static const char* className();
 
+    // The kit's own: the expression text a factory registered with the pattern.
+    MString expression() const;
+
 private:
-    MString name_;
-    MString expression_;
+    void azRegister();
+    void azUnregister();
+    std::shared_ptr<struct MAttributePatternData> data_;
+    bool registered_;
 };
 
 class MAttributePatternArray {

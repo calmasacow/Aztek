@@ -712,18 +712,60 @@ public:
     static MStatus setSelectionMode(MSelectionMode mode);
 };
 
-// A node type as a class, enough to name it beside an extension attribute.
+// A node type as a class: its identity, classification, attributes and extension attributes. The kit keeps the class
+// information in the same registry that holds plug-in node types; a built-in type has no type id or plug-in owner here.
 class MNodeClass {
 public:
     MNodeClass();
-    explicit MNodeClass(const MString& typeName);
-    explicit MNodeClass(const MTypeId& typeId);
-    MString typeName(MStatus* status = 0) const;
+    MNodeClass(const MString& nodeClassName);
+    MNodeClass(const MTypeId& nodeTypeId);
+    MTypeId typeId() const;
+    MString typeName() const;
+    MString classification() const;
+    MStatus addToClassification(const MString& str);
+    MStatus removeFromClassification(const MString& str);
+    MString pluginName(MStatus* ReturnStatus = 0) const;
+    MStatus addExtensionAttribute(const MObject& attr) const;
+    MStatus removeExtensionAttribute(const MObject& attr) const;
+    MStatus removeExtensionAttributeIfUnset(const MObject& attr) const;
+    MStatus getAttributes(MObjectArray& attr) const;
+    unsigned int attributeCount(MStatus* ReturnStatus = 0) const;
+    MObject attribute(unsigned int index, MStatus* ReturnStatus = 0) const;
+    MObject attribute(const MString& attrName, MStatus* ReturnStatus = 0) const;
+    bool hasAttribute(const MString& attrName, MStatus* ReturnStatus = 0) const;
+
+    // The kit's own: the status-checked spelling the earlier kit used.
+    MString typeName(MStatus* status) const;
     bool isValid(MStatus* status = 0) const;
     static const char* className() { return "MNodeClass"; }
 
 private:
     MString typeName_;
+};
+
+// Namespace tree operations. The kit keeps its own tree for these queries and edits; scene nodes live in the host, so
+// getNamespaceObjects() reports an empty list until a node is placed in a namespace through the kit.
+class MNamespace {
+public:
+    static MStatus addNamespace(const MString& name, const MString* parent = 0);
+    static MString validateName(const MString& name, MStatus* ReturnStatus = 0);
+    static MString currentNamespace(MStatus* ReturnStatus = 0);
+    static MStatus setCurrentNamespace(const MString& name);
+    static MStringArray getNamespaces(const bool recurse = false, MStatus* ReturnStatus = 0);
+    static MStringArray getNamespaces(const MString& parentNamespace, const bool recurse = false, MStatus* ReturnStatus = 0);
+    static bool namespaceExists(const MString& name, MStatus* ReturnStatus = 0);
+    static MString parentNamespace(MStatus* ReturnStatus = 0);
+    static MStatus removeNamespace(const MString& name, bool removeContents = false);
+    static MStatus renameNamespace(const MString& oldName, const MString& newName, const MString* parent = 0);
+    static MObjectArray getNamespaceObjects(const MString& parentNamespace, const bool recurse = false, MStatus* ReturnStatus = 0);
+    static MStatus moveNamespace(const MString& src, const MString& dst, const bool force = false);
+    static MString rootNamespace(MStatus* ReturnStatus = 0);
+    static bool relativeNames(MStatus* ReturnStatus = 0);
+    static MStatus setRelativeNames(bool newState);
+    static MString getNamespaceFromName(const MString& fullName, MStatus* ReturnStatus = 0);
+    static MString stripNamespaceFromName(const MString& fullName, MStatus* ReturnStatus = 0);
+    static MString makeNamepathAbsolute(const MString& namepath, MStatus* ReturnStatus = 0);
+    static const char* className() { return "MNamespace"; }
 };
 
 class MDGModifier {

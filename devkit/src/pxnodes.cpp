@@ -2039,3 +2039,85 @@ void MPxGeometryIterator::setMaxPoints(int points) { maxPoints_ = points; }
 void MPxGeometryIterator::setObject(MPxSurfaceShape& object) { object_ = &object; }
 
 void* MPxGeometryIterator::geometry() const { return geometry_; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MCacheFormatDescription
+
+MCacheFormatDescription::MCacheFormatDescription()
+    : distribution_(kNoFile), timePerFrame_(1.0) {}
+
+MCacheFormatDescription::~MCacheFormatDescription() {}
+
+void MCacheFormatDescription::setDistribution(CacheFileDistribution distribution) { distribution_ = distribution; }
+
+void MCacheFormatDescription::setTimePerFrame(const MTime& timePerFrame) { timePerFrame_ = timePerFrame; }
+
+void MCacheFormatDescription::addDescriptionInfo(const MString& info) { descriptionInfo_.append(info); }
+
+unsigned int MCacheFormatDescription::addChannel(const MString& channelName, const MString& interpretation,
+                                                CacheDataType dataType, CacheSamplingType samplingType,
+                                                const MTime& samplingRate, const MTime& startTime,
+                                                const MTime& endTime, MStatus* status) {
+    if (channelName.length() == 0) {
+        if (status) *status = MS::kFailure;
+        return 0;
+    }
+    Channel channel;
+    channel.name = channelName;
+    channel.interpretation = interpretation;
+    channel.dataType = dataType;
+    channel.samplingType = samplingType;
+    channel.samplingRate = samplingRate;
+    channel.startTime = startTime;
+    channel.endTime = endTime;
+    channels_.push_back(channel);
+    if (status) *status = MS::kSuccess;
+    return (unsigned int)channels_.size() - 1;
+}
+
+MCacheFormatDescription::CacheFileDistribution MCacheFormatDescription::getDistribution() const { return distribution_; }
+
+MTime MCacheFormatDescription::getTimePerFrame() const { return timePerFrame_; }
+
+void MCacheFormatDescription::getStartAndEndTimes(MTime& startTime, MTime& endTime) const {
+    if (channels_.empty()) {
+        startTime = MTime();
+        endTime = MTime();
+        return;
+    }
+    startTime = channels_[0].startTime;
+    endTime = channels_[0].endTime;
+    for (size_t i = 1; i < channels_.size(); ++i) {
+        if (channels_[i].startTime < startTime) startTime = channels_[i].startTime;
+        if (endTime < channels_[i].endTime) endTime = channels_[i].endTime;
+    }
+}
+
+void MCacheFormatDescription::getDescriptionInfo(MStringArray& info) const { info = descriptionInfo_; }
+
+MStringArray MCacheFormatDescription::getDescriptionInfo() const { return descriptionInfo_; }
+
+unsigned int MCacheFormatDescription::getNumChannels() const { return (unsigned int)channels_.size(); }
+
+MString MCacheFormatDescription::getChannelName(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].name : MString();
+}
+MString MCacheFormatDescription::getChannelInterpretation(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].interpretation : MString();
+}
+MCacheFormatDescription::CacheDataType MCacheFormatDescription::getChannelDataType(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].dataType : kUnknownData;
+}
+MCacheFormatDescription::CacheSamplingType MCacheFormatDescription::getChannelSamplingType(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].samplingType : kRegular;
+}
+MTime MCacheFormatDescription::getChannelSamplingRate(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].samplingRate : MTime();
+}
+MTime MCacheFormatDescription::getChannelStartTime(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].startTime : MTime();
+}
+MTime MCacheFormatDescription::getChannelEndTime(unsigned int channelIndex) const {
+    return channelIndex < channels_.size() ? channels_[channelIndex].endTime : MTime();
+}
+const char* MCacheFormatDescription::className() { return "MCacheFormatDescription"; }
