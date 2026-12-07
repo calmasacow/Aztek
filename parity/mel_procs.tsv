@@ -4051,21 +4051,21 @@ atomImportTemplateBrowseForFile			importAnimSharedOptions.mel	done	scripts/other
 atomImportTemplateGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomImportTemplateSetDirOptionVar			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomImportTemplateSetFile	int	string $file, string $type	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
-atomTemplateBrowseForFile			createATOMTemplate.mel	missing	
-atomTemplateCallback		string $parent, int $doIt	createATOMTemplate.mel	missing	
-atomTemplateGetChannelAttributes	string		createATOMTemplate.mel	missing	
-atomTemplateGetChannels	int		createATOMTemplate.mel	missing	
-atomTemplateGetCreateView	int		createATOMTemplate.mel	missing	
-atomTemplateGetCurrentDir	string		createATOMTemplate.mel	missing	
-atomTemplateGetHierarchy	int		createATOMTemplate.mel	missing	
-atomTemplateGetViewName	string		createATOMTemplate.mel	missing	
-atomTemplateSetDirOptionVar			createATOMTemplate.mel	missing	
-atomTemplateSetFile	int	string $file, string $type	createATOMTemplate.mel	missing	
-atomTemplateSetup		string $parent, int $forceFactorySettings	createATOMTemplate.mel	missing	
-atomTemplateSharedOptions			createATOMTemplate.mel	missing	
-atomTemplateSharedOptionsCallback			createATOMTemplate.mel	missing	
-atomTemplateUpdateSharedOptions			createATOMTemplate.mel	missing	
-atomTemplateWidgetsEnable			createATOMTemplate.mel	missing	
+atomTemplateBrowseForFile			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateCallback		string $parent, int $doIt	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetChannelAttributes	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetChannels	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetCreateView	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetCurrentDir	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetHierarchy	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetViewName	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetDirOptionVar			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetFile	int	string $file, string $type	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetup		string $parent, int $forceFactorySettings	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSharedOptions			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSharedOptionsCallback			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateUpdateSharedOptions			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateWidgetsEnable			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
 attachBlendCurve	string		attachBlendCurve.mel	missing	
 attachBlendSurface	string		attachBlendSurface.mel	missing	
 attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
@@ -5779,7 +5779,7 @@ create3DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out o
 createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tab layout, not a native editor tab
 createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
-createATOMTemplate	string	int $action	createATOMTemplate.mel	missing	
+createATOMTemplate	string	int $action	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
 createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs

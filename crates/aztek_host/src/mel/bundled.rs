@@ -172,6 +172,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/convertMeasurement.mel", include_str!("../../../../scripts/others/convertMeasurement.mel")),
     ("others/convertPixelsToInches.mel", include_str!("../../../../scripts/others/convertPixelsToInches.mel")),
     ("others/convertResolutionMeasurement.mel", include_str!("../../../../scripts/others/convertResolutionMeasurement.mel")),
+    ("others/createATOMTemplate.mel", include_str!("../../../../scripts/others/createATOMTemplate.mel")),
     ("others/createAndAssignShader.mel", include_str!("../../../../scripts/others/createAndAssignShader.mel")),
     ("others/createAnnotation.mel", include_str!("../../../../scripts/others/createAnnotation.mel")),
     ("others/createDropoffLocator.mel", include_str!("../../../../scripts/others/createDropoffLocator.mel")),

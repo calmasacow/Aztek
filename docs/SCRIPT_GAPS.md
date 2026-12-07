@@ -647,6 +647,9 @@ the script uses it.
 - hyperShadeBinsUI: hyperShadeBinSelect: needs modifier keys from a real event (getModifiers answers 0 without one)
 - hyperShadeBinsUI: hyperShadeRenameCallback: needs labelEditingCallback to fire from the button (it is called directly where the host has no inline rename)
 
+- createATOMTemplate: createATOMTemplate: needs containerTemplate (the command is out of scope, so the assembled text is kept in optionVar atomTemplatePendingCommand and a warning says the file was not written)
+- createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
+- createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
 
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
