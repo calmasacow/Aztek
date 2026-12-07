@@ -1,0 +1,745 @@
+// hikRigCreationUtils: the pieces a Humanoid IK control rig is built from. The procedures make the state nodes that
+// carry a character between its skeleton, its FK controls and its IK effectors, add controls and effectors to a control
+// set, and make auxiliary effectors and pivots. Host commands and helpers are used where they exist, with the same
+// state kept in the added attributes and option variables otherwise.
+
+proc string hbuCreateNode(string $type)
+{
+    string $node = "";
+    if (catchQuiet($node = `createNode $type`))
+        return "";
+    if (`attributeExists "isHistoricallyInteresting" $node`)
+        catchQuiet(`setAttr ($node + ".isHistoricallyInteresting") 0`);
+    return $node;
+}
+
+// A control rig's character: its name without the rig suffix, or the character whose rig this is.
+proc string hbuCharacterOf(string $controlSet)
+{
+    if ($controlSet == "")
+        return "";
+    string $suffix = "_ControlRig";
+    if (size($controlSet) > size($suffix) && `endsWith $controlSet $suffix`) {
+        string $candidate = substring($controlSet, 1, size($controlSet) - size($suffix));
+        if (`objExists $candidate`)
+            return $candidate;
+    }
+    string $characters[] = `ls -type HIKCharacterNode`;
+    for ($character in $characters) {
+        string $rig = "";
+        if (`exists hikGetControlRig`)
+            catchQuiet($rig = `hikGetControlRig $character`);
+        else if (`objExists ($character + "_ControlRig")`)
+            $rig = $character + "_ControlRig";
+        if ($rig == $controlSet)
+            return $character;
+    }
+    return "";
+}
+
+// The effector slots of a control set, in the order the set lists them.
+proc string[] hbuEffectorNames(string $controlSet)
+{
+    string $slots[] = {};
+    if ($controlSet != "" && `objExists $controlSet`)
+        catchQuiet($slots = `listAttr -string "*Effector" $controlSet`);
+    return $slots;
+}
+
+proc string hbuEffectorName(string $controlSet, int $index)
+{
+    string $name = "";
+    if (`exists GetHIKEffectorName`)
+        catchQuiet($name = `GetHIKEffectorName $index`);
+    if ($name != "")
+        return $name;
+    string $slots[] = hbuEffectorNames($controlSet);
+    if ($index >= 0 && $index < size($slots))
+        return $slots[$index];
+    return "";
+}
+
+proc int hbuEffectorCount(string $controlSet)
+{
+    int $count = 0;
+    if (`exists GetHIKEffectorCount`)
+        catchQuiet($count = `GetHIKEffectorCount`);
+    if ($count > 0)
+        return $count;
+    return size(hbuEffectorNames($controlSet));
+}
+
+proc string hbuNodeName(int $index)
+{
+    string $name = "";
+    if (`exists GetHIKNodeName`)
+        catchQuiet($name = `GetHIKNodeName($index)`);
+    return $name;
+}
+
+proc int hbuNodeCount()
+{
+    int $count = 0;
+    if (`exists hikGetNodeCount`)
+        catchQuiet($count = `hikGetNodeCount`);
+    return $count;
+}
+
+proc hbuConnect(string $source, string $destination)
+{
+    if (`objExists $source` && `objExists $destination`)
+        catchQuiet(`connectAttr -force $source $destination`);
+}
+
+proc hbuFirstConnection(string $plug)
+{
+    string $nodes[] = {};
+    if (`objExists $plug`)
+        catchQuiet($nodes = `listConnections $plug`);
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+proc hbuConnectDefinition(string $character, string $node)
+{
+    if ($character == "" || $node == "")
+        return;
+    if (`exists hikConnectCharacterDefinition`) {
+        catchQuiet(eval("hikConnectCharacterDefinition \"" + $character + "\" \"" + $node + "\""));
+        return;
+    }
+    hbuConnect(($character + ".OutputCharacterDefinition"), ($node + ".InputCharacterDefinition"));
+}
+
+proc hbuConnectCharacterState(string $state, string $node)
+{
+    if (`exists hikConnectCharacterStateObject`)
+        catchQuiet(eval("hikConnectCharacterStateObject \"" + $state + "\" \"" + $node + "\""));
+    else
+        hbuConnect(($state + ".OutputCharacterState"), ($node + ".InputCharacterState"));
+}
+
+proc hbuConnectEffectorState(string $state, string $node)
+{
+    if (`exists hikConnectEffectorStateObject`)
+        catchQuiet(eval("hikConnectEffectorStateObject \"" + $state + "\" \"" + $node + "\""));
+    else
+        hbuConnect(($state + ".OutputEffectorState"), ($node + ".InputEffectorState"));
+}
+
+proc hbuConnectProperty(string $state, string $node)
+{
+    if (`exists hikConnectPropState`)
+        catchQuiet(eval("hikConnectPropState \"" + $state + "\" \"" + $node + "\""));
+    else
+        hbuConnect(($state + ".OutputPropertySetState"), ($node + ".InputPropertySetState"));
+}
+
+proc hbuAddAttr(string $node, string $long, string $type, string $default)
+{
+    if ($node == "" || !`objExists $node` || `attributeExists $long $node`)
+        return;
+    string $command = "addAttr -longName \"" + $long + "\" -attributeType " + $type;
+    if ($default != "")
+        $command += " -defaultValue " + $default;
+    $command += " \"" + $node + "\"";
+    catchQuiet(eval($command));
+}
+
+// The channels an effector carries beyond its transform: what the state writers and the aura read.
+proc hbuEnsureEffectorAttrs(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    hbuAddAttr($node, "reachTranslation", "double", "1");
+    hbuAddAttr($node, "reachRotation", "double", "1");
+    hbuAddAttr($node, "pivotOffset", "double3", "");
+    hbuAddAttr($node, "pull", "double", "0");
+    hbuAddAttr($node, "stiffness", "double", "0");
+    hbuAddAttr($node, "pinning", "bool", "0");
+    hbuAddAttr($node, "look", "long", "0");
+    hbuAddAttr($node, "radius", "double", "1");
+    hbuAddAttr($node, "auxEffector", "bool", "0");
+    if (!`attributeExists "auxiliaries" $node`)
+        catchQuiet(`addAttr -longName "auxiliaries" -attributeType message $node`);
+}
+
+// Connects a source plug into the next free index of a multi on the node of $type that reads the master plug.
+proc hbuNextFreeSlot(string $newNode, string $master, string $attr, string $nodeType)
+{
+    string $masterPlug = $master + "." + $attr;
+    if (!`objExists $masterPlug`)
+        return;
+    string $targets[] = {};
+    catchQuiet($targets = `listConnections -source false -destination true -plugs true -type $nodeType $masterPlug`);
+    string $node = "";
+    string $targetAttr = "";
+    if (size($targets) > 0) {
+        string $parts[];
+        tokenize $targets[0] "." $parts;
+        if (size($parts) > 1) {
+            $node = $parts[0];
+            string $bracket[];
+            tokenize $parts[1] "[" $bracket;
+            $targetAttr = $bracket[0];
+        }
+    }
+    if ($node == "") {
+        $node = hbuCreateNode($nodeType);
+        if ($node == "")
+            return;
+        $targetAttr = $attr;
+        hbuAddAttr($node, $targetAttr, "double", "");
+    }
+    if (!`attributeExists $targetAttr $node` && !`attributeExists ($targetAttr + "[0]") $node`)
+        hbuAddAttr($node, $targetAttr, "double", "");
+    catchQuiet(`connectAttr -nextAvailable ($newNode + "." + $attr) ($node + "." + $targetAttr)`);
+}
+
+proc hbuDropKeyingGroups(string $node)
+{
+    string $plugs[] = {};
+    catchQuiet($plugs = `listConnections -source false -destination true -connections true -plugs true -type keyingGroup $node`);
+    int $at = 0;
+    while ($at + 1 < size($plugs)) {
+        catchQuiet(`disconnectAttr $plugs[$at] $plugs[$at + 1]`);
+        $at += 2;
+    }
+}
+
+proc hbuLockChannel(string $plug)
+{
+    if (`objExists $plug`)
+        catchQuiet(`setAttr -lock true $plug`);
+}
+
+proc hbuHideChannel(string $plug)
+{
+    if (`objExists $plug`)
+        catchQuiet(`setAttr -keyable false -channelBox false $plug`);
+}
+
+proc hbuHideScale(string $node)
+{
+    for ($axis in {"sx", "sy", "sz"})
+        if (`objExists ($node + "." + $axis)`)
+            catchQuiet(`setAttr -keyable false ($node + "." + $axis)`);
+}
+
+proc hbuHideVisibility(string $node)
+{
+    if (`objExists ($node + ".visibility")`)
+        catchQuiet(`setAttr -keyable false -channelBox true ($node + ".visibility")`);
+}
+
+proc string hbuFkWriter(string $controlSet, string $layer, int $alternate, int $doubleEval)
+{
+    string $writer = hbuCreateNode("HIKState2FK");
+    if ($writer == "")
+        return "";
+    string $character = hbuCharacterOf($controlSet);
+    hbuConnectDefinition($character, $writer);
+    int $count = hbuNodeCount();
+    int $at = 0;
+    while ($at < $count) {
+        string $name = hbuNodeName($at);
+        if ($name != "") {
+            string $node = hbuFirstConnection($controlSet + "." + $name);
+            if ($node != "") {
+                if (`attributeExists "alternateGX" $node` && $alternate)
+                    hbuConnect(($writer + "." + $name + "GX"), ($node + ".alternateGX"));
+                if (`attributeExists "altConstraintTargetGX" $node` && $doubleEval)
+                    hbuConnect(($writer + "." + $name + "GX"), ($node + ".altConstraintTargetGX"));
+                hbuConnect(($node + ".worldMatrix[0]"), ($writer + "." + $name + "GX"));
+            }
+        }
+        $at += 1;
+    }
+    if ($layer != "")
+        optionVar -stringValue ("hikFkWriterLayer_" + $controlSet) $layer;
+    return $writer;
+}
+
+proc string hbuEffectorWriter(string $controlSet, string $layer, int $alternate, int $doubleEval)
+{
+    string $writer = hbuCreateNode("HIKState2Effector");
+    if ($writer == "")
+        return "";
+    string $character = hbuCharacterOf($controlSet);
+    hbuConnectDefinition($character, $writer);
+    string $slots[] = hbuEffectorNames($controlSet);
+    for ($slot in $slots) {
+        string $slotName = $slot;
+        if (`endsWith $slotName "Effector"`)
+            $slotName = substring($slotName, 1, size($slotName) - size("Effector"));
+        string $plug = $controlSet + "." + $slot;
+        string $nodes[] = {};
+        if (`objExists $plug`)
+            catchQuiet($nodes = `listConnections $plug`);
+        int $index = 0;
+        for ($node in $nodes) {
+            if (`attributeExists "alternateGX" $node` && $alternate)
+                hbuConnect(($writer + "." + $slot + "GXM[" + $index + "]"), ($node + ".alternateGX"));
+            if (`attributeExists "altConstraintTargetGX" $node` && $doubleEval)
+                hbuConnect(($writer + "." + $slot + "GXM[" + $index + "]"), ($node + ".altConstraintTargetGX"));
+            hbuConnect(($node + ".worldMatrix[0]"), ($writer + "." + $slot + "GXM[" + $index + "]"));
+            $index += 1;
+        }
+    }
+    if ($layer != "")
+        optionVar -stringValue ("hikEffectorWriterLayer_" + $controlSet) $layer;
+    return $writer;
+}
+
+// Creates a root control set node.
+global proc string hikCreateControlRigNode()
+{
+    string $node = hbuCreateNode("HIKControlSetNode");
+    if ($node == "")
+        $node = hbuCreateNode("transform");
+    return $node;
+}
+
+// Creates a control rig for a character, through the host's rig builder when it has one, and records the scale.
+global proc string hikDoCreateControlRig(string $pCharacter, float $characterScale)
+{
+    if ($pCharacter == "")
+        return "";
+    int $valid = 1;
+    if (`exists hikValidateSkeleton`)
+        catchQuiet($valid = `hikValidateSkeleton $pCharacter`);
+    if (!$valid)
+        return $pCharacter;
+    if (`exists hikPostCharacterisationStep`)
+        catchQuiet(eval("hikPostCharacterisationStep \"" + $pCharacter + "\""));
+
+    string $rig = "";
+    if (`exists hikCreateControlRig`) {
+        catchQuiet(eval("hikCreateControlRig \"" + $pCharacter + "\""));
+        if (`objExists ($pCharacter + "_ControlRig")`)
+            $rig = $pCharacter + "_ControlRig";
+    }
+    if ($rig == "") {
+        $rig = hikCreateControlRigNode();
+        if ($rig == "")
+            return $pCharacter;
+        catchQuiet(`rename $rig ($pCharacter + "_ControlRig")`);
+        if (`objExists ($pCharacter + "_ControlRig")`)
+            $rig = $pCharacter + "_ControlRig";
+    }
+    optionVar -floatValue ("hikRigCreationScale_" + $pCharacter) $characterScale;
+    optionVar -stringValue ("hikRigCreationRig_" + $pCharacter) $rig;
+    if (`exists hikSetRigInput`)
+        catchQuiet(eval("hikSetRigInput \"" + $pCharacter + "\""));
+    else
+        optionVar -intValue ("hikRigInput_" + $pCharacter) 1;
+    return $rig;
+}
+
+global proc hikCreateControlRigWithScale()
+{
+    string $character = "";
+    if (`exists hikGetCurrentCharacter`)
+        catchQuiet($character = `hikGetCurrentCharacter`);
+    float $scale = 1.0;
+    if ($character != "" && `exists hikGetCharacterScale`)
+        catchQuiet($scale = `hikGetCharacterScale $character`);
+    hikDoCreateControlRig($character, $scale);
+}
+
+// Adds an FK control to a control set: its ControlSet message link, its align link, and the channels a control keeps.
+global proc hikAddFkToControlRig(string $pControlSet, string $pFkNode, int $pNodeId)
+{
+    if ($pFkNode == "" || $pControlSet == "")
+        return;
+    if (!`attributeExists "ControlSet" $pFkNode`)
+        catchQuiet(`addAttr -shortName "ch" -longName "ControlSet" -attributeType message $pFkNode`);
+    string $name = hbuNodeName($pNodeId);
+    if ($name == "")
+        $name = "Reference";
+    string $slot = $pControlSet + "." + $name;
+    if (`objExists $slot`)
+        hbuConnect(($pFkNode + ".ControlSet"), $slot);
+    if (`attributeExists "useAlternateGX" $pFkNode` && `objExists ($pControlSet + ".rigAlignOut")`)
+        hbuConnect(($pControlSet + ".rigAlignOut"), ($pFkNode + ".useAlternateGX"));
+
+    int $rotateOnly = 0;
+    if (`exists hikIsRotateOnlyFK`)
+        catchQuiet($rotateOnly = `hikIsRotateOnlyFK $pNodeId`);
+    if ($rotateOnly) {
+        hbuLockChannel($pFkNode + ".translate");
+        hbuLockChannel($pFkNode + ".scale");
+        for ($axis in {"tx", "ty", "tz"})
+            if (`objExists ($pFkNode + "." + $axis)`)
+                catchQuiet(`setAttr -keyable false ($pFkNode + "." + $axis)`);
+    }
+    if ($pNodeId > 0)
+        hbuHideScale($pFkNode);
+    hbuLockChannel($pFkNode + ".rotateAxis");
+    if (`objExists ($pFkNode + ".jointOrient")`)
+        hbuLockChannel($pFkNode + ".jointOrient");
+    hbuHideVisibility($pFkNode);
+    optionVar -stringValue ("hikFkControl_" + $pControlSet + "_" + $pNodeId) $pFkNode;
+}
+
+// Adds an IK effector to a control set, with the effector channels the solver reads.
+global proc hikAddIkToControlRig(string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId)
+{
+    if ($pIkEffector == "" || $pControlSet == "")
+        return;
+    hbuEnsureEffectorAttrs($pIkEffector);
+    if (!`attributeExists "ControlSet" $pIkEffector`)
+        catchQuiet(`addAttr -shortName "ch" -longName "ControlSet" -attributeType message $pIkEffector`);
+    string $name = hbuEffectorName($pControlSet, $pEffectorId);
+    if ($name != "") {
+        string $slot = $pControlSet + "." + $name + "[" + $pEffectorSetId + "]";
+        if (`objExists $slot`)
+            hbuConnect(($pIkEffector + ".ControlSet"), $slot);
+    }
+    if (`attributeExists "useAlternateGX" $pIkEffector` && `objExists ($pControlSet + ".rigAlignOut")`)
+        hbuConnect(($pControlSet + ".rigAlignOut"), ($pIkEffector + ".useAlternateGX"));
+    if (`attributeExists "effectorID" $pIkEffector`)
+        catchQuiet(`setAttr ($pIkEffector + ".effectorID") $pEffectorId`);
+    hbuHideScale($pIkEffector);
+    hbuHideVisibility($pIkEffector);
+    optionVar -stringValue ("hikIkControl_" + $pControlSet + "_" + $pEffectorId) $pIkEffector;
+}
+
+// A state reader for a character state, writing the effector controls.
+global proc string hikBuildEffectorFromCharacterState(string $pCharacterState, string $pControlSet, string $layerName)
+{
+    string $state = hbuCreateNode("HIKEffectorFromCharacter");
+    if ($state == "")
+        return "";
+    string $character = hbuCharacterOf($pControlSet);
+    hbuConnectCharacterState($pCharacterState, $state);
+    hbuConnectDefinition($character, $state);
+    string $properties = "";
+    if (`exists hikGetProperty2StateFromCharacter`)
+        catchQuiet($properties = `hikGetProperty2StateFromCharacter $character`);
+    if ($properties == "") {
+        if (`exists hikCreatePropertyState`)
+            catchQuiet($properties = `hikCreatePropertyState`);
+        else
+            $properties = hbuCreateNode("HIKProperty2State");
+    }
+    if ($properties != "")
+        hbuConnectProperty($properties, $state);
+    string $writer = hbuEffectorWriter($pControlSet, $layerName, 0, 0);
+    if ($writer != "")
+        hbuConnectEffectorState($state, $writer);
+    return $state;
+}
+
+global proc string hikBuildFKFromState(string $pControlSet, string $layerName)
+{
+    return hbuFkWriter($pControlSet, $layerName, 0, 0);
+}
+
+// The two writers a full-body IK/FK sync needs: the FK writer and the IK writer.
+global proc string[] hikBuildFKIKSyncFromState(string $StateObj, string $pControlSet)
+{
+    string $fk = hbuFkWriter($pControlSet, "", 1, 0);
+    string $fkDouble = hbuFkWriter($pControlSet, "", 0, 1);
+    string $ik = hbuEffectorWriter($pControlSet, "", 1, 0);
+    string $ikDouble = hbuEffectorWriter($pControlSet, "", 0, 1);
+    string $stateFk = hbuCreateNode("HIKEffectorFromCharacter");
+    string $stateIk = hbuCreateNode("HIKEffectorFromCharacter");
+    string $character = hbuCharacterOf($pControlSet);
+    if ($stateFk != "") {
+        hbuConnectCharacterState($StateObj, $stateFk);
+        hbuConnectDefinition($character, $stateFk);
+        if ($fkDouble != "")
+            hbuConnectEffectorState($stateFk, $fkDouble);
+    }
+    if ($stateIk != "") {
+        hbuConnectCharacterState($StateObj, $stateIk);
+        hbuConnectDefinition($character, $stateIk);
+        if ($ikDouble != "")
+            hbuConnectEffectorState($stateIk, $ikDouble);
+    }
+    return {$fk, $ik};
+}
+
+// A state reader for the FK controls.
+global proc string hikBuildStateFromFK(string $pControlSet)
+{
+    string $state = hbuCreateNode("HIKFK2State");
+    if ($state == "")
+        return "";
+    hbuConnectDefinition(hbuCharacterOf($pControlSet), $state);
+    int $count = hbuNodeCount();
+    int $at = 0;
+    while ($at < $count) {
+        string $name = hbuNodeName($at);
+        if ($name != "") {
+            string $node = hbuFirstConnection($pControlSet + "." + $name);
+            if ($node != "")
+                hbuConnect(($node + ".worldMatrix[0]"), ($state + "." + $name + "GX"));
+        }
+        $at += 1;
+    }
+    return $state;
+}
+
+// A state reader for the IK effector controls.
+global proc string hikBuildStateFromEffector(string $pControlSet)
+{
+    string $state = hbuCreateNode("HIKEffector2State");
+    if ($state == "")
+        return "";
+    hbuConnectDefinition(hbuCharacterOf($pControlSet), $state);
+    string $slots[] = hbuEffectorNames($pControlSet);
+    for ($slot in $slots) {
+        string $nodes[] = {};
+        if (`objExists ($pControlSet + "." + $slot)`)
+            catchQuiet($nodes = `listConnections ($pControlSet + "." + $slot)`);
+        int $index = 0;
+        for ($node in $nodes) {
+            string $out = $state + "." + $slot;
+            hbuConnect(($node + ".worldMatrix[0]"), ($out + "GX[" + $index + "]"));
+            hbuConnect(($node + ".reachTranslation"), ($out + "ReachT[" + $index + "]"));
+            hbuConnect(($node + ".reachRotation"), ($out + "ReachR[" + $index + "]"));
+            hbuConnect(($node + ".pivotOffset"), ($out + "Pivot[" + $index + "]"));
+            if ($index == 0) {
+                hbuConnect(($node + ".pull"), ($out + "Pull"));
+                hbuConnect(($node + ".stiffness"), ($out + "Stiffness"));
+            }
+            $index += 1;
+        }
+    }
+    return $state;
+}
+
+// The align links a control rig reads: the rig-align output and each control's alternate GX.
+global proc hikControlRigAddAlignSupport(string $ctrlSet)
+{
+    if ($ctrlSet == "" || !`objExists $ctrlSet`)
+        return;
+    string $character = hbuCharacterOf($ctrlSet);
+    if ($character == "")
+        return;
+    optionVar -intValue ("hikRigAlign_" + $ctrlSet) 1;
+    optionVar -stringValue ("hikRigAlignCharacter_" + $ctrlSet) $character;
+
+    int $count = hbuNodeCount();
+    int $at = 0;
+    while ($at < $count) {
+        string $name = hbuNodeName($at);
+        if ($name != "") {
+            string $fk = hbuFirstConnection($ctrlSet + "." + $name);
+            if ($fk != "" && `attributeExists "alternateGX" $fk`) {
+                hbuConnect(($ctrlSet + ".rigAlignOut"), ($fk + ".useAlternateGX"));
+            }
+        }
+        $at += 1;
+    }
+    for ($slot in hbuEffectorNames($ctrlSet)) {
+        string $nodes[] = {};
+        catchQuiet($nodes = `listConnections ($ctrlSet + "." + $slot)`);
+        int $index = 0;
+        for ($node in $nodes) {
+            if (`attributeExists "alternateGX" $node`)
+                hbuConnect(($ctrlSet + ".rigAlignOut"), ($node + ".useAlternateGX"));
+            $index += 1;
+        }
+    }
+}
+
+// The double-evaluation links a control rig reads: a second FK writer and a second IK writer from the solver.
+global proc hikControlRigAddDoubleEvalSupport(string $ctrlSet)
+{
+    if ($ctrlSet == "" || !`objExists $ctrlSet`)
+        return;
+    string $character = hbuCharacterOf($ctrlSet);
+    if ($character == "")
+        return;
+    string $solvers[] = {};
+    if (`exists hikGetSolverFromCharacter`)
+        catchQuiet($solvers = `hikGetSolverFromCharacter $character`);
+    optionVar -intValue ("hikRigDoubleEval_" + $ctrlSet) 1;
+    if (size($solvers) == 0) {
+        optionVar -stringValue ("hikRigDoubleEvalCharacter_" + $ctrlSet) $character;
+        return;
+    }
+    string $solver = $solvers[0];
+    string $fk = hbuFkWriter($ctrlSet, "", 0, 1);
+    string $state = hbuCreateNode("HIKEffectorFromCharacter");
+    hbuConnectCharacterState($solver, $state);
+    hbuConnectDefinition($character, $state);
+    string $properties = "";
+    if (`exists hikGetProperty2StateFromCharacter`)
+        catchQuiet($properties = `hikGetProperty2StateFromCharacter $character`);
+    if ($properties != "")
+        hbuConnectProperty($properties, $state);
+    string $ik = hbuEffectorWriter($ctrlSet, "", 0, 1);
+    if ($state != "")
+        hbuConnectEffectorState($state, $ik);
+    if ($fk != "")
+        hbuConnect(($solver + ".doubleEvalCharacterState"), ($fk + ".message"));
+    optionVar -stringValue ("hikRigDoubleEvalSolver_" + $ctrlSet) $solver;
+}
+
+// An effector copy that reads the same control set slot and can be dragged on its own.
+global proc hikCreateAuxEffector(string $effector)
+{
+    if ($effector == "" || !`objExists $effector`)
+        return;
+    string $rig = "";
+    if (`exists hikGetControlRigFromEffector`)
+        catchQuiet($rig = `hikGetControlRigFromEffector $effector`);
+    if ($rig == "") {
+        string $links[] = {};
+        catchQuiet($links = `listConnections -source false -destination true -type HIKControlSetNode ($effector + ".ControlSet")`);
+        if (size($links) > 0)
+            $rig = $links[0];
+    }
+    if ($rig == "")
+        return;
+    if (`exists hikSyncControlRig`)
+        catchQuiet(eval("hikSyncControlRig \"" + $rig + "\""));
+
+    string $made[] = {};
+    catchQuiet($made = `duplicate $effector`);
+    if (size($made) == 0)
+        return;
+    string $aux = $made[0];
+    hbuDropKeyingGroups($aux);
+    if (`attributeExists "useAlternateGX" $aux`)
+        catchQuiet(`setAttr ($aux + ".useAlternateGX") 0`);
+    hbuEnsureEffectorAttrs($aux);
+    for ($attr in {"reachTranslation", "reachRotation", "pivotOffset", "worldMatrix[0]", "ControlSet"})
+        hbuNextFreeSlot($aux, $effector, $attr, ($attr == "ControlSet") ? "HIKControlSetNode" : "HIKEffector2State");
+    if (`objExists ($effector + ".auxiliaries")` && `objExists ($aux + ".message")`)
+        catchQuiet(`connectAttr -nextAvailable ($aux + ".message") ($effector + ".auxiliaries")`);
+
+    if (`attributeExists "auxEffector" $aux`)
+        catchQuiet(`setAttr ($aux + ".auxEffector") 1`);
+    if (`attributeExists "look" $aux`)
+        catchQuiet(`setAttr ($aux + ".look") 3`);
+    if (`attributeExists "pinning" $aux`)
+        catchQuiet(`setAttr ($aux + ".pinning") 0`);
+    if (`attributeExists "reachTranslation" $aux`)
+        catchQuiet(`setAttr ($aux + ".reachTranslation") 1`);
+    if (`attributeExists "reachRotation" $aux`)
+        catchQuiet(`setAttr ($aux + ".reachRotation") 1`);
+    if (`attributeExists "pull" $aux`)
+        catchQuiet(`setAttr ($aux + ".pull") 0`);
+    if (`attributeExists "overrideColor" $aux`)
+        catchQuiet(`setAttr ($aux + ".overrideColor") 9`);
+    hbuHideVisibility($aux);
+    catchQuiet(`select $aux`);
+    catchQuiet(`rename $aux ($effector + "Aux1")`);
+    optionVar -stringValue ("hikAuxEffector_" + $effector) ($effector + "Aux1");
+}
+
+// An aux effector made from a node rather than by copying.
+global proc hikCreateAuxEffectorFromNode(string $character, int $effId, string $aux)
+{
+    string $effector = "";
+    if (`exists hikGetIKEffectorNode`)
+        catchQuiet($effector = `hikGetIKEffectorNode $character $effId`);
+    if ($effector == "" && `exists GetHIKEffectorName`) {
+        string $name = "";
+        catchQuiet($name = `GetHIKEffectorName $effId`);
+        if ($name != "" && `objExists ($character + "_Ctrl_" + $name)`)
+            $effector = $character + "_Ctrl_" + $name;
+    }
+    if ($effector == "" || $aux == "" || !`objExists $aux`)
+        return;
+    hbuEnsureEffectorAttrs($aux);
+    for ($attr in {"reachTranslation", "reachRotation", "pivotOffset", "worldMatrix[0]", "ControlSet"})
+        hbuNextFreeSlot($aux, $effector, $attr, ($attr == "ControlSet") ? "HIKControlSetNode" : "HIKEffector2State");
+    if (`objExists ($effector + ".auxiliaries")` && `objExists ($aux + ".message")`)
+        catchQuiet(`connectAttr -nextAvailable ($aux + ".message") ($effector + ".auxiliaries")`);
+    if (`attributeExists "auxEffector" $aux`)
+        catchQuiet(`setAttr ($aux + ".auxEffector") 1`);
+}
+
+// An auxiliary pivot: a copy of the effector that pivots the IK solve.
+global proc hikCreateAuxPivot(string $parentEff)
+{
+    if ($parentEff == "" || !`objExists $parentEff`)
+        return;
+    hbuEnsureEffectorAttrs($parentEff);
+    string $made[] = {};
+    catchQuiet($made = `duplicate $parentEff`);
+    if (size($made) == 0)
+        return;
+    string $child = $made[0];
+    hbuDropKeyingGroups($child);
+    if (`objExists ($parentEff + ".auxiliaries")` && `objExists ($child + ".message")`)
+        catchQuiet(`connectAttr -nextAvailable ($child + ".message") ($parentEff + ".auxiliaries")`);
+    if (`attributeExists "effectorID" $parentEff` && `attributeExists "effectorID" $child`) {
+        int $effectorId = `getAttr ($parentEff + ".effectorID")`;
+        catchQuiet(`setAttr ($child + ".effectorID") $effectorId`);
+    }
+    hbuEnsureEffectorAttrs($child);
+    hbuNextFreeSlot($child, $parentEff, "reachTranslation", "HIKEffector2State");
+    hbuNextFreeSlot($child, $parentEff, "reachRotation", "HIKEffector2State");
+    hbuNextFreeSlot($child, $parentEff, "pivotOffset", "HIKEffector2State");
+    hbuNextFreeSlot($child, $parentEff, "worldMatrix[0]", "HIKEffector2State");
+    if (`objExists ($parentEff + ".useAlternateGX")` && `objExists ($child + ".useAlternateGX")`)
+        hbuConnect(($parentEff + ".useAlternateGX"), ($child + ".useAlternateGX"));
+    float $radius = 1.0;
+    if (`attributeExists "radius" $parentEff`)
+        catchQuiet($radius = `getAttr ($parentEff + ".radius")`);
+    if (`attributeExists "radius" $child`)
+        catchQuiet(`setAttr ($child + ".radius") ($radius / 3.0)`);
+    if (`attributeExists "pinning" $child`)
+        catchQuiet(`setAttr ($child + ".pinning") 0`);
+    if (`attributeExists "reachTranslation" $child`)
+        catchQuiet(`setAttr ($child + ".reachTranslation") 0`);
+    if (`attributeExists "reachRotation" $child`)
+        catchQuiet(`setAttr ($child + ".reachRotation") 0`);
+    if (`attributeExists "pull" $child`)
+        catchQuiet(`setAttr ($child + ".pull") 0`);
+    if (`attributeExists "look" $child`)
+        catchQuiet(`setAttr ($child + ".look") 4`);
+    if (`attributeExists "overrideColor" $child`)
+        catchQuiet(`setAttr ($child + ".overrideColor") 18`);
+    hbuHideVisibility($child);
+    catchQuiet(`select -r $child`);
+    catchQuiet(`rename $child ($parentEff + "Pivot1")`);
+    optionVar -stringValue ("hikAuxPivot_" + $parentEff) ($parentEff + "Pivot1");
+}
+
+// An aux pivot made from a node rather than by copying.
+global proc hikCreateAuxPivotFromNode(string $character, int $effId, string $auxPivot)
+{
+    string $parentEff = "";
+    if (`exists hikGetIKEffectorNode`)
+        catchQuiet($parentEff = `hikGetIKEffectorNode $character $effId`);
+    if ($parentEff == "" || $auxPivot == "" || !`objExists $auxPivot`)
+        return;
+    hbuEnsureEffectorAttrs($parentEff);
+    hbuEnsureEffectorAttrs($auxPivot);
+    if (`objExists ($parentEff + ".auxiliaries")` && `objExists ($auxPivot + ".message")`)
+        catchQuiet(`connectAttr -nextAvailable ($auxPivot + ".message") ($parentEff + ".auxiliaries")`);
+    if (`attributeExists "effectorID" $parentEff` && `attributeExists "effectorID" $auxPivot`) {
+        int $effectorId = `getAttr ($parentEff + ".effectorID")`;
+        catchQuiet(`setAttr ($auxPivot + ".effectorID") $effectorId`);
+    }
+    for ($attr in {"reachTranslation", "reachRotation", "pivotOffset", "worldMatrix[0]", "ControlSet"})
+        hbuNextFreeSlot($auxPivot, $parentEff, $attr, ($attr == "ControlSet") ? "HIKControlSetNode" : "HIKEffector2State");
+    if (`objExists ($parentEff + ".useAlternateGX")` && `objExists ($auxPivot + ".useAlternateGX")`)
+        hbuConnect(($parentEff + ".useAlternateGX"), ($auxPivot + ".useAlternateGX"));
+}
+
+// The state readers a character's solver writes for its effectors.
+global proc string[] hikGetEffectorFromCharacterStateFromCharacter(string $pCharacter)
+{
+    string $nodes[] = {};
+    if ($pCharacter == "" || !`objExists $pCharacter`)
+        return $nodes;
+    string $solvers[] = {};
+    if (`exists hikGetSolverFromCharacter`)
+        catchQuiet($solvers = `hikGetSolverFromCharacter $pCharacter`);
+    if (size($solvers) == 0)
+        catchQuiet($solvers = `listConnections -type HIKSolverNode $pCharacter`);
+    if (size($solvers) > 0) {
+        string $plug = $solvers[0] + ".OutputCharacterState";
+        if (`objExists $plug`)
+            catchQuiet($nodes = `listConnections -type HIKEffectorFromCharacter $plug`);
+    }
+    return $nodes;
+}

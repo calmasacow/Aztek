@@ -662,4 +662,9 @@ the script uses it.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
-
+- hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
+- hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
+- hikRigCreationUtils: hikAddFkToControlRig/hikAddIkToControlRig: needs GetHIKNodeName/GetHIKEffectorName for every slot (known slots are read with listAttr and the effector ID is stored)
+- hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
+- hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
+- hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
