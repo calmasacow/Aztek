@@ -1,0 +1,514 @@
+// AEdynParticleInstancerNew: the Attribute Editor page for a particle instancer. It builds the General, Rotation and
+// Cycle groups of attribute menus, maps the menu labels to the instancer's command values, and keeps the instancer's
+// choices in option variables when the scene carries no instancer to ask. Commands the host does not carry are skipped
+// and the page still shows its menus; the limitations are in docs/SCRIPT_GAPS.md.
+
+global string $AEselectedParticle;
+global string $AEmenuParent;
+
+// The attribute menus this page keeps.
+proc string[] instancerMenuNames()
+{
+    return {"Position", "Rotation", "AimDirection", "AimPosition", "AimAxis", "AimUpAxis", "AimWorldUp",
+        "Scale", "Shear", "RotationType", "ObjectIndex", "Visibility", "CycleStartObject", "Age"};
+}
+
+proc string instancerAttrKey(string $particle, string $attr)
+{
+    return "AEdynInstancer_" + $particle + "_" + $attr;
+}
+
+proc string[] instancerNodes(string $particle)
+{
+    string $nodes[] = {};
+    if (`exists particleInstancer`)
+        catchQuiet($nodes = `particleInstancer -query -name $particle`);
+    if (size($nodes) == 0) {
+        string $key = "AEdynInstancerNodes_" + $particle;
+        if (`optionVar -exists $key`)
+            catchQuiet($nodes = `optionVar -query $key`);
+    }
+    return $nodes;
+}
+
+proc string instancerQuery(string $instancer, string $particle, string $attr, string $flag, string $default)
+{
+    string $value = "";
+    if (`exists particleInstancer` && $instancer != "")
+        catchQuiet($value = `particleInstancer -name $instancer -query $flag $particle`);
+    if ($value == "" && `optionVar -exists (instancerAttrKey($particle, $attr))`)
+        catchQuiet($value = `optionVar -query (instancerAttrKey($particle, $attr))`);
+    return ($value == "") ? $default : $value;
+}
+
+proc instancerStore(string $particle, string $attr, string $value)
+{
+    optionVar -stringValue (instancerAttrKey($particle, $attr)) $value;
+}
+
+// The particle attributes offered for a menu. The host lists them itself when it can; otherwise the usual names are
+// offered so the menu still works.
+proc string[] instancerParticleAttrs(string $particle, string $kind, int $all)
+{
+    string $attrs[] = {};
+    if (`exists listParticleAttrs`)
+        catchQuiet($attrs = `listParticleAttrs $particle $kind $all`);
+    if (size($attrs) > 0)
+        return $attrs;
+    if ($kind == "vectorArray")
+        $attrs = {"position", "velocity", "acceleration", "worldPosition", "worldVelocity",
+            "rampPosition", "rampVelocity", "rampAcceleration", "rgbPP"};
+    else
+        $attrs = {"age", "birthTime", "lifespan", "lifespanPP", "radius1", "radiusPP", "opacityPP",
+            "mass", "pointSize", "lineWidth", "multiCount", "multiRadius", "spriteNum", "spriteScaleX",
+            "spriteScaleY", "spriteTwist", "tailFade", "tailSize", "particleId", "selectedOnly",
+            "betterIllumination", "useLighting", "surfaceShading", "normalDir", "colorAccum", "force",
+            "flatShaded"};
+    return $attrs;
+}
+
+proc instancerEnableLayout(int $enable)
+{
+    $enable = ($enable != 0) ? 1 : 0;
+    if (`checkBoxGrp -exists AEdisplayAllTypes`)
+        catchQuiet(`checkBoxGrp -edit -enable $enable AEdisplayAllTypes`);
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`)
+        catchQuiet(`optionMenuGrp -edit -enable $enable AEdynInstancerNodeOM`);
+    for ($name in instancerMenuNames()) {
+        string $menu = "AE" + $name + "OM";
+        if (`optionMenuGrp -exists $menu`)
+            catchQuiet(`optionMenuGrp -edit -enable $enable $menu`);
+    }
+}
+
+proc int instancerItemInList(string $item, string $list[])
+{
+    for ($entry in $list)
+        if ($entry == $item)
+            return 1;
+    return 0;
+}
+
+global proc string instancerMenuLabels_melToUI(string $mel)
+{
+    switch ($mel) {
+        case "Position": return "Position";
+        case "Scale": return "Scale";
+        case "Shear": return "Shear";
+        case "Visibility": return "Visibility";
+        case "ObjectIndex": return "Object Index";
+        case "RotationType": return "Rotation Type";
+        case "Rotation": return "Rotation";
+        case "AimDirection": return "Aim Direction";
+        case "AimPosition": return "Aim Position";
+        case "AimAxis": return "Aim Axis";
+        case "AimUpAxis": return "Aim Up Axis";
+        case "AimWorldUp": return "Aim World Up";
+        case "CycleStartObject": return "Cycle Start Object";
+        case "Age": return "Age";
+    }
+    return $mel;
+}
+
+global proc string instancerMenuLabels_uiToMel(string $ui)
+{
+    for ($name in instancerMenuNames())
+        if (instancerMenuLabels_melToUI($name) == $ui)
+            return $name;
+    return $ui;
+}
+
+global proc string instancerMenuAttrs_melToUI(string $mel)
+{
+    switch ($mel) {
+        case "None": return "None";
+        case "acceleration": return "Acceleration";
+        case "age": return "Age";
+        case "betterIllumination": return "Better Illumination";
+        case "birthTime": return "Birth Time";
+        case "colorAccum": return "Color Accum";
+        case "flatShaded": return "Flat Shaded";
+        case "force": return "Force";
+        case "lifespan": return "Lifespan";
+        case "lifespanPP": return "Lifespan PP";
+        case "lineWidth": return "Line Width";
+        case "mass": return "Mass";
+        case "multiCount": return "Multi Count";
+        case "multiRadius": return "Multi Radius";
+        case "normalDir": return "Normal Dir";
+        case "opacityPP": return "Opacity PP";
+        case "particleId": return "Particle ID";
+        case "pointSize": return "Point Size";
+        case "position": return "Position";
+        case "radius1": return "Radius 1";
+        case "radiusPP": return "Radius PP";
+        case "rampAcceleration": return "Ramp Acceleration";
+        case "rampPosition": return "Ramp Position";
+        case "rampVelocity": return "Ramp Velocity";
+        case "rgbPP": return "Rgb PP";
+        case "selectedOnly": return "Selected Only";
+        case "spriteNum": return "Sprite Num";
+        case "spriteScaleX": return "Sprite Scale X";
+        case "spriteScaleY": return "Sprite Scale Y";
+        case "spriteTwist": return "Sprite Twist";
+        case "surfaceShading": return "Surface Shading";
+        case "tailFade": return "Tail Fade";
+        case "tailSize": return "Tail Size";
+        case "useLighting": return "Use Lighting";
+        case "velocity": return "Velocity";
+        case "worldPosition": return "World Position";
+        case "worldVelocity": return "World Velocity";
+    }
+    return $mel;
+}
+
+global proc string instancerMenuAttrs_uiToMel(string $ui)
+{
+    string $names[] = {"acceleration", "age", "betterIllumination", "birthTime", "colorAccum", "flatShaded",
+        "force", "lifespan", "lifespanPP", "lineWidth", "mass", "multiCount", "multiRadius", "normalDir",
+        "opacityPP", "particleId", "pointSize", "position", "radius1", "radiusPP", "rampAcceleration",
+        "rampPosition", "rampVelocity", "rgbPP", "selectedOnly", "spriteNum", "spriteScaleX", "spriteScaleY",
+        "spriteTwist", "surfaceShading", "tailFade", "tailSize", "useLighting", "velocity", "worldPosition",
+        "worldVelocity"};
+    if ($ui == "None")
+        return "None";
+    for ($name in $names)
+        if (instancerMenuAttrs_melToUI($name) == $ui)
+            return $name;
+    return $ui;
+}
+
+global proc string AEparticleInstancerCmdFlag(string $attrName)
+{
+    switch ($attrName) {
+        case "Position": return "-position";
+        case "Rotation": return "-rotation";
+        case "AimDirection": return "-aimDirection";
+        case "AimPosition": return "-aimPosition";
+        case "AimAxis": return "-aimAxis";
+        case "AimUpAxis": return "-aimUpAxis";
+        case "AimWorldUp": return "-aimWorldUp";
+        case "Scale": return "-scale";
+        case "Shear": return "-shear";
+        case "RotationType": return "-rotationType";
+        case "ObjectIndex": return "-objectIndex";
+        case "Visibility": return "-visibility";
+        case "CycleStartObject": return "-cycleStartObject";
+        case "Age": return "-age";
+    }
+    return "";
+}
+
+global proc AEcreateInstancerMenuItem(string $list[], string $attrName, string $default)
+{
+    string $menu = "AE" + $attrName + "OM";
+    int $index = 1;
+    string $outer = `setParent -query -menu`;
+    optionMenuGrp -label (instancerMenuLabels_melToUI($attrName))
+        -changeCommand ("AEparticleAttrChanged " + $attrName) $menu;
+    setParent -menu $menu;
+    if ($attrName != "Position") {
+        if ($default == "")
+            $default = "None";
+        menuItem -label (instancerMenuAttrs_melToUI("None")) ("AE" + $attrName + "MenuItem" + $index);
+        $index += 1;
+    }
+    for ($item in $list) {
+        menuItem -label (instancerMenuAttrs_melToUI($item)) ("AE" + $attrName + "MenuItem" + $index);
+        $index += 1;
+    }
+    if ($default != "None" && !instancerItemInList($default, $list)) {
+        menuItem -label (instancerMenuAttrs_melToUI($default)) ("AE" + $attrName + "MenuItem" + $index);
+    }
+    catchQuiet(`optionMenuGrp -edit -value (instancerMenuAttrs_melToUI($default)) $menu`);
+    if ($outer != "" && $outer != "NONE")
+        catchQuiet(`setParent -menu $outer`);
+}
+
+global proc AEeditInstancerMenuItem(string $list[], string $attrName, int $validHeadSize)
+{
+    global string $AEselectedParticle;
+    string $menu = "AE" + $attrName + "OM";
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    catchQuiet(`optionMenuGrp -edit -label (instancerMenuLabels_melToUI($attrName)) $menu`);
+    string $outer = `setParent -query -menu`;
+    string $old[] = {};
+    catchQuiet($old = `optionMenuGrp -query -itemListShort $menu`);
+    for ($item in $old)
+        catchQuiet(`deleteUI $item`);
+    setParent -menu $menu;
+
+    string $default = ($attrName == "Position") ? "worldPosition" : "None";
+    int $index = 1;
+    if ($attrName != "Position") {
+        menuItem -label (instancerMenuAttrs_melToUI("None")) ("AE" + $attrName + "MenuItem" + $index);
+        $index += 1;
+    }
+    for ($item in $list) {
+        if ($item == "")
+            continue;
+        menuItem -label (instancerMenuAttrs_melToUI($item)) ("AE" + $attrName + "MenuItem" + $index);
+        $index += 1;
+    }
+
+    string $selected = "";
+    if ($AEselectedParticle != "")
+        $selected = instancerQuery(`optionMenuGrp -query -value AEdynInstancerNodeOM`, $AEselectedParticle,
+            $attrName, AEparticleInstancerCmdFlag($attrName), "");
+    if ($selected != "" && !instancerItemInList($selected, $list)) {
+        menuItem -label (instancerMenuAttrs_melToUI($selected)) ("AE" + $attrName + "MenuItem" + $index);
+        $index += 1;
+    }
+    string $show = ($selected != "") ? $selected : $default;
+    catchQuiet(`optionMenuGrp -edit -value (instancerMenuAttrs_melToUI($show)) $menu`);
+    if ($outer != "" && $outer != "NONE")
+        catchQuiet(`setParent -menu $outer`);
+}
+
+global proc AEcreateInstancerOptionMenus(string $instancer, string $particleName)
+{
+    int $displayAll = 0;
+    if (`checkBoxGrp -exists AEdisplayAllTypes`)
+        catchQuiet($displayAll = `checkBoxGrp -query -value1 AEdisplayAllTypes`);
+    string $vectors[] = instancerParticleAttrs($particleName, "vectorArray", $displayAll);
+    string $doubles[] = instancerParticleAttrs($particleName, "doubleArray", $displayAll);
+
+    if (!`frameLayout -exists AEdynParticleInstancerGeneralFrame`) {
+        separator AEdynParticleInstancerGeneralSeparator;
+        frameLayout -collapse 0 -collapsable 0 -borderVisible 0 -label "General Options"
+            AEdynParticleInstancerGeneralFrame;
+        columnLayout AEdynParticleInstancerGeneralFrameColumn;
+        AEcreateInstancerMenuItem($vectors, "Position", instancerQuery($instancer, $particleName, "Position", "-position", "worldPosition"));
+        AEcreateInstancerMenuItem($vectors, "Scale", instancerQuery($instancer, $particleName, "Scale", "-scale", "None"));
+        AEcreateInstancerMenuItem($vectors, "Shear", instancerQuery($instancer, $particleName, "Shear", "-shear", "None"));
+        AEcreateInstancerMenuItem($doubles, "Visibility", instancerQuery($instancer, $particleName, "Visibility", "-visibility", "None"));
+        AEcreateInstancerMenuItem($doubles, "ObjectIndex", instancerQuery($instancer, $particleName, "ObjectIndex", "-objectIndex", "None"));
+        setParent ..;
+        setParent ..;
+    }
+
+    if (!`frameLayout -exists AEdynParticleInstancerRotationFrame`) {
+        separator AEdynParticleInstancerRotationSeparator;
+        frameLayout -collapse 0 -collapsable 0 -borderVisible 0 -label "Rotation Options"
+            AEdynParticleInstancerRotationFrame;
+        columnLayout AEdynParticleInstancerRotationFrameColumn;
+        AEcreateInstancerMenuItem($doubles, "RotationType", instancerQuery($instancer, $particleName, "RotationType", "-rotationType", "None"));
+        AEcreateInstancerMenuItem($vectors, "Rotation", instancerQuery($instancer, $particleName, "Rotation", "-rotation", "None"));
+        AEcreateInstancerMenuItem($vectors, "AimDirection", instancerQuery($instancer, $particleName, "AimDirection", "-aimDirection", "None"));
+        AEcreateInstancerMenuItem($vectors, "AimPosition", instancerQuery($instancer, $particleName, "AimPosition", "-aimPosition", "None"));
+        AEcreateInstancerMenuItem($vectors, "AimAxis", instancerQuery($instancer, $particleName, "AimAxis", "-aimAxis", "None"));
+        AEcreateInstancerMenuItem($vectors, "AimUpAxis", instancerQuery($instancer, $particleName, "AimUpAxis", "-aimUpAxis", "None"));
+        AEcreateInstancerMenuItem($vectors, "AimWorldUp", instancerQuery($instancer, $particleName, "AimWorldUp", "-aimWorldUp", "None"));
+        setParent ..;
+        setParent ..;
+    }
+
+    if (!`frameLayout -exists AEdynParticleInstancerCycleFrame`) {
+        separator AEdynParticleInstancerCycleSeparator;
+        frameLayout -collapse 0 -collapsable 0 -borderVisible 0 -label "Cycle Options"
+            AEdynParticleInstancerCycleFrame;
+        columnLayout AEdynParticleInstancerCycleFrameColumn;
+        AEcreateInstancerMenuItem($doubles, "CycleStartObject", instancerQuery($instancer, $particleName, "CycleStartObject", "-cycleStartObject", "None"));
+        AEcreateInstancerMenuItem($doubles, "Age", instancerQuery($instancer, $particleName, "Age", "-age", "age"));
+        setParent ..;
+        setParent ..;
+    }
+}
+
+global proc AEeditInstancerOptionMenus(string $particleName)
+{
+    global string $AEmenuParent;
+    int $displayAll = 0;
+    if (`checkBoxGrp -exists AEdisplayAllTypes`)
+        catchQuiet($displayAll = `checkBoxGrp -query -value1 AEdisplayAllTypes`);
+    string $vectors[] = instancerParticleAttrs($particleName, "vectorArray", $displayAll);
+    string $doubles[] = instancerParticleAttrs($particleName, "doubleArray", $displayAll);
+
+    string $selected = "";
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`)
+        catchQuiet($selected = `optionMenuGrp -query -value AEdynInstancerNodeOM`);
+    if ($selected != "" && `exists scriptJob`)
+        catchQuiet(`scriptJob -replacePrevious -parent $AEmenuParent -attributeChange ($selected + ".cycle")
+            "AEparticleInstWatchCycleAttribute"`);
+
+    AEeditInstancerMenuItem($vectors, "Position", 9);
+    AEeditInstancerMenuItem($vectors, "Scale", 9);
+    AEeditInstancerMenuItem($vectors, "Shear", 9);
+    AEeditInstancerMenuItem($doubles, "Visibility", 4);
+    AEeditInstancerMenuItem($doubles, "ObjectIndex", 4);
+    AEeditInstancerMenuItem($doubles, "RotationType", 4);
+    AEeditInstancerMenuItem($vectors, "Rotation", 9);
+    AEeditInstancerMenuItem($vectors, "AimDirection", 9);
+    AEeditInstancerMenuItem($vectors, "AimPosition", 9);
+    AEeditInstancerMenuItem($vectors, "AimAxis", 9);
+    AEeditInstancerMenuItem($vectors, "AimUpAxis", 9);
+    AEeditInstancerMenuItem($vectors, "AimWorldUp", 9);
+    AEeditInstancerMenuItem($doubles, "CycleStartObject", 4);
+    AEeditInstancerMenuItem($doubles, "Age", 4);
+}
+
+global proc AEchangeInstancerMenuItem(string $attrName, string $value)
+{
+    string $menu = "AE" + $attrName + "OM";
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    if ($value == "")
+        $value = "None";
+    catchQuiet(`optionMenuGrp -edit -value (instancerMenuAttrs_melToUI($value)) $menu`);
+}
+
+global proc AEchangeInstancerOptionMenus(string $particleName)
+{
+    global string $AEselectedParticle;
+    $AEselectedParticle = $particleName;
+    string $instancer = "";
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`)
+        catchQuiet($instancer = `optionMenuGrp -query -value AEdynInstancerNodeOM`);
+    for ($name in instancerMenuNames()) {
+        string $value = instancerQuery($instancer, $particleName, $name, AEparticleInstancerCmdFlag($name),
+            ($name == "Position") ? "worldPosition" : (($name == "Age") ? "age" : "None"));
+        AEchangeInstancerMenuItem($name, $value);
+    }
+}
+
+global proc AEinstancerNodeChanged(string $nodeName)
+{
+    string $nodes[] = instancerNodes($nodeName);
+    if (size($nodes) > 0) {
+        AEchangeInstancerOptionMenus($nodeName);
+        AEparticleInstWatchCycleAttribute();
+    }
+}
+
+global proc AEparticleAttrChanged(string $nodeName)
+{
+    global string $AEselectedParticle;
+    string $menu = "AE" + $nodeName + "OM";
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    string $selected = "";
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`)
+        catchQuiet($selected = `optionMenuGrp -query -value AEdynInstancerNodeOM`);
+    string $value = instancerMenuAttrs_uiToMel(`optionMenuGrp -query -value $menu`);
+    string $flag = AEparticleInstancerCmdFlag($nodeName);
+    if ($flag == "")
+        return;
+    if ($value == "None")
+        $value = "";
+    if (`exists particleInstancer` && $selected != "" && $AEselectedParticle != "") {
+        catchQuiet(`particleInstancer -edit -name $selected $flag $value $AEselectedParticle`);
+    }
+    if ($AEselectedParticle != "")
+        instancerStore($AEselectedParticle, $nodeName, $value);
+}
+
+global proc AEparticleInstWatchCycleAttribute()
+{
+    string $selected = "";
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`)
+        catchQuiet($selected = `optionMenuGrp -query -value AEdynInstancerNodeOM`);
+    int $cycle = 0;
+    if ($selected != "" && $selected != "None" && `objExists $selected` && `attributeExists "cycle" $selected`)
+        catchQuiet($cycle = `getAttr ($selected + ".cycle")`);
+    if (`optionMenuGrp -exists AEObjectIndexOM`)
+        catchQuiet(`optionMenuGrp -edit -enable ($cycle == 0) AEObjectIndexOM`);
+    if (`optionMenuGrp -exists AECycleStartObjectOM`)
+        catchQuiet(`optionMenuGrp -edit -enable ($cycle != 0) AECycleStartObjectOM`);
+    if (`optionMenuGrp -exists AEAgeOM`)
+        catchQuiet(`optionMenuGrp -edit -enable ($cycle != 0) AEAgeOM`);
+}
+
+global proc AEdynParticleInstancerReplace(string $nodeAttr)
+{
+    global string $AEselectedParticle;
+    global string $AEmenuParent;
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $nodeName = $parts[0];
+    $AEselectedParticle = $nodeName;
+
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`columnLayout -exists ParticleInstancerColumn`) {
+        columnLayout ParticleInstancerColumn;
+        if (`uiTemplate -exists attributeEditorTemplate`)
+            catchQuiet(`setUITemplate -popTemplate`);
+        if (!`checkBoxGrp -exists AEdisplayAllTypes`)
+            checkBoxGrp -label "Allow All Data Types" -numberOfCheckBoxes 1 -value1 0 -label1 ""
+                -changeCommand ("AEeditInstancerOptionMenus " + $nodeName) AEdisplayAllTypes;
+    }
+
+    setParent ParticleInstancerColumn;
+    string $nodes[] = instancerNodes($nodeName);
+    string $oldItems[] = {};
+    if (`optionMenuGrp -exists AEdynInstancerNodeOM`) {
+        catchQuiet($oldItems = `optionMenuGrp -query -itemListShort AEdynInstancerNodeOM`);
+    } else {
+        optionMenuGrp -label "Instancer Nodes" -changeCommand ("AEinstancerNodeChanged " + $nodeName)
+            AEdynInstancerNodeOM;
+        setParent -menu AEdynInstancerNodeOM;
+        $AEmenuParent = `setParent -query -menu`;
+    }
+
+    if (size($nodes) == 0) {
+        if (!`menuItem -exists noneItem_noneItem`)
+            menuItem -label (instancerMenuAttrs_melToUI("None")) noneItem_noneItem;
+        instancerEnableLayout(0);
+    } else {
+        instancerEnableLayout(1);
+        for ($i = 0; $i < size($nodes); $i++) {
+            string $item = $nodeName + "_" + $nodes[$i];
+            if (!instancerItemInList($item, $oldItems) && !instancerItemInList($nodes[$i], $oldItems))
+                menuItem -label $nodes[$i] $item;
+        }
+    }
+
+    if ($AEmenuParent != "" && $AEmenuParent != "NONE")
+        catchQuiet(`setParent -menu $AEmenuParent`);
+    for ($item in $oldItems) {
+        string $tail = $item;
+        int $cut = `size($tail)`;
+        string $pieces[];
+        tokenize($tail, "_", $pieces);
+        string $last = (size($pieces) > 0) ? $pieces[size($pieces) - 1] : $tail;
+        if ($last == "noneItem" && size($nodes) == 0)
+            continue;
+        if (!instancerItemInList($last, $nodes) && !instancerItemInList($item, $nodes))
+            catchQuiet(`deleteUI $item`);
+    }
+
+    if (size($nodes) > 0)
+        AEparticleInstWatchCycleAttribute();
+    if (`checkBoxGrp -exists AEdisplayAllTypes`)
+        catchQuiet(`checkBoxGrp -edit -changeCommand ("AEeditInstancerOptionMenus " + $nodeName) AEdisplayAllTypes`);
+    if (size($nodes) > 0)
+        AEeditInstancerOptionMenus($nodeName);
+    setParent ..;
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEdynParticleInstancerNew(string $nodeAttr)
+{
+    global string $AEselectedParticle;
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $nodeName = $parts[0];
+
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`columnLayout -exists ParticleInstancerColumn`)
+        columnLayout ParticleInstancerColumn;
+    setParent ..;
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+
+    $AEselectedParticle = $nodeName;
+    string $nodes[] = instancerNodes($nodeName);
+    if (!`checkBoxGrp -exists AEdisplayAllTypes`)
+        checkBoxGrp -label "Allow All Data Types" -numberOfCheckBoxes 1 -value1 0 -label1 ""
+            -changeCommand ("AEeditInstancerOptionMenus " + $nodeName) AEdisplayAllTypes;
+    AEcreateInstancerOptionMenus((size($nodes) > 0) ? $nodes[0] : "", $nodeName);
+    AEdynParticleInstancerReplace($nodeName);
+}

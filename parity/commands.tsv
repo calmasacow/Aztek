@@ -650,7 +650,7 @@ parentConstraint	done	auto
 particle	done	auto
 particleExists	done	auto
 particleFill	missing	
-particleInstancer	missing	
+particleInstancer	n/a	out of scope (decided 07/12/2026): particle instancing is not part of the unified dynamics
 particleRenderInfo	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 partition	done	auto
 pasteKey	done	auto

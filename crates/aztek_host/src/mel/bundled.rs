@@ -11,6 +11,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEcacheFileTemplate.mel", include_str!("../../../../scripts/AETemplates/AEcacheFileTemplate.mel")),
     ("AETemplates/AEaudioTemplate.mel", include_str!("../../../../scripts/AETemplates/AEaudioTemplate.mel")),
     ("AETemplates/AEdrawInfo.mel", include_str!("../../../../scripts/AETemplates/AEdrawInfo.mel")),
+    ("AETemplates/AEdynParticleInstancerNew.mel", include_str!("../../../../scripts/AETemplates/AEdynParticleInstancerNew.mel")),
     ("AETemplates/AEfileTemplate.mel", include_str!("../../../../scripts/AETemplates/AEfileTemplate.mel")),
     ("AETemplates/AEikHandleTemplate.mel", include_str!("../../../../scripts/AETemplates/AEikHandleTemplate.mel")),
     ("AETemplates/AEglobalCacheControlTemplate.mel", include_str!("../../../../scripts/AETemplates/AEglobalCacheControlTemplate.mel")),

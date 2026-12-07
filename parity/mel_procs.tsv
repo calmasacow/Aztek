@@ -524,8 +524,8 @@ AEcgfxVectorTemplate		string $node	AEcgfxVectorTemplate.mel	n/a	out of scope (CL
 AEchangeCameraNodeCount		string $camera, string $nodeCountFullPath	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEchangeFloatingPointRenderTargetFormat			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEchangeHorizontalFilmAperture		string $hor, string $hApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
-AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstancerNew.mel	missing	
-AEchangeInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
+AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+AEchangeInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEchangeLookThroughCamera		string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEchangeMSAA			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEchangeSoundfile		string $filename	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
@@ -650,8 +650,8 @@ AEcreaseSetTemplate		string $nodeName	AEcreaseSetTemplate.mel	missing
 AEcreateColorSetTemplate		string $nodeName	AEcreateColorSetTemplate.mel	missing	
 AEcreateHWInstancing			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEcreateInstancedObjectList		string $instancer	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
-AEcreateInstancerMenuItem		string $list[], string $attrName, string $default	AEdynParticleInstancerNew.mel	missing	
-AEcreateInstancerOptionMenus		string $instancer, string $particleName	AEdynParticleInstancerNew.mel	missing	
+AEcreateInstancerMenuItem		string $list[], string $attrName, string $default	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+AEcreateInstancerOptionMenus		string $instancer, string $particleName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEcreateTexIblMaxRes			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEcreateTexMaxRes			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEcreateTexMaxResAuto			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -760,8 +760,8 @@ AEdynObjectGoalWeightNew		string $nodeAttr	AEdynObjectGoalWeightNew.mel	missing
 AEdynObjectGoalWeightReplace		string $nodeAttr	AEdynObjectGoalWeightNew.mel	missing	
 AEdynObjectInclude		string $nodeName	AEdynObjectInclude.mel	missing	
 AEdynObjectTemplate		string $nodeName	AEdynObjectTemplate.mel	missing	
-AEdynParticleInstancerNew		string $nodeAttr	AEdynParticleInstancerNew.mel	missing	
-AEdynParticleInstancerReplace		string $nodeAttr	AEdynParticleInstancerNew.mel	missing	
+AEdynParticleInstancerNew		string $nodeAttr	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+AEdynParticleInstancerReplace		string $nodeAttr	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEdynamicConstraintConMethod		string $nodeName	AEdynamicConstraintTemplate.mel	missing	
 AEdynamicConstraintDimBend		string $nodeName	AEdynamicConstraintTemplate.mel	missing	
 AEdynamicConstraintDimGlue		string $nodeName	AEdynamicConstraintTemplate.mel	missing	
@@ -774,8 +774,8 @@ AEdynamicConstraintTemplate		string $nodeName	AEdynamicConstraintTemplate.mel	mi
 AEedgePairNew		string $plug	AEroundConstantRadiusTemplate.mel	missing	
 AEedgePairReplace		string $plug	AEroundConstantRadiusTemplate.mel	missing	
 AEeditInstancedObjectList		string $instancer	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
-AEeditInstancerMenuItem		string $list[], string $attrName, int $validHeadSize	AEdynParticleInstancerNew.mel	missing	
-AEeditInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
+AEeditInstancerMenuItem		string $list[], string $attrName, int $validHeadSize	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+AEeditInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEeditRenderQuality		string $menu, string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEeditRenderResolution		string $menu, string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEeditTemplateNameCB		string $attrEdInfo, string $plug	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -1293,7 +1293,7 @@ AEinsertKnotCurveTemplate		string $nodeName	AEinsertKnotCurveTemplate.mel	missin
 AEinsertKnotSurfaceTemplate		string $nodeName	AEinsertKnotSurfaceTemplate.mel	missing	
 AEinstancerCmdFlag	string	string $attrName	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEinstancerNew		string $nodeAttr	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
-AEinstancerNodeChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
+AEinstancerNodeChanged		string $nodeName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEinstancerRelated	string[]	string $node	AEinstancerRelated.mel	missing	
 AEinstancerReplace		string $instancerName	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEinstancerTemplate		string $nodeName	AEinstancerTemplate.mel	missing	
@@ -1649,7 +1649,7 @@ AEparticleAddAttrReplace		string $renderType	AEparticleLayout.mel	done	scripts/A
 AEparticleAddDynamicAttrWnd		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEparticleAddDynamicRenderAttr		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEparticleAgeMapperTemplate		string $nodeName	AEparticleAgeMapperTemplate.mel	missing	
-AEparticleAttrChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
+AEparticleAttrChanged		string $nodeName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEparticleClipEffectsNew		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
 AEparticleClipEffectsReplace		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
 AEparticleCloudTemplate		string $nodeName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
@@ -1662,8 +1662,8 @@ AEparticleFireworksReplace		string $nodeAttr	AEparticleFireworksNew.mel	done	scr
 AEparticleIncandMapperTemplate		string $nodeName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleIncandescenceNew		string $attrName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleIncandescenceReplace		string $attrName	AEparticleIncandMapperTemplate.mel	missing	
-AEparticleInstWatchCycleAttribute			AEdynParticleInstancerNew.mel	missing	
-AEparticleInstancerCmdFlag	string	string $attrName	AEdynParticleInstancerNew.mel	missing	
+AEparticleInstWatchCycleAttribute			AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+AEparticleInstancerCmdFlag	string	string $attrName	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 AEparticleLayout		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEparticleRelated	string[]	string $node	AEparticleRelated.mel	missing	
 AEparticleSamplerInfoTemplate		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing	
@@ -9410,10 +9410,10 @@ instancerAE_moveSelectedItemsDown		string $listName, string $node, string $windo
 instancerAE_moveSelectedItemsUp		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 instancerAE_removeSelectedItems		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 instancerAE_updateListWithCurrentSelection		string $listName, string $node	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
-instancerMenuAttrs_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	missing	
-instancerMenuAttrs_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	missing	
-instancerMenuLabels_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	missing	
-instancerMenuLabels_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	missing	
+instancerMenuAttrs_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+instancerMenuAttrs_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+instancerMenuLabels_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
+instancerMenuLabels_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
 instancerOptionsValues_melToUI	string	string $mel	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 instancerOptionsValues_uiToMel	string	string $ui	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 intArrayContains	int	int $item, int $list[]	intArrayContains.mel	done	native command
