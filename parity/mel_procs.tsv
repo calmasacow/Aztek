@@ -401,8 +401,8 @@ AEcMuscleSystemTemplate		string $nodeName	AEcMuscleSystemTemplate.mel	n/a	out of
 AEcacheBlendNew		string $cacheName	AEcacheBlendTemplate.mel	missing	
 AEcacheBlendReplace		string $cacheName	AEcacheBlendTemplate.mel	missing	
 AEcacheBlendTemplate		string $nodeName	AEcacheBlendTemplate.mel	missing	
-AEcacheControlNew			AEglobalCacheControlTemplate.mel	missing	
-AEcacheControlReplace			AEglobalCacheControlTemplate.mel	missing	
+AEcacheControlNew			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEcacheControlReplace			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
 AEcacheFileBrowser		string $cmd, string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcacheFileRelated	string[]	string $node	AEcacheFileRelated.mel	missing	
 AEcacheFileTemplate		string $nodeName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
@@ -694,9 +694,9 @@ AEdeformSineTemplate		string $nodeName	AEdeformSineTemplate.mel	missing
 AEdeformSquashTemplate		string $nodeName	AEdeformSquashTemplate.mel	missing	
 AEdeformTwistTemplate		string $nodeName	AEdeformTwistTemplate.mel	missing	
 AEdeformWaveTemplate		string $nodeName	AEdeformWaveTemplate.mel	missing	
-AEdeleteAllCache			AEglobalCacheControlTemplate.mel	missing	
-AEdeleteAllCacheNew			AEglobalCacheControlTemplate.mel	missing	
-AEdeleteAllCacheReplace			AEglobalCacheControlTemplate.mel	missing	
+AEdeleteAllCache			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEdeleteAllCacheNew			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEdeleteAllCacheReplace			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
 AEdeleteCache		string $startTime, string $endTime, string $samplingRate	AEdiskCacheTemplate.mel	missing	
 AEdeleteColorSetTemplate		string $nodeName	AEdeleteColorSetTemplate.mel	missing	
 AEdeleteComponentTemplate		string $nodeName	AEdeleteComponentTemplate.mel	missing	
@@ -1039,10 +1039,10 @@ AEgeometryShapeTemplate		string $nodeName	AEgeometryShapeTemplate.mel	missing
 AEgeometryVarGroupInclude		string $nodeName	AEgeometryVarGroupInclude.mel	missing	
 AEgeometryVarGroupTemplate		string $nodeName	AEgeometryVarGroupTemplate.mel	missing	
 AEgetRelatedNodes	string[]	string $node	showEditor.mel	done	scripts/others/showEditor.mel
-AEglobalCacheControlTemplate		string $nodeName	AEglobalCacheControlTemplate.mel	missing	
-AEglobalCacheEnableChanged			AEglobalCacheControlTemplate.mel	missing	
-AEglobalCacheEnableNew			AEglobalCacheControlTemplate.mel	missing	
-AEglobalCacheEnableReplace			AEglobalCacheControlTemplate.mel	missing	
+AEglobalCacheControlTemplate		string $nodeName	AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEglobalCacheEnableChanged			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEglobalCacheEnableNew			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
+AEglobalCacheEnableReplace			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
 AEglobalStitchLockSurfaceNew		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchLockSurfaceReplace		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchTemplate		string $nodeName	AEglobalStitchTemplate.mel	missing	

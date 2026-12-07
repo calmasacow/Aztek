@@ -574,3 +574,4 @@ the script uses it.
 - hikCustomRigOperations: hikImportCustomRigMapping/hikExportCustomRigMapping/hikLoadCustomRigUIConfiguration: needs fileDialog2 with a usable file (without a chosen file the action only records the path)
 - AEaddRampControl: all procedures: needs a ramp control that edits the ramp attribute's entries; the entry count, positions and adaptive setting are kept in option variables and the page uses ordinary colour and number fields
 - AEcacheFileTemplate: all procedures: needs a cacheFile node type and a cacheFile command; the cache path, base name and information come from the node's cacheFile attribute when it has one and from option variables otherwise
+- AEglobalCacheControlTemplate: AEdeleteAllCache/AEdeleteAllCacheReplace: needs cacheFile nodes in the scene; only nodes of that type are deleted and counted
