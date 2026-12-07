@@ -582,3 +582,4 @@ the script uses it.
 - AErenderQualityTemplate: AEdefaultQualityNew/AEdefaultQualityReplace: needs a stored quality preset on the render quality node; the six preset values are kept in option variables and written to the matching attributes
 - AEresolutionTemplate: all procedures: needs separate lock controls for width and height; the aspect lock and lockDeviceAspectRatio attributes stand in for them
 - createNormalSurfaceManip: all procedures: needs a dedicated normal-surface manipulator; the parts are an ordinary group, NURBS plane, curves, loft and ramp, and their names are kept as attributes on the group
+- creatorNamedCommandSetup: the paint-effects context, panel and brush commands are out of scope, so the named commands record their modes in option variables; making an object paintable adds its paintEffectsPaintable flag

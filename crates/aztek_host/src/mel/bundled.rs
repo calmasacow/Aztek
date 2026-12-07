@@ -181,6 +181,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/createOutlinerPanelMenu.mel", include_str!("../../../../scripts/others/createOutlinerPanelMenu.mel")),
     ("others/createShapePanelMenu.mel", include_str!("../../../../scripts/others/createShapePanelMenu.mel")),
     ("others/createSkinCluster.mel", include_str!("../../../../scripts/others/createSkinCluster.mel")),
+    ("others/creatorNamedCommandSetup.mel", include_str!("../../../../scripts/others/creatorNamedCommandSetup.mel")),
     ("others/currentCharacterClips.mel", include_str!("../../../../scripts/others/currentCharacterClips.mel")),
     ("others/currentCharacterPoses.mel", include_str!("../../../../scripts/others/currentCharacterPoses.mel")),
     ("others/currentProjectParentDir.mel", include_str!("../../../../scripts/others/currentProjectParentDir.mel")),

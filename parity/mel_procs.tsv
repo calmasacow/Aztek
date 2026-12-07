@@ -6294,19 +6294,19 @@ createWrapOptions			performCreateWrap.mel	done	scripts/others/performCreateWrap.
 createWrapSetup		string $parent, int $forceFactorySettings	performCreateWrap.mel	done	scripts/others/performCreateWrap.mel
 createareaLightTabUI		string $tabLayout	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 createnEmitterLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
-creatorAutoPaintMM			creatorNamedCommandSetup.mel	missing	
-creatorBrushAnimationMM			creatorNamedCommandSetup.mel	missing	
+creatorAutoPaintMM			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
+creatorBrushAnimationMM			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
 creatorBrushBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-creatorCurveUtilityMM			creatorNamedCommandSetup.mel	missing	
-creatorDeletePopupMM			creatorNamedCommandSetup.mel	missing	
+creatorCurveUtilityMM			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
+creatorDeletePopupMM			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
 creatorGlobalSettings			buildCreatorMenu.mel	missing	
-creatorMakePaintable_NamedCmd			creatorNamedCommandSetup.mel	missing	
-creatorNamedCommandSetup			creatorNamedCommandSetup.mel	missing	
-creatorOpenPaintEffectsPanel_NamedCmd			creatorNamedCommandSetup.mel	missing	
-creatorSetPaintEffectCtx_NamedCmd			creatorNamedCommandSetup.mel	missing	
+creatorMakePaintable_NamedCmd			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
+creatorNamedCommandSetup			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
+creatorOpenPaintEffectsPanel_NamedCmd			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
+creatorSetPaintEffectCtx_NamedCmd			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
 creatorShadingBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 creatorShapeBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-creatorTogglePaintOnPaintable_NamedCmd			creatorNamedCommandSetup.mel	missing	
+creatorTogglePaintOnPaintable_NamedCmd			creatorNamedCommandSetup.mel	done	scripts/others/creatorNamedCommandSetup.mel; crates/aztek_host/tests/procs_creator_named_command_setup.rs
 crossProduct	float[]	float $v1[], float $v2[], int $normalizeInputs, int $normalizeResult	crossProduct.mel	done	native command
 crossSection	string[]	string $surface, int $axis, float $spacing, float $offset	crossSection.mel	missing	
 crvIntersectCallback		string $parent, int $doIt, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
