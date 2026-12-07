@@ -1060,6 +1060,11 @@ global proc expressionEditor(string $particleMode, string $nodeName, string $att
         $gEEfilesLoaded = 1;
     }
 
+    if ($particleMode == "scriptNode" || eeIsScriptNode($nodeName)) {
+        EEshowScriptNodes($nodeName, $attrName);
+        return;
+    }
+
     if ($nodeName != "" && !`objExists $nodeName`) {
         warning ("There is no object named " + $nodeName + ".");
         $nodeName = "";
