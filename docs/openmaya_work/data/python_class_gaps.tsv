@@ -5,7 +5,7 @@ MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument
 MArgList	maya.OpenMaya	present	21	17	1	get		
 MArgParser	maya.OpenMaya	present	27	30	3	getCommandArgument; getFlagArgument; getObjects		
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
-MArrayDataHandle	maya.OpenMaya	present	16	12	6	builder; elementIndex; inputArrayValue; jumpToElement; outputArrayValue; set		
+MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
 MAttributeIndex		missing class	19	0	19	(whole class)		
 MAttributePattern		missing class	13	0	13	(whole class)		

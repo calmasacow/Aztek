@@ -638,3 +638,5 @@ the script uses it.
 - OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
 
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+
+- OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
