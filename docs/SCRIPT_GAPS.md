@@ -621,3 +621,9 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+
+- hikCharacterControlsUtils: hikGetPinning2StateFromCharacter/hikGetEff2StateFromCharacter: needs a pinning input and an effector-state input on the solver (the host solver has the character and property inputs only, so these answer with an empty name)
+- hikCharacterControlsUtils: hikBindEffectors2PropState: needs hikIKEffector nodes with pull and stiffness channels and the GetHIKEffectorCount/GetHIKEffectorName pair (the host control sets drive plain transforms, so no channel is moved)
+- hikCharacterControlsUtils: hikIsCharacterEnabled/hikGetStateToGlobalSk: needs the RetargeterGetName/RetargeterIsConnected family (a custom rig reports whether it has an input character instead)
+- hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
+- hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)

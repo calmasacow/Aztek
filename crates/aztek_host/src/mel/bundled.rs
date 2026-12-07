@@ -342,6 +342,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/hairCurvePaint.mel", include_str!("../../../../scripts/others/hairCurvePaint.mel")),
     ("others/hideKeepSelection.mel", include_str!("../../../../scripts/others/hideKeepSelection.mel")),
     ("others/hikCharacterControlsUI.mel", include_str!("../../../../scripts/others/hikCharacterControlsUI.mel")),
+    ("others/hikCharacterControlsUtils.mel", include_str!("../../../../scripts/others/hikCharacterControlsUtils.mel")),
     ("others/hikControlRigOperations.mel", include_str!("../../../../scripts/others/hikControlRigOperations.mel")),
     ("others/hikControlRigUI.mel", include_str!("../../../../scripts/others/hikControlRigUI.mel")),
     ("others/hikControlRigUtils.mel", include_str!("../../../../scripts/others/hikControlRigUtils.mel")),
