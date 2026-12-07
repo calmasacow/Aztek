@@ -247,9 +247,23 @@ bool MScriptUtil::createFloatMatrixFromList(void* pythonList, MFloatMatrix& matr
         for (int c = 0; c < 4; ++c) matrix.matrix[r][c] = (float)list[r * 4 + c];
     return true;
 }
-// A Python list carries its own length; here the pointer alone cannot say how many elements follow.
-bool MScriptUtil::createIntArrayFromList(void*, MIntArray&) { return false; }
-bool MScriptUtil::createFloatArrayFromList(void*, MFloatArray&) { return false; }
+// The list's first value is its count, then the values themselves; the host turns a script list into that form.
+bool MScriptUtil::createIntArrayFromList(void* pythonList, MIntArray& array) {
+    if (!pythonList) return false;
+    const double* list = static_cast<const double*>(pythonList);
+    const unsigned int count = (unsigned int)list[0];
+    array.clear();
+    for (unsigned int i = 0; i < count; ++i) array.append((int)list[i + 1]);
+    return true;
+}
+bool MScriptUtil::createFloatArrayFromList(void* pythonList, MFloatArray& array) {
+    if (!pythonList) return false;
+    const double* list = static_cast<const double*>(pythonList);
+    const unsigned int count = (unsigned int)list[0];
+    array.clear();
+    for (unsigned int i = 0; i < count; ++i) array.append((float)list[i + 1]);
+    return true;
+}
 
 #define SCRIPT_2D_INT(T, GetName, SetName)                                                                             \
     int MScriptUtil::GetName(T (*var)[2], unsigned int r, unsigned int c) { return var ? var[r][c] : 0; }              \
