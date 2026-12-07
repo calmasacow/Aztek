@@ -1926,6 +1926,10 @@ in their combined dock. West uses the available object masks and the polygon fac
 preset selection modes and automatic priority changes still need support.
 The 2026 help illustration sets the layout. Exact spacing, zone boundaries and the full Hotbox Style menu
 remain PROVISIONAL.
+
+The split between Hypershade and Perspective can be dragged, as can the other panel dividers. An adjusted split
+keeps its proportions when a Space tap expands a view and another restores the split (07/12/2026, #1364).
+
 ### Deleted history no longer brings back old tool settings (22/11/2026, #205)
 
 The Show Manipulator tool tracks the history node it was asked to edit. Deleting that node drops its handles,
