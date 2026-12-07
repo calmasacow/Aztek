@@ -6721,6 +6721,14 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_dyn_particle_instancer_new.mel`. Unchecked against the reference.
 
+- 07/12/2026: AEVROverrideFlags (16 procedures): the vector renderer override Attribute Editor page. It adds the
+  override attributes to a shape, offers the overwrite switch, fill object, edge style, edge colour, hidden-edge
+  switches, edge priority and the edge-weight preset and slider, and follows the overwrite and edge-style switches when
+  it dims the controls. The host renders with Harold and has no vector renderer or vector render globals, so the
+  attributes only record the choices and the fill compatibility warning has nothing to read; the limitations are in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ae_vr_override_flags.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_vr_override_flags.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
