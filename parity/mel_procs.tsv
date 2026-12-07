@@ -1489,17 +1489,17 @@ AEmotionPathWorldUpObjectControlProc		string $nodeName, string $widget	AEmotionP
 AEmotionPathWorldUpObjectNew		string $plug	AEmotionPathTemplate.mel	missing	
 AEmotionPathWorldUpObjectReplace		string $plug	AEmotionPathTemplate.mel	missing	
 AEmotionPathWorldUpObjectScriptJobProc		string $nodeName, string $widget	AEmotionPathTemplate.mel	missing	
-AEmotionTrailColorNewActiveKeyColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewAllMarkersColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewAlternateTrailColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewEditingMarkersColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewKeyColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewNumberAndCrossColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorNewTrailColor		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailColorReplace		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailPinnedDrawNew		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailPinnedDrawReplace		string $item	AEmotionTrailShapeTemplate.mel	missing	
-AEmotionTrailShapeTemplate		string $nodeName	AEmotionTrailShapeTemplate.mel	missing	
+AEmotionTrailColorNewActiveKeyColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewAllMarkersColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewAlternateTrailColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewEditingMarkersColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewKeyColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewNumberAndCrossColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorNewTrailColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailColorReplace		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailPinnedDrawNew		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailPinnedDrawReplace		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
+AEmotionTrailShapeTemplate		string $nodeName	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
 AEmotionTrailTemplate		string $nodeName	AEmotionTrailTemplate.mel	missing	
 AEmountainTemplate		string $nodeName	AEmountainTemplate.mel	missing	
 AEmovieTemplate		string $nodeName	AEmovieTemplate.mel	missing	
@@ -2606,7 +2606,7 @@ EEupdateFileScript		string $fileName, string $script, int $isCurrent	scriptNodes
 EEupdateParticleFileExpression		string $fileName, string $expression, int $isCurrent	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEupdateWindow		string $nodeName, string $attrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEvectFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-EMT_Pinned_FromCustomControlsUI		string $nodeName	AEmotionTrailShapeTemplate.mel	missing	
+EMT_Pinned_FromCustomControlsUI		string $nodeName	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
 EPSFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	EPSFileOptions.mel	missing	
 EditTexture			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
 FBXShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	FBXShowUIOptionsExport.mel	missing	
