@@ -72,6 +72,7 @@ fn aim_normal_and_tangent_constraint_procedures() {
 const BIND_VARS: &[&str] = &[
     "BindTo", "BindMethod", "SkinMethod", "NormalizeWeights", "WeightDistribution", "MaxInfluences", "ObeyMaxInfluences",
     "RemoveUnused", "IncludeHidden", "DropoffRate", "HeatmapFalloff", "GeodesicFalloff", "Resolution", "ValidateVoxels",
+    "InitializeLayers", "MultipleBindPose", "Colorize",
 ];
 
 #[test]
@@ -80,6 +81,15 @@ fn bind_skin_option_box_uses_one_geodesic_volume() {
     clear(&mut c, "bindSkin", BIND_VARS);
     ok(&mut c, "polyCube -w 4 -n geoA; polyCube -w 4 -n geoB; move 3 0 0 geoB; \
         select -cl; joint -p -1 0 0 -n root; select -r root geoA geoB; performBindSkin 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl bindSkinBindMethod;"), json!(1));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 bindSkinMultipleBindPose;"), json!(true));
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -manage bindSkinResolution;"), json!(false));
+    ok(&mut c, "optionMenuGrp -e -sl 4 bindSkinBindMethod; performBindSkin 3;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -manage bindSkinResolution;"), json!(true));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -manage bindSkinDropoffRate;"), json!(false));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v bindSkinGeodesicFalloff;"), json!(0.2));
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -value bindSkinResolution;"), json!("256"));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 bindSkinValidateVoxels;"), json!(true));
     ok(&mut c, "optionMenuGrp -e -sl 4 bindSkinBindMethod; performBindSkin 3; \
         optionMenuGrp -e -value \"64\" bindSkinResolution; floatSliderGrp -e -v 0.4 bindSkinGeodesicFalloff; \
         intSliderGrp -e -v 1 bindSkinMaxInfluences; bindSkinCallback bindSkinOptionsLayout 1;");
@@ -88,6 +98,33 @@ fn bind_skin_option_box_uses_one_geodesic_volume() {
     assert_eq!(ok(&mut c, "geomBind -q -gvp geomBind1;"), json!("64 1 "));
     assert_eq!(ok(&mut c, "geomBind -q -fo geomBind1;"), json!("0.4 "));
     assert_eq!(ok(&mut c, "geomBind -q -mi geomBind1;"), json!("1 "));
+    assert_eq!(ok(&mut c, "ls -selection;"), json!(["root", "skinCluster1", "skinCluster2"]));
+    assert_eq!(ok(&mut c, "getAttr root.useObjectColor;"), json!(1));
+    ok(&mut c, "undo;");
+    assert_eq!(ok(&mut c, "size(`ls -type geomBind`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(0));
+    assert_eq!(ok(&mut c, "ls -selection;"), json!(["root", "geoA", "geoB"]));
+    ok(&mut c, "redo;");
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(2));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 0 -d 1 geomBind1.scs`);"), json!(2));
+
+    clear(&mut c, "bindSkin", BIND_VARS);
+}
+
+#[test]
+fn geodesic_option_box_completes_a_bind_with_an_outside_joint() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    ok(&mut c, "polyCube -n outside; select -cl; joint -p 0 3 0 -n outsideRoot; \
+        select -r outsideRoot outside; performBindSkin 1; optionMenuGrp -e -sl 4 bindSkinBindMethod; \
+        performBindSkin 3; optionMenuGrp -e -value \"64\" bindSkinResolution; bindSkinCallback bindSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "geomBind -q -gvp geomBind1;"), json!("64 1 "));
+    assert_eq!(ok(&mut c, "skinPercent -q -v skinCluster1 outside.vtx[0];"), json!([1.0]));
+    ok(&mut c, "undo;");
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(0));
+    ok(&mut c, "bindSkinSetup bindSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -v bindSkinBindMethod;"), json!("Closest distance"));
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -v bindSkinResolution;"), json!("256"));
     clear(&mut c, "bindSkin", BIND_VARS);
 }
 
@@ -98,7 +135,7 @@ fn bind_and_unbind_skin_procedures() {
     clear(&mut c, "detachSkin", &["History", "RemoveColors"]);
     assert_eq!(
         ok(&mut c, "performBindSkin 2;"),
-        json!("newSkinCluster \"-bindMethod 0 -skinMethod 0 -normalizeWeights 1 -weightDistribution 0 -maximumInfluences 5 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
+        json!("newSkinCluster \"-bindMethod 0 -skinMethod 0 -normalizeWeights 1 -weightDistribution 0 -multipleBindPose true -maximumInfluences 5 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
     );
     assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"1\",\"1\" }"));
 
@@ -117,7 +154,7 @@ fn bind_and_unbind_skin_procedures() {
     ok(&mut c, "bindSkinCallback bindSkinOptionsLayout 0;");
     assert_eq!(
         ok(&mut c, "performBindSkin 2;"),
-        json!("newSkinCluster \"-toSelectedBones -bindMethod 0 -skinMethod 1 -normalizeWeights 1 -weightDistribution 0 -maximumInfluences 3 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
+        json!("newSkinCluster \"-toSelectedBones -bindMethod 0 -skinMethod 1 -normalizeWeights 1 -weightDistribution 0 -multipleBindPose true -maximumInfluences 3 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
     );
 
     // Unbind, keeping the history: the skin cluster stays in the history but no longer moves the points.
