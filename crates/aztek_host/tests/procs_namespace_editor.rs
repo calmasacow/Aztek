@@ -41,6 +41,11 @@ fn namespace_editor_restores_selection_and_updates_menu_state() {
     mel(&mut c, "namespace -setNamespace \":\"; namespace -deleteNamespaceContent -removeNamespace \":outer\"; updateNamespaceEditor;");
     assert_eq!(mel(&mut c, &format!("treeView -q -itemExists \":outer\" {tree};")), json!(false));
     assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:"));
+    let new_button = mel(&mut c, "button -q -fullPathName newButton;");
+    c.ui_event(&json!({"path": new_button, "fire": ["command"]}));
+    assert_eq!(mel(&mut c, "namespace -exists :NewNamespace1;"), json!(true));
+    assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:NewNamespace1"));
+
     mel(&mut c, "deleteUI -window namespaceEditor; updateNamespaceEditor;");
     assert_eq!(mel(&mut c, "window -exists namespaceEditor;"), json!(false));
 }

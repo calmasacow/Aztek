@@ -150,12 +150,6 @@ global proc buildNamespaceEditorOptionsMenu(string $menu)
     menuItem -edit -command ("setRelativeNamespaceFromUI \"" + $item + "\"") $item;
 }
 
-proc nsEditorRun(string $action, string $tree)
-{
-    namespaceEditCmd($action, $tree);
-    treeViewChangeSelectCallback();
-}
-
 global proc namespaceEditor()
 {
     source namespaceTreeView;
@@ -180,7 +174,7 @@ global proc namespaceEditor()
     string $ids[] = {"newButton", "deleteButton", "selectButton", "listButton", "addButton", "selectEmptyButton", "collapseButton", "setCurrentNamespaceButton"};
     string $commands[] = {"new", "delete", "select", "list", "add", "selectEmpty", "collapse"};
     for ($i = 0; $i < size($commands); $i++)
-        button -label $labels[$i] -height 26 -command ("nsEditorRun(\"" + $commands[$i] + "\", \"" + $tree + "\")") $ids[$i];
+        button -label $labels[$i] -height 26 -command ("namespaceEditCmd(\"" + $commands[$i] + "\", \"" + $tree + "\"); treeViewChangeSelectCallback();") $ids[$i];
     button -label $labels[7] -height 26 -command ("setCurrentNamespace \"" + $tree + "\"") $ids[7];
 
     setParent $form;
