@@ -2,13 +2,15 @@
 //! materials and path tracer. RTT-2 adds the AOV passes, per-pass formats and bit depths, and the pass manifest.
 
 use std::collections::HashSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use glam::{Vec3, Vec4};
+use rayon::prelude::*;
 
 use crate::film::{aov_kind, AovKind, Film};
 use crate::first_hit::{SampleOut, Transparency};
@@ -189,6 +191,9 @@ pub struct BakeRequest {
     pub merge_passes: bool,
     /// The pressure of surrounding geometry was removed before the bake; recorded in the manifest.
     pub isolate: bool,
+    /// Resolutions with more pixels than this use the band streaming path. Default 1024 x 1024.
+    #[doc(hidden)]
+    pub stream_threshold: u32,
 }
 
 impl BakeRequest {
@@ -211,6 +216,7 @@ impl BakeRequest {
             seed: 0,
             merge_passes: false,
             isolate: false,
+            stream_threshold: 1024 * 1024,
         }
     }
 }
@@ -289,7 +295,7 @@ impl Bake {
             result: Mutex::new(None),
             started: Instant::now(),
         });
-        let threads = if threads > 0 { threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };
+        let threads = if threads > 0 { threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).max(1) };
         let sh = shared.clone();
         let thread = std::thread::Builder::new()
             .name("harold-bake".into())
@@ -532,6 +538,14 @@ enum ObjectBake {
     Cancelled,
 }
 
+struct StreamedBake {
+    width: u32,
+    height: u32,
+    passes: Vec<BakedPass>,
+    files: Vec<PathBuf>,
+    warnings: Vec<String>,
+}
+
 fn cancelled(cancel: Option<&AtomicBool>) -> bool {
     cancel.is_some_and(|c| c.load(Ordering::Relaxed))
 }
@@ -539,16 +553,42 @@ fn cancelled(cancel: Option<&AtomicBool>) -> bool {
 /// Rasterize one object's UV space. `scene` must have been prepared.
 pub fn bake_object(scene: &Scene, request: &BakeRequest, object: &BakeObject) -> Result<BakedObject, String> {
     let passes = resolve_passes(scene, request)?;
-    match bake_object_resolved(scene, request, object, &passes, None, None)? {
+    match bake_object_resolved(scene, request, object, &passes, None, None, None)? {
         ObjectBake::Done(baked) => Ok(baked),
         ObjectBake::Cancelled => Err("cancelled".into()),
     }
 }
 
-fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObject, passes: &[ResolvedPass], cancel: Option<&AtomicBool>, mut progress: Option<&mut dyn FnMut(u64)>) -> Result<ObjectBake, String> {
-    if cancelled(cancel) {
-        return Ok(ObjectBake::Cancelled);
-    }
+struct BandSetup<'a> {
+    scene: &'a Scene,
+    request: &'a BakeRequest,
+    object: &'a BakeObject,
+    instance: &'a crate::geom::Instance,
+    mesh: &'a crate::geom::MeshData,
+    passes: &'a [ResolvedPass],
+    active_passes: Vec<usize>,
+    active_attrs: Vec<usize>,
+    aov_names: Vec<String>,
+    warnings: Vec<String>,
+    width: u32,
+    height: u32,
+    aa: u32,
+    samples: u32,
+    time: f32,
+    camera_pos: Option<Vec3>,
+    footprint: f32,
+    inv: f32,
+}
+
+struct BandResult {
+    band_start: u32,
+    rows: u32,
+    pass_pixels: Vec<Vec<Vec4>>,
+    covered: Vec<bool>,
+    overlaps: u64,
+}
+
+fn prepare_bands<'a>(scene: &'a Scene, request: &'a BakeRequest, object: &'a BakeObject, passes: &'a [ResolvedPass]) -> Result<BandSetup<'a>, String> {
     let width = request.width.max(1);
     let height = request.height.max(1);
     let aa = if request.aa >= 4 { 2 } else { 1 };
@@ -575,19 +615,9 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
             BakePass::Beauty | BakePass::Attribute(_) => None,
         })
         .collect();
-    let mut film = Film::new(width, height, &aov_names, &scene.options.light_groups);
-
-    let n = (width * height) as usize;
-    let mut covered = vec![0u32; n];
-    let mut covered_texels = 0u64;
-    // One primitive per texel, to notice overlapping UV islands rather than silently keeping the last triangle.
-    let mut owner = vec![u32::MAX; n];
-    let mut overlap = vec![false; n];
+    let mut active_passes = Vec::new();
+    let mut active_attrs = Vec::new();
     let mut warnings = Vec::new();
-
-    let mut active_attr: Vec<usize> = Vec::new();
-    let mut attr_sum: Vec<Vec<Vec3>> = Vec::new();
-    let mut attr_count: Vec<Vec<u32>> = Vec::new();
     for (pi, pass) in passes.iter().enumerate() {
         if matches!(&pass.kind, PassKind::Attribute { .. }) {
             let name = pass.pass.name();
@@ -604,38 +634,70 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                 for m in missing {
                     warnings.push(format!("{}: {m} has no attribute {name}; its texels are zero", instance.name));
                 }
-                active_attr.push(pi);
-                attr_sum.push(vec![Vec3::ZERO; n]);
-                attr_count.push(vec![0; n]);
+                active_attrs.push(pi);
+                active_passes.push(pi);
             } else {
                 warnings.push(format!("{}: no material has attribute {name}; pass skipped", instance.name));
             }
+        } else {
+            active_passes.push(pi);
         }
     }
-
     if object.uv_set_index != 0 {
         warnings.push(format!(
             "{}: named UV sets are not implemented yet; using the mesh's only set",
             instance.name
         ));
     }
-
-    let tracer = Tracer::new(scene);
     let time = 0.5f32;
     let camera_pos = if request.view == BakeView::Camera {
         Some(scene.camera.xform_at(time).transform_point3(Vec3::ZERO))
     } else {
         None
     };
-    let footprint = 1.0 / width.max(height) as f32;
-    let inv = 1.0 / (aa * aa) as f32;
+    Ok(BandSetup {
+        scene,
+        request,
+        object,
+        instance,
+        mesh,
+        passes,
+        active_passes,
+        active_attrs,
+        aov_names,
+        warnings,
+        width,
+        height,
+        aa,
+        samples,
+        time,
+        camera_pos,
+        footprint: 1.0 / width.max(height) as f32,
+        inv: 1.0 / (aa * aa) as f32,
+    })
+}
 
-    for prim in 0..mesh.tris.len() as u32 {
+fn bake_band(setup: &BandSetup<'_>, band_start: u32, rows: u32, cancel: Option<&AtomicBool>) -> Result<Option<BandResult>, String> {
+    if cancelled(cancel) {
+        return Ok(None);
+    }
+    let width = setup.width;
+    let n = (width * rows) as usize;
+    let mut covered = vec![0u32; n];
+    let mut owner = vec![u32::MAX; n];
+    let mut overlap = vec![false; n];
+    let mut film = Film::new(width, rows, &setup.aov_names, &setup.scene.options.light_groups);
+    let mut attr_sum: Vec<Vec<Vec3>> = setup.active_attrs.iter().map(|_| vec![Vec3::ZERO; n]).collect();
+    let mut attr_count: Vec<Vec<u32>> = setup.active_attrs.iter().map(|_| vec![0u32; n]).collect();
+    let tracer = Tracer::new(setup.scene);
+    let band_end = band_start + rows;
+
+    for prim in 0..setup.mesh.tris.len() as u32 {
         if cancelled(cancel) {
-            return Ok(ObjectBake::Cancelled);
+            return Ok(None);
         }
-        let tri = mesh.tris[prim as usize];
-        let uvs = [mesh.uvs[tri[0] as usize], mesh.uvs[tri[1] as usize], mesh.uvs[tri[2] as usize]];
+        let tri = setup.mesh.tris[prim as usize];
+        let uvs = [setup.mesh.uvs[tri[0] as usize], setup.mesh.uvs[tri[1] as usize], setup.mesh.uvs[tri[2] as usize]];
         let (u0, u1, u2) = (uvs[0], uvs[1], uvs[2]);
         let det = (u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x);
         if det.abs() < 1e-20 {
@@ -647,29 +709,32 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         let max_v = u0.y.max(u1.y).max(u2.y);
         let x0 = (min_u * width as f32).floor().max(0.0) as u32;
         let x1 = ((max_u * width as f32).ceil() as i64 - 1).clamp(0, width as i64 - 1) as u32;
-        let y0 = ((1.0 - max_v) * height as f32).floor().max(0.0) as u32;
-        let y1 = (((1.0 - min_v) * height as f32).ceil() as i64 - 1).clamp(0, height as i64 - 1) as u32;
-        if x1 < x0 || y1 < y0 {
+        let gy0 = ((1.0 - max_v) * setup.height as f32).floor().max(0.0) as u32;
+        let gy1 = (((1.0 - min_v) * setup.height as f32).ceil() as i64 - 1).clamp(0, setup.height as i64 - 1) as u32;
+        if x1 < x0 || gy1 < gy0 {
+            continue;
+        }
+        let y0 = gy0.max(band_start);
+        let y1 = gy1.min(band_end - 1);
+        if y1 < y0 {
             continue;
         }
         for y in y0..=y1 {
             if cancelled(cancel) {
-                return Ok(ObjectBake::Cancelled);
+                return Ok(None);
             }
+            let local_y = y - band_start;
             for x in x0..=x1 {
-                let at = (y * width + x) as usize;
-                for sy in 0..aa {
-                    for sx in 0..aa {
-                        let u = (x as f32 + (sx as f32 + 0.5) / aa as f32) / width as f32;
-                        let v = 1.0 - (y as f32 + (sy as f32 + 0.5) / aa as f32) / height as f32;
+                let at = (local_y * width + x) as usize;
+                for sy in 0..setup.aa {
+                    for sx in 0..setup.aa {
+                        let u = (x as f32 + (sx as f32 + 0.5) / setup.aa as f32) / width as f32;
+                        let v = 1.0 - (y as f32 + (sy as f32 + 0.5) / setup.aa as f32) / setup.height as f32;
                         let b1 = ((u - u0.x) * (u2.y - u0.y) - (v - u0.y) * (u2.x - u0.x)) / det;
                         let b2 = ((u1.x - u0.x) * (v - u0.y) - (u1.y - u0.y) * (u - u0.x)) / det;
                         let b0 = 1.0 - b1 - b2;
                         if b0 < -1e-5 || b1 < -1e-5 || b2 < -1e-5 {
                             continue;
-                        }
-                        if covered[at] == 0 {
-                            covered_texels += 1;
                         }
                         covered[at] += 1;
                         if owner[at] == u32::MAX {
@@ -677,21 +742,21 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                         } else if owner[at] != prim {
                             overlap[at] = true;
                         }
-                        let sp = scene.geo.surface_at(object.instance, prim, b1, b2, time);
-                        let wo = match camera_pos {
+                        let sp = setup.scene.geo.surface_at(setup.object.instance, prim, b1, b2, setup.time);
+                        let wo = match setup.camera_pos {
                             Some(cam) => (cam - sp.p).normalize_or_zero(),
                             None => sp.n.normalize_or_zero(),
                         };
                         let wo = if wo.length_squared() > 0.5 { wo } else if sp.n.length_squared() > 1e-20 { sp.n.normalize() } else { Vec3::Z };
-                        let dx = (sx as f32 + 0.5) / aa as f32 - 0.5;
-                        let dy = (sy as f32 + 0.5) / aa as f32 - 0.5;
+                        let dx = (sx as f32 + 0.5) / setup.aa as f32 - 0.5;
+                        let dy = (sy as f32 + 0.5) / setup.aa as f32 - 0.5;
                         let d = (dx * dx + dy * dy).sqrt();
-                        if !active_attr.is_empty() {
-                            let ctx = shade::ctx_of(scene, &sp, wo, footprint, time);
-                            for (ai, &pi) in active_attr.iter().enumerate() {
-                                let name = passes[pi].pass.name();
-                                if let Some(attr) = attribute_of(scene, sp.shader, name) {
-                                    let v = scene.network.eval(attr.input, &ctx, &scene.textures);
+                        if !setup.active_attrs.is_empty() {
+                            let ctx = shade::ctx_of(setup.scene, &sp, wo, setup.footprint, setup.time);
+                            for (ai, &pi) in setup.active_attrs.iter().enumerate() {
+                                let name = setup.passes[pi].pass.name();
+                                if let Some(attr) = attribute_of(setup.scene, sp.shader, name) {
+                                    let v = setup.scene.network.eval(attr.input, &ctx, &setup.scene.textures);
                                     if v.is_finite() {
                                         attr_sum[ai][at] += v;
                                         attr_count[ai][at] += 1;
@@ -699,16 +764,16 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                                 }
                             }
                         }
-                        for s in 0..samples {
-                            let index = (((sy * aa + sx) as u32) * samples + s) as u32;
-                            let mut sampler = Sampler::new(x, y, index, request.seed);
+                        for s in 0..setup.samples {
+                            let index = (((sy * setup.aa + sx) as u32) * setup.samples + s) as u32;
+                            let mut sampler = Sampler::new(x, y, index, setup.request.seed);
                             let mut out = SampleOut::default();
                             tracer.shade_surface(
                                 &sp,
                                 wo,
                                 sp.p,
-                                time,
-                                footprint,
+                                setup.time,
+                                setup.footprint,
                                 0.0,
                                 Vec3::ONE,
                                 &mut sampler,
@@ -720,27 +785,14 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                     }
                 }
             }
-            if let Some(cb) = progress.as_deref_mut() {
-                cb(covered_texels);
-            }
         }
     }
 
-    let overlaps = overlap.iter().filter(|&&x| x).count();
-    if overlaps > 0 {
-        warnings.push(format!(
-            "{}: UV islands overlap on {overlaps} texel{}; the last triangle wins",
-            instance.name,
-            if overlaps == 1 { "" } else { "s" }
-        ));
-    }
-
-    let is_covered: Vec<bool> = covered.iter().map(|&n| n > 0).collect();
-    let mut images = Vec::new();
-    for (pi, pass) in passes.iter().enumerate() {
-        if let PassKind::Attribute { kind, space } = &pass.kind {
-            let Some(ai) = active_attr.iter().position(|&x| x == pi) else { continue };
-            let depth = pass_depth(scene, instance, request, pass);
+    let mut pass_pixels = Vec::with_capacity(setup.active_passes.len());
+    for &pi in &setup.active_passes {
+        let pass = &setup.passes[pi];
+        if let PassKind::Attribute { kind, .. } = &pass.kind {
+            let Some(ai) = setup.active_attrs.iter().position(|&x| x == pi) else { continue };
             let mut pixels = vec![Vec4::ZERO; n];
             for (i, p) in pixels.iter_mut().enumerate() {
                 if attr_count[ai][i] > 0 {
@@ -748,16 +800,7 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                     *p = if kind.is_color() { v.extend(1.0) } else { Vec4::new(v.x, v.x, v.x, 1.0) };
                 }
             }
-            fill_padding(&mut pixels, &is_covered, width, height, request.padding);
-            images.push(BakedPass {
-                pass: pass.pass.clone(),
-                pixels,
-                channels: pass.channels,
-                color_space: "linear",
-                format: pass.format,
-                depth,
-                attribute: Some((*kind, *space)),
-            });
+            pass_pixels.push(pixels);
             continue;
         }
         let index = match &pass.kind {
@@ -767,21 +810,104 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         };
         let mut pixels = film.pixels(index);
         if pass.pass.is_beauty() {
-            for i in 0..n {
+            for (i, p) in pixels.iter_mut().enumerate() {
                 if covered[i] == 0 {
-                    pixels[i] = request.background;
+                    *p = setup.request.background;
                 } else {
-                    pixels[i].w = (pixels[i].w * covered[i] as f32 * inv).clamp(0.0, 1.0);
+                    p.w = (p.w * covered[i] as f32 * setup.inv).clamp(0.0, 1.0);
                 }
             }
         } else if matches!(&pass.kind, PassKind::Aov(AovKind::Alpha)) {
             for (i, p) in pixels.iter_mut().enumerate() {
-                let a = (p.x * covered[i] as f32 * inv).clamp(0.0, 1.0);
+                let a = (p.x * covered[i] as f32 * setup.inv).clamp(0.0, 1.0);
                 *p = Vec4::splat(a);
             }
         }
-        fill_padding(&mut pixels, &is_covered, width, height, request.padding);
-        let depth = pass.depth.unwrap_or(request.depth);
+        pass_pixels.push(pixels);
+    }
+    let overlaps = overlap.iter().filter(|&&x| x).count() as u64;
+    let covered = covered.iter().map(|&c| c > 0).collect();
+    Ok(Some(BandResult { band_start, rows, pass_pixels, covered, overlaps }))
+}
+
+fn bake_bands<F>(setup: &BandSetup<'_>, cancel: Option<&AtomicBool>, progress: Option<&AtomicU64>, mut notify: Option<&mut dyn FnMut(u64)>, mut on_band: F) -> Result<bool, String>
+where
+    F: FnMut(BandResult) -> Result<(), String>,
+{
+    let height = setup.height;
+    let threads = rayon::current_num_threads().max(1);
+    let target = (threads * 2).max(1) as u32;
+    let band_rows = ((height + target - 1) / target).clamp(1, 64);
+    let bands: Vec<u32> = (0..height).step_by(band_rows as usize).collect();
+    let batch_size = threads.max(1);
+    for batch in bands.chunks(batch_size) {
+        if cancelled(cancel) {
+            return Ok(false);
+        }
+        let results: Vec<Result<Option<BandResult>, String>> = batch
+            .par_iter()
+            .map(|&start| {
+                let rows = band_rows.min(height - start);
+                bake_band(setup, start, rows, cancel)
+            })
+            .collect();
+        for result in results {
+            let Some(band) = result? else { return Ok(false) };
+            if let Some(counter) = progress {
+                counter.fetch_add(band.rows as u64 * setup.width as u64, Ordering::Relaxed);
+                if let Some(cb) = notify.as_deref_mut() {
+                    cb(counter.load(Ordering::Relaxed));
+                }
+            }
+            on_band(band)?;
+        }
+    }
+    Ok(true)
+}
+
+fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObject, passes: &[ResolvedPass], cancel: Option<&AtomicBool>, progress: Option<&AtomicU64>, notify: Option<&mut dyn FnMut(u64)>) -> Result<ObjectBake, String> {
+    let setup = prepare_bands(scene, request, object, passes)?;
+    let width = setup.width;
+    let height = setup.height;
+    let n = (width * height) as usize;
+    let mut full: Vec<Vec<Vec4>> = setup.active_passes.iter().map(|_| vec![Vec4::ZERO; n]).collect();
+    let mut covered = vec![false; n];
+    let mut overlaps = 0u64;
+    let mut on_band = |band: BandResult| -> Result<(), String> {
+        let start = band.band_start as usize * width as usize;
+        let end = start + band.rows as usize * width as usize;
+        for (k, pixels) in band.pass_pixels.iter().enumerate() {
+            full[k][start..end].copy_from_slice(pixels);
+        }
+        covered[start..end].copy_from_slice(&band.covered);
+        overlaps += band.overlaps;
+        Ok(())
+    };
+    let complete = match notify {
+        Some(cb) => bake_bands(&setup, cancel, progress, Some(cb), &mut on_band)?,
+        None => bake_bands(&setup, cancel, progress, None::<&mut dyn FnMut(u64)>, &mut on_band)?,
+    };
+    if !complete {
+        return Ok(ObjectBake::Cancelled);
+    }
+    let mut warnings = setup.warnings.clone();
+    if overlaps > 0 {
+        warnings.push(format!(
+            "{}: UV islands overlap on {overlaps} texel{}; the last triangle wins",
+            setup.instance.name,
+            if overlaps == 1 { "" } else { "s" }
+        ));
+    }
+    let mut images = Vec::new();
+    for (k, &pi) in setup.active_passes.iter().enumerate() {
+        let pass = &setup.passes[pi];
+        let mut pixels = std::mem::take(&mut full[k]);
+        fill_padding(&mut pixels, &covered, width, height, request.padding);
+        let depth = pass_depth(scene, setup.instance, request, pass);
+        let attribute = match &pass.kind {
+            PassKind::Attribute { kind, space } => Some((*kind, *space)),
+            _ => None,
+        };
         images.push(BakedPass {
             pass: pass.pass.clone(),
             pixels,
@@ -789,7 +915,7 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
             color_space: pass_color_space(pass, depth),
             format: pass.format,
             depth,
-            attribute: None,
+            attribute,
         });
     }
     let beauty = images
@@ -798,6 +924,120 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         .map(|p| p.pixels.clone())
         .ok_or("beauty is always required")?;
     Ok(ObjectBake::Done(BakedObject { width, height, pixels: beauty, passes: images, warnings }))
+}
+
+fn write_pixels(out: &mut impl std::io::Write, pixels: &[Vec4]) -> Result<(), String> {
+    let mut bytes = Vec::with_capacity(pixels.len() * 16);
+    for p in pixels {
+        for c in p.to_array() {
+            bytes.extend_from_slice(&c.to_ne_bytes());
+        }
+    }
+    out.write_all(&bytes).map_err(|e| e.to_string())
+}
+
+fn bake_object_streamed(
+    scene: &Scene,
+    request: &BakeRequest,
+    object: &BakeObject,
+    passes: &[ResolvedPass],
+    dir: &Path,
+    cancel: Option<&AtomicBool>,
+    progress: Option<&AtomicU64>,
+    notify: Option<&mut dyn FnMut(u64)>,
+    mut notify_pass: Option<&mut dyn FnMut(&str, u32)>,
+) -> Result<Option<StreamedBake>, String> {
+    let setup = prepare_bands(scene, request, object, passes)?;
+    let width = setup.width;
+    let height = setup.height;
+    let temp = std::env::temp_dir().join(format!("aztek-bake-{}-{}", std::process::id(), object.instance));
+    let _ = std::fs::remove_dir_all(&temp);
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let mut writers = Vec::new();
+    for &pi in &setup.active_passes {
+        let path = temp.join(format!("pass-{pi}.raw"));
+        let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
+        writers.push(std::io::BufWriter::new(file));
+    }
+    let mask_path = temp.join("covered.raw");
+    let mask_file = std::fs::File::create(&mask_path).map_err(|e| e.to_string())?;
+    let mut mask = std::io::BufWriter::new(mask_file);
+    let mut overlaps = 0u64;
+    let mut on_band = |band: BandResult| -> Result<(), String> {
+        for (k, pixels) in band.pass_pixels.iter().enumerate() {
+            write_pixels(&mut writers[k], pixels)?;
+        }
+        let bytes: Vec<u8> = band.covered.iter().map(|&b| u8::from(b)).collect();
+        mask.write_all(&bytes).map_err(|e| e.to_string())?;
+        overlaps += band.overlaps;
+        Ok(())
+    };
+    let complete = match notify {
+        Some(cb) => bake_bands(&setup, cancel, progress, Some(cb), &mut on_band)?,
+        None => bake_bands(&setup, cancel, progress, None::<&mut dyn FnMut(u64)>, &mut on_band)?,
+    };
+    for writer in &mut writers {
+        writer.flush().map_err(|e| e.to_string())?;
+    }
+    mask.flush().map_err(|e| e.to_string())?;
+    drop(writers);
+    drop(mask);
+    if !complete {
+        let _ = std::fs::remove_dir_all(&temp);
+        return Ok(None);
+    }
+    let mask_bytes = std::fs::read(&mask_path).map_err(|e| e.to_string())?;
+    let covered: Vec<bool> = mask_bytes.iter().map(|&b| b != 0).collect();
+    let mut warnings = setup.warnings.clone();
+    if overlaps > 0 {
+        warnings.push(format!(
+            "{}: UV islands overlap on {overlaps} texel{}; the last triangle wins",
+            setup.instance.name,
+            if overlaps == 1 { "" } else { "s" }
+        ));
+    }
+    let mut metadata = Vec::new();
+    let mut files = Vec::new();
+    for &pi in &setup.active_passes {
+        let pass = &setup.passes[pi];
+        if let Some(cb) = notify_pass.as_deref_mut() {
+            cb(pass.pass.name(), pi as u32);
+        }
+        let temp_path = temp.join(format!("pass-{pi}.raw"));
+        let bytes = std::fs::read(&temp_path).map_err(|e| e.to_string())?;
+        let mut pixels = Vec::with_capacity(bytes.len() / 16);
+        for chunk in bytes.chunks_exact(16) {
+            let mut v = [0.0f32; 4];
+            for k in 0..4 {
+                v[k] = f32::from_ne_bytes(chunk[k * 4..k * 4 + 4].try_into().unwrap());
+            }
+            pixels.push(Vec4::from_array(v));
+        }
+        fill_padding(&mut pixels, &covered, width, height, request.padding);
+        let depth = pass_depth(scene, setup.instance, request, pass);
+        let color_space = pass_color_space(pass, depth);
+        let file_name = pass_file_name(request, pass.pass.name(), pass.format);
+        let path = dir.join(&file_name);
+        write_pass(&path, width, height, &pass.pass, &pixels, pass.channels, pass.format, depth, color_space)?;
+        let attribute = match &pass.kind {
+            PassKind::Attribute { kind, space } => Some((*kind, *space)),
+            _ => None,
+        };
+        metadata.push(BakedPass {
+            pass: pass.pass.clone(),
+            pixels: Vec::new(),
+            channels: pass.channels,
+            color_space,
+            format: pass.format,
+            depth,
+            attribute,
+        });
+        files.push(path);
+        let _ = std::fs::remove_file(temp_path);
+    }
+    let _ = std::fs::remove_file(mask_path);
+    let _ = std::fs::remove_dir_all(&temp);
+    Ok(Some(StreamedBake { width, height, passes: metadata, files, warnings }))
 }
 
 /// Grow covered texels into their neighbours, one texel at a time, averaging the covered neighbours. The fill keeps
@@ -867,6 +1107,9 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
         st.texels_total = total;
         st.elapsed = started.elapsed();
     }
+    if request.merge_passes && width * height > request.stream_threshold {
+        return Err("merge_passes above the streaming threshold is not supported; use one file per pass".into());
+    }
     let mut result = BakeResult::default();
     let mut used_folders = HashSet::new();
     for (oi, object) in request.objects.iter().enumerate() {
@@ -887,21 +1130,6 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
             st.elapsed = started.elapsed();
             st.warnings = result.warnings.clone();
         }
-        let mut progress = |covered: u64| {
-            let mut st = status.lock().unwrap();
-            let base = oi as u64 * passes.len() as u64 * width as u64 * height as u64;
-            st.texels_done = (base + covered * passes.len() as u64).min(total);
-            st.elapsed = started.elapsed();
-        };
-        let baked = match bake_object_resolved(scene, request, object, &passes, cancel, Some(&mut progress)) {
-            Ok(ObjectBake::Done(b)) => b,
-            Ok(ObjectBake::Cancelled) => break,
-            Err(e) => {
-                result.warnings.push(e);
-                continue;
-            }
-        };
-        result.warnings.extend(baked.warnings.iter().cloned());
         let base = folder_name(&instance.name, object.instance);
         let mut folder = base.clone();
         let mut k = 1u32;
@@ -910,13 +1138,56 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
             k += 1;
         }
         let dir = request.output_folder.join(&folder);
+        let progress = AtomicU64::new(0);
+        let mut notify = |done: u64| {
+            let mut st = status.lock().unwrap();
+            let base = oi as u64 * passes.len() as u64 * width as u64 * height as u64;
+            st.texels_done = (base + done * passes.len() as u64).min(total);
+            st.elapsed = started.elapsed();
+        };
+        let mut notify_pass = |name: &str, index: u32| {
+            let mut st = status.lock().unwrap();
+            st.pass = name.to_string();
+            st.pass_index = index;
+            st.elapsed = started.elapsed();
+        };
+        let streaming = width * height > request.stream_threshold;
+        let (baked, streamed_files) = if streaming {
+            match bake_object_streamed(scene, request, object, &passes, &dir, cancel, Some(&progress), Some(&mut notify), Some(&mut notify_pass)) {
+                Ok(Some(streamed)) => (
+                    BakedObject { width: streamed.width, height: streamed.height, pixels: Vec::new(), passes: streamed.passes, warnings: streamed.warnings },
+                    Some(streamed.files),
+                ),
+                Ok(None) => break,
+                Err(e) => {
+                    result.warnings.push(e);
+                    continue;
+                }
+            }
+        } else {
+            match bake_object_resolved(scene, request, object, &passes, cancel, Some(&progress), Some(&mut notify)) {
+                Ok(ObjectBake::Done(b)) => (b, None),
+                Ok(ObjectBake::Cancelled) => break,
+                Err(e) => {
+                    result.warnings.push(e);
+                    continue;
+                }
+            }
+        };
+        result.warnings.extend(baked.warnings.iter().cloned());
         let materials: Vec<String> = instance
             .shaders
             .iter()
             .filter_map(|&i| scene.material_names.get(i as usize).cloned())
             .collect();
         let mut manifest_passes = Vec::new();
-        if request.merge_passes {
+        if let Some(files) = streamed_files {
+            for (p, path) in baked.passes.iter().zip(files.iter()) {
+                let file_name = path.file_name().and_then(|s| s.to_str()).unwrap_or("pass");
+                result.files.push(path.clone());
+                manifest_passes.push(pass_json(request, p, file_name));
+            }
+        } else if request.merge_passes {
             if cancelled(cancel) {
                 break;
             }
@@ -1854,6 +2125,165 @@ mod tests {
             }
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn attr_plane() -> Scene {
+        let mut scene = lit_plane();
+        let m = scene.geo.instances[0].shaders[0];
+        scene.bake_attributes[m as usize] = vec![
+            attr("baseColor", Input::Const(Vec3::new(0.2, 0.4, 0.6)), AttributeKind::Color),
+            attr("baseMetalness", Input::c(0.35), AttributeKind::Scalar),
+            attr("coatDarkening", Input::c(0.6), AttributeKind::Scalar),
+        ];
+        scene
+    }
+
+    #[test]
+    fn serial_and_all_threads_are_bit_identical() {
+        let dir_a = temp_dir("serial");
+        let dir_b = temp_dir("parallel");
+        let mut ra = request(64, 64);
+        ra.samples = 2;
+        ra.aa = 1;
+        ra.padding = 2;
+        ra.format = BakeFormat::Png;
+        ra.depth = BitDepth::Eight;
+        ra.stream_threshold = 1024 * 1024;
+        ra.passes = vec![
+            BakePassSpec::beauty(),
+            BakePassSpec::aov("N"),
+            BakePassSpec::attribute("baseColor"),
+            BakePassSpec::attribute("baseMetalness"),
+        ];
+        ra.output_folder = dir_a.clone();
+        let mut rb = ra.clone();
+        rb.output_folder = dir_b.clone();
+        let serial = {
+            let scene = attr_plane();
+            let mut job = Bake::start(Arc::new(scene), ra, 1);
+            job.wait();
+            job.result().unwrap().unwrap()
+        };
+        let parallel = {
+            let scene = attr_plane();
+            let mut job = Bake::start(Arc::new(scene), rb, 0);
+            job.wait();
+            job.result().unwrap().unwrap()
+        };
+        assert_eq!(serial.files.len(), parallel.files.len());
+        for (a, b) in serial.files.iter().zip(parallel.files.iter()) {
+            assert_eq!(a.file_name(), b.file_name());
+            assert_eq!(std::fs::read(a).unwrap(), std::fs::read(b).unwrap(), "{} differs", a.display());
+        }
+        assert_eq!(std::fs::read(&serial.manifests[0]).unwrap(), std::fs::read(&parallel.manifests[0]).unwrap());
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+    }
+
+    #[test]
+    fn streaming_path_matches_full_buffers() {
+        let dir_stream = temp_dir("stream");
+        let dir_full = temp_dir("full");
+        let scene = attr_plane();
+        let mut stream = request(32, 32);
+        stream.samples = 2;
+        stream.aa = 1;
+        stream.padding = 2;
+        stream.format = BakeFormat::Png;
+        stream.depth = BitDepth::Eight;
+        stream.stream_threshold = 1;
+        stream.passes = vec![
+            BakePassSpec::beauty(),
+            BakePassSpec::aov("N"),
+            BakePassSpec::attribute("baseColor"),
+            BakePassSpec::attribute("baseMetalness"),
+        ];
+        stream.output_folder = dir_stream.clone();
+        let mut full = stream.clone();
+        full.stream_threshold = 1024 * 1024;
+        full.output_folder = dir_full.clone();
+        let streamed = bake(&scene, &stream).unwrap();
+        let buffered = bake(&scene, &full).unwrap();
+        assert_eq!(streamed.files.len(), buffered.files.len());
+        for (a, b) in streamed.files.iter().zip(buffered.files.iter()) {
+            assert_eq!(a.file_name(), b.file_name());
+            assert_eq!(std::fs::read(a).unwrap(), std::fs::read(b).unwrap(), "{} differs", a.display());
+        }
+        assert_eq!(std::fs::read(&streamed.manifests[0]).unwrap(), std::fs::read(&buffered.manifests[0]).unwrap());
+        let mut merge = stream.clone();
+        merge.merge_passes = true;
+        merge.output_folder = temp_dir("stream-merge");
+        assert!(bake(&scene, &merge).is_err(), "merge above the streaming threshold is refused");
+        let _ = std::fs::remove_dir_all(&dir_stream);
+        let _ = std::fs::remove_dir_all(&dir_full);
+    }
+
+    #[test]
+    #[ignore]
+    fn bake_scaling_measurement() {
+        let threads = std::thread::available_parallelism().map_or(0, |n| n.get());
+        let mut request = request(512, 512);
+        request.samples = 4;
+        request.aa = 1;
+        request.padding = 0;
+        request.format = BakeFormat::Exr;
+        request.depth = BitDepth::Sixteen;
+        request.stream_threshold = 1024 * 1024;
+        request.passes = vec![BakePassSpec::beauty(), BakePassSpec::aov("N"), BakePassSpec::aov("Z"), BakePassSpec::attribute("baseColor")];
+        request.output_folder = temp_dir("scaling-serial");
+        let t = std::time::Instant::now();
+        let serial = {
+            let scene = attr_plane();
+            let mut job = Bake::start(Arc::new(scene), request.clone(), 1);
+            job.wait();
+            job.result().unwrap().unwrap()
+        };
+        let serial_time = t.elapsed().as_secs_f64();
+        request.output_folder = temp_dir("scaling-parallel");
+        let t = std::time::Instant::now();
+        let parallel = {
+            let scene = attr_plane();
+            let mut job = Bake::start(Arc::new(scene), request.clone(), 0);
+            job.wait();
+            job.result().unwrap().unwrap()
+        };
+        let parallel_time = t.elapsed().as_secs_f64();
+        println!(
+            "bake scaling: {} threads, serial {:.3}s, parallel {:.3}s, speedup {:.2}x, {} files",
+            threads,
+            serial_time,
+            parallel_time,
+            serial_time / parallel_time.max(1e-9),
+            parallel.files.len()
+        );
+        assert_eq!(serial.files.len(), parallel.files.len());
+        let _ = std::fs::remove_dir_all(&request.output_folder);
+    }
+
+    #[test]
+    #[ignore]
+    fn bake_streaming_memory_probe() {
+        let mut request = request(2048, 2048);
+        request.samples = 1;
+        request.aa = 1;
+        request.padding = 4;
+        request.format = BakeFormat::Exr;
+        request.depth = BitDepth::Sixteen;
+        request.stream_threshold = 1;
+        request.passes = vec![
+            BakePassSpec::beauty(),
+            BakePassSpec::aov("N"),
+            BakePassSpec::aov("Z"),
+            BakePassSpec::attribute("baseColor"),
+            BakePassSpec::attribute("baseMetalness"),
+            BakePassSpec::attribute("coatDarkening"),
+        ];
+        request.output_folder = temp_dir("streaming-memory");
+        let scene = attr_plane();
+        let t = std::time::Instant::now();
+        let result = bake(&scene, &request).unwrap();
+        println!("streaming memory probe: {:.3}s, {} files", t.elapsed().as_secs_f64(), result.files.len());
+        let _ = std::fs::remove_dir_all(&request.output_folder);
     }
 
     #[test]
