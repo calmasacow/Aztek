@@ -152,7 +152,7 @@ MItCurveCV	present	14	14	0			17	0
 MItDag	present	20	28	0			24	0
 MItDependencyGraph	present	38	40	0			45	0
 MItDependencyNodes	present	8	10	0		10	0
-MItEdits	missing class	16	0	16	(whole class)		17	17
+MItEdits	present	16	16	0			17	0
 MItGeometry	present	18	27	0			25	0
 MItInstancer	present	15	15	0			15	0
 MItMeshEdge	present	27	35	0			32	0
