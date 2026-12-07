@@ -1,0 +1,223 @@
+// AEdagNodeCommon: the common part of the Attribute Editor page for every DAG node. It shows the node's bounding box,
+// the outliner colour it may carry, whether the outliner shows it and whether it is hidden there. The values live on the
+// node when it has them; a node without them keeps the last value in an option variable so the controls still answer.
+// The outliner itself is not rebuilt from here.
+
+proc int aedagHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string aedagNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc string aedagAttrOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string aedagField(string $kind, string $name)
+{
+    return ("AEdag" + $kind + "_" + $name);
+}
+
+proc string aedagStored(string $node, string $name, string $fallback)
+{
+    string $key = "AEdag_" + $node + "_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc aedagStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue ("AEdag_" + $node + "_" + $name) $value;
+}
+
+proc float[] aedagFloats(string $text)
+{
+    string $parts[];
+    tokenize $text " ," $parts;
+    float $out[];
+    for ($part in $parts)
+        if ($part != "")
+            $out[size($out)] = (float)$part;
+    return $out;
+}
+
+proc float[] aedagBbox(string $node, string $which)
+{
+    float $box[3] = {0.0, 0.0, 0.0};
+    string $attr = ($which == "min") ? "boundingBoxMin" : "boundingBoxMax";
+    if (aedagHas($node, $attr))
+        catchQuiet($box = `getAttr ($node + "." + $attr)`);
+    else {
+        string $text = aedagStored($node, $attr, "0 0 0");
+        float $values[] = aedagFloats($text);
+        if (size($values) >= 3) {
+                $box[0] = $values[0];
+                $box[1] = $values[1];
+                $box[2] = $values[2];
+            }
+    }
+    return $box;
+}
+
+proc aedagSetBboxField(string $field, float $box[])
+{
+    if (!`textField -exists $field`)
+        return;
+    textField -edit -text ("" + $box[0] + " " + $box[1] + " " + $box[2]) $field;
+}
+
+// The bounding box's smallest corner, read-only.
+global proc AEnewBbox(string $minBox, string $maxBox)
+{
+    string $node = aedagNodeOf($minBox);
+    textField -editable 0 -width 180 (aedagField("Min", $node));
+    textField -editable 0 -width 180 (aedagField("Max", $node));
+    AEreplaceBbox($minBox, $maxBox);
+}
+
+global proc AEreplaceBbox(string $minBox, string $maxBox)
+{
+    string $node = aedagNodeOf($minBox);
+    aedagSetBboxField(aedagField("Min", $node), aedagBbox($node, "min"));
+    aedagSetBboxField(aedagField("Max", $node), aedagBbox($node, "max"));
+}
+
+global proc AEoutlinerColorSet(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    string $attr = aedagAttrOf($plug);
+    string $control = ("AEdagColor_" + $node);
+    float $rgb[3] = {1.0, 1.0, 1.0};
+    if (`colorSliderGrp -exists $control`)
+        catchQuiet($rgb = `colorSliderGrp -query -rgbValue $control`);
+    aedagStore($node, "outlinerColor", ("" + $rgb[0] + " " + $rgb[1] + " " + $rgb[2]));
+    if (aedagHas($node, $attr))
+        catchQuiet(`setAttr -type double3 ($node + "." + $attr) $rgb[0] $rgb[1] $rgb[2]`);
+}
+
+global proc AEoutlinerColorNew(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    colorSliderGrp -label "" -rgbValue 1.0 1.0 1.0 -changeCommand ("AEoutlinerColorSet \"" + $plug + "\"") ("AEdagColor_" + $node);
+    AEoutlinerColorReplace($plug);
+}
+
+global proc AEoutlinerColorReplace(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    string $attr = aedagAttrOf($plug);
+    string $control = ("AEdagColor_" + $node);
+    if (!`colorSliderGrp -exists $control`)
+        return;
+    float $rgb[3] = {1.0, 1.0, 1.0};
+    if (aedagHas($node, $attr))
+        catchQuiet($rgb = `getAttr ($node + "." + $attr)`);
+    else {
+        string $text = aedagStored($node, "outlinerColor", "1 1 1");
+        float $values[] = aedagFloats($text);
+        if (size($values) >= 3) {
+                $rgb[0] = $values[0];
+                $rgb[1] = $values[1];
+                $rgb[2] = $values[2];
+            }
+    }
+    catchQuiet(`colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] $control`);
+}
+
+global proc AEuseOutlinerColorNew(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    checkBox -label "" -value 1 -changeCommand ("setAttr \"" + $plug + "\" " + "`checkBox -query -value AEdagUseColor_" + $node + "`") ("AEdagUseColor_" + $node);
+    AEuseOutlinerColorReplace($plug);
+}
+
+global proc AEuseOutlinerColorReplace(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    string $attr = aedagAttrOf($plug);
+    string $control = ("AEdagUseColor_" + $node);
+    if (!`checkBox -exists $control`)
+        return;
+    int $value = 0;
+    if (aedagHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else
+        catchQuiet($value = `int(aedagStored($node, "useOutlinerColor", "0"))`);
+    catchQuiet(`checkBox -edit -value $value $control`);
+}
+
+global proc AEhiddenInOutlinerNew(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    checkBox -label "" -value 0 -changeCommand ("AEhiddenInOutlinerSet \"" + $plug + "\" `checkBox -query -value AEdagHidden_" + $node + "`") ("AEdagHidden_" + $node);
+    AEhiddenInOutlinerReplace($plug);
+}
+
+global proc AEhiddenInOutlinerReplace(string $plug)
+{
+    string $node = aedagNodeOf($plug);
+    string $attr = aedagAttrOf($plug);
+    string $control = ("AEdagHidden_" + $node);
+    if (!`checkBox -exists $control`)
+        return;
+    int $value = 0;
+    if (aedagHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else
+        catchQuiet($value = `int(aedagStored($node, "hiddenInOutliner", "0"))`);
+    catchQuiet(`checkBox -edit -value $value $control`);
+}
+
+// The checkbox's command target: keep the value on the node when it has the attribute.
+global proc AEhiddenInOutlinerSet(string $plug, int $value)
+{
+    string $node = aedagNodeOf($plug);
+    string $attr = aedagAttrOf($plug);
+    aedagStore($node, "hiddenInOutliner", ("" + $value));
+    if (aedagHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEdagNodeCommonRefreshOutliners()
+{
+    catchQuiet(`outlinerEditor -edit -refresh`);
+}
+
+global proc AEdagNodeCommon(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Node Information" -collapse 0;
+    editorTemplate -addControl "boundingBoxMin";
+    editorTemplate -addControl "boundingBoxMax";
+    editorTemplate -callCustom "AEnewBbox" "AEreplaceBbox" ($node + ".boundingBoxMin") ($node + ".boundingBoxMax");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Outliner" -collapse 0;
+    editorTemplate -callCustom "AEoutlinerColorNew" "AEoutlinerColorReplace" ($node + ".outlinerColor");
+    editorTemplate -callCustom "AEuseOutlinerColorNew" "AEuseOutlinerColorReplace" ($node + ".useOutlinerColor");
+    editorTemplate -callCustom "AEhiddenInOutlinerNew" "AEhiddenInOutlinerReplace" ($node + ".hiddenInOutliner");
+    editorTemplate -addDynamicControl "hiddenInOutliner" "AEhiddenInOutlinerReplace";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEdagNodeCommonRefreshOutliners();
+}

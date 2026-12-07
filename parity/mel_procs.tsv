@@ -671,8 +671,8 @@ AEcurvePrecisionShadedReplace		string $attrName	AEnurbsSurfaceTemplate.mel	done	
 AEcurveVarGroupTemplate		string $nodeName	AEcurveVarGroupTemplate.mel	missing	
 AEcurveWarpTemplate		string $nodeName	AEcurveWarpTemplate.mel	missing	
 AEdagContainerTemplate		string $nodeName	AEdagContainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-AEdagNodeCommon		string $nodeName	AEdagNodeCommon.mel	missing	
-AEdagNodeCommonRefreshOutliners			AEdagNodeCommon.mel	missing	
+AEdagNodeCommon		string $nodeName	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
+AEdagNodeCommonRefreshOutliners			AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEdagNodeInclude		string $nodeName	AEdagNodeInclude.mel	missing	
 AEdagNodeTemplate		string $nodeName	AEdagNodeTemplate.mel	missing	
 AEdagPoseTemplate		string $nodeName	AEdagPoseTemplate.mel	missing	
@@ -1097,8 +1097,8 @@ AEhardwareTextureQualityCB		string $attrTokens, string $messagePlug	AEhardwareTe
 AEhardwareTextureReplace		string $attrTokens, string $messagePlug	AEhardwareTextureTemplate.mel	missing	
 AEhardwareTextureTemplate		string $nodeName, string $attrTokens	AEhardwareTextureTemplate.mel	missing	
 AEheightFieldTemplate		string $nodeName	AEheightFieldTemplate.mel	missing	
-AEhiddenInOutlinerNew		string $plug	AEdagNodeCommon.mel	missing	
-AEhiddenInOutlinerReplace		string $plug	AEdagNodeCommon.mel	missing	
+AEhiddenInOutlinerNew		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
+AEhiddenInOutlinerReplace		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEhikEffectorRelated	string[]	string $node	AEhikEffectorRelated.mel	missing	
 AEhikEffectorTemplate		string $nodeName	AEhikEffectorTemplate.mel	missing	
 AEhikExpertModeEnable		string $nodeName	AEhikHandleTemplate.mel	missing	
@@ -1559,7 +1559,7 @@ AEnearestPointOnMeshTemplate		string $nodeName	AEnearestPointOnMeshTemplate.mel	
 AEnegateDLTemplate		string $nodeName	AEnegateDLTemplate.mel	missing	
 AEnegateTemplate		string $nodeName	AEnegateTemplate.mel	missing	
 AEnetworkTemplate		string $nodeName	AEnetworkTemplate.mel	missing	
-AEnewBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	missing	
+AEnewBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEnewComponent		string $node	AEnewComponent.mel	missing	
 AEnewPlace2dTxContext		string $attrNodeName	AEplace2dTextureTemplate.mel	missing	
 AEnewRenderQuality		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -1633,9 +1633,9 @@ AEorientCheckInterpType		string $nodeName	AEorientConstraintTemplate.mel	missing
 AEorientConstraintTemplate		string $nodeName	AEorientConstraintTemplate.mel	missing	
 AEorientationMarkerTemplate		string $nodeName	AEorientationMarkerTemplate.mel	missing	
 AEorthoGridTemplate		string $nodeName	AEorthoGridTemplate.mel	missing	
-AEoutlinerColorNew		string $plug	AEdagNodeCommon.mel	missing	
-AEoutlinerColorReplace		string $plug	AEdagNodeCommon.mel	missing	
-AEoutlinerColorSet		string $plug	AEdagNodeCommon.mel	missing	
+AEoutlinerColorNew		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
+AEoutlinerColorReplace		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
+AEoutlinerColorSet		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEpairBlendTemplate		string $nodeName	AEpairBlendTemplate.mel	missing	
 AEparamDimensionTemplate		string $nodeName	AEparamDimensionTemplate.mel	missing	
 AEparentCacheNew		string $plug	AEparentConstraintTemplate.mel	missing	
@@ -2003,7 +2003,7 @@ AErenderTargetTemplate		string $nodeName	AErenderTargetTemplate.mel	missing
 AErenderUtilityListTemplate		string $nodeName	AErenderUtilityListTemplate.mel	missing	
 AErenderedImageSourceTemplate		string $nodeName	AErenderedImageSourceTemplate.mel	missing	
 AErepFitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
-AEreplaceBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	missing	
+AEreplaceBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEreplaceHWInstancing			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEreplaceLightExclusive		string $instObjGroups	AElightCommon.mel	missing	
 AEreplaceLightLinkTool			AEdefaultLightListTemplate.mel	missing	
@@ -2316,8 +2316,8 @@ AEuseGamma		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of s
 AEuseHwFog		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseMB		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseMultiPixelFilterControl		string $nodeName	AErenderQualityTemplate.mel	missing	
-AEuseOutlinerColorNew		string $plug	AEdagNodeCommon.mel	missing	
-AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	missing	
+AEuseOutlinerColorNew		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
+AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEuseSSAO		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseTransparentQuality		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuvChooserTemplate		string $nodeName	AEuvChooserTemplate.mel	missing	
