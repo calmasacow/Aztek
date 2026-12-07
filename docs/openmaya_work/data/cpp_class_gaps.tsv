@@ -160,9 +160,9 @@ MItMeshFaceVertex	present	26	26	0			31	0
 MItMeshPolygon	present	65	74	0			74	0
 MItMeshVertex	present	38	43	0			46	0
 MItSelectionList	present	13	16	0			14	0
-MItSubdEdge	missing class	13	0	13	(whole class)		13	13
-MItSubdFace	missing class	10	0	10	(whole class)		10	10
-MItSubdVertex	missing class	10	0	10	(whole class)		10	10
+MItSubdEdge	present	13	13	0			13	0
+MItSubdFace	present	10	10	0			10	0
+MItSubdVertex	present	10	10	0			10	0
 MItSurfaceCV	present	17	17	0			20	0
 MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
