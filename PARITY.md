@@ -6759,6 +6759,12 @@ a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs` and the batch script
 `crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
 
+
+
+## Namespace Editor callbacks
+
+07/12/2026. The scripted Namespace Editor keeps its tree selection, makes a selected namespace current, restores the stored selection after a refresh, renames through the tree helper, and enables its buttons from the selection. The Options menu carries the relative-names item and the Help menu its entry. The editor window remains Aztek's native one; the relative-names preference is answered by the namespace command. Tests are `crates/aztek_host/tests/procs_namespace_editor.rs` and the batch script `crates/aztek_host/tests/batch/namespace_editor.mel`.
+
 ## Humanoid IK rig creation
 
 07/12/2026. `hikDoCreateControlRig` builds a character's control rig and records its scale; `hikCreateControlRigNode` and
@@ -6772,3 +6778,4 @@ and `hikGetEffectorFromCharacterStateFromCharacter` finds a solver's effector re
 connectors that are absent are recorded in option variables or message links, as `docs/SCRIPT_GAPS.md` says. Tests are
 `crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
+
