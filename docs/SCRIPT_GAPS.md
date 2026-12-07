@@ -662,6 +662,10 @@ the script uses it.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
+
+- componentEditorWindow: buildComponentEditorControls/buildComponentEditorTab/setTabOpType/componentEditorRemember/componentEditorRemoveTab/componentEditorSceneCB: needs componentEditor -q -operationLabels, -operationCount and -newTab/removeTab (the host control answers no labels, so the seven default tabs and the custom tab order are kept in option variables CEdefaultOperationLabels and CEcustomTabOrder)
+- componentEditorWindow: compEdPrecisionPrompt: needs precisionPrompt (without it the precision is left as set and a warning says where to change it)
+- componentEditorWindow: compEdMenuCmd/OptionMenuSelectionChangeCB/ceSyncWindowToOptionVars: needs componentEditor -normalizeWeights and the per-editor option queries (the mode is kept in optionVar CEAutoNormalization and the menu state in the CE* option variables)
 - hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
 - hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
 - hikRigCreationUtils: hikAddFkToControlRig/hikAddIkToControlRig: needs GetHIKNodeName/GetHIKEffectorName for every slot (known slots are read with listAttr and the effector ID is stored)
