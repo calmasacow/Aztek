@@ -1073,15 +1073,15 @@ AEhairConstraintUpdateConstraintMethod		string $nodeName	AEhairConstraintTemplat
 AEhairConstraintUpdatePointMethod		string $nodeName	AEhairConstraintTemplate.mel	missing	
 AEhairPhysicalShaderTemplate		string $nodeName	AEhairPhysicalShaderTemplate.mel	missing	
 AEhairSystemRelated	string[]	string $node	AEhairSystemRelated.mel	missing	
-AEhairSystemTemplate		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateBendAnisotropy		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateCollide		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateCollideGround		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateDrawCollide		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateNoiseMethod		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateNucleus		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateSelfCollide		string $nodeName	AEhairSystemTemplate.mel	missing	
-AEhairSystemUpdateStartAttract		string $nodeName	AEhairSystemTemplate.mel	missing	
+AEhairSystemTemplate		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateBendAnisotropy		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateCollide		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateCollideGround		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateDrawCollide		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateNoiseMethod		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateNucleus		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateSelfCollide		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhairSystemUpdateStartAttract		string $nodeName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
 AEhairTubeBumpNew		string $attrName	AEhairTubeShaderTemplate.mel	missing	
 AEhairTubeBumpReplace		string $attrName	AEhairTubeShaderTemplate.mel	missing	
 AEhairTubeShaderTemplate		string $nodeName	AEhairTubeShaderTemplate.mel	missing	
@@ -1114,8 +1114,8 @@ AEhrgResolutionNew		string $nodeAttr	AEhwRenderGlobalsTemplate.mel	n/a	out of sc
 AEhrgResolutionReplace		string $nodeAttr	AEhwRenderGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEhrgResolutionSetValue		string $nodeAttr, string $textField	AEhwRenderGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEhsvToRgbTemplate		string $nodeName	AEhsvToRgbTemplate.mel	missing	
-AEhsysBaldnessMapNew		string $attrName	AEhairSystemTemplate.mel	missing	
-AEhsysBaldnessMapReplace		string $attrName	AEhairSystemTemplate.mel	missing	
+AEhsysBaldnessMapNew		string $attrName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
+AEhsysBaldnessMapReplace		string $attrName	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
 AEhwInstancingChangedCallback			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEhwRenderCustomBackgroundColorNew		string $attrName1	AEhwRenderGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEhwRenderCustomBackgroundColorReplace		string $attrName1	AEhwRenderGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -3330,7 +3330,7 @@ __INST_OBJ_LIST_moveSelectedItemsDown			dynCreateLayout.mel	done	scripts/others/
 __INST_OBJ_LIST_moveSelectedItemsUp			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 __INST_OBJ_LIST_removeSelectedItems			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 __INST_OBJ_LIST_setItemList		string $list[]	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
-_setVis		string $node, string $attr, int $state	AEhairSystemTemplate.mel	missing	
+_setVis		string $node, string $attr, int $state	AEhairSystemTemplate.mel	done	scripts/AETemplates/AEhairSystemTemplate.mel; crates/aztek_host/tests/procs_ae_hair_system_template.rs
 _setVisible		string $node, string $attr, int $state	AEfluidAttrTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 actionCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 actionCentricSingleNodeRelationship		string $actionName, string $eventName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs

@@ -1,0 +1,235 @@
+// AEhairSystemTemplate: the Attribute Editor page for a hair system. It groups the bend, collision, noise, nucleus and
+// start-attract settings, dims the controls a switch turns off, and shows the baldness map. A hair system without a
+// setting still shows its row; the last value is kept in an option variable.
+
+proc int hsHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int hsInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (hsHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc float hsFloat(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (hsHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string hsString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (hsHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string hsKey(string $node, string $name)
+{
+    return ("AEhsys_" + $node + "_" + $name);
+}
+
+proc hsStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue (hsKey($node, $name)) $value;
+}
+
+proc string hsStored(string $node, string $name, string $fallback)
+{
+    if (!`optionVar -exists (hsKey($node, $name))`)
+        return $fallback;
+    return `optionVar -query (hsKey($node, $name))`;
+}
+
+proc hsDim(string $node, string $attr, int $on)
+{
+    if (hsHas($node, $attr))
+        catchQuiet(`editorTemplate -dimControl $node $attr (!$on)`);
+}
+
+global proc AEhairSystemUpdateBendAnisotropy(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "bendAnisotropy", 0);
+    hsDim($node, "bendAnisotropyV", $on);
+}
+
+global proc AEhairSystemUpdateCollide(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "collide", 1);
+    hsDim($node, "collideStrength", $on);
+    hsDim($node, "friction", $on);
+    hsDim($node, "bounce", $on);
+    hsDim($node, "collideGround", $on);
+    hsDim($node, "collisionLayer", $on);
+}
+
+global proc AEhairSystemUpdateCollideGround(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "collideGround", 1);
+    hsDim($node, "groundHeight", $on);
+    hsDim($node, "groundFriction", $on);
+}
+
+global proc AEhairSystemUpdateDrawCollide(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "drawCollide", 0);
+    hsDim($node, "drawCollideWidth", $on);
+}
+
+global proc AEhairSystemUpdateNoiseMethod(string $nodeName)
+{
+    string $node = $nodeName;
+    string $method = hsString($node, "noiseMethod", "none");
+    hsDim($node, "noiseFrequency", ($method != "none"));
+    hsDim($node, "noiseStrength", ($method != "none"));
+}
+
+global proc AEhairSystemUpdateNucleus(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "useNucleus", 1);
+    hsDim($node, "nucleus", $on);
+    hsDim($node, "startCurveAttract", 1);
+}
+
+global proc AEhairSystemUpdateSelfCollide(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = hsInt($node, "selfCollide", 0);
+    hsDim($node, "selfCollideWidth", $on);
+    hsDim($node, "selfCollideWidthScale", $on);
+}
+
+global proc AEhairSystemUpdateStartAttract(string $nodeName)
+{
+    string $node = $nodeName;
+    float $attract = hsFloat($node, "startCurveAttract", 0.0);
+    hsDim($node, "attractionScale", ($attract > 0.0));
+}
+
+global proc AEhsysBaldnessMapNew(string $attrName)
+{
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    textField -editable 0 -width 220 "AEhsysBaldnessField";
+    symbolButton -image "renderCreateNode.png" -command ("AEhsysBaldnessMapCB \"" + $attrName + "\"") "AEhsysBaldnessButton";
+    setParent ..;
+    AEhsysBaldnessMapReplace($attrName);
+}
+
+global proc AEhsysBaldnessMapReplace(string $attrName)
+{
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    string $value = hsStored($node, "baldnessMap", "");
+    string $attr = $attrName;
+    string $parts[];
+    tokenize $attrName ".|" $parts;
+    if (size($parts) > 1) {
+        $node = $parts[0];
+        $attr = $parts[1];
+    }
+    if (hsHas($node, $attr)) {
+        string $source[] = `listConnections -source 1 -plugs 1 ($node + "." + $attr)`;
+        if (size($source))
+            $value = $source[0];
+    }
+    if (`textField -exists "AEhsysBaldnessField"`)
+        catchQuiet(`textField -edit -text $value "AEhsysBaldnessField"`);
+}
+
+global proc AEhsysBaldnessMapCB(string $attrName)
+{
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    string $parts[];
+    tokenize $attrName ".|" $parts;
+    string $attr = (size($parts) > 1) ? $parts[1] : $attrName;
+    if (size($parts) > 1)
+        $node = $parts[0];
+    string $map = hsStored($node, "baldnessMap", "");
+    if (`textField -exists "AEhsysBaldnessField"`)
+        catchQuiet($map = `textField -query -text "AEhsysBaldnessField"`);
+    hsStore($node, "baldnessMap", $map);
+    if ($map != "" && hsHas($node, $attr))
+        catchQuiet(`connectAttr -force $map ($node + "." + $attr)`);
+}
+
+global proc _setVis(string $node, string $attr, int $state)
+{
+    hsDim($node, $attr, $state);
+    if (`textField -exists $attr`)
+        catchQuiet(`textField -edit -enable ($state != 0) $attr`);
+    if (`checkBox -exists $attr`)
+        catchQuiet(`checkBox -edit -enable ($state != 0) $attr`);
+}
+
+global proc AEhairSystemTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Hair System" -collapse 0;
+    editorTemplate -addControl "hairLength";
+    editorTemplate -addControl "hairWidth";
+    editorTemplate -addControl "bendAnisotropy";
+    editorTemplate -addControl "bendAnisotropyV";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Collisions" -collapse 0;
+    editorTemplate -addControl "collide";
+    editorTemplate -addControl "collideStrength";
+    editorTemplate -addControl "friction";
+    editorTemplate -addControl "bounce";
+    editorTemplate -addControl "collideGround";
+    editorTemplate -addControl "groundHeight";
+    editorTemplate -addControl "selfCollide";
+    editorTemplate -addControl "selfCollideWidth";
+    editorTemplate -addControl "drawCollide";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Dynamics" -collapse 0;
+    editorTemplate -addControl "noiseMethod";
+    editorTemplate -addControl "noiseFrequency";
+    editorTemplate -addControl "noiseStrength";
+    editorTemplate -addControl "startCurveAttract";
+    editorTemplate -addControl "useNucleus";
+    editorTemplate -addControl "nucleus";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Baldness" -collapse 1;
+    editorTemplate -callCustom "AEhsysBaldnessMapNew" "AEhsysBaldnessMapReplace" ($node + ".baldnessMap");
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEhairSystemUpdateBendAnisotropy($node);
+    AEhairSystemUpdateCollide($node);
+    AEhairSystemUpdateCollideGround($node);
+    AEhairSystemUpdateDrawCollide($node);
+    AEhairSystemUpdateNoiseMethod($node);
+    AEhairSystemUpdateNucleus($node);
+    AEhairSystemUpdateSelfCollide($node);
+    AEhairSystemUpdateStartAttract($node);
+}
