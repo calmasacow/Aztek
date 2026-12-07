@@ -127,10 +127,17 @@ public:
     void set_all(const QString& key, const QString& json);
 signals:
     void rightClick(QPoint global, int mods);
+protected:
+    bool event(QEvent*) override;
+    bool eventFilter(QObject*, QEvent*) override;
 private:
     void relayout();
+    void position_dividers();
     QList<ModelPanel*> panels_;
     QGridLayout* grid_;
+    QWidget* row_divider_ = nullptr;
+    QWidget* column_divider_ = nullptr;
+    int divider_offset_ = 0;
     int kind_ = 0;
     int last_multi_ = 4;
     int last_multi_focus_ = 1;

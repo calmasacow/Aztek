@@ -546,6 +546,20 @@ fn make_material(s: &mut Session, ty: &str, name: &str) -> String {
 }
 
 #[test]
+fn harold_swatches_render_materials_after_the_default_slot() {
+    let mut s = scene();
+    let dir = bake_dir("swatches");
+    for ty in ["lambert", "openPBRSurface"] {
+        let material = make_material(&mut s, ty, ty);
+        let image = dir.join(format!("{ty}.ppm"));
+        let result = run(&mut s, "haroldSwatch", json!({"args": [material], "size": 16, "file": image}));
+        assert_eq!((result["width"].as_u64(), result["height"].as_u64()), (Some(16), Some(16)));
+        assert!(std::fs::read(image).unwrap().starts_with(b"P6\n16 16\n255\n"));
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn harold_bake_writes_beauty_aovs_attributes_and_manifest() {
     let mut s = scene();
     let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();

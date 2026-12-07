@@ -546,6 +546,18 @@ PanelLayout::PanelLayout(QWidget* parent) : QWidget(parent) {
     grid_ = new QGridLayout(this);
     grid_->setContentsMargins(0, 0, 0, 0);
     grid_->setSpacing(3);
+    auto divider = [this](Qt::CursorShape cursor, const QString& name) {
+        auto* widget = new QWidget(this);
+        widget->setCursor(cursor);
+        widget->setAccessibleName(name);
+        widget->setAutoFillBackground(true);
+        widget->setBackgroundRole(QPalette::Mid);
+        widget->installEventFilter(this);
+        widget->hide();
+        return widget;
+    };
+    row_divider_ = divider(Qt::SplitVCursor, tr("Resize upper and lower panels"));
+    column_divider_ = divider(Qt::SplitHCursor, tr("Resize left and right panels"));
     // The reference's four views: top, persp / front, side. Single view starts on persp.
     for (const char* cam : {"top", "persp", "front", "side"}) {
         auto* p = new ModelPanel(cam, this);
@@ -555,6 +567,64 @@ PanelLayout::PanelLayout(QWidget* parent) : QWidget(parent) {
     }
     focus_ = 1;
     relayout();
+}
+
+bool PanelLayout::event(QEvent* e) {
+    const bool handled = QWidget::event(e);
+    if (row_divider_ && column_divider_ && (e->type() == QEvent::LayoutRequest || e->type() == QEvent::Resize))
+        position_dividers();
+    return handled;
+}
+
+bool PanelLayout::eventFilter(QObject* object, QEvent* e) {
+    if (object != row_divider_ && object != column_divider_) return QWidget::eventFilter(object, e);
+    const bool row = object == row_divider_;
+    if (e->type() == QEvent::MouseButtonPress) {
+        auto* mouse = static_cast<QMouseEvent*>(e);
+        if (mouse->button() != Qt::LeftButton) return false;
+        const QPoint point = mouse->position().toPoint();
+        divider_offset_ = row ? point.y() : point.x();
+        return true;
+    }
+    if (e->type() == QEvent::MouseMove) {
+        auto* mouse = static_cast<QMouseEvent*>(e);
+        if (!(mouse->buttons() & Qt::LeftButton)) return false;
+        const QPoint point = mapFromGlobal(mouse->globalPosition().toPoint());
+        const int span = qMax(1, (row ? height() : width()) - grid_->spacing());
+        const int target = (row ? point.y() : point.x()) - divider_offset_;
+        const int share = qBound(1, qRound(100.0 * target / span), 99);
+        if (row) {
+            if (top_share_ == share) return true;
+            top_share_ = share;
+            grid_->setRowStretch(0, share);
+            grid_->setRowStretch(1, 100 - share);
+        } else {
+            if (left_share_ == share) return true;
+            left_share_ = share;
+            grid_->setColumnStretch(0, share);
+            grid_->setColumnStretch(1, 100 - share);
+        }
+        grid_->activate();
+        position_dividers();
+        return true;
+    }
+    return QWidget::eventFilter(object, e);
+}
+
+void PanelLayout::position_dividers() {
+    const QRect first = grid_->cellRect(0, 0);
+    const QRect bottom = grid_->cellRect(1, 0);
+    const int gap_y = first.bottom() + 1;
+    row_divider_->setGeometry(0, gap_y, width(), bottom.top() - gap_y);
+    row_divider_->setVisible(kind_ >= 2 && row_divider_->height() > 0);
+
+    const QRect right = grid_->cellRect(0, 1);
+    const int gap_x = first.right() + 1;
+    // Only the row with side-by-side panels has a column divider in a three-pane layout.
+    const int top = kind_ == 5 ? bottom.top() : 0;
+    const int end = kind_ == 3 ? gap_y : height();
+    column_divider_->setGeometry(gap_x, top, right.left() - gap_x, end - top);
+    column_divider_->setVisible(kind_ != 0 && kind_ != 2 && !column_divider_->geometry().isEmpty());
 }
 
 void PanelLayout::relayout() {
@@ -597,14 +667,16 @@ void PanelLayout::relayout() {
     default:
         for (int i = 0; i < 4; ++i) place(panels_[i], i / 2, i % 2, 1, 1);
     }
-    if (kind_ == 2 || kind_ == 5) {
+    if (kind_ >= 2) {
         grid_->setRowStretch(0, top_share_);
         grid_->setRowStretch(1, 100 - top_share_);
     }
-    if (kind_ == 5) {
+    if (kind_ != 0 && kind_ != 2) {
         grid_->setColumnStretch(0, left_share_);
         grid_->setColumnStretch(1, 100 - left_share_);
     }
+    grid_->activate();
+    position_dividers();
 }
 
 void PanelLayout::set_single(bool single) {
