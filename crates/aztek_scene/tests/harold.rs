@@ -613,6 +613,158 @@ fn harold_bake_uses_selection_and_named_objects() {
 }
 
 #[test]
+fn harold_bake_named_uv_sets_use_each_layout() {
+    let mut s = scene();
+    let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
+    let m = make_material(&mut s, "openPBRSurface", "a");
+    set(&mut s, &format!("{m}.baseColor"), json!([0.6, 0.3, 0.2]));
+    run(&mut s, "sets", json!({"args": [format!("{cube}.f[0:5]")], "edit": true, "forceElement": format!("{m}SG")}));
+    // map2 is map1 squeezed into the lower left quarter, so the two sets cannot bake the same layout.
+    run(&mut s, "polyUVSet", json!({"args": ["pCube1"], "copy": true, "uvSet": "map1", "newUVSet": "map2"}));
+    run(&mut s, "polyUVSet", json!({"args": ["pCube1"], "currentUVSet": true, "uvSet": "map2"}));
+    run(&mut s, "polyEditUV", json!({"args": ["pCube1.map[*]"], "scaleU": 0.5, "scaleV": 0.5, "pivotU": 0.0, "pivotV": 0.0}));
+    run(&mut s, "polyUVSet", json!({"args": ["pCube1"], "currentUVSet": true, "uvSet": "map1"}));
+
+    let bounds = |s: &mut Session, set: &str| {
+        let mut tr = Translator::default();
+        let mut uv_sets = std::collections::HashMap::new();
+        uv_sets.insert("pCubeShape1".to_string(), set.to_string());
+        let (translated, _) = harold::translate(s, &mut tr, &Request { uv_sets, ..Default::default() }).unwrap();
+        let inst = translated.geo.instances.iter().find(|i| i.name == "pCubeShape1").unwrap();
+        let uvs = &translated.geo.meshes[inst.mesh as usize].uvs;
+        let mut max = (f32::MIN, f32::MIN);
+        let mut min = (f32::MAX, f32::MAX);
+        for uv in uvs {
+            max = (max.0.max(uv.x), max.1.max(uv.y));
+            min = (min.0.min(uv.x), min.1.min(uv.y));
+        }
+        (min, max, uvs.clone())
+    };
+    let (_, map1_max, map1_uvs) = bounds(&mut s, "map1");
+    let (_, map2_max, map2_uvs) = bounds(&mut s, "map2");
+    assert!(map1_max.0 > 0.5, "map1 should span the square: {map1_max:?}");
+    assert!(map2_max.0 <= 0.5 + 1e-5 && map2_max.1 <= 0.5 + 1e-5, "map2 should stay in the lower left quarter: {map2_max:?}");
+    assert_ne!(map1_uvs, map2_uvs, "the two sets must carry different UVs");
+
+    let dir = bake_dir("named-sets");
+    let call = |objects: &str, sub: &str| {
+        json!({
+            "objects": objects,
+            "width": 8,
+            "height": 8,
+            "samples": 1,
+            "aa": 1,
+            "padding": 0,
+            "folder": dir.join(sub).display().to_string(),
+            "format": "png",
+        })
+    };
+    let one = run(&mut s, "haroldBake", call("pCube1:map1", "one"));
+    let two = run(&mut s, "haroldBake", call("pCube1:map2", "two"));
+    let read = |r: &Value| std::fs::read(r["files"][0].as_str().unwrap()).unwrap();
+    assert_ne!(read(&one), read(&two), "each set must bake its own layout");
+    let manifest = |r: &Value| -> Value {
+        serde_json::from_slice(&std::fs::read(r["manifests"][0].as_str().unwrap()).unwrap()).unwrap()
+    };
+    assert_eq!(manifest(&one)["object"]["uv_set"], json!("map1"));
+    assert_eq!(manifest(&one)["object"]["uv_set_index"], json!(0));
+    assert_eq!(manifest(&two)["object"]["uv_set"], json!("map2"));
+    assert_eq!(manifest(&two)["object"]["uv_set_index"], json!(1));
+
+    // A row with no set uses the current set, so the default bake is unchanged.
+    let plain = run(&mut s, "haroldBake", call_simple(&dir, "plain"));
+    let named = run(&mut s, "haroldBake", call("pCube1:map1", "named"));
+    assert_eq!(read(&plain), read(&named), "the default bake must use the current set");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn call_simple(dir: &std::path::Path, sub: &str) -> Value {
+    json!({
+        "objects": "pCube1",
+        "width": 8,
+        "height": 8,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.join(sub).display().to_string(),
+        "format": "png",
+    })
+}
+
+#[test]
+fn harold_bake_two_objects_in_different_uv_sets() {
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({"name": "pCube1"}));
+    run(&mut s, "polyCube", json!({"name": "pCube2"}));
+    let a = make_material(&mut s, "openPBRSurface", "a");
+    let b = make_material(&mut s, "openPBRSurface", "b");
+    set(&mut s, &format!("{a}.baseColor"), json!([0.8, 0.2, 0.1]));
+    set(&mut s, &format!("{b}.baseColor"), json!([0.1, 0.7, 0.2]));
+    run(&mut s, "sets", json!({"args": ["pCube1"], "edit": true, "forceElement": format!("{a}SG")}));
+    run(&mut s, "sets", json!({"args": ["pCube2"], "edit": true, "forceElement": format!("{b}SG")}));
+    run(&mut s, "polyUVSet", json!({"args": ["pCube2"], "copy": true, "uvSet": "map1", "newUVSet": "map2"}));
+    run(&mut s, "polyUVSet", json!({"args": ["pCube2"], "currentUVSet": true, "uvSet": "map2"}));
+    run(&mut s, "polyEditUV", json!({"args": ["pCube2.map[*]"], "u": 0.25, "v": 0.25}));
+    run(&mut s, "polyUVSet", json!({"args": ["pCube2"], "currentUVSet": true, "uvSet": "map1"}));
+
+    let dir = bake_dir("two-sets");
+    let result = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1:map1 pCube2:map2",
+        "width": 4,
+        "height": 4,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "depth": 16,
+    }));
+    let manifests = result["manifests"].as_array().unwrap();
+    assert_eq!(manifests.len(), 2, "{result}");
+    let mut seen = Vec::new();
+    for path in manifests {
+        let manifest: Value = serde_json::from_slice(&std::fs::read(path.as_str().unwrap()).unwrap()).unwrap();
+        seen.push((manifest["object"]["name"].as_str().unwrap().to_string(), manifest["object"]["uv_set"].as_str().unwrap().to_string(), manifest["object"]["uv_set_index"].as_u64().unwrap()));
+    }
+    seen.sort();
+    assert_eq!(seen, vec![("pCubeShape1".to_string(), "map1".to_string(), 0), ("pCubeShape2".to_string(), "map2".to_string(), 1)]);
+    assert_eq!(result["files"].as_array().unwrap().len(), 2, "{result}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_missing_uv_set_warns_and_skips() {
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({"name": "pCube1"}));
+    run(&mut s, "polyCube", json!({"name": "pCube2"}));
+    let dir = bake_dir("missing-set");
+    let ok = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1:nosuch pCube2:map1",
+        "width": 2,
+        "height": 2,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "png",
+    }));
+    assert!(ok["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap_or("").contains("no UV set nosuch")), "{ok}");
+    assert_eq!(ok["files"].as_array().unwrap().len(), 1, "{ok}");
+    let only = json!({
+        "objects": "pCube1:nosuch",
+        "width": 2,
+        "height": 2,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "png",
+    });
+    assert!(s.run("haroldBake", only).is_err(), "a bake with no usable set must fail");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn harold_bake_validates_names_and_format_pairs() {
     let mut s = scene();
     let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
