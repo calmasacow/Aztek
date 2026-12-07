@@ -610,12 +610,12 @@ private:
 // The phong values a material override gives the viewport. Only values; nothing draws with them yet.
 class MaterialInputData {
 public:
-    float shininess;
+    float shininess = 0.0f;
     MColor ambient;
     MColor diffuse;
     MColor emission;
     MColor specular;
-    bool hasTransparency;
+    bool hasTransparency = false;
 };
 
 // A plug-in's override of a shader's viewport material. A derived class answers the dirty, texture and material
@@ -902,7 +902,52 @@ public:
 // ---------------------------------------------------------------------------------------------------------------------
 // Cache formats
 
-class MCacheFormatDescription;
+// The description of a cache: file distribution, frame timing and the channels it contains. It is a plain record the
+// kit keeps for a format plug-in to read and write.
+class MCacheFormatDescription {
+public:
+    enum CacheFileDistribution { kNoFile, kOneFile, kOneFilePerFrame };
+    enum CacheDataType { kUnknownData, kDouble, kDoubleArray, kDoubleVectorArray, kInt32Array, kFloatArray, kFloatVectorArray };
+    enum CacheSamplingType { kRegular, kIrregular };
+
+    MCacheFormatDescription();
+    virtual ~MCacheFormatDescription();
+    void setDistribution(CacheFileDistribution distribution);
+    void setTimePerFrame(const MTime& timePerFrame);
+    void addDescriptionInfo(const MString& info);
+    unsigned int addChannel(const MString& channelName, const MString& interpretation, CacheDataType dataType,
+                            CacheSamplingType samplingType, const MTime& samplingRate, const MTime& startTime,
+                            const MTime& endTime, MStatus* status = 0);
+    CacheFileDistribution getDistribution() const;
+    MTime getTimePerFrame() const;
+    void getStartAndEndTimes(MTime& startTime, MTime& endTime) const;
+    void getDescriptionInfo(MStringArray& info) const;
+    MStringArray getDescriptionInfo() const;
+    unsigned int getNumChannels() const;
+    MString getChannelName(unsigned int channelIndex) const;
+    MString getChannelInterpretation(unsigned int channelIndex) const;
+    CacheDataType getChannelDataType(unsigned int channelIndex) const;
+    CacheSamplingType getChannelSamplingType(unsigned int channelIndex) const;
+    MTime getChannelSamplingRate(unsigned int channelIndex) const;
+    MTime getChannelStartTime(unsigned int channelIndex) const;
+    MTime getChannelEndTime(unsigned int channelIndex) const;
+    static const char* className();
+
+private:
+    struct Channel {
+        MString name;
+        MString interpretation;
+        CacheDataType dataType;
+        CacheSamplingType samplingType;
+        MTime samplingRate;
+        MTime startTime;
+        MTime endTime;
+    };
+    CacheFileDistribution distribution_;
+    MTime timePerFrame_;
+    MStringArray descriptionInfo_;
+    std::vector<Channel> channels_;
+};
 
 // A cache file format. A plug-in format derives from this and overrides the reads and writes it supports; the kit's
 // default keeps a small binary stream, writing it to the file named in open() when close() is called.
