@@ -200,6 +200,7 @@ void MainWindow::build_runtime() {
     r("HypershadeWindow", "Windows", "Hypershade", [this] { show_hypershade(); });
     r("RenderViewWindow", "Windows", "Harold RenderView", [this] { show_render_view(this); });
     r("RenderGlobalsWindow", "Windows", "Render Settings", [this] { show_render_settings(this); });
+    r("RenderToTextureWindow", "Rendering", "Render to Texture settings", [this] { show_render_to_texture(this); });
     r("RenderIntoNewWindow", "Rendering", "Render the current frame", [this] { render_current_frame(this); });
     r("RenderCurrentFrame", "Rendering", "Render the current frame", [this] { render_current_frame(this); });
     r("IPRRenderIntoNewWindow", "Rendering", "IPR render the current frame", [this] { render_ipr(this); });

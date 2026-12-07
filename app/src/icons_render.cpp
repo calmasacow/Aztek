@@ -136,6 +136,26 @@ bool draw_render_icon(const QString& name_in, QPainter& p) {
         }
         return true;
     }
+    if (name == "renderToTexture") {
+        // A cube and a checkered map: baking the surface into an image.
+        line_pen(p, kInk, 1.2);
+        p.setBrush(QColor(70, 80, 95));
+        p.drawPolygon(QPolygonF({{3, 11}, {12, 11}, {12, 25}, {3, 25}}));
+        p.drawPolygon(QPolygonF({{3, 11}, {7, 6}, {16, 6}, {12, 11}}));
+        p.drawPolygon(QPolygonF({{12, 11}, {16, 6}, {16, 20}, {12, 25}}));
+        p.setPen(Qt::NoPen);
+        for (int y = 0; y < 2; ++y)
+            for (int x = 0; x < 2; ++x) {
+                p.setBrush((x + y) % 2 ? QColor(205, 205, 205) : QColor(70, 110, 170));
+                p.drawRect(QRectF(19 + x * 5.5, 10 + y * 5.5, 5.5, 5.5));
+            }
+        line_pen(p, kInk, 1.2);
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(19, 10, 11, 11));
+        line_pen(p, kOrange, 1.6);
+        p.drawLine(QPointF(14, 17), QPointF(17.5, 17));
+        return true;
+    }
     if (name == "skyDome") {
         // A dome of light over the ground, the sun in it.
         QRadialGradient g(QPointF(16, 26), 15);
