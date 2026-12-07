@@ -231,7 +231,7 @@ MPxTransformationMatrix	present	50	66	0			66	0
 MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	31	0			40	0
 MRampAttribute	present	25	33	0			40	0
-MRichSelection	missing class	9	0	9	(whole class)		11	11
+MRichSelection	present	9	15	0			11	0
 MSceneMessage	present	9	20	0			12	0
 MScriptUtil	present	103	103	2	createIntArrayFromList; createFloatArrayFromList		119	1
 MSelectionList	present	19	31	0			31	0

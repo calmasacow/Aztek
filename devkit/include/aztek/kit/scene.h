@@ -27,6 +27,7 @@ class MDGContext;
 class MUuid;
 class MExternalContentInfoTable;
 class MExternalContentLocationTable;
+class MPlane;
 namespace adsk { namespace Data { class Associations; } }
 
 // Changes the current dependency-graph evaluation context for the lifetime of the guard. Guards nest: each one
@@ -322,18 +323,38 @@ private:
     std::vector<MObject> comps_;
 };
 
-// A selection with a primary item and symmetry information. The kit keeps the selection itself.
+// A selection with a primary item and the symmetry the host reports for it. The selection, symmetry list, matrix and
+// plane are all kept here so both halves stay readable without another scene query.
 class MRichSelection {
 public:
     MRichSelection();
-    ~MRichSelection();
+    MRichSelection(const MRichSelection& src);
+    virtual ~MRichSelection();
+    MRichSelection& operator=(const MRichSelection& src);
+    MStatus getSelection(MSelectionList& selection) const;
+    MStatus getSymmetry(MSelectionList& symmetry) const;
+    MStatus getSymmetryMatrix(MMatrix& symmetryMatrix, MSpace::Space& space) const;
+    MStatus getSymmetryMatrix(const MDagPath& path, MSpace::Space space, MMatrix& symmetryMatrix) const;
+    MStatus getSymmetryPlane(const MDagPath& path, MSpace::Space space, MPlane& plane) const;
     MStatus clear();
-    MSelectionList& selection();
-    const MSelectionList& selection() const;
-    MStatus setSelection(const MSelectionList& list);
+    MStatus setSelection(const MSelectionList& selection);
+    static const char* className() { return "MRichSelection"; }
+
+    // The kit's own: the primary list without a copy, and the symmetry the host would have supplied.
+    MSelectionList& selection() { return selection_; }
+    const MSelectionList& selection() const { return selection_; }
+    MStatus azSetSymmetry(const MSelectionList& symmetry);
+    MStatus azSetSymmetryMatrix(const MMatrix& matrix, MSpace::Space space);
+    MStatus azSetSymmetryPlane(double a, double b, double c, double d);
 
 private:
     MSelectionList selection_;
+    MSelectionList symmetry_;
+    MMatrix symmetryMatrix_;
+    MSpace::Space symmetrySpace_;
+    bool hasSymmetryMatrix_;
+    double plane_[4];
+    bool hasPlane_;
 };
 
 namespace adsk {
