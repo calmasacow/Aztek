@@ -680,8 +680,8 @@ AEdampMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnCl
 AEdecayRegionNew		string $intensity	AEspotLightEffects.mel	missing	
 AEdecayRegionReplace		string $intensity	AEspotLightEffects.mel	missing	
 AEdefaultLightListTemplate		string $nodeName	AEdefaultLightListTemplate.mel	missing	
-AEdefaultQualityNew		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
-AEdefaultQualityReplace		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
+AEdefaultQualityNew		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
+AEdefaultQualityReplace		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AEdefaultRenderUtilityListTemplate		string $nodeName	AEdefaultRenderUtilityListTemplate.mel	missing	
 AEdefaultShaderListTemplate		string $nodeName	AEdefaultShaderListTemplate.mel	missing	
 AEdefaultTextureListTemplate		string $nodeName	AEdefaultTextureListTemplate.mel	missing	
@@ -1703,7 +1703,7 @@ AEphongTemplate		string $nodeName	AEphongTemplate.mel	missing
 AEpiTemplate		string $nodeName	AEpiTemplate.mel	missing	
 AEpixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
 AEpixelAspectReplace		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
-AEpixelFilterTypeControl		string $nodeName	AErenderQualityTemplate.mel	missing	
+AEpixelFilterTypeControl		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AEplace2dTextureTemplate		string $nodeName	AEplace2dTextureTemplate.mel	missing	
 AEplace3dTextureTemplate		string $nodeName	AEplace3dTextureTemplate.mel	missing	
 AEplanarTrimSurfaceTemplate		string $nodeName	AEplanarTrimSurfaceTemplate.mel	missing	
@@ -1935,8 +1935,8 @@ AErampShaderBumpReplace		string $attrName	AErampShaderTemplate.mel	missing
 AErampShaderCheckShadowMode		string $node	AErampShaderTemplate.mel	missing	
 AErampShaderTemplate		string $nodeName	AErampShaderTemplate.mel	missing	
 AErampTemplate		string $nodeName	AErampTemplate.mel	missing	
-AEraytraceAllNew			AErenderQualityTemplate.mel	missing	
-AEraytraceAllReplace			AErenderQualityTemplate.mel	missing	
+AEraytraceAllNew			AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
+AEraytraceAllReplace			AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AErbfSrfTemplate		string $nodeName	AErbfSrfTemplate.mel	missing	
 AErebuildCurveTemplate		string $nodeName	AErebuildCurveTemplate.mel	missing	
 AErebuildSurfaceTemplate		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
@@ -1991,7 +1991,7 @@ AErenderPluginTemplate		string $nodeName	AErenderPluginTemplate.mel	missing
 AErenderQualityMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderQualityNew		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderQualityReplace		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
-AErenderQualityTemplate		string $nodeName	AErenderQualityTemplate.mel	missing	
+AErenderQualityTemplate		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AErenderRectTemplate		string $nodeName	AErenderRectTemplate.mel	missing	
 AErenderResolutionMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderResolutionNew		string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -2071,7 +2071,7 @@ AEsequencerTemplate		string $nodeName	AEsequencerTemplate.mel	n/a	out of scope (
 AEsetColorNew		string $memberWireframeColor	AEobjectSetNoScroll.mel	done	scripts/AETemplates/AEobjectSetNoScroll.mel; crates/aztek_host/tests/procs_ae_object_set_no_scroll.rs
 AEsetColorReplace		string $memberWireframeColor	AEobjectSetNoScroll.mel	done	scripts/AETemplates/AEobjectSetNoScroll.mel; crates/aztek_host/tests/procs_ae_object_set_no_scroll.rs
 AEsetComponentsTemplate		string $nodeName	AEsetComponentsTemplate.mel	missing	
-AEsetDefaultQuality		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
+AEsetDefaultQuality		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AEsetDisplayToEmpty			showEditor.mel	done	scripts/others/showEditor.mel
 AEsetDisplayToNodes			showEditor.mel	done	scripts/others/showEditor.mel
 AEsetLocalPivots		string $nodeName	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
@@ -2315,7 +2315,7 @@ AEuseBloom		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of s
 AEuseGamma		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseHwFog		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseMB		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AEuseMultiPixelFilterControl		string $nodeName	AErenderQualityTemplate.mel	missing	
+AEuseMultiPixelFilterControl		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 AEuseOutlinerColorNew		string $plug	AEdagNodeCommon.mel	missing	
 AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	missing	
 AEuseSSAO		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5241,7 +5241,7 @@ checkAnimateTransitions		string $editor	HyperGraphEdMenu.mel	done	scripts/others
 checkAnimated		string $nodeName	AEfractalTemplate.mel	missing	
 checkAnimationRange		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkAnisotropicReflectivity		string $nodeName	AEanisotropicTemplate.mel	missing	
-checkAntiAliasing		string $nodeName	AErenderQualityTemplate.mel	missing	
+checkAntiAliasing		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
 checkAspectLock2		string $nodeName	AEresolutionTemplate.mel	missing	
 checkAspectLockHeight2		string $nodeName	AEresolutionTemplate.mel	missing	
 checkAspectLockWidth2		string $nodeName	AEresolutionTemplate.mel	missing	
