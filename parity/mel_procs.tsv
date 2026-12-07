@@ -11744,23 +11744,23 @@ polyCreateFacetProperties			polyCreateFacetProperties.mel	missing
 polyCreateFacetValues		string $toolName	polyCreateFacetValues.mel	missing	
 polyCutOptionsPopup		string $node	polyCutOptionsPopup.mel	missing	
 polyCutProperties			polyCutProperties.mel	missing	
-polyCutUVCheckerDisplayChangedFromObjectToUI			polyCutUVValues.mel	missing	
+polyCutUVCheckerDisplayChangedFromObjectToUI			polyCutUVValues.mel	done	procs_poly_cut_uv_values
 polyCutUVMirrorTopoPopup			polyCutUVOptionsPopup.mel	missing	
-polyCutUVMirrorValue			polyCutUVValues.mel	missing	
+polyCutUVMirrorValue			polyCutUVValues.mel	done	procs_poly_cut_uv_values
 polyCutUVOptionsPopup			polyCutUVOptionsPopup.mel	missing	
 polyCutUVProperties			polyCutUVProperties.mel	missing	
-polyCutUVRestoreTool		string $toolName	polyCutUVValues.mel	missing	
-polyCutUVShowTextureBordersChangedFromObjectToUI			polyCutUVValues.mel	missing	
-polyCutUVShowUVShellColoringChangedFromObjectToUI			polyCutUVValues.mel	missing	
-polyCutUVSteadyStrokeCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVSteadyStrokeChangedFromObjectToUI			polyCutUVValues.mel	missing	
-polyCutUVSteadyStrokeDistanceCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVToolLoopSpeedCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVToolSetSymmetryCB		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVToolTextureBordersCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVToolUVMapBorderColorCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	missing	
-polyCutUVValues		string $toolName	polyCutUVValues.mel	missing	
-polyCutUVValues_ResetTool		string $toolName	polyCutUVValues.mel	missing	
+polyCutUVRestoreTool		string $toolName	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVShowTextureBordersChangedFromObjectToUI			polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVShowUVShellColoringChangedFromObjectToUI			polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVSteadyStrokeCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVSteadyStrokeChangedFromObjectToUI			polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVSteadyStrokeDistanceCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVToolLoopSpeedCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVToolSetSymmetryCB		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVToolTextureBordersCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVToolUVMapBorderColorCBFromUIToObject		string $parent, string $context	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVValues		string $toolName	polyCutUVValues.mel	done	procs_poly_cut_uv_values
+polyCutUVValues_ResetTool		string $toolName	polyCutUVValues.mel	done	procs_poly_cut_uv_values
 polyCutValues		string $toolName	polyCutValues.mel	missing	
 polyDeleteVertex			polyDeleteVertex.mel	done	scripts/others/polyDeleteVertex.mel
 polyDiscCallback		string $parent, int $doIt	performPolyDisc.mel	missing	

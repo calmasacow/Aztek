@@ -6676,3 +6676,7 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+
+## Cut and Sew UV tool settings
+
+07/12/2026. The Cut and Sew settings procedures read and reset the tool context and control geometric symmetry. The checker toggle also updates existing UV editors. Drawing and brush settings that the native tool does not use are retained by the context.
