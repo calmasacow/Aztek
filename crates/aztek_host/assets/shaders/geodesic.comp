@@ -1,0 +1,74 @@
+#version 450
+// glslc --target-env=vulkan1.1 -O geodesic.comp -o geodesic.spv
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_KHR_shader_subgroup_ballot : require
+
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0, std430) readonly buffer Occupancy { uint occupancy[]; };
+layout(set = 0, binding = 1, std430) buffer Visited { uint visited[]; };
+layout(set = 0, binding = 2, std430) readonly buffer Source { uint source[]; };
+layout(set = 0, binding = 3, std430) writeonly buffer Next { uint next[]; };
+layout(set = 0, binding = 4, std430) buffer State { uint totals[2]; uint xgroups, ygroups, zgroups, reached, overflow; };
+layout(set = 0, binding = 5, std430) readonly buffer Targets { uint target[]; };
+layout(set = 0, binding = 6, std430) writeonly buffer Result { uint result[]; };
+layout(push_constant) uniform Pass { uint nx, ny, nz, capacity, count, parity, depth, prepare, filterMask; };
+
+bool discover(uint voxel) {
+    uint word = voxel >> 5;
+    uint bit = 1u << (voxel & 31u);
+    return (occupancy[word] & bit) != 0u && (atomicOr(visited[word], bit) & bit) == 0u;
+}
+void searchTarget(uint voxel) {
+    uint bucket = ((voxel ^ (voxel >> 16u)) * 0x9e3779b9u) & filterMask;
+    if ((target[count + (bucket >> 5u)] & (1u << (bucket & 31u))) == 0u) return;
+    uint lo = 0, hi = count;
+    while (lo < hi) {
+        uint mid = (lo + hi) >> 1;
+        if (target[mid] < voxel) lo = mid + 1; else hi = mid;
+    }
+    if (lo < count && target[lo] == voxel) {
+        result[lo] = depth;
+        atomicAdd(reached, 1);
+    }
+}
+void main() {
+    uint outputParity = parity ^ 1u;
+    if (prepare != 0u) {
+        if (gl_LocalInvocationIndex == 0u) {
+            totals[outputParity] = 0u;
+            uint groups = (min(totals[parity], capacity) + 127u) / 128u;
+            if (reached == count || overflow != 0u) groups = 0u;
+            xgroups = min(groups, 32768u);
+            ygroups = (groups + 32767u) / 32768u;
+            zgroups = 1u;
+        }
+        return;
+    }
+    uint lane = (gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x) * 128u + gl_LocalInvocationIndex;
+    uint found = 0u;
+    uint adjacent[6];
+    if (lane < min(totals[parity], capacity)) {
+        uint i = source[lane];
+        searchTarget(i);
+        uint row = i / nx;
+        uint x = i - row * nx, y = row % ny;
+        uint slab = nx * ny;
+        if (x + 1u < nx && discover(i+1u)) adjacent[found++] = i+1u;
+        if (x > 0u && discover(i-1u)) adjacent[found++] = i-1u;
+        if (y + 1u < ny && discover(i+nx)) adjacent[found++] = i+nx;
+        if (y > 0u && discover(i-nx)) adjacent[found++] = i-nx;
+        if (i < (nz-1u)*slab && discover(i+slab)) adjacent[found++] = i+slab;
+        if (i >= slab && discover(i-slab)) adjacent[found++] = i-slab;
+    }
+    // Reserve space for the subgroup's new voxels with one atomic counter update.
+    uint groupCount = subgroupAdd(found);
+    if (groupCount == 0u) return;
+    uint base = 0u;
+    if (subgroupElect()) base = atomicAdd(totals[outputParity], groupCount);
+    base = subgroupBroadcastFirst(base);
+    uint offset = base + subgroupExclusiveAdd(found);
+    for (uint i = 0u; i < found; i++) {
+        if (offset+i < capacity) next[offset+i] = adjacent[i];
+        else atomicOr(overflow, 1u);
+    }
+}

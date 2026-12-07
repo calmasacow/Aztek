@@ -421,6 +421,9 @@ for the selected meshes, selects the joints and resulting skins, and groups the 
 applies the bind weights through joint matrices and component and transfer falloff nodes. The option box completes the
 bind when an outside influence leaves vertices unreachable, using the closest influence for those points. The CPU grid
 supports all five option-box resolutions, and keeps distances only at mesh vertex cells.
+`AZTEK_VULKAN_GEODESIC=1` enables experimental Vulkan propagation for the same six-neighbor distances.
+Voxelization, weight calculation and scene edits run on the CPU. The GPU path uploads occupancy and reads back
+distances at mesh vertex cells. Headless binding uses the same option. If the GPU path fails, the bind runs on the CPU.
 Older Aztek files and skin-targeted edit/query calls remain readable. Six-neighbor distance propagation approximates the
 reference's weights. In the close-limb
 fixtures, all weights matched at resolutions 128 and 256. At 16 and 64, differences reached 54.8 percentage points.

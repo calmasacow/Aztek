@@ -41,7 +41,7 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 /// The Vulkan library. On macOS that is MoltenVK: the copy inside Aztek.app first, then a Vulkan loader on the library
 /// path (the Vulkan SDK), then Homebrew's. dlopen doesn't look in Homebrew's folders by itself.
-unsafe fn load_vulkan() -> Result<ash::Entry, ash::LoadingError> {
+pub(crate) unsafe fn load_vulkan() -> Result<ash::Entry, ash::LoadingError> {
     #[cfg(target_os = "macos")]
     {
         let mut tries: Vec<std::path::PathBuf> = Vec::new();

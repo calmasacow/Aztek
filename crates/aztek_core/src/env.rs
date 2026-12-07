@@ -239,6 +239,7 @@ pub const VARS: &[Var] = &[
     v("AZTEK_LOCATION", OWN, Read, "Set at start to where Aztek is installed."),
     v("AZTEK_MSAA", OWN, Read, "Samples a pixel the view starts with: 1, 2, 4 or 8. Overrides the saved choice."),
     v("AZTEK_VIEWPORT", OWN, Read, "`opengl`: the views draw with OpenGL 3.3, as they do where Vulkan can't start, with the Legacy renderer alone."),
+    v("AZTEK_VULKAN_GEODESIC", OWN, Read, "`1`: use experimental Vulkan distance propagation in geomBind, including in batch. CPU propagation is used if Vulkan is unavailable or a GPU bind exceeds its resource limits. Read at start."),
     v("AZTEK_GL_DEBUG", OWN, Read, "The OpenGL view's errors, and the driver's messages, are written to standard error."),
     v("AZTEK_UPDATE_URL", OWN, Read, "Where updates are asked about."),
     v("AZTEK_ECHO", OWN, Read, "The Script Editor's lines are also written to standard error."),

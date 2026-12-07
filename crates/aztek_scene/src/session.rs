@@ -36,6 +36,8 @@ pub(crate) struct WalkGhosts {
 pub struct Session {
     pub graph: Graph,
     pub commands: Commands<Session>,
+    /// The host may supply an accelerator for `geomBind`'s distance pass.
+    pub geodesic_accelerator: Option<aztek_geo::voxel_bind::DistanceBackend>,
     pub(crate) walk_ghosts: WalkGhosts,
     /// Compounds declared with addAttr(at='compound') that have no children yet: multi or not.
     pub(crate) pending_compounds: BTreeMap<(NodeId, String), bool>,
@@ -93,6 +95,7 @@ impl Session {
         let mut s = Session {
             graph: Graph::new(),
             commands: Commands::default(),
+            geodesic_accelerator: None,
             walk_ghosts: WalkGhosts::default(),
             pending_compounds: BTreeMap::new(),
             naming_prefs: json!({}),
@@ -241,6 +244,7 @@ impl Session {
         Session {
             graph: Graph::new(),
             commands: Commands::default(),
+            geodesic_accelerator: None,
             walk_ghosts: WalkGhosts::default(),
             pending_compounds: BTreeMap::new(),
             naming_prefs: json!({}),
