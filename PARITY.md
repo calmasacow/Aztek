@@ -6676,3 +6676,7 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+
+## Multi-mesh UV layout
+
+07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.

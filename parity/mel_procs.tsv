@@ -3285,7 +3285,7 @@ Unfold3DBrushValues_ResetTool		string $toolName	Unfold3DBrushValues_ResetTool.me
 Unfold3DContextHotkeyScriptJob			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 Unfold3DFixNonManifold		string $topoErrors[]	Unfold3DFixNonManifold.mel	missing	
 Unfold3DFixNonManifoldBeforeAutoSeamDialog			performPolyAutoSeamUV.mel	missing	
-Unfold3DFixNonManifoldBeforeLayoutDialog			performPolyLayoutUV.mel	missing	
+Unfold3DFixNonManifoldBeforeLayoutDialog			performPolyLayoutUV.mel	done	procs_poly_layout_options
 Unfold3DFixNonManifoldBeforeOptimizeDialog			performPolyOptimizeUV.mel	missing	
 Unfold3DFixNonManifoldBeforeUnfoldDialog			performUnfold.mel	missing	
 Unfold3DFixNonManifoldDialog		string $commandName, string $commandDisplayName	Unfold3DFixNonManifoldDialog.mel	missing	
@@ -9766,14 +9766,14 @@ layerRotationAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEd
 layerSamples		string $parent, int $forceFactorySettings	performLayer.mel	missing	
 layerScaleAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerTypeChangedCB			typedLayerBar.mel	missing	
-layoutAlgorithmChange			performPolyLayoutUV.mel	missing	
-layoutEnableCustomSize			performPolyLayoutUV.mel	missing	
-layoutEnableRotationControls		int $enable	performPolyLayoutUV.mel	missing	
+layoutAlgorithmChange			performPolyLayoutUV.mel	done	procs_poly_layout_options
+layoutEnableCustomSize			performPolyLayoutUV.mel	done	procs_poly_layout_options
+layoutEnableRotationControls		int $enable	performPolyLayoutUV.mel	done	procs_poly_layout_options
 layoutForm		string $layoutName, int $style, int $space	layoutForm.mel	missing	
-layoutIndexToMapSize	int	int $i	performPolyLayoutUV.mel	missing	
-layoutIsCustomMapSize	int	int $i	performPolyLayoutUV.mel	missing	
-layoutIsCustomRegion	int	int $i	performPolyLayoutUV.mel	missing	
-layoutUpdatePackingRegion			performPolyLayoutUV.mel	missing	
+layoutIndexToMapSize	int	int $i	performPolyLayoutUV.mel	done	procs_poly_layout_options
+layoutIsCustomMapSize	int	int $i	performPolyLayoutUV.mel	done	procs_poly_layout_options
+layoutIsCustomRegion	int	int $i	performPolyLayoutUV.mel	done	procs_poly_layout_options
+layoutUpdatePackingRegion			performPolyLayoutUV.mel	done	procs_poly_layout_options
 legalizeShotName	string	string $shot, string $camera, string $template	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	done	scripts/others/libraryUI.mel
 libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
@@ -11253,7 +11253,7 @@ performPolyMirrorSetup		string $parent, int $forceFactorySettings	performPolyMir
 performPolyMove	string	string $comp, int $option	performPolyMove.mel	done	scripts/others/performPolyMove.mel
 performPolyMoveCallback		string $comp, string $parent, int $doIt	performPolyMove.mel	done	scripts/others/performPolyMove.mel
 performPolyMoveSetup		string $comp, string $parent, int $forceFactorySettings	performPolyMove.mel	done	scripts/others/performPolyMove.mel
-performPolyMultiLayoutUV	string	int $option	performPolyLayoutUV.mel	missing	
+performPolyMultiLayoutUV	string	int $option	performPolyLayoutUV.mel	done	procs_poly_layout_options
 performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
 performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
 performPolyNormalSetup		string $parent, int $forceFactorySettings	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
@@ -11786,10 +11786,10 @@ polyHoleCallback		string $parent	performPolyHoleFace.mel	done	scripts/others/per
 polyHoleSetup		string $parent, int $forceFactorySettings	performPolyHoleFace.mel	done	scripts/others/performPolyHoleFace.mel
 polyIcosahedron	int	float $len	polyIcosahedron.mel	done	scripts/others/polyIcosahedron.mel
 polyLaunchPaintReduceTool			polyLaunchPaintReduceTool.mel	missing	
-polyLayoutEnablePlacement		int $val, string $prefix	performPolyLayoutUV.mel	missing	
-polyLayoutGrayPresets			performPolyLayoutUV.mel	missing	
-polyLayoutPlacement		string $prefix	performPolyLayoutUV.mel	missing	
-polyLayoutSpacingPresets			performPolyLayoutUV.mel	missing	
+polyLayoutEnablePlacement		int $val, string $prefix	performPolyLayoutUV.mel	done	procs_poly_layout_options
+polyLayoutGrayPresets			performPolyLayoutUV.mel	done	procs_poly_layout_options
+polyLayoutPlacement		string $prefix	performPolyLayoutUV.mel	done	procs_poly_layout_options
+polyLayoutSpacingPresets			performPolyLayoutUV.mel	done	procs_poly_layout_options
 polyMergeEdgeOptionsPopup		string $node	polyMergeEdgeOptionsPopup.mel	missing	
 polyMergeEdgeProperties			polyMergeEdgeProperties.mel	missing	
 polyMergeEdgeValues		string $toolName	polyMergeEdgeValues.mel	missing	

@@ -613,3 +613,4 @@ the script uses it.
 - dynSetClipEffectsOptionControls: the option rows write the same dynClip* option variables the effect command strings read; the parent layout is the caller's, and each row's control has a fixed name.
 - dynSetClipEffectsOptionVars: factory values are the defaults of the command strings in performDynamicsClipEffects; without the factory flag existing values are kept.
 - iiWindowEditor: Aztek has no image window editor, so the editor is a window with a picture control, a menu bar and a popup; the image, buffer mode, axis switch and written file live in optionVars, and loading and writing go through fileDialog2.
+- performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.

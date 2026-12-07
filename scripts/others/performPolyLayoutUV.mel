@@ -111,3 +111,263 @@ global proc string performPolyLayoutUV(int $option)
         polyPerformAction($cmd, "f", 0);
     return $cmd;
 }
+
+// The modern layout helpers work with the controls supplied by callers of the scripted options.
+global proc int layoutIsCustomMapSize(int $i)
+{
+    return ($i == 9);
+}
+
+global proc int layoutIndexToMapSize(int $i)
+{
+    int $sizes[] = {4096, 2048, 1024, 512, 256, 128, 64, 32};
+    if (layoutIsCustomMapSize($i))
+        return `optionVar -exists Unfold3DLayoutCustomSize` ? `optionVar -query Unfold3DLayoutCustomSize` : 1024;
+    if ($i >= 1 && $i <= size($sizes))
+        return $sizes[$i - 1];
+    return 512;
+}
+
+global proc layoutAlgorithmChange()
+{
+    if (`radioButtonGrp -exists LayoutAlgorithm_RBG` && `tabLayout -exists layoutAlgorithmTabs`) {
+        int $index = `radioButtonGrp -query -select LayoutAlgorithm_RBG`;
+        if ($index > 0)
+            tabLayout -edit -selectTabIndex $index layoutAlgorithmTabs;
+    }
+}
+
+global proc layoutEnableRotationControls(int $enable)
+{
+    string $controls[] = {"Unfold3DLayoutRotateStep_FFG", "Unfold3DLayoutRotateMin_FFG", "Unfold3DLayoutRotateMax_FFG"};
+    for ($control in $controls)
+        if (`floatFieldGrp -exists $control`)
+            floatFieldGrp -edit -enable $enable $control;
+}
+
+global proc layoutEnableCustomSize()
+{
+    int $choice = `optionMenu -query -select Unfold3DLayoutMapSize_OM`;
+    intField -edit -visible (layoutIsCustomMapSize($choice)) Unfold3DLayoutCustomSize_IF;
+}
+
+global proc int layoutIsCustomRegion(int $i)
+{
+    return ($i == 10);
+}
+
+// Bounds use U min/max followed by V min/max. The nine presets use unit or half intervals.
+global proc layoutUpdatePackingRegion()
+{
+    int $choice = `optionMenuGrp -query -select Unfold3DLayoutPackRegion_OMG`;
+    if (layoutIsCustomRegion($choice)) {
+        floatFieldGrp -edit -enable true Unfold3DLayoutPackRegionU_FFG;
+        floatFieldGrp -edit -enable true Unfold3DLayoutPackRegionV_FFG;
+        return;
+    }
+
+    float $bounds[] = {
+        0, 1, 0, 1,
+        0, 1, 0.5, 1,
+        0, 0.5, 0.5, 1,
+        0.5, 1, 0.5, 1,
+        0, 1, 0, 0.5,
+        0, 0.5, 0, 0.5,
+        0.5, 1, 0, 0.5,
+        0, 0.5, 0, 1,
+        0.5, 1, 0, 1
+    };
+    int $at = ($choice >= 1 && $choice <= 9) ? ($choice - 1) * 4 : 0;
+    floatFieldGrp -edit -enable false -value1 $bounds[$at] -value2 $bounds[$at + 1] Unfold3DLayoutPackRegionU_FFG;
+    floatFieldGrp -edit -enable false -value1 $bounds[$at + 2] -value2 $bounds[$at + 3] Unfold3DLayoutPackRegionV_FFG;
+}
+
+// Aztek cannot apply the reference's automatic repair. Tell the user the cause without mutating the mesh.
+global proc Unfold3DFixNonManifoldBeforeLayoutDialog()
+{
+    confirmDialog -title "Layout UVs" -message "Repair the non-manifold geometry before laying out the UV shells."
+        -button "OK" -defaultButton "OK" -cancelButton "OK" -dismissString "OK";
+}
+
+global proc polyLayoutSpacingPresets()
+{
+    float $spacing[] = {0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2};
+    int $choice = `optionMenuGrp -query -select polyLayoutUVegPresets` - 2;
+    if ($choice >= 0 && $choice < size($spacing))
+        floatSliderGrp -edit -value $spacing[$choice] polyLayoutUVeg;
+}
+
+global proc polyLayoutPlacement(string $prefix)
+{
+    int $choice = `optionMenuGrp -query -select ($prefix + "RegionPresets")`;
+    string $sliders[] = {"ScaleU", "ScaleV", "OffsetU", "OffsetV"};
+    if ($choice < 1 || $choice > 9) {
+        for ($slider in $sliders)
+            floatSliderGrp -edit -enable true ($prefix + $slider);
+        return;
+    }
+    float $placements[] = {
+        1, 1, 0, 0,
+        1, 0.5, 0, 0,
+        1, 0.5, 0, 0.5,
+        0.5, 1, 0, 0,
+        0.5, 1, 0.5, 0,
+        0.5, 0.5, 0, 0,
+        0.5, 0.5, 0.5, 0,
+        0.5, 0.5, 0, 0.5,
+        0.5, 0.5, 0.5, 0.5
+    };
+    int $start = ($choice - 1) * 4;
+    for ($i = 0; $i < size($sliders); $i++)
+        floatSliderGrp -edit -enable false -value $placements[$start + $i] ($prefix + $sliders[$i]);
+}
+
+global proc polyLayoutEnablePlacement(int $val, string $prefix)
+{
+    int $mode = `optionMenuGrp -query -select ($prefix + "l")`;
+    int $placement = $val && $mode < 4;
+    radioButtonGrp -edit -enable $val ($prefix + "Prescale");
+    optionMenuGrp -edit -enable $placement ($prefix + "RegionPresets");
+    if ($placement) {
+        polyLayoutPlacement($prefix);
+    } else {
+        string $sliders[] = {"ScaleU", "ScaleV", "OffsetU", "OffsetV"};
+        for ($slider in $sliders)
+            floatSliderGrp -edit -enable false ($prefix + $slider);
+    }
+}
+
+global proc polyLayoutGrayPresets()
+{
+    int $mode = `optionMenuGrp -query -select polyLayoutUVl`;
+    floatSliderGrp -edit -enable ($mode >= 3) polyLayoutUVeg;
+    optionMenuGrp -edit -enable ($mode >= 3) polyLayoutUVegPresets;
+    columnLayout -edit -visible ($mode == 4) polyLayoutUVGrid;
+    if ($mode >= 4 && `radioButtonGrp -query -select polyLayoutUVsc` == 3)
+        radioButtonGrp -edit -select 2 polyLayoutUVsc;
+    radioButtonGrp -edit -enable3 ($mode < 4) polyLayoutUVsc;
+    int $multi = 1;
+    if (`radioButtonGrp -exists polyLayoutUVMultiOrNonMulti`)
+        $multi = (`radioButtonGrp -query -select polyLayoutUVMultiOrNonMulti` == 2);
+    polyLayoutEnablePlacement($multi, "polyLayoutUV");
+}
+
+proc polyMultiLayoutOptions(int $factory)
+{
+    optionVar -init $factory -category "Modeling.UV.Layout"
+        -iv polyLayoutUVl 2 -iv polyLayoutUVlm 0 -iv polyLayoutUVsc 1 -iv polyLayoutUVrbf 0
+        -iv polyLayoutUVfr 1 -iv polyLayoutUVGridU 1 -iv polyLayoutUVGridV 1 -iv polyLayoutUVPrescale 0
+        -iv polyLayoutUVRegionPresets 0 -fv polyLayoutUVeg 0.2
+        -fv polyLayoutUVScaleU 1 -fv polyLayoutUVScaleV 1 -fv polyLayoutUVOffsetU 0 -fv polyLayoutUVOffsetV 0;
+}
+
+proc polyMultiLayoutLoad(int $factory)
+{
+    polyMultiLayoutOptions($factory);
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVl` + 1) polyLayoutUVl;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVrbf` + 1) polyLayoutUVrbf;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVRegionPresets` + 1) polyLayoutUVRegionPresets;
+    radioButtonGrp -edit -select (`optionVar -query polyLayoutUVlm` + 1) polyLayoutUVlm;
+    radioButtonGrp -edit -select (`optionVar -query polyLayoutUVsc` + 1) polyLayoutUVsc;
+    radioButtonGrp -edit -select (`optionVar -query polyLayoutUVPrescale` + 1) polyLayoutUVPrescale;
+    checkBox -edit -value `optionVar -query polyLayoutUVfr` polyLayoutUVfr;
+    intFieldGrp -edit -value1 `optionVar -query polyLayoutUVGridU` -value2 `optionVar -query polyLayoutUVGridV` polyLayoutUVGridFields;
+    floatSliderGrp -edit -value `optionVar -query polyLayoutUVeg` polyLayoutUVeg;
+    string $sliders[] = {"polyLayoutUVScaleU", "polyLayoutUVScaleV", "polyLayoutUVOffsetU", "polyLayoutUVOffsetV"};
+    for ($slider in $sliders)
+        floatSliderGrp -edit -value `optionVar -query $slider` $slider;
+    polyLayoutGrayPresets();
+}
+
+global proc polyMultiLayoutOptionsCallback(int $apply)
+{
+    string $menus[] = {"polyLayoutUVl", "polyLayoutUVrbf", "polyLayoutUVRegionPresets"};
+    for ($menu in $menus)
+        optionVar -intValue $menu (`optionMenuGrp -query -select $menu` - 1);
+    string $radios[] = {"polyLayoutUVlm", "polyLayoutUVsc", "polyLayoutUVPrescale"};
+    for ($radio in $radios)
+        optionVar -intValue $radio (`radioButtonGrp -query -select $radio` - 1);
+    optionVar -intValue polyLayoutUVfr `checkBox -query -value polyLayoutUVfr`
+        -intValue polyLayoutUVGridU `intFieldGrp -query -value1 polyLayoutUVGridFields`
+        -intValue polyLayoutUVGridV `intFieldGrp -query -value2 polyLayoutUVGridFields`;
+    string $sliders[] = {"polyLayoutUVeg", "polyLayoutUVScaleU", "polyLayoutUVScaleV", "polyLayoutUVOffsetU", "polyLayoutUVOffsetV"};
+    for ($slider in $sliders)
+        optionVar -floatValue $slider `floatSliderGrp -query -value $slider`;
+    if ($apply)
+        performPolyMultiLayoutUV(0);
+    else
+        hideOptionBox();
+}
+
+global proc polyMultiLayoutOptionsReset()
+{
+    polyMultiLayoutLoad(1);
+}
+
+proc polyMultiLayoutOptionBox()
+{
+    setParent (getOptionBox());
+    columnLayout -adjustableColumn true -rowSpacing 5 polyMultiLayoutOptionsBody;
+    optionMenuGrp -label "Layout" -changeCommand "polyLayoutGrayPresets()" polyLayoutUVl;
+    string $modes[] = {"None", "Along U", "Square", "Grid", "Nearest space"};
+    for ($item in $modes)
+        menuItem -label $item;
+    setParent polyMultiLayoutOptionsBody;
+    radioButtonGrp -label "Packing" -numberOfRadioButtons 2 -labelArray2 "Blocks" "Shapes" polyLayoutUVlm;
+    radioButtonGrp -label "Scale" -numberOfRadioButtons 3 -labelArray3 "None" "Uniform" "Stretch"
+        -changeCommand "polyLayoutGrayPresets()" polyLayoutUVsc;
+    optionMenuGrp -label "Rotation" polyLayoutUVrbf;
+    menuItem -label "None"; menuItem -label "90 degrees"; menuItem -label "Free";
+    setParent polyMultiLayoutOptionsBody;
+    checkBox -label "Flip reversed shells" polyLayoutUVfr;
+    optionMenuGrp -label "Spacing preset" -changeCommand "polyLayoutSpacingPresets()" polyLayoutUVegPresets;
+    string $presets[] = {"Custom", "0.05", "0.1", "0.2", "0.4", "0.8", "1.6", "3.2"};
+    for ($item in $presets)
+        menuItem -label $item;
+    setParent polyMultiLayoutOptionsBody;
+    floatSliderGrp -label "Spacing (%)" -field true -minValue 0 -maxValue 5 polyLayoutUVeg;
+    columnLayout -adjustableColumn true polyLayoutUVGrid;
+    intFieldGrp -label "Grid columns and rows" -numberOfFields 2 -value1 1 -value2 1 polyLayoutUVGridFields;
+    setParent polyMultiLayoutOptionsBody;
+    radioButtonGrp -label "Prescale" -numberOfRadioButtons 3 -labelArray3 "None" "Object" "World" polyLayoutUVPrescale;
+    optionMenuGrp -label "Region" -changeCommand "polyLayoutPlacement(\"polyLayoutUV\")" polyLayoutUVRegionPresets;
+    string $regions[] = {"Full", "Bottom half", "Top half", "Left half", "Right half", "Bottom left", "Bottom right", "Top left", "Top right", "Custom"};
+    for ($item in $regions)
+        menuItem -label $item;
+    setParent polyMultiLayoutOptionsBody;
+    floatSliderGrp -label "Scale U" -field true -minValue 0 -maxValue 2 polyLayoutUVScaleU;
+    floatSliderGrp -label "Scale V" -field true -minValue 0 -maxValue 2 polyLayoutUVScaleV;
+    floatSliderGrp -label "Offset U" -field true -minValue -2 -maxValue 2 polyLayoutUVOffsetU;
+    floatSliderGrp -label "Offset V" -field true -minValue -2 -maxValue 2 polyLayoutUVOffsetV;
+
+    button -edit -label "Layout UVs" -command "polyMultiLayoutOptionsCallback(1)" (getOptionBoxApplyBtn());
+    button -edit -command "polyMultiLayoutOptionsCallback(0)" (getOptionBoxSaveBtn());
+    button -edit -command "polyMultiLayoutOptionsReset()" (getOptionBoxResetBtn());
+    setOptionBoxTitle("Layout UVs for Multiple Meshes");
+    setOptionBoxHelpTag("LayoutUV");
+    polyMultiLayoutLoad(0);
+    showOptionBox();
+}
+
+global proc string performPolyMultiLayoutUV(int $option)
+{
+    if ($option == 1) {
+        polyMultiLayoutOptionBox();
+        return "";
+    }
+    if ($option == 2)
+        return "performPolyMultiLayoutUV 0";
+    if ($option != 0)
+        return "";
+
+    polyMultiLayoutOptions(0);
+    string $flags[] = {"l", "lm", "sc", "rbf", "fr", "gu", "gv", "psc", "ps", "su", "sv", "ou", "ov"};
+    string $vars[] = {"l", "lm", "sc", "rbf", "fr", "GridU", "GridV", "Prescale", "eg", "ScaleU", "ScaleV", "OffsetU", "OffsetV"};
+    string $cmd = "polyMultiLayoutUV";
+    for ($i = 0; $i < size($flags); $i++) {
+        string $key = "polyLayoutUV" + $vars[$i];
+        $cmd += " -" + $flags[$i] + " " + `optionVar -query $key`;
+    }
+    evalEcho $cmd;
+    return $cmd;
+}
