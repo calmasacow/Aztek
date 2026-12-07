@@ -252,6 +252,16 @@ fn read_mem() -> Mem {
         if libc::sysctlbyname(c"hw.memsize".as_ptr(), &mut v as *mut u64 as *mut libc::c_void, &mut len, std::ptr::null_mut(), 0) == 0 {
             m.physical = v as f64;
         }
+        let mut task: libc::proc_taskinfo = std::mem::zeroed();
+        let size = std::mem::size_of_val(&task) as libc::c_int;
+        if libc::proc_pidinfo(libc::getpid(), libc::PROC_PIDTASKINFO, 0, (&mut task as *mut libc::proc_taskinfo).cast(), size) == size {
+            m.process_virtual = task.pti_virtual_size as f64;
+            m.resident = task.pti_resident_size as f64;
+        }
+        let mut heap: libc::malloc_statistics_t = std::mem::zeroed();
+        // A null zone asks for the statistics of all zones.
+        libc::malloc_zone_statistics(std::ptr::null_mut(), &mut heap);
+        m.heap = heap.size_in_use as f64;
     }
     rusage(&mut m);
     m

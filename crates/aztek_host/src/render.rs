@@ -976,6 +976,8 @@ pub(crate) fn compile(src: &str, stage: naga::ShaderStage) -> Vec<u32> {
     let mut opts = naga::back::spv::Options { lang_version: (1, 0), ..Default::default() };
     // GLSL here is written for Vulkan already: no y flip.
     opts.flags.remove(naga::back::spv::WriterFlags::ADJUST_COORDINATE_SPACE);
+    // MoltenVK uses debug names in generated Metal, where they can collide with library or entry-point names.
+    opts.flags.remove(naga::back::spv::WriterFlags::DEBUG);
     let pipe = naga::back::spv::PipelineOptions { shader_stage: stage, entry_point: "main".into() };
     naga::back::spv::write_vec(&module, &info, &opts, Some(&pipe)).expect("spv")
 }
