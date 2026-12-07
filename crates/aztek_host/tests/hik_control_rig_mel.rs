@@ -277,12 +277,13 @@ fn control_rig_connections_and_selection() {
 
     let scene =
         std::env::temp_dir().join(format!("aztek-hik-control-rig-{}.ma", std::process::id()));
+    // MEL treats a backslash as an escape; give it the path in the form every platform accepts.
+    let scene_mel = scene.to_string_lossy().replace('\\', "/");
     mel(
         &mut core,
         &format!(
             r#"file -rename "{}"; file -save -type "mayaAscii"; file -force -open "{}";"#,
-            scene.display(),
-            scene.display()
+            scene_mel, scene_mel
         ),
     );
     std::fs::remove_file(scene).unwrap();
