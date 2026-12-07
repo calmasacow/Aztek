@@ -621,3 +621,6 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- OpenMaya.MDGModifier: setMetadata: needs adsk::Data::Associations, which the Python API does not expose; the call raises kNotImplemented. deleteMetadata on a node with no associations succeeds and changes nothing
+- OpenMaya.MDGModifier: addExtensionAttribute/removeExtensionAttribute/removeExtensionAttributeIfUnset: take the node type by name (a string), because maya.OpenMaya has no MNodeClass class; the call applies to the type and every node of it
+- OpenMaya.MDGModifier: linkExtensionAttributeToPlugin/unlinkExtensionAttributeFromPlugin: the host keeps no plug-in-to-extension link; both calls are accepted and queue nothing
