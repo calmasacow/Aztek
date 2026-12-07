@@ -1,0 +1,68 @@
+// dynRelEditorPane through the bundled scripts, with no display: the scene lists, the solver filter, the tree items and
+// the connect and disconnect clicks.
+
+source dynRelEditorPane;
+
+window -title "DynRelBatch" drbWin;
+formLayout drbForm;
+treeView -parent drbForm drbTree;
+radioCollection drbTreeButtonCollection;
+radioButton -label "Fields" drbTreeFieldButton;
+radioButton -label "Collisions" drbTreeCollisionButton;
+radioButton -label "Emitters" drbTreeEmitterButton;
+radioButton -label "All" drbTreeAllButton;
+radioButton -edit -select drbTreeFieldButton;
+global string $gDynRelEditor;
+$gDynRelEditor = "drbTree";
+
+createNode field -n drbWind;
+createNode collider -n drbCollider;
+polyCube -n drbFloor;
+connectAttr drbFloorShape.outMesh drbCollider.inputMesh;
+
+if (!`stringArrayContains("drbWind", `getAllFields`)`)
+    error "getAllFields missed the field.";
+if (`size(`getAllColliders`)` == 0)
+    error "getAllColliders missed the mesh.";
+
+textField solverMenuSelection;
+textField -edit -text "All" solverMenuSelection;
+if (!`nucleusSolverFilterScript("drbFloor")`)
+    error "nucleusSolverFilterScript rejected All.";
+popupMenu drbSolverMenu;
+refreshSolverMenu("drbOutliner");
+refreshNucleusSolverFilter("drbOutliner", "All");
+if (`optionVar -q dynRelSolverFilter` != "All")
+    error "refreshNucleusSolverFilter did not record the solver.";
+
+createNode cloth -n drbBody;
+createNode field -n drbField;
+treeView -edit -addItem drbBody "" drbTree;
+treeView -edit -addItem "drbBody drbField" drbBody drbTree;
+if (`setDynamicConnection("drbBody drbField", 1)` != 1)
+    error "setDynamicConnection did not connect the field.";
+if (`size(`listConnections -source true -destination false "drbBody.inputForce"`)` == 0)
+    error "setDynamicConnection did not connect the field to the body.";
+if (`setDynamicConnection("drbBody drbField", 0)` != 0)
+    error "setDynamicConnection deselects before the click is known.";
+if (`setDynamicConnection("drbBody drbField", 0)` != 1)
+    error "setDynamicConnection did not disconnect the field.";
+
+polyCube -n drbEmitterObj;
+createNode particles -n drbParticles;
+parent drbParticles drbEmitterObj;
+select -r drbEmitterObj;
+refreshDynRelEdSelection();
+if (!`treeView -q -itemExists drbEmitterObj drbTree`)
+    error "refreshDynRelEdSelection missed the emitter object.";
+refreshDynRelEdConnections();
+
+window -title "Panel" drbPanelWin;
+formLayout drbPanelForm;
+createDynREPanel("drbPanel");
+addDynREPanel("drbPanel");
+if (!`treeView -q -itemExists drbEmitterObj drbPaneldynRelEditor`)
+    error "addDynREPanel did not fill its tree.";
+removeDynREPanel("drbPanel");
+
+print "dynRelEditorPane ok\n";

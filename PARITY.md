@@ -6857,3 +6857,13 @@ window. The stream and member being shown are kept in an option variable because
 command; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_edit_metadata_window.rs` and the batch script
 `crates/aztek_host/tests/batch/edit_metadata_window.mel`.
+
+## Dynamics relationship editor
+
+07/12/2026. `dynRelEditorPane` (14 procedures) builds the dynamics relationship editor: an outliner filtered by the
+nucleus solver, the solver and selection-mode menus, and a tree that pairs each selected dynamic body with the fields,
+colliders and emitters it can use. Clicking an item connects or disconnects it through `connectDynamic`, and the
+selection and mode changes rebuild the tree. The collider list comes from the collider nodes' input meshes and a shared
+solver stands in for the per-body collision query; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs` and the batch script
+`crates/aztek_host/tests/batch/dyn_rel_editor_pane.mel`.
