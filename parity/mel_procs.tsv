@@ -8922,19 +8922,19 @@ hypershadeUpdateShaderSourceView		string $selNode	hyperShadePanel.mel	partial	sc
 iges_export_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_export_options.mel	missing	
 iges_import_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_import_options.mel	missing	
 ignoreHardwareShader		int $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-iiWindowBuildDisplayMenu		string $parent, string $editor, string $editorCmd, int $menuBar	iiWindowEditor.mel	missing	
-iiWindowBuildImagesMenu		string $parent, string $editor, string $editorCmd, int $menuBar	iiWindowEditor.mel	missing	
-iiWindowBuildPopupMenu		string $editor, string $editorCmd, string $customPopupCreation, int $toolbar	iiWindowEditor.mel	missing	
-iiWindowEditor		string $editor, string $editorCmd, string $customPopupCreation, string $updateFunction	iiWindowEditor.mel	missing	
-iiWindowEditorMenuBar		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
-iiWindowLoadImageCallBack	int	string $editor, string $editorCmd, string $theFile, string $fileType	iiWindowEditor.mel	missing	
-iiWindowLoadImageProc		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
-iiWindowScrollDisplayImage		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
-iiWindowSwitchBufferMode		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
-iiWindowSwitchDrawAxis		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
-iiWindowUpdateEditor		string $editor, string $editorCmd, string $updateFunc, int $reason	iiWindowEditor.mel	missing	
-iiWindowWriteImageCallBack	int	string $editor, string $editorCmd, string $theFile, string $fileType	iiWindowEditor.mel	missing	
-iiWindowWriteImageProc		string $editor, string $editorCmd	iiWindowEditor.mel	missing	
+iiWindowBuildDisplayMenu		string $parent, string $editor, string $editorCmd, int $menuBar	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowBuildImagesMenu		string $parent, string $editor, string $editorCmd, int $menuBar	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowBuildPopupMenu		string $editor, string $editorCmd, string $customPopupCreation, int $toolbar	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowEditor		string $editor, string $editorCmd, string $customPopupCreation, string $updateFunction	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowEditorMenuBar		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowLoadImageCallBack	int	string $editor, string $editorCmd, string $theFile, string $fileType	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowLoadImageProc		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowScrollDisplayImage		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowSwitchBufferMode		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowSwitchDrawAxis		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowUpdateEditor		string $editor, string $editorCmd, string $updateFunc, int $reason	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowWriteImageCallBack	int	string $editor, string $editorCmd, string $theFile, string $fileType	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
+iiWindowWriteImageProc		string $editor, string $editorCmd	iiWindowEditor.mel	done	scripts/others/iiWindowEditor.mel; crates/aztek_host/tests/procs_ii_window_editor.rs
 ik2Bsolver			ik2Bsolver.mel	missing	
 ik2BsolverCreate			ik2Bsolver.mel	missing	
 ikFK		int $mode, string $sl[]	ikFK.mel	done	scripts/others/ikFK.mel
