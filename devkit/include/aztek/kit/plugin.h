@@ -1903,4 +1903,79 @@ public:
     static const char* className() { return "MFnPlugin"; }
 };
 
+// A command built from an action class, a fixed command name and a syntax class. The action class gives doIt; the syntax
+// class gives a static newSyntax().
+template <class ActionClass, const char* CommandName, class CommandSyntax>
+class MTemplateAction : public MPxCommand {
+public:
+    MTemplateAction() {}
+    MStatus doIt(const MArgList& args) override {
+        ActionClass action;
+        return action.doIt(args);
+    }
+    static void* creator() { return new MTemplateAction<ActionClass, CommandName, CommandSyntax>(); }
+    static MStatus registerCommand(MObject obj) {
+        MFnPlugin plugin(obj);
+        return plugin.registerCommand(MString(CommandName), creator, &CommandSyntax::newSyntax);
+    }
+    static MStatus deregisterCommand(MObject obj) {
+        MFnPlugin plugin(obj);
+        return plugin.deregisterCommand(MString(CommandName));
+    }
+};
+
+// The same command, marked undoable so the host keeps its undo and redo steps.
+template <class CommandClass, const char* CommandName, class CommandSyntax>
+class MTemplateCommand : public MTemplateAction<CommandClass, CommandName, CommandSyntax> {
+public:
+    bool isUndoable() const override { return true; }
+};
+
+// The syntax a create-node template command registers: an optional node name and the usual edit/query switches.
+class MTemplateCreateNodeCommand_newSyntax {
+public:
+    static MSyntax newSyntax() {
+        MSyntax syntax;
+        syntax.addFlag("-n", "-name", MSyntax::kString);
+        syntax.setObjectType(MSyntax::kStringObjects, 0);
+        syntax.enableQuery(true);
+        syntax.enableEdit(true);
+        return syntax;
+    }
+};
+
+// A command that makes one node of NodeName, removes it on undo and makes it again on redo.
+template <class CommandClass, const char* CommandName, class NodeName>
+class MTemplateCreateNodeCommand
+    : public MTemplateCommand<CommandClass, CommandName, MTemplateCreateNodeCommand_newSyntax> {
+public:
+    MStatus doIt(const MArgList& args) override {
+        MStatus status;
+        name_ = args.length() > 0 ? args.asString(0, &status) : MString();
+        if (!status) name_ = MString();
+        return create();
+    }
+    MStatus redoIt() override { return create(); }
+    MStatus undoIt() override {
+        if (node_.isNull()) return MS::kFailure;
+        MDGModifier modifier;
+        MStatus status = modifier.deleteNode(node_);
+        if (status) node_ = MObject();
+        return status;
+    }
+
+private:
+    MStatus create() {
+        MDGModifier modifier;
+        MStatus status;
+        MObject made = modifier.createNode(MString(NodeName::className()), &status);
+        if (!status) return status;
+        if (name_.length() > 0 && !(status = modifier.renameNode(made, name_))) return status;
+        node_ = made;
+        return MS::kSuccess;
+    }
+    MObject node_;
+    MString name_;
+};
+
 #endif

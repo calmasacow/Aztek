@@ -245,9 +245,9 @@ MStringArray	present	20	20	0			29	0
 MStringResource	present	4	4	0			4	0
 MStringResourceId	present	5	5	0		7	0
 MSyntax	present	18	33	0			20	0
-MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	5	0	5	(whole class)		5	5
-MTemplateCommand< CommandClass, CommandName, CommandSyntax >	missing class	1	0	1	(whole class)		1	1
-MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	missing class	3	0	3	(whole class)		3	3
+MTemplateAction< ActionClass, CommandName, CommandSyntax >	present	5	5	0			5	0
+MTemplateCommand< CommandClass, CommandName, CommandSyntax >	present	1	2	0			1	0
+MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	present	3	3	0			3	0
 MTesselationParams	present	30	59	0			31	0
 MThreadAsync	present	4	4	0			4	0
 MThreadPool	present	6	8	0			6	0
