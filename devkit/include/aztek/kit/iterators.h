@@ -59,7 +59,7 @@ public:
 
 class MWeight {
 public:
-    MWeight() : influence_(0.0f), seam_(0.0f) {}
+    MWeight() : influence_(1.0f), seam_(0.0f) {}
     MWeight(const MWeight& src) = default;
     ~MWeight() {}
     MWeight& operator=(const MWeight& other) = default;

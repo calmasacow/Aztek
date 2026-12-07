@@ -285,6 +285,69 @@ public:
     static const char* className();
 };
 
+// ASCII and binary stream helpers. Text writes leave the value in its usual stream form; binary writes copy the bytes.
+class MStreamUtils {
+public:
+    static std::ostream& stdErrorStream();
+    static std::ostream& stdOutStream();
+    static MStatus writeChar(std::ostream& out, const char value, bool binary = false);
+    static MStatus writeCharBuffer(std::ostream& out, const char* value, bool binary = false);
+    static MStatus writeInt(std::ostream& out, const int value, bool binary = false);
+    static MStatus writeFloat(std::ostream& out, const float value, bool binary = false);
+    static MStatus writeDouble(std::ostream& out, const double value, bool binary = false);
+    static MStatus readChar(std::istream& in, char& value, bool binary = false);
+    static MStatus readCharBuffer(std::istream& in, char*& value, unsigned int length, bool binary = false);
+    static MStatus readInt(std::istream& in, int& value, bool binary = false);
+    static MStatus readFloat(std::istream& in, float& value, bool binary = false);
+    static MStatus readDouble(std::istream& in, double& value, bool binary = false);
+};
+
+// A stopwatch over a steady clock. The times are kept as seconds; elapsedTime() reports the interval to two decimals.
+class MTimer {
+public:
+    MTimer();
+    MTimer(const MTimer& other);
+    ~MTimer();
+    void beginTimer();
+    void endTimer();
+    double elapsedTime();
+    MTimer& operator=(const MTimer& rhs);
+    bool operator==(const MTimer& rhs) const;
+    bool operator!=(const MTimer& rhs) const;
+    void clear();
+
+private:
+    double begin_;
+    double end_;
+    bool running_;
+};
+
+// A long computation's progress and interrupt state. The kit keeps the progress values; there is no host progress bar
+// or cursor to drive, and no interrupt arrives without one, so isInterruptRequested() stays false.
+class MComputation {
+public:
+    MComputation();
+    virtual ~MComputation();
+    void beginComputation(bool showProgressBar = false, bool isInterruptable = true, bool useWaitCursor = true);
+    bool isInterruptRequested();
+    void endComputation();
+    MStatus setProgressRange(const int minValue, const int maxValue);
+    int progressMin(MStatus* ReturnStatus = 0) const;
+    int progressMax(MStatus* ReturnStatus = 0) const;
+    MStatus setProgress(const int amount);
+    int progress(MStatus* ReturnStatus = 0) const;
+    MStatus setProgressStatus(const MString&);
+    static const char* className();
+
+private:
+    bool active_;
+    bool progressBar_;
+    int min_;
+    int max_;
+    int value_;
+    MString status_;
+};
+
 // A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
 // Two ids are equal only when all three agree.
 class MStringResourceId {
@@ -591,6 +654,38 @@ public:
 private:
     void reserveFor(size_t length);
     unsigned int increment_ = 8;
+};
+
+// A string interned once and compared by identity. Copies share the stored text, so equality is constant time.
+class MUniqueString {
+public:
+    MUniqueString();
+    MUniqueString(const MUniqueString& other);
+    ~MUniqueString();
+    MUniqueString(MUniqueString&& other);
+    MUniqueString& operator=(MUniqueString&& other);
+    const MString& string() const;
+    size_t hash() const;
+    bool operator==(const MUniqueString& other) const;
+    bool operator!=(const MUniqueString& other) const;
+    bool operator>(const MUniqueString& other) const;
+    bool operator>=(const MUniqueString& other) const;
+    bool operator<(const MUniqueString& other) const;
+    bool operator<=(const MUniqueString& other) const;
+    bool operator==(const MString& other) const;
+    bool operator==(const char* other) const;
+    bool operator!=(const MString& other) const;
+    bool operator!=(const char* other) const;
+    static MUniqueString intern(const MString& s);
+
+    // The kit's own: the interned identity, for containers and the ordering operators.
+    std::size_t identity() const;
+
+    // The kit's own: the record the table keeps alive while any copy exists.
+    struct Entry;
+
+private:
+    std::shared_ptr<const Entry> entry_;
 };
 
 // A URI in the RFC 3986 sense: scheme, authority (user info, host and port), path, query and fragment. Components are
@@ -902,6 +997,8 @@ public:
         kAssembly = 1082,
         kToolContext = 1095,
         kCameraSet = 1012,
+        kComponentListData = 1200,
+        kDynArrayAttrsData = 1201,
     };
 };
 
