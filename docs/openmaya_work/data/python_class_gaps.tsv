@@ -69,7 +69,7 @@ MFnAnisotropyShader		missing class	21	0	21	(whole class)
 MFnAreaLight		missing class	5	0	5	(whole class)		
 MFnArrayAttrsData		missing class	17	0	17	(whole class)		
 MFnAssembly		missing class	31	0	31	(whole class)		
-MFnAttribute	maya.OpenMaya	present	59	77	14	accepts; acceptsAttribute; addToCategory; getAddAttrCmd; getCategories; hasCategory; internal; isChannelBoxFlagSet; isExtension; isProxyAttribute; parent; removeFromCategory; setInternal; setProxyAttribute		kNothingChanged
+MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
 MFnBlinnShader		missing class	9	0	9	(whole class)		
 MFnCamera		missing class	137	0	137	(whole class)		

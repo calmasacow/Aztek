@@ -533,6 +533,8 @@ def _add_dynamic(node, spec, parent=None):
         kw["multi"] = True
     if spec.get("nice"):
         kw["niceName"] = spec["nice"]
+    if spec.get("categories"):
+        kw["category"] = list(spec["categories"])
     if spec.get("default") is not None and t in ("float", "int", "bool", "enum"):
         kw["defaultValue"] = spec["default"]
     for k, f in (("min", "minValue"), ("max", "maxValue"), ("softMin", "softMinValue"), ("softMax", "softMaxValue")):
@@ -1949,10 +1951,11 @@ class MFnAttribute(MFnBase):
                     spec.update(
                         short=i["short"], type=i["type"], array=i["array"], input=i["input"] or not i["output"],
                         keyable=i["keyable"], storable=i["storable"], hidden=i["hidden"], channelBox=i["channelBox"],
-                        color=i["color"], nice=i["nice"] or "", dynamic=i["user"],
+                        color=i["color"], nice=i["nice"] or "", dynamic=i["user"], extension=i.get("extension", False),
                     )
                     if i.get("children"):
                         spec["children"] = list(i["children"])
+            self._obj._attr = spec
             s = spec
         return s
 
@@ -1983,6 +1986,142 @@ class MFnAttribute(MFnBase):
     indeterminant = _attr_prop("indeterminant", False)
     dynamic = _attr_prop("dynamic", False)
     niceName = _attr_prop("nice", "")
+    internal = _attr_prop("internal", False)
+
+    def setInternal(self, state):
+        self._spec()["internal"] = bool(state)
+        return self
+
+    def isProxyAttribute(self):
+        return bool(self._spec().get("proxy", False))
+
+    def setProxyAttribute(self, state):
+        self._spec()["proxy"] = bool(state)
+        return self
+
+    def isExtension(self):
+        return bool(self._spec().get("extension", False))
+
+    def isChannelBoxFlagSet(self):
+        return bool(self._spec().get("channelBox", False))
+
+    def accepts(self, item):
+        spec = self._spec()
+        kind = spec.get("type", "float")
+        if isinstance(item, MTypeId):
+            if item.id() == 0:
+                return False
+            if kind == "data" and spec.get("dataType"):
+                entry = _data_classes.get(spec["dataType"])
+                return bool(entry and entry["id"] == item.id())
+            return spec.get("typeId") == item.id()
+        code = int(item)
+        if code == MFnData.kInvalid:
+            return False
+        if kind in ("float", "int", "bool", "enum", "vec3"):
+            return code == MFnData.kNumeric
+        if kind == "matrix":
+            return code == MFnData.kMatrix
+        if kind == "string":
+            return code == MFnData.kString
+        if kind == "mesh":
+            return code == MFnData.kMesh
+        if kind == "data":
+            return code == spec.get("data", MFnData.kPlugin)
+        return False
+
+    def acceptsAttribute(self, attribute):
+        mine, other = self._spec(), attribute._spec()
+        a, b = mine.get("type", "float"), other.get("type", "float")
+        numbers = ("float", "int", "bool", "enum")
+        if a in numbers or a == "vec3":
+            if b not in numbers and b != "vec3":
+                return False
+            return (a == "vec3") == (b == "vec3")
+        if a != b:
+            return False
+        if a == "data":
+            return mine.get("data", MFnData.kPlugin) == other.get("data", MFnData.kPlugin)
+        return True
+
+    def parent(self):
+        parent = self._spec().get("parent")
+        if not parent:
+            return MObject()
+        node = self._obj._data
+        if isinstance(node, int) and not isinstance(node, bool):
+            try:
+                for d in _api("node.attrs", id=node):
+                    if d["long"] == parent:
+                        return _attr_object(node, parent, d["type"])
+            except RuntimeError:
+                pass
+        o = MObject()
+        o._kind = "attr"
+        o._attr = {"name": parent, "short": "", "type": "compound"}
+        o._fn = MFn.kCompoundAttribute
+        return o
+
+    _CMD_TYPES = {"float": "double", "int": "long", "bool": "bool", "enum": "enum", "vec3": "double3", "matrix": "matrix"}
+
+    def getAddAttrCmd(self, useLongName=False):
+        s = self._spec()
+        kind = s.get("type", "float")
+        short, long = s.get("short", ""), s["name"]
+        f = (lambda long, short: "-" + long) if useLongName else (lambda long, short: "-" + short)
+        parts = ["\taddAttr"]
+        if s.get("cached", True):
+            parts += [f("cachedInternally", "ci"), "true"]
+        if s.get("keyable"):
+            parts += [f("keyable", "k"), "true"]
+        if s.get("hidden"):
+            parts += [f("hidden", "h"), "true"]
+        if s.get("array"):
+            parts += [f("multi", "m"), "true"]
+        if short:
+            parts += [f("shortName", "sn"), '"%s"' % short]
+        parts += [f("longName", "ln"), '"%s"' % long]
+        for category in s.get("categories") or []:
+            parts += [f("category", "ct"), '"%s"' % category]
+        if s.get("nice"):
+            parts += [f("niceName", "nn"), '"%s"' % s["nice"]]
+        if kind in self._CMD_TYPES:
+            parts += [f("attributeType", "at"), '"%s"' % self._CMD_TYPES[kind]]
+        elif kind in ("string", "mesh", "data"):
+            parts += [f("dataType", "dt"), '"%s"' % (s.get("dataType") or kind)]
+        if s.get("usedAsColor"):
+            parts += [f("usedAsColor", "uac"), "true"]
+        if s.get("usedAsFilename"):
+            parts += [f("usedAsFilename", "uaf"), "true"]
+        default = s.get("default")
+        if default is not None and kind in ("float", "int", "bool", "enum"):
+            parts += [f("defaultValue", "dv"), str(default)]
+        for key, names in (("min", ("minValue", "min")), ("max", ("maxValue", "max")), ("softMin", ("softMinValue", "smn")), ("softMax", ("softMaxValue", "smx"))):
+            if s.get(key) is not None:
+                parts += [f(*names), str(s[key])]
+        if kind == "enum" and s.get("enum"):
+            parts += [f("enumName", "en"), '"%s"' % ":".join(s["enum"])]
+        return " ".join(parts) + ";"
+
+    def hasCategory(self, category):
+        return category in (self._spec().get("categories") or [])
+
+    def addToCategory(self, category):
+        categories = self._spec().setdefault("categories", [])
+        if category not in categories:
+            categories.append(category)
+        return self
+
+    def removeFromCategory(self, category):
+        categories = self._spec().get("categories") or []
+        if category not in categories:
+            _fail(message="Cannot find item of required type")
+        categories.remove(category)
+        return self
+
+    def getCategories(self, categories):
+        categories[:] = list(self._spec().get("categories") or [])
+        return self
 
     @property
     def storable(self):

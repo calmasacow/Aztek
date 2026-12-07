@@ -6711,6 +6711,16 @@ scenes: the same picture but for line edges.
   otherwise. Tests are `crates/aztek_host/tests/procs_component_editor_window.rs` and the batch script
   `crates/aztek_host/tests/batch/component_editor_window.mel`. Unchecked against the reference.
 
+- 07/12/2026: AEdynParticleInstancerNew (16 procedures): the particle instancer Attribute Editor page. It builds the
+  General, Rotation and Cycle groups of attribute menus, lists the instancers the particle knows, maps the menu labels
+  and command values both ways, reports each menu's command flag, stores a changed choice, and follows the selected
+  instancer's cycle to enable the object-index or cycle-start and age menus. The host has no particle instancer node or
+  command and no particle attribute lister, so an instancer list and changed choices are kept in option variables and
+  the menus offer the usual particle attributes; the limitations are in docs/SCRIPT_GAPS.md. The particle instancer
+  command is out of scope under the unified dynamics. Tests are
+  `crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_dyn_particle_instancer_new.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
@@ -6769,6 +6779,11 @@ and live client the input needs, and switches the active solver. The scene's sol
 carry the state; a live input without a client node is kept in an option variable, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_hik_input_source_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_input_source_utils.mel`.
+
+## Namespace Editor callbacks
+
+07/12/2026. The scripted Namespace Editor keeps its tree selection, makes a selected namespace current, restores the stored selection after a refresh, renames through the tree helper, and enables its buttons from the selection. The Options menu carries the relative-names item and the Help menu its entry. The editor window remains Aztek's native one; the relative-names preference is answered by the namespace command. Tests are `crates/aztek_host/tests/procs_namespace_editor.rs` and the batch script `crates/aztek_host/tests/batch/namespace_editor.mel`.
+
 ## Humanoid IK rig creation
 
 07/12/2026. `hikDoCreateControlRig` builds a character's control rig and records its scale; `hikCreateControlRigNode` and
@@ -6782,3 +6797,18 @@ and `hikGetEffectorFromCharacterStateFromCharacter` finds a solver's effector re
 connectors that are absent are recorded in option variables or message links, as `docs/SCRIPT_GAPS.md` says. Tests are
 `crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
+
+## Marking menu editor
+
+07/12/2026. `menuEditorWnd` lists the marking menus and their Hotbox or Hotkey Editor use, and
+`markingMenuEditorOpenEditWnd`, `markingMenuEditorSaveChanges`, `markingMenuEditorDeleteMM` and
+`markingMenuEditorRestoreDefaultMenus` create, edit, remove and clear them. A menu's cells are kept field by field in
+option variables, and `menuEditorCreateMenuItemEditDialog`, `menuEditorSaveEditInfo`, `menuEditorCreateSubMenu` and
+`createMenuEditorCellMenu` edit them and open submenu and cell menus. `markingMenuEditorApplySettings`,
+`markingMenuEditorUndoSettings` and `markingMenuEditorUpdateMappingInfo` place a menu in a Hotbox region and mouse
+button or export it to the Hotkey Editor. `hotkeyEditor_createMarkingMenu`, `hotkeyEditor_deleteMarkingMenu`,
+`hotkeyEditor_renameMarkingMenu` and `hotkeyEditor_doesMarkingMenuExist` keep the press and release named commands.
+Without the host's menuEditor widget and menu files, the cells live in option variables and the exported command builds
+the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
+`crates/aztek_host/tests/batch/menu_editor_wnd.mel`.

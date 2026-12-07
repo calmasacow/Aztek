@@ -665,13 +665,33 @@ the script uses it.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
+
+
+- namespaceEditor: setRelativeNamespaceFromUI, buildNamespaceEditorOptionsMenu: the namespace command accepts -relativeNames but the host keeps no relative-names preference and answers false; the menu item is built and the call is made, and the item reads back unchecked
+- namespaceEditor: (file): the editor window is the native Namespace Editor; the tree selection, rename, refresh and button callbacks work with scripted namespace trees
+
 - OpenMaya.MFileObject: kDirMap, kReferenceMappings, kRelative and kBaseName resolution: the host keeps no dirmap or reference-mapping table, so a non-kNone resolve method accepts only a file found at the expanded or workspace-expanded path
 - componentEditorWindow: buildComponentEditorControls/buildComponentEditorTab/setTabOpType/componentEditorRemember/componentEditorRemoveTab/componentEditorSceneCB: needs componentEditor -q -operationLabels, -operationCount and -newTab/removeTab (the host control answers no labels, so the seven default tabs and the custom tab order are kept in option variables CEdefaultOperationLabels and CEcustomTabOrder)
 - componentEditorWindow: compEdPrecisionPrompt: needs precisionPrompt (without it the precision is left as set and a warning says where to change it)
 - componentEditorWindow: compEdMenuCmd/OptionMenuSelectionChangeCB/ceSyncWindowToOptionVars: needs componentEditor -normalizeWeights and the per-editor option queries (the mode is kept in optionVar CEAutoNormalization and the menu state in the CE* option variables)
+
 - hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
 - hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
 - hikRigCreationUtils: hikAddFkToControlRig/hikAddIkToControlRig: needs GetHIKNodeName/GetHIKEffectorName for every slot (known slots are read with listAttr and the effector ID is stored)
 - hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
 - hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
 - hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+- menuEditorWnd: (file): needs the menuEditor widget (cells are kept as option variables and edited through dialogs, and the editor lists them)
+- menuEditorWnd: markingMenuEditorSaveChanges/markingMenuEditorOpenEditWnd: needs saveMenu and the user marking menu folder (menus stay in option variables; the Hotkey Editor commands build them from those cells)
+- menuEditorWnd: menuEditorWnd/markingMenuEditorRestoreDefaultMenus: needs the Hotbox menu builders and the file scan for unregistered menus (the default menus and files are not restored; the list is cleared)
+- menuEditorWnd: hotkeyEditor_deleteMarkingMenu/hotkeyEditor_renameMarkingMenu: needs deleteRunTimeCommand (runTimeCommand -del removes the pair)
+- menuEditorWnd: menuEditorCreateSubMenu: needs menuEditor submenu editors (a list of the eight radial cells and the overflow rows stands in)
+- menuEditorWnd: createMenuEditorCellMenu: needs findPanelPopupParent for a menu shown from a hotkey (the saved menu opens from the focused panel when there is one)
+- menuEditorWnd: markingMenuEditorApplySettings: needs buildHotboxMenus and hotBox -updateMenus (the mapping option variables are written, but the Hotbox is not rebuilt)
+- menuEditorWnd: menuEditorWnd: needs the Hotkey Editor's warning dialogs after a save or rename (the save is silent)
+- OpenMaya.MFnAttribute: internal/setInternal and isProxyAttribute/setProxyAttribute: an ordinary node attribute has no internal-set or proxy flag in the host, so the values are kept with the attribute description; extension attributes keep their own switches in the host
+- OpenMaya.MFnAttribute: getCategories/addToCategory/removeFromCategory: categories changed after the attribute is on a node are kept with the attribute description, not written back to the node's attribute definition
+
+- AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
+- AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
+- AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
