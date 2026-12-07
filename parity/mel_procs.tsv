@@ -289,7 +289,7 @@ AEatanTemplate		string $nodeName	AEatanTemplate.mel	missing
 AEattachCurveTemplate		string $nodeName	AEattachCurveTemplate.mel	missing	
 AEattachEditor		string $formLayoutName	showEditor.mel	partial	scripts/others/showEditor.mel; attaches the editor to a form when one exists; the native editor is docked by the shell
 AEattachSurfaceTemplate		string $nodeName	AEattachSurfaceTemplate.mel	missing	
-AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	missing	
+AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
 AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	missing	
 AEaudioEndFrameInit		string $endFrameAttr	AEaudioTemplate.mel	missing	
 AEaudioEndFrameReplace		string $endFrameAttr	AEaudioTemplate.mel	missing	
@@ -615,7 +615,7 @@ AEcolumnFromMatrixTemplate		string $nodeName	AEcolumnFromMatrixTemplate.mel	miss
 AEcomponentTagBaseTemplate		string $nodeName	AEcomponentTagBaseTemplate.mel	missing	
 AEcompressionMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEconditionTemplate		string $nodeName	AEconditionTemplate.mel	missing	
-AEconnectAttrDoIt		string $psNode, string $psAttr, string $dstNodeAttr	AEgenericPerParticle.mel	missing	
+AEconnectAttrDoIt		string $psNode, string $psAttr, string $dstNodeAttr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
 AEconnectSingleInputNew		string $input	AEsingleInputNew.mel	missing	
 AEconnectionOverrideAttrChanged		string $nodeName	AEconnectionOverrideTemplate.mel	missing	
 AEconnectionOverrideTemplate		string $nodeName	AEconnectionOverrideTemplate.mel	missing	
@@ -1018,16 +1018,16 @@ AEfwShowLaunchPosManipCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel
 AEfwShowLaunchPositionCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
 AEfwSparksColorSpreadCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
 AEgammaCorrectTemplate		string $nodeName	AEgammaCorrectTemplate.mel	missing	
-AEgenericAttrPopupMenu		string $parent, string $nodeName, string $attrName, string $attrType, string $rowLyt	AEgenericPerParticle.mel	missing	
-AEgenericBreakAllConnections		string $psNode, string $amNode	AEgenericPerParticle.mel	missing	
-AEgenericBreakConnection		string $node, string $srcAttr, string $dstAttr	AEgenericPerParticle.mel	missing	
-AEgenericConnectText	string	string $nodeName, string $attrName	AEgenericPerParticle.mel	missing	
-AEgenericCreateRamp		string $node, string $attr, string $rowLyt	AEgenericPerParticle.mel	missing	
-AEgenericDeleteAttr		string $node, string $attr	AEgenericPerParticle.mel	missing	
-AEgenericDeleteMapper		string $psNode, string $amNode, string $rowLyt	AEgenericPerParticle.mel	missing	
-AEgenericPerParticle		string $unused, string $nodeAttr	AEgenericPerParticle.mel	missing	
-AEgenericUpdateAllTextfields		string $nodeName	AEgenericPerParticle.mel	missing	
-AEgenericUpdateOneTextfield		string $node, string $attr, string $rowLyt	AEgenericPerParticle.mel	missing	
+AEgenericAttrPopupMenu		string $parent, string $nodeName, string $attrName, string $attrType, string $rowLyt	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericBreakAllConnections		string $psNode, string $amNode	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericBreakConnection		string $node, string $srcAttr, string $dstAttr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericConnectText	string	string $nodeName, string $attrName	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericCreateRamp		string $node, string $attr, string $rowLyt	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericDeleteAttr		string $node, string $attr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericDeleteMapper		string $psNode, string $amNode, string $rowLyt	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericPerParticle		string $unused, string $nodeAttr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericUpdateAllTextfields		string $nodeName	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
+AEgenericUpdateOneTextfield		string $node, string $attr, string $rowLyt	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
 AEgeoConnectableTemplate		string $nodeName	AEgeoConnectableTemplate.mel	missing	
 AEgeoConnectorRelated	string[]	string $node	AEgeoConnectorRelated.mel	missing	
 AEgeoConnectorTemplate		string $nodeName	AEgeoConnectorTemplate.mel	missing	
