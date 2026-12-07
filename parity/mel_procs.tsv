@@ -3611,17 +3611,17 @@ applyCaddyAttribPreset		string $node	applyCaddyAttribPreset.mel	missing
 applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyColorProfileToSelection		string $colorProfileNode	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyCrackShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
+applyCrackShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyCreate2DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyCreate3DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-applyDeleteSurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+applyDeleteSurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyEffect	string[]	string $effect	getEffectsAssets.mel	missing	
 applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 applyExtendFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-applyFireCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applyFireworksCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applyFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+applyFireCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
+applyFireworksCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
+applyFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyFluidDiskCache	string	string $diskCacheFile, int $createFluidShape, int $xResolution, int $yResolution, int $zResolution, int $is2d, // 1 means it's 2d, 0 means it's 3d int $hasDensity, int $hasVelocity, int $hasTemperature, int $hasReaction, int $hasColor, int $hasTexture, int $hasFalloff	applyFluidDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFluidDiskCacheOptions		int $uiSettings[], string $oboxName, string $addButtonLabel	applyFluidDiskCacheOptions.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFluidEmitFromObjectCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -3630,9 +3630,9 @@ applyFurPreset		string $preset	applyFurPreset.mel	n/a	out of scope (CLAUDE.md): 
 applyGoalCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyGravityCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyHypergraphSettings		string $thePanel	applyHypergraphSettings.mel	missing	
-applyLightningCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+applyLightningCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyNamedPanelLayout			panelEditor.mel	missing	
@@ -3645,15 +3645,15 @@ applyPresetToSelectedNodes		string $node, string $createNodeProc, string $delete
 applyRadialCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyResampleFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyRigidCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyShatterCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applySmokeCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+applyShatterCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
+applySmokeCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applySoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySoftOptionVars		string $parent	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applySolidShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
+applySolidShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySpriteWizard	int	string $particleShape, string $imageName, int $startImage, int $endImage, int $animationOption, int $imageSelection, int $cycle, float $cycleLength, int $invert	applySpriteWizard.mel	missing	
-applySurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applySurfaceShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
+applySurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
+applySurfaceShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyTheme		string $graphEd, string $themeName	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -7167,7 +7167,7 @@ dynAddParticleAttr		string $nodeName, string $attrInfo	dynAddParticleAttr.mel	mi
 dynAirEnableSpreadCB		int $isSpreadOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
-dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
+dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynClipEffectsEmitterOptionChoice		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs

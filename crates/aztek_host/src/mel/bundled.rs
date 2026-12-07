@@ -991,6 +991,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/contentBrowserPanel.mel", include_str!("../../../../scripts/others/contentBrowserPanel.mel")),
     ("others/createTypeFalloffCurve.mel", include_str!("../../../../scripts/others/createTypeFalloffCurve.mel")),
     ("others/dynAddAttrWin.mel", include_str!("../../../../scripts/others/dynAddAttrWin.mel")),
+    ("others/dynApplyClipEffectsCallback.mel", include_str!("../../../../scripts/others/dynApplyClipEffectsCallback.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a
