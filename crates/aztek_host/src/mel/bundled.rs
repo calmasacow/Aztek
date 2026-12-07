@@ -813,6 +813,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/removeFromCharacter.mel", include_str!("../../../../scripts/others/removeFromCharacter.mel")),
     ("others/removeUnusedForSkin.mel", include_str!("../../../../scripts/others/removeUnusedForSkin.mel")),
     ("others/renameSelectionList.mel", include_str!("../../../../scripts/others/renameSelectionList.mel")),
+    ("others/renderCreateBarUI.mel", include_str!("../../../../scripts/others/renderCreateBarUI.mel")),
     ("others/renderSequence.mel", include_str!("../../../../scripts/others/renderSequence.mel")),
     ("others/renderSequenceOptionsWindow.mel", include_str!("../../../../scripts/others/renderSequenceOptionsWindow.mel")),
     ("others/renderWindowPanel.mel", include_str!("../../../../scripts/others/renderWindowPanel.mel")),

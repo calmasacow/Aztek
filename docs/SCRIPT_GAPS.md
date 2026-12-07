@@ -718,3 +718,9 @@ the script uses it.
 - editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
 - editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
 
+- renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
+- renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
+- renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run
+- renderCreateBarUI: buildRenderNodeTreeListerContent: needs the asset list and a favourites store attached to the lister; the favourites are kept in a script array and the asset list is not built
+- renderCreateBarUI: renderCreateBarPopupMenuCB: needs treeLister -resultsPathUnderCursor and -itemScript; the selected tree item and its stored command stand in, and third-party right-click items are not added
+- renderCreateBarUI: renderCreateBarPopupCreate2DTexture: needs treeLister -executeItem; the stored command is run, and refreshCreateNodeUI is called when it exists
