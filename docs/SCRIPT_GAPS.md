@@ -624,6 +624,11 @@ the script uses it.
 - OpenMaya.MDGModifier: setMetadata: needs adsk::Data::Associations, which the Python API does not expose; the call raises kNotImplemented. deleteMetadata on a node with no associations succeeds and changes nothing
 - OpenMaya.MDGModifier: addExtensionAttribute/removeExtensionAttribute/removeExtensionAttributeIfUnset: take the node type by name (a string), because maya.OpenMaya has no MNodeClass class; the call applies to the type and every node of it
 - OpenMaya.MDGModifier: linkExtensionAttributeToPlugin/unlinkExtensionAttributeFromPlugin: the host keeps no plug-in-to-extension link; both calls are accepted and queue nothing
+
+- skinClusterInflMenu: (file): needs the paint skin weights tool's own joint-menu rebuild and Python influence-menu updater; the tree is rebuilt from the current selection when no rebuild procedure exists
+- skinClusterInflMenu: skinClusterInflMenuColorCallBack: needs the shared object colour palette command; a small palette window writes objectColor and refreshes the tree button
+- skinClusterInflMenu: skinClusterInflMenuLockCallBack, setupSkinClusterTreeViewState: needs the paint tool's lock checkbox and its collapsed-item store in the host; the lock is written through artSkinLockInfPassedIn when the paint callbacks are loaded, and setupSkinClusterTreeViewState keeps the cluster and collapsed lists in optionVars
+- skinClusterInflMenu: skinClusterInflBuildList: needs the reference's filter field and pin layouts; the filter field is built by filterUICreateField when the filter UI is loaded and the pin state stands in
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs artSelectCtx before/after stroke hooks (-bsc/-asc) so a stroke runs the mask and its command; the control procedures run them instead, and the tool is entered without per-stroke callbacks
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs popupMenu parent (-p) and findPanelPopupParent; the marking menus are made in the current window, and nothing is made when there is no window
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs setComponentPickMask; the masks are set through selectType -allComponents false and the one component kind
@@ -639,3 +644,22 @@ the script uses it.
 - hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
 - hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
 - OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+- hyperShadeBinsUI: hyperShadeBinsUI: needs defaultRenderGlobals.hyperShadeBinList as a string (it is an int here); the hyperShadeBins option variable holds the names
+- hyperShadeBinsUI: hyperShadeGetNodesInBins/hyperShadeGetSelectedNodes: needs itemFilter -byBin and DefaultAllShadingNodesFilter (membership comes from binMembership -listBins, and a node is taken as a shading node when the filter is absent)
+- hyperShadeBinsUI: findOneBinUI: needs gridLayout -query -gridOrder (the buttons are read through -query -childArray)
+- hyperShadeBinsUI: addNewBinUI: needs the bin icon images and popupMenu postMenuCommand running when a menu opens (a colour shows the chosen bin; menu items are made with the button)
+- hyperShadeBinsUI: hyperShadeBinsUI: needs hyperShadeMultiBinOperationMenu and hyperShadeMasterBinMultiBinOperationMenu (toolbar buttons and a master menu stand in, and the refresh follows the hyperShadeBins option variable)
+- hyperShadeBinsUI: hyperShadeBinButtonDrop: needs gridLayoutRowDragAndDrop (the order in the hyperShadeBins option variable is changed instead)
+- hyperShadeBinsUI: promptForNewBinName: in batch it answers with the first free default name because there is no one to answer the dialog
+- hyperShadeBinsUI: hyperShadeUpdateBinsUISceneOpenCallback: needs an open Hypershade panel layout (it does nothing without one; hyperShadePanelName and hyperShadeBinUIForm are used when present)
+- hyperShadeBinsUI: hyperShadeBinSelect: needs modifier keys from a real event (getModifiers answers 0 without one)
+- hyperShadeBinsUI: hyperShadeRenameCallback: needs labelEditingCallback to fire from the button (it is called directly where the host has no inline rename)
+
+- createATOMTemplate: createATOMTemplate: needs containerTemplate (the command is out of scope, so the assembled text is kept in optionVar atomTemplatePendingCommand and a warning says the file was not written)
+- createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
+- createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
+- OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+
+- OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
+- OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
+

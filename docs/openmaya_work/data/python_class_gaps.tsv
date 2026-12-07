@@ -3,9 +3,9 @@ MAddRemoveAttrEdit		missing class	6	0	6	(whole class)
 MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
-MArgParser	maya.OpenMaya	present	27	30	3	getCommandArgument; getFlagArgument; getObjects		
+MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
-MArrayDataHandle	maya.OpenMaya	present	16	12	6	builder; elementIndex; inputArrayValue; jumpToElement; outputArrayValue; set		
+MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
 MAttributeIndex		missing class	19	0	19	(whole class)		
 MAttributePattern		missing class	13	0	13	(whole class)		
@@ -131,7 +131,7 @@ MFnSubd		missing class	80	0	80	(whole class)
 MFnSubdData		missing class	5	0	5	(whole class)		
 MFnSubdNames		missing class	25	0	25	(whole class)		
 MFnToolContext		missing class	6	0	6	(whole class)		
-MFnTransform	maya.OpenMaya	present	43	100	10	clearRestPosition; enableLimit; getTranslation; isLimited; limitValue; restPosition; rotateByQuaternion; set; setLimit; setRestPosition	kRotateMaxX; kRotateMaxY; kRotateMaxZ; kRotateMinX; kRotateMinY; kRotateMinZ; kScaleMaxX; kScaleMaxY; kScaleMaxZ; kScaleMinX; kScaleMinY; kScaleMinZ; kShearMaxXY; kShearMaxXZ; kShearMaxYZ; kShearMinXY; kShearMinXZ; kShearMinYZ; kTranslateMaxX; kTranslateMaxY; kTranslateMaxZ; kTranslateMinX; kTranslateMinY; kTranslateMinZ	kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
+MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
 MFnTripleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnTypedAttribute	maya.OpenMaya	present	8	79	2	getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
 MFnUInt64ArrayData		missing class	10	0	10	(whole class)		

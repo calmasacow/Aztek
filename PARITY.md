@@ -6692,6 +6692,15 @@ scenes: the same picture but for line edges.
   Tests are `crates/aztek_host/tests/procs_hik_character_controls_utils.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_character_controls_utils.mel`. Unchecked against the reference.
 
+- 07/12/2026: createATOMTemplate (16 procedures): the Create ATOM Template option box and the command it builds. The
+  directory, file name, hierarchy, view and channel choices live in option variables, the directory and file widgets
+  read and write them, the Channel Box supplies the attribute list, and the assembled command carries the hierarchy,
+  keyable or Channel Box channels and the optional view. The host has no container templates and `containerTemplate`
+  is out of scope, so applying keeps the command in an option variable and says so; the box itself is built through the
+  shared option box. The limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_create_atom_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/create_atom_template.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
@@ -6708,6 +6717,11 @@ scenes: the same picture but for line edges.
 
 07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.
 
+
+## Paint skin weights influence list
+
+07/12/2026. The influence list groups a skin cluster's joints and other influences by hierarchy, alphabetically or flat, inserts the transforms between them, and shows the result in a tree with colour, lock, pin, filter and resize actions. A plain cluster list builds beside it. The object colour is chosen from a small palette window because the host has no shared object colour picker; the rest of the missing pieces are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs` and the batch script `crates/aztek_host/tests/batch/skin_cluster_infl_menu.mel`.
+
 ## Polygon brush
 
 07/12/2026. `polyBrushControl` and `polyUVBrushControl` drive one mesh or UV operation from a paint-selection stroke: two
@@ -6719,3 +6733,19 @@ set the selection type. The vertex-colour and sculpting operations enter the hos
 texture paint and a few operations with no host command warn and do nothing, as `docs/SCRIPT_GAPS.md` records. Tests are
 `crates/aztek_host/tests/procs_poly_brush_control.rs` and the batch script
 `crates/aztek_host/tests/batch/poly_brush_control.mel`.
+
+
+
+## Hypershade bins
+
+07/12/2026. `hyperShadeBinsUI` builds the bins toolbar and the scrolling grid of bin buttons, marks the chosen bins,
+and refreshes after a drop, a rename or a bin-list change. `addNewBinUI`, `findOneBinUI`, `markOneBinUI` and
+`hyperShadeBinSelect` manage the buttons and their selection, `hyperShadeBinButtonDrop` reorders them, and
+`hyperShadeRenameCallback`, `renameBinInHyperShadeBinList`, `renameBinForNodes` and `renameWordInList` rename a bin and
+its members. `hyperShadeGetNodesInBins`, `hyperShadeGetSelectedNodes` and `hyperShadeAddNodeAndUpstreamNodesToBin`
+read and fill the bins from `binMembership`. `promptForNewBinName` asks for a free name. The bin list and the chosen
+bins live in an option variable and a script global, so the UI works without the render-globals bin list, which is not
+a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs` and the batch script
+`crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
+
