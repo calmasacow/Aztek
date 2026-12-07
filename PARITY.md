@@ -6690,3 +6690,7 @@ scenes: the same picture but for line edges.
 ## Cut and Sew UV tool settings
 
 07/12/2026. The Cut and Sew settings procedures read and reset the tool context and control geometric symmetry. The checker toggle also updates existing UV editors. Drawing and brush settings that the native tool does not use are retained by the context.
+
+## Scripted Namespace Editor
+
+07/12/2026. Namespace tree callbacks can create, rename, select, display, collapse and remove namespaces. The contents window refreshes without changing the current namespace. Dialogs default to cancelling edits when no interface answers them.

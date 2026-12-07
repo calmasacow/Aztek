@@ -1223,7 +1223,7 @@ fn apply_one(m: &mut Model, id: Id, kind: &str, key: &str, raw: &Value, changed:
         _ => {
             // Flags by value: a number where a switch is given and so on stay as they came.
             let v = match raw {
-                Value::Array(a) if a.len() == 1 && !matches!(key, "columnWidth" | "backgroundColor") => a[0].clone(),
+                Value::Array(a) if a.len() == 1 && !matches!(key, "columnWidth" | "backgroundColor" | "__tree") => a[0].clone(),
                 o => o.clone(),
             };
             set(m, id, key, v, changed);

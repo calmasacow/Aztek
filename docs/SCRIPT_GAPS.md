@@ -617,3 +617,5 @@ the script uses it.
 - initHUDScriptsEvaluationManager: the evaluation and cache HUD toggles update existing display blocks and save preferences, while Aztek does not create those blocks at startup. The OpenCL callbacks toggle the built-in deformer evaluator setting without loading an external plug-in.
 
 - polyCutUVValues: the native Tool Settings has no scripted sheet, so the procedure opens a separate settings window when called without a sheet. Steady stroke, loop speed, texture borders, border colour and UV shell colouring are retained by the context. The native tool does not apply those settings. Topological symmetry uses a selected seam edge in place of launching an edge picker.
+
+- namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.

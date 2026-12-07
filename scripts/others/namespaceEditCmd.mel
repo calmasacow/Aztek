@@ -1,0 +1,258 @@
+// The namespace tree's edits and contents list share the scene's namespace commands.
+// Modal edits default to Cancel when there is no interface to answer them.
+
+proc string nsEditorAbsolute(string $name)
+{
+    if (`gmatch $name ":*"`)
+        return $name;
+    return ":" + $name;
+}
+
+proc string nsEditorChild(string $parent, string $leaf)
+{
+    return ($parent == ":") ? (":" + $leaf) : ($parent + ":" + $leaf);
+}
+
+proc int nsEditorCanEdit(string $name)
+{
+    return $name != ":" && $name != ":shared" && $name != ":UI" && `namespace -exists $name`;
+}
+
+global proc string[] getNamespacePathToRoot(string $namespaceName)
+{
+    string $cursor = nsEditorAbsolute($namespaceName);
+    string $parts[] = {$cursor};
+    while ($cursor != ":" && `namespace -exists $cursor`) {
+        $cursor = nsEditorAbsolute(`namespaceInfo -parent $cursor`);
+        $parts[size($parts)] = $cursor;
+    }
+    return $parts;
+}
+
+global proc renameNamespace(string $selectedNamespace)
+{
+    string $old = nsEditorAbsolute($selectedNamespace);
+    if (!nsEditorCanEdit($old))
+        return;
+    string $answer = `promptDialog -title "Rename Namespace" -message "New name"
+        -text (`namespaceInfo -baseName $old`) -button "Rename" -button "Cancel"
+        -defaultButton "Cancel" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "Rename")
+        return;
+    string $leaf = `promptDialog -query -text`;
+    if (!isValidString($leaf, "[a-zA-Z_][a-zA-Z0-9_]*"))
+        error "Enter a namespace name made of letters, digits or underscores.";
+    string $parent = nsEditorAbsolute(`namespaceInfo -parent $old`);
+    string $target = nsEditorChild($parent, $leaf);
+    if ($target == $old)
+        return;
+    if (`namespace -exists $target`)
+        error "A namespace with that name already exists.";
+    string $current = `namespaceInfo -currentNamespace -absoluteName`;
+    namespace -rename $old $target;
+    if ($current == $old || `gmatch $current ($old + ":*")`) {
+        string $tail = "";
+        if (size($current) > size($old))
+            $tail = substring($current, size($old) + 1, size($current));
+        namespace -setNamespace ($target + $tail);
+    }
+}
+
+global proc namespaceEditorDoMergeWithParent(string $namespaceName)
+{
+    string $name = nsEditorAbsolute($namespaceName);
+    if (nsEditorCanEdit($name)) {
+        string $parent = nsEditorAbsolute(`namespaceInfo -parent $name`);
+        namespace -mergeNamespaceWithOther $parent -removeNamespace $name;
+    }
+}
+
+global proc namespaceEditorDoMergeWithRoot(string $namespaceName)
+{
+    string $name = nsEditorAbsolute($namespaceName);
+    if (nsEditorCanEdit($name))
+        namespace -mergeNamespaceWithOther ":" -removeNamespace $name;
+}
+
+global proc namespaceEditorDoDelete(string $namespaceName)
+{
+    string $name = nsEditorAbsolute($namespaceName);
+    if (nsEditorCanEdit($name))
+        namespace -deleteNamespaceContent -removeNamespace $name;
+}
+
+global proc int namespaceEditorDeleteOptionConfirm(string $namespaceName)
+{
+    string $choice = `confirmDialog -title ("Remove " + $namespaceName)
+        -message "Choose what to do with the namespace contents."
+        -button "Merge with Root" -button "Merge with Parent" -button "Delete Namespace" -button "Cancel"
+        -defaultButton "Cancel" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($choice == "Merge with Root")
+        return 1;
+    if ($choice == "Merge with Parent")
+        return 2;
+    if ($choice == "Delete Namespace")
+        return 3;
+    return 0;
+}
+
+global proc namespaceEditorDeleteNamespaces(string $selSets[])
+{
+    for ($item in $selSets) {
+        string $name = nsEditorAbsolute($item);
+        if (!nsEditorCanEdit($name))
+            continue;
+        string $contents[] = `namespaceInfo -listNamespace $name`;
+        if (!size($contents)) {
+            namespace -removeNamespace $name;
+            continue;
+        }
+        switch (namespaceEditorDeleteOptionConfirm($name)) {
+            case 1: namespaceEditorDoMergeWithRoot($name); break;
+            case 2: namespaceEditorDoMergeWithParent($name); break;
+            case 3: namespaceEditorDoDelete($name); break;
+        }
+    }
+}
+
+global proc namespaceEditorCheckboxPrompt()
+{
+    columnLayout -adjustableColumn true -margins 12 -rowSpacing 8;
+    text -label "Delete the selected namespace and its contents?";
+    checkBox -label "Do not show this warning again" nsEditorConfirmSkip;
+    rowLayout -numberOfColumns 2;
+    button -label "No" -command "layoutDialog -dismiss \"No\"";
+    button -label "Yes" -command "namespaceEditorPromptYes()";
+}
+
+global proc namespaceEditorPromptYes()
+{
+    int $skip = `checkBox -query -value nsEditorConfirmSkip`;
+    optionVar -intValue disableDeletePromptWarning $skip;
+    layoutDialog -dismiss "Yes";
+}
+
+global proc updateNamespaceContentsList(string $namespaceName, string $contentsList)
+{
+    textScrollList -edit -removeAll $contentsList;
+    string $nodes[] = `namespaceInfo -listOnlyDependencyNodes (nsEditorAbsolute($namespaceName))`;
+    for ($node in $nodes)
+        textScrollList -edit -append $node $contentsList;
+}
+
+global proc displayNamespaceContents(string $namespaceName)
+{
+    if (`window -exists namespaceContentViewer`)
+        deleteUI -window namespaceContentViewer;
+    window -title "Namespace Contents" -widthHeight 420 340 namespaceContentViewer;
+    columnLayout -adjustableColumn true -margins 10 -rowSpacing 6;
+    text -label $namespaceName -align "left";
+    textScrollList -height 230 namespaceContentsList;
+    string $quoted = "\"" + `encodeString $namespaceName` + "\"";
+    button -label "Refresh" -command ("updateNamespaceContentsList(" + $quoted + ", \"namespaceContentsList\")");
+    button -label "Close" -command "deleteUI -window namespaceContentViewer";
+    updateNamespaceContentsList($namespaceName, "namespaceContentsList");
+    showWindow namespaceContentViewer;
+}
+
+global proc collapseEmptyNamespaces(string $namespaceName)
+{
+    string $path[] = getNamespacePathToRoot($namespaceName);
+    for ($i = 1; $i < size($path) - 1; $i++) {
+        string $candidate = $path[$i];
+        string $parent = $path[$i + 1];
+        if (!nsEditorCanEdit($candidate))
+            continue;
+        string $nodes[] = `namespaceInfo -listOnlyDependencyNodes -internal $candidate`;
+        if (size($nodes))
+            continue;
+        string $leaf = `namespaceInfo -baseName $candidate`;
+        if (`namespace -exists (nsEditorChild($candidate, $leaf))`) {
+            // Free the namespace's own name before moving a child that has that same name.
+            int $suffix = 1;
+            string $temporary = nsEditorChild($parent, ($leaf + "_collapse" + $suffix));
+            while (`namespace -exists $temporary`) {
+                $suffix++;
+                $temporary = nsEditorChild($parent, ($leaf + "_collapse" + $suffix));
+            }
+            string $current = `namespaceInfo -currentNamespace -absoluteName`;
+            if ($current == $candidate || `gmatch $current ($candidate + ":*")`)
+                namespace -setNamespace ":";
+            namespace -rename $candidate $temporary;
+            $candidate = $temporary;
+        }
+        namespace -mergeNamespaceWithOther $parent -removeNamespace $candidate;
+    }
+}
+
+global proc namespaceEditCmd(string $cmd, string $namespaceTreeView)
+{
+    if (!`treeView -exists $namespaceTreeView`)
+        return;
+    if (!`exists namespaceTreeView_getSelectedItems`)
+        source namespaceTreeView;
+    string $selected[] = namespaceTreeView_getSelectedItems($namespaceTreeView);
+    string $target = ":";
+    if (size($selected))
+        $target = nsEditorAbsolute($selected[0]);
+
+    if ($cmd == "new") {
+        int $suffix = 1;
+        while (`namespace -exists (nsEditorChild($target, ("NewNamespace" + $suffix)))`)
+            $suffix++;
+        string $leaf = "NewNamespace" + $suffix;
+        namespace -addNamespace $leaf -parent $target;
+        namespaceTreeView_update($namespaceTreeView, "");
+        string $created[] = {nsEditorChild($target, $leaf)};
+        namespaceTreeView_select($namespaceTreeView, $created);
+        return;
+    }
+
+    if ($cmd == "selectEmpty") {
+        string $names[] = `namespaceInfo -recurse -listOnlyNamespaces ":"`;
+        string $empty[];
+        for ($name in $names) {
+            string $absolute = nsEditorAbsolute($name);
+            string $contents[] = `namespaceInfo -listNamespace $absolute`;
+            if (!size($contents))
+                $empty[size($empty)] = $absolute;
+        }
+        namespaceTreeView_select($namespaceTreeView, $empty);
+        return;
+    }
+
+    if (!size($selected))
+        return;
+    if ($cmd == "list") {
+        displayNamespaceContents($target);
+        return;
+    }
+    if ($cmd == "select") {
+        string $nodes[] = `namespaceInfo -listOnlyDependencyNodes -dagPath $target`;
+        if (size($nodes))
+            select -replace $nodes;
+        else
+            select -clear;
+        return;
+    }
+    switch ($cmd) {
+        case "rename": renameNamespace($target); break;
+        case "delete": namespaceEditorDeleteNamespaces($selected); break;
+        case "add":
+            string $objects[] = `ls -selection -long -objectsOnly`;
+            for ($object in $objects) {
+                string $parts[];
+                int $count = tokenize($object, "|:", $parts);
+                if ($count > 0 && `objExists $object`) {
+                    string $path = nsEditorChild($target, $parts[$count - 1]);
+                    rename $object (substring($path, 2, size($path)));
+                }
+            }
+            break;
+        case "setCurrent": namespace -setNamespace $target; break;
+        case "collapse": collapseEmptyNamespaces($selected[size($selected) - 1]); break;
+        default: return;
+    }
+    namespaceTreeView_update($namespaceTreeView, "");
+    namespaceTreeView_select($namespaceTreeView, $selected);
+}

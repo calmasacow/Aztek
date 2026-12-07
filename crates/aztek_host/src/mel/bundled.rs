@@ -407,6 +407,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/menuSetEditor.mel", include_str!("../../../../scripts/others/menuSetEditor.mel")),
     ("others/melProfilerWindow.mel", include_str!("../../../../scripts/others/melProfilerWindow.mel")),
     ("others/moveJointsMode.mel", include_str!("../../../../scripts/others/moveJointsMode.mel")),
+    ("others/namespaceEditCmd.mel", include_str!("../../../../scripts/others/namespaceEditCmd.mel")),
     ("others/namespaceEditor.mel", include_str!("../../../../scripts/others/namespaceEditor.mel")),
     ("others/namespaceTreeView.mel", include_str!("../../../../scripts/others/namespaceTreeView.mel")),
     ("others/newBindSkin.mel", include_str!("../../../../scripts/others/newBindSkin.mel")),
