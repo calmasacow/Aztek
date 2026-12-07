@@ -1,0 +1,216 @@
+// AEinstancerNew: the Attribute Editor page for a particle instancer. It lists the objects or particles instanced and
+// offers the usual list buttons; the list is kept in an option variable. The page also shows the cycling, level-of-detail
+// and transformation settings and returns the command flag an attribute is set with.
+
+global string $gAEinstancerNode = "";
+
+proc string ainstNode(string $nodeName)
+{
+    global string $gAEinstancerNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEinstancerNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEinstancerNode = $name;
+    return $name;
+}
+
+proc string ainstKey(string $node)
+{
+    return ("AEinstancerObjects_" + $node);
+}
+
+proc string[] ainstObjects(string $node)
+{
+    string $key = ainstKey($node);
+    string $objects[] = {};
+    if (`optionVar -exists $key`)
+        catchQuiet($objects = `optionVar -query $key`);
+    return $objects;
+}
+
+proc ainstStore(string $node, string $objects[])
+{
+    string $key = ainstKey($node);
+    if (`optionVar -exists $key`)
+        catchQuiet(`optionVar -remove $key`);
+    for ($object in $objects)
+        catchQuiet(`optionVar -stringValueAppend $key $object`);
+}
+
+proc ainstFillList(string $listName, string $node)
+{
+    if (!`textScrollList -exists $listName`)
+        catchQuiet(`textScrollList -height 120 $listName`);
+    catchQuiet(`textScrollList -edit -removeAll $listName`);
+    for ($object in ainstObjects($node))
+        catchQuiet(`textScrollList -edit -append $object $listName`);
+}
+
+proc string ainstListName(string $listName)
+{
+    return ($listName != "") ? $listName : "AEinstancerObjectList";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The list.
+
+global proc AEcreateInstancedObjectList(string $instancer)
+{
+    string $node = ainstNode($instancer);
+    if (!`textScrollList -exists AEinstancerObjectList`)
+        textScrollList -height 120 AEinstancerObjectList;
+    ainstFillList("AEinstancerObjectList", $node);
+}
+
+global proc AEeditInstancedObjectList(string $instancer)
+{
+    string $node = ainstNode($instancer);
+    ainstFillList("AEinstancerObjectList", $node);
+}
+
+global proc instancerAE_addItemsFromSelectionList(string $listName, string $node, string $window)
+{
+    string $name = ainstNode($node);
+    string $list = ainstListName($listName);
+    string $objects[] = ainstObjects($name);
+    string $selected[] = `ls -selection`;
+    for ($object in $selected) {
+        if (!stringArrayContains($object, $objects))
+            $objects[size($objects)] = $object;
+    }
+    ainstStore($name, $objects);
+    ainstFillList($list, $name);
+}
+
+global proc instancerAE_removeSelectedItems(string $listName, string $node, string $window)
+{
+    string $name = ainstNode($node);
+    string $list = ainstListName($listName);
+    string $remove[] = {};
+    if (`textScrollList -exists $list`)
+        catchQuiet($remove = `textScrollList -query -selectItem $list`);
+    if (size($remove) == 0)
+        $remove = `ls -selection`;
+    string $kept[] = {};
+    for ($object in ainstObjects($name)) {
+        if (!stringArrayContains($object, $remove))
+            $kept[size($kept)] = $object;
+    }
+    ainstStore($name, $kept);
+    ainstFillList($list, $name);
+}
+
+// One selected row moved one place up or down in the list.
+proc ainstMoveSelected(string $listName, string $node, string $window, int $up)
+{
+    string $name = ainstNode($node);
+    string $list = ainstListName($listName);
+    string $objects[] = ainstObjects($name);
+    int $count = size($objects);
+    int $at = 0;
+    if ($up) {
+        while ($at < $count - 1) {
+            if (`textScrollList -exists $list`) {
+                string $selected[] = {};
+                catchQuiet($selected = `textScrollList -query -selectItem $list`);
+                if (size($selected) > 0 && $selected[0] == $objects[$at + 1]) {
+                    string $swap = $objects[$at];
+                    $objects[$at] = $objects[$at + 1];
+                    $objects[$at + 1] = $swap;
+                    ainstStore($name, $objects);
+                    ainstFillList($list, $name);
+                    catchQuiet(`textScrollList -edit -selectItem $objects[$at] $list`);
+                    return;
+                }
+            }
+            $at += 1;
+        }
+    } else {
+        $at = $count - 1;
+        while ($at > 0) {
+            if (`textScrollList -exists $list`) {
+                string $selected[] = {};
+                catchQuiet($selected = `textScrollList -query -selectItem $list`);
+                if (size($selected) > 0 && $selected[0] == $objects[$at - 1]) {
+                    string $swap = $objects[$at];
+                    $objects[$at] = $objects[$at - 1];
+                    $objects[$at - 1] = $swap;
+                    ainstStore($name, $objects);
+                    ainstFillList($list, $name);
+                    catchQuiet(`textScrollList -edit -selectItem $objects[$at] $list`);
+                    return;
+                }
+            }
+            $at -= 1;
+        }
+    }
+}
+
+global proc instancerAE_moveSelectedItemsUp(string $listName, string $node, string $window)
+{
+    ainstMoveSelected($listName, $node, $window, 1);
+}
+
+global proc instancerAE_moveSelectedItemsDown(string $listName, string $node, string $window)
+{
+    ainstMoveSelected($listName, $node, $window, 0);
+}
+
+global proc instancerAE_updateListWithCurrentSelection(string $listName, string $node)
+{
+    string $name = ainstNode($node);
+    string $list = ainstListName($listName);
+    ainstStore($name, `ls -selection`);
+    ainstFillList($list, $name);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Command flags and the page.
+
+global proc string AEinstancerCmdFlag(string $attrName)
+{
+    if (stringArrayContains($attrName, {"cycle", "cycleStep", "levelOfDetail", "position", "rotation", "scale", "aimDirection", "aimAxis", "rotationOrder"}))
+        return ("-" + $attrName);
+    if ($attrName == "")
+        return "";
+    return ("-" + $attrName);
+}
+
+global proc AEinstancerReplace(string $instancerName)
+{
+    string $node = ainstNode($instancerName);
+    ainstFillList("AEinstancerObjectList", $node);
+    for ($attr in {"cycle", "cycleStep", "levelOfDetail"})
+        if (`intField -exists ("AEinstancer_" + $attr)`)
+            catchQuiet(`intField -edit -value 0 ("AEinstancer_" + $attr)`);
+}
+
+global proc AEinstancerNew(string $nodeAttr)
+{
+    global string $gAEinstancerNode;
+    string $node = ainstNode("");
+    $gAEinstancerNode = $node;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Instanced Objects" -collapse 0;
+    editorTemplate -callCustom "AEcreateInstancedObjectList" "AEeditInstancedObjectList" "instancedObjects";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Particle Instancer" -collapse 0;
+    for ($attr in {"cycle", "cycleStep", "levelOfDetail"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Instance Transform" -collapse 1;
+    editorTemplate -addControl "position";
+    editorTemplate -addControl "rotation";
+    editorTemplate -addControl "scale";
+    editorTemplate -addControl "aimDirection";
+    editorTemplate -addControl "aimAxis";
+    editorTemplate -addControl "rotationOrder";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -649,7 +649,7 @@ AEcraterTemplate		string $nodeName	AEcraterTemplate.mel	missing
 AEcreaseSetTemplate		string $nodeName	AEcreaseSetTemplate.mel	missing	
 AEcreateColorSetTemplate		string $nodeName	AEcreateColorSetTemplate.mel	missing	
 AEcreateHWInstancing			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AEcreateInstancedObjectList		string $instancer	AEinstancerNew.mel	missing	
+AEcreateInstancedObjectList		string $instancer	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEcreateInstancerMenuItem		string $list[], string $attrName, string $default	AEdynParticleInstancerNew.mel	missing	
 AEcreateInstancerOptionMenus		string $instancer, string $particleName	AEdynParticleInstancerNew.mel	missing	
 AEcreateTexIblMaxRes			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -773,7 +773,7 @@ AEdynamicConstraintRelated	string[]	string $dcNode	AEdynamicConstraintRelated.me
 AEdynamicConstraintTemplate		string $nodeName	AEdynamicConstraintTemplate.mel	missing	
 AEedgePairNew		string $plug	AEroundConstantRadiusTemplate.mel	missing	
 AEedgePairReplace		string $plug	AEroundConstantRadiusTemplate.mel	missing	
-AEeditInstancedObjectList		string $instancer	AEinstancerNew.mel	missing	
+AEeditInstancedObjectList		string $instancer	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEeditInstancerMenuItem		string $list[], string $attrName, int $validHeadSize	AEdynParticleInstancerNew.mel	missing	
 AEeditInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
 AEeditRenderQuality		string $menu, string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -1291,11 +1291,11 @@ AEinputOutputMatrixTemplate			AEmatrixNodesCommonTemplate.mel	missing
 AEinputReplace		string $attributeUIName, string $input	AEinputNew.mel	missing	
 AEinsertKnotCurveTemplate		string $nodeName	AEinsertKnotCurveTemplate.mel	missing	
 AEinsertKnotSurfaceTemplate		string $nodeName	AEinsertKnotSurfaceTemplate.mel	missing	
-AEinstancerCmdFlag	string	string $attrName	AEinstancerNew.mel	missing	
-AEinstancerNew		string $nodeAttr	AEinstancerNew.mel	missing	
+AEinstancerCmdFlag	string	string $attrName	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
+AEinstancerNew		string $nodeAttr	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEinstancerNodeChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
 AEinstancerRelated	string[]	string $node	AEinstancerRelated.mel	missing	
-AEinstancerReplace		string $instancerName	AEinstancerNew.mel	missing	
+AEinstancerReplace		string $instancerName	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 AEinstancerTemplate		string $nodeName	AEinstancerTemplate.mel	missing	
 AEintensityCurvePointer		string $name	AEspotLightEffects.mel	missing	
 AEintersectSurfaceTemplate		string $nodeName	AEintersectSurfaceTemplate.mel	missing	
@@ -9405,11 +9405,11 @@ insertSurfaceToolScript	string	int $setToTool	insertSurfaceToolScript.mel	done	s
 insertSurfaceToolSetup		int $forceFactorySettings, string $goToTool	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
 insertSurfaceValues		string $toolName	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
 insertTokenKeywordMenuCallback		string $token	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-instancerAE_addItemsFromSelectionList		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
-instancerAE_moveSelectedItemsDown		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
-instancerAE_moveSelectedItemsUp		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
-instancerAE_removeSelectedItems		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
-instancerAE_updateListWithCurrentSelection		string $listName, string $node	AEinstancerNew.mel	missing	
+instancerAE_addItemsFromSelectionList		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
+instancerAE_moveSelectedItemsDown		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
+instancerAE_moveSelectedItemsUp		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
+instancerAE_removeSelectedItems		string $listName, string $node, string $window	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
+instancerAE_updateListWithCurrentSelection		string $listName, string $node	AEinstancerNew.mel	done	scripts/AETemplates/AEinstancerNew.mel; crates/aztek_host/tests/procs_ae_instancer_new.rs
 instancerMenuAttrs_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	missing	
 instancerMenuAttrs_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	missing	
 instancerMenuLabels_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	missing	
