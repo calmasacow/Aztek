@@ -2675,7 +2675,7 @@ GetControlSetForCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scrip
 GetHIKEffectorIdFromName	int	string $name	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 GetHIKNodeCount	int		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 GetHIKNodeIdFromName	int	string $name	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-GetNormalizationValue	int		componentEditorWindow.mel	missing	
+GetNormalizationValue	int		componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 GetSmoothDrawType	int	string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no smoothDrawType attribute; the value is kept in optionVars
 GlRenderEdMenu		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 HFGetCameraAttr	float[]		FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -3009,7 +3009,7 @@ ObjectMaskPopup		string $parent	ObjectMaskPopup.mel	missing
 OffUICallback		int $id	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 OnUICallback		int $id	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 OpenAnimSpreadsheet		string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-OptionMenuSelectionChangeCB		string $autoNormOptionBoxName, string $componentEditorName	componentEditorWindow.mel	missing	
+OptionMenuSelectionChangeCB		string $autoNormOptionBoxName, string $componentEditorName	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 OutlinerEdMenu		string $outlineEd	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 OutlinerEdMenuCommand		string $outlineEd	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 PEallCollisionsCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
@@ -4499,11 +4499,11 @@ buildClipEditorViewMenu		string $editor, string $parent	ClipEdMenu.mel	done	scri
 buildClipMainPopupMenuItems		string $editor, string $menuName, string $collectionName	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 buildClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 buildColorSetEditorContextHelpItems		string $nameRoot, string $menuParent	colorSetEditor.mel	missing	
-buildCompEdContextHelpItems		string $nameRoot, string $menuParent	componentEditorWindow.mel	missing	
-buildCompEdMenus		string $compEdName, string $tabLayout	componentEditorWindow.mel	missing	
+buildCompEdContextHelpItems		string $nameRoot, string $menuParent	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+buildCompEdMenus		string $compEdName, string $tabLayout	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 buildComponentEditorContextHelpItems		string $nameRoot, string $menuParent	componentEditorPanel.mel	missing	
-buildComponentEditorControls	string	string $whichPanel	componentEditorWindow.mel	missing	
-buildComponentEditorTab		string $tabLayout, int $idx, string $label	componentEditorWindow.mel	missing	
+buildComponentEditorControls	string	string $whichPanel	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+buildComponentEditorTab		string $tabLayout, int $idx, string $label	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 buildConfigurationPopupMenu		string $menu	toolbox.mel	missing	
 buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildContainerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -5588,18 +5588,18 @@ commonTexTransformConstraintsOptionsPopup			commonTexTransformConstraintsOptions
 commonToleranceHistoryLink		string $parent, string $node, string $positionalTolerance, string $tangentTolerance, string $curvatureTolerance	commonToleranceProperties.mel	missing	
 commonToleranceProperties		string $parent, string $node, string $positionalTolerance, string $tangentTolerance, string $curvatureTolerance	commonToleranceProperties.mel	missing	
 commonToleranceValues		string $parent, string $showSpecificTolerances, string $showPositionalTolerance, string $showTangentTolerance, string $showCurvatureTolerance	commonToleranceProperties.mel	missing	
-compEdForceLoad		string $compEdName	componentEditorWindow.mel	missing	
-compEdMenuCmd		string $itemName, string $compEdName	componentEditorWindow.mel	missing	
-compEdPrecisionPrompt		string $compEdName	componentEditorWindow.mel	missing	
+compEdForceLoad		string $compEdName	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+compEdMenuCmd		string $itemName, string $compEdName	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+compEdPrecisionPrompt		string $compEdName	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 compMaskSave			SelectMenu.mel	missing	
 compactHairSystem			compactHairSystem.mel	missing	
 componentEditorPanel	string	string $panelName	componentEditorPanel.mel	missing	
-componentEditorRemember		string $editor, string $tabLayout, string $tabTitle	componentEditorWindow.mel	missing	
-componentEditorRememberWindow		string $compEd, string $tabLayout	componentEditorWindow.mel	missing	
-componentEditorRemoveTab		string $editor, string $tabLayout	componentEditorWindow.mel	missing	
-componentEditorSceneCB		string $edName, string $tabLayout	componentEditorWindow.mel	missing	
-componentEditorSelectionCB		string $autoNormOptionBoxName	componentEditorWindow.mel	missing	
-componentEditorWindow	string		componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel
+componentEditorRemember		string $editor, string $tabLayout, string $tabTitle	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+componentEditorRememberWindow		string $compEd, string $tabLayout	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+componentEditorRemoveTab		string $editor, string $tabLayout	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+componentEditorSceneCB		string $edName, string $tabLayout	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+componentEditorSelectionCB		string $autoNormOptionBoxName	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
+componentEditorWindow	string		componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 composite		int $xRes, int $yRes, string $imageName, string $fileFormat, string $filePath, float $startFrame, float $endFrame, float $by, int $padding, int $loadInImageViewer	composite.mel	missing	
 compositeCallback		string $parent, int $doIt	performComposite.mel	missing	
 compositeSetup		string $parent, int $forceFactorySettings	performComposite.mel	missing	
@@ -13666,7 +13666,7 @@ setTRSResetPivotMode		int $mode	setTRSResetPivotMode.mel	missing
 setTRSSnapPivotOri		int $enable	setTRSSnapPivotOri.mel	done	scripts/others/setTRSSnapPivotOri.mel
 setTRSSnapPivotPos		int $enable	setTRSSnapPivotPos.mel	done	scripts/others/setTRSSnapPivotPos.mel
 setTabMarker		string $nodeType, string $prefNode	showEditor.mel	done	scripts/others/showEditor.mel
-setTabOpType		string $tabLayoutName, string $compEdName, int $set	componentEditorWindow.mel	missing	
+setTabOpType		string $tabLayoutName, string $compEdName, int $set	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 setTangentCallback		string $parent, int $doIt	performSetTangent.mel	done	scripts/others/performSetTangent.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 setTangentFromMM		string $tangentType	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 setTangentSetup		string $parent, int $forceFactorySettings	performSetTangent.mel	done	scripts/others/performSetTangent.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
@@ -15200,7 +15200,7 @@ updateColorProfileMenu		string $menu, string $colorProfileTypeAttr	colorProfileP
 updateColorSetEditor			colorSetEditor.mel	missing	
 updateColorSpaceFromMenuPopup		string $menu, string $warningText, string $selection, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
 updateCommonColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateComponentEditorSliderRange		string $slider, string $minField, string $maxField	componentEditorWindow.mel	missing	
+updateComponentEditorSliderRange		string $slider, string $minField, string $maxField	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 updateComponentSelectionMasks			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateConstructionHistory			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
