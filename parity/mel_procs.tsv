@@ -289,7 +289,7 @@ AEatanTemplate		string $nodeName	AEatanTemplate.mel	missing
 AEattachCurveTemplate		string $nodeName	AEattachCurveTemplate.mel	missing	
 AEattachEditor		string $formLayoutName	showEditor.mel	partial	scripts/others/showEditor.mel; attaches the editor to a form when one exists; the native editor is docked by the shell
 AEattachSurfaceTemplate		string $nodeName	AEattachSurfaceTemplate.mel	missing	
-AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	missing	
+AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
 AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEaudioEndFrameInit		string $endFrameAttr	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEaudioEndFrameReplace		string $endFrameAttr	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
@@ -298,15 +298,6 @@ AEaudioFileBrowser		string $cmd	AEaudioTemplate.mel	done	scripts/AETemplates/AEa
 AEaudioFilenameNew		string $fileAttribute	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEaudioFilenameReplace	int	string $fileAttribute	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEaudioTemplate		string $nodeName	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
-AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
-AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	missing	
-AEaudioEndFrameInit		string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioEndFrameReplace		string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioEndFrameValueChanged		string $control, string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioFileBrowser		string $cmd	AEaudioTemplate.mel	missing	
-AEaudioFilenameNew		string $fileAttribute	AEaudioTemplate.mel	missing	
-AEaudioFilenameReplace	int	string $fileAttribute	AEaudioTemplate.mel	missing	
-AEaudioTemplate		string $nodeName	AEaudioTemplate.mel	missing	
 AEaverageDLTemplate		string $nodeName	AEaverageDLTemplate.mel	missing	
 AEaverageTemplate		string $nodeName	AEaverageTemplate.mel	missing	
 AEavgCurvesTemplate		string $nodeName	AEavgCurvesTemplate.mel	missing	
@@ -706,10 +697,6 @@ AEdeformWaveTemplate		string $nodeName	AEdeformWaveTemplate.mel	missing
 AEdeleteAllCache			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
 AEdeleteAllCacheNew			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
 AEdeleteAllCacheReplace			AEglobalCacheControlTemplate.mel	done	scripts/AETemplates/AEglobalCacheControlTemplate.mel; crates/aztek_host/tests/procs_ae_global_cache_control_template.rs
-AEdeleteCache		string $startTime, string $endTime, string $samplingRate	AEdiskCacheTemplate.mel	missing	
-AEdeleteAllCache			AEglobalCacheControlTemplate.mel	missing	
-AEdeleteAllCacheNew			AEglobalCacheControlTemplate.mel	missing	
-AEdeleteAllCacheReplace			AEglobalCacheControlTemplate.mel	missing	
 AEdeleteCache		string $startTime, string $endTime, string $samplingRate	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 AEdeleteColorSetTemplate		string $nodeName	AEdeleteColorSetTemplate.mel	missing	
 AEdeleteComponentTemplate		string $nodeName	AEdeleteComponentTemplate.mel	missing	
@@ -1382,9 +1369,6 @@ AElineModifierCheckOccupy		string $node	AElineModifierTemplate.mel	missing
 AElineModifierTemplate		string $nodeName	AElineModifierTemplate.mel	missing	
 AElinkProj		string $projection	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AElinkProjReplace		string $projection	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
-AEloadUnloadReference		int $load, string $refNode	AEreferenceTemplate.mel	missing	
-AElinkProj		string $projection	AEprojectionTemplate.mel	missing	
-AElinkProjReplace		string $projection	AEprojectionTemplate.mel	missing	
 AEloadUnloadReference		int $load, string $refNode	AEreferenceTemplate.mel	done	scripts/AETemplates/AEreferenceTemplate.mel; crates/aztek_host/tests/procs_ae_reference_template.rs
 AElocalSpacePivotsNew		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AElocalSpacePivotsReplace		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
@@ -1405,11 +1389,8 @@ AElutFileNew		string $lutAttribute	AEviewColorManagerTemplate.mel	missing
 AElutFileReplace		string $lutAttribute	AEviewColorManagerTemplate.mel	missing	
 AEmaintainImageAspectRatioEdit		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEmaintainImageAspectRatioNew		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
-AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
-AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
-AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	missing	
 AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
-AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	missing	
+AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	done	scripts/AETemplates/AEspotLightEffects.mel; crates/aztek_host/tests/procs_ae_spot_light_effects.rs
 AEmakeCurveControlInteractiveNew		string $nodeAttr	AEaddCurveControl.mel	missing	
 AEmakeCurveControlInteractiveNew_doIt		string $nodeAttr	AEaddCurveControl.mel	missing	
@@ -2101,11 +2082,6 @@ AEshaderBumpNew		string $attrName	AElambertCommon.mel	missing
 AEshaderBumpNew2		string $attrName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
 AEshaderBumpReplace		string $attrName	AElambertCommon.mel	missing	
 AEshaderBumpReplace2		string $attrName	AEparticleCloudTemplate.mel	done	scripts/AETemplates/AEparticleCloudTemplate.mel; crates/aztek_host/tests/procs_ae_particle_cloud_template.rs
-AEshaderCoatBumpNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatBumpReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderCoatTangentReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	missing	
-AEshaderBumpReplace2		string $attrName	AEparticleCloudTemplate.mel	missing	
 AEshaderCoatBumpNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderCoatBumpReplace		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
 AEshaderCoatTangentNew		string $attrName	AEopenPBRSurfaceTemplate.mel	done	scripts/AETemplates/AEopenPBRSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_open_pbr_surface_template.rs
@@ -2340,9 +2316,6 @@ AEuseGamma		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of s
 AEuseHwFog		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseMB		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseMultiPixelFilterControl		string $nodeName	AErenderQualityTemplate.mel	done	scripts/AETemplates/AErenderQualityTemplate.mel; crates/aztek_host/tests/procs_ae_render_quality_template.rs
-AEuseOutlinerColorNew		string $plug	AEdagNodeCommon.mel	missing	
-AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	missing	
-AEuseMultiPixelFilterControl		string $nodeName	AErenderQualityTemplate.mel	missing	
 AEuseOutlinerColorNew		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	done	scripts/AETemplates/AEdagNodeCommon.mel; crates/aztek_host/tests/procs_ae_dag_node_common.rs
 AEuseSSAO		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5111,9 +5084,6 @@ cameraMakeNode	string	int $count, string $camera	cameraMakeNode.mel	missing
 cameraManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 cameraMaskChange		string $ui, string $camera, string $mask_name	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
-cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	missing	
-cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	missing	
-cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	missing	
 cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 cameraSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -6698,10 +6668,8 @@ deleteNclothCacheFramesSetup		string $parent, int $forceFactorySettings	performD
 deleteNclothCacheSetup		string $parent, int $forceFactorySettings	performDeleteNclothCache.mel	missing	
 deleteNclothHistoryCallback		string $parent, int $doIt	performDeleteNClothHistory.mel	missing	
 deleteNclothHistorySetup		string $parent, int $forceFactorySettings	performDeleteNClothHistory.mel	missing	
-deleteNonShards	string[]	string $object, string $shardName	includeShatterEffectsGlobals.mel	missing	
-deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 deleteNonShards	string[]	string $object, string $shardName	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	missing	
+deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 deletePanel		string $whichPanel	deletePanel.mel	done	scripts/others/deletePanel.mel
 deletePanelNoConfirm		string $whichPanel	deletePanel.mel	missing	
 deletePipelineSubMenu		string $subMenu	insertPipelineSubMenu.mel	missing	
@@ -8014,12 +7982,6 @@ getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffec
 getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
-getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
 getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 getEditorViewVars			doPlayblastArgList.mel	missing	
