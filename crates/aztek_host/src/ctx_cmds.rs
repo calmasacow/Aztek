@@ -69,6 +69,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("curveEPContext", "curveEPCtx"),
     ("insertJointContext", "insertJointCtx"),
     ("polyCutContext", "polyCutCtx"),
+    ("PolyCutUVCtx", "polyCutUVCtx"),
     ("polySplitContext", "polySplitCtx"),
     ("polyCreateFacetContext", "polyCreateFacetCtx"),
     ("polyAppendFacetContext", "polyAppendFacetCtx"),
@@ -184,6 +185,7 @@ fn context_of_tool(tool: &str) -> &'static str {
         "ikHandle" => "ikHandleContext",
         "ikSplineHandle" => "ikSplineHandleContext",
         "multiCut" => "polySplitContext",
+        "cutSewUv" => "PolyCutUVCtx",
         "createPolygon" => "polyCreateFacetContext",
         "appendPolygon" => "polyAppendFacetContext",
         "targetWeld" => "targetWeldContext",
@@ -363,7 +365,7 @@ const TYPES: &[(&str, &str)] = &[
     ("texCutContext", "adjustSize:as:b displayShellBorders:dsb:b edgeSelectSensitive:ess:a mode:m:a moveRatio:mr:a showTextureBorders:stb:b size:sz:a steadyStroke:ss:b steadyStrokeDistance:ssd:a touchToSew:tts:b"),
     ("texSmoothContext", ""),
     // The 3D Cut and Sew UV tool's.
-    ("polyCutUVCtx", "loopSpeed:ls:a mapBordersColor:mbc:a showCheckerMap:scm:b showTextureBorders:stb:b showUVShellColoring:ssc:b steadyStroke:ss:b steadyStrokeDistance:ssd:a symmetry:sym:a"),
+    ("polyCutUVCtx", "loopSpeed:ls:a mapBordersColor:mbc:rgb showCheckerMap:scm:b showTextureBorders:stb:b showUVShellColoring:ssc:b steadyStroke:ss:b steadyStrokeDistance:ssd:a symmetry:sym:a"),
     ("texSmudgeUVContext", "dragSlider:ds:a effectType:et:a functionType:ft:a pressure:prs:a radius:r:a smudgeIsMiddle:sim:b"),
     ("texTweakUVContext", "position:p:b tolerance:to:a"),
     ("texLatticeDeformContext", "envelope:ev:a height:h:a width:w:a latticeColumns:lc:a latticeRows:lr:a snapPixelMode:spm:b useBoundingRect:ubr:b showMoveManipulator:smm:b"),
@@ -386,6 +388,7 @@ fn parse_flags(mut c: Cmd, spec: &str) -> Cmd {
         c = c.flag(match ty {
             "b" => f(long, short, ArgType::Bool),
             "m" => f(long, short, ArgType::Any).multi(1),
+            "rgb" => f(long, short, ArgType::Any).multi(3),
             _ => f(long, short, ArgType::Any),
         });
     }
@@ -598,6 +601,12 @@ fn default_prop(kind: &str, key: &str) -> Value {
         ("filterKeyReducerCtx", "preserveKeyTangent") => json!([]),
         ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "apply" | "keepKeysOnFrame" | "selectedKeys" | "useQuaternion" | "keySync") => json!(false),
         ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "startTime" | "endTime") => json!(0.0),
+        ("polyCutUVCtx", "steadyStroke" | "showCheckerMap") => json!(false),
+        ("polyCutUVCtx", "showTextureBorders" | "showUVShellColoring") => json!(true),
+        ("polyCutUVCtx", "steadyStrokeDistance") => json!(4.0),
+        ("polyCutUVCtx", "loopSpeed") => json!(1),
+        ("polyCutUVCtx", "symmetry") => json!(0),
+        ("polyCutUVCtx", "mapBordersColor") => json!([1.0, 1.0, 1.0]),
         (_, "activeHandle") => json!(3),
         (_, "position") => json!([0.0, 0.0, 0.0]),
         (_, "degree") => json!(3),

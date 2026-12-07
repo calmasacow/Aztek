@@ -744,6 +744,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/pluginWin.mel", include_str!("../../../../scripts/others/pluginWin.mel")),
     ("others/pointCurveConstraintPreset.mel", include_str!("../../../../scripts/others/pointCurveConstraintPreset.mel")),
     ("others/pointCurveConstraintSetOptionVars.mel", include_str!("../../../../scripts/others/pointCurveConstraintSetOptionVars.mel")),
+    ("others/polyCutUVValues.mel", include_str!("../../../../scripts/others/polyCutUVValues.mel")),
     ("others/polyCheckSelection.mel", include_str!("../../../../scripts/others/polyCheckSelection.mel")),
     ("others/polyConvertToLoopAndDelete.mel", include_str!("../../../../scripts/others/polyConvertToLoopAndDelete.mel")),
     ("others/polyConvertToLoopAndDuplicate.mel", include_str!("../../../../scripts/others/polyConvertToLoopAndDuplicate.mel")),

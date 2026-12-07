@@ -1,0 +1,207 @@
+// Keep the Cut and Sew controls and their tool context in sync. Aztek has no scripted sheet
+// in its native Tool Settings, so the controls can also open as a small settings window.
+// The context retains brush and UV display settings the native tool does not consume yet.
+
+proc string cutSewSettingsContext()
+{
+    global string $aztekCutSewSettingsContext;
+    if ($aztekCutSewSettingsContext == "")
+        return "PolyCutUVCtx";
+    return $aztekCutSewSettingsContext;
+}
+
+proc string cutSewCallback(string $name, string $context)
+{
+    string $quoted = "\"" + `encodeString $context` + "\"";
+    return $name + "(\"\", " + $quoted + ")";
+}
+
+proc cutSewSetChecker(string $context, int $visible)
+{
+    polyCutUVCtx -edit -showCheckerMap $visible $context;
+    string $panels[] = `getPanel -scriptType polyTexturePlacementPanel`;
+    for ($panel in $panels)
+        if (`textureWindow -exists $panel`)
+            textureWindow -edit -displayCheckered $visible $panel;
+}
+
+global proc polyCutUVSteadyStrokeCBFromUIToObject(string $parent, string $context)
+{
+    int $on = `checkBoxGrp -query -value1 polyCutUVToolSetSteadyStroke`;
+    polyCutUVCtx -edit -steadyStroke $on $context;
+    floatSliderGrp -edit -enable $on polyCutUVToolSetSteadyStrokeDistance;
+}
+
+global proc polyCutUVSteadyStrokeChangedFromObjectToUI()
+{
+    string $context = cutSewSettingsContext();
+    int $on = `polyCutUVCtx -query -steadyStroke $context`;
+    checkBoxGrp -edit -value1 $on polyCutUVToolSetSteadyStroke;
+    floatSliderGrp -edit -enable $on polyCutUVToolSetSteadyStrokeDistance;
+}
+
+global proc polyCutUVSteadyStrokeDistanceCBFromUIToObject(string $parent, string $context)
+{
+    float $distance = `floatSliderGrp -query -value polyCutUVToolSetSteadyStrokeDistance`;
+    polyCutUVCtx -edit -steadyStrokeDistance $distance $context;
+}
+
+global proc polyCutUVToolLoopSpeedCBFromUIToObject(string $parent, string $context)
+{
+    int $speed = `intSliderGrp -query -value polyCutUVToolLoopSpeed`;
+    polyCutUVCtx -edit -loopSpeed $speed $context;
+}
+
+global proc polyCutUVToolTextureBordersCBFromUIToObject(string $parent, string $context)
+{
+    int $visible = `checkBoxGrp -query -value1 polyCutUVToolSetShowTextureBorders`;
+    polyCutUVCtx -edit -showTextureBorders $visible $context;
+    colorSliderGrp -edit -enable $visible polyCutUVToolTextureBordersColorValue;
+}
+
+global proc polyCutUVShowTextureBordersChangedFromObjectToUI()
+{
+    string $context = cutSewSettingsContext();
+    int $visible = `polyCutUVCtx -query -showTextureBorders $context`;
+    checkBoxGrp -edit -value1 $visible polyCutUVToolSetShowTextureBorders;
+    colorSliderGrp -edit -enable $visible polyCutUVToolTextureBordersColorValue;
+}
+
+global proc polyCutUVToolUVMapBorderColorCBFromUIToObject(string $parent, string $context)
+{
+    float $rgb[] = `colorSliderGrp -query -rgbValue polyCutUVToolTextureBordersColorValue`;
+    polyCutUVCtx -edit -mapBordersColor $rgb[0] $rgb[1] $rgb[2] $context;
+}
+
+global proc polyCutUVRestoreTool(string $toolName)
+{
+    evalDeferred ("setToolTo \"" + `encodeString $toolName` + "\"");
+}
+
+global proc polyCutUVToolSetSymmetryCB(string $parent, string $context)
+{
+    int $mode = `optionMenuGrp -query -select polyCutUVToolSetSymmetry_OMG` - 1;
+    polyCutUVCtx -edit -symmetry $mode $context;
+    if ($mode == 0) {
+        symmetricModelling -edit -symmetry 0;
+    } else if ($mode == 7) {
+        string $edges[] = `filterExpand -selectionMask 32`;
+        if (size($edges) > 0)
+            symmetricModelling -edit -topoSymmetry 1;
+        else
+            warning "Select an edge on the seam before enabling topological symmetry.";
+    } else {
+        string $axes[] = {"x", "y", "z"};
+        string $axis = $axes[($mode - 1) % 3];
+        string $space = ($mode < 4) ? "object" : "world";
+        symmetricModelling -edit -symmetry 1 -axis $axis -about $space;
+    }
+}
+
+global proc polyCutUVMirrorValue()
+{
+    int $selected = 1;
+    if (`symmetricModelling -query -symmetry`) {
+        string $space = `symmetricModelling -query -about`;
+        string $axis = `symmetricModelling -query -axis`;
+        if ($space == "topo")
+            $selected = 8;
+        else {
+            int $axisIndex = ($axis == "z") ? 2 : (($axis == "y") ? 1 : 0);
+            $selected = (($space == "world") ? 5 : 2) + $axisIndex;
+        }
+    }
+    optionMenuGrp -edit -select $selected polyCutUVToolSetSymmetry_OMG;
+}
+
+global proc polyCutUVCheckerDisplayChangedFromObjectToUI()
+{
+    string $context = cutSewSettingsContext();
+    int $visible = `polyCutUVCtx -query -showCheckerMap $context`;
+    checkBoxGrp -edit -value1 $visible polyCutUVToolSetShowCheckerMap;
+}
+
+global proc polyCutUVShowUVShellColoringChangedFromObjectToUI()
+{
+    string $context = cutSewSettingsContext();
+    int $visible = `polyCutUVCtx -query -showUVShellColoring $context`;
+    checkBoxGrp -edit -value1 $visible polyCutUVToolSetShowUVShellColoring;
+}
+
+proc cutSewMakeControls(string $location)
+{
+    if (`columnLayout -exists polyCutUV`)
+        return;
+    setParent $location;
+    columnLayout -adjustableColumn true -rowSpacing 6 -margins 10 polyCutUV;
+    checkBoxGrp -label1 "Steady Stroke" polyCutUVToolSetSteadyStroke;
+    floatSliderGrp -label "Distance" -field true -minValue 0 -maxValue 100 -fieldMaxValue 500 polyCutUVToolSetSteadyStrokeDistance;
+    optionMenuGrp -label "Symmetry" polyCutUVToolSetSymmetry_OMG;
+    string $choices[] = {"Off", "Object X", "Object Y", "Object Z", "World X", "World Y", "World Z", "Topology"};
+    for ($choice in $choices)
+        menuItem -label $choice;
+    setParent polyCutUV;
+    intSliderGrp -label "Loop Speed" -field true -minValue 1 -maxValue 4 polyCutUVToolLoopSpeed;
+    checkBoxGrp -label1 "Checker Map" polyCutUVToolSetShowCheckerMap;
+    checkBoxGrp -label1 "Texture Borders" polyCutUVToolSetShowTextureBorders;
+    colorSliderGrp -label "Border Color" polyCutUVToolTextureBordersColorValue;
+    checkBoxGrp -label1 "UV Shell Coloring" polyCutUVToolSetShowUVShellColoring;
+    if (`window -exists aztekCutSewSettings`)
+        button -label "Reset Tool" aztekCutSewReset;
+}
+
+global proc polyCutUVValues(string $toolName)
+{
+    global string $aztekCutSewSettingsContext;
+    $aztekCutSewSettingsContext = $toolName;
+    string $location = `toolPropertyWindow -query -location`;
+    int $floating = ($location == "");
+    if ($floating) {
+        if (!`window -exists aztekCutSewSettings`)
+            window -title "Cut and Sew UV Settings" -widthHeight 460 330 aztekCutSewSettings;
+        $location = "aztekCutSewSettings";
+    }
+    cutSewMakeControls($location);
+
+    checkBoxGrp -edit -changeCommand1 (cutSewCallback("polyCutUVSteadyStrokeCBFromUIToObject", $toolName)) polyCutUVToolSetSteadyStroke;
+    float $distance = `polyCutUVCtx -query -steadyStrokeDistance $toolName`;
+    floatSliderGrp -edit -value $distance -changeCommand (cutSewCallback("polyCutUVSteadyStrokeDistanceCBFromUIToObject", $toolName)) polyCutUVToolSetSteadyStrokeDistance;
+    optionMenuGrp -edit -changeCommand (cutSewCallback("polyCutUVToolSetSymmetryCB", $toolName)) polyCutUVToolSetSymmetry_OMG;
+    int $speed = `polyCutUVCtx -query -loopSpeed $toolName`;
+    intSliderGrp -edit -value $speed -changeCommand (cutSewCallback("polyCutUVToolLoopSpeedCBFromUIToObject", $toolName)) polyCutUVToolLoopSpeed;
+
+    string $quoted = "\"" + `encodeString $toolName` + "\"";
+    string $checker = "polyCutUVCtx -edit -showCheckerMap #1 " + $quoted + ";";
+    string $panels[] = `getPanel -scriptType polyTexturePlacementPanel`;
+    for ($panel in $panels) {
+        string $editor = "\"" + `encodeString $panel` + "\"";
+        $checker += "if (`textureWindow -exists " + $editor + "`) textureWindow -edit -displayCheckered #1 " + $editor + ";";
+    }
+    checkBoxGrp -edit -changeCommand1 $checker polyCutUVToolSetShowCheckerMap;
+    checkBoxGrp -edit -changeCommand1 (cutSewCallback("polyCutUVToolTextureBordersCBFromUIToObject", $toolName)) polyCutUVToolSetShowTextureBorders;
+    float $rgb[] = `polyCutUVCtx -query -mapBordersColor $toolName`;
+    colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] -changeCommand (cutSewCallback("polyCutUVToolUVMapBorderColorCBFromUIToObject", $toolName)) polyCutUVToolTextureBordersColorValue;
+    checkBoxGrp -edit -changeCommand1 ("polyCutUVCtx -edit -showUVShellColoring #1 " + $quoted) polyCutUVToolSetShowUVShellColoring;
+
+    polyCutUVSteadyStrokeChangedFromObjectToUI();
+    polyCutUVMirrorValue();
+    polyCutUVCheckerDisplayChangedFromObjectToUI();
+    polyCutUVShowTextureBordersChangedFromObjectToUI();
+    polyCutUVShowUVShellColoringChangedFromObjectToUI();
+    string $reset = `toolPropertyWindow -query -resetButton`;
+    if ($floating) {
+        $reset = "aztekCutSewReset";
+        showWindow aztekCutSewSettings;
+    }
+    if ($reset != "")
+        button -edit -command ("polyCutUVValues_ResetTool(" + $quoted + ")") -enable true $reset;
+}
+
+global proc polyCutUVValues_ResetTool(string $toolName)
+{
+    polyCutUVCtx -edit -steadyStroke 0 -steadyStrokeDistance 4 -showTextureBorders 1
+        -showUVShellColoring 1 -mapBordersColor 1 1 1 -loopSpeed 1 -symmetry 0 $toolName;
+    cutSewSetChecker($toolName, 0);
+    symmetricModelling -edit -symmetry 0;
+    polyCutUVValues($toolName);
+}

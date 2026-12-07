@@ -6686,3 +6686,7 @@ scenes: the same picture but for line edges.
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
+
+## Cut and Sew UV tool settings
+
+07/12/2026. The Cut and Sew settings procedures read and reset the tool context and control geometric symmetry. The checker toggle also updates existing UV editors. Drawing and brush settings that the native tool does not use are retained by the context.
