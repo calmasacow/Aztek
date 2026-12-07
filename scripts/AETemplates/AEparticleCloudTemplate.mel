@@ -1,0 +1,236 @@
+// AEparticleCloudTemplate: the Attribute Editor page for a particle cloud material. It lays out the diffuse colour,
+// transparency and incandescence, the noise and glow settings and the bump control, and its callbacks write the
+// material's attributes.
+
+global string $gAEparticleCloudNode = "";
+
+proc string pcloudNode(string $nodeName)
+{
+    global string $gAEparticleCloudNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEparticleCloudNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEparticleCloudNode = $name;
+    return $name;
+}
+
+proc int pcloudHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string pcloudKey(string $node, string $name)
+{
+    return ("AEparticleCloud_" + $node + "_" + $name);
+}
+
+proc float pcloudNumber(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (pcloudHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc pcloudSetNumber(string $node, string $attr, float $value)
+{
+    if (pcloudHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc float[] pcloudColor(string $node, string $attr, float $fallback)
+{
+    float $value[3] = {$fallback, $fallback, $fallback};
+    if (pcloudHas($node, $attr)) {
+        float $read[] = {};
+        catchQuiet($read = `getAttr ($node + "." + $attr)`);
+        int $at = 0;
+        while ($at < 3 && $at < size($read)) {
+            $value[$at] = $read[$at];
+            $at += 1;
+        }
+    }
+    return $value;
+}
+
+proc pcloudSetColor(string $node, string $attr, float $r, float $g, float $b)
+{
+    if (pcloudHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $r $g $b`);
+}
+
+proc pcloudSetColorControl(string $control, float $value[])
+{
+    if (`colorSliderGrp -exists $control`)
+        catchQuiet(`colorSliderGrp -edit -rgbValue $value[0] $value[1] $value[2] $control`);
+}
+
+proc float[] pcloudColorControl(string $control, float $fallback[])
+{
+    float $value[3] = {$fallback[0], $fallback[1], $fallback[2]};
+    if (`colorSliderGrp -exists $control`) {
+        float $read[];
+        catchQuiet($read = `colorSliderGrp -query -rgbValue $control`);
+        if (size($read) >= 3) {
+            $value[0] = $read[0];
+            $value[1] = $read[1];
+            $value[2] = $read[2];
+        }
+    }
+    return $value;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Colour, transparency and incandescence.
+
+proc pcloudThreeControls(string $node, string $prefix)
+{
+    if (!`colorSliderGrp -exists ($prefix + "Color")`)
+        colorSliderGrp -label "Color" -rgbValue 0.5 0.5 0.5 ($prefix + "Color");
+    if (!`colorSliderGrp -exists ($prefix + "Transparency")`)
+        colorSliderGrp -label "Transparency" ($prefix + "Transparency");
+    if (!`colorSliderGrp -exists ($prefix + "Incandescence")`)
+        colorSliderGrp -label "Incandescence" ($prefix + "Incandescence");
+}
+
+proc pcloudReplaceThree(string $node, string $prefix)
+{
+    pcloudSetColorControl(($prefix + "Color"), pcloudColor($node, "color", 0.0));
+    pcloudSetColorControl(($prefix + "Transparency"), pcloudColor($node, "transparency", 0.0));
+    pcloudSetColorControl(($prefix + "Incandescence"), pcloudColor($node, "incandescence", 0.0));
+}
+
+global proc AElifeControlsNew(string $color, string $transparency, string $incandescence)
+{
+    string $node = pcloudNode("");
+    pcloudThreeControls($node, "AEparticleCloudLife");
+    optionVar -stringValue "AEparticleCloudLifeColor" $color;
+    optionVar -stringValue "AEparticleCloudLifeTransparency" $transparency;
+    optionVar -stringValue "AEparticleCloudLifeIncandescence" $incandescence;
+}
+
+global proc AElifeControlsReplace(string $color, string $transparency, string $incandescence)
+{
+    string $node = pcloudNode("");
+    pcloudReplaceThree($node, "AEparticleCloudLife");
+    optionVar -stringValue "AEparticleCloudLifeColor" $color;
+    optionVar -stringValue "AEparticleCloudLifeTransparency" $transparency;
+    optionVar -stringValue "AEparticleCloudLifeIncandescence" $incandescence;
+}
+
+global proc AEstandardControlsNew(string $color, string $transparency, string $incandescence)
+{
+    string $node = pcloudNode("");
+    pcloudThreeControls($node, "AEparticleCloudStd");
+    optionVar -stringValue "AEparticleCloudStdColor" $color;
+    optionVar -stringValue "AEparticleCloudStdTransparency" $transparency;
+    optionVar -stringValue "AEparticleCloudStdIncandescence" $incandescence;
+}
+
+global proc AEstandardControlsReplace(string $color, string $transparency, string $incandescence)
+{
+    string $node = pcloudNode("");
+    pcloudReplaceThree($node, "AEparticleCloudStd");
+    optionVar -stringValue "AEparticleCloudStdColor" $color;
+    optionVar -stringValue "AEparticleCloudStdTransparency" $transparency;
+    optionVar -stringValue "AEparticleCloudStdIncandescence" $incandescence;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Bump, diffuse coefficient and noise.
+
+global proc AEshaderBumpNew2(string $attrName)
+{
+    string $node = pcloudNode("");
+    if (`attrControlGrp -exists AEparticleCloudBump`)
+        return;
+    if (pcloudHas($node, $attrName))
+        attrControlGrp -attribute ($node + "." + $attrName) AEparticleCloudBump;
+    else
+        checkBox -label "Bump" -value 0 AEparticleCloudBump;
+    optionVar -stringValue ("AEparticleCloudBumpAttr_" + $node) $attrName;
+}
+
+global proc AEshaderBumpReplace2(string $attrName)
+{
+    string $node = pcloudNode("");
+    optionVar -stringValue ("AEparticleCloudBumpAttr_" + $node) $attrName;
+    if (!pcloudHas($node, $attrName) && `checkBox -exists AEparticleCloudBump`)
+        catchQuiet(`checkBox -edit -value false AEparticleCloudBump`);
+}
+
+global proc setupDiffuseCoeff(string $nodeName)
+{
+    string $node = pcloudNode($nodeName);
+    float $density = pcloudNumber($node, "density", 1.0);
+    float $coefficient = 1.0 - $density;
+    if ($coefficient < 0.0)
+        $coefficient = 0.0;
+    if ($coefficient > 1.0)
+        $coefficient = 1.0;
+    pcloudSetNumber($node, "diffuseCoeff", $coefficient);
+    if (`floatField -exists AEparticleCloudDiffuseCoeff`)
+        catchQuiet(`floatField -edit -value $coefficient AEparticleCloudDiffuseCoeff`);
+}
+
+global proc setupNoise(string $nodeName)
+{
+    string $node = pcloudNode($nodeName);
+    float $noise = pcloudNumber($node, "noise", 0.75);
+    string $key = pcloudKey($node, "noise");
+    if (`optionVar -exists $key`)
+        $noise = `optionVar -query $key`;
+    if (`floatField -exists AEparticleCloudNoiseField`)
+        catchQuiet($noise = `floatField -query -value AEparticleCloudNoiseField`);
+    if ($noise < 0.0)
+        $noise = 0.0;
+    if ($noise > 1.0)
+        $noise = 1.0;
+    optionVar -floatValue $key $noise;
+    pcloudSetNumber($node, "noise", $noise);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AEparticleCloudTemplate(string $nodeName)
+{
+    global string $gAEparticleCloudNode;
+    $gAEparticleCloudNode = pcloudNode($nodeName);
+    string $node = $gAEparticleCloudNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Color" -collapse 0;
+    editorTemplate -callCustom "AEstandardControlsNew" "AEstandardControlsReplace" "color" "transparency" "incandescence";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Life" -collapse 1;
+    editorTemplate -callCustom "AElifeControlsNew" "AElifeControlsReplace" "color" "transparency" "incandescence";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Noise" -collapse 1;
+    editorTemplate -addControl "noise";
+    editorTemplate -addControl "noiseFreq";
+    editorTemplate -addControl "noiseAspect";
+    editorTemplate -addControl "noiseAnimRate";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Shading" -collapse 1;
+    editorTemplate -addControl "density";
+    editorTemplate -addControl "diffuseCoeff";
+    editorTemplate -addControl "roundness";
+    editorTemplate -addControl "solidCoreSize";
+    editorTemplate -addControl "filterRadius";
+    editorTemplate -callCustom "AEshaderBumpNew2" "AEshaderBumpReplace2" "normalCamera";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Glow" -collapse 1;
+    editorTemplate -addControl "glowIntensity";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    setupDiffuseCoeff($node);
+    setupNoise($node);
+}

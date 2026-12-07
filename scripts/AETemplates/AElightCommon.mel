@@ -1,0 +1,234 @@
+// AElightCommon: the Attribute Editor sections every light shares. The type line names the node type, the light colour
+// and intensity are on the page, and the two shadow sections cover the ray-traced and the depth-map settings. The
+// exclusive switch links the light to the selected objects through lightlink.
+
+global string $gAElightNode = "";
+
+proc string alightNode(string $nodeName)
+{
+    global string $gAElightNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAElightNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAElightNode = $name;
+    return $name;
+}
+
+// The shape that carries the light attributes, from a transform or a shape.
+proc string alightShape(string $nodeName)
+{
+    global string $gAElightNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAElightNode;
+    if ($node == "" || !`objExists $node`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $node = $selected[0];
+    }
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    string $lightTypes[] = {"ambientLight", "directionalLight", "pointLight", "spotLight", "areaLight", "volumeLight", "aiSkyDomeLight", "aiAreaLight", "aiMeshLight", "aiPhotometricLight"};
+    if (stringArrayContains($type, $lightTypes)) {
+        $gAElightNode = $node;
+        return $node;
+    }
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if (stringArrayContains($shapeType, $lightTypes)) {
+            $gAElightNode = $shape;
+            return $shape;
+        }
+    }
+    $gAElightNode = $node;
+    return $node;
+}
+
+proc int alightHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+global proc int checkUseRayTraceShadows(string $nodeName)
+{
+    string $node = alightShape($nodeName);
+    int $on = 0;
+    if (alightHas($node, "useRayTraceShadows"))
+        catchQuiet($on = `getAttr ($node + ".useRayTraceShadows")`);
+    return $on;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The type line and its menu.
+
+proc string alightTypeName(string $node)
+{
+    string $type = "";
+    if ($node != "" && `objExists $node`)
+        catchQuiet($type = `nodeType $node`);
+    return $type;
+}
+
+global proc AElightTypeNew(string $messageAttr)
+{
+    string $node = alightShape("");
+    if (!`control -exists $messageAttr`)
+        text -label ("Type: " + alightTypeName($node)) $messageAttr;
+    if (!`optionMenu -exists AElightTypeMenu`) {
+        optionMenu -changeCommand ("AElightTypeCB \"AElightTypeMenu\" \"" + `encodeString $node` + "\"") AElightTypeMenu;
+        menuItem -label "ambientLight";
+        menuItem -label "directionalLight";
+        menuItem -label "pointLight";
+        menuItem -label "spotLight";
+        menuItem -label "areaLight";
+        menuItem -label "volumeLight";
+    }
+}
+
+global proc AElightTypeReplace(string $messageAttr)
+{
+    string $node = alightShape("");
+    string $type = alightTypeName($node);
+    if (`control -exists $messageAttr`)
+        catchQuiet(`text -edit -label ("Type: " + $type) $messageAttr`);
+    if (`optionMenu -exists AElightTypeMenu`) {
+        string $items[] = {"ambientLight", "directionalLight", "pointLight", "spotLight", "areaLight", "volumeLight"};
+        int $at = 0;
+        while ($at < size($items)) {
+            if ($items[$at] == $type)
+                catchQuiet(`optionMenu -edit -select ($at + 1) AElightTypeMenu`);
+            $at += 1;
+        }
+    }
+}
+
+// Aztek has one node type per light; a change of type is recorded, and the page says the type itself cannot change.
+global proc AElightTypeCB(string $parent, string $lightNode)
+{
+    string $node = alightShape($lightNode);
+    int $select = 1;
+    string $menu = $parent;
+    if (`optionMenu -exists $menu`)
+        catchQuiet($select = `optionMenu -query -select $menu`);
+    else if (`optionMenu -exists AElightTypeMenu`) {
+        $menu = "AElightTypeMenu";
+        catchQuiet($select = `optionMenu -query -select $menu`);
+    }
+    string $types[] = {"ambientLight", "directionalLight", "pointLight", "spotLight", "areaLight", "volumeLight"};
+    string $wanted = ($select >= 1 && $select <= size($types)) ? $types[$select - 1] : "";
+    optionVar -stringValue "AElightRequestedType" $wanted;
+    optionVar -stringValue "AElightRequestedNode" $node;
+    if ($wanted != "" && $wanted != alightTypeName($node))
+        warning ("AElightCommon: a light keeps its node type; " + $node + " is " + alightTypeName($node) + ".");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The shadow sections.
+
+global proc AElightCommonShadow1(string $nodeName)
+{
+    string $node = alightShape($nodeName);
+    editorTemplate -beginLayout "Raytrace Shadow Attributes" -collapse 1;
+    if (alightHas($node, "useRayTraceShadows"))
+        editorTemplate -addControl "useRayTraceShadows";
+    if (alightHas($node, "shadowRays"))
+        editorTemplate -addControl "shadowRays";
+    if (alightHas($node, "rayDepthLimit"))
+        editorTemplate -addControl "rayDepthLimit";
+    if (alightHas($node, "shadowColor"))
+        editorTemplate -addControl "shadowColor";
+    editorTemplate -endLayout;
+}
+
+global proc AElightCommonShadow2(string $nodeName)
+{
+    string $node = alightShape($nodeName);
+    editorTemplate -beginLayout "Depth Map Shadow Attributes" -collapse 1;
+    for ($attr in {"dmapResolution", "dmapFilterSize", "dmapBias", "dmapNearClipPlane", "dmapFarClipPlane", "dmapFocus", "dmapWidthFocus", "dmapLightName", "dmapSceneName", "dmapFrameExt"})
+        if (alightHas($node, $attr))
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Exclusive lighting.
+
+proc string alightFromGroups(string $instObjGroups)
+{
+    if ($instObjGroups == "")
+        return alightShape("");
+    string $node = $instObjGroups;
+    if (endsWith($instObjGroups, ".instObjGroups"))
+        $node = `substitute ".instObjGroups" $instObjGroups ""`;
+    return alightShape($node);
+}
+
+global proc AEmakeLightExclusive(string $instObjGroups)
+{
+    string $light = alightFromGroups($instObjGroups);
+    string $objects[] = `ls -selection`;
+    if ($light == "" || size($objects) == 0) {
+        optionVar -intValue "AElightExclusive" 0;
+        return;
+    }
+    catchQuiet(`lightlink -light $light -object $objects`);
+    optionVar -intValue "AElightExclusive" 1;
+    optionVar -stringValue "AElightExclusiveLight" $light;
+}
+
+global proc AEreplaceLightExclusive(string $instObjGroups)
+{
+    string $light = alightFromGroups($instObjGroups);
+    int $linked = 0;
+    if ($light != "") {
+        string $objects[];
+        catchQuiet($objects = `lightlink -query -light $light -sets true`);
+        $linked = (size($objects) > 0) ? 1 : 0;
+        if (!`optionVar -exists AElightExclusive`)
+            $linked = 0;
+    }
+    optionVar -intValue "AElightExclusive" $linked;
+    if (`checkBox -exists AElightExclusiveCheck`)
+        catchQuiet(`checkBox -edit -value ($linked != 0) AElightExclusiveCheck`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AElightCommon(string $nodeName)
+{
+    global string $gAElightNode;
+    $gAElightNode = alightShape($nodeName);
+    string $node = $gAElightNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Light Type" -collapse 0;
+    editorTemplate -callCustom "AElightTypeNew" "AElightTypeReplace" "lightType";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Light Attributes" -collapse 0;
+    if (alightHas($node, "color"))
+        editorTemplate -addControl "color";
+    if (alightHas($node, "intensity"))
+        editorTemplate -addControl "intensity";
+    if (alightHas($node, "decayRate"))
+        editorTemplate -addControl "decayRate";
+    editorTemplate -endLayout;
+    AElightCommonShadow1($node);
+    AElightCommonShadow2($node);
+    editorTemplate -beginLayout "Light Linking" -collapse 1;
+    editorTemplate -callCustom "AEmakeLightExclusive" "AEreplaceLightExclusive" "instObjGroups";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

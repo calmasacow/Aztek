@@ -1,0 +1,218 @@
+// AElodGroupTemplate: the Attribute Editor page for a level-of-detail group. It shows the threshold type, the camera
+// matrix used for screen-height thresholds, and the minimum and maximum distances. Values stay on the node when it has
+// the attributes and in option variables otherwise; the distance checks keep the pair in order.
+
+global string $gAElodNode = "";
+
+proc string alodNode(string $nodeName)
+{
+    global string $gAElodNode;
+    string $name = $nodeName;
+    if ($name != "" && `objExists $name`) {
+        $gAElodNode = $name;
+        return $name;
+    }
+    if ($gAElodNode != "" && `objExists $gAElodNode`)
+        return $gAElodNode;
+    string $selected[] = `ls -selection`;
+    $name = (size($selected) > 0) ? $selected[0] : "";
+    $gAElodNode = $name;
+    return $name;
+}
+
+proc int alodHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string alodKey(string $node, string $name)
+{
+    return ("AElod_" + $node + "_" + $name);
+}
+
+proc float alodValue(string $node, string $attr, string $name, float $fallback)
+{
+    string $key = alodKey($node, $name);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    float $value = $fallback;
+    if (alodHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc alodStore(string $node, string $attr, string $name, float $value)
+{
+    optionVar -floatValue (alodKey($node, $name)) $value;
+    if (alodHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc int alodThresholdType(string $node)
+{
+    string $key = alodKey($node, "threshold");
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    if (alodHas($node, "useScreenHeightPercentage"))
+        return `getAttr ($node + ".useScreenHeightPercentage")`;
+    return 0;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The threshold type.
+
+global proc AEthresholdTypeNew(string $useScreenHeightPercentage)
+{
+    string $node = alodNode("");
+    if (`optionMenu -exists AEthresholdTypeMenu`)
+        return;
+    optionMenu -label "Threshold" -changeCommand ("updateThresholdType \"" + `encodeString $useScreenHeightPercentage` + "\" 0 0") AEthresholdTypeMenu;
+    menuItem -label "Distance";
+    menuItem -label "Screen Height";
+    catchQuiet(`optionMenu -edit -select ((alodThresholdType($node) != 0) ? 2 : 1) AEthresholdTypeMenu`);
+}
+
+global proc AEthresholdTypeReplace(string $useScreenHeightPercentage)
+{
+    string $node = alodNode("");
+    int $type = alodThresholdType($node);
+    if (`optionMenu -exists AEthresholdTypeMenu`)
+        catchQuiet(`optionMenu -edit -select (($type != 0) ? 2 : 1) AEthresholdTypeMenu`);
+    if (alodHas($node, "useScreenHeightPercentage"))
+        catchQuiet(`setAttr ($node + ".useScreenHeightPercentage") $type`);
+}
+
+global proc updateThresholdType(string $plug, int $usePercentage, int $rebuildUI)
+{
+    string $node = alodNode($plug);
+    string $key = alodKey($node, "threshold");
+    int $type = $usePercentage;
+    if (`optionMenu -exists AEthresholdTypeMenu`) {
+        int $select = 1;
+        catchQuiet($select = `optionMenu -query -select AEthresholdTypeMenu`);
+        $type = ($select == 2) ? 1 : 0;
+    }
+    optionVar -intValue $key $type;
+    if (alodHas($node, "useScreenHeightPercentage"))
+        catchQuiet(`setAttr ($node + ".useScreenHeightPercentage") $type`);
+    if ($rebuildUI)
+        AEthresholdTypeReplace($plug);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The camera matrix.
+
+global proc AEcameraMatrixNew(string $plugCameraMatrix)
+{
+    string $node = alodNode($plugCameraMatrix);
+    string $key = alodKey($node, "cameraMatrix");
+    string $value = "persp";
+    if (`optionVar -exists $key`)
+        $value = `optionVar -query $key`;
+    if (!`textField -exists AEcameraMatrixField`)
+        textField -text $value -width 200 AEcameraMatrixField;
+    if (!`optionMenu -exists AEcameraMatrixMenu`) {
+        optionMenu -changeCommand ("cameraMatrixCB \"" + `encodeString $plugCameraMatrix` + "\" \"AEcameraMatrixMenu\"") AEcameraMatrixMenu;
+        menuItem -label "persp";
+        menuItem -label "top";
+        menuItem -label "front";
+        menuItem -label "side";
+    }
+}
+
+global proc AEcameraMatrixReplace(string $plugCameraMatrix)
+{
+    string $node = alodNode($plugCameraMatrix);
+    string $key = alodKey($node, "cameraMatrix");
+    string $value = "persp";
+    if (`optionVar -exists $key`)
+        $value = `optionVar -query $key`;
+    if (`textField -exists AEcameraMatrixField`)
+        catchQuiet(`textField -edit -text $value AEcameraMatrixField`);
+    if (`optionMenu -exists AEcameraMatrixMenu`) {
+        string $items[] = {"persp", "top", "front", "side"};
+        int $at = 0;
+        while ($at < size($items)) {
+            if ($items[$at] == $value)
+                catchQuiet(`optionMenu -edit -select ($at + 1) AEcameraMatrixMenu`);
+            $at += 1;
+        }
+    }
+}
+
+global proc cameraMatrixCB(string $plugCameraMatrix, string $menu)
+{
+    string $node = alodNode($plugCameraMatrix);
+    string $value = "";
+    if (`textField -exists AEcameraMatrixField`)
+        catchQuiet($value = `textField -query -text AEcameraMatrixField`);
+    if ($value == "" && `optionMenu -exists $menu`)
+        catchQuiet($value = `optionMenu -query -value $menu`);
+    optionVar -stringValue (alodKey($node, "cameraMatrix")) $value;
+    if (`textField -exists AEcameraMatrixField`)
+        catchQuiet(`textField -edit -text $value AEcameraMatrixField`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The distances.
+
+global proc updateMinMaxDistances(string $nodeName)
+{
+    string $node = alodNode($nodeName);
+    float $min = alodValue($node, "minDistance", "minDistance", 0.0);
+    float $max = alodValue($node, "maxDistance", "maxDistance", 100.0);
+    if (`floatField -exists AElodMinDistanceField`)
+        catchQuiet(`floatField -edit -value $min AElodMinDistanceField`);
+    if (`floatField -exists AElodMaxDistanceField`)
+        catchQuiet(`floatField -edit -value $max AElodMaxDistanceField`);
+    validateMinDistance($node);
+    validateMaxDistance($node);
+}
+
+global proc validateMaxDistance(string $nodeName)
+{
+    string $node = alodNode($nodeName);
+    float $min = alodValue($node, "minDistance", "minDistance", 0.0);
+    float $max = alodValue($node, "maxDistance", "maxDistance", 100.0);
+    if (`floatField -exists AElodMinDistanceField`)
+        catchQuiet($min = `floatField -query -value AElodMinDistanceField`);
+    if (`floatField -exists AElodMaxDistanceField`)
+        catchQuiet($max = `floatField -query -value AElodMaxDistanceField`);
+    if ($max <= $min)
+        $max = $min + 0.001;
+    alodStore($node, "maxDistance", "maxDistance", $max);
+    if (`floatField -exists AElodMaxDistanceField`)
+        catchQuiet(`floatField -edit -value $max AElodMaxDistanceField`);
+}
+
+global proc validateMinDistance(string $nodeName)
+{
+    string $node = alodNode($nodeName);
+    float $min = alodValue($node, "minDistance", "minDistance", 0.0);
+    if (`floatField -exists AElodMinDistanceField`)
+        catchQuiet($min = `floatField -query -value AElodMinDistanceField`);
+    if ($min < 0.0)
+        $min = 0.0;
+    alodStore($node, "minDistance", "minDistance", $min);
+    if (`floatField -exists AElodMinDistanceField`)
+        catchQuiet(`floatField -edit -value $min AElodMinDistanceField`);
+}
+
+global proc AElodGroupTemplate(string $nodeName)
+{
+    global string $gAElodNode;
+    $gAElodNode = alodNode($nodeName);
+    string $node = $gAElodNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Level of Detail" -collapse 0;
+    editorTemplate -callCustom "AEthresholdTypeNew" "AEthresholdTypeReplace" "useScreenHeightPercentage";
+    editorTemplate -callCustom "AEcameraMatrixNew" "AEcameraMatrixReplace" "cameraMatrix";
+    editorTemplate -callCustom "updateMinMaxDistances" "updateMinMaxDistances" "minDistance";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    updateMinMaxDistances($node);
+}

@@ -1,0 +1,149 @@
+// AEglobalCacheControlTemplate: the Attribute Editor page for the scene's global cache control. It shows and switches
+// caching and writing, names the cache folder and can delete the cache files the scene holds.
+
+global string $gAEglobalCacheNode = "";
+
+proc string agcacheNode(string $nodeName)
+{
+    global string $gAEglobalCacheNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEglobalCacheNode;
+    if ($name == "" || !`objExists $name`) {
+        if (`objExists globalCacheControl`)
+            $name = "globalCacheControl";
+        else
+            $name = "";
+    }
+    $gAEglobalCacheNode = $name;
+    return $name;
+}
+
+proc int agcacheHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int agcacheInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (agcacheHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc agcacheSetInt(string $node, string $attr, int $value)
+{
+    if (agcacheHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc string agcacheDir()
+{
+    if (`optionVar -exists AEcacheControlDirectory`)
+        return `optionVar -query AEcacheControlDirectory`;
+    return "";
+}
+
+proc string[] agcacheFiles()
+{
+    string $files[] = {};
+    catchQuiet($files = `ls -type cacheFile`);
+    return $files;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Enabling and writing.
+
+global proc AEglobalCacheEnableNew()
+{
+    string $node = agcacheNode("");
+    if (`checkBox -exists AEglobalCacheEnableCheck`)
+        return;
+    checkBox -label "Enable Caching" -value (agcacheInt($node, "enableStatus", 0) != 0)
+        -changeCommand "AEglobalCacheEnableChanged" AEglobalCacheEnableCheck;
+}
+
+global proc AEglobalCacheEnableReplace()
+{
+    string $node = agcacheNode("");
+    if (`checkBox -exists AEglobalCacheEnableCheck`)
+        catchQuiet(`checkBox -edit -value (agcacheInt($node, "enableStatus", 0) != 0) AEglobalCacheEnableCheck`);
+}
+
+global proc AEglobalCacheEnableChanged()
+{
+    string $node = agcacheNode("");
+    int $on = 0;
+    if (`checkBox -exists AEglobalCacheEnableCheck`)
+        catchQuiet($on = `checkBox -query -value AEglobalCacheEnableCheck`);
+    agcacheSetInt($node, "enableStatus", $on);
+    optionVar -intValue "AEglobalCacheEnable" $on;
+}
+
+global proc AEcacheControlNew()
+{
+    if (!`textField -exists AEcacheControlDirectoryField`)
+        textField -text (agcacheDir()) -width 320 -changeCommand "AEcacheControlReplace" AEcacheControlDirectoryField;
+}
+
+global proc AEcacheControlReplace()
+{
+    string $value = agcacheDir();
+    if (`textField -exists AEcacheControlDirectoryField`)
+        catchQuiet($value = `textField -query -text AEcacheControlDirectoryField`);
+    optionVar -stringValue "AEcacheControlDirectory" $value;
+    if (`checkBox -exists AEglobalCacheWriteCheck`) {
+        string $node = agcacheNode("");
+        catchQuiet(`checkBox -edit -value (agcacheInt($node, "writeEnable", 0) != 0) AEglobalCacheWriteCheck`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Deleting the scene's cache files.
+
+global proc AEdeleteAllCache()
+{
+    string $files[] = agcacheFiles();
+    for ($file in $files)
+        catchQuiet(`delete $file`);
+    optionVar -intValue "AEcacheControlDeleted" (size($files));
+}
+
+global proc AEdeleteAllCacheNew()
+{
+    if (!`button -exists AEdeleteAllCacheButton`)
+        button -label "Delete All Caches" -command "AEdeleteAllCache" AEdeleteAllCacheButton;
+}
+
+global proc AEdeleteAllCacheReplace()
+{
+    int $count = size(agcacheFiles());
+    if (`button -exists AEdeleteAllCacheButton`)
+        catchQuiet(`button -edit -label ("Delete All Caches (" + $count + ")") AEdeleteAllCacheButton`);
+    optionVar -intValue "AEcacheControlCount" $count;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AEglobalCacheControlTemplate(string $nodeName)
+{
+    global string $gAEglobalCacheNode;
+    $gAEglobalCacheNode = agcacheNode($nodeName);
+    string $node = $gAEglobalCacheNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Global Cache Control" -collapse 0;
+    editorTemplate -callCustom "AEglobalCacheEnableNew" "AEglobalCacheEnableReplace" "enableStatus";
+    if (agcacheHas($node, "writeEnable"))
+        editorTemplate -addControl "writeEnable";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Cache Folder" -collapse 0;
+    editorTemplate -callCustom "AEcacheControlNew" "AEcacheControlReplace" "cacheDirectory";
+    editorTemplate -callCustom "AEdeleteAllCacheNew" "AEdeleteAllCacheReplace" "cacheDelete";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

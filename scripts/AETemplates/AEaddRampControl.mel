@@ -1,0 +1,146 @@
+// AEaddRampControl: the controls the Attribute Editor uses for a ramp attribute. A ramp is a list of entries, each with
+// a position and a colour, drawn either as a compact strip of colour swatches or as a large control with a position
+// field for every entry. The counts, positions and adaptive setting are kept in option variables so a control that is
+// rebuilt restores what the user last had.
+
+// A control-safe name for an attribute path.
+proc string arampSafe(string $nodeAttr)
+{
+    string $name = `substituteAllString $nodeAttr "." "_"`;
+    $name = `substituteAllString $name "[" "_"`;
+    $name = `substituteAllString $name "]" ""`;
+    return $name;
+}
+
+proc string arampKey(string $nodeAttr, string $name)
+{
+    return ("AEramp_" + arampSafe($nodeAttr) + "_" + $name);
+}
+
+proc int arampInt(string $nodeAttr, string $name, int $fallback)
+{
+    string $key = arampKey($nodeAttr, $name);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+proc arampSetInt(string $nodeAttr, string $name, int $value)
+{
+    optionVar -intValue (arampKey($nodeAttr, $name)) $value;
+}
+
+proc string arampControl(string $nodeAttr, string $suffix)
+{
+    return ("AEramp_" + arampSafe($nodeAttr) + "_" + $suffix);
+}
+
+proc int arampEntryCount(string $nodeAttr)
+{
+    int $count = arampInt($nodeAttr, "entries", 2);
+    if ($count < 2)
+        $count = 2;
+    return $count;
+}
+
+// The controls a ramp shows: one position and one colour per entry, plus the adaptive switch.
+proc arampBuildControls(string $nodeAttr, int $compact)
+{
+    int $entries = arampEntryCount($nodeAttr);
+    string $base = "AEramp_" + arampSafe($nodeAttr);
+    if (!`intField -exists ($base + "_Entries")`)
+        intField -value $entries -minValue 2 -maxValue 16 -step 1 -changeCommand ("AEmakeRampControlInteractiveReplace \"" + `encodeString $nodeAttr` + "\"") ($base + "_Entries");
+    if (!`checkBox -exists ($base + "_Adaptive")`)
+        checkBox -label "Adaptive Scaling" -value (arampInt($nodeAttr, "adaptive", 0) != 0)
+            -changeCommand ("AEmakeRampControlInteractiveReplace \"" + `encodeString $nodeAttr` + "\"") ($base + "_Adaptive");
+    if (!$compact) {
+        int $at = 0;
+        while ($at < $entries) {
+            string $position = $base + "_Pos" + $at;
+            string $colour = $base + "_Col" + $at;
+            if (!`floatField -exists $position`)
+                floatField -value (arampInt($nodeAttr, ("pos" + $at), 0)) -precision 4 $position;
+            if (!`colorSliderGrp -exists $colour`)
+                colorSliderGrp -label ("Colour " + ($at + 1)) -rgbValue 1 1 1 $colour;
+            $at += 1;
+        }
+    }
+    arampSetInt($nodeAttr, "compact", $compact);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The public entry points.
+
+global proc AEaddRampControl_doIt(string $rampName, int $adaptiveScaling)
+{
+    arampSetInt($rampName, "adaptive", $adaptiveScaling);
+    arampBuildControls($rampName, 0);
+    optionVar -stringValue "AErampLast" $rampName;
+}
+
+global proc AEaddRampControl(string $rampName)
+{
+    AEaddRampControl_doIt($rampName, 0);
+}
+
+global proc AEaddRampControlAS(string $rampName)
+{
+    AEaddRampControl_doIt($rampName, 1);
+}
+
+global proc AEmakeCompactRamp(string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling)
+{
+    arampSetInt($nodeAttr, "scaleSlider", $scaleSlider);
+    arampSetInt($nodeAttr, "staticEntries", $staticEntries);
+    arampSetInt($nodeAttr, "staticPositions", $staticPositions);
+    arampSetInt($nodeAttr, "adaptive", $adaptiveScaling);
+    if ($staticEntries > 2)
+        arampSetInt($nodeAttr, "entries", $staticEntries);
+    arampBuildControls($nodeAttr, 1);
+}
+
+global proc AEmakeLargeRamp(string $nodeAttr, int $bound, int $indent, int $staticEntries, int $staticPositions, int $adaptiveScaling)
+{
+    arampSetInt($nodeAttr, "bound", $bound);
+    arampSetInt($nodeAttr, "indent", $indent);
+    arampSetInt($nodeAttr, "staticEntries", $staticEntries);
+    arampSetInt($nodeAttr, "staticPositions", $staticPositions);
+    arampSetInt($nodeAttr, "adaptive", $adaptiveScaling);
+    if ($staticEntries > 2)
+        arampSetInt($nodeAttr, "entries", $staticEntries);
+    arampBuildControls($nodeAttr, 0);
+}
+
+global proc AEmakeRampControlInteractiveNew_doIt(string $nodeAttr, int $adaptiveScaling)
+{
+    arampSetInt($nodeAttr, "adaptive", $adaptiveScaling);
+    arampSetInt($nodeAttr, "interactive", 1);
+    arampBuildControls($nodeAttr, 0);
+}
+
+global proc AEmakeRampControlInteractiveNew(string $nodeAttr)
+{
+    AEmakeRampControlInteractiveNew_doIt($nodeAttr, arampInt($nodeAttr, "adaptive", 0));
+}
+
+global proc AEmakeRampControlInteractiveNewAS(string $nodeAttr)
+{
+    AEmakeRampControlInteractiveNew_doIt($nodeAttr, 1);
+}
+
+global proc AEmakeRampControlInteractiveReplace(string $nodeAttr)
+{
+    string $base = "AEramp_" + arampSafe($nodeAttr);
+    int $entries = arampEntryCount($nodeAttr);
+    if (`intField -exists ($base + "_Entries")`)
+        catchQuiet(`intField -edit -value $entries ($base + "_Entries")`);
+    if (`checkBox -exists ($base + "_Adaptive")`)
+        catchQuiet(`checkBox -edit -value (arampInt($nodeAttr, "adaptive", 0) != 0) ($base + "_Adaptive")`);
+    int $at = 0;
+    while ($at < $entries) {
+        string $position = $base + "_Pos" + $at;
+        if (`floatField -exists $position`)
+            catchQuiet(`floatField -edit -value (arampInt($nodeAttr, ("pos" + $at), 0)) $position`);
+        $at += 1;
+    }
+}

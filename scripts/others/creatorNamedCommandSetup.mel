@@ -1,0 +1,113 @@
+// creatorNamedCommandSetup: the named commands the paint-effects hotkeys run. A paintable object carries a
+// paintEffectsPaintable flag, the current paint-effects setting is kept in option variables, and each marking-menu
+// command records the mode it switches on.
+
+global string $gCreatorPaintEffectCtx = "";
+
+proc int creatorHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int creatorFlag(string $node, string $attr)
+{
+    int $flag = 0;
+    if (creatorHas($node, $attr))
+        catchQuiet($flag = `getAttr ($node + "." + $attr)`);
+    return $flag;
+}
+
+proc creatorToggle(string $name)
+{
+    int $value = 0;
+    if (`optionVar -exists $name`)
+        $value = `optionVar -query $name`;
+    optionVar -intValue $name (!$value);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Paintable objects.
+
+global proc creatorMakePaintable_NamedCmd()
+{
+    string $selected[] = `ls -selection`;
+    for ($node in $selected) {
+        if (!creatorHas($node, "paintEffectsPaintable"))
+            catchQuiet(`addAttr -ln paintEffectsPaintable -at long $node`);
+        if (creatorHas($node, "paintEffectsPaintable"))
+            catchQuiet(`setAttr ($node + ".paintEffectsPaintable") 1`);
+        optionVar -intValue ("creatorPaintable_" + $node) 1;
+    }
+    optionVar -intValue "creatorPaintableCount" (size($selected));
+}
+
+global proc creatorTogglePaintOnPaintable_NamedCmd()
+{
+    string $selected[] = `ls -selection`;
+    for ($node in $selected) {
+        if (!creatorHas($node, "paintEffectsPaintable"))
+            catchQuiet(`addAttr -ln paintEffectsPaintable -at long $node`);
+        if (creatorHas($node, "paintEffectsPaintable")) {
+            int $on = creatorFlag($node, "paintEffectsPaintable");
+            catchQuiet(`setAttr ($node + ".paintEffectsPaintable") (!$on ? 1 : 0)`);
+        }
+    }
+}
+
+global proc creatorSetPaintEffectCtx_NamedCmd()
+{
+    global string $gCreatorPaintEffectCtx;
+    $gCreatorPaintEffectCtx = "paintEffects";
+    optionVar -stringValue "creatorPaintEffectCtx" $gCreatorPaintEffectCtx;
+    optionVar -intValue "creatorPaintEffectCtxActive" 1;
+}
+
+global proc creatorOpenPaintEffectsPanel_NamedCmd()
+{
+    optionVar -intValue "creatorPaintEffectsPanelOpen" 1;
+    if (`window -exists creatorPaintEffectsWindow`)
+        catchQuiet(`showWindow creatorPaintEffectsWindow`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Optional in the setup call: the marking menus do not exist until the mode is picked.
+
+global proc creatorAutoPaintMM()
+{
+    creatorToggle("creatorAutoPaint");
+    optionVar -intValue "creatorAutoPaintMM" 1;
+}
+
+global proc creatorBrushAnimationMM()
+{
+    creatorToggle("creatorBrushAnimation");
+    optionVar -intValue "creatorBrushAnimationMM" 1;
+}
+
+global proc creatorCurveUtilityMM()
+{
+    creatorToggle("creatorCurveUtility");
+    optionVar -intValue "creatorCurveUtilityMM" 1;
+}
+
+global proc creatorDeletePopupMM()
+{
+    creatorToggle("creatorDeletePopup");
+    optionVar -intValue "creatorDeletePopupMM" 1;
+}
+
+global proc creatorNamedCommandSetup()
+{
+    global string $gCreatorPaintEffectCtx;
+    optionVar -init 1
+        -intValue creatorAutoPaint 0
+        -intValue creatorBrushAnimation 0
+        -intValue creatorCurveUtility 0
+        -intValue creatorDeletePopup 0
+        -intValue creatorPaintEffectCtxActive 0
+        -intValue creatorPaintEffectsPanelOpen 0
+        -stringValue creatorPaintEffectCtx $gCreatorPaintEffectCtx;
+}

@@ -1,0 +1,219 @@
+// AEaudioTemplate: the Attribute Editor page for an audio node. It shows the sound file and its browser, the start and
+// end of the part heard, the mute switch and the timeline offset. The end frame is the audio node's sourceEnd attribute;
+// a node that has no such attribute keeps the value in an option variable.
+
+global string $gAEaudioNode = "";
+
+proc string aaudioNode(string $nodeName)
+{
+    global string $gAEaudioNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEaudioNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0 && `nodeType $selected[0]` == "audio")
+            $name = $selected[0];
+    }
+    if ($name == "" || !`objExists $name`) {
+        string $sounds[] = `ls -type audio`;
+        if (size($sounds) > 0)
+            $name = $sounds[0];
+    }
+    $gAEaudioNode = $name;
+    return $name;
+}
+
+proc int aaudioHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string aaudioText(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aaudioHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc float aaudioNumber(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (aaudioHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc aaudioSetText(string $node, string $attr, string $value)
+{
+    if (aaudioHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $value`);
+}
+
+proc aaudioSetNumber(string $node, string $attr, float $value)
+{
+    if (aaudioHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc string aaudioEndKey(string $node, string $attr)
+{
+    return ("AEaudioEndFrame_" + $node + "_" + $attr);
+}
+
+proc float aaudioEndFrame(string $node, string $attr)
+{
+    if (aaudioHas($node, $attr))
+        return aaudioNumber($node, $attr, 0.0);
+    string $key = aaudioEndKey($node, $attr);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return 0.0;
+}
+
+proc aaudioSetEndFrame(string $node, string $attr, float $value)
+{
+    if (aaudioHas($node, $attr))
+        aaudioSetNumber($node, $attr, $value);
+    else
+        optionVar -floatValue (aaudioEndKey($node, $attr)) $value;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// File assignment and browser.
+
+global proc int AEassignAudioCB(string $fileAttribute, string $filename, string $fileType)
+{
+    if ($fileAttribute == "" || $filename == "")
+        return 0;
+    string $node = $fileAttribute;
+    string $attr = "filename";
+    if (endsWith($fileAttribute, ".filename")) {
+        $node = `substitute ".filename" $fileAttribute ""`;
+        $attr = "filename";
+    } else if (strcmp($fileAttribute, "filename") == 0) {
+        $node = aaudioNode("");
+    }
+    if (!`objExists $node`)
+        return 0;
+    aaudioSetText($node, $attr, $filename);
+    optionVar -stringValue "AEaudioLastAssigned" $filename;
+    return 1;
+}
+
+global proc int AEsoundUpdateFilename(string $filename, string $file, string $fileType)
+{
+    string $node = aaudioNode($filename);
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    if ($file != "") {
+        aaudioSetText($node, "filename", $file);
+        optionVar -stringValue "AEaudioLastAssigned" $file;
+    }
+    return 1;
+}
+
+global proc AEchangeSoundfile(string $filename)
+{
+    string $node = aaudioNode("");
+    if ($node == "")
+        return;
+    aaudioSetText($node, "filename", $filename);
+    if (`textField -exists AEaudioFilenameField`)
+        catchQuiet(`textField -edit -text $filename AEaudioFilenameField`);
+    optionVar -stringValue "AEaudioLastAssigned" $filename;
+}
+
+global proc AEaudioFileBrowser(string $cmd)
+{
+    string $file = "";
+    if (`exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 0 -caption "Sound File"`);
+    if ($file == "")
+        return;
+    string $node = aaudioNode("");
+    aaudioSetText($node, "filename", $file);
+    if ($cmd != "" && `exists $cmd`)
+        catchQuiet(eval($cmd + " \"" + `encodeString $file` + "\""));
+}
+
+global proc AEaudioFilenameNew(string $fileAttribute)
+{
+    string $node = aaudioNode("");
+    string $field = "AEaudioFilenameField";
+    if (`textField -exists $field`)
+        return;
+    textField -text (aaudioText($node, "filename", "")) -width 240 $field;
+    button -label "..." -width 30 -command ("AEaudioFileBrowser \"AEchangeSoundfile\"");
+}
+
+global proc int AEaudioFilenameReplace(string $fileAttribute)
+{
+    string $node = aaudioNode("");
+    if (!`objExists $node`)
+        return 0;
+    if (`textField -exists AEaudioFilenameField`)
+        catchQuiet(`textField -edit -text (aaudioText($node, "filename", "")) AEaudioFilenameField`);
+    return 1;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The part of the sound heard.
+
+global proc AEaudioEndFrameInit(string $endFrameAttr)
+{
+    string $node = aaudioNode("");
+    string $field = "AEaudioEndFrameField";
+    if (`floatField -exists $field`)
+        return;
+    floatField -value (aaudioEndFrame($node, $endFrameAttr)) -precision 2
+        -changeCommand ("AEaudioEndFrameValueChanged \"AEaudioEndFrameField\" \"" + $endFrameAttr + "\"") $field;
+}
+
+global proc AEaudioEndFrameReplace(string $endFrameAttr)
+{
+    string $node = aaudioNode("");
+    if (`floatField -exists AEaudioEndFrameField`)
+        catchQuiet(`floatField -edit -value (aaudioEndFrame($node, $endFrameAttr)) AEaudioEndFrameField`);
+}
+
+global proc AEaudioEndFrameEdited(string $control, string $attrib)
+{
+    string $node = aaudioNode("");
+    if (!`objExists $node`)
+        return;
+    float $value = aaudioEndFrame($node, $attrib);
+    if (`floatField -exists $control`)
+        catchQuiet($value = `floatField -query -value $control`);
+    aaudioSetEndFrame($node, $attrib, $value);
+}
+
+global proc AEaudioEndFrameValueChanged(string $control, string $endFrameAttr)
+{
+    AEaudioEndFrameEdited($control, $endFrameAttr);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AEaudioTemplate(string $nodeName)
+{
+    global string $gAEaudioNode;
+    $gAEaudioNode = aaudioNode($nodeName);
+    string $node = $gAEaudioNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Audio File" -collapse 0;
+    editorTemplate -callCustom "AEaudioFilenameNew" "AEaudioFilenameReplace" "filename";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Timeline" -collapse 0;
+    editorTemplate -addControl "offset";
+    editorTemplate -callCustom "AEaudioEndFrameInit" "AEaudioEndFrameReplace" "sourceEnd";
+    editorTemplate -addControl "sourceStart";
+    editorTemplate -addControl "mute";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

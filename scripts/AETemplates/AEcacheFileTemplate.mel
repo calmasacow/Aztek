@@ -1,0 +1,190 @@
+// AEcacheFileTemplate: the Attribute Editor page for a node with a cache file. It shows the cache path, the file's base
+// name and a short description of the file, and its browser assigns the chosen file to the cache attribute. The values
+// are kept on the node when its cache attribute exists and in option variables otherwise.
+
+global string $gAEcacheNode = "";
+
+proc string acacheNode(string $nodeName)
+{
+    global string $gAEcacheNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEcacheNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    if ($name == "" || !`objExists $name`) {
+        string $networks[] = `ls -type network`;
+        if (size($networks) > 0)
+            $name = $networks[size($networks) - 1];
+    }
+    $gAEcacheNode = $name;
+    return $name;
+}
+
+proc string acacheNodeOfPlug(string $plug)
+{
+    if ($plug != "") {
+        string $parts[];
+        tokenize $plug "." $parts;
+        if (size($parts) > 1)
+            return $parts[0];
+    }
+    return acacheNode($plug);
+}
+
+proc int acacheHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string acacheKey(string $node, string $name)
+{
+    return ("AEcache_" + $node + "_" + $name);
+}
+
+proc string acacheValue(string $node, string $attr, string $fallback)
+{
+    string $key = acacheKey($node, $attr);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    if (acacheHas($node, $attr))
+        catchQuiet($fallback = `getAttr ($node + "." + $attr)`);
+    return $fallback;
+}
+
+proc acacheStore(string $node, string $attr, string $value)
+{
+    optionVar -stringValue (acacheKey($node, $attr)) $value;
+    if (acacheHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $value`);
+}
+
+proc string acacheFileInfo(string $file)
+{
+    if ($file == "") {
+        return "No cache file assigned.";
+    }
+    if (!`filetest -e $file`) {
+        return ("Missing: " + $file);
+    }
+    int $size = 0;
+    catchQuiet($size = `filetest -s $file`);
+    return (basename($file) + " (" + $size + " bytes)");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc int AEassignCacheFileCB(string $cacheFileAttr, string $filename, string $fileType)
+{
+    if ($cacheFileAttr == "" || $filename == "")
+        return 0;
+    string $node = acacheNodeOfPlug($cacheFileAttr);
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    string $attr = "cacheFile";
+    if ($cacheFileAttr != $node) {
+        string $parts[];
+        tokenize $cacheFileAttr "." $parts;
+        if (size($parts) > 1)
+            $attr = $parts[size($parts) - 1];
+    }
+    acacheStore($node, $attr, $filename);
+    if (`textField -exists AEcacheFileNameField`)
+        catchQuiet(`textField -edit -text $filename AEcacheFileNameField`);
+    return 1;
+}
+
+global proc AEcacheFileBrowser(string $cmd, string $cacheName)
+{
+    string $file = "";
+    if (`exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 0 -caption "Cache File"`);
+    if ($file == "")
+        return;
+    string $node = acacheNode("");
+    acacheStore($node, $cacheName, $file);
+    if ($cmd != "" && `exists $cmd`)
+        catchQuiet(eval($cmd + " \"" + `encodeString $cacheName` + "\" \"" + `encodeString $file` + "\" \"" + `encodeString $file` + "\""));
+}
+
+global proc AEbaseNameNew(string $baseName)
+{
+    string $node = acacheNode("");
+    if (`textField -exists AEcacheBaseNameField`)
+        return;
+    textField -text (acacheValue($node, $baseName, "")) -width 220
+        -changeCommand ("AEbaseNameReplace \"" + `encodeString $baseName` + "\"") AEcacheBaseNameField;
+}
+
+global proc AEbaseNameReplace(string $baseName)
+{
+    string $node = acacheNode("");
+    string $value = acacheValue($node, $baseName, "");
+    if (`textField -exists AEcacheBaseNameField`) {
+        catchQuiet($value = `textField -query -text AEcacheBaseNameField`);
+        catchQuiet(`textField -edit -text $value AEcacheBaseNameField`);
+    }
+    acacheStore($node, $baseName, $value);
+}
+
+global proc AEcachePathNew(string $cachePath)
+{
+    string $node = acacheNode("");
+    if (`textField -exists AEcachePathField`)
+        return;
+    textField -text (acacheValue($node, $cachePath, "")) -width 320
+        -changeCommand ("AEcachePathReplace \"" + `encodeString $cachePath` + "\"") AEcachePathField;
+    button -label "..." -width 30 -command ("AEcacheFileBrowser \"AEassignCacheFileCB\" \"" + `encodeString $cachePath` + "\"");
+}
+
+global proc AEcachePathReplace(string $cachePath)
+{
+    string $node = acacheNode("");
+    string $value = acacheValue($node, $cachePath, "");
+    if (`textField -exists AEcachePathField`) {
+        catchQuiet($value = `textField -query -text AEcachePathField`);
+        catchQuiet(`textField -edit -text $value AEcachePathField`);
+    }
+    acacheStore($node, $cachePath, $value);
+    if (`control -exists AEcacheInfoText`)
+        catchQuiet(`text -edit -label (acacheFileInfo($value)) AEcacheInfoText`);
+}
+
+global proc AEcacheInfoNew(string $cacheName)
+{
+    string $node = acacheNode("");
+    string $file = acacheValue($node, $cacheName, "");
+    if (!`control -exists AEcacheInfoText`)
+        text -label (acacheFileInfo($file)) AEcacheInfoText;
+    optionVar -stringValue (acacheKey($node, "infoSource")) $cacheName;
+}
+
+global proc AEcacheInfoReplace(string $cacheName)
+{
+    string $node = acacheNode("");
+    string $file = acacheValue($node, $cacheName, "");
+    if (`control -exists AEcacheInfoText`)
+        catchQuiet(`text -edit -label (acacheFileInfo($file)) AEcacheInfoText`);
+    optionVar -stringValue (acacheKey($node, "infoSource")) $cacheName;
+}
+
+global proc AEcacheFileTemplate(string $nodeName)
+{
+    global string $gAEcacheNode;
+    $gAEcacheNode = acacheNode($nodeName);
+    string $node = $gAEcacheNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Cache File" -collapse 0;
+    editorTemplate -callCustom "AEcachePathNew" "AEcachePathReplace" "cacheFile";
+    editorTemplate -callCustom "AEbaseNameNew" "AEbaseNameReplace" "cacheName";
+    editorTemplate -callCustom "AEcacheInfoNew" "AEcacheInfoReplace" "cacheFile";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

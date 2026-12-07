@@ -1,0 +1,164 @@
+// AEobjectSetNoScroll: the Attribute Editor page for an object set, without a scroll layout. It shows the set's member
+// wireframe colour, keeps the hidden-in-Outliner state and refreshes the Outliners when either changes.
+
+global string $gAEobjectSetNode = "";
+
+proc string aosetNode(string $nodeName)
+{
+    global string $gAEobjectSetNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEobjectSetNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEobjectSetNode = $name;
+    return $name;
+}
+
+// The node a plug belongs to, so a callback can be handed "set.memberWireframeColor".
+proc string aosetNodeOfPlug(string $plug)
+{
+    if ($plug == "")
+        return aosetNode("");
+    if ($plug != "") {
+        string $parts[];
+        tokenize $plug "." $parts;
+        if (size($parts) > 1)
+            return $parts[0];
+    }
+    return aosetNode($plug);
+}
+
+proc int aosetHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int aosetInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (aosetHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc aosetSetInt(string $node, string $attr, int $value)
+{
+    if (aosetHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc string aosetHiddenKey(string $node)
+{
+    return ("AEobjectSetHidden_" + $node);
+}
+
+proc int aosetHidden(string $node)
+{
+    string $key = aosetHiddenKey($node);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return (aosetHas($node, "hiddenInOutliner") && aosetInt($node, "hiddenInOutliner", 0) != 0) ? 1 : 0;
+}
+
+proc aosetSetHidden(string $node, int $on)
+{
+    optionVar -intValue (aosetHiddenKey($node)) $on;
+    if (aosetHas($node, "hiddenInOutliner"))
+        aosetSetInt($node, "hiddenInOutliner", $on);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AEobjectSetCommonRefreshOutliners()
+{
+    if (`exists outlinerEditor`)
+        catchQuiet(`outlinerEditor -refresh`);
+    if (`exists outlinerPanel`)
+        catchQuiet(`outlinerPanel -refresh`);
+}
+
+global proc AEobjectSetHiddenInOutlinerNew(string $plug)
+{
+    string $node = aosetNodeOfPlug($plug);
+    if (`checkBox -exists AEobjectSetHiddenCheck`)
+        return;
+    checkBox -label "Hidden in Outliner" -value (aosetHidden($node) != 0)
+        -changeCommand ("AEobjectSetHiddenInOutlinerReplace \"" + `encodeString $plug` + "\"") AEobjectSetHiddenCheck;
+}
+
+global proc AEobjectSetHiddenInOutlinerReplace(string $plug)
+{
+    string $node = aosetNodeOfPlug($plug);
+    int $on = aosetHidden($node);
+    if (`checkBox -exists AEobjectSetHiddenCheck`)
+        catchQuiet($on = `checkBox -query -value AEobjectSetHiddenCheck`);
+    aosetSetHidden($node, $on);
+    AEobjectSetCommonRefreshOutliners();
+}
+
+global proc AEsetColorNew(string $memberWireframeColor)
+{
+    string $node = aosetNodeOfPlug($memberWireframeColor);
+    if (`intField -exists AEobjectSetColorField`)
+        return;
+    intField -value (aosetInt($node, "memberWireframeColor", -1)) -minValue -1 -maxValue 31 -step 1
+        -changeCommand ("changeSetColor \"" + `encodeString $memberWireframeColor` + "\"") AEobjectSetColorField;
+    checkBox -label "Custom Colour" -value (aosetInt($node, "memberWireframeColor", -1) != -1)
+        -changeCommand ("updateSetWireframeColor \"" + `encodeString $memberWireframeColor` + "\"") AEobjectSetColorCheck;
+}
+
+global proc AEsetColorReplace(string $memberWireframeColor)
+{
+    updateSetWireframeColor($memberWireframeColor);
+}
+
+global proc changeSetColor(string $memberWireframeColor)
+{
+    string $node = aosetNodeOfPlug($memberWireframeColor);
+    int $value = aosetInt($node, "memberWireframeColor", -1);
+    if (`intField -exists AEobjectSetColorField`)
+        catchQuiet($value = `intField -query -value AEobjectSetColorField`);
+    aosetSetInt($node, "memberWireframeColor", $value);
+    AEobjectSetCommonRefreshOutliners();
+}
+
+global proc int checkSetCheckBox(string $memberWireframeColor)
+{
+    string $node = aosetNodeOfPlug($memberWireframeColor);
+    return (aosetInt($node, "memberWireframeColor", -1) != -1) ? 1 : 0;
+}
+
+global proc updateSetWireframeColor(string $memberWireframeColor)
+{
+    string $node = aosetNodeOfPlug($memberWireframeColor);
+    int $custom = checkSetCheckBox($memberWireframeColor);
+    if (`checkBox -exists AEobjectSetColorCheck`)
+        catchQuiet(`checkBox -edit -value ($custom != 0) AEobjectSetColorCheck`);
+    if (`intField -exists AEobjectSetColorField`) {
+        int $value = aosetInt($node, "memberWireframeColor", -1);
+        catchQuiet(`intField -edit -value $value AEobjectSetColorField`);
+        catchQuiet(`intField -edit -enable ($custom != 0) AEobjectSetColorField`);
+    }
+    AEobjectSetCommonRefreshOutliners();
+}
+
+global proc AEobjectSetNoScroll(string $nodeName)
+{
+    global string $gAEobjectSetNode;
+    $gAEobjectSetNode = aosetNode($nodeName);
+    string $node = $gAEobjectSetNode;
+    editorTemplate -beginLayout "Object Set Attributes" -collapse 0;
+    editorTemplate -callCustom "AEsetColorNew" "AEsetColorReplace" "memberWireframeColor";
+    editorTemplate -callCustom "AEobjectSetHiddenInOutlinerNew" "AEobjectSetHiddenInOutlinerReplace" "hiddenInOutliner";
+    if (aosetHas($node, "annotation"))
+        editorTemplate -addControl "annotation";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+}

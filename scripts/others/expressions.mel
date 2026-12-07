@@ -1,0 +1,152 @@
+// expressions: the callbacks behind the expression editor. The editor's text, object and expression name are kept in
+// option variables; the procedures create, edit and show expression nodes through the expression command. The editor
+// window itself is native, so opening it is left to the expressionEditor procedure when it is there.
+
+global string $gEEexpressionName = "";
+global string $gEEobjectName = "";
+
+proc int eeExists(string $node)
+{
+    return ($node != "" && `objExists $node`) ? 1 : 0;
+}
+
+global proc int EEisExpression(string $nodeName)
+{
+    if (!eeExists($nodeName))
+        return 0;
+    string $type = "";
+    catchQuiet($type = `nodeType $nodeName`);
+    return ($type == "expression") ? 1 : 0;
+}
+
+proc string eeUnitName(int $unitConvPref)
+{
+    if ($unitConvPref == 1)
+        return "none";
+    if ($unitConvPref == 2)
+        return "angularOnly";
+    return "all";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc string EEexpressionCmd(int $isCreate, string $theText, int $anValue, int $unitConvPref, string $defaultObj, string $newName)
+{
+    global string $gEEexpressionName;
+    global string $gEEobjectName;
+    string $object = ($defaultObj != "") ? $defaultObj : $gEEobjectName;
+    string $name = ($newName != "") ? $newName : $gEEexpressionName;
+    string $made = "";
+    if ($isCreate) {
+        string $cmd = "expression -s \"" + `encodeString $theText` + "\"";
+        if ($object != "")
+            $cmd += " -o \"" + `encodeString $object` + "\"";
+        $cmd += " -ae " + $anValue + " -uc " + (eeUnitName($unitConvPref));
+        if ($name != "")
+            $cmd += " -n \"" + `encodeString $name` + "\"";
+        catchQuiet($made = eval($cmd));
+    } else {
+        string $target = $name;
+        if ($target == "" || !eeExists($target)) {
+            string $selected[] = `ls -selection`;
+            if (size($selected) > 0 && EEisExpression($selected[0]))
+                $target = $selected[0];
+        }
+        if ($target != "")
+            catchQuiet(eval("expression -e -s \"" + `encodeString $theText` + "\" \"" + `encodeString $target` + "\""));
+        $made = $target;
+    }
+    if ($made != "") {
+        $gEEexpressionName = $made;
+        optionVar -stringValue "EEexpressionName" $made;
+    }
+    if ($object != "")
+        optionVar -stringValue "EEobjectName" $object;
+    return $made;
+}
+
+global proc string EEapplyExpression(string $expression)
+{
+    global string $gEEexpressionName;
+    global string $gEEobjectName;
+    string $name = $gEEexpressionName;
+    int $create = (eeExists($name) ? 0 : 1);
+    return EEexpressionCmd($create, $expression, 1, 0, $gEEobjectName, $name);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The editor's lists and fields.
+
+global proc EEdisplayExpression(string $exprName)
+{
+    global string $gEEexpressionName;
+    $gEEexpressionName = $exprName;
+    optionVar -stringValue "EEexpressionName" $exprName;
+    string $text = "";
+    if (EEisExpression($exprName))
+        catchQuiet($text = `getAttr ($exprName + ".expression")`);
+    if (`scrollField -exists EEexpressionText`)
+        catchQuiet(`scrollField -edit -text $text EEexpressionText`);
+    else if (`textField -exists EEexpressionText`)
+        catchQuiet(`textField -edit -text $text EEexpressionText`);
+    if (`control -exists EEexpressionLabel`)
+        catchQuiet(`text -edit -label ("Expression: " + $exprName) EEexpressionLabel`);
+}
+
+global proc EEexpressionListChanged(string $expressionName)
+{
+    global string $gEEexpressionName;
+    $gEEexpressionName = $expressionName;
+    optionVar -stringValue "EEexpressionName" $expressionName;
+    if (`textScrollList -exists EEexpressionList`)
+        catchQuiet(`textScrollList -edit -selectItem $expressionName EEexpressionList`);
+}
+
+global proc EEobjectListChanged(string $nodeName)
+{
+    global string $gEEobjectName;
+    $gEEobjectName = $nodeName;
+    optionVar -stringValue "EEobjectName" $nodeName;
+    if (`textField -exists EEobjectField`)
+        catchQuiet(`textField -edit -text $nodeName EEobjectField`);
+}
+
+global proc EEonlyLaunchEditor(string $nodeName, string $attrName)
+{
+    optionVar -stringValue "EEeditorNode" $nodeName;
+    optionVar -stringValue "EEeditorAttr" $attrName;
+    if ($nodeName != "")
+        EEdisplayExpression($nodeName);
+    if (`exists expressionEditor`)
+        catchQuiet(`expressionEditor("", $nodeName, $attrName)`);
+}
+
+global proc EEresetExpressionName(string $name)
+{
+    global string $gEEexpressionName;
+    string $wanted = $name;
+    int $at = 1;
+    if ($wanted == "" || eeExists($wanted)) {
+        $wanted = "expression1";
+        while (eeExists($wanted)) {
+            $at += 1;
+            $wanted = "expression" + $at;
+        }
+    }
+    $gEEexpressionName = $wanted;
+    optionVar -stringValue "EEexpressionName" $wanted;
+    if (`textField -exists EEexpressionNameField`)
+        catchQuiet(`textField -edit -text $wanted EEexpressionNameField`);
+}
+
+global proc EErestoreExpression()
+{
+    global string $gEEexpressionName;
+    global string $gEEobjectName;
+    if (`optionVar -exists EEexpressionName`)
+        $gEEexpressionName = `optionVar -query EEexpressionName`;
+    if (`optionVar -exists EEobjectName`)
+        $gEEobjectName = `optionVar -query EEobjectName`;
+    if (eeExists($gEEexpressionName))
+        EEdisplayExpression($gEEexpressionName);
+}

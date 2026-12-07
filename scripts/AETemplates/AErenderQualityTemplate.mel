@@ -1,0 +1,239 @@
+// AErenderQualityTemplate: the Attribute Editor page for a render quality node. It shows the anti-aliasing level, the
+// pixel filter and its width, the sample ranges and the ray-tracing switches. A quality preset writes all of them at
+// once, and the page keeps the preset in option variables.
+
+global string $gAErenderQualityNode = "";
+
+proc string arqualNode(string $nodeName)
+{
+    global string $gAErenderQualityNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAErenderQualityNode;
+    if ($name == "" || !`objExists $name`) {
+        if (`objExists defaultRenderQuality`)
+            $name = "defaultRenderQuality";
+        else {
+            string $selected[] = `ls -selection`;
+            $name = (size($selected) > 0) ? $selected[0] : "";
+        }
+    }
+    $gAErenderQualityNode = $name;
+    return $name;
+}
+
+proc int arqualHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int arqualInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (arqualHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc arqualSetInt(string $node, string $attr, int $value)
+{
+    if (arqualHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc arqualStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue ("AErenderQuality_" + $node + "_" + $name) $value;
+}
+
+proc string arqualValue(string $node, string $name, string $fallback)
+{
+    string $key = "AErenderQuality_" + $node + "_" + $name;
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+// The six values of a preset, in the order the procedures take them.
+proc arqualPreset(string $node, string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis)
+{
+    arqualSetInt($node, "edgeAntiAliasing", (int)$aa);
+    arqualSetInt($node, "pixelFilterType", (int)$filter);
+    arqualSetInt($node, "shadingSamples", (int)$minShade);
+    arqualSetInt($node, "maxShadingSamples", (int)$maxShade);
+    arqualSetInt($node, "visibilitySamples", (int)$minVis);
+    arqualSetInt($node, "maxVisibilitySamples", (int)$maxVis);
+    arqualStore($node, "aa", $aa);
+    arqualStore($node, "filter", $filter);
+    arqualStore($node, "minShade", $minShade);
+    arqualStore($node, "maxShade", $maxShade);
+    arqualStore($node, "minVis", $minVis);
+    arqualStore($node, "maxVis", $maxVis);
+}
+
+proc arqualField(string $name, string $value)
+{
+    if (!`textField -exists $name`)
+        textField -text $value -width 70 $name;
+}
+
+proc arqualReplaceField(string $name, string $value)
+{
+    if (`textField -exists $name`)
+        catchQuiet(`textField -edit -text $value $name`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The preset.
+
+global proc AEsetDefaultQuality(string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis)
+{
+    string $node = arqualNode("");
+    arqualPreset($node, $aa, $filter, $minShade, $maxShade, $minVis, $maxVis);
+}
+
+global proc AEdefaultQualityNew(string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis)
+{
+    string $node = arqualNode("");
+    arqualField("AEdefaultQualityAA", arqualValue($node, "aa", $aa));
+    arqualField("AEdefaultQualityFilter", arqualValue($node, "filter", $filter));
+    arqualField("AEdefaultQualityMinShade", arqualValue($node, "minShade", $minShade));
+    arqualField("AEdefaultQualityMaxShade", arqualValue($node, "maxShade", $maxShade));
+    arqualField("AEdefaultQualityMinVis", arqualValue($node, "minVis", $minVis));
+    arqualField("AEdefaultQualityMaxVis", arqualValue($node, "maxVis", $maxVis));
+}
+
+global proc AEdefaultQualityReplace(string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis)
+{
+    string $node = arqualNode("");
+    string $readAA = arqualValue($node, "aa", $aa);
+    string $readFilter = arqualValue($node, "filter", $filter);
+    string $readMinShade = arqualValue($node, "minShade", $minShade);
+    string $readMaxShade = arqualValue($node, "maxShade", $maxShade);
+    string $readMinVis = arqualValue($node, "minVis", $minVis);
+    string $readMaxVis = arqualValue($node, "maxVis", $maxVis);
+    if (`textField -exists AEdefaultQualityAA`)
+        catchQuiet($readAA = `textField -query -text AEdefaultQualityAA`);
+    if (`textField -exists AEdefaultQualityFilter`)
+        catchQuiet($readFilter = `textField -query -text AEdefaultQualityFilter`);
+    if (`textField -exists AEdefaultQualityMinShade`)
+        catchQuiet($readMinShade = `textField -query -text AEdefaultQualityMinShade`);
+    if (`textField -exists AEdefaultQualityMaxShade`)
+        catchQuiet($readMaxShade = `textField -query -text AEdefaultQualityMaxShade`);
+    if (`textField -exists AEdefaultQualityMinVis`)
+        catchQuiet($readMinVis = `textField -query -text AEdefaultQualityMinVis`);
+    if (`textField -exists AEdefaultQualityMaxVis`)
+        catchQuiet($readMaxVis = `textField -query -text AEdefaultQualityMaxVis`);
+    arqualPreset($node, $readAA, $readFilter, $readMinShade, $readMaxShade, $readMinVis, $readMaxVis);
+    arqualReplaceField("AEdefaultQualityAA", $readAA);
+    arqualReplaceField("AEdefaultQualityFilter", $readFilter);
+    arqualReplaceField("AEdefaultQualityMinShade", $readMinShade);
+    arqualReplaceField("AEdefaultQualityMaxShade", $readMaxShade);
+    arqualReplaceField("AEdefaultQualityMinVis", $readMinVis);
+    arqualReplaceField("AEdefaultQualityMaxVis", $readMaxVis);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Ray tracing and the pixel filter.
+
+global proc AEraytraceAllNew()
+{
+    string $node = arqualNode("");
+    int $all = arqualInt($node, "enableRaytracing", 0) != 0
+        && arqualInt($node, "reflections", 0) > 0
+        && arqualInt($node, "refractions", 0) > 0;
+    if (!`checkBox -exists AEraytraceAllCheck`)
+        checkBox -label "Raytrace All" -value $all -changeCommand "AEraytraceAllReplace" AEraytraceAllCheck;
+}
+
+global proc AEraytraceAllReplace()
+{
+    string $node = arqualNode("");
+    int $on = arqualInt($node, "enableRaytracing", 0);
+    if (`checkBox -exists AEraytraceAllCheck`)
+        catchQuiet($on = `checkBox -query -value AEraytraceAllCheck`);
+    arqualSetInt($node, "enableRaytracing", $on);
+    if ($on) {
+        if (arqualInt($node, "reflections", 0) == 0)
+            arqualSetInt($node, "reflections", 1);
+        if (arqualInt($node, "refractions", 0) == 0)
+            arqualSetInt($node, "refractions", 1);
+        if (arqualInt($node, "shadows", 0) == 0)
+            arqualSetInt($node, "shadows", 1);
+    } else {
+        arqualSetInt($node, "reflections", 0);
+        arqualSetInt($node, "refractions", 0);
+        arqualSetInt($node, "shadows", 0);
+    }
+}
+
+global proc AEpixelFilterTypeControl(string $nodeName)
+{
+    string $node = arqualNode($nodeName);
+    if (`optionMenu -exists AErenderQualityFilterMenu`)
+        return;
+    optionMenu -label "Filter" AErenderQualityFilterMenu;
+    menuItem -label "Box";
+    menuItem -label "Triangle";
+    menuItem -label "Quadratic";
+    menuItem -label "Gaussian";
+    menuItem -label "Plug-in";
+    int $type = arqualInt($node, "pixelFilterType", 1);
+    catchQuiet(`optionMenu -edit -select ($type + 1) AErenderQualityFilterMenu`);
+}
+
+global proc AEuseMultiPixelFilterControl(string $nodeName)
+{
+    string $node = arqualNode($nodeName);
+    if (`checkBox -exists AErenderQualityMultiFilter`)
+        return;
+    checkBox -label "Use Multi Pixel Filter" -value (arqualInt($node, "useMultiPixelFilter", 0) != 0) AErenderQualityMultiFilter;
+}
+
+global proc int checkAntiAliasing(string $nodeName)
+{
+    string $node = arqualNode($nodeName);
+    return (arqualInt($node, "edgeAntiAliasing", 0) > 0) ? 1 : 0;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AErenderQualityTemplate(string $nodeName)
+{
+    global string $gAErenderQualityNode;
+    $gAErenderQualityNode = arqualNode($nodeName);
+    string $node = $gAErenderQualityNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Anti-Aliasing" -collapse 0;
+    if (arqualHas($node, "edgeAntiAliasing"))
+        editorTemplate -addControl "edgeAntiAliasing";
+    if (arqualHas($node, "shadingSamples"))
+        editorTemplate -addControl "shadingSamples";
+    if (arqualHas($node, "maxShadingSamples"))
+        editorTemplate -addControl "maxShadingSamples";
+    if (arqualHas($node, "visibilitySamples"))
+        editorTemplate -addControl "visibilitySamples";
+    if (arqualHas($node, "maxVisibilitySamples"))
+        editorTemplate -addControl "maxVisibilitySamples";
+    editorTemplate -callCustom "AEdefaultQualityNew" "AEdefaultQualityReplace" "7" "1" "1" "8" "1" "4";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Pixel Filter" -collapse 0;
+    editorTemplate -callCustom "AEpixelFilterTypeControl" "AEpixelFilterTypeControl" "pixelFilterType";
+    if (arqualHas($node, "pixelFilterWidthX"))
+        editorTemplate -addControl "pixelFilterWidthX";
+    if (arqualHas($node, "pixelFilterWidthY"))
+        editorTemplate -addControl "pixelFilterWidthY";
+    editorTemplate -callCustom "AEuseMultiPixelFilterControl" "AEuseMultiPixelFilterControl" "useMultiPixelFilter";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Raytracing" -collapse 1;
+    editorTemplate -callCustom "AEraytraceAllNew" "AEraytraceAllReplace" "enableRaytracing";
+    for ($attr in {"reflections", "refractions", "shadows", "rayTraceBias"})
+        if (arqualHas($node, $attr))
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

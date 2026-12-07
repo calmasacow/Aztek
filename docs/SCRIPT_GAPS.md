@@ -572,3 +572,22 @@ the script uses it.
 - hikCustomRigOperations: hikCustomRigAddRemoveMapping/hikCustomRigAssignEffector/hikCustomRigSetOffset: needs hikCustomRigToolWidget and its element-name/type helpers (the selected index comes from optionVar hikCustomRigSelectedIndex and the slot name from hikGetSkNode/GetHIKNodeName)
 - hikCustomRigOperations: hikCreateCustomRig: needs hikCheckDefinitionLocked and hikIsCharacterizationInValidOrWarningState (a missing definition is created when possible and the custom rig state is still recorded)
 - hikCustomRigOperations: hikImportCustomRigMapping/hikExportCustomRigMapping/hikLoadCustomRigUIConfiguration: needs fileDialog2 with a usable file (without a chosen file the action only records the path)
+- AEaddRampControl: all procedures: needs a ramp control that edits the ramp attribute's entries; the entry count, positions and adaptive setting are kept in option variables and the page uses ordinary colour and number fields
+- AEcacheFileTemplate: all procedures: needs a cacheFile node type and a cacheFile command; the cache path, base name and information come from the node's cacheFile attribute when it has one and from option variables otherwise
+- AEglobalCacheControlTemplate: AEdeleteAllCache/AEdeleteAllCacheReplace: needs cacheFile nodes in the scene; only nodes of that type are deleted and counted
+- AElightCommon: AElightTypeCB: a light keeps its node type, so a chosen type is recorded and a warning says why the node did not change
+- AEobjectSetNoScroll: AEobjectSetHiddenInOutlinerNew/AEobjectSetHiddenInOutlinerReplace: needs hiddenInOutliner on sets (it exists on transforms); the state is kept in an option variable. memberWireframeColor is a shading group attribute in the host, so the colour is written only when the set has that attribute
+- AEparticleCloudTemplate: setupDiffuseCoeff/setupNoise: needs per-material noise controls beyond noise; values are written to the material's own attributes when present
+- AErenderLayerNoScroll: AErenderLayerNewGroup/AErenderLayerReplaceGroup: needs a shading group override node and a connection from shadingGroupOverride; the group's name is kept in an option variable
+- AErenderQualityTemplate: AEdefaultQualityNew/AEdefaultQualityReplace: needs a stored quality preset on the render quality node; the six preset values are kept in option variables and written to the matching attributes
+- AEresolutionTemplate: all procedures: needs separate lock controls for width and height; the aspect lock and lockDeviceAspectRatio attributes stand in for them
+- AEinstancerNew: all procedures: needs an instancer node type and an instancer command; the instanced-object list is kept in an option variable and no instancer node is made
+- AElodGroupTemplate: all procedures: needs a lodGroup node type; the threshold type, camera matrix and distances are kept in option variables (node attributes are used when present)
+- AEprojectionTemplate: all procedures: needs a projection node type; the projection type, camera and fitted group are kept in option variables and node links are made only to attributes that exist
+- createNormalSurfaceManip: all procedures: needs a dedicated normal-surface manipulator; the parts are an ordinary group, NURBS plane, curves, loft and ramp, and their names are kept as attributes on the group
+- creatorNamedCommandSetup: the paint-effects context, panel and brush commands are out of scope, so the named commands record their modes in option variables; making an object paintable adds its paintEffectsPaintable flag
+- gameVertexCountCreateUI: all procedures: needs a game vertex count section in the heads up display; the counts are shown in the script's own window and kept in option variables
+- hikSkeletonOperations: hikUpdateSkeletonFromSkeletonGeneratorNode: needs a skeleton generator node type; the character's stance is scaled instead. hikMirrorSkeleton swaps the world translations of paired Left/Right joints
+- hyperShadeBinPopupMenuUI: all procedures: needs a bin control and a bin editor; the bins are the node's binMembership and the bin list is an option variable, and the popup items edit those
+- melProfilerWindow: all procedures: needs a call-graph view and a procedure sheet list; the window lists the profiler's recorded events and the data is written with profiler -output
+- AEaudioTemplate: all procedures: needs start and end frame attributes on the audio node; sourceStart and sourceEnd stand in and the pair is kept in option variables when an attribute is absent
