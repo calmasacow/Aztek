@@ -7266,7 +7266,7 @@ dynRunup	int	int $runupTime	dynRunup.mel	missing
 dynRunupAndCache	int		dynRunupAndCache.mel	missing	
 dynRunupForBatchRender			dynRunupForBatchRender.mel	missing	
 dynSaveImageOptionsWindow		string $editor, int $useDialog	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-dynSetClipEffectsOptionControls		string $theClipEffect, string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+dynSetClipEffectsOptionControls		string $theClipEffect, string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 dynSetClipEffectsOptionVars		string $theClipEffect, int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 dynSetCollisionShelfCommand	string	string $theCmd	performDynamics.mel	done	scripts/others/performDynamics.mel
 dynSetCreateFieldShelfCommand	string	string $theCmd	performDynamics.mel	done	scripts/others/performDynamics.mel
@@ -13279,7 +13279,7 @@ setConstrainOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	script
 setConstrainedDragState		string $graphEd, int $stateNumber	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 setConstraintRestPosition			setConstraintRestPosition.mel	done	native command
 setCrackShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setCrackShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	missing	
+setCrackShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setCrackShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setCreate2DFluidCmdString	string	int $flag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setCreate2DFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -13308,7 +13308,7 @@ setDecimalPrecision	float	float $value, int $places	setDecimalPrecision.mel	done
 setDefaultManip		int $manipType	setDefaultManip.mel	missing	
 setDefaultUnits		string $whichUnits	performNewScene.mel	done	scripts/startup/performNewScene.mel
 setDeleteSurfaceFlowCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setDeleteSurfaceFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setDeleteSurfaceFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setDeleteSurfaceFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setDimmingForVolumeEmitterAttributes		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 setDimmingForVolumeFluidEmitterAttributes		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -13353,16 +13353,16 @@ setFeedbackLineVisible		int $visible	setFeedbackLineVisible.mel	missing
 setFilterScript	int	string $name	setFilterScript.mel	missing	
 setFilterSettings		string $editor, string $name, int $from, int $to	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 setFireCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setFireControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setFireControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setFireOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setFireworksCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setFireworksControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setFireworksControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setFireworksOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setFlipModeGroupWithLocator			performSculpt.mel	done	scripts/others/performSculpt.mel
 setFlipbookFlagsRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setFloodEraseState		string $artCommand, int $flag	art3dPaintCallback.mel	missing	
 setFlowCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setFluidAttrFromCurveCallback		string $parent, int $doIt	performSetFluidAttrFromCurve.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFluidAttrFromCurveEnabling			performSetFluidAttrFromCurve.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -13441,7 +13441,7 @@ setLayerTo		string $layers, string $attr, int $value	setLayerTo.mel	done	scripts
 setLayerToMenuItems		string $parent, string $layers	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setLayersVisible		int $visible	initLayers.mel	missing	
 setLightningCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setLightningControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setLightningControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setLightningOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setLineModifierFillObject			setLineModifierFillObject.mel	missing	
 setLineWidth		string $panel	createModelPanelMenu.mel	missing	
@@ -13456,7 +13456,7 @@ setMayaSoftwareImageFormat		string $format	setMayaSoftwareImageFormat.mel	n/a	ou
 setMayaSoftwareLayers		string $layers, string $passes	setMayaSoftwareLayers.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMayaSoftwareRegion		int $left, int $right, int $bottom, int $top	setMayaSoftwareRegion.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMeltCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setMeltControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setMeltControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setMeltOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setMembershipEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 setMeshSculptTool		string $brush	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
@@ -13594,7 +13594,7 @@ setSelectedHairCurves		string $from, string $to	setSelectedHairCurves.mel	missin
 setSelectedLayerRecursive		string $layer, int $selected, int $skipRoot	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setSendToStatusDisplayCallback			buildSendToSubMenus.mel	missing	
 setShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setShatterControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setShatterControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setShelfStyle		string $style, string $size	setShelfStyle.mel	missing	
 setShelfVisible		int $visible	setShelfVisible.mel	missing	
@@ -13618,7 +13618,7 @@ setSkinBindOptionVars		int $forceFactorySettings	skinBindValues.mel	done	scripts
 setSkinClusterOptionVars		string $operation, int $forceFactorySettings	setSkinClusterOptionVars.mel	done	scripts/others/setSkinClusterOptionVars.mel
 setSkinMapAspectRatio			performExportSkinMap.mel	missing	
 setSmokeCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setSmokeControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setSmokeControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setSmokeOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSmoothSkinInfluence		string $name	setSmoothSkinInfluence.mel	missing	
 setSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
@@ -13630,7 +13630,7 @@ setSoftSelectFalloffMode		string $method	softSelectValues.mel	missing
 setSoftwareFrameExtension		int $animate	hwRenderTestSetup.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setSoftwareQualityToProduction			hwRenderTestSetup.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setSolidShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setSolidShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	missing	
+setSolidShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setSolidShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSoundDisplay		string $node, int $state	updateSoundMenu.mel	missing	
 setSphereArrayPaintValue		int $slot, int $count, int $indices[], float $vals[], float $xyz[]	sphereArrayPaint.mel	missing	
@@ -13650,10 +13650,10 @@ setStrokeRefreshMode		int $mode, string $editor	dynPaintMenus.mel	n/a	out of sco
 setSubdDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setSubdivDisplayLevelAndFilter	int	string $targets[], string $levelString, int $filter	setSubdivDisplayLevelAndFilter.mel	done	scripts/others/setSubdivDisplayLevelAndFilter.mel
 setSurfaceFlowCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setSurfaceFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
+setSurfaceFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setSurfaceFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSurfaceShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-setSurfaceShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	missing	
+setSurfaceShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setSurfaceShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSymmetryVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setTRSBakePivotOri		int $enable	setTRSBakePivotOri.mel	done	scripts/others/setTRSBakePivotOri.mel

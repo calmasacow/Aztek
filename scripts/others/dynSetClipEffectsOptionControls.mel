@@ -1,0 +1,208 @@
+// dynSetClipEffectsOptionControls: the option controls for each dynamics clip effect. The controls sit in the parent
+// layout the option box hands in and write the same option variables the effect command reads, so a value set here is
+// the value the next effect uses. With the factory flag the values are reset first.
+
+proc string dcecKey(string $clipEffect)
+{
+    string $key = tolower($clipEffect);
+    $key = `substitute " " $key ""`;
+    $key = `substitute "_" $key ""`;
+    $key = `substitute "-" $key ""`;
+    return $key;
+}
+
+proc int dcecIntValue(string $name, int $fallback)
+{
+    int $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc float dcecFloatValue(string $name, float $fallback)
+{
+    float $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc string dcecStringValue(string $name, string $fallback)
+{
+    string $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc dcecInt(string $parent, string $label, string $name, string $control, int $min, int $max)
+{
+    global string $gDcecParent;
+    if ($parent != "" && `columnLayout -exists $parent`)
+        setParent $parent;
+    else if ($parent != "" && `rowLayout -exists $parent`)
+        setParent $parent;
+    intSliderGrp -label $label -field 1 -minValue $min -maxValue $max -value (dcecIntValue($name, $min))
+        -changeCommand ("optionVar -intValue " + $name + " `intSliderGrp -query -value " + $control + "`") $control;
+}
+
+proc dcecFloat(string $parent, string $label, string $name, string $control, float $min, float $max)
+{
+    if ($parent != "" && (`columnLayout -exists $parent` || `rowLayout -exists $parent`))
+        setParent $parent;
+    floatSliderGrp -label $label -field 1 -minValue $min -maxValue $max -value (dcecFloatValue($name, $min))
+        -changeCommand ("optionVar -floatValue " + $name + " `floatSliderGrp -query -value " + $control + "`") $control;
+}
+
+proc dcecText(string $parent, string $label, string $name, string $control)
+{
+    if ($parent != "" && (`columnLayout -exists $parent` || `rowLayout -exists $parent`))
+        setParent $parent;
+    textFieldGrp -label $label -text (dcecStringValue($name, ""))
+        -changeCommand ("optionVar -stringValue " + $name + " `textFieldGrp -query -text " + $control + "`") $control;
+}
+
+proc dcecCheck(string $parent, string $label, string $name, string $control)
+{
+    if ($parent != "" && (`columnLayout -exists $parent` || `rowLayout -exists $parent`))
+        setParent $parent;
+    checkBoxGrp -label $label -numberOfCheckBoxes 1 -value1 (dcecIntValue($name, 0))
+        -changeCommand ("optionVar -intValue " + $name + " `checkBoxGrp -query -value1 " + $control + "`") $control;
+}
+
+proc dcecShatterRows(string $parent, string $prefix)
+{
+    dcecInt($parent, "Shards", ("dynClip" + $prefix + "Shards"), ("clip" + $prefix + "Shards"), 1, 200);
+    dcecFloat($parent, "Extrude", ("dynClip" + $prefix + "Extrude"), ("clip" + $prefix + "Extrude"), 0.0, 1.0);
+    dcecFloat($parent, "Perturb", ("dynClip" + $prefix + "Perturb"), ("clip" + $prefix + "Perturb"), 0.0, 1.0);
+    dcecInt($parent, "Seed", ("dynClip" + $prefix + "Seed"), ("clip" + $prefix + "Seed"), 1, 1000);
+    dcecCheck($parent, "Triangulate", ("dynClip" + $prefix + "Triangulate"), ("clip" + $prefix + "Triangulate"));
+    dcecCheck($parent, "Make Rigid", ("dynClip" + $prefix + "MakeRigid"), ("clip" + $prefix + "Rigid"));
+}
+
+global proc setShatterControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("shatter", $setFactorySettings);
+    dcecShatterRows($parent, "Shatter");
+}
+
+global proc setSurfaceShatterControls(string $parent)
+{
+    dynSetClipEffectsOptionVars("surfaceshatter", 0);
+    dcecShatterRows($parent, "SurfaceShatter");
+}
+
+global proc setSolidShatterControls(string $parent)
+{
+    dynSetClipEffectsOptionVars("solidshatter", 0);
+    dcecShatterRows($parent, "SolidShatter");
+}
+
+global proc setCrackShatterControls(string $parent)
+{
+    dynSetClipEffectsOptionVars("crackshatter", 0);
+    dcecInt($parent, "Cracks", "dynClipCrackShatterCount", "clipCrackCount", 1, 100);
+    dcecInt($parent, "Crack Length", "dynClipCrackShatterLength", "clipCrackLength", 1, 100);
+    dcecFloat($parent, "Extrude", "dynClipCrackShatterExtrude", "clipCrackExtrude", 0.0, 1.0);
+    dcecInt($parent, "Seed", "dynClipCrackShatterSeed", "clipCrackSeed", 1, 1000);
+}
+
+global proc setFireControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("fire", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipFireName", "clipFireName");
+    dcecText($parent, "Object", "dynClipFireObject", "clipFireObject");
+    if ($parent != "" && (`columnLayout -exists $parent` || `rowLayout -exists $parent`))
+        setParent $parent;
+    optionMenuGrp -label "Emitter Type"
+        -changeCommand ("optionVar -stringValue dynClipFireEmitterType `optionMenuGrp -query -value clipFireEmitter`") "clipFireEmitter";
+    menuItem -label "omni";
+    menuItem -label "directional";
+    menuItem -label "volume";
+    catchQuiet(`optionMenuGrp -edit -value (dcecStringValue("dynClipFireEmitterType", "omni")) "clipFireEmitter"`);
+}
+
+global proc setFireworksControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("fireworks", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipFireworksName", "clipFireworksName");
+    dcecInt($parent, "Rockets", "dynClipFireworksRockets", "clipFireworksRockets", 1, 200);
+    dcecInt($parent, "Trail Colours", "dynClipFireworksTrailColors", "clipFireworksTrail", 1, 16);
+    dcecInt($parent, "Spark Colours", "dynClipFireworksSparkColors", "clipFireworksSpark", 1, 16);
+    dcecFloat($parent, "Launch Rate", "dynClipFireworksLaunchRate", "clipFireworksRate", 0.1, 60.0);
+    dcecFloat($parent, "First Launch", "dynClipFireworksFirstLaunchFrame", "clipFireworksFirst", 0.0, 1000.0);
+}
+
+global proc setSmokeControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("smoke", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipSmokeName", "clipSmokeName");
+    dcecFloat($parent, "Rate", "dynClipSmokeRate", "clipSmokeRate", 0.0, 1000.0);
+    dcecFloat($parent, "Spread", "dynClipSmokeSpread", "clipSmokeSpread", 0.0, 1.0);
+    dcecFloat($parent, "Speed", "dynClipSmokeSpeed", "clipSmokeSpeed", 0.0, 100.0);
+    dcecFloat($parent, "Direction Y", "dynClipSmokeDirectionY", "clipSmokeDirY", -1.0, 1.0);
+}
+
+global proc setLightningControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("lightning", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipLightningName", "clipLightningName");
+    dcecInt($parent, "Segments", "dynClipLightningSegments", "clipLightningSegments", 1, 100);
+    dcecFloat($parent, "Thickness", "dynClipLightningThickness", "clipLightningThickness", 0.0, 5.0);
+    dcecFloat($parent, "Max Spread", "dynClipLightningMaxSpread", "clipLightningSpread", 0.0, 20.0);
+    dcecFloat($parent, "Glow", "dynClipLightningGlow", "clipLightningGlow", 0.0, 10.0);
+}
+
+global proc setMeltControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("melt", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipMeltName", "clipMeltName");
+    dcecFloat($parent, "Amount", "dynClipMeltAmount", "clipMeltAmount", 0.0, 10.0);
+}
+
+global proc setFlowControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("flow", $setFactorySettings);
+    if ($parent != "" && (`columnLayout -exists $parent` || `rowLayout -exists $parent`))
+        setParent $parent;
+    optionMenuGrp -label "Action"
+        -changeCommand ("optionVar -intValue dynClipFlowAction `optionMenuGrp -query -select clipFlowAction`") "clipFlowAction";
+    menuItem -label "Create";
+    menuItem -label "Attach";
+    menuItem -label "Detach";
+    catchQuiet(`optionMenuGrp -edit -select (dcecIntValue("dynClipFlowAction", 1)) "clipFlowAction"`);
+}
+
+global proc setSurfaceFlowControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("surfaceflow", $setFactorySettings);
+    dcecText($parent, "Name", "dynClipSurfaceFlowName", "clipSurfaceFlowName");
+    dcecText($parent, "Object", "dynClipSurfaceFlowObject", "clipSurfaceFlowObject");
+    dcecFloat($parent, "Emitter Rate", "dynClipSurfaceFlowEmitterRate", "clipSurfaceFlowRate", 0.0, 100.0);
+    dcecFloat($parent, "Goal Weight", "dynClipSurfaceFlowGoalWeight", "clipSurfaceFlowGoal", 0.0, 1.0);
+    dcecInt($parent, "Control Resolution", "dynClipSurfaceFlowControlResolution", "clipSurfaceFlowControl", 1, 200);
+}
+
+global proc setDeleteSurfaceFlowControls(string $parent, int $setFactorySettings)
+{
+    dynSetClipEffectsOptionVars("deletesurfaceflow", $setFactorySettings);
+    dcecCheck($parent, "Delete Flow", "dynClipDeleteSurfaceFlowFlow", "clipDeleteFlow");
+    dcecCheck($parent, "Delete Particles", "dynClipDeleteSurfaceFlowParticle", "clipDeleteParticle");
+}
+
+global proc dynSetClipEffectsOptionControls(string $theClipEffect, string $parent, int $setFactorySettings)
+{
+    string $key = dcecKey($theClipEffect);
+    if ($key == "shatter") setShatterControls($parent, $setFactorySettings);
+    else if ($key == "surfaceshatter") { if ($setFactorySettings) dynSetClipEffectsOptionVars("surfaceshatter", 1); setSurfaceShatterControls($parent); }
+    else if ($key == "solidshatter") { if ($setFactorySettings) dynSetClipEffectsOptionVars("solidshatter", 1); setSolidShatterControls($parent); }
+    else if ($key == "crackshatter") { if ($setFactorySettings) dynSetClipEffectsOptionVars("crackshatter", 1); setCrackShatterControls($parent); }
+    else if ($key == "fire") setFireControls($parent, $setFactorySettings);
+    else if ($key == "fireworks") setFireworksControls($parent, $setFactorySettings);
+    else if ($key == "smoke") setSmokeControls($parent, $setFactorySettings);
+    else if ($key == "lightning") setLightningControls($parent, $setFactorySettings);
+    else if ($key == "melt") setMeltControls($parent, $setFactorySettings);
+    else if ($key == "flow") setFlowControls($parent, $setFactorySettings);
+    else if ($key == "surfaceflow") setSurfaceFlowControls($parent, $setFactorySettings);
+    else if ($key == "deletesurfaceflow") setDeleteSurfaceFlowControls($parent, $setFactorySettings);
+}
