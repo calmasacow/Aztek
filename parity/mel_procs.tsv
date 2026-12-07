@@ -5670,19 +5670,19 @@ containerSelectRootExample		string $object	containerRmbMenu.mel	n/a	out of scope
 containerTemplateBrowser		string $callbackCmd, string $customActionLabel, int $mode	containerTemplateBrowser.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 containerTemplateFileBrowserCB	int	int $mode, string $finalCallbackCmd, string $filename, string $fileType	containerTemplateBrowser.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 containsMultibyte	int	string $str	containsMultibyte.mel	done	native command
-contentBrowserAddCallback		string $panelName	contentBrowserPanel.mel	missing	
+contentBrowserAddCallback		string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
 contentBrowserBuildContextHelpItems		string $nameRoot, string $menuParent	contentBrowserBuildContextHelpItems.mel	missing	
-contentBrowserClearContext		string $contextName	contentBrowserPanel.mel	missing	
-contentBrowserCreateCallback		string $panelName	contentBrowserPanel.mel	missing	
-contentBrowserDeleteCallback		string $panelName	contentBrowserPanel.mel	missing	
-contentBrowserInitCallback		string $controlName	contentBrowserPanel.mel	missing	
-contentBrowserInitCallbackSave		string $controlName	contentBrowserPanel.mel	missing	
-contentBrowserPanel		string $panelName	contentBrowserPanel.mel	missing	
-contentBrowserRaisePanel			contentBrowserPanel.mel	missing	
-contentBrowserRemoveCallback		string $panelName	contentBrowserPanel.mel	missing	
-contentBrowserSaveStateCallback	string	string $panelName	contentBrowserPanel.mel	missing	
-contentBrowserSetContext		string $contextName, string $defaultCategory, string $defaultLocation	contentBrowserPanel.mel	missing	
-contentBrowserSetLocation		string $location	contentBrowserPanel.mel	missing	
+contentBrowserClearContext		string $contextName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserCreateCallback		string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserDeleteCallback		string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserInitCallback		string $controlName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserInitCallbackSave		string $controlName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserPanel		string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserRaisePanel			contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserRemoveCallback		string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserSaveStateCallback	string	string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserSetContext		string $contextName, string $defaultCategory, string $defaultLocation	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
+contentBrowserSetLocation		string $location	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
 contextBezierAnchorPresetsMenu			contextNurbsCurveToolsMM.mel	missing	
 contextBezierCVToolsMM			contextNurbsCurveToolsMM.mel	missing	
 contextBezierCurveObjectToolsMM			contextNurbsCurveToolsMM.mel	missing	
@@ -12934,7 +12934,7 @@ saveCommandExecuterIfDirty		string $commandExecuter	scriptEditorPanel.mel	done	s
 saveCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveComponentEditorPanel	string	string $whichPanel	componentEditorPanel.mel	missing	
 saveComponentMaskToShelf			saveComponentMaskToShelf.mel	missing	
-saveContentBrowserSettings			contentBrowserPanel.mel	missing	
+saveContentBrowserSettings			contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
 saveCurrentAsNamedLayout			panelEditor.mel	missing	
 saveCurrentPanelLayout	string		saveCurrentPanelLayout.mel	missing	
 saveCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
