@@ -6848,3 +6848,12 @@ it. The built-in looks stand in for the style files, and the input type is kept 
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
 batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
 
+## Edit Metadata window
+
+07/12/2026. `editMetadataWindow` (14 procedures) builds the window that edits a metadata stream's members on the selected
+components. It lists the scene shapes' streams, lists the selected stream's members with their types, makes value fields
+for the member's type and quantity, validates boolean text, applies the values through `editMetadata`, and closes the
+window. The stream and member being shown are kept in an option variable because the host has no metadata display
+command; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_edit_metadata_window.rs` and the batch script
+`crates/aztek_host/tests/batch/edit_metadata_window.mel`.
