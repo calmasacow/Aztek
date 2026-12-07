@@ -6207,7 +6207,7 @@ createSelectMeshOrFacesWindow			performPolyAutoUnwrap.mel	done	scripts/others/pe
 createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
 createSetSetup		string $parent, int $forceFactorySettings	performCreateSet.mel	done	scripts/others/performCreateSet.mel
-createSets	string[]	string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
+createSets	string[]	string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 createShader	string	string $group	lightning.mel	missing	
 createShapePanelMenu		string $panel	createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 createSharedOutlinerEditor	string	string $outliner	createSharedOutlinerEditor.mel	missing	
@@ -6668,7 +6668,7 @@ deleteNclothCacheFramesSetup		string $parent, int $forceFactorySettings	performD
 deleteNclothCacheSetup		string $parent, int $forceFactorySettings	performDeleteNclothCache.mel	missing	
 deleteNclothHistoryCallback		string $parent, int $doIt	performDeleteNClothHistory.mel	missing	
 deleteNclothHistorySetup		string $parent, int $forceFactorySettings	performDeleteNClothHistory.mel	missing	
-deleteNonShards	string[]	string $object, string $shardName	includeShatterEffectsGlobals.mel	missing	
+deleteNonShards	string[]	string $object, string $shardName	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	missing	
 deletePanel		string $whichPanel	deletePanel.mel	done	scripts/others/deletePanel.mel
 deletePanelNoConfirm		string $whichPanel	deletePanel.mel	missing	
@@ -7355,7 +7355,7 @@ endAttrPreset			startAttrPreset.mel	missing
 endManuallySetSelect			namespaceEditor.mel	missing	
 endString	string	string $s, int $count	endString.mel	done	native command
 endsWith	int	string $s, string $suffix	endsWith.mel	done	native command
-equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
@@ -7373,8 +7373,8 @@ executerTabModificationChanged		int $m	scriptEditorPanel.mel	done	scripts/startu
 expClipCallback		string $parent, int $doIt	performCreateExpClip.mel	missing	
 expClipOptions			performCreateExpClip.mel	missing	
 expClipSetup		string $parent, int $forceFactorySettings	performCreateExpClip.mel	missing	
-expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 expandPolyGroupSelection			expandPolyGroupSelection.mel	done	scripts/others/expandPolyGroupSelection.mel
 expandSelectionConnection	string	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
 expandSelectionConnectionAsArray	string[]	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
@@ -7452,7 +7452,7 @@ extendSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	
 extendSurfaceToolScript	string	int $setToTool	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
 extendSurfaceToolSetup		int $forceFactorySettings, string $goToTool	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
 extendSurfaceValues		string $toolName	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
-extractShards		string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
+extractShards		string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 extrudeCallback		string $parent, int $doIt, string $goToTool	performExtrude.mel	done	scripts/others/performExtrude.mel
 extrudePreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance	extrudePreset.mel	done	scripts/others/extrudePreset.mel
 extrudeProperties			extrudeToolScript.mel	done	scripts/others/extrudeToolScript.mel
@@ -7899,7 +7899,7 @@ getAutomaticFluidCacheName	string		getAutomaticFluidCacheName.mel	n/a	out of sco
 getAutomaticNclothCacheName	string		getAutomaticNclothCacheName.mel	missing	
 getBakeSetFileFormatSuffix	string	string $bakeSet	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 getBakeSetOfNode	string	string $node, int $skipInitialSets	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-getBaseName	string	string $item	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getBaseName	string	string $item	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getBlendShapeForAddTarget	string		createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 getBlendShapeGroupChildItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
 getBlendShapeParentItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
@@ -7977,11 +7977,11 @@ getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/oth
 getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
 getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
-getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
 getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 getEditorViewVars			doPlayblastArgList.mel	missing	
@@ -7998,8 +7998,8 @@ getExecuterControl	string	int $idx	scriptEditorPanel.mel	done	scripts/startup/sc
 getExrLayerOverride	string		getExrLayerOverride.mel	missing	
 getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
 getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
-getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getFaceNormal	vector	string $face	crackShatter.mel	missing	
 getFaceNormal0	vector	string $face	crackShatter.mel	missing	
 getFaces	string[]		getFaces.mel	done	scripts/others/getFaces.mel
@@ -8031,10 +8031,10 @@ getImageWindowPanel	string		imageWindowPanel.mel	partial	scripts/others/imageWin
 getImageWindowPanelFormLayout	string		imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 getImfImageExt	string		getImfImageExt.mel	missing	
 getImfImageType	string		getImfImageType.mel	missing	
-getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
-getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
+getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	done	colorSpaceProcedures.mel and color_prefs test
 getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
@@ -8212,7 +8212,7 @@ getStrokes	string[]	int $filter	getStrokes.mel	n/a	out of scope (CLAUDE.md): pai
 getSuitesInteractionModeSettings	string		createSuitesInteractionModeDialog.mel	missing	
 getSurfaceInformation	string	string $srf	nurbsSurfaceInformation.mel	missing	
 getSurfacesInformation	string	string $srf[]	nurbsSurfaceInformation.mel	missing	
-getSurroundingFaces	string[]	string $face	includeShatterEffectsGlobals.mel	missing	
+getSurroundingFaces	string[]	string $face	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getTargetGroupChildItems	string[]	string $bsdName, string $id	blendShapeToggleSoloState.mel	missing	
 getTargetParentItems	string[]	string $bsdName, string $id	blendShapeToggleSoloState.mel	missing	
 getTemplateNames	string[]	string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -8224,7 +8224,7 @@ getUIComponent	string	string $name	UIComponents.mel	done	scripts/startup/UICompo
 getUIComponentCloseButton	string	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentDockControl	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentToolBar	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
-getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getUVs	string[]		getUVs.mel	done	scripts/others/getUVs.mel
 getUVsForVertsInFace	string[]	string $fVerts[], string $face	polyRotateUVsByVertex.mel	missing	
 getUnLocalizedWsComponentLabel	string	string $localizedLabel	getUnLocalizedWsComponentLabel.mel	missing	
@@ -8238,12 +8238,12 @@ getUnusedEffects	string[]		getEffectsAssets.mel	missing
 getUpdateAENotesChangeCmd	string	string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType	updateAE.mel	missing	
 getUpdateAENotesStatusCmd	string	string $nodeForNotes, string $longAttrName	updateAE.mel	missing	
 getVP2RendererDevice	string	string $modelEditor	getVP2RendererDevice.mel	missing	
-getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
+getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getVerts	string[]		getVerts.mel	done	scripts/others/getVerts.mel
 getViewportRenderer	string	string $modelEditor	getViewportRenderer.mel	missing	
 getWorkspaceLayoutOption	string	string $checkBoxName, string $optionMenuName	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getZeroLengthEdges	string[]	string $obj	getZeroLengthEdges.mel	missing	
 getlFullNamespaceFromTreeView	string		fileOptions.mel	done	scripts/others/fileOptions.mel
 ghostAppendedClip		string $scheduler, string $newClips[], int $option	ghostAppendedClip.mel	missing	
@@ -9312,7 +9312,7 @@ inRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing
 inSelected			hyperUserInit.mel	missing	
 inSelectedRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
 includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 incrementAndSaveScene		int $force	incrementAndSaveScene.mel	done	scripts/startup/incrementAndSaveScene.mel
@@ -11928,7 +11928,7 @@ postDeformerModeCB			doBlendShapeAddTargetPostDeformer.mel	missing
 postModelEditorSelectCamera		string $editor, string $panel, int $customView	createModelPanelMenu.mel	missing	
 postModelEditorViewMenuCmd		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
 postModelEditorViewMenuCmd_Old		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
-postProcessShards		string $object, string $shardList[], int $shardIndexList[], float $extrude, int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose	includeShatterEffectsGlobals.mel	missing	
+postProcessShards		string $object, string $shardList[], int $shardIndexList[], float $extrude, int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 postSurfaceSampling			performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 postUpdateTreeView		string $control	namespaceEditor.mel	missing	
 pr_OBCBSGrpFieldChanged		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
@@ -12166,7 +12166,7 @@ printNurbsSurfaceCVs	string	string $srf	nurbsSurfaceInformation.mel	missing
 printNurbsSurfaceKnots	string	string $srf	nurbsSurfaceInformation.mel	missing	
 printNurbsSurfaceMiscInfo	string	string $srf	nurbsSurfaceInformation.mel	missing	
 printUIComponentBarInfo			UIComponents.mel	done	scripts/startup/UIComponents.mel
-processOriginalObject		string $original, string $newObject, int $op, string $postOp, int $makeRigid	includeShatterEffectsGlobals.mel	missing	
+processOriginalObject		string $original, string $newObject, int $op, string $postOp, int $makeRigid	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 processWire	string	string $curve, string $wn, string $holder, int $parent	doWireEdit.mel	missing	
 profile		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 profileProc		string $melProcSheet	melProfilerWindow.mel	missing	
@@ -12320,7 +12320,7 @@ publishNodeSetup		string $parentLayout, int $forceFactorySettings, int $asParent
 publishRootTransformCallback		string $parent, int $doIt	performPublishRootTransform.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 publishRootTransformSetup		string $parent, int $forceFactorySettings	performPublishRootTransform.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 publishTheAttr		string $plug, string $container, string $prePublished[], int $namingConvention, string $customName	doPublishAttribute.mel	missing	
-purgeShardList	string[]	string $shardList[]	includeShatterEffectsGlobals.mel	missing	
+purgeShardList	string[]	string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 putCurrentNamedLayoutOnShelf			panelEditor.mel	missing	
 pv_basename	string	string $fileName	pv_basename.mel	done	scripts/others/pv_basename.mel
 pv_goDirectory	int	string $dirPath	fileBrowser.mel	done	scripts/others/fileBrowser.mel
@@ -12621,7 +12621,7 @@ renameClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scr
 renameColorSet		string $currentColorSetName	colorSetEditCmd.mel	missing	
 renameCurrentExecuterTab		string $newName, int $dirty	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 renameDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
-renameItem	int	string $list[], string $name, string $newName	includeShatterEffectsGlobals.mel	missing	
+renameItem	int	string $list[], string $name, string $newName	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 renameJointsFromLabels			ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 renameLayer		string $currentLayerName	layerEditorWin.mel	missing	
 renameNamespace		string $selectedNamespace	namespaceEditCmd.mel	missing	
@@ -12629,7 +12629,7 @@ renameNiceDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; c
 renamePublishedCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 renameSelectedMenuSet			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
 renameSelectionList	int	string $newName	renameSelectionList.mel	done	scripts/others/renameSelectionList.mel
-renameShards		string $shardList[]	includeShatterEffectsGlobals.mel	missing	
+renameShards		string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 renameTextureViewPanel			renameTextureViewPanel.mel	missing	
 renameUVSet		string $currentUvSetName	uvSetEditCmd.mel	done	scripts/others/uvSetEditCmd.mel
 renameWordInList	int	string $oldWord, string $newWord, string $list[]	hyperShadeBinsUI.mel	missing	
@@ -13174,7 +13174,7 @@ selectionToGPUCacheCreate			performSelectionToGpuCache.mel	missing
 selectionToGPUCacheReset			performSelectionToGpuCache.mel	missing	
 selectionToGPUCacheSave			performSelectionToGpuCache.mel	missing	
 selectiveCvsDisplay		int $hide	selectiveCvsDisplay.mel	missing	
-separateShards	string[]	string $object, int $keepOriginal, int $verbose	includeShatterEffectsGlobals.mel	missing	
+separateShards	string[]	string $object, int $keepOriginal, int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 seqCreateGroup			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 seqCreateGroupByName		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 seqDeleteGroupAndContents		string $selected	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
@@ -13486,7 +13486,7 @@ setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	done	scrip
 setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-setNotIntermediate		string $shard	includeShatterEffectsGlobals.mel	missing	
+setNotIntermediate		string $shard	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	done	scripts/others/setNotesAttribute.mel
 setNumChannelsAttr		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 setNurbsPrimitiveAsToolExitOnComplete		int $state	initNurbsUI.mel	missing	
@@ -13778,7 +13778,7 @@ shapeEditorFlipSetup		string $parent, int $forceFactorySettings	performTargetSha
 shapeEditorMirrorCallback		string $parent, int $doIt	performTargetShapeMirror.mel	done	scripts/others/performTargetShapeMirror.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 shapeEditorMirrorSetup		string $parent, int $forceFactorySettings	performTargetShapeMirror.mel	done	scripts/others/performTargetShapeMirror.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 shareSetsAfterReferencedObjectSet		string $origShape, string $destShape	deformerAfterObjectSetMod.mel	missing	
-shatterErrorHandler		string $effect	includeShatterEffectsGlobals.mel	missing	
+shatterErrorHandler		string $effect	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 shelfButtonPMO		string $popupMenu, int $wantPython, string $shelfButton, string $shelfMagicString	shelfButtonPMO.mel	missing	
 shelfEditorDialog			shelfEditorDialog.mel	done	scripts/others/shelfEditorDialog.mel
 shelfInitCallback		string $shelfWorkspaceControl	initShelf.mel	missing	

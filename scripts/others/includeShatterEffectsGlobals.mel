@@ -1,8 +1,7 @@
 // includeShatterEffectsGlobals: the component helpers the shatter effects share: lists of a mesh's components, indices
-// out of component names, edge points and positions. Scripts call includeShatterEffectsGlobals() to have them all.
-//
-// Not here yet: the shard procedures (createSets, extractShards, deleteNonShards, postProcessShards, purgeShardList,
-// renameShards and the rest), getSurroundingFaces and renameItem.
+// out of component names, edge points and positions, and the shard steps: splitting a mesh into its pieces, keeping or
+// removing a chosen piece, naming the pieces and their sets. A piece's face list is kept as one text entry with spaces
+// between the faces. Scripts call includeShatterEffectsGlobals() to have them all.
 
 global proc includeShatterEffectsGlobals()
 {
@@ -132,4 +131,250 @@ global proc float getEdgeParameterization(string $edge, vector $splitPos)
     if ($len == 0)
         return 0.0;
     return mag($splitPos - $ends[0]) / $len;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Shards
+
+// The stem of a mesh name, without a trailing number: "pCube1_shard2" gives "pCube1_shard".
+proc string shatterStem(string $name)
+{
+    string $stem = `match "^[^.]*" $name`;
+    string $plain = `substituteAllString $stem "_shard" ""`;
+    return $plain;
+}
+
+proc string shatterShardName(string $object, int $index)
+{
+    return (shatterStem($object) + "_shard" + ($index + 1));
+}
+
+// A piece's faces as one entry, spaces between them.
+proc string shatterFaceText(string $faces[])
+{
+    return stringArrayToString($faces, " ");
+}
+
+proc string[] shatterFaceList(string $text)
+{
+    string $faces[];
+    if ($text != "")
+        tokenize $text " " $faces;
+    return $faces;
+}
+
+// Whether a name is in a list.
+proc int shatterInList(string $list[], string $name)
+{
+    for ($item in $list)
+        if ($item == $name)
+            return 1;
+    return 0;
+}
+
+// The faces that share an edge with a face, without the face itself.
+global proc string[] getSurroundingFaces(string $face)
+{
+    string $out[];
+    string $edges[] = `polyListComponentConversion -fromFace -toEdge $face`;
+    if (!size($edges))
+        return $out;
+    string $faces[] = `polyListComponentConversion -fromEdge -toFace $edges`;
+    $faces = expandList($faces);
+    for ($f in $faces)
+        if ($f != $face)
+            $out[size($out)] = $f;
+    return $out;
+}
+
+// Rename the pieces of an object to the object's stem and a number. The list is rewritten in place.
+global proc renameShards(string $shardList[])
+{
+    for ($i = 0; $i < size($shardList); $i++) {
+        string $shard = $shardList[$i];
+        if (!`objExists $shard`)
+            continue;
+        string $newName = shatterShardName($shardList[0], $i);
+        if ($shard != $newName && `catchQuiet(rename($shard, $newName))`) {
+            $shardList[$i] = $newName;
+        }
+    }
+}
+
+// Rename the entry called name in a list, and the scene object when one has that name. Returns how many entries
+// changed.
+global proc int renameItem(string $list[], string $name, string $newName)
+{
+    int $count = 0;
+    for ($i = 0; $i < size($list); $i++) {
+        if ($list[$i] == $name) {
+            $list[$i] = $newName;
+            $count++;
+        }
+    }
+    if (`objExists $name`)
+        catchQuiet(`rename($name, $newName)`);
+    return $count;
+}
+
+// Drop the names of pieces that have gone.
+global proc string[] purgeShardList(string $shardList[])
+{
+    string $out[];
+    for ($shard in $shardList)
+        if (`objExists $shard`)
+            $out[size($out)] = $shard;
+    return $out;
+}
+
+// Split a mesh into its connected pieces. With keepOriginal the mesh is copied first, so the source stays whole.
+global proc string[] separateShards(string $object, int $keepOriginal, int $verbose)
+{
+    string $work = $object;
+    if ($keepOriginal) {
+        string $copy[] = `duplicate $object`;
+        if (size($copy))
+            $work = $copy[0];
+    }
+    string $pieces[] = `polySeparate -constructionHistory 0 $work`;
+    if (!size($pieces))
+        $pieces[0] = $work;
+    string $names[];
+    string $base = $pieces[0];
+    for ($i = 0; $i < size($pieces); $i++) {
+        string $newName = shatterShardName($base, $i);
+        if ($pieces[$i] != $newName)
+            catchQuiet(`rename $pieces[$i] $newName`);
+        string $made = (`objExists $newName`) ? $newName : $pieces[$i];
+        $names[size($names)] = $made;
+        setNotIntermediate($made);
+    }
+    if ($verbose)
+        print ("// " + size($names) + " shards from " + $object + " //\n");
+    return $names;
+}
+
+// Make a piece an ordinary visible object rather than history.
+global proc setNotIntermediate(string $shard)
+{
+    if (`objExists $shard`)
+        catchQuiet(`setAttr ($shard + ".intermediateObject") 0`);
+}
+
+// Keep the pieces named by their indices and delete the rest. The pieces come from a copy of the object.
+global proc extractShards(string $object, int $shardIndexList[], int $verbose)
+{
+    string $pieces[] = separateShards($object, 1, $verbose);
+    for ($i = 0; $i < size($pieces); $i++) {
+        int $keep = 0;
+        for ($index in $shardIndexList)
+            if ($index == $i)
+                $keep = 1;
+        if (!$keep)
+            catchQuiet(`delete $pieces[$i]`);
+        else if ($verbose)
+            print ("// kept " + $pieces[$i] + " //\n");
+    }
+}
+
+// The pieces named after an object except the one to keep.
+global proc string[] deleteNonShards(string $object, string $shardName)
+{
+    string $removed[];
+    string $stem = $object;
+    string $suffix = `match "_shard[0-9]+$" $object`;
+    if ($suffix != "")
+        $stem = `substituteAllString $object $suffix ""`;
+    string $pieces[] = `ls -flatten -type transform ($stem + "_shard*")`;
+    for ($piece in $pieces) {
+        if ($piece == $shardName || !`objExists $piece`)
+            continue;
+        catchQuiet(`delete $piece`);
+        $removed[size($removed)] = $piece;
+    }
+    return $removed;
+}
+
+// The index of the piece with the most vertices, skipping the pieces said to be bad.
+global proc int getIndexOfLargestEligibleShard(string $shardList[], string $badShardList[])
+{
+    int $best = -1;
+    int $most = -1;
+    for ($i = 0; $i < size($shardList); $i++) {
+        string $shard = $shardList[$i];
+        if (shatterInList($badShardList, $shard) || !`objExists $shard`)
+            continue;
+        int $count = getVertexCount($shard);
+        if ($count > $most) {
+            $most = $count;
+            $best = $i;
+        }
+    }
+    return $best;
+}
+
+// A quick select set for each chosen piece, named after the object. The sets hold the piece's faces.
+global proc string[] createSets(string $object, int $shardIndexList[], int $verbose)
+{
+    string $sets[];
+    string $pieces[] = separateShards($object, 1, $verbose);
+    for ($i = 0; $i < size($shardIndexList); $i++) {
+        int $index = $shardIndexList[$i];
+        if ($index < 0 || $index >= size($pieces))
+            continue;
+        string $set = `sets -empty -name (shatterStem($object) + "_shardSet" + ($index + 1))`;
+        string $faces[] = getFaceList($pieces[$index]);
+        if (size($faces))
+            catchQuiet(`sets -add $set $faces`);
+        $sets[size($sets)] = $set;
+        if ($verbose)
+            print ("// set " + $set + " //\n");
+    }
+    return $sets;
+}
+
+// Run each piece's post operation: triangulate first when asked, then the named operation, and connect the pieces to
+// the original when asked.
+global proc postProcessShards(string $object, string $shardList[], int $shardIndexList[], float $extrude,
+    int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose)
+{
+    for ($i = 0; $i < size($shardList); $i++) {
+        string $shard = $shardList[$i];
+        if (!`objExists $shard`)
+            continue;
+        if ($triangulate)
+            catchQuiet(`polyTriangulate $shard`);
+        if ($extrude > 0.0)
+            catchQuiet(`polyExtrudeFacet -constructionHistory 1 -localTranslateZ $extrude $shard`);
+        if ($postOp != "")
+            catchQuiet(`eval($postOp + " " + $shard)`);
+        if ($makeConnections && $original != "")
+            catchQuiet(`parent $shard $original`);
+        if ($verbose)
+            print ("// processed " + $shard + " //\n");
+    }
+}
+
+// Finish the object the pieces came from. Operation 0 deletes it, 1 keeps it and 2 hides it. A post operation runs on
+// the new object, and a rigid body can be made from it.
+global proc processOriginalObject(string $original, string $newObject, int $op, string $postOp, int $makeRigid)
+{
+    if (`objExists $original`) {
+        if ($op == 0)
+            catchQuiet(`delete $original`);
+        else if ($op == 2)
+            catchQuiet(`setAttr ($original + ".visibility") 0`);
+    }
+    if ($newObject != "" && `objExists $newObject`) {
+        if ($postOp != "")
+            catchQuiet(`eval($postOp + " " + $newObject)`);
+        if ($makeRigid)
+            catchQuiet(`rigidBody -active $newObject`);
+    }
+}
+
+// The one place a shatter effect reports a piece it could not make.
+global proc shatterErrorHandler(string $effect)
+{
+    warning ("The " + $effect + " effect could not finish; the pieces it made are left as they are.");
 }
