@@ -1,0 +1,367 @@
+// createATOMTemplate: the Create ATOM Template option box and the command it assembles. The shared choices (the
+// directory, file name, hierarchy, a view and the channels) live in option variables, so the same values come back
+// after the box is closed. The assembled command names the container template command; where the host does not carry
+// that command the text is kept in an option variable and the limitation is in docs/SCRIPT_GAPS.md.
+
+global string $gAtomTemplateCurrentProject = "CurrentProject";
+global int $gAtomTemplateSetFileWithBrowser = 0;
+
+// Puts the factory values in place. With $force at 0 a value already set is kept.
+proc atomTemplateDefaults(int $force)
+{
+    global string $gAtomTemplateCurrentProject;
+    optionVar -init $force -category "File.ATOM.Create ATOM Template"
+        -stringValue atomTemplateDirName $gAtomTemplateCurrentProject
+        -stringValue atomTemplateFileName ""
+        -intValue atomTemplateHierarchy 1
+        -intValue atomTemplateCreateView 1
+        -intValue atomTemplateChannels 1
+        -stringValue atomTemplateViewName "";
+    if (`optionVar -query atomTemplateHierarchy` == 0)
+        optionVar -intValue atomTemplateHierarchy 1;
+}
+
+proc atomTemplateAddMissingOptions()
+{
+    if (!`optionVar -exists atomTemplateDirName`)
+        atomTemplateDefaults(0);
+    if (!`optionVar -exists atomTemplateFileName`)
+        atomTemplateDefaults(0);
+    if (!`optionVar -exists atomTemplateHierarchy`)
+        atomTemplateDefaults(0);
+    if (!`optionVar -exists atomTemplateCreateView`)
+        atomTemplateDefaults(0);
+    if (!`optionVar -exists atomTemplateChannels`)
+        atomTemplateDefaults(0);
+    if (!`optionVar -exists atomTemplateViewName`)
+        atomTemplateDefaults(0);
+}
+
+global proc atomTemplateWidgetsEnable()
+{
+    int $on = 1;
+    if (`checkBoxGrp -exists atomTemplateCreateView`)
+        catchQuiet($on = `checkBoxGrp -query -value1 atomTemplateCreateView`);
+    if (`textFieldGrp -exists viewWidget`)
+        catchQuiet(`textFieldGrp -edit -enable $on viewWidget`);
+}
+
+global proc atomTemplateUpdateSharedOptions()
+{
+    if (`radioButtonGrp -exists hierarchyGrp`)
+        catchQuiet(`radioButtonGrp -edit -select (`optionVar -query atomTemplateHierarchy`) hierarchyGrp`);
+    if (`checkBoxGrp -exists atomTemplateCreateView`)
+        catchQuiet(`checkBoxGrp -edit -value1 (`optionVar -query atomTemplateCreateView`) atomTemplateCreateView`);
+    if (`textFieldGrp -exists viewWidget`)
+        catchQuiet(`textFieldGrp -edit -text (`optionVar -query atomTemplateViewName`) viewWidget`);
+    if (`radioButtonGrp -exists channelBoxGrp`)
+        catchQuiet(`radioButtonGrp -edit -select (`optionVar -query atomTemplateChannels`) channelBoxGrp`);
+    atomTemplateWidgetsEnable();
+}
+
+global proc atomTemplateSharedOptionsCallback()
+{
+    if (!`radioButtonGrp -exists hierarchyGrp`)
+        return;
+    catchQuiet(`optionVar -intValue atomTemplateHierarchy (`radioButtonGrp -query -select hierarchyGrp`)`);
+    if (`checkBoxGrp -exists atomTemplateCreateView`)
+        catchQuiet(`optionVar -intValue atomTemplateCreateView (`checkBoxGrp -query -value1 atomTemplateCreateView`)`);
+    if (`radioButtonGrp -exists channelBoxGrp`)
+        catchQuiet(`optionVar -intValue atomTemplateChannels (`radioButtonGrp -query -select channelBoxGrp`)`);
+    if (`textFieldGrp -exists viewWidget`)
+        catchQuiet(`optionVar -stringValue atomTemplateViewName (`textFieldGrp -query -text viewWidget`)`);
+}
+
+global proc int atomTemplateGetHierarchy()
+{
+    atomTemplateAddMissingOptions();
+    atomTemplateSharedOptionsCallback();
+    return `optionVar -query atomTemplateHierarchy`;
+}
+
+global proc int atomTemplateGetCreateView()
+{
+    atomTemplateAddMissingOptions();
+    atomTemplateSharedOptionsCallback();
+    return `optionVar -query atomTemplateCreateView`;
+}
+
+global proc int atomTemplateGetChannels()
+{
+    atomTemplateAddMissingOptions();
+    atomTemplateSharedOptionsCallback();
+    return `optionVar -query atomTemplateChannels`;
+}
+
+global proc string atomTemplateGetViewName()
+{
+    atomTemplateAddMissingOptions();
+    atomTemplateSharedOptionsCallback();
+    return `optionVar -query atomTemplateViewName`;
+}
+
+global proc string atomTemplateGetChannelAttributes()
+{
+    string $options = "";
+    string $main[];
+    string $shape[];
+    string $history[];
+    catchQuiet($main = `channelBox -query -selectedMainAttributes mainChannelBox`);
+    catchQuiet($shape = `channelBox -query -selectedShapeAttributes mainChannelBox`);
+    catchQuiet($history = `channelBox -query -selectedHistoryAttributes mainChannelBox`);
+    for ($attribute in $main)
+        $options += " -at " + $attribute;
+    for ($attribute in $shape)
+        $options += " -at = " + $attribute;
+    for ($attribute in $history)
+        $options += " -at " + $attribute;
+    if (size($options) == 0)
+        warning "No Channel Box channels are selected; the template takes no attributes.";
+    else
+        $options += " ";
+    return $options;
+}
+
+global proc atomTemplateSharedOptions()
+{
+    catchQuiet(`checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Create View"
+        -value1 (`optionVar -query atomTemplateCreateView`) -cc "atomTemplateWidgetsEnable" atomTemplateCreateView`);
+    catchQuiet(`textFieldGrp -label "View" -adjustableColumn 2 viewWidget`);
+    catchQuiet(`radioButtonGrp -numberOfRadioButtons 2 -label "Hierarchy" -label1 "Selected" -label2 "Below"
+        -select 1 -enable true hierarchyGrp`);
+    catchQuiet(`radioButtonGrp -numberOfRadioButtons 2 -label "Channels" -label1 "All Keyable"
+        -label2 "From Channel Box" -cc1 "atomTemplateWidgetsEnable" -cc2 "atomTemplateWidgetsEnable"
+        -select 1 -enable true channelBoxGrp`);
+}
+
+global proc string atomTemplateGetCurrentDir()
+{
+    global string $gAtomTemplateCurrentProject;
+    atomTemplateAddMissingOptions();
+    string $dir = "";
+    catchQuiet($dir = `workspace -query -rootDirectory`);
+    $dir += "data";
+    if (`optionVar -exists atomTemplateDirName`) {
+        string $choice = `optionVar -query atomTemplateDirName`;
+        if ($choice != $gAtomTemplateCurrentProject)
+            $dir = $choice;
+    }
+    return $dir;
+}
+
+global proc atomTemplateSetDirOptionVar()
+{
+    global string $gAtomTemplateCurrentProject;
+    if (!`textFieldGrp -exists exportFileWidget`)
+        return;
+    int $enabled = 1;
+    catchQuiet($enabled = `textFieldGrp -query -enable exportFileWidget`);
+    if (! $enabled)
+        return;
+    string $value = "";
+    catchQuiet($value = `textFieldGrp -query -text exportFileWidget`);
+    if ($value == "") {
+        optionVar -stringValue atomTemplateFileName "";
+        optionVar -stringValue atomTemplateDirName $gAtomTemplateCurrentProject;
+        return;
+    }
+    optionVar -stringValue atomTemplateFileName (`basename $value ""`);
+    string $dir = `dirname $value`;
+    string $projectData = "";
+    catchQuiet($projectData = `workspace -query -rootDirectory`);
+    $projectData += "data/";
+    if ($projectData == $dir)
+        optionVar -stringValue atomTemplateDirName $gAtomTemplateCurrentProject;
+    else
+        optionVar -stringValue atomTemplateDirName $dir;
+}
+
+global proc int atomTemplateSetFile(string $file, string $type)
+{
+    if (`textFieldGrp -exists exportFileWidget`)
+        catchQuiet(`textFieldGrp -edit -text $file exportFileWidget`);
+    atomTemplateSetDirOptionVar();
+    optionVar -stringValue atomTemplateFileName (`basename $file ""`);
+    return 1;
+}
+
+global proc atomTemplateBrowseForFile()
+{
+    global int $gAtomTemplateSetFileWithBrowser;
+    if (!`exists fileDialog2`)
+        return;
+    string $start = "";
+    if (`textFieldGrp -exists exportFileWidget`)
+        catchQuiet($start = `textFieldGrp -query -text exportFileWidget`);
+    if ($start == "") {
+        catchQuiet($start = `internalVar -userWorkspaceDir`);
+    } else {
+        $start = `dirname $start`;
+    }
+    if ($start != "" && `file -query -exists $start`) {
+        catchQuiet(`workspace -dir $start`);
+    }
+    string $picked[] = {};
+    catchQuiet($picked = `fileDialog2 -caption "ATOM Template" -fileMode 0
+        -startingDirectory $start -fileFilter "ATOM templates (*.template)" -selectFileFilter "ATOM templates"`);
+    if (size($picked) == 0 || $picked[0] == "")
+        return;
+    $gAtomTemplateSetFileWithBrowser = 1;
+    atomTemplateSetFile(`fromNativePath $picked[0]`, (size($picked) > 1) ? "template" : "");
+}
+
+global proc atomTemplateSetup(string $parent, int $forceFactorySettings)
+{
+    atomTemplateDefaults($forceFactorySettings);
+    if ($parent != "")
+        catchQuiet(`setParent $parent`);
+    string $dir = atomTemplateGetCurrentDir();
+    string $name = `optionVar -query atomTemplateFileName`;
+    if (`textFieldGrp -exists exportFileWidget`)
+        catchQuiet(`textFieldGrp -edit -text ($dir + "/" + $name) exportFileWidget`);
+    atomTemplateUpdateSharedOptions();
+    catchQuiet(`separator`);
+    atomTemplateWidgetsEnable();
+}
+
+global proc atomTemplateCallback(string $parent, int $doIt)
+{
+    atomTemplateSharedOptionsCallback();
+    if ($doIt)
+        createATOMTemplate(0);
+}
+
+proc createAtomTemplateOptions()
+{
+    string $callback = "atomTemplateCallback ";
+    string $setup = "atomTemplateSetup";
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("atomTemplate");
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable true -tabsVisible false;
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    rowLayout -numberOfColumns 3 -columnWidth 200 5 50 -adjustableColumn 1;
+        string $dir = atomTemplateGetCurrentDir();
+        catchQuiet(`textFieldGrp -label "Animation Directory" -text ($dir + "template.template")
+            -adjustableColumn 2 exportFileWidget`);
+        catchQuiet(`separator -width 5 -style "none"`);
+        catchQuiet(`symbolButton -image "navButtonBrowse.png" -command "atomTemplateBrowseForFile"
+            exportFileWidgetBrowser`);
+    setParent ..;
+
+    atomTemplateSharedOptions();
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    string $apply = getOptionBoxApplyBtn();
+    catchQuiet(`button -edit -label "Apply" -command ($callback + " " + $parent + " " + 1) $apply`);
+    string $save = getOptionBoxSaveBtn();
+    catchQuiet(`button -edit -command ($callback + " " + $parent + " " + 0 + "; hideOptionBox") $save`);
+    string $reset = getOptionBoxResetBtn();
+    catchQuiet(`button -edit -command ($setup + " " + $parent + " 1") $reset`);
+    setOptionBoxTitle("ATOM Template Options");
+    setOptionBoxHelpTag("Atom_Template_Options");
+    eval ($setup + " " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string atomTemplateBuildCommand()
+{
+    global string $gAtomTemplateCurrentProject;
+    global int $gAtomTemplateSetFileWithBrowser;
+
+    if (`textFieldGrp -exists exportFileWidget`) {
+        atomTemplateSetDirOptionVar();
+        if ($gAtomTemplateSetFileWithBrowser == 0) {
+            string $name = atomTemplateGetCurrentDir() + "/" + `optionVar -query atomTemplateFileName`;
+            if (`filetest -f $name`) {
+                string $answer = "OK";
+                if (`exists confirmDialog`)
+                    catchQuiet($answer = `confirmDialog -title "Replace Template File"
+                        -message ("Replace " + `optionVar -query atomTemplateFileName` + "?")
+                        -button "OK" -button "Cancel" -defaultButton "Cancel" -cancelButton "Cancel"`);
+                if ($answer != "OK")
+                    return "";
+            }
+        }
+    }
+    $gAtomTemplateSetFileWithBrowser = 0;
+
+    string $dir = `optionVar -query atomTemplateDirName`;
+    if ($dir == $gAtomTemplateCurrentProject) {
+        $dir = "";
+        catchQuiet($dir = `workspace -query -rootDirectory`);
+        $dir += "data/";
+    }
+    string $name = `optionVar -query atomTemplateFileName`;
+    if ($name == "") {
+        error("Name the ATOM template file.");
+        return "";
+    }
+    string $parts[];
+    tokenize $name "." $parts;
+    string $template = (size($parts) > 0) ? $parts[0] : $name;
+    string $path = $dir + "/" + $name;
+    if (`filetest -d $path`) {
+        error("The ATOM template path names a directory.");
+        return "";
+    }
+
+    int $createView = atomTemplateGetCreateView();
+    string $viewName = atomTemplateGetViewName();
+    if ($createView == 1 && $viewName == "") {
+        error("Name the view to create.");
+        return "";
+    }
+    string $hierarchy = (atomTemplateGetHierarchy() == 2) ? " -useHierarchy " : "";
+    string $channels = (atomTemplateGetChannels() == 1) ? " -allKeyable " : atomTemplateGetChannelAttributes();
+
+    string $command = "";
+    if ($createView) {
+        if (`filetest -f $path`) {
+            $command += "containerTemplate -silent -force -load -fileName \"" + $path + "\" " + $template + "; ";
+        } else {
+            $command += "containerTemplate -force -fromSelection " + $hierarchy + $channels + $template + "; ";
+            $command += "containerTemplate -save -fileName \"" + $path + "\" " + $template + "; ";
+        }
+        $command += "containerTemplate -force -edit -layoutMode 1 -addView " + $viewName + " ";
+    } else {
+        $command += "containerTemplate -force ";
+    }
+    $command += " -fromSelection " + $hierarchy + $channels + $template;
+    $command += "; containerTemplate -save -fileName \"" + $path + "\" " + $template + ";";
+    return $command;
+}
+
+global proc string createATOMTemplate(int $action)
+{
+    string $command = "";
+    switch ($action) {
+        case 0:
+            atomTemplateDefaults(0);
+            $command = atomTemplateBuildCommand();
+            if ($command == "")
+                break;
+            if (`exists containerTemplate`) {
+                evalEcho($command);
+            } else {
+                optionVar -stringValue atomTemplatePendingCommand $command;
+                warning "ATOM template files are not available here; the command is kept in atomTemplatePendingCommand.";
+            }
+            break;
+        case 1:
+            createAtomTemplateOptions();
+            break;
+        case 2:
+            atomTemplateDefaults(0);
+            $command = atomTemplateBuildCommand();
+            break;
+    }
+    return $command;
+}

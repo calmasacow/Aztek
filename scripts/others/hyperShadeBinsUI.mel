@@ -1,0 +1,745 @@
+// hyperShadeBinsUI: the Hypershade bins. Each bin is a button in a grid; a bin's members are the nodes whose
+// binMembership names it. The bin names are kept in the hyperShadeBins option variable, the chosen bins in a script
+// global, and a button's colour shows whether it is chosen.
+
+global string $gHyperShadeBinsGrid = "";
+global string $gHyperShadeBinsForm = "";
+global string $gHyperShadeBinsChosen[] = {};
+global int $gHyperShadeBinsLastIndex = 0;
+global int $gHyperShadeBinsCounter = 1;
+global int $gHyperShadeBinsQuiet = 0;
+
+proc string hbuMasterName()
+{
+    return "Master";
+}
+
+proc int hbuValidName(string $name)
+{
+    int $ok = 0;
+    if (catchQuiet($ok = `binMembership -isValidBinName $name`))
+        return 0;
+    return $ok;
+}
+
+// The master bin always comes first.
+proc string[] hbuNormalizeBins(string $items[])
+{
+    string $out[] = {(hbuMasterName())};
+    for ($item in $items)
+        if ($item != (hbuMasterName()))
+            $out[size($out)] = $item;
+    return $out;
+}
+
+// The bin names.
+proc string[] hbuBins()
+{
+    string $bins[] = {};
+    if (`optionVar -exists hyperShadeBins`)
+        catchQuiet($bins = `optionVar -query hyperShadeBins`);
+    return hbuNormalizeBins($bins);
+}
+
+proc hbuSetBins(string $bins[])
+{
+    $bins = hbuNormalizeBins($bins);
+    optionVar -stringArray hyperShadeBins;
+    for ($bin in $bins)
+        optionVar -stringValueAppend hyperShadeBins $bin;
+}
+
+proc int hbuHasBin(string $name)
+{
+    string $bins[] = hbuBins();
+    return stringArrayContains($name, $bins);
+}
+
+proc hbuAddBin(string $name)
+{
+    if ($name == "" || hbuHasBin($name))
+        return;
+    string $bins[] = hbuBins();
+    $bins[size($bins)] = $name;
+    hbuSetBins($bins);
+}
+
+proc hbuRemoveBin(string $name)
+{
+    string $kept[] = {};
+    for ($bin in hbuBins())
+        if ($bin != $name)
+            $kept[size($kept)] = $bin;
+    hbuSetBins($kept);
+}
+
+proc string hbuButtonLabel(string $button)
+{
+    if ($button != "" && `iconTextButton -exists $button`)
+        return `iconTextButton -query -label $button`;
+    return "";
+}
+
+proc string hbuShortName(string $path)
+{
+    string $parts[];
+    int $count = `tokenize $path "|" $parts`;
+    if ($count == 0)
+        return $path;
+    return $parts[$count - 1];
+}
+
+proc string hbuButtonPath(string $gridLayout, string $child)
+{
+    return $gridLayout + "|" + $child;
+}
+
+// A chosen bin is drawn with a darker face; the host has no bin icons to swap.
+proc hbuMarkButton(string $path, int $on)
+{
+    if (!`iconTextButton -exists $path`)
+        return;
+    `iconTextButton -edit -enable false $path`;
+    if ($on)
+        `iconTextButton -edit -backgroundColor 0.35 0.52 0.80 $path`;
+    else
+        `iconTextButton -edit -backgroundColor 0.83 0.81 0.78 $path`;
+    `iconTextButton -edit -enable true $path`;
+}
+
+proc hbuClearButtons(string $gridLayout)
+{
+    if (!`gridLayout -exists $gridLayout`)
+        return;
+    string $children[] = `gridLayout -query -childArray $gridLayout`;
+    for ($child in $children)
+        `deleteUI $child`;
+}
+
+// The buttons in a grid, in the order the grid holds them.
+proc string[] hbuGridChildren(string $gridLayout)
+{
+    string $children[] = {};
+    if (`gridLayout -exists $gridLayout`)
+        catchQuiet($children = `gridLayout -query -childArray $gridLayout`);
+    return $children;
+}
+
+proc int hbuPosition(string $button, string $gridLayout)
+{
+    global int $gHyperShadeBinsLastIndex;
+    string $children[] = hbuGridChildren($gridLayout);
+    string $short = hbuShortName($button);
+    int $at = 0;
+    while ($at < size($children)) {
+        if ($children[$at] == $short)
+            return $at;
+        $at += 1;
+    }
+    return $gHyperShadeBinsLastIndex;
+}
+
+proc hbuRefreshFront(int $force)
+{
+    if (`exists refreshHyperShadePaneFrontTab`)
+        catchQuiet(eval("refreshHyperShadePaneFrontTab \"\" " + $force));
+}
+
+// Whether the node is one a Hypershade bin sorts, when the shading-only preference is on. A host without the named
+// filter takes the node as a shading node rather than dropping it.
+proc int hbuIsShading(string $node)
+{
+    string $passed[] = {};
+    if (catchQuiet($passed = `lsThroughFilter DefaultAllShadingNodesFilter -item $node`))
+        return 1;
+    return size($passed) > 0;
+}
+
+proc int hbuShadingOnly()
+{
+    if (!`optionVar -exists hsBinsSortShadingNodesOnly`)
+        return 0;
+    return `optionVar -query hsBinsSortShadingNodesOnly`;
+}
+
+// The selected nodes a bin keeps, or every selected node when the shading-only preference is off.
+global proc hyperShadeGetSelectedNodes(string $selectedNodes[])
+{
+    $selectedNodes = {};
+    if (hbuShadingOnly()) {
+        catchQuiet($selectedNodes = `lsThroughFilter DefaultAllShadingNodesFilter -selection`);
+        string $containers[] = `ls -selection -type container`;
+        for ($node in $containers)
+            $selectedNodes[size($selectedNodes)] = $node;
+        if (size($selectedNodes) == 0)
+            catchQuiet($selectedNodes = `ls -selection`);
+    } else {
+        $selectedNodes = `ls -selection`;
+    }
+}
+
+proc int hbuListHasMaster(string $list[])
+{
+    return stringArrayContains((hbuMasterName()), $list);
+}
+
+// The nodes in the named bins. The master bin holds every node; the others hold the nodes whose binMembership names
+// them. A shading-only host filter is applied last.
+global proc hyperShadeGetNodesInBins(string $binList[], string $nodes[])
+{
+    $nodes = {};
+    int $master = hbuListHasMaster($binList);
+    int $shadingOnly = hbuShadingOnly();
+    string $all[] = `ls -dependencyNodes`;
+    for ($node in $all) {
+        int $inBin = $master;
+        if (!$inBin) {
+            if (!`attributeQuery -exists -node $node binMembership`)
+                continue;
+            string $bins[] = {};
+            catchQuiet($bins = `binMembership -listBins $node`);
+            for ($bin in $binList) {
+                if (stringArrayContains($bin, $bins)) {
+                    $inBin = 1;
+                    break;
+                }
+            }
+        }
+        if ($inBin && (!$shadingOnly || hbuIsShading($node)))
+            $nodes[size($nodes)] = $node;
+    }
+}
+
+// A node and everything feeding it join the bin.
+global proc hyperShadeAddNodeAndUpstreamNodesToBin(string $binName, string $node)
+{
+    if ($binName == "" || $node == "")
+        return;
+    string $nodes[] = {};
+    catchQuiet($nodes = `hyperShade -listUpstreamNodes $node`);
+    if (!stringArrayContains($node, $nodes))
+        $nodes[size($nodes)] = $node;
+    hbuAddBin($binName);
+    catchQuiet(`binMembership -addToBin $binName $nodes`);
+}
+
+// The master bin has no bin of its own to add nodes to: it stands for every node.
+proc hbuAddSelectedToBin(string $binName)
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+        return;
+    if ($binName == (hbuMasterName())) {
+        for ($node in $selected)
+            if (!`attributeQuery -exists -node $node binMembership`)
+                continue;
+    } else {
+        for ($node in $selected)
+            hyperShadeAddNodeAndUpstreamNodesToBin($binName, $node);
+    }
+}
+
+proc hbuRemoveSelectedFromBin(string $binName)
+{
+    if ($binName == (hbuMasterName()))
+        return;
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0)
+        catchQuiet(`binMembership -removeFromBin $binName $selected`);
+}
+
+// The nodes in a bin follow it to its new name.
+global proc renameBinForNodes(string $oldBinName, string $newBinName)
+{
+    string $nodes[] = {};
+    hyperShadeGetNodesInBins({$oldBinName}, $nodes);
+    if (size($nodes) == 0)
+        return;
+    catchQuiet(`binMembership -removeFromBin $oldBinName $nodes`);
+    catchQuiet(`binMembership -addToBin $newBinName $nodes`);
+}
+
+// The bin names live in the hyperShadeBins option variable, which the Hypershade menu already reads; the render
+// globals' bin list is not a string here.
+global proc renameBinInHyperShadeBinList(string $oldName, string $newName)
+{
+    if (!hbuValidName($oldName) || !hbuValidName($newName) || $oldName == $newName)
+        return;
+    string $bins[] = hbuBins();
+    int $renamed = 0;
+    int $at = 0;
+    while ($at < size($bins)) {
+        if ($bins[$at] == $oldName) {
+            $bins[$at] = $newName;
+            $renamed = 1;
+        }
+        $at += 1;
+    }
+    if ($renamed)
+        hbuSetBins($bins);
+}
+
+global proc int renameWordInList(string $oldWord, string $newWord, string $list[])
+{
+    int $renamed = 0;
+    int $at = size($list) - 1;
+    while ($at >= 0) {
+        if ($list[$at] == $oldWord) {
+            $list[$at] = $newWord;
+            $renamed = 1;
+        }
+        $at -= 1;
+    }
+    return $renamed;
+}
+
+global proc int hasWordInList(string $word, string $list[])
+{
+    return stringArrayContains($word, $list);
+}
+
+proc int hbuAcceptableName(string $name)
+{
+    if (!hbuValidName($name))
+        return 0;
+    if (hbuHasBin($name)) {
+        warning ("A bin named " + $name + " already exists.");
+        return 0;
+    }
+    return 1;
+}
+
+proc string hbuFreeBinName(string $base, int $from)
+{
+    int $at = $from;
+    string $name = $base + $at;
+    while (hbuHasBin($name)) {
+        $at += 1;
+        $name = $base + $at;
+    }
+    return $name;
+}
+
+// Asks for a free bin name. Without an interface to ask, the first free default name is the answer.
+global proc string promptForNewBinName()
+{
+    global int $gHyperShadeBinsCounter;
+    int $start = $gHyperShadeBinsCounter;
+    string $default = hbuFreeBinName("newBin", $start);
+    if (`about -batch`) {
+        $gHyperShadeBinsCounter = $start + 1;
+        return $default;
+    }
+
+    int $gotAnswer = 0;
+    string $answer = "";
+    while (!$gotAnswer) {
+        string $ok = "OK";
+        string $cancel = "Cancel";
+        string $result = `promptDialog
+            -title "New Bin Name"
+            -message "Enter a name for the new bin."
+            -text $default
+            -button $ok -button $cancel
+            -defaultButton $ok -cancelButton $cancel
+            -dismissString $cancel`;
+        if ($result == $ok) {
+            $answer = `promptDialog -query -text`;
+            $gotAnswer = hbuAcceptableName($answer);
+        } else {
+            $answer = "";
+            $gotAnswer = 1;
+        }
+    }
+    if ($answer == $default)
+        $gHyperShadeBinsCounter = $start + 1;
+    return $answer;
+}
+
+// The bin button a bin name belongs to, or "".
+global proc string findOneBinUI(string $binName, string $gridLayout)
+{
+    string $children[] = hbuGridChildren($gridLayout);
+    for ($child in $children) {
+        string $path = hbuButtonPath($gridLayout, $child);
+        if (hbuButtonLabel($path) == $binName)
+            return $path;
+    }
+    return "";
+}
+
+global proc markOneBinUI(string $binName, string $gridLayout, int $select)
+{
+    string $path = findOneBinUI($binName, $gridLayout);
+    if ($path == "") {
+        warning ("No bin button is named " + $binName + ".");
+        return;
+    }
+    hbuMarkButton($path, $select);
+}
+
+proc hbuDeselectAll(string $gridLayout)
+{
+    for ($child in hbuGridChildren($gridLayout)) {
+        string $path = hbuButtonPath($gridLayout, $child);
+        hbuMarkButton($path, 0);
+    }
+}
+
+proc hbuMarkChosen(string $gridLayout)
+{
+    global string $gHyperShadeBinsChosen[];
+    for ($bin in $gHyperShadeBinsChosen)
+        markOneBinUI($bin, $gridLayout, 1);
+}
+
+// Modifier keys follow the reference: no modifier selects one bin, shift a range, ctrl toggles one.
+global proc hyperShadeBinSelect(string $binUIFullPath, string $gridLayout)
+{
+    if (!`iconTextButton -exists $binUIFullPath`)
+        return;
+    int $modifiers = `getModifiers`;
+    string $oldParent = `setParent -q`;
+    setParent $gridLayout;
+
+    global string $gHyperShadeBinsChosen[];
+    global int $gHyperShadeBinsLastIndex;
+    int $masterBefore = hbuListHasMaster($gHyperShadeBinsChosen);
+
+    if ($modifiers == 0) {
+        hbuDeselectAll($gridLayout);
+        string $bin = hbuButtonLabel($binUIFullPath);
+        $gHyperShadeBinsChosen = {$bin};
+        hbuMarkButton($binUIFullPath, 1);
+        $gHyperShadeBinsLastIndex = hbuPosition($binUIFullPath, $gridLayout);
+    } else if ($modifiers == 1) {
+        int $last = hbuPosition($binUIFullPath, $gridLayout);
+        int $first = $gHyperShadeBinsLastIndex;
+        int $from = ($last < $first) ? $last : $first;
+        int $to = ($last < $first) ? $first : $last;
+        hbuDeselectAll($gridLayout);
+        $gHyperShadeBinsChosen = {};
+        string $children[] = hbuGridChildren($gridLayout);
+        int $at = $from;
+        while ($at <= $to && $at < size($children)) {
+            string $path = hbuButtonPath($gridLayout, $children[$at]);
+            hbuMarkButton($path, 1);
+            $gHyperShadeBinsChosen[size($gHyperShadeBinsChosen)] = hbuButtonLabel($path);
+            $at += 1;
+        }
+    } else if ($modifiers == 4) {
+        string $bin = hbuButtonLabel($binUIFullPath);
+        if (hasWordInList($bin, $gHyperShadeBinsChosen)) {
+            hbuMarkButton($binUIFullPath, 0);
+            $gHyperShadeBinsChosen = stringArrayRemove({$bin}, $gHyperShadeBinsChosen);
+        } else {
+            hbuMarkButton($binUIFullPath, 1);
+            $gHyperShadeBinsChosen[size($gHyperShadeBinsChosen)] = $bin;
+        }
+    }
+
+    if (!($masterBefore && hbuListHasMaster($gHyperShadeBinsChosen)))
+        hbuRefreshFront(1);
+    setParent $oldParent;
+}
+
+global proc string[] hbuDragStart(string $dragControl, int $x, int $y, int $mods)
+{
+    return {"HyperShadeBinDrag"};
+}
+
+proc hbuMoveBin(string $from, string $to)
+{
+    string $bins[] = hbuBins();
+    int $fromAt = -1;
+    int $toAt = -1;
+    int $at = 0;
+    while ($at < size($bins)) {
+        if ($bins[$at] == $from)
+            $fromAt = $at;
+        if ($bins[$at] == $to)
+            $toAt = $at;
+        $at += 1;
+    }
+    if ($fromAt < 0 || $toAt < 0 || $fromAt == $toAt)
+        return;
+    string $moved = $bins[$fromAt];
+    if ($fromAt < $toAt) {
+        $at = $fromAt;
+        while ($at < $toAt) {
+            $bins[$at] = $bins[$at + 1];
+            $at += 1;
+        }
+    } else {
+        $at = $fromAt;
+        while ($at > $toAt) {
+            $bins[$at] = $bins[$at - 1];
+            $at -= 1;
+        }
+    }
+    $bins[$toAt] = $moved;
+    hbuSetBins($bins);
+}
+
+global proc hyperShadeBinButtonDrop(
+    string $dragControl,
+    string $dropControl,
+    string $messages[],
+    int $x,
+    int $y,
+    int $dragType)
+{
+    global string $gHyperShadeBinsGrid;
+    global string $gHyperShadeBinsForm;
+    if (size($messages) == 0 || $messages[0] != "HyperShadeBinDrag")
+        return;
+    string $from = hbuButtonLabel($dragControl);
+    string $to = hbuButtonLabel($dropControl);
+    if ($from == "" || $to == "" || $from == $to)
+        return;
+    if (`exists gridLayoutRowDragAndDrop`) {
+        string $grid = $gHyperShadeBinsGrid;
+        if ($grid != "")
+            catchQuiet(eval("gridLayoutRowDragAndDrop \"" + $grid + "\" \"" + $dragControl + "\" \"" + $dropControl + "\""));
+        return;
+    }
+    hbuMoveBin($from, $to);
+    if ($gHyperShadeBinsForm != "")
+        catchQuiet(eval("hbuRefreshBins \"" + $gHyperShadeBinsForm + "\" 1"));
+}
+
+// Adds the selected nodes, or the dropped node when nothing is selected, and their upstream nodes to the bin.
+global proc hyperShadeNodeDropOnBinCallback(string $binButton, string $node)
+{
+    global string $gHyperShadeBinsChosen[];
+    if ($node == "")
+        return;
+    string $resultNodes[] = {};
+    hyperShadeGetSelectedNodes($resultNodes);
+    if (size($resultNodes) == 0 && hbuIsShading($node))
+        $resultNodes = {$node};
+    if (size($resultNodes) == 0)
+        return;
+
+    string $binName = hbuButtonLabel($binButton);
+    string $echo = "";
+    for ($current in $resultNodes) {
+        hyperShadeAddNodeAndUpstreamNodesToBin($binName, $current);
+        $echo += ($current + " ");
+    }
+    print ("// Added " + $echo + "to bin " + $binName + "\n");
+    if (hasWordInList($binName, $gHyperShadeBinsChosen) && !hbuListHasMaster($gHyperShadeBinsChosen))
+        hbuRefreshFront(1);
+}
+
+global proc hyperShadeRenameCallback(string $binButton, string $newBinName)
+{
+    global string $gHyperShadeBinsChosen[];
+    if (!hbuAcceptableName($newBinName))
+        return;
+    string $oldBinName = hbuButtonLabel($binButton);
+    if ($oldBinName == "")
+        return;
+
+    global int $gHyperShadeBinsQuiet;
+    $gHyperShadeBinsQuiet = 1;
+    renameBinForNodes($oldBinName, $newBinName);
+    if (`iconTextButton -exists $binButton`)
+        `iconTextButton -edit -label $newBinName $binButton`;
+    renameBinInHyperShadeBinList($oldBinName, $newBinName);
+    int $renamed = renameWordInList($oldBinName, $newBinName, $gHyperShadeBinsChosen);
+    if ($renamed && !hbuListHasMaster($gHyperShadeBinsChosen))
+        hbuRefreshFront(0);
+}
+
+global proc hbuNewBin()
+{
+    global string $gHyperShadeBinsForm;
+    string $name = promptForNewBinName();
+    if ($name == "")
+        return;
+    hbuAddBin($name);
+    if ($gHyperShadeBinsForm != "")
+        catchQuiet(eval("hbuRefreshBins \"" + $gHyperShadeBinsForm + "\" 1"));
+}
+
+global proc hbuAddSelectedToChosen()
+{
+    global string $gHyperShadeBinsForm;
+    global string $gHyperShadeBinsChosen[];
+    string $bin = size($gHyperShadeBinsChosen) ? $gHyperShadeBinsChosen[0] : (hbuMasterName());
+    hbuAddSelectedToBin($bin);
+    if ($gHyperShadeBinsForm != "")
+        catchQuiet(eval("hbuRefreshBins \"" + $gHyperShadeBinsForm + "\" 1"));
+}
+
+global proc hbuRemoveSelectedFromChosen()
+{
+    global string $gHyperShadeBinsForm;
+    global string $gHyperShadeBinsChosen[];
+    for ($bin in $gHyperShadeBinsChosen)
+        hbuRemoveSelectedFromBin($bin);
+    if ($gHyperShadeBinsForm != "")
+        catchQuiet(eval("hbuRefreshBins \"" + $gHyperShadeBinsForm + "\" 1"));
+}
+
+global proc hbuMasterMenu(string $menu, string $gridLayout)
+{
+    if ($menu == "" || !`menu -exists $menu`)
+        return;
+    catchQuiet(`menuItem -parent $menu -label "New Bin..." -command "hbuNewBin"`);
+    catchQuiet(`menuItem -parent $menu -label "Add Selected" -command "hbuAddSelectedToChosen"`);
+    catchQuiet(`menuItem -parent $menu -label "Remove Selected" -command "hbuRemoveSelectedFromChosen"`);
+    catchQuiet(`menuItem -parent $menu -divider true`);
+    catchQuiet(`menuItem -parent $menu -label "Select Contents" -command ("hbuSelectMasterContents \"" + $gridLayout + "\"")`);
+}
+
+global proc hbuSelectMasterContents(string $gridLayout)
+{
+    string $all[] = `ls -dependencyNodes`;
+    string $shading[] = {};
+    for ($node in $all)
+        if (!hbuShadingOnly() || hbuIsShading($node))
+            $shading[size($shading)] = $node;
+    if (size($shading) > 0)
+        catchQuiet(`select -replace $shading`);
+    else
+        catchQuiet(`select -clear`);
+}
+
+// One bin button in the grid, with its drag and drop, rename and popup behaviours.
+global proc addNewBinUI(string $bin, string $gridLayout, int $isMasterBin)
+{
+    string $oldParent = `setParent -q`;
+    setParent $gridLayout;
+
+    string $button = `iconTextButton -label $bin -style "iconAndTextHorizontal"`;
+    `iconTextButton -edit -command ("hyperShadeBinSelect \"" + $button + "\" \"" + $gridLayout + "\"") $button`;
+
+    string $menu = `popupMenu -button 3 -parent $button`;
+    if ($isMasterBin) {
+        if (`exists hyperShadeMasterBinMultiBinOperationMenu`)
+            catchQuiet(eval("hyperShadeMasterBinMultiBinOperationMenu \"" + $menu + "\" \"" + $gridLayout + "\""));
+        else
+            hbuMasterMenu($menu, $gridLayout);
+    } else {
+        `iconTextButton -edit -dragCallback "hbuDragStart" -dropCallback "hyperShadeBinButtonDrop" $button`;
+        `iconTextButton -edit -handleNodeDropCallback ("hyperShadeNodeDropOnBinCallback \"" + $button + "\"") $button`;
+        `iconTextButton -edit -labelEditingCallback ("hyperShadeRenameCallback \"" + $button + "\"") $button`;
+        if (`exists hyperShadeBinPopupMenuUI`)
+            catchQuiet(eval("hyperShadeBinPopupMenuUI \"" + $menu + "\" \"" + $button + "\" \"" + $gridLayout + "\""));
+    }
+
+    setParent $oldParent;
+}
+
+// Builds the buttons for the current bin list, and marks the chosen ones.
+global proc hbuRefreshBins(string $form, int $force)
+{
+    global string $gHyperShadeBinsForm;
+    global string $gHyperShadeBinsGrid;
+    global string $gHyperShadeBinsChosen[];
+    $gHyperShadeBinsForm = $form;
+    if ($form == "" || !`formLayout -exists $form`)
+        return 0;
+
+    string $grid = $form + "|binsScrollLayout|binsGridLayout";
+    if (!`gridLayout -exists binsGridLayout`) {
+        // The grid may live under a panel's own form; find it by name.
+        if (`gridLayout -exists $grid`)
+            $gHyperShadeBinsGrid = $grid;
+        else
+            return 0;
+    } else {
+        $gHyperShadeBinsGrid = `control -query -fullPathName binsGridLayout`;
+    }
+    $grid = $gHyperShadeBinsGrid;
+    if ($grid == "")
+        return 0;
+
+    hbuClearButtons($grid);
+    string $bins[] = hbuBins();
+    for ($bin in $bins)
+        addNewBinUI($bin, $grid, $bin == (hbuMasterName()));
+
+    if (size($gHyperShadeBinsChosen) == 0)
+        $gHyperShadeBinsChosen = {(hbuMasterName())};
+    hbuMarkChosen($grid);
+    return 1;
+}
+
+// The bins UI: a toolbar above a scrolling grid of bin buttons.
+global proc hyperShadeBinsUI(string $parentForm)
+{
+    string $oldParent = `setParent -q`;
+    setParent $parentForm;
+
+    string $toolbar = `formLayout BinsToolbarForm`;
+    setParent ..;
+
+    string $scroll = `scrollLayout -horizontalScrollBarThickness 0 binsScrollLayout`;
+    string $grid = `gridLayout -allowEmptyCells false -autoGrow true -numberOfColumns 1
+        -cellWidthHeight 400 32 binsGridLayout`;
+    setParent ..;
+    setParent ..;
+
+    formLayout -edit
+        -attachForm $toolbar top 2
+        -attachNone $toolbar bottom
+        -attachForm $toolbar left 1
+        -attachForm $toolbar right 1
+        -attachControl $scroll top 2 $toolbar
+        -attachForm $scroll bottom 0
+        -attachForm $scroll left 1
+        -attachForm $scroll right 1
+        $parentForm;
+
+    if (`exists hyperShadeMultiBinOperationMenu`)
+        catchQuiet(eval("hyperShadeMultiBinOperationMenu \"" + $toolbar + "\" \"" + $grid + "\""));
+    else {
+        setParent $toolbar;
+        rowLayout -numberOfColumns 3;
+        button -label "New Bin" -command "hbuNewBin";
+        button -label "Add Selected" -command "hbuAddSelectedToChosen";
+        button -label "Remove Selected" -command "hbuRemoveSelectedFromChosen";
+        setParent ..;
+        setParent ..;
+    }
+
+    global string $gHyperShadeBinsForm;
+    global string $gHyperShadeBinsGrid;
+    $gHyperShadeBinsForm = $parentForm;
+    $gHyperShadeBinsGrid = $grid;
+    hbuRefreshBins($parentForm, 1);
+
+    if (`exists scriptJob`)
+        catchQuiet(eval("scriptJob -parent \"" + $parentForm + "\" -optionVarChanged \"hyperShadeBins\" \"hbuRefreshBins \\\"" + $parentForm + "\\\" 1\""));
+    setParent $oldParent;
+}
+
+global proc hyperShadeUpdateBinsUISceneOpenCallback()
+{
+    string $panel = "";
+    if (`exists hyperShadePanelName`)
+        $panel = eval("hyperShadePanelName");
+    else if (`optionVar -exists hyperShadePanelName`)
+        $panel = `optionVar -query hyperShadePanelName`;
+    if ($panel == "" || !`layout -exists $panel`)
+        return;
+
+    global string $gHyperShadeBinsChosen[];
+    global int $gHyperShadeBinsLastIndex;
+    $gHyperShadeBinsChosen = {};
+    $gHyperShadeBinsLastIndex = 0;
+
+    string $form = "";
+    if (`exists hyperShadeBinUIForm`)
+        $form = eval("hyperShadeBinUIForm \"" + $panel + "\"");
+    if ($form == "")
+        $form = $panel;
+    if (`layout -exists ($form + "|binsScrollLayout|binsGridLayout")` || `gridLayout -exists binsGridLayout`)
+        hbuRefreshBins($form, 1);
+    else
+        hyperShadeBinsUI($form);
+    hbuRefreshFront(1);
+}

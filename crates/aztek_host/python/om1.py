@@ -1867,6 +1867,7 @@ MArgDatabase = _v1(
 )
 MDataHandle = _v1(_om2.MDataHandle)
 MArrayDataHandle = _v1(_om2.MArrayDataHandle)
+MArrayDataBuilder = _v1(_om2.MArrayDataBuilder)
 MDataBlock = _v1(_om2.MDataBlock)
 MDGContext = _v1(_om2.MDGContext)
 MFnPlugin = _v1(_om2.MFnPlugin)

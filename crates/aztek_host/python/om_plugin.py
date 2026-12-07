@@ -690,6 +690,9 @@ class MArrayDataHandle:
             _fail(status="kFailure", message="Array has no elements")
         return self._els[self._k][0]
 
+    def elementIndex(self):
+        return self.elementLogicalIndex()
+
     def jumpToPhysicalElement(self, i):
         if not 0 <= i < len(self._els):
             _fail(message="Physical index out of range")
@@ -702,6 +705,9 @@ class MArrayDataHandle:
                 self._k = k
                 return self
         _fail(message="No element at that index")
+
+    def jumpToElement(self, i):
+        return self.jumpToLogicalElement(i)
 
     def jumpToArrayElement(self, i):
         return self.jumpToPhysicalElement(i)
@@ -722,6 +728,34 @@ class MArrayDataHandle:
         return MDataHandle(self._block, self._attr, e[1], element=e[0])
 
     outputValue = inputValue
+
+    def _nested_value(self):
+        if not self._els:
+            _fail(status="kFailure", message="Array has no elements")
+        v = self._els[self._k][1]
+        if isinstance(v, list) and all(isinstance(e, (list, tuple)) and len(e) == 2 for e in v):
+            return MArrayDataHandle(self._block, self._attr, v)
+        return MArrayDataHandle(self._block, self._attr, [])
+
+    inputArrayValue = _nested_value
+    outputArrayValue = _nested_value
+
+    def builder(self):
+        return MArrayDataBuilder(self._block, self._attr, self._els)
+
+    def set(self, builder):
+        if not isinstance(builder, MArrayDataBuilder) or builder._attr != self._attr:
+            _fail(message="The builder is for another array")
+        written = self._block._out.get(self._attr, {})
+        els = []
+        for e in builder._els:
+            v = written.get(e[0], e[1]) if not isinstance(e[1], dict) else e[1]
+            els.append([e[0], v])
+        self._els = els
+        self._k = min(self._k, len(els) - 1) if els else 0
+        if not isinstance(self._block._groups.get(self._attr), dict):
+            self._block._values[self._attr] = [[e[0], e[1]] for e in els]
+        return self
 
     def addElement(self, i):
         kids = self._block._groups.get(self._attr)
@@ -744,6 +778,64 @@ class MArrayDataHandle:
         return self
 
     setClean = setAllClean
+
+
+class MArrayDataBuilder:
+    """The array handle's elements under construction: add, remove, then hand back with set()."""
+
+    def __init__(self, block, attr, elements):
+        self._block = block
+        self._attr = attr
+        self._els = [[e[0], e[1]] for e in elements]
+        self._grow = 1
+
+    def __len__(self):
+        return len(self._els)
+
+    def elementCount(self):
+        return len(self._els)
+
+    def _value(self, nested):
+        if nested:
+            return []
+        kids = self._block._groups.get(self._attr)
+        if kids:
+            return {c: (h, d) for c, (h, d) in kids.items()}
+        return 0.0
+
+    def _put(self, i, value):
+        for e in self._els:
+            if e[0] == i:
+                e[1] = value
+                return MDataHandle(self._block, self._attr, e[1], element=i)
+        self._els.append([i, value])
+        self._els.sort(key=lambda e: e[0])
+        return MDataHandle(self._block, self._attr, value, element=i)
+
+    def addElement(self, i):
+        return self._put(i, self._value(False))
+
+    def addLast(self):
+        return self.addElement(self._els[-1][0] + self._grow if self._els else 0)
+
+    def addElementArray(self, i):
+        h = self._put(i, self._value(True))
+        return MArrayDataHandle(self._block, self._attr, h._v)
+
+    def addLastArray(self):
+        return self.addElementArray(self._els[-1][0] + self._grow if self._els else 0)
+
+    def removeElement(self, i):
+        self._els = [e for e in self._els if e[0] != i]
+        return self
+
+    def growArray(self, amount):
+        # The elements are a plain list here, so only the reserved step is kept.
+        return self.setGrowSize(amount)
+
+    def setGrowSize(self, size):
+        self._grow = max(1, int(size))
+        return self
 
 
 class MDataBlock:
