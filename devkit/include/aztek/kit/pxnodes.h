@@ -795,6 +795,78 @@ public:
     virtual MStatus close();
 };
 
+// An image plane node: the attributes an image plane exposes and the file it resolves for a frame. A derived node
+// supplies the drawing; the base keeps the file and dirty state.
+class MPxImagePlane : public MPxNode {
+public:
+    MPxImagePlane();
+    ~MPxImagePlane() override;
+    MPxNode::Type type() const override;
+    virtual MStatus loadImageMap(const MString& fileName, int frame, MImage& image);
+    bool getExactImageFile(const MString& refFileName, MString& actualName);
+    MString exactImageFile(const MString& refFileName);
+    void refreshImage();
+    void setImageDirty();
+    static const char* className();
+    bool azImageDirty() const { return imageDirty_; }
+
+    static MObject imageType;
+    static MObject imageName;
+    static MObject useFrameExtension;
+    static MObject frameExtension;
+    static MObject coverage;
+    static MObject coverageX;
+    static MObject coverageY;
+    static MObject coverageOrigin;
+    static MObject coverageOriginX;
+    static MObject coverageOriginY;
+    static MObject sourceTexture;
+    static MObject fit;
+    static MObject displayMode;
+    static MObject displayOnlyIfCurrent;
+    static MObject colorGain;
+    static MObject colorGainR;
+    static MObject colorGainG;
+    static MObject colorGainB;
+    static MObject colorOffset;
+    static MObject colorOffsetR;
+    static MObject colorOffsetG;
+    static MObject colorOffsetB;
+    static MObject alphaGain;
+    static MObject shadingSamplesOverride;
+    static MObject shadingSamples;
+    static MObject maxShadingSamples;
+    static MObject lockedToCamera;
+    static MObject depth;
+    static MObject squeezeCorrection;
+    static MObject size;
+    static MObject sizeX;
+    static MObject sizeY;
+    static MObject offset;
+    static MObject offsetX;
+    static MObject offsetY;
+    static MObject center;
+    static MObject centerX;
+    static MObject centerY;
+    static MObject centerZ;
+    static MObject width;
+    static MObject height;
+    static MObject visibleInReflections;
+    static MObject visibleInRefractions;
+    static MObject rotate;
+    static MObject alreadyPremult;
+    static MObject useDepthMap;
+    static MObject composite;
+    static MObject depthOversample;
+    static MObject separateDepth;
+    static MObject depthFile;
+    static MObject depthBias;
+    static MObject depthScale;
+
+private:
+    bool imageDirty_;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

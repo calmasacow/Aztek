@@ -212,7 +212,7 @@ MPxFileTranslator	present	13	14	0		13	0
 MPxGeometryData	present	12	15	0			14	0
 MPxGeometryIterator	present	21	21	0			22	0
 MPxImageFile	present	6	6	0		6	0
-MPxImagePlane	missing class	9	0	9	(whole class)		9	9
+MPxImagePlane	present	9	15	0			9	0
 MPxMaterialInformation	present	7	7	0			7	0
 MPxMayaAsciiFilter	present	6	6	0		6	0
 MPxMayaAsciiFilterOutput	present	1	2	0		1	0
