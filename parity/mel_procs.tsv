@@ -277,7 +277,7 @@ AEassignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AE
 AEassignBrushTextureCB	int	string $fileAttribute, string $fileName, string $fileType	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEassignCacheFileCB	int	string $cacheFileAttr, string $filename, string $fileType	AEcacheFileTemplate.mel	missing	
 AEassignDepthCB	int	string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
-AEassignDiskCB	int	string $fileAttribute, string $filename, string $fileType	AEdiskCacheTemplate.mel	missing	
+AEassignDiskCB	int	string $fileAttribute, string $filename, string $fileType	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 AEassignEqualMapCB	int	string $dummy, string $fileAttribute, string $filename, string $fileType	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEassignImageCB	int	string $type, string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEassignScriptFileCB		string $fileAttr, string $filename, string $fileType	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
@@ -697,7 +697,7 @@ AEdeformWaveTemplate		string $nodeName	AEdeformWaveTemplate.mel	missing
 AEdeleteAllCache			AEglobalCacheControlTemplate.mel	missing	
 AEdeleteAllCacheNew			AEglobalCacheControlTemplate.mel	missing	
 AEdeleteAllCacheReplace			AEglobalCacheControlTemplate.mel	missing	
-AEdeleteCache		string $startTime, string $endTime, string $samplingRate	AEdiskCacheTemplate.mel	missing	
+AEdeleteCache		string $startTime, string $endTime, string $samplingRate	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 AEdeleteColorSetTemplate		string $nodeName	AEdeleteColorSetTemplate.mel	missing	
 AEdeleteComponentTemplate		string $nodeName	AEdeleteComponentTemplate.mel	missing	
 AEdeleteUVSetTemplate		string $nodeName	AEdeleteUVSetTemplate.mel	missing	
@@ -714,12 +714,12 @@ AEdimensionShapeTemplate		string $nodeName	AEdimensionShapeTemplate.mel	missing
 AEdirectedDiscTemplate		string $nodeName	AEdirectedDiscTemplate.mel	missing	
 AEdirectionalLightTemplate		string $nodeName	AEdirectionalLightTemplate.mel	missing	
 AEdisablePin			showEditor.mel	done	scripts/others/showEditor.mel
-AEdiskCacheBrowser		string $cmd, string $cacheName	AEdiskCacheTemplate.mel	missing	
-AEdiskCacheNew		string $cacheType	AEdiskCacheTemplate.mel	missing	
-AEdiskCacheReplace		string $cacheType	AEdiskCacheTemplate.mel	missing	
-AEdiskCacheTemplate		string $nodeName	AEdiskCacheTemplate.mel	missing	
-AEdiskCachingNodeNew		string $cacheType, string $copyLocally	AEdiskCacheTemplate.mel	missing	
-AEdiskCachingNodeReplace		string $cacheType, string $copyLocally	AEdiskCacheTemplate.mel	missing	
+AEdiskCacheBrowser		string $cmd, string $cacheName	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEdiskCacheNew		string $cacheType	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEdiskCacheReplace		string $cacheType	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEdiskCacheTemplate		string $nodeName	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEdiskCachingNodeNew		string $cacheType, string $copyLocally	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEdiskCachingNodeReplace		string $cacheType, string $copyLocally	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 AEdisplacementShaderTemplate		string $nodeName	AEdisplacementShaderTemplate.mel	missing	
 AEdisplayColorChannelNew		string $attrName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 AEdisplayColorChannelReplace		string $attrName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
@@ -804,8 +804,8 @@ AEequalDLTemplate		string $nodeName	AEequalDLTemplate.mel	missing
 AEequalTemplate		string $nodeName	AEequalTemplate.mel	missing	
 AEequalizerMapBrowser	int	string $cmd	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEeulerToQuatTemplate		string $nodeName	AEeulerToQuatTemplate.mel	missing	
-AEexpandDiskCacheFrame			AEdiskCacheTemplate.mel	missing	
-AEexpandDiskCacheLayout			AEdiskCacheTemplate.mel	missing	
+AEexpandDiskCacheFrame			AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
+AEexpandDiskCacheLayout			AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 AEexplodeNurbsShellTemplate		string $nodeName	AEexplodeNurbsShellTemplate.mel	missing	
 AEexpressionFieldNew		string $expression	AEexpressionTemplate.mel	missing	
 AEexpressionFieldReplace		string $expression	AEexpressionTemplate.mel	missing	
@@ -15175,10 +15175,10 @@ updateBitsPerChannel		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of s
 updateBlendShapeEditHUD			updateBlendShapeEditHUD.mel	missing	
 updateBloom			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateBrushPresetWin			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-updateCacheContents		string $nodeName	AEdiskCacheTemplate.mel	missing	
+updateCacheContents		string $nodeName	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 updateCacheRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateCacheSegmentAtCurrentTime		string $cacheNode, string $namingPrefix	updateCacheSegmentAtCurrentTime.mel	missing	
-updateCachingNodeContents		string $copyLocally	AEdiskCacheTemplate.mel	missing	
+updateCachingNodeContents		string $copyLocally	AEdiskCacheTemplate.mel	done	scripts/AETemplates/AEdiskCacheTemplate.mel; crates/aztek_host/tests/procs_ae_disk_cache_template.rs
 updateCadenceLineWorkingUnit			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateCameraGroup		string $modelEditor	updateModelPanelBar.mel	done	scripts/others/updateModelPanelBar.mel; crates/aztek_host/tests/procs_update_model_panel_bar.rs
 updateCameraList			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
