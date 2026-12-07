@@ -727,3 +727,7 @@ the script uses it.
 - renderCreateBarUI: buildRenderNodeTreeListerContent: needs the asset list and a favourites store attached to the lister; the favourites are kept in a script array and the asset list is not built
 - renderCreateBarUI: renderCreateBarPopupMenuCB: needs treeLister -resultsPathUnderCursor and -itemScript; the selected tree item and its stored command stand in, and third-party right-click items are not added
 - renderCreateBarUI: renderCreateBarPopupCreate2DTexture: needs treeLister -executeItem; the stored command is run, and refreshCreateNodeUI is called when it exists
+- hyperUserInit: (file): needs the hyperGraph editor command and its node, edge and connect callback flags; the registration is kept in hyperUserInit* optionVars and the native Connect window (connectWindow) stands in for the attribute outliner
+- hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
+- hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
+- hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place

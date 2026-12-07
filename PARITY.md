@@ -6873,3 +6873,7 @@ selection and mode changes rebuild the tree. The collider list comes from the co
 solver stands in for the per-body collision query; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs` and the batch script
 `crates/aztek_host/tests/batch/dyn_rel_editor_pane.mel`.
+
+## Hypergraph editing callbacks
+
+07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
