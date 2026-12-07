@@ -590,3 +590,4 @@ the script uses it.
 - hikSkeletonOperations: hikUpdateSkeletonFromSkeletonGeneratorNode: needs a skeleton generator node type; the character's stance is scaled instead. hikMirrorSkeleton swaps the world translations of paired Left/Right joints
 - hyperShadeBinPopupMenuUI: all procedures: needs a bin control and a bin editor; the bins are the node's binMembership and the bin list is an option variable, and the popup items edit those
 - melProfilerWindow: all procedures: needs a call-graph view and a procedure sheet list; the window lists the profiler's recorded events and the data is written with profiler -output
+- AEaudioTemplate: all procedures: needs start and end frame attributes on the audio node; sourceStart and sourceEnd stand in and the pair is kept in option variables when an attribute is absent

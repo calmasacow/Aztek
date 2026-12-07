@@ -273,7 +273,7 @@ AEassemblyNamespaceReplace		string $attrName	AEassemblyNamespaceUtil.mel	n/a	out
 AEassemblyReferenceTemplate		string $nodeName	AEassemblyReferenceTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEassemblyShowNamespaceEditor			AEassemblyNamespaceUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEassignAIfilenameCB		string $fileAttribute, string $filename, string $fileType	AEmakeIllustratorCurvesTemplate.mel	missing	
-AEassignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AEaudioTemplate.mel	missing	
+AEassignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEassignBrushTextureCB	int	string $fileAttribute, string $fileName, string $fileType	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEassignCacheFileCB	int	string $cacheFileAttr, string $filename, string $fileType	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEassignDepthCB	int	string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
@@ -290,14 +290,14 @@ AEattachCurveTemplate		string $nodeName	AEattachCurveTemplate.mel	missing
 AEattachEditor		string $formLayoutName	showEditor.mel	partial	scripts/others/showEditor.mel; attaches the editor to a form when one exists; the native editor is docked by the shell
 AEattachSurfaceTemplate		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	missing	
-AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	missing	
-AEaudioEndFrameInit		string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioEndFrameReplace		string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioEndFrameValueChanged		string $control, string $endFrameAttr	AEaudioTemplate.mel	missing	
-AEaudioFileBrowser		string $cmd	AEaudioTemplate.mel	missing	
-AEaudioFilenameNew		string $fileAttribute	AEaudioTemplate.mel	missing	
-AEaudioFilenameReplace	int	string $fileAttribute	AEaudioTemplate.mel	missing	
-AEaudioTemplate		string $nodeName	AEaudioTemplate.mel	missing	
+AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioEndFrameInit		string $endFrameAttr	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioEndFrameReplace		string $endFrameAttr	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioEndFrameValueChanged		string $control, string $endFrameAttr	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioFileBrowser		string $cmd	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioFilenameNew		string $fileAttribute	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioFilenameReplace	int	string $fileAttribute	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
+AEaudioTemplate		string $nodeName	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEaverageDLTemplate		string $nodeName	AEaverageDLTemplate.mel	missing	
 AEaverageTemplate		string $nodeName	AEaverageTemplate.mel	missing	
 AEavgCurvesTemplate		string $nodeName	AEavgCurvesTemplate.mel	missing	
@@ -528,7 +528,7 @@ AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstance
 AEchangeInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
 AEchangeLookThroughCamera		string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEchangeMSAA			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AEchangeSoundfile		string $filename	AEaudioTemplate.mel	missing	
+AEchangeSoundfile		string $filename	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEchangeVerticalFilmAperture		string $ver, string $vApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
 AEchannelsTemplate		string $node	AEchannelsTemplate.mel	missing	
 AEcharacterOffsetTemplate		string $nodeName	AEcharacterOffsetTemplate.mel	missing	
@@ -2148,7 +2148,7 @@ AEsolidFractalCheckAnimated		string $nodeName	AEsolidFractalTemplate.mel	missing
 AEsolidFractalTemplate		string $nodeName	AEsolidFractalTemplate.mel	missing	
 AEsolverDisplayOptionsNew		string $attrName	AEbulletSolverShapeTemplate.mel	missing	
 AEsolverDisplayOptionsReplace		string $attrName	AEbulletSolverShapeTemplate.mel	missing	
-AEsoundUpdateFilename	int	string $filename, string $file, string $fileType	AEaudioTemplate.mel	missing	
+AEsoundUpdateFilename	int	string $filename, string $file, string $fileType	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
 AEsourceTextureNew		string $type, string $texture	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEsourceTextureReplace		string $type, string $texture	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEspBirailSrfTemplate		string $nodeName	AEspBirailSrfTemplate.mel	missing	
