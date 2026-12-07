@@ -216,7 +216,7 @@ MPxImagePlane	present	9	15	0			9	0
 MPxMaterialInformation	present	7	7	0			7	0
 MPxMayaAsciiFilter	present	6	6	0		6	0
 MPxMayaAsciiFilterOutput	present	1	2	0		1	0
-MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
+MPxMotionPathNode	present	11	14	0			11	0
 MPxMultiPolyTweakUVCommand	present	6	6	0		6	0
 MPxNode	present	49	63	0			51	0
 MPxObjectSet	present	5	5	0			5	0

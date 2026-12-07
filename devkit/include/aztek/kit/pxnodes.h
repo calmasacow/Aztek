@@ -795,6 +795,70 @@ public:
     virtual MStatus close();
 };
 
+// A motion path node: the path attributes and the orientation, banking and offset evaluation a moving object uses.
+class MPxMotionPathNode : public MPxNode {
+public:
+    enum worldUpVectorValue { kUpScene, kUpObject, kUpObjectRotation, kUpVector, kUpNormal };
+
+    MPxMotionPathNode();
+    ~MPxMotionPathNode() override;
+    MPxNode::Type type() const override;
+    MPoint position(MDataBlock& data, double f, MStatus* status = 0) const;
+    MStatus getVectors(MDataBlock& data, double f, MVector& front, MVector& side, MVector& up,
+                       const MVector* worldUp = 0) const;
+    MQuaternion banking(MDataBlock& data, double f, const MVector& worldUp, double bankScale, double bankLimit,
+                        MStatus* status = 0) const;
+    MStatus evaluatePath(MDataBlock& data, double u, double uRange, bool wraparound, double sideOffset,
+                         double upOffset, bool follow, bool inverseFront, bool inverseUp, int frontAxis, int upAxis,
+                         double frontTwist, double upTwist, double sideTwist, bool bank, double bankScale,
+                         double bankLimit, MPoint& resultPosition, MMatrix& resultOrientation) const;
+    double parametricToFractional(double u, MStatus* status = 0) const;
+    double fractionalToParametric(double f, MStatus* status = 0) const;
+    double wraparoundFractionalValue(double f, MStatus* status = 0) const;
+    MMatrix matrix(const MVector& front, const MVector& side, const MVector& up, int frontAxisIdx = 1,
+                   int upAxisIdx = 2, MStatus* status = 0) const;
+
+    // The kit's own: the curve the path is read from. A host node can also supply it in the data block.
+    void azSetPathCurve(const MObject& curve);
+    MObject azPathCurve() const;
+
+    static MObject uValue;
+    static MObject frontTwist;
+    static MObject upTwist;
+    static MObject sideTwist;
+    static MObject flowNode;
+    static MObject pathGeometry;
+    static MObject positionMarkerTime;
+    static MObject orientationMarkerTime;
+    static MObject follow;
+    static MObject normal;
+    static MObject inverseUp;
+    static MObject inverseFront;
+    static MObject frontAxis;
+    static MObject upAxis;
+    static MObject worldUpType;
+    static MObject worldUpVector;
+    static MObject worldUpMatrix;
+    static MObject bank;
+    static MObject bankScale;
+    static MObject bankThreshold;
+    static MObject fractionMode;
+    static MObject updateOrientationMarkers;
+    static MObject allCoordinates;
+    static MObject xCoordinate;
+    static MObject yCoordinate;
+    static MObject zCoordinate;
+    static MObject orientMatrix;
+    static MObject rotate;
+    static MObject rotateX;
+    static MObject rotateY;
+    static MObject rotateZ;
+    static MObject rotateOrder;
+
+private:
+    MObject path_;
+};
+
 // An image plane node: the attributes an image plane exposes and the file it resolves for a frame. A derived node
 // supplies the drawing; the base keeps the file and dirty state.
 class MPxImagePlane : public MPxNode {
