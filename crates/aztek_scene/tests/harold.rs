@@ -52,6 +52,14 @@ fn centre(film: &aztek_render::film::Film) -> glam::Vec4 {
     sum / 16.0
 }
 
+#[test]
+fn default_material_has_a_hypershade_swatch() {
+    let mut s = scene();
+    let material = s.graph.find("lambert1").unwrap().unwrap();
+    let swatch = harold::swatch::of_node(&mut s.graph, material, 32, None, None).unwrap();
+    assert_eq!((swatch.width, swatch.height, swatch.rgba.len()), (32, 32, 32 * 32 * 4));
+}
+
 /// A plane under a point light with no decay, seen from above: lambert1's diffuse times colour (0.8 x 0.5) times the
 /// light, as the viewport lights it.
 #[test]
