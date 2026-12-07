@@ -275,7 +275,7 @@ AEassemblyShowNamespaceEditor			AEassemblyNamespaceUtil.mel	n/a	out of scope (de
 AEassignAIfilenameCB		string $fileAttribute, string $filename, string $fileType	AEmakeIllustratorCurvesTemplate.mel	missing	
 AEassignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AEaudioTemplate.mel	missing	
 AEassignBrushTextureCB	int	string $fileAttribute, string $fileName, string $fileType	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-AEassignCacheFileCB	int	string $cacheFileAttr, string $filename, string $fileType	AEcacheFileTemplate.mel	missing	
+AEassignCacheFileCB	int	string $cacheFileAttr, string $filename, string $fileType	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEassignDepthCB	int	string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEassignDiskCB	int	string $fileAttribute, string $filename, string $fileType	AEdiskCacheTemplate.mel	missing	
 AEassignEqualMapCB	int	string $dummy, string $fileAttribute, string $filename, string $fileType	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -311,8 +311,8 @@ AEbakeSetCustomShaderReplace		string $messagePlug	AEbakeSetTemplate.mel	n/a	out 
 AEbakeSetTemplate		string $nodeName	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEbaseGeometryVarGroupTemplate		string $nodeName	AEbaseGeometryVarGroupTemplate.mel	missing	
 AEbaseLatticeTemplate		string $nodeName	AEbaseLatticeTemplate.mel	missing	
-AEbaseNameNew		string $baseName	AEcacheFileTemplate.mel	missing	
-AEbaseNameReplace		string $baseName	AEcacheFileTemplate.mel	missing	
+AEbaseNameNew		string $baseName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
+AEbaseNameReplace		string $baseName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEbasicSelectorStaticSelectionChange		string $attrName	AEbasicSelectorTemplate.mel	missing	
 AEbasicSelectorStaticSelectionNew		string $attrName	AEbasicSelectorTemplate.mel	missing	
 AEbasicSelectorStaticSelectionReplace		string $attrName	AEbasicSelectorTemplate.mel	missing	
@@ -403,13 +403,13 @@ AEcacheBlendReplace		string $cacheName	AEcacheBlendTemplate.mel	missing
 AEcacheBlendTemplate		string $nodeName	AEcacheBlendTemplate.mel	missing	
 AEcacheControlNew			AEglobalCacheControlTemplate.mel	missing	
 AEcacheControlReplace			AEglobalCacheControlTemplate.mel	missing	
-AEcacheFileBrowser		string $cmd, string $cacheName	AEcacheFileTemplate.mel	missing	
+AEcacheFileBrowser		string $cmd, string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcacheFileRelated	string[]	string $node	AEcacheFileRelated.mel	missing	
-AEcacheFileTemplate		string $nodeName	AEcacheFileTemplate.mel	missing	
-AEcacheInfoNew		string $cacheName	AEcacheFileTemplate.mel	missing	
-AEcacheInfoReplace		string $cacheName	AEcacheFileTemplate.mel	missing	
-AEcachePathNew		string $cachePath	AEcacheFileTemplate.mel	missing	
-AEcachePathReplace		string $cachePath	AEcacheFileTemplate.mel	missing	
+AEcacheFileTemplate		string $nodeName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
+AEcacheInfoNew		string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
+AEcacheInfoReplace		string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
+AEcachePathNew		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
+AEcachePathReplace		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcalculatePixelAspect	float	string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
 AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
