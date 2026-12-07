@@ -3556,6 +3556,8 @@ pub fn register(s: &mut Session) {
                         o.insert(k.to_string(), query(m, id, k));
                     }
                     let c = m.get(id).unwrap();
+                    o.insert("hasCurrentFrameColor".into(), json!(c.props.contains_key("currentFrameColor")));
+                    o.insert("hasForegroundColor".into(), json!(c.props.contains_key("foregroundColor")));
                     o.insert("enableBackground".into(), json!(c.props.contains_key("backgroundColor") && c.props.get("enableBackground").is_none_or(truth) && !c.props.get("noBackground").is_some_and(truth)));
                     o.insert("path".into(), json!(c.path));
                     o.insert("snap".into(), snap);

@@ -8,6 +8,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
+#include <QRegularExpression>
+#include <QTimer>
 #include <QFont>
 #include <QFontDatabase>
 #include <QRandomGenerator>
@@ -1367,9 +1370,106 @@ const QList<QPair<QString, QString>>& colour_keys() {
     return k;
 }
 
+namespace {
+QString omarchy_directory() {
+#ifdef Q_OS_LINUX
+    const QString state = qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + "/.local/state");
+    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME", QDir::homePath() + "/.config");
+    for (const QString& root : {state, config}) {
+        if (!QDir::isAbsolutePath(root)) continue;
+        const QString dir = root + "/omarchy/current";
+        if (QFileInfo::exists(dir + "/theme/colors.toml")) return dir;
+    }
+#endif
+    return {};
+}
+
+Theme omarchy_theme(const QString& dir) {
+    Theme t;
+    if (dir.isEmpty()) return t;
+    QFile file(dir + "/theme/colors.toml");
+    if (!file.open(QIODevice::ReadOnly)) return t;
+    // Omarchy publishes a flat palette of quoted hex colours.
+    static const QRegularExpression entry(R"re(^\s*([a-zA-Z_0-9]+)\s*=\s*(["'])(#[0-9A-Fa-f]{6})\2\s*(?:#.*)?$)re");
+    QHash<QString, QColor> p;
+    while (!file.atEnd()) {
+        auto match = entry.match(QString::fromUtf8(file.readLine()).trimmed());
+        if (match.hasMatch()) p.insert(match.captured(1), QColor(match.captured(3)));
+    }
+    const QColor bg = p.value("background"), fg = p.value("foreground"), accent = p.value("accent");
+    if (!bg.isValid() || !fg.isValid() || !accent.isValid()) return t;
+    auto mix = [](QColor a, QColor b, int percent) {
+        auto channel = [percent](int x, int y) { return (x * (100 - percent) + y * percent + 50) / 100; };
+        return QColor(channel(a.red(), b.red()), channel(a.green(), b.green()), channel(a.blue(), b.blue()));
+    };
+    t.id = "follow-omarchy";
+    t.name = "Follow Omarchy";
+    const auto surface = p.value("dark_background", bg);
+    t.c = {{"window", surface}, {"chrome", surface}, {"section", surface},
+           {"base", bg}, {"field", bg}, {"button", bg}, {"menu", bg}, {"hitext", bg},
+           {"text", fg}, {"fieldtext", fg}, {"sectiontext", fg}, {"bright", p.value("bright_foreground", fg)},
+           {"hi", accent}, {"alt", mix(bg, fg, 4)}, {"hover", mix(bg, fg, 6)},
+           {"dim", mix(fg, bg, 34)}, {"disabled", mix(fg, bg, 55)},
+           {"border", p.value("muted", mix(bg, fg, 24))}, {"handle", p.value("dark_foreground", mix(bg, fg, 40))},
+           {"light", p.value("lighter_background", mix(bg, fg, 12))}, {"shadow", p.value("darker_background", surface)}};
+    return t;
+}
+
+// Watch the containing directory as well: a theme switch replaces the entire theme directory.
+class OmarchyWatch : public QObject {
+public:
+    QFileSystemWatcher files;
+    QTimer reload;
+    QString dir;
+    Theme last;
+
+    OmarchyWatch() {
+        reload.setSingleShot(true);
+        connect(&files, &QFileSystemWatcher::directoryChanged, &reload, [this] { reload.start(25); });
+        connect(&files, &QFileSystemWatcher::fileChanged, &reload, [this] { reload.start(25); });
+        connect(&reload, &QTimer::timeout, this, [this] {
+            if (dir.isEmpty()) return;
+            watch_paths();
+            Theme next = omarchy_theme(dir);
+            if (next.id.isEmpty() || next.c == last.c) return;
+            last = next;
+            apply(*qApp, last);
+            changed();
+        });
+    }
+    void watch_paths() {
+        for (const auto& path : {QFileInfo(dir).absolutePath(), dir, dir + "/theme", dir + "/theme/colors.toml"})
+            if (QFileInfo::exists(path) && !files.directories().contains(path) && !files.files().contains(path))
+                files.addPath(path);
+    }
+    void select(const Theme& t) {
+        reload.stop();
+        const QString next = t.id == "follow-omarchy" ? omarchy_directory() : QString();
+        if (next != dir) {
+            const QStringList paths = files.directories() + files.files();
+            if (!paths.isEmpty()) files.removePaths(paths);
+            dir = next;
+        }
+        if (!dir.isEmpty()) {
+            last = t;
+            watch_paths();
+            reload.start(25);
+        }
+    }
+};
+
+OmarchyWatch& omarchy_watch() {
+    static OmarchyWatch* watch = new OmarchyWatch;
+    return *watch;
+}
+}
+
 QList<Theme> themes() {
     QList<Theme> l = builtins();
     l += user_themes();
+    Theme follow = omarchy_theme(omarchy_directory());
+    if (follow.id.isEmpty() && !omarchy_watch().dir.isEmpty()) follow = omarchy_watch().last;
+    if (!follow.id.isEmpty()) l.append(follow);
     // Aztek Classic first, then darkest to lightest.
     std::stable_sort(l.begin() + 1, l.end(), [](const Theme& a, const Theme& b) { return a.lightness() < b.lightness(); });
     return l;
@@ -1393,12 +1493,13 @@ QString themes_folder() { return prefs_root() + "/themes"; }
 
 void apply_theme(QApplication& app, const QString& id) {
     const Theme t = theme(id);
+    omarchy_watch().select(t);
     QSettings().setValue("prefs/theme", t.id);
     apply(app, t);
     changed();
 }
 
-void preview_theme(QApplication& app, const Theme& t) { apply(app, t); }
+void preview_theme(QApplication& app, const Theme& t) { omarchy_watch().select(Theme{}); apply(app, t); }
 
 void apply_saved_theme(QApplication& app) { apply_theme(app, current_theme()); }
 

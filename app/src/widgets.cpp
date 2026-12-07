@@ -551,9 +551,9 @@ void TimeSlider::refresh_state() {
     QJsonObject st = ask("aztekTimeControlState", QJsonObject{}).toObject();
     if (st.isEmpty()) return;
     path_ = st["path"].toString(path_);
-    cur_color_ = color_from(st["currentFrameColor"], cur_color_);
-    fg_color_ = color_from(st["foregroundColor"], fg_color_);
-    bg_color_ = st["enableBackground"].toBool() ? color_from(st["backgroundColor"], QColor(45, 45, 45)) : QColor(45, 45, 45);
+    cur_color_ = st["hasCurrentFrameColor"].toBool() ? color_from(st["currentFrameColor"], {}) : QColor();
+    fg_color_ = st["hasForegroundColor"].toBool() ? color_from(st["foregroundColor"], {}) : QColor();
+    bg_color_ = st["enableBackground"].toBool() ? color_from(st["backgroundColor"], {}) : QColor();
     waveform_ = st["waveform"].toString("top");
     tick_span_ = std::max(1, st["tickSpan"].toInt(1));
     global_time_ = st["globalTime"].toBool(true);
@@ -678,7 +678,8 @@ double TimeSlider::frame_at(int x) const {
 
 void TimeSlider::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), bg_color_);
+    const auto colors = QApplication::palette();
+    p.fillRect(rect(), bg_color_.isValid() ? bg_color_ : colors.color(QPalette::Base));
     double w = width() - 16;
     double span = end_ - start_;
     // The sound timeControl shows: its waveform behind the ticks, a column per pixel, the part -waveform asks for.
@@ -694,7 +695,7 @@ void TimeSlider::paintEvent(QPaintEvent*) {
             break;
         }
     if (tick_span_ > 1) step = tick_span_ * std::max(1, int(std::ceil(double(step) / tick_span_)));
-    p.setPen(fg_color_);
+    p.setPen(fg_color_.isValid() ? fg_color_ : colors.color(QPalette::Text));
     QFont f = font();
     f.setPointSizeF(qMax(6.5, f.pointSizeF() - 1));
     p.setFont(f);
@@ -733,8 +734,8 @@ void TimeSlider::paintEvent(QPaintEvent*) {
             p.fillRect(QRectF(a, 6, z - a, height() - 6), c);
         }
     double x = 8 + (time_ - start_) / span * w;
-    p.fillRect(QRectF(x - fw / 2, 0, fw, height()), cur_color_);
-    p.setPen(QColor(230, 230, 230));
+    p.fillRect(QRectF(x - fw / 2, 0, fw, height()), cur_color_.isValid() ? cur_color_ : colors.color(QPalette::Highlight));
+    p.setPen(colors.color(QPalette::ToolTipText));
     p.drawText(QRectF(x + fw / 2 + 2, 0, 60, 14), Qt::AlignLeft | Qt::AlignTop, QString::number(time_));
 }
 
@@ -899,13 +900,14 @@ double RangeSlider::frame_at(double x) const {
 
 void RangeSlider::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), QColor(43, 43, 43));
+    const auto colors = QApplication::palette();
+    p.fillRect(rect(), colors.color(QPalette::Base));
     QRectF bar(x_of(min_), 2, qMax(8.0, x_of(max_) - x_of(min_)), height() - 4);
     p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QColor(40, 40, 40));
-    p.setBrush(QColor(120, 120, 120));
+    p.setPen(colors.color(QPalette::Mid));
+    p.setBrush(colors.color(QPalette::Shadow));
     p.drawRoundedRect(bar, 3, 3);
-    p.setPen(QColor(230, 230, 230));
+    p.setPen(colors.color(QPalette::ToolTipText));
     QFont f = font();
     f.setPointSizeF(qMax(6.5, f.pointSizeF() - 1));
     p.setFont(f);

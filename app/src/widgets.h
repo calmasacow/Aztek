@@ -130,7 +130,7 @@ private:
     double bm_from_ = 0, bm_by_ = 0;
     int bookmark_at(double x, int* part) const;
     // timeControl's settings (refresh_state).
-    QColor cur_color_{210, 210, 210, 120}, fg_color_{150, 150, 150}, bg_color_{45, 45, 45};
+    QColor cur_color_, fg_color_, bg_color_;
     QString waveform_ = "top", path_ = "timeControl1";
     int tick_span_ = 1;
     bool global_time_ = true, snap_ = true, enabled_ = true;
