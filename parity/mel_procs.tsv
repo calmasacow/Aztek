@@ -861,8 +861,8 @@ AEfilterResampleTemplate		string $nodeName	AEfilterResampleTemplate.mel	missing
 AEfilterSimplifyTemplate		string $nodeName	AEfilterSimplifyTemplate.mel	missing	
 AEfilterTemplate		string $nodeName	AEfilterTemplate.mel	missing	
 AEfilterUnwantedNodes	string[]	string $array[], int $inPairs	showEditor.mel	done	scripts/others/showEditor.mel
-AEfindBboxScale		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing	
-AEfindBboxScaleEdit		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing	
+AEfindBboxScale		string $nodeNameArr	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
+AEfindBboxScaleEdit		string $nodeNameArr	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 AEfingersFloorEnable		string $nodeName	AEhikFloorContactMarkerTemplate.mel	missing	
 AEfitBsplineTemplate		string $nodeName	AEfitBsplineTemplate.mel	missing	
 AEfitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
@@ -1035,7 +1035,7 @@ AEgeometryConstraintTemplate		string $nodeName	AEgeometryConstraintTemplate.mel	
 AEgeometryFilterCommon		string $nodeName	AEgeometryFilterCommon.mel	missing	
 AEgeometryFilterInclude		string $nodeName	AEgeometryFilterInclude.mel	missing	
 AEgeometryFilterTemplate		string $nodeName	AEgeometryFilterTemplate.mel	missing	
-AEgeometryShapeTemplate		string $nodeName	AEgeometryShapeTemplate.mel	missing	
+AEgeometryShapeTemplate		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 AEgeometryVarGroupInclude		string $nodeName	AEgeometryVarGroupInclude.mel	missing	
 AEgeometryVarGroupTemplate		string $nodeName	AEgeometryVarGroupTemplate.mel	missing	
 AEgetRelatedNodes	string[]	string $node	showEditor.mel	done	scripts/others/showEditor.mel
@@ -1454,8 +1454,8 @@ AEmaxRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	done	script
 AEmaxRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 AEmaxRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 AEmaxTemplate		string $nodeName	AEmaxTemplate.mel	missing	
-AEmaxVisibilitySamplesNew		string $attrName	AEgeometryShapeTemplate.mel	missing	
-AEmaxVisibilitySamplesReplace		string $attrName	AEgeometryShapeTemplate.mel	missing	
+AEmaxVisibilitySamplesNew		string $attrName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
+AEmaxVisibilitySamplesReplace		string $attrName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 AEmaximumDisplacementNew		string $attrName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 AEmaximumDisplacementReplace		string $attrName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 AEmembraneTemplate		string $nodeName	AEmembraneTemplate.mel	missing	
@@ -5259,7 +5259,7 @@ checkCustomCurveIndex		string $nodeAttr, int $currCustomIndex, string $falloffCu
 checkDefaultFileRules			createProjectDefaults.mel	missing	
 checkDeflection		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkDepth		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-checkDoubleSided		string $nodeName	AEgeometryShapeTemplate.mel	missing	
+checkDoubleSided		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName, string $nodeName	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 checkEdgeClip		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -5289,10 +5289,10 @@ checkFramesCollection		int $value, string $editor	HyperGraphEdMenu.mel	done	scri
 checkFramesMenuItems		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkFreeformCollection		string $value, string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkFurShadingType		string $nodeName	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-checkGeomAntialiasingOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
-checkGeomMaxVisSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
-checkGeomShadingSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
-checkGeomVolumeSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
+checkGeomAntialiasingOverride		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
+checkGeomMaxVisSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
+checkGeomShadingSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
+checkGeomVolumeSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 checkHDRMapping		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkHGControls		string $editor	checkHGControls.mel	missing	
 checkHGLabel		string $editor	checkHGLabel.mel	missing	
@@ -15361,7 +15361,7 @@ updateModObjectsMenu		string $parent	ModObjectsMenu.mel	done	scripts/startup/Mod
 updateModelPanelBar		string $modelEditor	updateModelPanelBar.mel	done	scripts/others/updateModelPanelBar.mel; crates/aztek_host/tests/procs_update_model_panel_bar.rs
 updateModelPanelBarV2Settings			updateModelPanelBar.mel	done	scripts/others/updateModelPanelBar.mel; crates/aztek_host/tests/procs_update_model_panel_bar.rs
 updateMotionBlur			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateMotionBlurInAE		string $nodeName	AEgeometryShapeTemplate.mel	missing	
+updateMotionBlurInAE		string $nodeName	AEgeometryShapeTemplate.mel	done	scripts/AETemplates/AEgeometryShapeTemplate.mel; crates/aztek_host/tests/procs_ae_geometry_shape_template.rs
 updateMotionTrail			updateMotionTrail.mel	missing	
 updateMoveKeysRadioOptions		string $ctxCmd, string $context	createMoveKeysRadioOptions.mel	missing	
 updateMultiCamCustomToken			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold

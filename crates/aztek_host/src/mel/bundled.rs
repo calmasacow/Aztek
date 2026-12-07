@@ -974,6 +974,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/uiRes.mel", include_str!("../../../../scripts/startup/uiRes.mel")),
     ("startup/updateMainWindowComponentState.mel", include_str!("../../../../scripts/startup/updateMainWindowComponentState.mel")),
     ("AETemplates/AEdagNodeCommon.mel", include_str!("../../../../scripts/AETemplates/AEdagNodeCommon.mel")),
+    ("AETemplates/AEgeometryShapeTemplate.mel", include_str!("../../../../scripts/AETemplates/AEgeometryShapeTemplate.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a
