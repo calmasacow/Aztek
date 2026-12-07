@@ -6711,6 +6711,16 @@ scenes: the same picture but for line edges.
   otherwise. Tests are `crates/aztek_host/tests/procs_component_editor_window.rs` and the batch script
   `crates/aztek_host/tests/batch/component_editor_window.mel`. Unchecked against the reference.
 
+- 07/12/2026: AEdynParticleInstancerNew (16 procedures): the particle instancer Attribute Editor page. It builds the
+  General, Rotation and Cycle groups of attribute menus, lists the instancers the particle knows, maps the menu labels
+  and command values both ways, reports each menu's command flag, stores a changed choice, and follows the selected
+  instancer's cycle to enable the object-index or cycle-start and age menus. The host has no particle instancer node or
+  command and no particle attribute lister, so an instancer list and changed choices are kept in option variables and
+  the menus offer the usual particle attributes; the limitations are in docs/SCRIPT_GAPS.md. The particle instancer
+  command is out of scope under the unified dynamics. Tests are
+  `crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_dyn_particle_instancer_new.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.

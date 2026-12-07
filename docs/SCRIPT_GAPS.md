@@ -672,3 +672,7 @@ the script uses it.
 - hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
 - hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
 - hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+
+- AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
+- AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
+- AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
