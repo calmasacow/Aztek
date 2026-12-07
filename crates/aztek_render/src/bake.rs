@@ -936,6 +936,65 @@ fn write_pixels(out: &mut impl std::io::Write, pixels: &[Vec4]) -> Result<(), St
     out.write_all(&bytes).map_err(|e| e.to_string())
 }
 
+struct TempBakeDir {
+    path: PathBuf,
+}
+
+struct PartFile {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl PartFile {
+    fn new(path: PathBuf) -> PartFile {
+        let _ = std::fs::remove_file(&path);
+        PartFile { path, keep: false }
+    }
+
+    fn keep(mut self) {
+        self.keep = true;
+    }
+}
+
+impl Drop for PartFile {
+    fn drop(&mut self) {
+        if !self.keep {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+impl TempBakeDir {
+    fn new(dir: &Path, instance: u32) -> Result<TempBakeDir, String> {
+        let path = dir.join(format!(".aztek-bake-{}-{}", std::process::id(), instance));
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+        Ok(TempBakeDir { path })
+    }
+}
+
+impl Drop for TempBakeDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+fn finalize_file(path: &Path, part: &Path) -> Result<(), String> {
+    match std::fs::rename(part, path) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            let _ = std::fs::remove_file(path);
+            match std::fs::rename(part, path) {
+                Ok(()) => Ok(()),
+                Err(e) => {
+                    let _ = std::fs::remove_file(part);
+                    Err(format!("{}: {e}", path.display()))
+                }
+            }
+        }
+    }
+}
+
 fn bake_object_streamed(
     scene: &Scene,
     request: &BakeRequest,
@@ -950,16 +1009,23 @@ fn bake_object_streamed(
     let setup = prepare_bands(scene, request, object, passes)?;
     let width = setup.width;
     let height = setup.height;
-    let temp = std::env::temp_dir().join(format!("aztek-bake-{}-{}", std::process::id(), object.instance));
-    let _ = std::fs::remove_dir_all(&temp);
-    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|s| s.to_str()) == Some("part") {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+    let temp = TempBakeDir::new(dir, object.instance)?;
+    let temp_path = temp.path.clone();
     let mut writers = Vec::new();
     for &pi in &setup.active_passes {
-        let path = temp.join(format!("pass-{pi}.raw"));
+        let path = temp_path.join(format!("pass-{pi}.raw"));
         let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
         writers.push(std::io::BufWriter::new(file));
     }
-    let mask_path = temp.join("covered.raw");
+    let mask_path = temp_path.join("covered.raw");
     let mask_file = std::fs::File::create(&mask_path).map_err(|e| e.to_string())?;
     let mut mask = std::io::BufWriter::new(mask_file);
     let mut overlaps = 0u64;
@@ -972,9 +1038,9 @@ fn bake_object_streamed(
         overlaps += band.overlaps;
         Ok(())
     };
-    let complete = match notify {
-        Some(cb) => bake_bands(&setup, cancel, progress, Some(cb), &mut on_band)?,
-        None => bake_bands(&setup, cancel, progress, None::<&mut dyn FnMut(u64)>, &mut on_band)?,
+    let bands_result = match notify {
+        Some(cb) => bake_bands(&setup, cancel, progress, Some(cb), &mut on_band),
+        None => bake_bands(&setup, cancel, progress, None::<&mut dyn FnMut(u64)>, &mut on_band),
     };
     for writer in &mut writers {
         writer.flush().map_err(|e| e.to_string())?;
@@ -982,8 +1048,8 @@ fn bake_object_streamed(
     mask.flush().map_err(|e| e.to_string())?;
     drop(writers);
     drop(mask);
+    let complete = bands_result?;
     if !complete {
-        let _ = std::fs::remove_dir_all(&temp);
         return Ok(None);
     }
     let mask_bytes = std::fs::read(&mask_path).map_err(|e| e.to_string())?;
@@ -999,11 +1065,14 @@ fn bake_object_streamed(
     let mut metadata = Vec::new();
     let mut files = Vec::new();
     for &pi in &setup.active_passes {
+        if cancelled(cancel) {
+            return Ok(None);
+        }
         let pass = &setup.passes[pi];
         if let Some(cb) = notify_pass.as_deref_mut() {
             cb(pass.pass.name(), pi as u32);
         }
-        let temp_path = temp.join(format!("pass-{pi}.raw"));
+        let temp_path = temp_path.join(format!("pass-{pi}.raw"));
         let bytes = std::fs::read(&temp_path).map_err(|e| e.to_string())?;
         let mut pixels = Vec::with_capacity(bytes.len() / 16);
         for chunk in bytes.chunks_exact(16) {
@@ -1013,12 +1082,24 @@ fn bake_object_streamed(
             }
             pixels.push(Vec4::from_array(v));
         }
+        let expected = (width * height) as usize;
+        if pixels.len() != expected {
+            return Err(format!("streamed pass {pi} has {} texels, expected {expected}", pixels.len()));
+        }
+        if covered.len() != expected {
+            return Err(format!("streamed coverage has {} texels, expected {expected}", covered.len()));
+        }
         fill_padding(&mut pixels, &covered, width, height, request.padding);
         let depth = pass_depth(scene, setup.instance, request, pass);
         let color_space = pass_color_space(pass, depth);
         let file_name = pass_file_name(request, pass.pass.name(), pass.format);
         let path = dir.join(&file_name);
-        write_pass(&path, width, height, &pass.pass, &pixels, pass.channels, pass.format, depth, color_space)?;
+        let part = PartFile::new(dir.join(format!("{file_name}.part")));
+        if let Err(e) = write_pass(&part.path, width, height, &pass.pass, &pixels, pass.channels, pass.format, depth, color_space) {
+            return Err(e);
+        }
+        finalize_file(&path, &part.path)?;
+        part.keep();
         let attribute = match &pass.kind {
             PassKind::Attribute { kind, space } => Some((*kind, *space)),
             _ => None,
@@ -1035,8 +1116,7 @@ fn bake_object_streamed(
         files.push(path);
         let _ = std::fs::remove_file(temp_path);
     }
-    let _ = std::fs::remove_file(mask_path);
-    let _ = std::fs::remove_dir_all(&temp);
+    drop(temp);
     Ok(Some(StreamedBake { width, height, passes: metadata, files, warnings }))
 }
 
@@ -1540,6 +1620,7 @@ mod tests {
     use super::*;
 
     use std::path::Path;
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -2261,6 +2342,35 @@ mod tests {
     }
 
     #[test]
+    fn streaming_cleans_temporary_files() {
+        let scene = attr_plane();
+        let dir = temp_dir("stream-clean");
+        let mut r = request(32, 32);
+        r.samples = 1;
+        r.aa = 1;
+        r.padding = 1;
+        r.format = BakeFormat::Png;
+        r.depth = BitDepth::Eight;
+        r.stream_threshold = 1;
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::aov("N"), BakePassSpec::attribute("baseColor")];
+        r.output_folder = dir.clone();
+        bake(&scene, &r).unwrap();
+        assert!(temp_entries(&dir).is_empty(), "successful streamed bake left temp files: {:?}", temp_entries(&dir));
+
+        let cancel_dir = temp_dir("stream-clean-cancel");
+        r.output_folder = cancel_dir.clone();
+        r.width = 512;
+        r.height = 512;
+        r.samples = 8;
+        let mut job = Bake::start(Arc::new(attr_plane()), r, 1);
+        std::thread::sleep(Duration::from_millis(20));
+        job.cancel();
+        assert!(temp_entries(&cancel_dir).is_empty(), "cancelled streamed bake left temp files: {:?}", temp_entries(&cancel_dir));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&cancel_dir);
+    }
+
+    #[test]
     #[ignore]
     fn bake_streaming_memory_probe() {
         let mut request = request(2048, 2048);
@@ -2278,11 +2388,32 @@ mod tests {
             BakePassSpec::attribute("baseMetalness"),
             BakePassSpec::attribute("coatDarkening"),
         ];
-        request.output_folder = temp_dir("streaming-memory");
+        request.output_folder = probe_dir("streaming-memory");
+        let root = request.output_folder.clone();
+        let stop = Arc::new(AtomicBool::new(false));
+        let peak = Arc::new(AtomicU64::new(0));
+        let stop_w = stop.clone();
+        let peak_w = peak.clone();
+        let root_w = root.clone();
+        let watcher = std::thread::spawn(move || {
+            while !stop_w.load(Ordering::Relaxed) {
+                peak_w.fetch_max(temp_disk(&root_w), Ordering::Relaxed);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
         let scene = attr_plane();
         let t = std::time::Instant::now();
         let result = bake(&scene, &request).unwrap();
-        println!("streaming memory probe: {:.3}s, {} files", t.elapsed().as_secs_f64(), result.files.len());
+        stop.store(true, Ordering::Relaxed);
+        watcher.join().unwrap();
+        let peak_disk = peak.load(Ordering::Relaxed);
+        println!(
+            "streaming memory probe: {:.3}s, {} files, peak temp disk {:.1} MiB",
+            t.elapsed().as_secs_f64(),
+            result.files.len(),
+            peak_disk as f64 / (1024.0 * 1024.0)
+        );
+        assert!(temp_entries(&request.output_folder).is_empty(), "streaming left temp files behind");
         let _ = std::fs::remove_dir_all(&request.output_folder);
     }
 
@@ -2324,6 +2455,55 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("aztek-bake-aov-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
+    }
+
+    fn probe_dir(name: &str) -> PathBuf {
+        let base = if Path::new("/var/tmp").is_dir() { PathBuf::from("/var/tmp") } else { std::env::temp_dir() };
+        let dir = base.join(format!("aztek-bake-probe-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    fn temp_entries(root: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        let Ok(entries) = std::fs::read_dir(root) else { return out };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with(".aztek-bake-") || name.ends_with(".part") {
+                out.push(path.clone());
+            }
+            if path.is_dir() {
+                out.extend(temp_entries(&path));
+            }
+        }
+        out
+    }
+
+    fn tree_size(path: &Path) -> u64 {
+        let Ok(meta) = std::fs::metadata(path) else { return 0 };
+        if meta.is_file() {
+            return meta.len();
+        }
+        let Ok(entries) = std::fs::read_dir(path) else { return 0 };
+        entries.flatten().map(|e| tree_size(&e.path())).sum()
+    }
+
+    fn temp_disk(root: &Path) -> u64 {
+        let mut total = 0;
+        let Ok(entries) = std::fs::read_dir(root) else { return 0 };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if path.is_dir() {
+                if name.starts_with(".aztek-bake-") {
+                    total += tree_size(&path);
+                } else {
+                    total += temp_disk(&path);
+                }
+            }
+        }
+        total
     }
 
     fn read_exr(path: &Path) -> (usize, usize, Vec<[f32; 4]>) {
