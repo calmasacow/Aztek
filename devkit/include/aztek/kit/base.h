@@ -285,6 +285,69 @@ public:
     static const char* className();
 };
 
+// ASCII and binary stream helpers. Text writes leave the value in its usual stream form; binary writes copy the bytes.
+class MStreamUtils {
+public:
+    static std::ostream& stdErrorStream();
+    static std::ostream& stdOutStream();
+    static MStatus writeChar(std::ostream& out, const char value, bool binary = false);
+    static MStatus writeCharBuffer(std::ostream& out, const char* value, bool binary = false);
+    static MStatus writeInt(std::ostream& out, const int value, bool binary = false);
+    static MStatus writeFloat(std::ostream& out, const float value, bool binary = false);
+    static MStatus writeDouble(std::ostream& out, const double value, bool binary = false);
+    static MStatus readChar(std::istream& in, char& value, bool binary = false);
+    static MStatus readCharBuffer(std::istream& in, char*& value, unsigned int length, bool binary = false);
+    static MStatus readInt(std::istream& in, int& value, bool binary = false);
+    static MStatus readFloat(std::istream& in, float& value, bool binary = false);
+    static MStatus readDouble(std::istream& in, double& value, bool binary = false);
+};
+
+// A stopwatch over a steady clock. The times are kept as seconds; elapsedTime() reports the interval to two decimals.
+class MTimer {
+public:
+    MTimer();
+    MTimer(const MTimer& other);
+    ~MTimer();
+    void beginTimer();
+    void endTimer();
+    double elapsedTime();
+    MTimer& operator=(const MTimer& rhs);
+    bool operator==(const MTimer& rhs) const;
+    bool operator!=(const MTimer& rhs) const;
+    void clear();
+
+private:
+    double begin_;
+    double end_;
+    bool running_;
+};
+
+// A long computation's progress and interrupt state. The kit keeps the progress values; there is no host progress bar
+// or cursor to drive, and no interrupt arrives without one, so isInterruptRequested() stays false.
+class MComputation {
+public:
+    MComputation();
+    virtual ~MComputation();
+    void beginComputation(bool showProgressBar = false, bool isInterruptable = true, bool useWaitCursor = true);
+    bool isInterruptRequested();
+    void endComputation();
+    MStatus setProgressRange(const int minValue, const int maxValue);
+    int progressMin(MStatus* ReturnStatus = 0) const;
+    int progressMax(MStatus* ReturnStatus = 0) const;
+    MStatus setProgress(const int amount);
+    int progress(MStatus* ReturnStatus = 0) const;
+    MStatus setProgressStatus(const MString&);
+    static const char* className();
+
+private:
+    bool active_;
+    bool progressBar_;
+    int min_;
+    int max_;
+    int value_;
+    MString status_;
+};
+
 // A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
 // Two ids are equal only when all three agree.
 class MStringResourceId {
@@ -593,6 +656,38 @@ private:
     unsigned int increment_ = 8;
 };
 
+// A string interned once and compared by identity. Copies share the stored text, so equality is constant time.
+class MUniqueString {
+public:
+    MUniqueString();
+    MUniqueString(const MUniqueString& other);
+    ~MUniqueString();
+    MUniqueString(MUniqueString&& other);
+    MUniqueString& operator=(MUniqueString&& other);
+    const MString& string() const;
+    size_t hash() const;
+    bool operator==(const MUniqueString& other) const;
+    bool operator!=(const MUniqueString& other) const;
+    bool operator>(const MUniqueString& other) const;
+    bool operator>=(const MUniqueString& other) const;
+    bool operator<(const MUniqueString& other) const;
+    bool operator<=(const MUniqueString& other) const;
+    bool operator==(const MString& other) const;
+    bool operator==(const char* other) const;
+    bool operator!=(const MString& other) const;
+    bool operator!=(const char* other) const;
+    static MUniqueString intern(const MString& s);
+
+    // The kit's own: the interned identity, for containers and the ordering operators.
+    std::size_t identity() const;
+
+    // The kit's own: the record the table keeps alive while any copy exists.
+    struct Entry;
+
+private:
+    std::shared_ptr<const Entry> entry_;
+};
+
 // A URI in the RFC 3986 sense: scheme, authority (user info, host and port), path, query and fragment. Components are
 // kept as given; asString() joins them back in that order. Query pairs keep their order and repeats, and the default
 // separators are '=' between a key and value and '&' between pairs.
@@ -793,9 +888,11 @@ public:
         kLocator = 281,
         kCamera = 250,
         kLight = 302,
+        kAmbientLight = 303,
         kNonAmbientLight = 304,
         kAreaLight = 305,
         kNonExtendedLight = 307,
+        kDirectionalLight = 308,
         kPointLight = 309,
         kSpotLight = 310,
         kVolumeLight = 898,
@@ -828,9 +925,13 @@ public:
         kScaleConstraint = 244,
         kSet = 471,
         kShadingEngine = 320,
+        kExpression = 327,
         kLambert = 371,
         kReflect = 372,
+        kBlinn = 373,
         kPhong = 374,
+        kPhongExplorer = 375,
+        kLayeredShader = 376,
         kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
@@ -848,7 +949,12 @@ public:
         kPluginTransformNode = 914,
         kPluginConstraintNode = 1018,
         kPluginShape = 712,
+        kSubdivCVComponent = 702,
+        kSubdivEdgeComponent = 703,
+        kSubdivFaceComponent = 704,
         kPluginIkSolver = 762,
+        kReference = 756,
+        kInstancer = 763,
         kPluginData = 602,
         kSphereData = 605,
         kWeightFunctionData = 1148,
@@ -882,13 +988,23 @@ public:
         kLatticeData = 588,
         kFloatArrayData = 1038,
         kIntArrayData = 586,
+        kUintArrayData = 587,
         kStringArrayData = 607,
         kPointArrayData = 603,
         kVectorArrayData = 608,
+        kMatrixArrayData = 604,
+        kUInt64ArrayData = 814,
+        kFloatVectorArrayData = 1015,
         kRamp = 504,
         kComponent = 535,
+        kIsoparmComponent = 540,
+        kSurfaceCVComponent = 542,
+        kSurfaceEPComponent = 543,
+        kSurfaceKnotComponent = 544,
         kSingleIndexedComponent = 714,
         kDoubleIndexedComponent = 715,
+        kTripleIndexedComponent = 716,
+        kUint64SingleIndexedComponent = 1041,
         kMeshComponent = 550,
         kMeshVertComponent = 554,
         kMeshEdgeComponent = 551,
@@ -900,8 +1016,11 @@ public:
         kPlugin = 582,
         kWorld = 247,
         kAssembly = 1082,
+        kContainer = 1014,
         kToolContext = 1095,
         kCameraSet = 1012,
+        kComponentListData = 1200,
+        kDynArrayAttrsData = 1201,
     };
 };
 
@@ -1252,6 +1371,42 @@ public:
 
 private:
     unsigned int value_;
+    friend class MIffFile;
+};
+
+// Reads an IFF image file: groups, chunks and the numbers they hold.
+class MIffFile {
+public:
+    MIffFile();
+    MIffFile(const MString& fileName);
+    virtual ~MIffFile();
+    MStatus open(const MString& fileName);
+    MStatus close();
+    bool isActive() const;
+    MStatus beginReadGroup(MIffTag& id, MIffTag& type);
+    MStatus endReadGroup();
+    const void* getChunk(MIffTag& chunkTag, unsigned* byteCount);
+    MStatus beginGet(MIffTag& chunkTag, unsigned* byteCount);
+    MStatus endGet();
+    int get(void* buf, unsigned byteCount, MStatus* stat = 0);
+    MStatus iffGetShort(short int& result);
+    MStatus iffGetInt(int& result);
+    MStatus iffGetFloat(float& result);
+    static const char* className();
+
+private:
+    struct Group {
+        size_t begin;
+        size_t end;
+    };
+    bool inGroup() const;
+    size_t currentEnd() const;
+    std::vector<unsigned char> bytes_;
+    size_t at_;
+    size_t chunkAt_;
+    size_t chunkEnd_;
+    std::vector<Group> groups_;
+    bool active_;
 };
 
 class MImage {

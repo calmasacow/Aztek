@@ -1,0 +1,182 @@
+// AEalignCommon: the Attribute Editor page shared by the align-curve and align-surface nodes. It shows the positional
+// continuity and its type, the tangent continuity and its type, the curvature continuity with its scales, and the
+// interior blending values.
+
+global string $gAEalignNode = "";
+global string $gAEalignWhich = "alignCurve";
+
+proc string aalignSafe(string $name)
+{
+    string $safe = `substituteAllString $name "." "_"`;
+    return $safe;
+}
+
+proc string aalignNode(string $nodeName)
+{
+    global string $gAEalignNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEalignNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    if ($name == "" || !`objExists $name`) {
+        string $curves[] = `ls -type alignCurve`;
+        string $surfaces[] = `ls -type alignSurface`;
+        if (size($curves) > 0)
+            $name = $curves[0];
+        else if (size($surfaces) > 0)
+            $name = $surfaces[0];
+    }
+    $gAEalignNode = $name;
+    return $name;
+}
+
+proc int aalignHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int aalignValue(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (aalignHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string aalignMenuName(string $which, string $attrName)
+{
+    return ("AEalign" + $which + "Type_" + aalignSafe($attrName));
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Positional continuity.
+
+global proc AEalignPositionContinuityTypeNew(string $attrName)
+{
+    string $node = aalignNode("");
+    string $menu = aalignMenuName("Position", $attrName);
+    if (`optionMenu -exists $menu`)
+        return;
+    optionMenu -label "Position" -changeCommand ("AEalignPositionContinuityTypeReplace \"" + `encodeString $attrName` + "\"") $menu;
+    menuItem -label "First";
+    menuItem -label "Second";
+    menuItem -label "Both";
+    menuItem -label "First End";
+    menuItem -label "Second End";
+    menuItem -label "Both Ends";
+}
+
+global proc AEalignPositionContinuityTypeReplace(string $attrName)
+{
+    string $node = aalignNode("");
+    string $menu = aalignMenuName("Position", $attrName);
+    int $value = aalignValue($node, "positionalContinuityType", 1);
+    if (`optionMenu -exists $menu`) {
+        catchQuiet($value = `optionMenu -query -select $menu`);
+        if (aalignHas($node, "positionalContinuityType"))
+            catchQuiet(`setAttr ($node + ".positionalContinuityType") $value`);
+    }
+    optionVar -intValue ("AEalignPositionType_" + aalignSafe($attrName)) $value;
+}
+
+global proc AEalignTangentContinuityTypeNew(string $attrName)
+{
+    string $node = aalignNode("");
+    string $menu = aalignMenuName("Tangent", $attrName);
+    if (`optionMenu -exists $menu`)
+        return;
+    optionMenu -label "Tangent" -changeCommand ("AEalignTangentContinuityTypeReplace \"" + `encodeString $attrName` + "\"") $menu;
+    menuItem -label "First";
+    menuItem -label "Second";
+}
+
+global proc AEalignTangentContinuityTypeReplace(string $attrName)
+{
+    string $node = aalignNode("");
+    string $menu = aalignMenuName("Tangent", $attrName);
+    int $value = aalignValue($node, "tangentContinuityType", 1);
+    if (`optionMenu -exists $menu`) {
+        catchQuiet($value = `optionMenu -query -select $menu`);
+        if (aalignHas($node, "tangentContinuityType"))
+            catchQuiet(`setAttr ($node + ".tangentContinuityType") $value`);
+    }
+    optionVar -intValue ("AEalignTangentType_" + aalignSafe($attrName)) $value;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The page's groups.
+
+global proc positionalContinuityTypeControls(string $nodeName)
+{
+    string $node = aalignNode($nodeName);
+    editorTemplate -callCustom "AEalignPositionContinuityTypeNew" "AEalignPositionContinuityTypeReplace" "positionalContinuityType";
+}
+
+global proc positionalContinuityControls(string $nodeName)
+{
+    string $node = aalignNode($nodeName);
+    editorTemplate -beginLayout "Positional Continuity" -collapse 0;
+    if (aalignHas($node, "positionalContinuity"))
+        editorTemplate -addControl "positionalContinuity";
+    positionalContinuityTypeControls($node);
+    editorTemplate -endLayout;
+}
+
+global proc tangentContinuityControls(string $nodeName)
+{
+    string $node = aalignNode($nodeName);
+    editorTemplate -beginLayout "Tangent Continuity" -collapse 0;
+    if (aalignHas($node, "tangentContinuity"))
+        editorTemplate -addControl "tangentContinuity";
+    editorTemplate -callCustom "AEalignTangentContinuityTypeNew" "AEalignTangentContinuityTypeReplace" "tangentContinuityType";
+    editorTemplate -endLayout;
+}
+
+global proc curvatureContinuityControls(string $nodeName)
+{
+    string $node = aalignNode($nodeName);
+    editorTemplate -beginLayout "Curvature Continuity" -collapse 1;
+    if (aalignHas($node, "curvatureContinuity"))
+        editorTemplate -addControl "curvatureContinuity";
+    if (aalignHas($node, "curvatureScale1"))
+        editorTemplate -addControl "curvatureScale1";
+    if (aalignHas($node, "curvatureScale2"))
+        editorTemplate -addControl "curvatureScale2";
+    editorTemplate -endLayout;
+}
+
+global proc interiorBlendingControls(string $nodeName)
+{
+    string $node = aalignNode($nodeName);
+    editorTemplate -beginLayout "Interior Blending" -collapse 1;
+    if (aalignHas($node, "tangentScale1"))
+        editorTemplate -addControl "tangentScale1";
+    if (aalignHas($node, "tangentScale2"))
+        editorTemplate -addControl "tangentScale2";
+    if (aalignHas($node, "joinParameter"))
+        editorTemplate -addControl "joinParameter";
+    editorTemplate -endLayout;
+}
+
+global proc AEalignCommon(string $nodeName, string $whichAlignNode)
+{
+    global string $gAEalignNode;
+    global string $gAEalignWhich;
+    $gAEalignNode = aalignNode($nodeName);
+    $gAEalignWhich = $whichAlignNode;
+    string $node = $gAEalignNode;
+    editorTemplate -beginScrollLayout;
+    positionalContinuityControls($node);
+    tangentContinuityControls($node);
+    curvatureContinuityControls($node);
+    interiorBlendingControls($node);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

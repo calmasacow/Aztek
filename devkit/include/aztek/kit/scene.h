@@ -27,6 +27,7 @@ class MDGContext;
 class MUuid;
 class MExternalContentInfoTable;
 class MExternalContentLocationTable;
+class MPlane;
 namespace adsk { namespace Data { class Associations; } }
 
 // Changes the current dependency-graph evaluation context for the lifetime of the guard. Guards nest: each one
@@ -322,18 +323,38 @@ private:
     std::vector<MObject> comps_;
 };
 
-// A selection with a primary item and symmetry information. The kit keeps the selection itself.
+// A selection with a primary item and the symmetry the host reports for it. The selection, symmetry list, matrix and
+// plane are all kept here so both halves stay readable without another scene query.
 class MRichSelection {
 public:
     MRichSelection();
-    ~MRichSelection();
+    MRichSelection(const MRichSelection& src);
+    virtual ~MRichSelection();
+    MRichSelection& operator=(const MRichSelection& src);
+    MStatus getSelection(MSelectionList& selection) const;
+    MStatus getSymmetry(MSelectionList& symmetry) const;
+    MStatus getSymmetryMatrix(MMatrix& symmetryMatrix, MSpace::Space& space) const;
+    MStatus getSymmetryMatrix(const MDagPath& path, MSpace::Space space, MMatrix& symmetryMatrix) const;
+    MStatus getSymmetryPlane(const MDagPath& path, MSpace::Space space, MPlane& plane) const;
     MStatus clear();
-    MSelectionList& selection();
-    const MSelectionList& selection() const;
-    MStatus setSelection(const MSelectionList& list);
+    MStatus setSelection(const MSelectionList& selection);
+    static const char* className() { return "MRichSelection"; }
+
+    // The kit's own: the primary list without a copy, and the symmetry the host would have supplied.
+    MSelectionList& selection() { return selection_; }
+    const MSelectionList& selection() const { return selection_; }
+    MStatus azSetSymmetry(const MSelectionList& symmetry);
+    MStatus azSetSymmetryMatrix(const MMatrix& matrix, MSpace::Space space);
+    MStatus azSetSymmetryPlane(double a, double b, double c, double d);
 
 private:
     MSelectionList selection_;
+    MSelectionList symmetry_;
+    MMatrix symmetryMatrix_;
+    MSpace::Space symmetrySpace_;
+    bool hasSymmetryMatrix_;
+    double plane_[4];
+    bool hasPlane_;
 };
 
 namespace adsk {
@@ -691,18 +712,60 @@ public:
     static MStatus setSelectionMode(MSelectionMode mode);
 };
 
-// A node type as a class, enough to name it beside an extension attribute.
+// A node type as a class: its identity, classification, attributes and extension attributes. The kit keeps the class
+// information in the same registry that holds plug-in node types; a built-in type has no type id or plug-in owner here.
 class MNodeClass {
 public:
     MNodeClass();
-    explicit MNodeClass(const MString& typeName);
-    explicit MNodeClass(const MTypeId& typeId);
-    MString typeName(MStatus* status = 0) const;
+    MNodeClass(const MString& nodeClassName);
+    MNodeClass(const MTypeId& nodeTypeId);
+    MTypeId typeId() const;
+    MString typeName() const;
+    MString classification() const;
+    MStatus addToClassification(const MString& str);
+    MStatus removeFromClassification(const MString& str);
+    MString pluginName(MStatus* ReturnStatus = 0) const;
+    MStatus addExtensionAttribute(const MObject& attr) const;
+    MStatus removeExtensionAttribute(const MObject& attr) const;
+    MStatus removeExtensionAttributeIfUnset(const MObject& attr) const;
+    MStatus getAttributes(MObjectArray& attr) const;
+    unsigned int attributeCount(MStatus* ReturnStatus = 0) const;
+    MObject attribute(unsigned int index, MStatus* ReturnStatus = 0) const;
+    MObject attribute(const MString& attrName, MStatus* ReturnStatus = 0) const;
+    bool hasAttribute(const MString& attrName, MStatus* ReturnStatus = 0) const;
+
+    // The kit's own: the status-checked spelling the earlier kit used.
+    MString typeName(MStatus* status) const;
     bool isValid(MStatus* status = 0) const;
     static const char* className() { return "MNodeClass"; }
 
 private:
     MString typeName_;
+};
+
+// Namespace tree operations. The kit keeps its own tree for these queries and edits; scene nodes live in the host, so
+// getNamespaceObjects() reports an empty list until a node is placed in a namespace through the kit.
+class MNamespace {
+public:
+    static MStatus addNamespace(const MString& name, const MString* parent = 0);
+    static MString validateName(const MString& name, MStatus* ReturnStatus = 0);
+    static MString currentNamespace(MStatus* ReturnStatus = 0);
+    static MStatus setCurrentNamespace(const MString& name);
+    static MStringArray getNamespaces(const bool recurse = false, MStatus* ReturnStatus = 0);
+    static MStringArray getNamespaces(const MString& parentNamespace, const bool recurse = false, MStatus* ReturnStatus = 0);
+    static bool namespaceExists(const MString& name, MStatus* ReturnStatus = 0);
+    static MString parentNamespace(MStatus* ReturnStatus = 0);
+    static MStatus removeNamespace(const MString& name, bool removeContents = false);
+    static MStatus renameNamespace(const MString& oldName, const MString& newName, const MString* parent = 0);
+    static MObjectArray getNamespaceObjects(const MString& parentNamespace, const bool recurse = false, MStatus* ReturnStatus = 0);
+    static MStatus moveNamespace(const MString& src, const MString& dst, const bool force = false);
+    static MString rootNamespace(MStatus* ReturnStatus = 0);
+    static bool relativeNames(MStatus* ReturnStatus = 0);
+    static MStatus setRelativeNames(bool newState);
+    static MString getNamespaceFromName(const MString& fullName, MStatus* ReturnStatus = 0);
+    static MString stripNamespaceFromName(const MString& fullName, MStatus* ReturnStatus = 0);
+    static MString makeNamepathAbsolute(const MString& namepath, MStatus* ReturnStatus = 0);
+    static const char* className() { return "MNamespace"; }
 };
 
 class MDGModifier {
@@ -1013,6 +1076,95 @@ public:
     MObject getAssembly(MStatus* status = 0) const;
 
     static MObjectArray getTopLevelAssemblies();
+};
+
+// A reference or reference-edits file in the scene: its file names, its namespace, the nodes it owns and its parent.
+class MFnReference : public MFnDependencyNode {
+public:
+    MFnReference();
+    MFnReference(MObject& object, MStatus* ReturnStatus = 0);
+    MFnReference(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnReference();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    bool isValidReference(MStatus* ReturnStatus = 0) const;
+    MString fileName(bool resolvedName, bool includePath, bool includeCopyNumber, MStatus* ReturnStatus = 0) const;
+    MString associatedNamespace(bool shortName, MStatus* ReturnStatus = 0) const;
+    MString parentFileName(bool resolvedName, bool includePath, bool includeCopyNumber,
+                           MStatus* ReturnStatus = 0) const;
+    MObject parentReference(MStatus* ReturnStatus = 0) const;
+    MObject parentAssembly(MStatus* ReturnStatus = 0) const;
+    bool containsNode(const MObject& node, MStatus* ReturnStatus = 0) const;
+    bool containsNodeExactly(const MObject& node, MStatus* ReturnStatus = 0) const;
+    void nodes(MObjectArray& nodes, MStatus* ReturnStatus = 0) const;
+    bool isLoaded(MStatus* ReturnStatus = 0) const;
+    bool isLocked(MStatus* ReturnStatus = 0) const;
+    bool isExportEditsFile(MStatus* ReturnStatus = 0) const;
+    static bool ignoreReferenceEdits();
+    static void setIgnoreReferenceEdits(bool ignoreEdits);
+
+    // The kit's own: makes a reference object the queries above describe.
+    MObject create(const MString& fileName, const MString& nameSpace = MString(), MStatus* status = 0);
+    void azSetParent(const MObject& parent);
+    void azAddNode(const MObject& node);
+};
+
+// An expression node: its text, its default object, whether it is animated, its evaluation and unit conversion.
+class MFnExpression : public MFnDependencyNode {
+public:
+    enum UnitConversion { kAll, kNone, kAngularOnly };
+
+    MFnExpression();
+    MFnExpression(MObject& object, MStatus* ReturnStatus = 0);
+    MFnExpression(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnExpression();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(const MString& expression, const MObject& object = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MString expression(MStatus* ReturnStatus = 0);
+    MStatus setExpression(const MString& expression);
+    MStatus getDefaultObject(MObject& object);
+    MStatus setDefaultObject(MObject& object);
+    bool isAnimated(MStatus* ReturnStatus = 0);
+    MStatus setAnimated(bool value = false);
+    MStatus evaluate(MDoubleArray& result);
+    UnitConversion unitConversion(MStatus* ReturnStatus = 0) const;
+    MStatus setUnitConversion(UnitConversion conversion);
+    MStatus getExpression(MString& expression);
+};
+
+// A container node: its published names and plugs, its members and subcontainers, its parent and root transform.
+class MFnContainerNode : public MFnDependencyNode {
+public:
+    enum MPublishNodeType { kParentAnchor, kChildAnchor, kGeneric };
+
+    MFnContainerNode();
+    MFnContainerNode(MObject& object, MStatus* ReturnStatus = 0);
+    MFnContainerNode(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnContainerNode();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MStatus getPublishedPlugs(MPlugArray& publishedPlugs, MStringArray& publishedNames) const;
+    MStatus getPublishedNames(MStringArray& publishedNames, bool unboundOnly) const;
+    MStatus getMembers(MObjectArray& members) const;
+    MStatus getSubcontainers(MObjectArray& members) const;
+    MStatus getParentContainer(MObject& parent) const;
+    MStatus getRootTransform(MObject& root) const;
+    MStatus getPublishedNodes(MPublishNodeType type, MStringArray& publishedNames, MObjectArray& nodes) const;
+    MStatus clear();
+    MStatus makeCurrent(bool isCurrent = true);
+    bool isCurrent(MStatus* status = 0);
+    static MObject getCurrentAsMObject();
+
+    // The kit's own: makes a container and gives it members and published names the queries return.
+    MObject create(const MString& name, MStatus* status = 0);
+    void azAddMember(const MObject& member);
+    void azPublishName(const MString& name, const MPlug& plug = MPlug());
+    void azSetParentContainer(const MObject& parent);
+    void azSetRootTransform(const MObject& root);
 };
 
 // The common light values: colour, intensity, shadows and the three shading contributions.

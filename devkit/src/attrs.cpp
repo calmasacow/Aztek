@@ -506,6 +506,396 @@ MStatus MFnVectorArrayData::copyTo(MVectorArray& out) const {
     return MS::kSuccess;
 }
 
+// Unsigned integer, 64-bit integer, matrix and float-vector arrays. Each keeps its own typed vector so no value loses
+// bits on the way in or out.
+
+#define AZ_SIMPLE_ARRAY_CTORS(Fn, Kind)                                                                                  \
+    Fn::Fn() : proxy_() {}                                                                                               \
+    Fn::Fn(MObject& o, MStatus* st) : Fn(static_cast<const MObject&>(o), st) {}                                          \
+    Fn::Fn(const MObject& o, MStatus* st) {                                                                              \
+        obj_ = o;                                                                                                        \
+        if (st) *st = dataOf(o, Kind) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);                          \
+    }                                                                                                                    \
+    Fn::~Fn() {}                                                                                                         \
+    MFn::Type Fn::type() const { return Kind; }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnUintArrayData, MFn::kUintArrayData)
+unsigned int MFnUintArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->uints.size() : 0;
+}
+unsigned int MFnUintArrayData::operator[](unsigned int i) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    return d && i < d->uints.size() ? d->uints[i] : 0;
+}
+unsigned int& MFnUintArrayData::operator[](unsigned int i) {
+    static unsigned int fallback = 0;
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d || i >= d->uints.size()) {
+        fallback = 0;
+        return fallback;
+    }
+    return d->uints[i];
+}
+MStatus MFnUintArrayData::set(unsigned int element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d || index >= d->uints.size()) return MS::kInvalidParameter;
+    d->uints[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnUintArrayData::copyTo(MUintArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->uints.size(); ++i) out.append(d->uints[i]);
+    return MS::kSuccess;
+}
+MStatus MFnUintArrayData::set(const MUintArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kUintArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->uints.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->uints.push_back(values[i]);
+    return MS::kSuccess;
+}
+MUintArray MFnUintArrayData::array(MStatus* st) {
+    MUintArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kUintArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnUintArrayData::create(const MUintArray& values, MStatus* st) {
+    obj_ = newData(MFn::kUintArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnUintArrayData::create(MStatus* st) { return create(MUintArray(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnUInt64ArrayData, MFn::kUInt64ArrayData)
+unsigned int MFnUInt64ArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->uints64.size() : 0;
+}
+MUint64 MFnUInt64ArrayData::operator[](unsigned int i) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    return d && i < d->uints64.size() ? d->uints64[i] : 0;
+}
+MUint64& MFnUInt64ArrayData::operator[](unsigned int i) {
+    static MUint64 fallback = 0;
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d || i >= d->uints64.size()) {
+        fallback = 0;
+        return fallback;
+    }
+    return d->uints64[i];
+}
+MStatus MFnUInt64ArrayData::set(MUint64 element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d || index >= d->uints64.size()) return MS::kInvalidParameter;
+    d->uints64[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnUInt64ArrayData::copyTo(MUint64Array& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->uints64.size(); ++i) out.append(d->uints64[i]);
+    return MS::kSuccess;
+}
+MStatus MFnUInt64ArrayData::set(const MUint64Array& values) {
+    ObjectData* d = dataOf(obj_, MFn::kUInt64ArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->uints64.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->uints64.push_back(values[i]);
+    return MS::kSuccess;
+}
+MUint64Array MFnUInt64ArrayData::array(MStatus* st) {
+    MUint64Array out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kUInt64ArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnUInt64ArrayData::create(const MUint64Array& values, MStatus* st) {
+    obj_ = newData(MFn::kUInt64ArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnUInt64ArrayData::create(MStatus* st) { return create(MUint64Array(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnMatrixArrayData, MFn::kMatrixArrayData)
+unsigned int MFnMatrixArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->matrices.size() : 0;
+}
+const MMatrix& MFnMatrixArrayData::operator[](unsigned int i) const {
+    static MMatrix fallback;
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || i >= d->matrices.size()) {
+        fallback.setToIdentity();
+        return fallback;
+    }
+    return d->matrices[i];
+}
+MMatrix& MFnMatrixArrayData::operator[](unsigned int i) {
+    static MMatrix fallback;
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || i >= d->matrices.size()) {
+        fallback.setToIdentity();
+        return fallback;
+    }
+    return d->matrices[i];
+}
+MStatus MFnMatrixArrayData::set(MMatrix& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d || index >= d->matrices.size()) return MS::kInvalidParameter;
+    d->matrices[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnMatrixArrayData::copyTo(MMatrixArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->matrices.size(); ++i) out.append(d->matrices[i]);
+    return MS::kSuccess;
+}
+MStatus MFnMatrixArrayData::set(const MMatrixArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kMatrixArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->matrices.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->matrices.push_back(values[i]);
+    return MS::kSuccess;
+}
+MMatrixArray MFnMatrixArrayData::array(MStatus* st) {
+    MMatrixArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kMatrixArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnMatrixArrayData::create(const MMatrixArray& values, MStatus* st) {
+    obj_ = newData(MFn::kMatrixArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnMatrixArrayData::create(MStatus* st) { return create(MMatrixArray(), st); }
+
+AZ_SIMPLE_ARRAY_CTORS(MFnFloatVectorArrayData, MFn::kFloatVectorArrayData)
+unsigned int MFnFloatVectorArrayData::length(MStatus* st) const {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d ? (unsigned int)d->fvectors.size() : 0;
+}
+const MFloatVector& MFnFloatVectorArrayData::operator[](unsigned int i) const {
+    static MFloatVector fallback;
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || i >= d->fvectors.size()) {
+        fallback = MFloatVector();
+        return fallback;
+    }
+    return d->fvectors[i];
+}
+MFloatVector& MFnFloatVectorArrayData::operator[](unsigned int i) {
+    static MFloatVector fallback;
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || i >= d->fvectors.size()) {
+        fallback = MFloatVector();
+        return fallback;
+    }
+    return d->fvectors[i];
+}
+MStatus MFnFloatVectorArrayData::set(MFloatVector& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d || index >= d->fvectors.size()) return MS::kInvalidParameter;
+    d->fvectors[index] = element;
+    return MS::kSuccess;
+}
+MStatus MFnFloatVectorArrayData::copyTo(MFloatVectorArray& out) const {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    out.clear();
+    if (!d) return MS::kInvalidParameter;
+    for (size_t i = 0; i < d->fvectors.size(); ++i) out.append(d->fvectors[i]);
+    return MS::kSuccess;
+}
+MStatus MFnFloatVectorArrayData::set(const MFloatVectorArray& values) {
+    ObjectData* d = dataOf(obj_, MFn::kFloatVectorArrayData);
+    if (!d) return MS::kInvalidParameter;
+    d->fvectors.clear();
+    for (unsigned int i = 0; i < values.length(); ++i) d->fvectors.push_back(values[i]);
+    return MS::kSuccess;
+}
+MFloatVectorArray MFnFloatVectorArrayData::array(MStatus* st) {
+    MFloatVectorArray out;
+    copyTo(out);
+    if (st) *st = dataOf(obj_, MFn::kFloatVectorArrayData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return out;
+}
+MObject MFnFloatVectorArrayData::create(const MFloatVectorArray& values, MStatus* st) {
+    obj_ = newData(MFn::kFloatVectorArrayData);
+    set(values);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnFloatVectorArrayData::create(MStatus* st) { return create(MFloatVectorArray(), st); }
+// ---------------------------------------------------------------------------------------------------------------------
+// Array attribute and component list data
+
+static ObjectData* dynArrayData(const MObject& o, MStatus* st) {
+    ObjectData* d = dataOf(o, MFn::kDynArrayAttrsData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d;
+}
+
+static ObjectData* componentListData(const MObject& o, MStatus* st) {
+    ObjectData* d = dataOf(o, MFn::kComponentListData);
+    if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return d;
+}
+
+MFnArrayAttrsData::MFnArrayAttrsData() {}
+MFnArrayAttrsData::MFnArrayAttrsData(MObject& o, MStatus* st) { obj_ = o; dynArrayData(o, st); }
+MFnArrayAttrsData::MFnArrayAttrsData(const MObject& o, MStatus* st) { obj_ = o; dynArrayData(o, st); }
+MFnArrayAttrsData::~MFnArrayAttrsData() {}
+MFn::Type MFnArrayAttrsData::type() const { return MFn::kDynArrayAttrsData; }
+bool MFnArrayAttrsData::azAttached(MStatus* st) const { return dynArrayData(obj_, st) != 0; }
+MStatus MFnArrayAttrsData::clear() {
+    if (!azAttached(0)) return MS::kFailure;
+    obj_.azData()->arrayAttrs.clear();
+    return MS::kSuccess;
+}
+unsigned int MFnArrayAttrsData::count() const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    return d && d->type == MFn::kDynArrayAttrsData ? (unsigned int)d->arrayAttrs.size() : 0;
+}
+MStringArray MFnArrayAttrsData::list(MStatus* st) const {
+    MStringArray out;
+    if (!azAttached(st)) return out;
+    const std::map<std::string, ArrayAttrValue>& values = obj_.azData()->arrayAttrs;
+    for (std::map<std::string, ArrayAttrValue>::const_iterator it = values.begin(); it != values.end(); ++it)
+        out.append(MString(it->first));
+    return out;
+}
+bool MFnArrayAttrsData::checkArrayExist(const MString attrName, MFnArrayAttrsData::Type& arrayType, MStatus* st) {
+    if (!azAttached(st)) {
+        arrayType = kInvalid;
+        return false;
+    }
+    const std::map<std::string, ArrayAttrValue>& values = obj_.azData()->arrayAttrs;
+    std::map<std::string, ArrayAttrValue>::const_iterator it = values.find(attrName.str());
+    if (it == values.end()) {
+        arrayType = kInvalid;
+        return false;
+    }
+    arrayType = (MFnArrayAttrsData::Type)it->second.kind;
+    return true;
+}
+MVectorArray MFnArrayAttrsData::vectorArray(const MString attrName, MStatus* st) {
+    MVectorArray out;
+    if (!azAttached(st)) return out;
+    ArrayAttrValue& value = obj_.azData()->arrayAttrs[attrName.str()];
+    if (value.kind == 0) value.kind = kVectorArray;
+    if (value.kind != kVectorArray) return out;
+    for (size_t i = 0; i < value.vectors.size(); ++i) out.append(value.vectors[i]);
+    return out;
+}
+MDoubleArray MFnArrayAttrsData::doubleArray(const MString attrName, MStatus* st) {
+    MDoubleArray out;
+    if (!azAttached(st)) return out;
+    ArrayAttrValue& value = obj_.azData()->arrayAttrs[attrName.str()];
+    if (value.kind == 0) value.kind = kDoubleArray;
+    if (value.kind != kDoubleArray) return out;
+    for (size_t i = 0; i < value.doubles.size(); ++i) out.append(value.doubles[i]);
+    return out;
+}
+MIntArray MFnArrayAttrsData::intArray(const MString attrName, MStatus* st) {
+    MIntArray out;
+    if (!azAttached(st)) return out;
+    ArrayAttrValue& value = obj_.azData()->arrayAttrs[attrName.str()];
+    if (value.kind == 0) value.kind = kIntArray;
+    if (value.kind != kIntArray) return out;
+    for (size_t i = 0; i < value.ints.size(); ++i) out.append(value.ints[i]);
+    return out;
+}
+MStringArray MFnArrayAttrsData::stringArray(const MString attrName, MStatus* st) {
+    MStringArray out;
+    if (!azAttached(st)) return out;
+    ArrayAttrValue& value = obj_.azData()->arrayAttrs[attrName.str()];
+    if (value.kind == 0) value.kind = kStringArray;
+    if (value.kind != kStringArray) return out;
+    for (size_t i = 0; i < value.strings.size(); ++i) out.append(MString(value.strings[i]));
+    return out;
+}
+MObject MFnArrayAttrsData::create(MStatus* st) {
+    obj_ = newData(MFn::kDynArrayAttrsData);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MVectorArray MFnArrayAttrsData::getVectorData(const MString attrName, MStatus* st) { return vectorArray(attrName, st); }
+MDoubleArray MFnArrayAttrsData::getDoubleData(const MString attrName, MStatus* st) { return doubleArray(attrName, st); }
+MIntArray MFnArrayAttrsData::getIntData(const MString attrName, MStatus* st) { return intArray(attrName, st); }
+MStringArray MFnArrayAttrsData::getStringData(const MString attrName, MStatus* st) { return stringArray(attrName, st); }
+const char* MFnArrayAttrsData::className() { return "MFnArrayAttrsData"; }
+
+MFnComponentListData::MFnComponentListData() {}
+MFnComponentListData::MFnComponentListData(MObject& o, MStatus* st) { obj_ = o; componentListData(o, st); }
+MFnComponentListData::MFnComponentListData(const MObject& o, MStatus* st) { obj_ = o; componentListData(o, st); }
+MFnComponentListData::~MFnComponentListData() {}
+MFn::Type MFnComponentListData::type() const { return MFn::kComponentListData; }
+bool MFnComponentListData::azAttached(MStatus* st) const { return componentListData(obj_, st) != 0; }
+unsigned int MFnComponentListData::length(MStatus* st) const {
+    if (!azAttached(st)) return 0;
+    return (unsigned int)obj_.azData()->components.size();
+}
+bool MFnComponentListData::has(const MObject& o, MStatus* st) const {
+    if (!azAttached(st)) return false;
+    const std::vector<MObject>& items = obj_.azData()->components;
+    for (size_t i = 0; i < items.size(); ++i)
+        if (items[i] == o) return true;
+    return false;
+}
+MObject MFnComponentListData::operator[](unsigned int index) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || d->type != MFn::kComponentListData || index >= d->components.size()) return MObject();
+    return d->components[index];
+}
+MStatus MFnComponentListData::add(MObject& o) {
+    if (!azAttached(0) || o.isNull() || !o.hasFn(MFn::kComponent)) return MS::kFailure;
+    obj_.azData()->components.push_back(o);
+    return MS::kSuccess;
+}
+MStatus MFnComponentListData::remove(const MObject& o) {
+    if (!azAttached(0)) return MS::kFailure;
+    std::vector<MObject>& items = obj_.azData()->components;
+    for (std::vector<MObject>::iterator it = items.begin(); it != items.end(); ++it) {
+        if (*it == o) {
+            items.erase(it);
+            return MS::kSuccess;
+        }
+    }
+    return MS::kFailure;
+}
+MStatus MFnComponentListData::remove(unsigned int index) {
+    if (!azAttached(0)) return MS::kFailure;
+    std::vector<MObject>& items = obj_.azData()->components;
+    if (index >= items.size()) return MS::kFailure;
+    items.erase(items.begin() + index);
+    return MS::kSuccess;
+}
+MStatus MFnComponentListData::clear() {
+    if (!azAttached(0)) return MS::kFailure;
+    obj_.azData()->components.clear();
+    return MS::kSuccess;
+}
+MObject MFnComponentListData::create(MStatus* st) {
+    obj_ = newData(MFn::kComponentListData);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+const char* MFnComponentListData::className() { return "MFnComponentListData"; }
+
 MFnData::MFnData() {}
 MFnData::MFnData(MObject& object, MStatus* status) : MFnBase() {
     obj_ = object;
@@ -809,17 +1199,141 @@ MObject MFnLatticeData::lattice(MStatus* st) {
     return MObject();
 }
 
-MAttributePattern::MAttributePattern() {}
-MAttributePattern::MAttributePattern(const MString& name, const MString& expression) : name_(name), expression_(expression) {}
-MAttributePattern::MAttributePattern(const MAttributePattern& other) : name_(other.name_), expression_(other.expression_) {}
-MAttributePattern::~MAttributePattern() {}
-MAttributePattern& MAttributePattern::operator=(const MAttributePattern& other) {
-    name_ = other.name_;
-    expression_ = other.expression_;
+struct MAttributePatternData {
+    MString name;
+    MString expression;
+    std::vector<MObject> roots;
+};
+
+namespace {
+
+struct AttributePatternTable {
+    std::mutex lock;
+    std::vector<MAttributePattern*> patterns;
+};
+
+AttributePatternTable& attributePatterns() {
+    static AttributePatternTable table;
+    return table;
+}
+
+}  // namespace
+
+MAttributePattern::MAttributePattern() : registered_(false) {}
+MAttributePattern::MAttributePattern(const MString& name) : registered_(false) {
+    data_ = std::make_shared<MAttributePatternData>();
+    data_->name = name;
+    azRegister();
+}
+MAttributePattern::MAttributePattern(const MString& name, const MString& expression) : registered_(false) {
+    data_ = std::make_shared<MAttributePatternData>();
+    data_->name = name;
+    data_->expression = expression;
+    azRegister();
+}
+MAttributePattern::MAttributePattern(const MAttributePattern& rhs) : data_(rhs.data_), registered_(false) {}
+MAttributePattern::~MAttributePattern() { azUnregister(); }
+MAttributePattern& MAttributePattern::operator=(const MAttributePattern& rhs) {
+    if (this == &rhs) return *this;
+    azUnregister();
+    data_ = rhs.data_;
     return *this;
 }
-MString MAttributePattern::name() const { return name_; }
-MString MAttributePattern::expression() const { return expression_; }
+void MAttributePattern::azRegister() {
+    if (!data_ || data_->name.length() == 0) return;
+    AttributePatternTable& table = attributePatterns();
+    std::lock_guard<std::mutex> guard(table.lock);
+    table.patterns.push_back(this);
+    registered_ = true;
+}
+void MAttributePattern::azUnregister() {
+    if (!registered_) return;
+    AttributePatternTable& table = attributePatterns();
+    std::lock_guard<std::mutex> guard(table.lock);
+    for (std::vector<MAttributePattern*>::iterator it = table.patterns.begin(); it != table.patterns.end(); ++it) {
+        if (*it == this) {
+            table.patterns.erase(it);
+            break;
+        }
+    }
+    registered_ = false;
+}
+bool MAttributePattern::operator==(const MAttributePattern& rhs) const { return data_ == rhs.data_; }
+MString MAttributePattern::name(MStatus* status) const {
+    if (!data_ || data_->name.length() == 0) {
+        if (status) *status = MS::kFailure;
+        return MString();
+    }
+    if (status) *status = MS::kSuccess;
+    return data_->name;
+}
+unsigned int MAttributePattern::rootAttrCount(MStatus* status) const {
+    if (!data_) {
+        if (status) *status = MS::kFailure;
+        return 0;
+    }
+    if (status) *status = MS::kSuccess;
+    return (unsigned int)data_->roots.size();
+}
+MObject MAttributePattern::rootAttr(unsigned int idx, MStatus* status) const {
+    if (!data_) {
+        if (status) *status = MS::kFailure;
+        return MObject();
+    }
+    if (idx >= data_->roots.size()) {
+        if (status) *status = MS::kInvalidParameter;
+        return MObject();
+    }
+    if (status) *status = MS::kSuccess;
+    return data_->roots[idx];
+}
+MStatus MAttributePattern::removeRootAttr(unsigned int idx) {
+    if (!data_) return MS::kFailure;
+    if (idx >= data_->roots.size()) return MS::kInvalidParameter;
+    data_->roots.erase(data_->roots.begin() + idx);
+    return MS::kSuccess;
+}
+MStatus MAttributePattern::removeRootAttr(const MObject& attr) {
+    if (!data_) return MS::kFailure;
+    for (std::vector<MObject>::iterator it = data_->roots.begin(); it != data_->roots.end(); ++it) {
+        if (*it == attr) {
+            data_->roots.erase(it);
+            return MS::kSuccess;
+        }
+    }
+    return MS::kInvalidParameter;
+}
+MStatus MAttributePattern::addRootAttr(const MObject& attr) {
+    if (!data_) return MS::kFailure;
+    if (attr.isNull()) return MS::kInvalidParameter;
+    const std::shared_ptr<az::ObjectData>& d = attr.azData();
+    if (!d || !d->attr || d->attr->parent) return MS::kInvalidParameter;
+    for (size_t i = 0; i < data_->roots.size(); ++i)
+        if (data_->roots[i] == attr) return MS::kInvalidParameter;
+    data_->roots.push_back(attr);
+    return MS::kSuccess;
+}
+MAttributePattern* MAttributePattern::findPattern(const MString& name) {
+    AttributePatternTable& table = attributePatterns();
+    std::lock_guard<std::mutex> guard(table.lock);
+    for (size_t i = 0; i < table.patterns.size(); ++i) {
+        MAttributePattern* pattern = table.patterns[i];
+        MStatus status;
+        if (pattern && pattern->name(&status) == name && status) return pattern;
+    }
+    return 0;
+}
+unsigned int MAttributePattern::attrPatternCount() {
+    AttributePatternTable& table = attributePatterns();
+    std::lock_guard<std::mutex> guard(table.lock);
+    return (unsigned int)table.patterns.size();
+}
+MAttributePattern* MAttributePattern::attrPattern(unsigned int n) {
+    AttributePatternTable& table = attributePatterns();
+    std::lock_guard<std::mutex> guard(table.lock);
+    return n < table.patterns.size() ? table.patterns[n] : 0;
+}
+MString MAttributePattern::expression() const { return data_ ? data_->expression : MString(); }
 const char* MAttributePattern::className() { return "MAttributePattern"; }
 
 MAttributePatternArray::MAttributePatternArray() : increment_(8) {}
@@ -879,33 +1393,33 @@ bool MAttributeIndex::hasValidRange() const { return hasLower_ && hasUpper_ && l
 bool MAttributeIndex::hasLowerBound() const { return hasLower_; }
 bool MAttributeIndex::hasUpperBound() const { return hasUpper_; }
 MStatus MAttributeIndex::getLower(int& value) const {
-    if (!hasLower_) return MS::kFailure;
+    if (!hasLower_ || hasValue_ || (double)(int)lower_ != lower_) return MS::kFailure;
     value = (int)lower_;
     return MS::kSuccess;
 }
 MStatus MAttributeIndex::getLower(double& value) const {
-    if (!hasLower_) return MS::kFailure;
+    if (type_ != kFloat || !hasLower_ || hasValue_) return MS::kFailure;
     value = lower_;
     return MS::kSuccess;
 }
 MStatus MAttributeIndex::getUpper(int& value) const {
-    if (!hasUpper_) return MS::kFailure;
+    if (!hasUpper_ || hasValue_ || (double)(int)upper_ != upper_) return MS::kFailure;
     value = (int)upper_;
     return MS::kSuccess;
 }
 MStatus MAttributeIndex::getUpper(double& value) const {
-    if (!hasUpper_) return MS::kFailure;
+    if (type_ != kFloat || !hasUpper_ || hasValue_) return MS::kFailure;
     value = upper_;
     return MS::kSuccess;
 }
 bool MAttributeIndex::isBounded() const { return hasLower_ && hasUpper_; }
 MStatus MAttributeIndex::getValue(int& value) const {
-    if (!hasValue_) return MS::kFailure;
+    if (type_ != kInteger || !hasValue_ || hasRange()) return MS::kFailure;
     value = (int)value_;
     return MS::kSuccess;
 }
 MStatus MAttributeIndex::getValue(double& value) const {
-    if (!hasValue_) return MS::kFailure;
+    if (type_ != kFloat || !hasValue_ || hasRange()) return MS::kFailure;
     value = value_;
     return MS::kSuccess;
 }
@@ -914,12 +1428,44 @@ MStatus MAttributeIndex::setType(MIndexType type) {
     type_ = type;
     return MS::kSuccess;
 }
-MStatus MAttributeIndex::setValue(int value) { type_ = kInteger; hasValue_ = true; value_ = value; return MS::kSuccess; }
-MStatus MAttributeIndex::setValue(double value) { type_ = kFloat; hasValue_ = true; value_ = value; return MS::kSuccess; }
-MStatus MAttributeIndex::setLower(int value) { hasLower_ = true; lower_ = value; return MS::kSuccess; }
-MStatus MAttributeIndex::setLower(double value) { hasLower_ = true; lower_ = value; return MS::kSuccess; }
-MStatus MAttributeIndex::setUpper(int value) { hasUpper_ = true; upper_ = value; return MS::kSuccess; }
-MStatus MAttributeIndex::setUpper(double value) { hasUpper_ = true; upper_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setValue(int value) {
+    type_ = kInteger;
+    hasValue_ = true;
+    hasLower_ = hasUpper_ = false;
+    value_ = value;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setValue(double value) {
+    type_ = kFloat;
+    hasValue_ = true;
+    hasLower_ = hasUpper_ = false;
+    value_ = value;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setLower(int value) {
+    hasValue_ = false;
+    hasLower_ = true;
+    lower_ = value;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setLower(double value) {
+    hasValue_ = false;
+    hasLower_ = true;
+    lower_ = value;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setUpper(int value) {
+    hasValue_ = false;
+    hasUpper_ = true;
+    upper_ = value;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setUpper(double value) {
+    hasValue_ = false;
+    hasUpper_ = true;
+    upper_ = value;
+    return MS::kSuccess;
+}
 MAttributeIndex& MAttributeIndex::operator=(const MAttributeIndex& other) {
     type_ = other.type_;
     hasValue_ = other.hasValue_;

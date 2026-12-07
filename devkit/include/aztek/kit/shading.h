@@ -105,6 +105,67 @@ public:
     MStatus setAnisotropicReflectivity(const bool& anisotropicReflectivity);
 };
 
+// The Blinn material's function set: the reflective base plus eccentricity and specular roll-off.
+class MFnBlinnShader : public MFnReflectShader {
+public:
+    MFnBlinnShader();
+    MFnBlinnShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnBlinnShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnBlinnShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(bool UIvisible = true, MStatus* ReturnStatus = 0);
+    float eccentricity(MStatus* ReturnStatus = 0) const;
+    MStatus setEccentricity(const float& eccentricity);
+    float specularRollOff(MStatus* ReturnStatus = 0) const;
+    MStatus setSpecularRollOff(const float& specular_rolloff);
+};
+
+// The PhongE material's function set: roughness, highlight size and whiteness.
+class MFnPhongEShader : public MFnDependencyNode {
+public:
+    MFnPhongEShader();
+    MFnPhongEShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnPhongEShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnPhongEShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(bool UIvisible = true, MStatus* ReturnStatus = 0);
+    float roughness(MStatus* ReturnStatus = 0) const;
+    MStatus setRoughness(const float& roughness);
+    float highlightSize(MStatus* ReturnStatus = 0) const;
+    MStatus setHighlightSize(const float& highlight_size);
+    MColor whiteness(MStatus* ReturnStatus = 0) const;
+    MStatus setWhiteness(const MColor& whiteness);
+};
+
+// The layered material's function set: a compositing flag plus per-layer colour, transparency and glow.
+class MFnLayeredShader : public MFnDependencyNode {
+public:
+    MFnLayeredShader();
+    MFnLayeredShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnLayeredShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnLayeredShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(bool UIvisible = true, MStatus* ReturnStatus = 0);
+    short compositingFlag(MStatus* ReturnStatus = 0) const;
+    MStatus setCompositingFlag(const short& cflag);
+    MColor color(unsigned int lIndex = 0, MStatus* ReturnStatus = 0) const;
+    MStatus setColor(const MColor& col, unsigned int lIndex = 0);
+    MColor transparency(unsigned int lIndex = 0, MStatus* ReturnStatus = 0) const;
+    MStatus setTransparency(const MColor& transp, unsigned int lIndex = 0);
+    MColor glowColor(unsigned int lIndex = 0, MStatus* ReturnStatus = 0) const;
+    MStatus setGlowColor(const MColor& glow_color, unsigned int lIndex = 0);
+    MColor hardwareColor(MStatus* ReturnStatus = 0) const;
+    MStatus setHardwareColor(const MColor& hardware_color);
+    MColor hardwareShader(MStatus* ReturnStatus = 0) const;
+    MStatus setHardwareShader(const MColor& hardware_shader);
+};
+
 class MFnStandardSurfaceShader : public MFnDependencyNode {
 public:
     MFnStandardSurfaceShader();

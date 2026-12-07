@@ -1,0 +1,185 @@
+// AEVRMatOverrideFlags: the Attribute Editor rows for a virtual-material override. It enables the edge-style
+// operations, chooses the edge style and its weight preset, and shows a weight field and a fill-object switch. The
+// material attributes are written when the node has them; otherwise the page keeps the settings in option variables.
+
+proc int vrHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string vrKey(string $node, string $name)
+{
+    return ("AEVRMat_" + $node + "_" + $name);
+}
+
+proc string vrStored(string $node, string $name, string $fallback)
+{
+    if (!`optionVar -exists (vrKey($node, $name))`)
+        return $fallback;
+    return `optionVar -query (vrKey($node, $name))`;
+}
+
+proc vrStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue (vrKey($node, $name)) $value;
+}
+
+proc int vrInt(string $node, string $name, int $fallback)
+{
+    return (int)vrStored($node, $name, ("" + $fallback));
+}
+
+proc float vrWeight(string $node)
+{
+    float $value = (float)vrStored($node, "edgeWeight", "1.0");
+    if (vrHas($node, "edgeWeight"))
+        catchQuiet($value = `getAttr ($node + ".edgeWeight")`);
+    return $value;
+}
+
+global proc VRMATSetEdgeWeight(string $strNodeName)
+{
+    string $node = $strNodeName;
+    float $value = 1.0;
+    if (`floatField -exists "AEVRMatWeightField"`)
+        catchQuiet($value = `floatField -query -value "AEVRMatWeightField"`);
+    vrStore($node, "edgeWeight", ("" + $value));
+    if (vrHas($node, "edgeWeight"))
+        catchQuiet(`setAttr ($node + ".edgeWeight") $value`);
+}
+
+global proc VRMATChangeEdgeWeights(string $strNodeName)
+{
+    VRMATSetEdgeWeight($strNodeName);
+    VRMATReplaceEdgeWeightControlUI($strNodeName);
+}
+
+global proc VRMATCreateEdgeWeightPresetUI(string $strNodeName)
+{
+    string $node = $strNodeName;
+    if (`optionMenuGrp -exists "AEVRMatPresetMenu"`) {
+        catchQuiet(`optionMenuGrp -edit -value (vrStored($node, "edgePreset", "Uniform")) "AEVRMatPresetMenu"`);
+        return;
+    }
+    optionMenuGrp -label "Weight Preset" -changeCommand ("VRMATCreateEdgeWeightPreset 0 \"" + $node + "\"") "AEVRMatPresetMenu";
+    menuItem -label "Uniform";
+    menuItem -label "Curved";
+    menuItem -label "Custom";
+    catchQuiet(`optionMenuGrp -edit -value (vrStored($node, "edgePreset", "Uniform")) "AEVRMatPresetMenu"`);
+}
+
+global proc VRMATReplaceEdgeWeightPresetUI(string $strNodeName)
+{
+    string $node = $strNodeName;
+    if (`optionMenuGrp -exists "AEVRMatPresetMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value (vrStored($node, "edgePreset", "Uniform")) "AEVRMatPresetMenu"`);
+}
+
+global proc VRMATCreateEdgeWeightPreset(int $nCreateUI, string $strNodeName)
+{
+    string $node = $strNodeName;
+    if ($nCreateUI)
+        VRMATCreateEdgeWeightPresetUI($node);
+    string $value = "Uniform";
+    if (`optionMenuGrp -exists "AEVRMatPresetMenu"`)
+        catchQuiet($value = `optionMenuGrp -query -value "AEVRMatPresetMenu"`);
+    vrStore($node, "edgePreset", $value);
+    if (vrHas($node, "edgeWeightPreset"))
+        catchQuiet(`setAttr -type "string" ($node + ".edgeWeightPreset") $value`);
+}
+
+global proc VRMATCreateEdgeWeightControlUI(string $strNodeName)
+{
+    string $node = $strNodeName;
+    float $value = vrWeight($node);
+    floatField -value $value -changeCommand ("VRMATChangeEdgeWeights \"" + $node + "\"") "AEVRMatWeightField";
+    VRMATReplaceEdgeWeightControlUI($node);
+}
+
+global proc VRMATReplaceEdgeWeightControlUI(string $strNodeName)
+{
+    string $node = $strNodeName;
+    if (`floatField -exists "AEVRMatWeightField"`)
+        catchQuiet(`floatField -edit -value (vrWeight($node)) "AEVRMatWeightField"`);
+}
+
+global proc VRMATCreateEdgeWeightControl(int $nCreateUI, string $strNodeName)
+{
+    string $node = $strNodeName;
+    if ($nCreateUI)
+        VRMATCreateEdgeWeightControlUI($node);
+    VRMATReplaceEdgeWeightControlUI($node);
+}
+
+global proc VRMATEdgeStyleControl(string $strNodeName)
+{
+    string $node = $strNodeName;
+    if (`optionMenuGrp -exists "AEVRMatEdgeStyleMenu"`) {
+        catchQuiet(`optionMenuGrp -edit -value (vrStored($node, "edgeStyle", "Solid")) "AEVRMatEdgeStyleMenu"`);
+        return;
+    }
+    optionMenuGrp -label "Edge Style" -changeCommand ("VRMATChangeEdgeWeights \"" + $node + "\"") "AEVRMatEdgeStyleMenu";
+    menuItem -label "Solid";
+    menuItem -label "Dashed";
+    menuItem -label "Dotted";
+    catchQuiet(`optionMenuGrp -edit -value (vrStored($node, "edgeStyle", "Solid")) "AEVRMatEdgeStyleMenu"`);
+}
+
+global proc VRMATEnableEdgeStyleOps(string $strNodeName, int $nEnable)
+{
+    string $node = $strNodeName;
+    vrStore($node, "enabled", ("" + $nEnable));
+    if (vrHas($node, "edgeStyleEnabled"))
+        catchQuiet(`setAttr ($node + ".edgeStyleEnabled") $nEnable`);
+    catchQuiet(`floatField -edit -enable ($nEnable != 0) "AEVRMatWeightField"`);
+    catchQuiet(`optionMenuGrp -edit -enable ($nEnable != 0) "AEVRMatEdgeStyleMenu"`);
+    catchQuiet(`optionMenuGrp -edit -enable ($nEnable != 0) "AEVRMatPresetMenu"`);
+}
+
+global proc VRMATEnableUI(string $strNodeName)
+{
+    string $node = $strNodeName;
+    int $on = vrInt($node, "enabled", 1);
+    if (vrHas($node, "edgeStyleEnabled"))
+        catchQuiet($on = `getAttr ($node + ".edgeStyleEnabled")`);
+    if (`checkBox -exists "AEVRMatEnableCheck"`)
+        catchQuiet(`checkBox -edit -value $on "AEVRMatEnableCheck"`);
+    VRMATEnableEdgeStyleOps($node, $on);
+}
+
+global proc VRMATFillObjectUIChanged(string $strNodeName)
+{
+    string $node = $strNodeName;
+    int $on = 0;
+    if (`checkBox -exists "AEVRMatFillCheck"`)
+        catchQuiet($on = `checkBox -query -value "AEVRMatFillCheck"`);
+    vrStore($node, "fillObject", ("" + $on));
+    if (vrHas($node, "fillObject"))
+        catchQuiet(`setAttr ($node + ".fillObject") $on`);
+    catchQuiet(`floatField -edit -enable ($on != 0) "AEVRMatWeightField"`);
+}
+
+global proc AEVRMatOverrideFlags(string $node)
+{
+    string $name = $node;
+    if ($name == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $name = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Edge Style" -collapse 0;
+    checkBox -label "Enable Edge Style" -value (vrInt($name, "enabled", 1)) -changeCommand ("VRMATEnableUI \"" + $name + "\"") "AEVRMatEnableCheck";
+    VRMATEdgeStyleControl($name);
+    VRMATCreateEdgeWeightPresetUI($name);
+    editorTemplate -callCustom "VRMATCreateEdgeWeightControlUI" "VRMATReplaceEdgeWeightControlUI" "edgeWeight";
+    checkBox -label "Fill Object" -value (vrInt($name, "fillObject", 0)) -changeCommand ("VRMATFillObjectUIChanged \"" + $name + "\"") "AEVRMatFillCheck";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    VRMATEnableUI($name);
+}

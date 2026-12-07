@@ -1,0 +1,167 @@
+// createNormalSurfaceManip: a small manipulator for a surface's normal. It builds a group that records the base surface,
+// the axis and the section spacing, and with it a resolution plane, an edge curve, the minimum and maximum curves, the
+// loft between them and a ramp. Each part's name is kept on the group so the getters find it later.
+
+global int $gNormalSurfaceManipCount = 0;
+
+proc int ansmHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc ansmSetString(string $node, string $attr, string $value)
+{
+    if (ansmHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $value`);
+}
+
+proc string ansmGetString(string $node, string $attr)
+{
+    string $value = "";
+    if (ansmHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string ansmUniqueName(string $base)
+{
+    global int $gNormalSurfaceManipCount;
+    $gNormalSurfaceManipCount += 1;
+    return ($base + $gNormalSurfaceManipCount);
+}
+
+proc float[] ansmAxisPoint(string $axis, float $location, float $u, float $v)
+{
+    if ($axis == "x")
+        return {$location, $u, $v};
+    if ($axis == "z")
+        return {$u, $v, $location};
+    return {$u, $location, $v};
+}
+
+// A two-point curve across the plane, on one side of the section.
+proc string ansmCurve(string $name, string $axis, float $location, float $side)
+{
+    float $a[] = ansmAxisPoint($axis, $location, -1.0, $side);
+    float $b[] = ansmAxisPoint($axis, $location, 1.0, $side);
+    string $curve = "";
+    catchQuiet($curve = `curve -d 1 -p $a[0] $a[1] $a[2] -p $b[0] $b[1] $b[2] -n $name`);
+    return $curve;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc string createNormalSurfaceManip(string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV)
+{
+    string $name = ansmUniqueName("normalSurfaceManip");
+    string $manip = "";
+    catchQuiet($manip = `createNode transform -n $name`);
+    if ($manip == "")
+        return "";
+    addAttr -ln normalSurfaceManip -at long $manip;
+    setAttr ($manip + ".normalSurfaceManip") 1;
+    for ($attr in {"baseSurface", "normalAxis", "minCurveName", "maxCurveName", "edgeCurveName", "loftName", "rampName", "resolutionPlaneName"})
+        addAttr -ln $attr -dt string $manip;
+    setAttr -type "string" ($manip + ".baseSurface") $baseSurface;
+    setAttr -type "string" ($manip + ".normalAxis") $axis;
+    addAttr -ln surfaceLocation -at double $manip;
+    setAttr ($manip + ".surfaceLocation") $location;
+
+    float $point[] = ansmAxisPoint($axis, $location, 0.0, 0.0);
+    string $plane = "";
+    string $madePlane[] = {};
+    catchQuiet($madePlane = `nurbsPlane -n ($name + "_resolutionPlane") -u $resolutionU -v $resolutionV -p $point[0] $point[1] $point[2] -w 2 -lr 1`);
+    if (size($madePlane) > 0)
+        $plane = $madePlane[0];
+    if ($axis == "x" && $plane != "")
+        catchQuiet(`rotate 0 0 90 $plane`);
+    else if ($axis == "z" && $plane != "")
+        catchQuiet(`rotate 90 0 0 $plane`);
+
+    string $minCurve = ansmCurve(($name + "_minCurve"), $axis, $location, -1.0);
+    string $maxCurve = ansmCurve(($name + "_maxCurve"), $axis, $location, 1.0);
+    string $edgeCurve = "";
+    if ($plane != "")
+        $edgeCurve = ansmCurve(($name + "_edgeCurve"), $axis, $location, -1.0);
+
+    string $loft = "";
+    if ($minCurve != "" && $maxCurve != "") {
+        string $madeLoft[] = {};
+        catchQuiet($madeLoft = `loft -n ($name + "_loft") $minCurve $maxCurve`);
+        if (size($madeLoft) > 0)
+            $loft = $madeLoft[0];
+    }
+
+    string $ramp = "";
+    catchQuiet($ramp = `createNode ramp -n ($name + "_ramp")`);
+
+    for ($part in {$minCurve, $maxCurve, $edgeCurve, $loft, $ramp, $plane})
+        if ($part != "" && `objExists $part`)
+            catchQuiet(`parent $part $manip`);
+
+    ansmSetString($manip, "minCurveName", $minCurve);
+    ansmSetString($manip, "maxCurveName", $maxCurve);
+    ansmSetString($manip, "edgeCurveName", $edgeCurve);
+    ansmSetString($manip, "loftName", $loft);
+    ansmSetString($manip, "rampName", $ramp);
+    ansmSetString($manip, "resolutionPlaneName", $plane);
+    return $manip;
+}
+
+global proc int isNormalSurfaceManip(string $object)
+{
+    if ($object == "" || !`objExists $object`)
+        return 0;
+    if (ansmHas($object, "normalSurfaceManip")) {
+        int $flag = 0;
+        catchQuiet($flag = `getAttr ($object + ".normalSurfaceManip")`);
+        if ($flag != 0)
+            return 1;
+    }
+    return startString($object, "normalSurfaceManip") ? 1 : 0;
+}
+
+global proc int deleteNormalSurfaceManip(string $manip)
+{
+    if (!isNormalSurfaceManip($manip))
+        return 0;
+    string $parts[] = {ansmGetString($manip, "minCurveName"), ansmGetString($manip, "maxCurveName"), ansmGetString($manip, "edgeCurveName"), ansmGetString($manip, "loftName"), ansmGetString($manip, "rampName"), ansmGetString($manip, "resolutionPlaneName")};
+    for ($part in $parts)
+        if ($part != "" && `objExists $part`)
+            catchQuiet(`delete $part`);
+    catchQuiet(`delete $manip`);
+    return (`objExists $manip`) ? 0 : 1;
+}
+
+global proc string getMinCurveFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "minCurveName");
+}
+
+global proc string getMaxCurveFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "maxCurveName");
+}
+
+global proc string getEdgeCurveFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "edgeCurveName");
+}
+
+global proc string getLoftFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "loftName");
+}
+
+global proc string getRampFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "rampName");
+}
+
+global proc string getResolutionPlaneFromNormalSurfaceManip(string $manip)
+{
+    return ansmGetString($manip, "resolutionPlaneName");
+}

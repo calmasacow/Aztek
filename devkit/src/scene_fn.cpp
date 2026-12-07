@@ -2,6 +2,7 @@
 #include "internal.h"
 #include <maya/adskDataAssociations.h>
 
+#include <cctype>
 #include <cmath>
 #include <set>
 
@@ -114,9 +115,37 @@ static std::string typeOfId(const MTypeId& id) {
     return c ? c->name : std::string();
 }
 
+namespace {
+
+struct NodeClassOverlay {
+    std::mutex lock;
+    std::map<std::string, std::string> classification;
+    std::map<std::string, std::vector<MObject> > extensions;
+};
+
+NodeClassOverlay& nodeClassOverlay() {
+    static NodeClassOverlay overlay;
+    return overlay;
+}
+
+bool attributeObjectName(const MObject& object, std::string& longName, std::string& shortName) {
+    const std::shared_ptr<az::ObjectData>& d = object.azData();
+    if (!d || !d->attr) return false;
+    longName = d->attr->name;
+    shortName = d->attr->shortName;
+    return true;
+}
+
+}  // namespace
+
 MNodeClass::MNodeClass() {}
 MNodeClass::MNodeClass(const MString& typeName) : typeName_(typeName) {}
 MNodeClass::MNodeClass(const MTypeId& typeId) : typeName_(typeOfId(typeId).c_str()) {}
+MTypeId MNodeClass::typeId() const {
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    return cls ? cls->id : MTypeId();
+}
+MString MNodeClass::typeName() const { return typeName_; }
 MString MNodeClass::typeName(MStatus* st) const {
     if (!typeName_.length()) { if (st) *st = MS::kInvalidParameter; return MString(); }
     if (st) *st = MS::kSuccess;
@@ -126,6 +155,172 @@ bool MNodeClass::isValid(MStatus* st) const {
     const bool valid = typeName_.length() != 0;
     if (st) *st = valid ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
     return valid;
+}
+MString MNodeClass::classification() const {
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (cls) return MString(cls->classification);
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::string>::const_iterator it = overlay.classification.find(typeName_.asChar());
+    return it == overlay.classification.end() ? MString() : MString(it->second);
+}
+MStatus MNodeClass::addToClassification(const MString& str) {
+    if (typeName_.length() == 0 || str.length() == 0 || str.index(':') >= 0) return MS::kInvalidParameter;
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (cls) {
+        if (cls->classification.empty()) cls->classification = str.asChar();
+        else if (cls->classification.find(str.asChar()) == std::string::npos) cls->classification += ":" + str.str();
+        return MS::kSuccess;
+    }
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::string& classification = overlay.classification[typeName_.asChar()];
+    if (classification.find(str.asChar()) != std::string::npos) return MS::kSuccess;
+    classification = classification.empty() ? str.str() : classification + ":" + str.str();
+    return MS::kSuccess;
+}
+MStatus MNodeClass::removeFromClassification(const MString& str) {
+    if (typeName_.length() == 0 || str.length() == 0 || str.index(':') >= 0) return MS::kInvalidParameter;
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    std::string* classification = 0;
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    if (cls) classification = &cls->classification;
+    else classification = &overlay.classification[typeName_.asChar()];
+    if (classification->empty()) return MS::kFailure;
+    std::string remaining;
+    bool removed = false;
+    size_t start = 0;
+    while (start <= classification->size()) {
+        size_t end = classification->find(':', start);
+        std::string part = classification->substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (part == str.str()) removed = true;
+        else if (!part.empty()) remaining = remaining.empty() ? part : remaining + ":" + part;
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    if (!removed) return MS::kFailure;
+    *classification = remaining;
+    return MS::kSuccess;
+}
+MString MNodeClass::pluginName(MStatus* st) const {
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (!cls || cls->owner.empty()) {
+        if (st) *st = MS::kFailure;
+        return MString();
+    }
+    if (st) *st = MS::kSuccess;
+    return MString(cls->owner);
+}
+MStatus MNodeClass::addExtensionAttribute(const MObject& attr) const {
+    if (!isValid(0) || attr.isNull() || !attr.hasFn(MFn::kAttribute)) return MS::kInvalidParameter;
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::vector<MObject>& extensions = overlay.extensions[typeName_.asChar()];
+    for (size_t i = 0; i < extensions.size(); ++i)
+        if (extensions[i] == attr) return MS::kFailure;
+    extensions.push_back(attr);
+    return MS::kSuccess;
+}
+MStatus MNodeClass::removeExtensionAttribute(const MObject& attr) const {
+    if (!isValid(0)) return MS::kInvalidParameter;
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::vector<MObject> >::iterator found = overlay.extensions.find(typeName_.asChar());
+    if (found == overlay.extensions.end()) return MS::kInvalidParameter;
+    for (std::vector<MObject>::iterator it = found->second.begin(); it != found->second.end(); ++it) {
+        if (*it == attr) {
+            found->second.erase(it);
+            return MS::kSuccess;
+        }
+    }
+    return MS::kInvalidParameter;
+}
+MStatus MNodeClass::removeExtensionAttributeIfUnset(const MObject& attr) const {
+    return removeExtensionAttribute(attr);
+}
+MStatus MNodeClass::getAttributes(MObjectArray& attr) const {
+    if (!isValid(0)) return MS::kFailure;
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (cls)
+        for (size_t i = 0; i < cls->attrs.size(); ++i) attr.append(attrObject(cls->attrs[i]));
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::vector<MObject> >::const_iterator found = overlay.extensions.find(typeName_.asChar());
+    if (found != overlay.extensions.end())
+        for (size_t i = 0; i < found->second.size(); ++i) attr.append(found->second[i]);
+    return MS::kSuccess;
+}
+unsigned int MNodeClass::attributeCount(MStatus* st) const {
+    if (!isValid(0)) {
+        if (st) *st = MS::kFailure;
+        return 0;
+    }
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    unsigned int count = cls ? (unsigned int)cls->attrs.size() : 0;
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::vector<MObject> >::const_iterator found = overlay.extensions.find(typeName_.asChar());
+    if (found != overlay.extensions.end()) count += (unsigned int)found->second.size();
+    if (st) *st = MS::kSuccess;
+    return count;
+}
+MObject MNodeClass::attribute(unsigned int index, MStatus* st) const {
+    if (!isValid(0)) {
+        if (st) *st = MS::kFailure;
+        return MObject();
+    }
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (cls && index < cls->attrs.size()) {
+        if (st) *st = MS::kSuccess;
+        return attrObject(cls->attrs[index]);
+    }
+    unsigned int extIndex = index - (cls ? (unsigned int)cls->attrs.size() : 0);
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::vector<MObject> >::const_iterator found = overlay.extensions.find(typeName_.asChar());
+    if (found != overlay.extensions.end() && extIndex < found->second.size()) {
+        if (st) *st = MS::kSuccess;
+        return found->second[extIndex];
+    }
+    if (st) *st = MS::kInvalidParameter;
+    return MObject();
+}
+MObject MNodeClass::attribute(const MString& attrName, MStatus* st) const {
+    if (!isValid(0)) {
+        if (st) *st = MS::kFailure;
+        return MObject();
+    }
+    const std::string name = attrName.str();
+    az::NodeClass* cls = az::classNamed(typeName_.asChar());
+    if (cls) {
+        for (size_t i = 0; i < cls->attrs.size(); ++i) {
+            if (cls->attrs[i]->name == name || cls->attrs[i]->shortName == name) {
+                if (st) *st = MS::kSuccess;
+                return attrObject(cls->attrs[i]);
+            }
+        }
+    }
+    NodeClassOverlay& overlay = nodeClassOverlay();
+    std::lock_guard<std::mutex> guard(overlay.lock);
+    std::map<std::string, std::vector<MObject> >::const_iterator found = overlay.extensions.find(typeName_.asChar());
+    if (found != overlay.extensions.end()) {
+        for (size_t i = 0; i < found->second.size(); ++i) {
+            std::string longName, shortName;
+            if (attributeObjectName(found->second[i], longName, shortName) && (longName == name || shortName == name)) {
+                if (st) *st = MS::kSuccess;
+                return found->second[i];
+            }
+        }
+    }
+    if (st) *st = MS::kFailure;
+    return MObject();
+}
+bool MNodeClass::hasAttribute(const MString& attrName, MStatus* st) const {
+    MStatus status;
+    MObject found = attribute(attrName, &status);
+    if (st) *st = status;
+    return !found.isNull();
 }
 
 MObject MDGModifier::createNode(const MString& type, MStatus* st) { return azCreate(type.asChar(), -1, st); }
@@ -1468,3 +1663,440 @@ MStatus MFnTransform::set(const MTransformationMatrix& t) {
     return st;
 }
 MStatus MFnTransform::resetFromRestPosition() { return set(restPosition(0)); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MNamespace
+
+namespace {
+
+struct NamespaceTree {
+    std::mutex lock;
+    std::map<std::string, std::string> parent;  // absolute path without the leading colon
+    std::string current;
+    bool relative;
+
+    NamespaceTree() : relative(false) {}
+};
+
+NamespaceTree& namespaceTree() {
+    static NamespaceTree tree;
+    return tree;
+}
+
+std::string normalizePath(const std::string& text) {
+    std::string out;
+    size_t start = 0;
+    while (start <= text.size()) {
+        size_t end = text.find(':', start);
+        std::string part = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (!part.empty()) out = out.empty() ? part : out + ":" + part;
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return out;
+}
+
+std::string absolutePath(const NamespaceTree& tree, const MString& name) {
+    const std::string text = name.str();
+    if (!text.empty() && text[0] == ':') return normalizePath(text);
+    const std::string local = normalizePath(text);
+    if (tree.current.empty()) return local;
+    return local.empty() ? tree.current : tree.current + ":" + local;
+}
+
+std::string absoluteName(const std::string& path) { return ":" + path; }
+
+bool validNamespaceSegment(const std::string& segment) {
+    if (segment.empty()) return false;
+    for (size_t i = 0; i < segment.size(); ++i) {
+        const unsigned char c = (unsigned char)segment[i];
+        if (i == 0) {
+            if (!(std::isalpha(c) || c == '_')) return false;
+        } else if (!(std::isalnum(c) || c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool namespacePathExists(const NamespaceTree& tree, const std::string& path) {
+    return path.empty() || tree.parent.count(path) != 0;
+}
+
+void eraseNamespaceSubtree(NamespaceTree& tree, const std::string& path) {
+    const std::string prefix = path + ":";
+    std::map<std::string, std::string>::const_iterator found = tree.parent.find(path);
+    const std::string parent = found == tree.parent.end() ? std::string() : found->second;
+    for (std::map<std::string, std::string>::iterator it = tree.parent.begin(); it != tree.parent.end();) {
+        if (it->first == path || it->first.compare(0, prefix.size(), prefix) == 0) it = tree.parent.erase(it);
+        else ++it;
+    }
+    if (tree.current == path || tree.current.compare(0, prefix.size(), prefix) == 0) tree.current = parent;
+}
+
+void renameNamespaceSubtree(NamespaceTree& tree, const std::string& from, const std::string& to) {
+    std::map<std::string, std::string> moved;
+    const std::string prefix = from + ":";
+    for (std::map<std::string, std::string>::iterator it = tree.parent.begin(); it != tree.parent.end();) {
+        if (it->first == from || it->first.compare(0, prefix.size(), prefix) == 0) {
+            std::string key = to + it->first.substr(from.size());
+            std::string parent = it->second == from ? to : it->second;
+            if (it->second.compare(0, prefix.size(), prefix) == 0) parent = to + it->second.substr(from.size());
+            moved[key] = parent;
+            it = tree.parent.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (std::map<std::string, std::string>::const_iterator it = moved.begin(); it != moved.end(); ++it)
+        tree.parent[it->first] = it->second;
+    if (tree.current == from || tree.current.compare(0, prefix.size(), prefix) == 0)
+        tree.current = to + tree.current.substr(from.size());
+}
+
+}  // namespace
+
+MStatus MNamespace::addNamespace(const MString& name, const MString* parent) {
+    if (name.length() == 0) return MS::kInvalidParameter;
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string raw = name.str();
+    const bool absolute = raw[0] == ':';
+    std::string base;
+    if (absolute) base = "";
+    else if (parent) base = absolutePath(tree, *parent);
+    else base = tree.current;
+    if (!namespacePathExists(tree, base)) return MS::kInvalidParameter;
+    std::string path = base;
+    bool created = false;
+    size_t start = absolute ? 1 : 0;
+    while (start <= raw.size()) {
+        size_t end = raw.find(':', start);
+        std::string segment = raw.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (!segment.empty()) {
+            const std::string checked = validateName(MString(segment)).str();
+            if (checked.empty()) return MS::kInvalidParameter;
+            const std::string next = path.empty() ? checked : path + ":" + checked;
+            if (next == path) return MS::kInvalidParameter;
+            if (!tree.parent.count(next)) {
+                tree.parent[next] = path;
+                created = true;
+            }
+            path = next;
+        }
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return !created || path.empty() || path == base ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+}
+
+MString MNamespace::validateName(const MString& name, MStatus* ReturnStatus) {
+    std::string out;
+    bool started = false;
+    for (size_t i = 0; i < name.str().size(); ++i) {
+        const unsigned char c = (unsigned char)name.str()[i];
+        if (!started) {
+            if (std::isalpha(c) || c == '_') {
+                out += (char)c;
+                started = true;
+            }
+            continue;
+        }
+        out += (std::isalnum(c) || c == '_') ? (char)c : '_';
+    }
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MString(out);
+}
+
+MString MNamespace::currentNamespace(MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MString(absoluteName(tree.current));
+}
+
+MStatus MNamespace::setCurrentNamespace(const MString& name) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string path = absolutePath(tree, name);
+    if (!namespacePathExists(tree, path)) return MS::kInvalidParameter;
+    tree.current = path;
+    return MS::kSuccess;
+}
+
+MStringArray MNamespace::getNamespaces(const bool recurse, MStatus* ReturnStatus) {
+    MStatus status;
+    const MString current = currentNamespace(&status);
+    if (!status) {
+        if (ReturnStatus) *ReturnStatus = status;
+        return MStringArray();
+    }
+    return getNamespaces(current, recurse, ReturnStatus);
+}
+
+MStringArray MNamespace::getNamespaces(const MString& parentNamespace, const bool recurse, MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string parent = absolutePath(tree, parentNamespace);
+    if (!namespacePathExists(tree, parent)) {
+        if (ReturnStatus) *ReturnStatus = MS::kInvalidParameter;
+        return MStringArray();
+    }
+    MStringArray out;
+    const std::string prefix = parent.empty() ? "" : parent + ":";
+    for (std::map<std::string, std::string>::const_iterator it = tree.parent.begin(); it != tree.parent.end(); ++it) {
+        const bool direct = it->second == parent;
+        const bool below = !parent.empty() && it->first.compare(0, prefix.size(), prefix) == 0;
+        if (direct || (recurse && below)) out.append(MString(absoluteName(it->first)));
+    }
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return out;
+}
+
+bool MNamespace::namespaceExists(const MString& name, MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return namespacePathExists(tree, absolutePath(tree, name));
+}
+
+MString MNamespace::parentNamespace(MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    if (tree.current.empty()) {
+        if (ReturnStatus) *ReturnStatus = MS::kFailure;
+        return MString();
+    }
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MString(absoluteName(tree.parent[tree.current]));
+}
+
+MStatus MNamespace::removeNamespace(const MString& name, bool removeContents) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string path = absolutePath(tree, name);
+    if (path.empty()) return MS::kFailure;
+    std::map<std::string, std::string>::iterator found = tree.parent.find(path);
+    if (found == tree.parent.end()) return MS::kInvalidParameter;
+    const std::string prefix = path + ":";
+    bool hasChildren = false;
+    for (std::map<std::string, std::string>::const_iterator it = tree.parent.begin(); it != tree.parent.end(); ++it)
+        if (it->first.compare(0, prefix.size(), prefix) == 0) { hasChildren = true; break; }
+    if (hasChildren && !removeContents) return MS::kFailure;
+    eraseNamespaceSubtree(tree, path);
+    return MS::kSuccess;
+}
+
+MStatus MNamespace::renameNamespace(const MString& oldName, const MString& newName, const MString* parent) {
+    if (newName.length() == 0 || newName.index(':') >= 0) return MS::kFailure;
+    const MString checked = validateName(newName);
+    if (checked.length() == 0) return MS::kFailure;
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string from = absolutePath(tree, oldName);
+    if (from.empty() || !tree.parent.count(from)) return MS::kFailure;
+    std::string newParent = parent ? absolutePath(tree, *parent) : tree.parent[from];
+    if (!namespacePathExists(tree, newParent)) return MS::kFailure;
+    const std::string to = newParent.empty() ? checked.str() : newParent + ":" + checked.str();
+    if (tree.parent.count(to)) return MS::kFailure;
+    renameNamespaceSubtree(tree, from, to);
+    return MS::kSuccess;
+}
+
+MObjectArray MNamespace::getNamespaceObjects(const MString& parentNamespace, const bool, MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    if (!namespacePathExists(tree, absolutePath(tree, parentNamespace))) {
+        if (ReturnStatus) *ReturnStatus = MS::kInvalidParameter;
+        return MObjectArray();
+    }
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MObjectArray();
+}
+
+MStatus MNamespace::moveNamespace(const MString& src, const MString& dst, const bool force) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    const std::string from = absolutePath(tree, src);
+    const std::string to = absolutePath(tree, dst);
+    if (!namespacePathExists(tree, from) || !namespacePathExists(tree, to) || from.empty()) return MS::kInvalidParameter;
+    if (from == to) return MS::kSuccess;
+    std::vector<std::string> children;
+    const std::string prefix = from + ":";
+    for (std::map<std::string, std::string>::const_iterator it = tree.parent.begin(); it != tree.parent.end(); ++it) {
+        if (it->second == from) children.push_back(it->first);
+        else if (it->first.compare(0, prefix.size(), prefix) == 0 && it->second.compare(0, prefix.size(), prefix) != 0)
+            children.push_back(it->first);
+    }
+    for (size_t i = 0; i < children.size(); ++i) {
+        const std::string& oldPath = children[i];
+        const size_t colon = oldPath.rfind(':');
+        const std::string leaf = colon == std::string::npos ? oldPath : oldPath.substr(colon + 1);
+        std::string target = to.empty() ? leaf : to + ":" + leaf;
+        if (tree.parent.count(target)) {
+            if (!force) return MS::kFailure;
+            unsigned int suffix = 1;
+            std::string candidate;
+            do {
+                candidate = target + std::to_string((long long)suffix++);
+            } while (tree.parent.count(candidate));
+            target = candidate;
+        }
+        renameNamespaceSubtree(tree, oldPath, target);
+    }
+    return MS::kSuccess;
+}
+
+MString MNamespace::rootNamespace(MStatus* ReturnStatus) {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MString(":");
+}
+
+bool MNamespace::relativeNames(MStatus* ReturnStatus) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return tree.relative;
+}
+
+MStatus MNamespace::setRelativeNames(bool newState) {
+    NamespaceTree& tree = namespaceTree();
+    std::lock_guard<std::mutex> guard(tree.lock);
+    tree.relative = newState;
+    return MS::kSuccess;
+}
+
+MString MNamespace::getNamespaceFromName(const MString& fullName, MStatus* ReturnStatus) {
+    const std::string text = fullName.str();
+    if (text.empty()) {
+        if (ReturnStatus) *ReturnStatus = MS::kFailure;
+        return MString();
+    }
+    const size_t colon = text.rfind(':');
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return colon == std::string::npos ? MString() : MString(text.substr(0, colon));
+}
+
+MString MNamespace::stripNamespaceFromName(const MString& fullName, MStatus* ReturnStatus) {
+    const std::string text = fullName.str();
+    if (text.empty()) {
+        if (ReturnStatus) *ReturnStatus = MS::kFailure;
+        return MString();
+    }
+    const size_t colon = text.rfind(':');
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return colon == std::string::npos ? MString(text) : MString(text.substr(colon + 1));
+}
+
+MString MNamespace::makeNamepathAbsolute(const MString& namepath, MStatus* ReturnStatus) {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return MString(absoluteName(normalizePath(namepath.str())));
+}
+
+namespace {
+MObject makeLightNode(MFn::Type type, const char* name, MStatus* status) {
+    static unsigned int serial = 0;
+    std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+    data->type = type;
+    data->str = std::string(name) + std::to_string(++serial);
+    if (status) *status = MS::kSuccess;
+    return MObject(data);
+}
+}  // namespace
+
+MFnAmbientLight::MFnAmbientLight() {}
+MFnAmbientLight::MFnAmbientLight(MObject& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::MFnAmbientLight(const MDagPath& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.node().apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                       : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::MFnAmbientLight(const MObject& object, MStatus* status) : MFnLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kAmbientLight ? MStatus(MS::kSuccess)
+                                                                : MStatus(MS::kInvalidParameter);
+}
+MFnAmbientLight::~MFnAmbientLight() {}
+MFn::Type MFnAmbientLight::type() const { return MFn::kAmbientLight; }
+const char* MFnAmbientLight::className() { return "MFnAmbientLight"; }
+
+MObject MFnAmbientLight::create(bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kAmbientLight, "ambientLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnAmbientLight::create(const MObject&, bool, bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kAmbientLight, "ambientLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnAmbientLight::create(const MObject& parent, bool visible, MStatus* status) {
+    return create(parent, visible, false, status);
+}
+float MFnAmbientLight::ambientShade(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "ambientShade", 0.45f);
+}
+MStatus MFnAmbientLight::setAmbientShade(const float& value) {
+    return setLightValue(obj_, "ambientShade", value);
+}
+bool MFnAmbientLight::castSoftShadows(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "castSoftShadows", false);
+}
+MStatus MFnAmbientLight::setCastSoftShadows(const bool& value) {
+    return setLightFlag(obj_, "castSoftShadows", value);
+}
+float MFnAmbientLight::shadowRadius(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "shadowRadius", 1.0f);
+}
+MStatus MFnAmbientLight::setShadowRadius(const float& value) {
+    return setLightValue(obj_, "shadowRadius", value);
+}
+
+MFnDirectionalLight::MFnDirectionalLight() {}
+MFnDirectionalLight::MFnDirectionalLight(MObject& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::MFnDirectionalLight(const MDagPath& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.node().apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                           : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::MFnDirectionalLight(const MObject& object, MStatus* status) : MFnNonExtendedLight(object, status) {
+    if (status) *status = object.apiType() == MFn::kDirectionalLight ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnDirectionalLight::~MFnDirectionalLight() {}
+MFn::Type MFnDirectionalLight::type() const { return MFn::kDirectionalLight; }
+const char* MFnDirectionalLight::className() { return "MFnDirectionalLight"; }
+
+MObject MFnDirectionalLight::create(bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kDirectionalLight, "directionalLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnDirectionalLight::create(const MObject&, bool, bool, MStatus* status) {
+    MObject object = makeLightNode(MFn::kDirectionalLight, "directionalLight", status);
+    obj_ = object;
+    return object;
+}
+MObject MFnDirectionalLight::create(const MObject& parent, bool visible, MStatus* status) {
+    return create(parent, visible, false, status);
+}
+float MFnDirectionalLight::shadowAngle(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "shadowAngle", 0.0f);
+}
+MStatus MFnDirectionalLight::setShadowAngle(const float& value) {
+    return setLightValue(obj_, "shadowAngle", value);
+}
+bool MFnDirectionalLight::useLightPosition(MStatus* status) const {
+    if (status) *status = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "useLightPosition", false);
+}
+MStatus MFnDirectionalLight::setUseLightPosition(const bool value) {
+    return setLightFlag(obj_, "useLightPosition", value);
+}

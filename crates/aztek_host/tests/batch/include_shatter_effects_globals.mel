@@ -1,0 +1,45 @@
+// includeShatterEffectsGlobals through the bundled script, with no display: the shard helpers.
+
+source includeShatterEffectsGlobals;
+
+polyCube -n shatterA;
+polyCube -n shatterB;
+string $united[] = `polyUnite -constructionHistory 0 shatterA shatterB`;
+
+// Component names, positions and the faces around a face.
+if (getVertexCount($united[0]) != 16)
+    error "The combined mesh has the wrong vertex count.";
+if (size(getSurroundingFaces($united[0] + ".f[0]")) < 3)
+    error "A face did not find the faces around it.";
+if (!equiv(2.0, 2.02, 0.05))
+    error "equiv did not accept a value within its tolerance.";
+if (getIndex($united[0] + ".f[3]") != 3)
+    error "getIndex did not read the face number.";
+
+// Split, name and choose the pieces.
+string $made[] = createSets($united[0], {0}, 0);
+if (size($made) != 1)
+    error "createSets did not make one set.";
+string $pieces[];
+$pieces = separateShards($united[0], 0, 1);
+if (size($pieces) != 2)
+    error "The combined mesh did not split into two pieces.";
+if (getIndexOfLargestEligibleShard($pieces, {}) < 0)
+    error "No shard was chosen.";
+if (getIndexOfLargestEligibleShard($pieces, $pieces) != -1)
+    error "A bad shard was still chosen.";
+
+string $names[] = {"first", "second"};
+renameItem($names, "second", "other");
+if ($names[1] != "other")
+    error "renameItem did not rename the list entry.";
+
+string $kept[] = purgeShardList($pieces);
+if (size($kept) != 2)
+    error "purgeShardList dropped a live shard.";
+
+postProcessShards($united[0], $pieces, {0, 1}, 0.0, 1, "", {}, "", 0, 0);
+processOriginalObject($pieces[0], $united[0], 1, "", 0);
+shatterErrorHandler("shatter");
+
+print "includeShatterEffectsGlobals: ok\n";

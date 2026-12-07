@@ -412,7 +412,7 @@ private:
             const QString path = item ? item->data(Qt::UserRole).toString() : QString();
             if (path.isEmpty()) continue;
             auto* uv = qobject_cast<QComboBox*>(object_table_->cellWidget(row, 1));
-            objects.append(QJsonObject{{"path", path}, {"uvSet", uv ? uv->currentText() : QString()}});
+            objects.append(QJsonObject{{"path", path}, {"uvSet", uv ? uv->currentText() : QString()}, {"uvIndex", uv ? uv->currentIndex() : 0}});
         }
         set(QString(kNode) + ".objects", QString::fromUtf8(QJsonDocument(objects).toJson(QJsonDocument::Compact)));
         set(QString(kNode) + ".aovs", join_names(selected_aovs()));

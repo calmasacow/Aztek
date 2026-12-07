@@ -1,0 +1,191 @@
+// AEnComponentTemplate: the Attribute Editor page for a component of a dynamic system: the component type, its size,
+// and the weight, strength and glue-strength maps. Map names are kept on the node when it has the attribute and in an
+// option variable otherwise; the page dims the rows the component type does not use.
+
+proc int ncompHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string ncompKey(string $node, string $name)
+{
+    return ("AEnComp_" + $node + "_" + $name);
+}
+
+proc string ncompStored(string $node, string $name, string $fallback)
+{
+    if (!`optionVar -exists (ncompKey($node, $name))`)
+        return $fallback;
+    return `optionVar -query (ncompKey($node, $name))`;
+}
+
+proc ncompStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue (ncompKey($node, $name)) $value;
+}
+
+proc string ncompMapField(string $attrName)
+{
+    return ("AEnCompMap_" + $attrName + "Field");
+}
+
+proc ncompMapApply(string $nodeName, string $attrName)
+{
+    string $node = $nodeName;
+    if ($node == "")
+        $node = "";
+    string $field = ncompMapField($attrName);
+    string $map = ncompStored($node, $attrName + "Map", "");
+    if (`textField -exists $field`)
+        catchQuiet($map = `textField -query -text $field`);
+    ncompStore($node, $attrName + "Map", $map);
+    string $attr = $attrName;
+    if (ncompHas($node, $attr) && $map != "")
+        catchQuiet(`connectAttr -force $map ($node + "." + $attr)`);
+}
+
+global proc AEnCompMapTypeCB(string $node, string $attr)
+{
+    string $type = "none";
+    string $menu = ($attr + "MapTypeMenu");
+    if (`optionMenu -exists $menu`)
+        catchQuiet($type = `optionMenu -query -value $menu`);
+    ncompStore($node, $attr + "MapType", $type);
+    if (`optionMenu -exists $menu`)
+        catchQuiet(`optionMenu -edit -value $type $menu`);
+}
+
+global proc AEglueStrengthMapCB(string $node)
+{
+    ncompMapApply($node, "glueStrength");
+}
+
+global proc AEstrengthMapCB(string $node)
+{
+    ncompMapApply($node, "strength");
+}
+
+global proc AEweightMapCB(string $node)
+{
+    ncompMapApply($node, "weight");
+}
+
+proc string ncompMapNew(string $attrName)
+{
+    string $field = ncompMapField($attrName);
+    if (!`textField -exists $field`) {
+        textField -text "" -changeCommand ("AEnCompMapFieldCB \"" + $attrName + "\"") $field;
+        symbolButton -image "renderCreateNode.png" -command ("AEnCompMapButtonCB \"" + $attrName + "\"") ($field + "Button");
+        setParent ..;
+    }
+    return $field;
+}
+
+global proc AEnCompMapFieldCB(string $attrName)
+{
+    ncompMapApply("", $attrName);
+}
+
+global proc AEnCompMapButtonCB(string $attrName)
+{
+    ncompMapApply("", $attrName);
+}
+
+proc ncompMapReplace(string $attrName)
+{
+    string $field = ncompMapField($attrName);
+    if (!`textField -exists $field`)
+        return;
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    catchQuiet(`textField -edit -text (ncompStored($node, $attrName + "Map", "")) $field`);
+}
+
+global proc AEnComponentWeightMapNew(string $attrName)
+{
+    ncompMapNew("weight");
+    ncompMapReplace("weight");
+}
+
+global proc AEnComponentWeightMapReplace(string $attrName)
+{
+    ncompMapReplace("weight");
+}
+
+global proc AEnComponentStrengthMapNew(string $attrName)
+{
+    ncompMapNew("strength");
+    ncompMapReplace("strength");
+}
+
+global proc AEnComponentStrengthMapReplace(string $attrName)
+{
+    ncompMapReplace("strength");
+}
+
+global proc AEnComponentGlueStrengthMapNew(string $attrName)
+{
+    ncompMapNew("glueStrength");
+    ncompMapReplace("glueStrength");
+}
+
+global proc AEnComponentGlueStrengthMapReplace(string $attrName)
+{
+    ncompMapReplace("glueStrength");
+}
+
+global proc AEnComponentDimCompType(string $nodeName)
+{
+    string $node = $nodeName;
+    string $type = ncompStored($node, "componentType", "particles");
+    if (ncompHas($node, "componentType"))
+        catchQuiet($type = `getAttr ($node + ".componentType")`);
+    int $isParticles = ($type == "particles" || $type == "Particles");
+    catchQuiet(`editorTemplate -dimControl $node "componentSize" (!$isParticles)`);
+    catchQuiet(`editorTemplate -dimControl $node "weight" 0`);
+}
+
+global proc AEnComponentDimElements(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = 1;
+    if (ncompHas($node, "componentElements"))
+        catchQuiet($on = `getAttr ($node + ".componentElements")`);
+    catchQuiet(`editorTemplate -dimControl $node "weight" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $node "strength" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $node "glueStrength" (!$on)`);
+}
+
+global proc AEnComponentTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Component" -collapse 0;
+    editorTemplate -addControl "componentType";
+    editorTemplate -addControl "componentSize";
+    editorTemplate -addControl "componentElements";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Maps" -collapse 0;
+    editorTemplate -callCustom "AEnComponentWeightMapNew" "AEnComponentWeightMapReplace" ($node + ".weight");
+    editorTemplate -callCustom "AEnComponentStrengthMapNew" "AEnComponentStrengthMapReplace" ($node + ".strength");
+    editorTemplate -callCustom "AEnComponentGlueStrengthMapNew" "AEnComponentGlueStrengthMapReplace" ($node + ".glueStrength");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Type" -collapse 1;
+    editorTemplate -addControl "componentType";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEnComponentDimCompType($node);
+    AEnComponentDimElements($node);
+}

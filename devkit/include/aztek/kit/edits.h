@@ -33,6 +33,8 @@ public:
     };
 
     virtual ~MEdit();
+    MEdit(const MEdit& other);
+    MEdit& operator=(const MEdit& other);
     virtual EditType editType(MStatus* ReturnStatus = 0) const;
     MString getString(MStatus* ReturnStatus = 0) const;
     bool isApplied(MStatus* ReturnStatus = 0) const;
@@ -53,6 +55,7 @@ protected:
 
 private:
     void* state_;
+    friend class MItEdits;
 };
 
 // A parenting edit on a referenced or assembled DAG node: the child, its new parent, and both names.
@@ -153,4 +156,47 @@ public:
 private:
     MSetAttrEdit(const void* edit, int editType);
     MPlug plug_;
+};
+
+// An iterator over the edits recorded for a reference or assembly, forward or reverse, successful or all.
+class MItEdits {
+public:
+    enum EditStatus { SUCCESSFUL_EDITS, ALL_EDITS };
+    enum Direction { kForward, kReverse };
+
+    MItEdits(MObject& editsOwner, const MObject& targetNode = MObject::kNullObj, EditStatus editStatus = ALL_EDITS,
+             Direction direction = kForward, MStatus* ReturnStatus = 0);
+    MItEdits(MObject& editsOwner, const MString& targetNodeName, EditStatus editStatus = ALL_EDITS,
+             Direction direction = kForward, MStatus* ReturnStatus = 0);
+    virtual ~MItEdits();
+    MStatus reset();
+    MStatus next();
+    bool isDone(MStatus* ReturnStatus = 0);
+    bool isReverse(MStatus* ReturnStatus = 0) const;
+    MString currentEditString(MStatus* ReturnStatus = 0) const;
+    MEdit::EditType currentEditType(MStatus* ReturnStatus = 0) const;
+    bool removeCurrentEdit(MStatus* ReturnStatus = 0);
+    MEdit edit(MStatus* ReturnStatus = 0) const;
+    MAddRemoveAttrEdit addRemoveAttrEdit(MStatus* ReturnStatus = 0) const;
+    MSetAttrEdit setAttrEdit(MStatus* ReturnStatus = 0) const;
+    MParentingEdit parentingEdit(MStatus* ReturnStatus = 0) const;
+    MFcurveEdit fcurveEdit(MStatus* ReturnStatus = 0) const;
+    MConnectDisconnectAttrEdit connectDisconnectEdit(MStatus* ReturnStatus = 0) const;
+    static const char* className() { return "MItEdits"; }
+
+    // The kit's own: records an edit for an owner so the iterator can walk it, and clears an owner's edits.
+    static MStatus azAddEdit(const MObject& owner, const MEdit& edit);
+    static MStatus azClearEdits(const MObject& owner);
+
+private:
+    void azBuild();
+    int azCurrent() const;
+    MObject owner_;
+    MObject target_;
+    MString targetName_;
+    EditStatus editStatus_;
+    Direction direction_;
+    std::vector<size_t> order_;
+    size_t at_;
+    bool valid_;
 };

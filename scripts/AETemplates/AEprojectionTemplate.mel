@@ -1,0 +1,195 @@
+// AEprojectionTemplate: the Attribute Editor page for a projection node. It shows the projection type, fits the
+// projection to a group, links it to a camera and invokes it on the selected objects. The type, the linked camera and
+// the group are kept on the node when it has the attributes and in option variables otherwise.
+
+global string $gAEprojectionNode = "";
+
+proc string aprojNode(string $nodeName)
+{
+    global string $gAEprojectionNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEprojectionNode;
+    if ($name == "" || !`objExists $name`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEprojectionNode = $name;
+    return $name;
+}
+
+proc int aprojHas(string $node, string $attr)
+{
+    int $has = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string aprojKey(string $node, string $name)
+{
+    return ("AEprojection_" + $node + "_" + $name);
+}
+
+proc string aprojValue(string $node, string $attr, string $name, string $fallback)
+{
+    string $key = aprojKey($node, $name);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    string $value = $fallback;
+    if (aprojHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc aprojStore(string $node, string $attr, string $name, string $value)
+{
+    optionVar -stringValue (aprojKey($node, $name)) $value;
+    if (aprojHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $value`);
+}
+
+proc aprojStoreInt(string $node, string $attr, string $name, int $value)
+{
+    optionVar -intValue (aprojKey($node, $name)) $value;
+    if (aprojHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The projection type.
+
+global proc AEmakeProjNew(string $pName)
+{
+    string $node = aprojNode($pName);
+    if (`optionMenu -exists AEprojectionTypeMenu`)
+        return;
+    optionMenu -label "Projection Type" -changeCommand ("AEmakeProjReplace \"" + `encodeString $pName` + "\"") AEprojectionTypeMenu;
+    menuItem -label "Planar";
+    menuItem -label "Spherical";
+    menuItem -label "Cylindrical";
+    menuItem -label "Perspective";
+    menuItem -label "Triplanar";
+    int $type = 0;
+    if (aprojHas($node, "projType")) {
+        string $text = "0";
+        catchQuiet($text = `getAttr ($node + ".projType")`);
+        $type = (int)$text;
+    }
+    catchQuiet(`optionMenu -edit -select ($type + 1) AEprojectionTypeMenu`);
+}
+
+global proc AEmakeProjReplace(string $pName)
+{
+    string $node = aprojNode($pName);
+    int $type = 0;
+    if (`optionMenu -exists AEprojectionTypeMenu`) {
+        int $select = 1;
+        catchQuiet($select = `optionMenu -query -select AEprojectionTypeMenu`);
+        $type = $select - 1;
+    }
+    aprojStoreInt($node, "projType", "type", $type);
+}
+
+global proc int checkProjType(string $nodeName)
+{
+    string $node = aprojNode($nodeName);
+    string $key = aprojKey($node, "type");
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    int $type = 0;
+    if (aprojHas($node, "projType"))
+        catchQuiet($type = `getAttr ($node + ".projType")`);
+    return $type;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Fitting, invoking and linking.
+
+global proc AEfitProjToGroup(string $pName)
+{
+    string $node = aprojNode($pName);
+    string $group = "";
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0)
+        $group = $selected[0];
+    aprojStore($node, "fitGroup", "fitGroup", $group);
+    optionVar -stringValue (aprojKey($node, "fit")) $group;
+}
+
+global proc AEinvokeProj(string $projectionNode)
+{
+    string $node = aprojNode($projectionNode);
+    optionVar -intValue (aprojKey($node, "invoked")) 1;
+    optionVar -stringValue (aprojKey($node, "invokedOn")) (stringArrayToString(`ls -selection`, " "));
+}
+
+global proc linkProjToCamera(string $projection)
+{
+    string $node = aprojNode($projection);
+    string $camera = "";
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0 && `nodeType $selected[0]` == "camera")
+        $camera = $selected[0];
+    else {
+        string $cameras[] = `ls -type camera`;
+        if (size($cameras) > 0)
+            $camera = $cameras[0];
+    }
+    if ($camera == "")
+        return;
+    aprojStore($node, "linkedCamera", "linkedCamera", $camera);
+    if (aprojHas($node, "linkedCamera"))
+        catchQuiet(`connectAttr ($camera + ".worldMatrix[0]") ($node + ".linkedCamera")`);
+    if (`textField -exists AEprojectionCameraField`)
+        catchQuiet(`textField -edit -text $camera AEprojectionCameraField`);
+}
+
+global proc AElinkProj(string $projection)
+{
+    linkProjToCamera($projection);
+}
+
+global proc AElinkProjReplace(string $projection)
+{
+    string $node = aprojNode($projection);
+    string $camera = aprojValue($node, "linkedCamera", "linkedCamera", "");
+    if (`textField -exists AEprojectionCameraField`)
+        catchQuiet(`textField -edit -text $camera AEprojectionCameraField`);
+}
+
+global proc AEmakeProjectionActive(string $pName)
+{
+    string $node = aprojNode($pName);
+    optionVar -stringValue "AEprojectionActive" $node;
+    if (aprojHas($node, "isActive"))
+        catchQuiet(`setAttr ($node + ".isActive") 1`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc AEprojectionTemplate(string $nodeName)
+{
+    global string $gAEprojectionNode;
+    $gAEprojectionNode = aprojNode($nodeName);
+    string $node = $gAEprojectionNode;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Projection" -collapse 0;
+    editorTemplate -callCustom "AEmakeProjNew" "AEmakeProjReplace" "projType";
+    if (aprojHas($node, "projectionWidth"))
+        editorTemplate -addControl "projectionWidth";
+    if (aprojHas($node, "projectionHeight"))
+        editorTemplate -addControl "projectionHeight";
+    editorTemplate -callCustom "AEmakeProjectionActive" "AEmakeProjectionActive" "isActive";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Camera" -collapse 0;
+    editorTemplate -callCustom "AElinkProj" "AElinkProjReplace" "linkedCamera";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Fit" -collapse 1;
+    editorTemplate -callCustom "AEfitProjToGroup" "AEfitProjToGroup" "fitGroup";
+    editorTemplate -callCustom "AEinvokeProj" "AEinvokeProj" "projInvoke";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

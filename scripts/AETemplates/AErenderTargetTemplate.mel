@@ -1,0 +1,210 @@
+// AErenderTargetTemplate: the Attribute Editor page for a render target. It chooses the target's camera and renderer,
+// dims the groups an override switch turns off, and keeps the camera menu in step with the camera the target names.
+// Camera names come from the scene; the renderer list is the page's own, so it works with no renderer registry.
+
+proc int rtHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string rtNodeOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $attr;
+}
+
+proc string rtAttrOf(string $attr)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string[] rtRenderers()
+{
+    string $names[] = {"Realtime", "Harold"};
+    if (`optionVar -exists "AErtRenderers"`) {
+        string $text = `optionVar -query "AErtRenderers"`;
+        if ($text != "")
+            tokenize $text "|" $names;
+    }
+    return $names;
+}
+
+proc rtFillMenu(string $menu, string $labels[], string $selected)
+{
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    string $items[] = `optionMenuGrp -query -itemListShort $menu`;
+    int $i = 0;
+    for (; $i < size($labels); $i++) {
+        if ($i < size($items))
+            menuItem -edit -label $labels[$i] $items[$i];
+        else {
+            setParent -menu ($menu + "|OptionMenu");
+            menuItem -label $labels[$i];
+            setParent -menu ..;
+        }
+    }
+    for (; $i < size($items); $i++)
+        catchQuiet(`deleteUI $items[$i]`);
+    if ($selected != "")
+        catchQuiet(`optionMenuGrp -edit -value $selected $menu`);
+}
+
+global proc setRenderTargetCamera(string $cameraAttr)
+{
+    string $node = rtNodeOf($cameraAttr);
+    string $attr = rtAttrOf($cameraAttr);
+    if (!`optionMenuGrp -exists "AERenderTargetCameraMenu"`)
+        return;
+    string $camera = `optionMenuGrp -query -value "AERenderTargetCameraMenu"`;
+    if ($camera == "None")
+        $camera = "";
+    if (rtHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $camera`);
+    optionVar -stringValue ("AErtCamera_" + $node) $camera;
+}
+
+global proc unsetRenderTargetCamera(string $cameraAttr)
+{
+    string $node = rtNodeOf($cameraAttr);
+    string $attr = rtAttrOf($cameraAttr);
+    if (rtHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) ""`);
+    optionVar -stringValue ("AErtCamera_" + $node) "";
+    if (`optionMenuGrp -exists "AERenderTargetCameraMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value "None" "AERenderTargetCameraMenu"`);
+}
+
+global proc syncRenderTargetCameraUI(string $cameraAttr)
+{
+    string $node = rtNodeOf($cameraAttr);
+    string $attr = rtAttrOf($cameraAttr);
+    string $camera = "";
+    if (rtHas($node, $attr))
+        catchQuiet($camera = `getAttr ($node + "." + $attr)`);
+    if ($camera == "" && `optionVar -exists ("AErtCamera_" + $node)`)
+        $camera = `optionVar -query ("AErtCamera_" + $node)`;
+    if (`optionMenuGrp -exists "AERenderTargetCameraMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value (($camera == "") ? "None" : $camera) "AERenderTargetCameraMenu"`);
+}
+
+global proc cameraNew(string $cameraAttr)
+{
+    optionMenuGrp -label "Camera" -changeCommand ("setRenderTargetCamera \"" + $cameraAttr + "\"") "AERenderTargetCameraMenu";
+    string $cameras[] = `ls -type camera`;
+    string $labels[] = {"None"};
+    for ($camera in $cameras)
+        $labels[size($labels)] = $camera;
+    rtFillMenu("AERenderTargetCameraMenu", $labels, "None");
+    cameraReplace($cameraAttr);
+}
+
+global proc cameraReplace(string $cameraAttr)
+{
+    syncRenderTargetCameraUI($cameraAttr);
+}
+
+global proc setRendererAttrCB(string $rendererAttr)
+{
+    string $node = rtNodeOf($rendererAttr);
+    string $attr = rtAttrOf($rendererAttr);
+    if (!`optionMenuGrp -exists "AERenderTargetRendererMenu"`)
+        return;
+    string $renderer = `optionMenuGrp -query -value "AERenderTargetRendererMenu"`;
+    if (rtHas($node, $attr))
+        catchQuiet(`setAttr -type "string" ($node + "." + $attr) $renderer`);
+    optionVar -stringValue ("AErtRenderer_" + $node) $renderer;
+}
+
+global proc rendererNew(string $rendererAttr)
+{
+    optionMenuGrp -label "Renderer" -changeCommand ("setRendererAttrCB \"" + $rendererAttr + "\"") "AERenderTargetRendererMenu";
+    string $renderers[] = rtRenderers();
+    rtFillMenu("AERenderTargetRendererMenu", $renderers, $renderers[0]);
+    rendererReplace($rendererAttr);
+}
+
+global proc rendererReplace(string $rendererAttr)
+{
+    string $node = rtNodeOf($rendererAttr);
+    string $attr = rtAttrOf($rendererAttr);
+    string $renderer = "";
+    if (rtHas($node, $attr))
+        catchQuiet($renderer = `getAttr ($node + "." + $attr)`);
+    if ($renderer == "" && `optionVar -exists ("AErtRenderer_" + $node)`)
+        $renderer = `optionVar -query ("AErtRenderer_" + $node)`;
+    if ($renderer == "")
+        $renderer = "Realtime";
+    if (`optionMenuGrp -exists "AERenderTargetRendererMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value $renderer "AERenderTargetRendererMenu"`);
+}
+
+proc int rtOverride(string $node, string $attr)
+{
+    int $on = 0;
+    if (rtHas($node, $attr))
+        catchQuiet($on = `getAttr ($node + "." + $attr)`);
+    return $on;
+}
+
+global proc frameBufferOverrideChanged(string $nodeName)
+{
+    int $on = rtOverride($nodeName, "frameBufferOverride");
+    catchQuiet(`editorTemplate -dimControl $nodeName "frameBufferFormat" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "frameBufferType" (!$on)`);
+}
+
+global proc renderingOverrideChanged(string $nodeName)
+{
+    int $on = rtOverride($nodeName, "renderingOverride");
+    catchQuiet(`editorTemplate -dimControl $nodeName "renderer" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "camera" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "imageName" (!$on)`);
+}
+
+global proc resolutionOverrideChanged(string $nodeName)
+{
+    int $on = rtOverride($nodeName, "resolutionOverride");
+    catchQuiet(`editorTemplate -dimControl $nodeName "width" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "height" (!$on)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "pixelAspect" (!$on)`);
+}
+
+global proc AErenderTargetTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Render Target" -collapse 0;
+    editorTemplate -callCustom "cameraNew" "cameraReplace" ($node + ".camera");
+    editorTemplate -callCustom "rendererNew" "rendererReplace" ($node + ".renderer");
+    editorTemplate -addControl "renderingOverride";
+    editorTemplate -addControl "resolutionOverride";
+    editorTemplate -addControl "frameBufferOverride";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Resolution" -collapse 0;
+    editorTemplate -addControl "width";
+    editorTemplate -addControl "height";
+    editorTemplate -addControl "pixelAspect";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Frame Buffer" -collapse 1;
+    editorTemplate -addControl "frameBufferFormat";
+    editorTemplate -addControl "frameBufferType";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    frameBufferOverrideChanged($node);
+    renderingOverrideChanged($node);
+    resolutionOverrideChanged($node);
+}

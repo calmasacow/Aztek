@@ -86,7 +86,12 @@ private:
 class MDGModifier;
 class MDagPath;
 
-class MPluginCallableInfo;
+// The reference exposes this as an internal helper for forwarding callable invocations. It has no public members;
+// the kit keeps it as a distinct type so plug-in declarations and parameters that name it compile unchanged.
+class MPluginCallableInfo {
+public:
+    MPluginCallableInfo() {}
+};
 
 class MMessage {
 public:

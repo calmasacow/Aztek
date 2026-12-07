@@ -1,0 +1,169 @@
+// lookupTable: a small table held in a string array. The first entry is the header row; each later entry is one row,
+// with the cells separated by tabs. The procedures add, edit and remove rows, read a column and look a value up by a
+// key column. A table passed to them is changed in place, so a caller keeps the same array.
+
+// The column position of a label in the header, or -1.
+proc int lookupTableColumnAt(string $table[], string $label)
+{
+    if (size($table) == 0)
+        return -1;
+    string $head[];
+    tokenize $table[0] "\t" $head;
+    int $at = 0;
+    while ($at < size($head)) {
+        if ($head[$at] == $label)
+            return $at;
+        $at += 1;
+    }
+    return -1;
+}
+
+// The cells of one row.
+proc string[] lookupTableCells(string $row)
+{
+    string $cells[];
+    tokenize $row "\t" $cells;
+    return $cells;
+}
+
+// A row built from cells, one tab between them.
+proc string lookupTableRowText(string $cells[])
+{
+    string $row = "";
+    int $at = 0;
+    while ($at < size($cells)) {
+        if ($at > 0)
+            $row += "\t";
+        $row += $cells[$at];
+        $at += 1;
+    }
+    return $row;
+}
+
+// The header row, made from the labels the caller gives.
+global proc lookupTable(string $table[], string $columnLabels[])
+{
+    clear $table;
+    $table[0] = lookupTableRowText($columnLabels);
+}
+
+global proc lookupTableAddRow(string $lookupTable[], string $row[])
+{
+    if (size($lookupTable) == 0)
+        $lookupTable[0] = "";
+    $lookupTable[size($lookupTable)] = lookupTableRowText($row);
+}
+
+global proc string[] lookupTableGetColumn(string $lookupTable[], string $columnLabel)
+{
+    string $values[];
+    int $column = lookupTableColumnAt($lookupTable, $columnLabel);
+    if ($column < 0)
+        return $values;
+    int $at = 1;
+    while ($at < size($lookupTable)) {
+        string $cells[] = lookupTableCells($lookupTable[$at]);
+        if ($column < size($cells))
+            $values[size($values)] = $cells[$column];
+        $at += 1;
+    }
+    return $values;
+}
+
+// The first row whose key cell equals the value, or -1.
+proc int lookupTableFindRow(string $lookupTable[], string $keyColumnLabel, string $keyValue)
+{
+    int $key = lookupTableColumnAt($lookupTable, $keyColumnLabel);
+    if ($key < 0)
+        return -1;
+    int $at = 1;
+    while ($at < size($lookupTable)) {
+        string $cells[] = lookupTableCells($lookupTable[$at]);
+        if ($key < size($cells) && $cells[$key] == $keyValue)
+            return $at;
+        $at += 1;
+    }
+    return -1;
+}
+
+global proc string lookupTableLookup(string $lookupTable[], string $keyColumnLabel, string $keyValue, string $lookupColumnLabel)
+{
+    int $row = lookupTableFindRow($lookupTable, $keyColumnLabel, $keyValue);
+    int $column = lookupTableColumnAt($lookupTable, $lookupColumnLabel);
+    if ($row < 1 || $column < 0)
+        return "";
+    string $cells[] = lookupTableCells($lookupTable[$row]);
+    if ($column >= size($cells))
+        return "";
+    return $cells[$column];
+}
+
+global proc int lookupTableRowExists(string $lookupTable[], string $keyColumnLabel, string $keyValue)
+{
+    return (lookupTableFindRow($lookupTable, $keyColumnLabel, $keyValue) > 0) ? 1 : 0;
+}
+
+global proc lookupTableEdit(string $lookupTable[], string $keyColumnLabel, string $keyValue, string $editColumnLabel, string $editValue)
+{
+    int $row = lookupTableFindRow($lookupTable, $keyColumnLabel, $keyValue);
+    int $column = lookupTableColumnAt($lookupTable, $editColumnLabel);
+    if ($row < 1 || $column < 0)
+        return;
+    string $cells[] = lookupTableCells($lookupTable[$row]);
+    while (size($cells) <= $column)
+        $cells[size($cells)] = "";
+    $cells[$column] = $editValue;
+    $lookupTable[$row] = lookupTableRowText($cells);
+}
+
+global proc lookupTableRemoveRow(string $lookupTable[], string $keyColumnLabel, string $keyValue)
+{
+    int $row = lookupTableFindRow($lookupTable, $keyColumnLabel, $keyValue);
+    if ($row < 1)
+        return;
+    string $kept[];
+    int $at = 0;
+    while ($at < size($lookupTable)) {
+        if ($at != $row)
+            $kept[size($kept)] = $lookupTable[$at];
+        $at += 1;
+    }
+    clear $lookupTable;
+    for ($line in $kept)
+        $lookupTable[size($lookupTable)] = $line;
+}
+
+// The header stays; the rows go.
+global proc lookupTableReset(string $table[])
+{
+    if (size($table) < 2)
+        return;
+    string $head = $table[0];
+    clear $table;
+    $table[0] = $head;
+}
+
+// One line per row, each cell named by its column.
+global proc lookupTablePrint(string $lookupTable[])
+{
+    if (size($lookupTable) == 0) {
+        print "lookupTable: empty\n";
+        return;
+    }
+    string $head[];
+    tokenize $lookupTable[0] "\t" $head;
+    int $at = 1;
+    while ($at < size($lookupTable)) {
+        string $cells[] = lookupTableCells($lookupTable[$at]);
+        string $line = "";
+        int $column = 0;
+        while ($column < size($head) && $column < size($cells)) {
+            if ($column > 0)
+                $line += ", ";
+            $line += $head[$column] + "=" + $cells[$column];
+            $column += 1;
+        }
+        print ($line + "\n");
+        $at += 1;
+    }
+}

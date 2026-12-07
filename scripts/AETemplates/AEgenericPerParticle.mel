@@ -1,0 +1,180 @@
+// AEgenericPerParticle: the shared Attribute Editor rows for a per-particle attribute. Each row names the attribute,
+// shows what feeds it, and offers connecting it, breaking its connection, making a ramp for it or deleting the custom
+// attribute. The attribute editor works on the node and attribute names it is given; a missing attribute is reported in
+// the row rather than failing the page.
+
+proc int gppExists(string $node, string $attr)
+{
+    if ($node == "" || $attr == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string gppPlug(string $node, string $attr)
+{
+    return (($node == "") ? $attr : ($node + "." + $attr));
+}
+
+proc string gppField(string $rowLyt, string $name)
+{
+    if ($rowLyt != "" && `textField -exists ($rowLyt + "|" + $name)`)
+        return ($rowLyt + "|" + $name);
+    return $name;
+}
+
+global proc int AEattrDblExists(string $node, string $attr)
+{
+    if (!gppExists($node, $attr))
+        return 0;
+    string $type = "";
+    catchQuiet($type = `attributeQuery -attributeType $attr -node $node`);
+    return (($type == "double" || $type == "doubleArray" || $type == "float" || $type == "floatArray") ? 1 : 0);
+}
+
+global proc AEconnectAttrDoIt(string $psNode, string $psAttr, string $dstNodeAttr)
+{
+    string $source = gppPlug($psNode, $psAttr);
+    if ($source == "" || $dstNodeAttr == "")
+        return;
+    if (!`objExists (($psNode == "") ? $dstNodeAttr : $psNode)`)
+        return;
+    catchQuiet(`connectAttr -force $source $dstNodeAttr`);
+}
+
+global proc AEgenericBreakConnection(string $node, string $srcAttr, string $dstAttr)
+{
+    string $source = (`gmatch $srcAttr "*.*"`) ? $srcAttr : gppPlug($node, $srcAttr);
+    string $dest = (`gmatch $dstAttr "*.*"`) ? $dstAttr : gppPlug($node, $dstAttr);
+    catchQuiet(`disconnectAttr $source $dest`);
+}
+
+global proc AEgenericBreakAllConnections(string $psNode, string $amNode)
+{
+    string $plug = gppPlug($psNode, "");
+    if ($plug == "" || $amNode == "")
+        return;
+    string $connections[] = `listConnections -source 1 -destination 1 $amNode`;
+    for ($one in $connections)
+        catchQuiet(`disconnectAttr $one $plug`);
+    if (`objExists $amNode`)
+        catchQuiet(`delete $amNode`);
+}
+
+global proc string AEgenericConnectText(string $nodeName, string $attrName)
+{
+    string $plug = gppPlug($nodeName, $attrName);
+    string $source[] = `listConnections -source 1 -plugs 1 $plug`;
+    if (!size($source))
+        return "";
+    return $source[0];
+}
+
+global proc AEgenericCreateRamp(string $node, string $attr, string $rowLyt)
+{
+    string $plug = gppPlug($node, $attr);
+    if ($plug == "" || !`objExists $node`)
+        return;
+    string $ramp = "";
+    catchQuiet($ramp = `createNode ramp`);
+    if ($ramp == "")
+        return;
+    int $components = 1;
+    catchQuiet($components = size(`getAttr ($plug)`));
+    if ($components == 3) {
+        catchQuiet(`connectAttr -force ($ramp + ".outColor") $plug`);
+        catchQuiet(`connectAttr -force ($ramp + ".outColorR") ($plug + "R")`);
+        catchQuiet(`connectAttr -force ($ramp + ".outColorG") ($plug + "G")`);
+        catchQuiet(`connectAttr -force ($ramp + ".outColorB") ($plug + "B")`);
+    } else {
+        catchQuiet(`connectAttr -force ($ramp + ".outAlpha") $plug`);
+    }
+    AEgenericUpdateOneTextfield($node, $attr, $rowLyt);
+}
+
+global proc AEgenericDeleteAttr(string $node, string $attr)
+{
+    if (!gppExists($node, $attr))
+        return;
+    catchQuiet(`deleteAttr ($node + "." + $attr)`);
+}
+
+global proc AEgenericDeleteMapper(string $psNode, string $amNode, string $rowLyt)
+{
+    AEgenericBreakAllConnections($psNode, $amNode);
+    AEgenericUpdateAllTextfields($psNode);
+}
+
+global proc AEgenericAttrPopupMenu(string $parent, string $nodeName, string $attrName, string $attrType, string $rowLyt)
+{
+    if ($parent == "")
+        return;
+    setParent $parent;
+    popupMenu -button 3 -postMenuCommandOnce 0 ("AEgenericPopupBuild \"" + $nodeName + "\" \"" + $attrName + "\" \"" + $rowLyt + "\"");
+    setParent ..;
+}
+
+global proc AEgenericPopupBuild(string $nodeName, string $attrName, string $rowLyt)
+{
+    if (`popupMenu -exists "AEgenericAttrMenu"`)
+        catchQuiet(`deleteUI "AEgenericAttrMenu"`);
+    popupMenu -button 3 "AEgenericAttrMenu";
+    menuItem -label "Connect" -command ("AEgenericConnectRow \"" + $nodeName + "\" \"" + $attrName + "\" \"" + $rowLyt + "\"");
+    menuItem -label "Break Connection" -command ("AEgenericBreakRow \"" + $nodeName + "\" \"" + $attrName + "\" \"" + $rowLyt + "\"");
+    menuItem -label "Create Ramp" -command ("AEgenericCreateRamp \"" + $nodeName + "\" \"" + $attrName + "\" \"" + $rowLyt + "\"");
+    menuItem -label "Delete Attribute" -command ("AEgenericDeleteAttr \"" + $nodeName + "\" \"" + $attrName + "\"");
+}
+
+global proc AEgenericConnectRow(string $nodeName, string $attrName, string $rowLyt)
+{
+    AEconnectAttrDoIt($nodeName, $attrName, gppPlug($nodeName, $attrName));
+    AEgenericUpdateOneTextfield($nodeName, $attrName, $rowLyt);
+}
+
+global proc AEgenericBreakRow(string $nodeName, string $attrName, string $rowLyt)
+{
+    AEgenericBreakConnection($nodeName, $attrName, $attrName);
+    AEgenericUpdateOneTextfield($nodeName, $attrName, $rowLyt);
+}
+
+global proc AEgenericUpdateOneTextfield(string $node, string $attr, string $rowLyt)
+{
+    string $field = gppField($rowLyt, ("AEgppText_" + $attr));
+    if (!`textField -exists $field`)
+        return;
+    catchQuiet(`textField -edit -text (AEgenericConnectText($node, $attr)) $field`);
+}
+
+global proc AEgenericUpdateAllTextfields(string $nodeName)
+{
+    if ($nodeName == "" || !`objExists $nodeName`)
+        return;
+    string $attrs[] = `listAttr -userDefined $nodeName`;
+    for ($attr in $attrs)
+        AEgenericUpdateOneTextfield($nodeName, $attr, "");
+}
+
+global proc AEgenericPerParticle(string $unused, string $nodeAttr)
+{
+    string $node = $unused;
+    if ($node == "" || !`objExists $node`)
+        $node = $nodeAttr;
+    if ($node == "" || !`objExists $node`) {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Per Particle Attributes" -collapse 0;
+    string $attrs[] = `listAttr -userDefined $node`;
+    for ($attr in $attrs) {
+        string $field = ("AEgppText_" + $attr);
+        textField -editable 0 -width 220 $field;
+        button -label "..." -width 24 -command ("AEgenericAttrPopupMenu `setParent -query` \"" + $node + "\" \"" + $attr + "\" \"double\" \"\"");
+        AEgenericUpdateOneTextfield($node, $attr, "");
+    }
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

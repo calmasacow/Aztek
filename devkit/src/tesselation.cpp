@@ -149,3 +149,5 @@ int MTesselationParams::vNumber() const { return vNumber_; }
 double MTesselationParams::boundingBoxDiagonal() const { return boundingBoxDiagonal_; }
 double MTesselationParams::uDistanceFraction() const { return uDistanceFraction_; }
 double MTesselationParams::vDistanceFraction() const { return vDistanceFraction_; }
+
+MTesselationParams MTesselationParams::fsDefaultTesselationParams;

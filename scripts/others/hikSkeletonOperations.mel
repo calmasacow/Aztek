@@ -1,0 +1,168 @@
+// hikSkeletonOperations: the skeleton commands around a HumanIK character: deleting a skeleton with or without a
+// prompt, saving, exporting and importing its template, mirroring the pose across the body, resetting it to the
+// character's stance and updating it from a generator node's scale.
+
+if (!`exists hikGetSceneCharacters`)
+    catchQuiet(`source hikGlobalUtils`);
+if (!`exists hikSetSkeletonGlobalTRS`)
+    catchQuiet(`source hikSkeletonUtils`);
+
+proc string hikOpsCharacter(string $pCharacter)
+{
+    global string $gHikCurrentCharacter;
+    string $character = $pCharacter;
+    if ($character == "")
+        $character = hikGetCurrentCharacter();
+    if (($character == "" || !`objExists $character`) && size(`hikGetSceneCharacters`) > 0) {
+        string $found[] = `hikGetSceneCharacters`;
+        $character = $found[0];
+    }
+    return $character;
+}
+
+proc string hikOpsFile(string $kind)
+{
+    string $key = "hikSkeleton" + $kind + "File";
+    string $file = "";
+    if (`optionVar -exists $key`)
+        $file = `optionVar -query $key`;
+    return $file;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+
+global proc hikDeleteSkeleton_noPrompt()
+{
+    string $character = hikOpsCharacter("");
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $joints[] = {};
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = `hikGetSkNode $character $slot`;
+        if ($joint != "" && `objExists $joint`)
+            $joints[size($joints)] = $joint;
+        $slot += 1;
+    }
+    for ($joint in $joints)
+        catchQuiet(`delete $joint`);
+    catchQuiet(`delete $character`);
+    global string $gHikCurrentCharacter;
+    if ($gHikCurrentCharacter == $character)
+        $gHikCurrentCharacter = "";
+}
+
+global proc hikDeleteSkeleton()
+{
+    string $character = hikOpsCharacter("");
+    if ($character == "") {
+        hikDeleteSkeleton_noPrompt();
+        return;
+    }
+    int $answer = 1;
+    if (`exists confirmDialog`)
+        catchQuiet($answer = `confirmDialog -title "Delete Skeleton" -message ("Delete the skeleton " + $character + "?") -button "Delete" -defaultButton "Delete" -cancelButton "Cancel" -dismissString "Cancel"`);
+    if ($answer)
+        hikDeleteSkeleton_noPrompt($character);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Template files.
+
+global proc hikSaveSkeleton()
+{
+    string $character = hikOpsCharacter("");
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $file = hikOpsFile("Save");
+    if ($file != "" && `exists hikSaveTemplate`)
+        catchQuiet(`hikSaveTemplate $file $character`);
+    optionVar -stringValue "hikSkeletonLastSaved" $file;
+}
+
+global proc hikExportSkeleton()
+{
+    hikSaveSkeleton();
+    optionVar -stringValue "hikSkeletonLastExported" (hikOpsFile("Save"));
+}
+
+global proc hikImportSkeleton()
+{
+    string $character = hikOpsCharacter("");
+    string $file = hikOpsFile("Import");
+    if ($character == "" || $file == "" || !`exists hikLoadTemplate`)
+        return;
+    catchQuiet(`hikLoadTemplate $file $character`);
+    optionVar -stringValue "hikSkeletonLastImported" $file;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Pose operations.
+
+// The joints with Left or Right in their names are paired and their world x is swapped.
+global proc hikMirrorSkeleton()
+{
+    string $character = hikOpsCharacter("");
+    string $joints[] = {};
+    if ($character == "") {
+        $joints = `ls -selection`;
+        if (size($joints) == 0)
+            $joints = `ls -type joint`;
+    } else
+        $joints = `ls -type joint`;
+    int $at = 0;
+    while ($at < size($joints)) {
+        string $joint = $joints[$at];
+        if (`gmatch "*Left*" $joint` && `objExists $joint`) {
+            string $right = `substitute "Left" $joint "Right"`;
+            if (`objExists $right`) {
+                float $a[] = `xform -query -worldSpace -translation $joint`;
+                float $b[] = `xform -query -worldSpace -translation $right`;
+                catchQuiet(`xform -worldSpace -translation (-$b[0]) $b[1] $b[2] $joint`);
+                catchQuiet(`xform -worldSpace -translation (-$a[0]) $a[1] $a[2] $right`);
+            }
+        }
+        $at += 1;
+    }
+    optionVar -intValue "hikSkeletonMirrored" 1;
+}
+
+global proc hikResetSkeleton()
+{
+    string $character = hikOpsCharacter("");
+    if ($character == "")
+        return;
+    hikSetSkeletonGlobalTRS($character);
+    optionVar -intValue "hikSkeletonReset" 1;
+}
+
+// The property state is remembered by name; the default rolls are the natural ones.
+global proc hikSetRollBonesDefaultsOnPropertyState(string $pProperty2State)
+{
+    optionVar -stringValue "hikRollBonesPropertyState" $pProperty2State;
+    optionVar -intValue "hikRollBonesDefaults" 1;
+    if (`optionVar -exists "hikRollBones_" + $pProperty2State`)
+        catchQuiet(`optionVar -remove "hikRollBones_" + $pProperty2State`);
+}
+
+global proc hikUpdateSkeletonFromSkeletonGeneratorNode(string $pCharacter, float $characterScale)
+{
+    string $character = hikOpsCharacter($pCharacter);
+    if ($character == "")
+        return;
+    float $scale = ($characterScale > 0.0) ? $characterScale : 1.0;
+    hikSetSkeletonGlobalTRS($character);
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = `hikGetSkNode $character $slot`;
+        if ($joint != "" && `objExists $joint`) {
+            float $t[] = `getAttr ($joint + ".translate")`;
+            catchQuiet(`setAttr ($joint + ".translate") ($t[0] * $scale) ($t[1] * $scale) ($t[2] * $scale)`);
+        }
+        $slot += 1;
+    }
+    optionVar -floatValue "hikSkeletonGeneratorScale" $scale;
+    optionVar -stringValue "hikSkeletonGeneratorCharacter" $character;
+}

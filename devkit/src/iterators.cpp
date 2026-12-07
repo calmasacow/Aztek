@@ -42,12 +42,18 @@ int MThreadUtils::getCacheLineSize() { return 64; }
 MFnComponent::MFnComponent() {}
 MFnComponent::MFnComponent(const MObject& o, MStatus* st) {
     obj_ = o;
-    if (st) *st = o.azData() && !o.azData()->str.empty() ? MS::kSuccess : MS::kInvalidParameter;
+    if (st) *st = o.azData() && o.azData()->type != MFn::kInvalid ? MS::kSuccess : MS::kInvalidParameter;
 }
 MFn::Type MFnComponent::type() const { return MFn::kComponent; }
 int MFnComponent::elementCount(MStatus* st) const {
     if (st) *st = MS::kSuccess;
-    return obj_.azData() ? (int)obj_.azData()->ids.size() : 0;
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return 0;
+    if (d->complete) {
+        if (d->complete64) return (int)d->complete64;
+        if (d->completeU) return d->completeU * (d->completeV ? d->completeV : 1) * (d->completeW ? d->completeW : 1);
+    }
+    return (int)(d->ids.empty() && !d->ids64.empty() ? d->ids64.size() : d->ids.size());
 }
 MFn::Type MFnComponent::componentType(MStatus* st) const {
     if (st) *st = MS::kSuccess;
@@ -73,7 +79,9 @@ bool MFnComponent::isEqual(const MObject& other, MStatus* st) const {
     const std::shared_ptr<ObjectData>& b = other.azData();
     if (!a || !b) return a == b;
     std::set<int> x(a->ids.begin(), a->ids.end()), y(b->ids.begin(), b->ids.end());
-    return a->type == b->type && a->complete == b->complete && x == y;
+    return a->type == b->type && a->complete == b->complete && a->completeU == b->completeU &&
+           a->completeV == b->completeV && a->completeW == b->completeW && a->complete64 == b->complete64 &&
+           x == y && a->ids2 == b->ids2 && a->ids3 == b->ids3 && a->ids64 == b->ids64;
 }
 
 MFnSingleIndexedComponent::MFnSingleIndexedComponent() {}
@@ -143,6 +151,271 @@ MStatus MFnSingleIndexedComponent::getCompleteData(int& n) const {
     const std::shared_ptr<ObjectData>& d = obj_.azData();
     n = d && d->complete ? (int)d->ids.size() : 0;
     return d ? MS::kSuccess : MS::kInvalidParameter;
+}
+
+// Double- and triple-indexed components keep one vector per index, in element order. A complete component remembers
+// the full range instead of materialising it; the getters expand it in row-major order.
+
+namespace {
+MObject newComponent(MFn::Type t) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = t;
+    return MObject(d);
+}
+}  // namespace
+
+MFnDoubleIndexedComponent::MFnDoubleIndexedComponent() {}
+MFnDoubleIndexedComponent::MFnDoubleIndexedComponent(MObject& o, MStatus* st)
+    : MFnDoubleIndexedComponent(static_cast<const MObject&>(o), st) {}
+MFnDoubleIndexedComponent::MFnDoubleIndexedComponent(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.azData() ? MS::kSuccess : MS::kInvalidParameter;
+}
+MFnDoubleIndexedComponent::~MFnDoubleIndexedComponent() {}
+MFn::Type MFnDoubleIndexedComponent::type() const { return MFn::kDoubleIndexedComponent; }
+MObject MFnDoubleIndexedComponent::create(MFn::Type t, MStatus* st) {
+    obj_ = newComponent(t);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MStatus MFnDoubleIndexedComponent::addElement(int u, int v) {
+    if (!obj_.azData()) return MS::kInvalidParameter;
+    obj_.azData()->complete = false;
+    obj_.azData()->ids.push_back(u);
+    obj_.azData()->ids2.push_back(v);
+    return MS::kSuccess;
+}
+MStatus MFnDoubleIndexedComponent::addElements(const MIntArray& u, const MIntArray& v) {
+    if (!obj_.azData() || u.length() != v.length()) return MS::kInvalidParameter;
+    obj_.azData()->complete = false;
+    for (unsigned int i = 0; i < u.length(); ++i) {
+        obj_.azData()->ids.push_back(u[i]);
+        obj_.azData()->ids2.push_back(v[i]);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnDoubleIndexedComponent::getElement(int index, int& u, int& v) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || index < 0) return MS::kInvalidParameter;
+    if (d->complete) {
+        int maxV = d->completeV > 0 ? d->completeV : 1;
+        if (index >= d->completeU * maxV) return MS::kInvalidParameter;
+        u = index / maxV;
+        v = index % maxV;
+        return MS::kSuccess;
+    }
+    if ((size_t)index >= d->ids.size() || (size_t)index >= d->ids2.size()) return MS::kInvalidParameter;
+    u = d->ids[index];
+    v = d->ids2[index];
+    return MS::kSuccess;
+}
+MStatus MFnDoubleIndexedComponent::getElements(MIntArray& u, MIntArray& v) const {
+    u.clear();
+    v.clear();
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    if (d->complete) {
+        for (int i = 0; i < d->completeU; ++i)
+            for (int j = 0; j < d->completeV; ++j) {
+                u.append(i);
+                v.append(j);
+            }
+        return MS::kSuccess;
+    }
+    for (size_t i = 0; i < d->ids.size() && i < d->ids2.size(); ++i) {
+        u.append(d->ids[i]);
+        v.append(d->ids2[i]);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnDoubleIndexedComponent::setCompleteData(int maxU, int maxV) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || maxU < 0 || maxV < 0) return MS::kInvalidParameter;
+    d->complete = true;
+    d->completeU = maxU;
+    d->completeV = maxV;
+    d->completeW = 0;
+    d->ids.clear();
+    d->ids2.clear();
+    return MS::kSuccess;
+}
+MStatus MFnDoubleIndexedComponent::getCompleteData(int& maxU, int& maxV) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    maxU = d->complete ? d->completeU : 0;
+    maxV = d->complete ? d->completeV : 0;
+    return MS::kSuccess;
+}
+
+MFnTripleIndexedComponent::MFnTripleIndexedComponent() {}
+MFnTripleIndexedComponent::MFnTripleIndexedComponent(MObject& o, MStatus* st)
+    : MFnTripleIndexedComponent(static_cast<const MObject&>(o), st) {}
+MFnTripleIndexedComponent::MFnTripleIndexedComponent(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.azData() ? MS::kSuccess : MS::kInvalidParameter;
+}
+MFnTripleIndexedComponent::~MFnTripleIndexedComponent() {}
+MFn::Type MFnTripleIndexedComponent::type() const { return MFn::kTripleIndexedComponent; }
+MObject MFnTripleIndexedComponent::create(MFn::Type t, MStatus* st) {
+    obj_ = newComponent(t);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MStatus MFnTripleIndexedComponent::addElement(int s, int t, int u) {
+    if (!obj_.azData()) return MS::kInvalidParameter;
+    obj_.azData()->complete = false;
+    obj_.azData()->ids.push_back(s);
+    obj_.azData()->ids2.push_back(t);
+    obj_.azData()->ids3.push_back(u);
+    return MS::kSuccess;
+}
+MStatus MFnTripleIndexedComponent::addElements(const MIntArray& s, const MIntArray& t, const MIntArray& u) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || s.length() != t.length() || s.length() != u.length()) return MS::kInvalidParameter;
+    d->complete = false;
+    for (unsigned int i = 0; i < s.length(); ++i) {
+        d->ids.push_back(s[i]);
+        d->ids2.push_back(t[i]);
+        d->ids3.push_back(u[i]);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnTripleIndexedComponent::getElement(int index, int& s, int& t, int& u) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || index < 0) return MS::kInvalidParameter;
+    if (d->complete) {
+        int maxT = d->completeV > 0 ? d->completeV : 1;
+        int maxU = d->completeW > 0 ? d->completeW : 1;
+        if (index >= d->completeU * maxT * maxU) return MS::kInvalidParameter;
+        s = index / (maxT * maxU);
+        t = (index / maxU) % maxT;
+        u = index % maxU;
+        return MS::kSuccess;
+    }
+    if ((size_t)index >= d->ids.size() || (size_t)index >= d->ids2.size() || (size_t)index >= d->ids3.size())
+        return MS::kInvalidParameter;
+    s = d->ids[index];
+    t = d->ids2[index];
+    u = d->ids3[index];
+    return MS::kSuccess;
+}
+MStatus MFnTripleIndexedComponent::getElements(MIntArray& s, MIntArray& t, MIntArray& u) const {
+    s.clear();
+    t.clear();
+    u.clear();
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    if (d->complete) {
+        for (int i = 0; i < d->completeU; ++i)
+            for (int j = 0; j < d->completeV; ++j)
+                for (int k = 0; k < d->completeW; ++k) {
+                    s.append(i);
+                    t.append(j);
+                    u.append(k);
+                }
+        return MS::kSuccess;
+    }
+    for (size_t i = 0; i < d->ids.size() && i < d->ids2.size() && i < d->ids3.size(); ++i) {
+        s.append(d->ids[i]);
+        t.append(d->ids2[i]);
+        u.append(d->ids3[i]);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnTripleIndexedComponent::setCompleteData(int maxS, int maxT, int maxU) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || maxS < 0 || maxT < 0 || maxU < 0) return MS::kInvalidParameter;
+    d->complete = true;
+    d->completeU = maxS;
+    d->completeV = maxT;
+    d->completeW = maxU;
+    d->ids.clear();
+    d->ids2.clear();
+    d->ids3.clear();
+    return MS::kSuccess;
+}
+MStatus MFnTripleIndexedComponent::getCompleteData(int& maxS, int& maxT, int& maxU) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    maxS = d->complete ? d->completeU : 0;
+    maxT = d->complete ? d->completeV : 0;
+    maxU = d->complete ? d->completeW : 0;
+    return MS::kSuccess;
+}
+
+MFnUint64SingleIndexedComponent::MFnUint64SingleIndexedComponent() {}
+MFnUint64SingleIndexedComponent::MFnUint64SingleIndexedComponent(MObject& o, MStatus* st)
+    : MFnUint64SingleIndexedComponent(static_cast<const MObject&>(o), st) {}
+MFnUint64SingleIndexedComponent::MFnUint64SingleIndexedComponent(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.azData() ? MS::kSuccess : MS::kInvalidParameter;
+}
+MFnUint64SingleIndexedComponent::~MFnUint64SingleIndexedComponent() {}
+MFn::Type MFnUint64SingleIndexedComponent::type() const { return MFn::kUint64SingleIndexedComponent; }
+MObject MFnUint64SingleIndexedComponent::create(MFn::Type t, MStatus* st) {
+    obj_ = newComponent(t);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MStatus MFnUint64SingleIndexedComponent::addElement(MUint64 element) {
+    if (!obj_.azData()) return MS::kInvalidParameter;
+    obj_.azData()->complete = false;
+    obj_.azData()->ids64.push_back(element);
+    return MS::kSuccess;
+}
+MStatus MFnUint64SingleIndexedComponent::addElements(const MUint64Array& elements) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    d->complete = false;
+    for (unsigned int i = 0; i < elements.length(); ++i) d->ids64.push_back(elements[i]);
+    return MS::kSuccess;
+}
+MUint64 MFnUint64SingleIndexedComponent::element(int index, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d || index < 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0;
+    }
+    if (d->complete) {
+        if ((MUint64)index >= d->complete64) {
+            if (st) *st = MS::kInvalidParameter;
+            return 0;
+        }
+        if (st) *st = MS::kSuccess;
+        return (MUint64)index;
+    }
+    if ((size_t)index >= d->ids64.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0;
+    }
+    if (st) *st = MS::kSuccess;
+    return d->ids64[index];
+}
+MStatus MFnUint64SingleIndexedComponent::getElements(MUint64Array& out) const {
+    out.clear();
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    if (d->complete) {
+        for (MUint64 i = 0; i < d->complete64; ++i) out.append(i);
+        return MS::kSuccess;
+    }
+    for (size_t i = 0; i < d->ids64.size(); ++i) out.append(d->ids64[i]);
+    return MS::kSuccess;
+}
+MStatus MFnUint64SingleIndexedComponent::setCompleteData(MUint64 numElements) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    d->complete = true;
+    d->complete64 = numElements;
+    d->completeU = d->completeV = d->completeW = 0;
+    d->ids64.clear();
+    return MS::kSuccess;
+}
+MStatus MFnUint64SingleIndexedComponent::getCompleteData(MUint64& numElements) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    numElements = d->complete ? d->complete64 : 0;
+    return MS::kSuccess;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

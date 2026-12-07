@@ -59,7 +59,7 @@ public:
 
 class MWeight {
 public:
-    MWeight() : influence_(0.0f), seam_(0.0f) {}
+    MWeight() : influence_(1.0f), seam_(0.0f) {}
     MWeight(const MWeight& src) = default;
     ~MWeight() {}
     MWeight& operator=(const MWeight& other) = default;
@@ -108,6 +108,60 @@ public:
     MStatus getElements(MIntArray& out) const;
     MStatus setCompleteData(int numElements);
     MStatus getCompleteData(int& numElements) const;
+};
+
+// A component whose elements are an (u, v) pair: surface CVs and isoparms, mesh vertex-face pairs.
+class MFnDoubleIndexedComponent : public MFnComponent {
+public:
+    MFnDoubleIndexedComponent();
+    MFnDoubleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnDoubleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnDoubleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnDoubleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(int uIndex, int vIndex);
+    MStatus addElements(const MIntArray& uIndexArray, const MIntArray& vIndexArray);
+    MStatus getElement(int index, int& uIndex, int& vIndex) const;
+    MStatus getElements(MIntArray& uIndexArray, MIntArray& vIndexArray) const;
+    MStatus setCompleteData(int maxU, int maxV);
+    MStatus getCompleteData(int& maxU, int& maxV) const;
+};
+
+// A component whose elements are a (s, t, u) triple: subdivision CVs.
+class MFnTripleIndexedComponent : public MFnComponent {
+public:
+    MFnTripleIndexedComponent();
+    MFnTripleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnTripleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnTripleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnTripleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(int sIndex, int tIndex, int uIndex);
+    MStatus addElements(const MIntArray& sIndexArray, const MIntArray& tIndexArray, const MIntArray& uIndexArray);
+    MStatus getElement(int index, int& sIndex, int& tIndex, int& uIndex) const;
+    MStatus getElements(MIntArray& sIndexArray, MIntArray& tIndexArray, MIntArray& uIndexArray) const;
+    MStatus setCompleteData(int maxS, int maxT, int maxU);
+    MStatus getCompleteData(int& maxS, int& maxT, int& maxU) const;
+};
+
+// A single-indexed component whose indices may exceed 32 bits.
+class MFnUint64SingleIndexedComponent : public MFnComponent {
+public:
+    MFnUint64SingleIndexedComponent();
+    MFnUint64SingleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnUint64SingleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUint64SingleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnUint64SingleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(MUint64 element);
+    MStatus addElements(const MUint64Array& elements);
+    MUint64 element(int index, MStatus* status = 0) const;
+    MStatus getElements(MUint64Array& out) const;
+    MStatus setCompleteData(MUint64 numElements);
+    MStatus getCompleteData(MUint64& numElements) const;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -435,6 +489,109 @@ private:
         int local;
     };
     std::vector<Slot> slots_;
+    size_t at_;
+};
+
+// A NURBS curve's control vertices, all of them or those of a component, with their positions and CV components.
+class MItCurveCV {
+public:
+    MItCurveCV(MObject& curve, MStatus* ReturnStatus = 0);
+    MItCurveCV(const MDagPath& curve, const MObject& component = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    virtual ~MItCurveCV();
+    bool isDone(MStatus* ReturnStatus = 0) const;
+    MStatus next();
+    MStatus reset();
+    MStatus reset(MObject& curve);
+    MStatus reset(const MDagPath& curve, const MObject& component = MObject::kNullObj);
+    MPoint position(MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MStatus setPosition(const MPoint& pt, MSpace::Space space = MSpace::kObject);
+    MStatus translateBy(const MVector& vec, MSpace::Space space = MSpace::kObject);
+    int index(MStatus* ReturnStatus = 0) const;
+    MObject cv(MStatus* ReturnStatus = 0) const;
+    MObject currentItem(MStatus* ReturnStatus = 0) const;
+    bool hasHistoryOnCreate(MStatus* ReturnStatus = 0) const;
+    MStatus updateCurve();
+    static const char* className() { return "MItCurveCV"; }
+
+private:
+    void azBuild(const MObject& component);
+    MFnNurbsCurve curve_;
+    MObject curveObject_;
+    std::vector<int> ids_;
+    size_t at_;
+    bool valid_;
+};
+
+// A NURBS surface's control vertices, row by row. Rows run along U when useURows is true, otherwise along V.
+// Reading uses the surface's stored CVs; setPosition writes the scene surface's controlPoints attribute, so an object
+// with no scene node behind it can be read but not moved.
+class MItSurfaceCV {
+public:
+    MItSurfaceCV(const MObject& surface, bool useURows = true, MStatus* ReturnStatus = 0);
+    MItSurfaceCV(const MDagPath& surface, const MObject& component = MObject::kNullObj, bool useURows = true,
+                 MStatus* ReturnStatus = 0);
+    virtual ~MItSurfaceCV();
+    bool isDone(MStatus* ReturnStatus = 0) const;
+    bool isRowDone(MStatus* ReturnStatus = 0) const;
+    MStatus next();
+    MStatus nextRow();
+    MStatus reset();
+    MStatus reset(const MObject& surface, bool useURows = true);
+    MStatus reset(const MDagPath& surface, const MObject& component = MObject::kNullObj, bool useURows = true);
+    MPoint position(MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MStatus setPosition(const MPoint& point, MSpace::Space space = MSpace::kObject);
+    MStatus translateBy(const MVector& vector, MSpace::Space space = MSpace::kObject);
+    int index(MStatus* ReturnStatus = 0) const;
+    MStatus getIndex(int& indexU, int& indexV) const;
+    MObject cv(MStatus* ReturnStatus = 0) const;
+    MObject currentItem(MStatus* ReturnStatus = 0) const;
+    bool hasHistoryOnCreate(MStatus* ReturnStatus = 0) const;
+    MStatus updateSurface();
+    static const char* className() { return "MItSurfaceCV"; }
+
+private:
+    void azBuild(const MObject& component);
+    MFnNurbsSurface surface_;
+    MObject surfaceObject_;
+    int nu_;
+    int nv_;
+    int row_;
+    int column_;
+    bool useURows_;
+    bool done_;
+    bool valid_;
+};
+
+// The instanced paths in the scene: each instance's instancer, path, matrix and identifiers. The kit has no instancer
+// node of its own, so this walks the instancers the host scene provides and is empty when there are none.
+class MItInstancer {
+public:
+    MItInstancer();
+    virtual ~MItInstancer();
+    MStatus reset();
+    MStatus next();
+    MStatus nextParticle();
+    MStatus nextInstancer();
+    bool isDone() const;
+    MObject instancer() const;
+    MDagPath instancerPath() const;
+    MDagPath path();
+    MMatrix matrix();
+    uintptr_t instancerId() const;
+    unsigned int particleId() const;
+    unsigned int pathId() const;
+    static const char* className() { return "MItInstancer"; }
+
+private:
+    struct Entry {
+        MObject instancer;
+        MDagPath path;
+        MMatrix matrix;
+        uintptr_t id;
+        unsigned int particle;
+        unsigned int pathIndex;
+    };
+    std::vector<Entry> entries_;
     size_t at_;
 };
 

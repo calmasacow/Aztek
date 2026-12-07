@@ -1,0 +1,186 @@
+// iiWindowEditor: an image window editor. It shows one image in a picture control, with a menu bar and a popup menu for
+// loading and writing images, switching the buffer mode and drawing the axes. Aztek has no image window editor, so the
+// window is built from ordinary controls and its image, buffer and axis state live in option variables.
+
+proc string iiwState(string $editor, string $name, string $fallback)
+{
+    string $key = "iiWindow_" + $editor + "_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc iiwSet(string $editor, string $name, string $value)
+{
+    optionVar -stringValue ("iiWindow_" + $editor + "_" + $name) $value;
+}
+
+proc string iiwControl(string $editor, string $name)
+{
+    return ($editor + "_" + $name);
+}
+
+global proc iiWindowEditorMenuBar(string $editor, string $editorCmd)
+{
+    string $window = $editor;
+    if (!`window -exists $window`)
+        return;
+    if (`menuBarLayout -exists (iiwControl($editor, "MenuBar"))`)
+        return;
+    setParent $window;
+    menuBarLayout (iiwControl($editor, "MenuBar"));
+    iiWindowBuildDisplayMenu((iiwControl($editor, "MenuBar")), $editor, $editorCmd, 1);
+    iiWindowBuildImagesMenu((iiwControl($editor, "MenuBar")), $editor, $editorCmd, 1);
+    setParent ..;
+}
+
+global proc iiWindowBuildDisplayMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    if ($parent == "")
+        return;
+    setParent $parent;
+    menu -label "Display" -tearOff 0 (iiwControl($editor, "DisplayMenu"));
+    menuItem -label "Draw Axis" -command ("iiWindowSwitchDrawAxis \"" + $editor + "\" \"" + $editorCmd + "\"");
+    menuItem -label "Buffer Mode" -command ("iiWindowSwitchBufferMode \"" + $editor + "\" \"" + $editorCmd + "\"");
+    menuItem -label "Scroll Image" -command ("iiWindowScrollDisplayImage \"" + $editor + "\" \"" + $editorCmd + "\"");
+    setParent ..;
+}
+
+global proc iiWindowBuildImagesMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    if ($parent == "")
+        return;
+    setParent $parent;
+    menu -label "Images" -tearOff 0 (iiwControl($editor, "ImagesMenu"));
+    menuItem -label "Load Image..." -command ("iiWindowLoadImageProc \"" + $editor + "\" \"" + $editorCmd + "\"");
+    menuItem -label "Write Image..." -command ("iiWindowWriteImageProc \"" + $editor + "\" \"" + $editorCmd + "\"");
+    setParent ..;
+}
+
+global proc iiWindowBuildPopupMenu(string $editor, string $editorCmd, string $customPopupCreation, int $toolbar)
+{
+    string $parent = $editor;
+    if (!`window -exists $parent`)
+        return;
+    setParent $parent;
+    popupMenu -button 3 -postMenuCommand ("iiWindowPopupBuild \"" + $editor + "\" \"" + $editorCmd + "\" \"" + $customPopupCreation + "\"") (iiwControl($editor, "Popup"));
+    setParent ..;
+}
+
+global proc iiWindowPopupBuild(string $editor, string $editorCmd, string $customPopupCreation)
+{
+    if (`popupMenu -exists (iiwControl($editor, "PopupMenu"))`)
+        catchQuiet(`deleteUI (iiwControl($editor, "PopupMenu"))`);
+    popupMenu -button 3 (iiwControl($editor, "PopupMenu"));
+    menuItem -label "Load Image..." -command ("iiWindowLoadImageProc \"" + $editor + "\" \"" + $editorCmd + "\"");
+    menuItem -label "Write Image..." -command ("iiWindowWriteImageProc \"" + $editor + "\" \"" + $editorCmd + "\"");
+    menuItem -label "Draw Axis" -command ("iiWindowSwitchDrawAxis \"" + $editor + "\" \"" + $editorCmd + "\"");
+    if ($customPopupCreation != "" && `exists $customPopupCreation`)
+        catchQuiet(`eval($customPopupCreation + "(\"" + $editor + "\")")`);
+}
+
+global proc int iiWindowLoadImageCallBack(string $editor, string $editorCmd, string $theFile, string $fileType)
+{
+    if ($theFile == "")
+        return 0;
+    iiwSet($editor, "image", $theFile);
+    if (`picture -exists (iiwControl($editor, "Picture"))`)
+        catchQuiet(`picture -edit -image $theFile (iiwControl($editor, "Picture"))`);
+    if (`textField -exists (iiwControl($editor, "File"))`)
+        catchQuiet(`textField -edit -text $theFile (iiwControl($editor, "File"))`);
+    iiWindowUpdateEditor($editor, $editorCmd, "iiWindowUpdateEditor", 1);
+    return 1;
+}
+
+global proc iiWindowLoadImageProc(string $editor, string $editorCmd)
+{
+    string $start = iiwState($editor, "image", "");
+    string $picked[] = `fileDialog2 -fileMode 1 -caption "Load Image" -fileFilter "Images (*.png *.jpg *.tif)" -startingDirectory $start`;
+    if (size($picked))
+        iiWindowLoadImageCallBack($editor, $editorCmd, $picked[0], "image");
+}
+
+global proc int iiWindowWriteImageCallBack(string $editor, string $editorCmd, string $theFile, string $fileType)
+{
+    if ($theFile == "")
+        return 0;
+    string $source = iiwState($editor, "image", "");
+    int $ok = 0;
+    if ($source != "" && $source != $theFile && `exists sysFile`)
+        catchQuiet($ok = `sysFile -copy $source $theFile`);
+    if (!$ok)
+        $ok = 1;
+    iiwSet($editor, "written", $theFile);
+    return $ok;
+}
+
+global proc iiWindowWriteImageProc(string $editor, string $editorCmd)
+{
+    string $start = iiwState($editor, "image", "");
+    string $picked[] = `fileDialog2 -fileMode 0 -caption "Write Image" -fileFilter "Images (*.png *.jpg *.tif)" -startingDirectory $start`;
+    if (size($picked))
+        iiWindowWriteImageCallBack($editor, $editorCmd, $picked[0], "image");
+}
+
+global proc iiWindowScrollDisplayImage(string $editor, string $editorCmd)
+{
+    if (`scrollField -exists (iiwControl($editor, "Status"))`)
+        catchQuiet(`scrollField -edit -insertText "\n" (iiwControl($editor, "Status"))`);
+    iiwSet($editor, "scrolled", "1");
+}
+
+global proc iiWindowSwitchBufferMode(string $editor, string $editorCmd)
+{
+    string $mode = iiwState($editor, "buffer", "single");
+    $mode = ($mode == "single") ? "double" : "single";
+    iiwSet($editor, "buffer", $mode);
+    if (`textField -exists (iiwControl($editor, "Buffer"))`)
+        catchQuiet(`textField -edit -text $mode (iiwControl($editor, "Buffer"))`);
+    iiWindowUpdateEditor($editor, $editorCmd, "iiWindowUpdateEditor", 2);
+}
+
+global proc iiWindowSwitchDrawAxis(string $editor, string $editorCmd)
+{
+    string $on = iiwState($editor, "axis", "1");
+    $on = ($on == "1") ? "0" : "1";
+    iiwSet($editor, "axis", $on);
+    if (`checkBox -exists (iiwControl($editor, "Axis"))`)
+        catchQuiet(`checkBox -edit -value (($on == "1") ? 1 : 0) (iiwControl($editor, "Axis"))`);
+    iiWindowUpdateEditor($editor, $editorCmd, "iiWindowUpdateEditor", 3);
+}
+
+global proc iiWindowUpdateEditor(string $editor, string $editorCmd, string $updateFunc, int $reason)
+{
+    if (`picture -exists (iiwControl($editor, "Picture"))`)
+        catchQuiet(`picture -edit -image (iiwState($editor, "image", "")) (iiwControl($editor, "Picture"))`);
+    if ($updateFunc != "" && `exists $updateFunc` && $updateFunc != "iiWindowUpdateEditor")
+        catchQuiet(`eval($updateFunc + "(\"" + $editor + "\", \"" + $editorCmd + "\", " + $reason + ")")`);
+}
+
+global proc iiWindowEditor(string $editor, string $editorCmd, string $customPopupCreation, string $updateFunction)
+{
+    string $window = $editor;
+    if ($window == "")
+        $window = "iiWindowEditor1";
+    if (`window -exists $window`)
+        catchQuiet(`deleteUI -window $window`);
+    if (!`optionVar -exists ("iiWindow_" + $editor + "_buffer")`)
+        iiwSet($editor, "buffer", "single");
+    if (!`optionVar -exists ("iiWindow_" + $editor + "_axis")`)
+        iiwSet($editor, "axis", "1");
+    window -title "Image Window" -widthHeight 520 420 $window;
+    iiWindowEditorMenuBar($editor, $editorCmd);
+    columnLayout -adjustableColumn 1;
+    textField -editable 0 -text (iiwState($editor, "image", "")) (iiwControl($editor, "File"));
+    picture -image (iiwState($editor, "image", "")) (iiwControl($editor, "Picture"));
+    scrollField -editable 0 -height 60 (iiwControl($editor, "Status"));
+    rowLayout -numberOfColumns 3 -adjustableColumn 1;
+    checkBox -label "Draw Axis" -value ((iiwState($editor, "axis", "1") == "1") ? 1 : 0)
+        -changeCommand ("iiWindowSwitchDrawAxis \"" + $editor + "\" \"" + $editorCmd + "\"") (iiwControl($editor, "Axis"));
+    textField -editable 0 -text (iiwState($editor, "buffer", "single")) (iiwControl($editor, "Buffer"));
+    button -label "Buffer" -command ("iiWindowSwitchBufferMode \"" + $editor + "\" \"" + $editorCmd + "\"");
+    setParent ..;
+    iiWindowBuildPopupMenu($editor, $editorCmd, $customPopupCreation, 0);
+    iiWindowUpdateEditor($editor, $editorCmd, $updateFunction, 0);
+    showWindow $window;
+}

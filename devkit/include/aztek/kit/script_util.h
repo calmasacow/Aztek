@@ -102,7 +102,8 @@ public:
     static int getCharArrayItem(char* var, unsigned int index);
     static int getUcharArrayItem(unsigned char* var, unsigned int index);
 
-    // A fixed 16-value list fills a matrix; the array forms without a length cannot be sized here.
+    // A fixed 16-value list fills a matrix. The array forms read a count followed by that many values, the list
+    // representation the host hands a C++ caller; a null list is false.
     static bool createMatrixFromList(void* pythonList, MMatrix& matrix);
     static bool createFloatMatrixFromList(void* pythonList, MFloatMatrix& matrix);
     static bool createIntArrayFromList(void* pythonList, MIntArray& array);

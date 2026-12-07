@@ -122,6 +122,10 @@ renderer renders with Harold and says so.
   `stop`, `refresh` or `pause`, `-seq "1 10 2"` and `-batch` (writes the frames the settings name), `-camera`, `-width`,
   `-height`, `-region x0 y0 x1 y1`. `arnoldRender` is the same command under the reference renderer's name, for scripts written for it.
 - `render [camera]` renders the current frame and returns the image's path.
+- `haroldBake` bakes beauty, AOVs and OpenPBR attributes over object UVs, with a per-row UV set, to files and a
+  manifest; `-async`, `-status` and `-cancel` run it as a background job. `haroldBakeInfo` lists the AOVs, attributes
+  and per-object UV sets. The interface, the attributes and every flag are in
+  [RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md).
 - `renderSettings -firstImageName`, `-lastImageName`, `-imageGenericName`, `-fullPath`, `-fullPathTemp`.
 - `renderWindowEditor -e -writeImage path`, `-snapShot`, `-removeAllImages`, `-removeImage`, `-exposure`, `-gamma`;
   `-q -nbImages`, `-currentCamera`.
@@ -160,7 +164,8 @@ Harold renders without Aztek, as the reference's renderer does with its `.ass` f
 ## Interface
 
 Render menu (Rendering menu set, F6): Render Current Frame, Render Sequence (one `aztek -render` process per frame, the
-interface stays free), Harold RenderView, IPR Render Current Frame, Redo Previous Render, Render Settings. The render
+interface stays free), Harold RenderView, IPR Render Current Frame, Redo Previous Render, Render Settings, and Render to
+Texture ([RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md)). The render
 view: render, IPR, refresh, stop, region of interest, snapshots with an A/B wipe, the AOV list, exposure and gamma, zoom
 and pan, Save Image, and a status line with passes, time, rays per second, memory, camera and the interactive restart
 time. Interactive rendering restarts on any change to the scene or the frame, reusing every mesh that didn't change.
@@ -229,6 +234,10 @@ Ranked by how much a user would notice:
 11. The sky dome reads the latitude-longitude format only; its orientation convention was not compared with another
     renderer's.
 12. Nothing here has been compared with a real copy of another renderer.
+13. Render to texture bakes from the shading normal by default, so beauty is not a camera image; there is no atlas
+    across objects, no UDIM output, no cage or offset high-to-low baking, no height or displacement pass, and no motion
+    blur over the shutter. Mix, flat and shadow-matte materials have no attribute source and warn. The details are in
+    [RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md#limits).
 
 ## Strands
 

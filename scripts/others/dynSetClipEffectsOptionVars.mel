@@ -1,0 +1,196 @@
+// dynSetClipEffectsOptionVars: the option values the dynamics clip effects share. Each effect has a set of names the
+// effect command reads; this file fills them from the effect's factory values or, without that flag, leaves the values
+// the user has already set. The command strings themselves belong to performDynamicsClipEffects.
+
+proc string dcevKey(string $clipEffect)
+{
+    string $key = tolower($clipEffect);
+    $key = `substitute " " $key ""`;
+    $key = `substitute "_" $key ""`;
+    $key = `substitute "-" $key ""`;
+    return $key;
+}
+
+proc dcevInt(string $name, int $value, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -intValue $name $value;
+}
+
+proc dcevFloat(string $name, float $value, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -floatValue $name $value;
+}
+
+proc dcevString(string $name, string $value, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -stringValue $name $value;
+}
+
+global proc setShatterOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipShatterName", "shatter1", $setFactorySettings);
+    dcevInt("dynClipShatterShards", 10, $setFactorySettings);
+    dcevInt("dynClipShatterTriangulate", 0, $setFactorySettings);
+    dcevFloat("dynClipShatterExtrude", 0.0, $setFactorySettings);
+    dcevFloat("dynClipShatterPerturb", 0.0, $setFactorySettings);
+    dcevInt("dynClipShatterSeed", 1, $setFactorySettings);
+    dcevInt("dynClipShatterOriginal", 1, $setFactorySettings);
+    dcevString("dynClipShatterPostOp", "none", $setFactorySettings);
+    dcevInt("dynClipShatterMakeRigid", 0, $setFactorySettings);
+    dcevInt("dynClipShatterVerbose", 0, $setFactorySettings);
+}
+
+global proc setSurfaceShatterOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipSurfaceShatterName", "surfaceShatter1", $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterShards", 10, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterExactCount", 0, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterSmoothing", 1, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterTriangulate", 0, $setFactorySettings);
+    dcevFloat("dynClipSurfaceShatterExtrude", 0.0, $setFactorySettings);
+    dcevFloat("dynClipSurfaceShatterPerturb", 0.0, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterSeed", 1, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterOriginal", 1, $setFactorySettings);
+    dcevString("dynClipSurfaceShatterPostOp", "none", $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterMakeRigid", 0, $setFactorySettings);
+    dcevInt("dynClipSurfaceShatterVerbose", 0, $setFactorySettings);
+}
+
+global proc setSolidShatterOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipSolidShatterName", "solidShatter1", $setFactorySettings);
+    dcevInt("dynClipSolidShatterShards", 10, $setFactorySettings);
+    dcevInt("dynClipSolidShatterTriangulate", 0, $setFactorySettings);
+    dcevInt("dynClipSolidShatterApplyMaterial", 1, $setFactorySettings);
+    dcevInt("dynClipSolidShatterRemoveInterior", 1, $setFactorySettings);
+    dcevFloat("dynClipSolidShatterExtrude", 0.0, $setFactorySettings);
+    dcevFloat("dynClipSolidShatterPerturb", 0.0, $setFactorySettings);
+    dcevInt("dynClipSolidShatterSeed", 1, $setFactorySettings);
+    dcevInt("dynClipSolidShatterOriginal", 1, $setFactorySettings);
+    dcevString("dynClipSolidShatterPostOp", "none", $setFactorySettings);
+    dcevInt("dynClipSolidShatterMakeRigid", 0, $setFactorySettings);
+    dcevInt("dynClipSolidShatterVerbose", 0, $setFactorySettings);
+}
+
+global proc setCrackShatterOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipCrackShatterName", "crackShatter1", $setFactorySettings);
+    dcevInt("dynClipCrackShatterCount", 5, $setFactorySettings);
+    dcevInt("dynClipCrackShatterLength", 1, $setFactorySettings);
+    dcevInt("dynClipCrackShatterTriangulate", 0, $setFactorySettings);
+    dcevFloat("dynClipCrackShatterPerturb", 0.0, $setFactorySettings);
+    dcevFloat("dynClipCrackShatterExtrude", 0.0, $setFactorySettings);
+    dcevInt("dynClipCrackShatterSeed", 1, $setFactorySettings);
+    dcevInt("dynClipCrackShatterOriginal", 1, $setFactorySettings);
+    dcevString("dynClipCrackShatterPostOp", "none", $setFactorySettings);
+    dcevInt("dynClipCrackShatterMakeRigid", 0, $setFactorySettings);
+    dcevInt("dynClipCrackShatterVerbose", 0, $setFactorySettings);
+}
+
+global proc setFireOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipFireName", "fire1", $setFactorySettings);
+    dcevString("dynClipFireObject", "", $setFactorySettings);
+    dcevString("dynClipFireEmitterType", "omni", $setFactorySettings);
+}
+
+global proc setFireworksOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipFireworksName", "fireworks1", $setFactorySettings);
+    dcevInt("dynClipFireworksTrailColors", 3, $setFactorySettings);
+    dcevInt("dynClipFireworksSparkColors", 5, $setFactorySettings);
+    dcevString("dynClipFireworksTrailColorProc", "", $setFactorySettings);
+    dcevString("dynClipFireworksSparkColorProc", "", $setFactorySettings);
+    dcevInt("dynClipFireworksRockets", 5, $setFactorySettings);
+    dcevFloat("dynClipFireworksLaunchX", 0.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksLaunchY", 10.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksLaunchZ", 0.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstCenterX", 0.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstCenterY", 10.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstCenterZ", 0.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstExtentX", 5.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstExtentY", 5.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstExtentZ", 5.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksFirstLaunchFrame", 1.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksLaunchRate", 3.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksMinFlightTime", 20.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksMaxFlightTime", 40.0, $setFactorySettings);
+}
+
+global proc setSmokeOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipSmokeName", "smoke1", $setFactorySettings);
+    dcevFloat("dynClipSmokeRate", 30.0, $setFactorySettings);
+    dcevFloat("dynClipSmokeSpread", 0.5, $setFactorySettings);
+    dcevFloat("dynClipSmokeSpeed", 1.0, $setFactorySettings);
+    dcevFloat("dynClipSmokeDirectionX", 0.0, $setFactorySettings);
+    dcevFloat("dynClipSmokeDirectionY", 1.0, $setFactorySettings);
+    dcevFloat("dynClipSmokeDirectionZ", 0.0, $setFactorySettings);
+}
+
+global proc setLightningOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipLightningName", "lightning1", $setFactorySettings);
+    dcevInt("dynClipLightningGrouping", 0, $setFactorySettings);
+    dcevInt("dynClipLightningCreateOption", 0, $setFactorySettings);
+    dcevInt("dynClipLightningSegments", 10, $setFactorySettings);
+    dcevFloat("dynClipLightningThickness", 0.1, $setFactorySettings);
+    dcevFloat("dynClipLightningMaxSpread", 1.0, $setFactorySettings);
+    dcevFloat("dynClipLightningStart", 0.0, $setFactorySettings);
+    dcevFloat("dynClipLightningEnd", 1.0, $setFactorySettings);
+    dcevFloat("dynClipLightningGlow", 1.0, $setFactorySettings);
+}
+
+global proc setMeltOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipMeltName", "melt1", $setFactorySettings);
+    dcevFloat("dynClipMeltAmount", 1.0, $setFactorySettings);
+}
+
+global proc setFlowOptionVars(int $setFactorySettings)
+{
+    dcevInt("dynClipFlowAction", 1, $setFactorySettings);
+}
+
+global proc setSurfaceFlowOptionVars(int $setFactorySettings)
+{
+    dcevString("dynClipSurfaceFlowName", "surfaceFlow1", $setFactorySettings);
+    dcevString("dynClipSurfaceFlowObject", "", $setFactorySettings);
+    dcevString("dynClipSurfaceFlowParticle", "", $setFactorySettings);
+    dcevInt("dynClipSurfaceFlowCreateParticle", 1, $setFactorySettings);
+    dcevFloat("dynClipSurfaceFlowLifespan", 1.0, $setFactorySettings);
+    dcevString("dynClipSurfaceFlowType", "particle", $setFactorySettings);
+    dcevInt("dynClipSurfaceFlowControlResolution", 20, $setFactorySettings);
+    dcevInt("dynClipSurfaceFlowSubControlResolution", 0, $setFactorySettings);
+    dcevInt("dynClipSurfaceFlowManipResolution", 2, $setFactorySettings);
+    dcevFloat("dynClipSurfaceFlowGoalWeight", 1.0, $setFactorySettings);
+    dcevFloat("dynClipSurfaceFlowEmitterRate", 1.0, $setFactorySettings);
+    dcevFloat("dynClipSurfaceFlowMinAgeRatio", 0.0, $setFactorySettings);
+    dcevFloat("dynClipSurfaceFlowMaxAgeRatio", 1.0, $setFactorySettings);
+}
+
+global proc setDeleteSurfaceFlowOptionVars(int $setFactorySettings)
+{
+    dcevInt("dynClipDeleteSurfaceFlowFlow", 1, $setFactorySettings);
+    dcevInt("dynClipDeleteSurfaceFlowParticle", 1, $setFactorySettings);
+}
+
+global proc dynSetClipEffectsOptionVars(string $theClipEffect, int $setFactorySettings)
+{
+    string $key = dcevKey($theClipEffect);
+    if ($key == "shatter") setShatterOptionVars($setFactorySettings);
+    else if ($key == "surfaceshatter") setSurfaceShatterOptionVars($setFactorySettings);
+    else if ($key == "solidshatter") setSolidShatterOptionVars($setFactorySettings);
+    else if ($key == "crackshatter") setCrackShatterOptionVars($setFactorySettings);
+    else if ($key == "fire") setFireOptionVars($setFactorySettings);
+    else if ($key == "fireworks") setFireworksOptionVars($setFactorySettings);
+    else if ($key == "smoke") setSmokeOptionVars($setFactorySettings);
+    else if ($key == "lightning") setLightningOptionVars($setFactorySettings);
+    else if ($key == "melt") setMeltOptionVars($setFactorySettings);
+    else if ($key == "flow") setFlowOptionVars($setFactorySettings);
+    else if ($key == "surfaceflow") setSurfaceFlowOptionVars($setFactorySettings);
+    else if ($key == "deletesurfaceflow") setDeleteSurfaceFlowOptionVars($setFactorySettings);
+}

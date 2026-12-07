@@ -1,0 +1,177 @@
+// AEmotionTrailShapeTemplate: the Attribute Editor page for a motion trail's display. It shows the trail, key, active
+// key, marker and number colours and the pinned-marker switch, and following a control's own trail setting updates the
+// same page. Colours live on the shape when it has the attribute and in an option variable otherwise.
+
+proc string emtColorControl(string $item)
+{
+    return ("AEMTColor_" + $item);
+}
+
+proc string emtPinnedControl(string $item)
+{
+    return ("AEMTPinned_" + $item);
+}
+
+proc int emtHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string emtNode(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "" || !`objExists $node`) {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    return $node;
+}
+
+proc float[] emtColor(string $node, string $attr)
+{
+    float $rgb[3] = {1.0, 1.0, 1.0};
+    if (emtHas($node, $attr))
+        catchQuiet($rgb = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = "AEMT_" + $node + "_" + $attr;
+        if (`optionVar -exists $key`) {
+            float $values[];
+            string $text = `optionVar -query $key`;
+            string $parts[];
+            tokenize $text " " $parts;
+            for ($part in $parts)
+                $values[size($values)] = (float)$part;
+            if (size($values) >= 3) {
+                $rgb[0] = $values[0];
+                $rgb[1] = $values[1];
+                $rgb[2] = $values[2];
+            }
+        }
+    }
+    return $rgb;
+}
+
+proc emtSetColor(string $node, string $attr)
+{
+    string $control = emtColorControl($attr);
+    float $rgb[3] = {1.0, 1.0, 1.0};
+    if (`colorSliderGrp -exists $control`)
+        catchQuiet($rgb = `colorSliderGrp -query -rgbValue $control`);
+    optionVar -stringValue ("AEMT_" + $node + "_" + $attr) ("" + $rgb[0] + " " + $rgb[1] + " " + $rgb[2]);
+    if (emtHas($node, $attr))
+        catchQuiet(`setAttr -type double3 ($node + "." + $attr) $rgb[0] $rgb[1] $rgb[2]`);
+}
+
+proc emtNewColor(string $item)
+{
+    string $node = emtNode("");
+    float $rgb[] = emtColor($node, $item);
+    colorSliderGrp -label "" -rgbValue $rgb[0] $rgb[1] $rgb[2] -changeCommand ("AEmtColorSet \"" + $node + "\" \"" + $item + "\"") (emtColorControl($item));
+    AEmotionTrailColorReplace($item);
+}
+
+proc emtNewPinned(string $item)
+{
+    string $node = emtNode("");
+    int $value = 0;
+    if (emtHas($node, $item))
+        catchQuiet($value = `getAttr ($node + "." + $item)`);
+    checkBox -label "" -value $value -changeCommand ("AEmtPinnedSet \"" + $node + "\" \"" + $item + "\"") (emtPinnedControl($item));
+    AEmotionTrailPinnedDrawReplace($item);
+}
+
+global proc AEmtColorSet(string $node, string $attr)
+{
+    emtSetColor($node, $attr);
+}
+
+global proc AEmtPinnedSet(string $node, string $attr)
+{
+    int $value = 0;
+    string $control = emtPinnedControl($attr);
+    if (`checkBox -exists $control`)
+        catchQuiet($value = `checkBox -query -value $control`);
+    optionVar -intValue ("AEMT_" + $node + "_" + $attr) $value;
+    if (emtHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEmotionTrailColorNewTrailColor(string $item) { emtNewColor("trailColor"); }
+global proc AEmotionTrailColorNewKeyColor(string $item) { emtNewColor("keyColor"); }
+global proc AEmotionTrailColorNewActiveKeyColor(string $item) { emtNewColor("activeKeyColor"); }
+global proc AEmotionTrailColorNewAllMarkersColor(string $item) { emtNewColor("allMarkersColor"); }
+global proc AEmotionTrailColorNewEditingMarkersColor(string $item) { emtNewColor("editingMarkersColor"); }
+global proc AEmotionTrailColorNewAlternateTrailColor(string $item) { emtNewColor("alternateTrailColor"); }
+global proc AEmotionTrailColorNewNumberAndCrossColor(string $item) { emtNewColor("numberAndCrossColor"); }
+
+global proc AEmotionTrailColorReplace(string $item)
+{
+    string $node = emtNode("");
+    string $control = emtColorControl($item);
+    if (!`colorSliderGrp -exists $control`)
+        return;
+    float $rgb[] = emtColor($node, $item);
+    catchQuiet(`colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] $control`);
+}
+
+global proc AEmotionTrailPinnedDrawNew(string $item)
+{
+    emtNewPinned("pinnedDraw");
+}
+
+global proc AEmotionTrailPinnedDrawReplace(string $item)
+{
+    string $node = emtNode("");
+    string $control = emtPinnedControl("pinnedDraw");
+    if (!`checkBox -exists $control`)
+        return;
+    int $value = 0;
+    if (emtHas($node, "pinnedDraw"))
+        catchQuiet($value = `getAttr ($node + ".pinnedDraw")`);
+    catchQuiet(`checkBox -edit -value $value $control`);
+}
+
+global proc EMT_Pinned_FromCustomControlsUI(string $nodeName)
+{
+    string $node = emtNode($nodeName);
+    int $value = 0;
+    if (emtHas($node, "pinnedDraw"))
+        catchQuiet($value = `getAttr ($node + ".pinnedDraw")`);
+    int $fromControls = 1;
+    catchQuiet($fromControls = `getAttr ($node + ".pinnedFromCustomControls")`);
+    if ($fromControls)
+        AEmotionTrailPinnedDrawReplace("pinnedDraw");
+    else if ($value != 0)
+        catchQuiet(`setAttr ($node + ".pinnedDraw") 0`);
+}
+
+global proc AEmotionTrailShapeTemplate(string $nodeName)
+{
+    string $node = emtNode($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Trail" -collapse 0;
+    editorTemplate -callCustom "AEmotionTrailColorNewTrailColor" "AEmotionTrailColorReplace" "trailColor";
+    editorTemplate -callCustom "AEmotionTrailColorNewAlternateTrailColor" "AEmotionTrailColorReplace" "alternateTrailColor";
+    editorTemplate -addControl "trailLength";
+    editorTemplate -addControl "showTrail";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Keys" -collapse 0;
+    editorTemplate -callCustom "AEmotionTrailColorNewKeyColor" "AEmotionTrailColorReplace" "keyColor";
+    editorTemplate -callCustom "AEmotionTrailColorNewActiveKeyColor" "AEmotionTrailColorReplace" "activeKeyColor";
+    editorTemplate -callCustom "AEmotionTrailColorNewAllMarkersColor" "AEmotionTrailColorReplace" "allMarkersColor";
+    editorTemplate -callCustom "AEmotionTrailColorNewEditingMarkersColor" "AEmotionTrailColorReplace" "editingMarkersColor";
+    editorTemplate -callCustom "AEmotionTrailColorNewNumberAndCrossColor" "AEmotionTrailColorReplace" "numberAndCrossColor";
+    editorTemplate -addControl "showKey";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Pinned" -collapse 1;
+    editorTemplate -callCustom "AEmotionTrailPinnedDrawNew" "AEmotionTrailPinnedDrawReplace" "pinnedDraw";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    EMT_Pinned_FromCustomControlsUI($node);
+}

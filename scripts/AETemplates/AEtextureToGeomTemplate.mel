@@ -1,0 +1,159 @@
+// AEtextureToGeomTemplate: the Attribute Editor page for a texture-to-geometry node. It shows the image file the
+// displacement comes from, reloads it, browses for another and switches quantisation. The file name lives on the node
+// when it has the attribute; otherwise the page keeps it in an option variable.
+
+proc int tgHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string tgNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc string tgAttrOf(string $plug)
+{
+    string $parts[];
+    tokenize $plug ".|" $parts;
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string tgFile(string $plug, string $fallback)
+{
+    string $node = tgNodeOf($plug);
+    string $attr = tgAttrOf($plug);
+    string $value = $fallback;
+    if (tgHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = "AETG_" + $node + "_" + $attr;
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+global proc TGfileTextureReloadCmd(string $ftn)
+{
+    if ($ftn == "")
+        return;
+    catchQuiet(`textureReload $ftn`);
+    if (`textField -exists "AETGImageField"`)
+        catchQuiet(`textField -edit -text $ftn "AETGImageField"`);
+}
+
+global proc TGimageFileReload(string $ftn)
+{
+    TGfileTextureReloadCmd($ftn);
+}
+
+global proc TGimageFileReloadReplace(string $ftn)
+{
+    if (`textField -exists "AETGImageField"`)
+        catchQuiet(`textField -edit -text (tgFile($ftn, "")) "AETGImageField"`);
+}
+
+global proc TGimageFileNew(string $attrName)
+{
+    textFieldButtonGrp -label "Image File" -text (tgFile($attrName, "")) -buttonLabel "Browse" -buttonCommand ("TGlaunchBrowser \"" + $attrName + "\"") -changeCommand ("TGimageFileReload \"" + $attrName + "\"") "AETGImageField";
+    TGimageFileReplace($attrName);
+}
+
+global proc TGimageFileReplace(string $attrName)
+{
+    if (`textFieldButtonGrp -exists "AETGImageField"`)
+        catchQuiet(`textFieldButtonGrp -edit -text (tgFile($attrName, "")) "AETGImageField"`);
+}
+
+global proc TGlaunchBrowserCB(string $attr, string $filename, string $fileType)
+{
+    if ($filename == "")
+        return;
+    string $node = tgNodeOf($attr);
+    string $name = tgAttrOf($attr);
+    optionVar -stringValue ("AETG_" + $node + "_" + $name) $filename;
+    if (tgHas($node, $name))
+        catchQuiet(`setAttr -type "string" ($node + "." + $name) $filename`);
+    if (`textFieldButtonGrp -exists "AETGImageField"`)
+        catchQuiet(`textFieldButtonGrp -edit -text $filename "AETGImageField"`);
+    if ($name != "")
+        catchQuiet(`textureReload ($node + "." + $name)`);
+}
+
+global proc TGlaunchBrowser(string $attrName)
+{
+    string $start = tgFile($attrName, "");
+    string $picked[] = `fileDialog2 -fileMode 1 -caption "Choose an Image" -fileFilter "Images (*.png *.jpg *.tif)" -startingDirectory $start`;
+    if (size($picked))
+        TGlaunchBrowserCB($attrName, $picked[0], "image");
+}
+
+global proc TGquantizeCB(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "")
+        $node = tgNodeOf("t2g.quantize");
+    int $value = 0;
+    if (`checkBox -exists "AETGQuantize"`)
+        catchQuiet($value = `checkBox -query -value "AETGQuantize"`);
+    optionVar -intValue ("AETG_" + $node + "_quantize") $value;
+    if (tgHas($node, "quantize"))
+        catchQuiet(`setAttr ($node + ".quantize") $value`);
+}
+
+global proc TGquantizeNew(string $attr)
+{
+    string $node = tgNodeOf($attr);
+    int $value = 0;
+    if (tgHas($node, "quantize"))
+        catchQuiet($value = `getAttr ($node + ".quantize")`);
+    else if (`optionVar -exists ("AETG_" + $node + "_quantize")`)
+        $value = `optionVar -query ("AETG_" + $node + "_quantize")`;
+    checkBox -label "Quantize" -value $value -changeCommand ("TGquantizeCB \"" + $node + "\"") "AETGQuantize";
+    TGquantizeReplace($attr);
+}
+
+global proc TGquantizeReplace(string $attr)
+{
+    string $node = tgNodeOf($attr);
+    if (!`checkBox -exists "AETGQuantize"`)
+        return;
+    int $value = 0;
+    if (tgHas($node, "quantize"))
+        catchQuiet($value = `getAttr ($node + ".quantize")`);
+    else if (`optionVar -exists ("AETG_" + $node + "_quantize")`)
+        $value = `optionVar -query ("AETG_" + $node + "_quantize")`;
+    catchQuiet(`checkBox -edit -value $value "AETGQuantize"`);
+}
+
+global proc AEtextureToGeomTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Texture To Geometry" -collapse 0;
+    editorTemplate -addControl "imageFile";
+    editorTemplate -callCustom "TGimageFileNew" "TGimageFileReplace" ($node + ".imageFile");
+    editorTemplate -addControl "quantize";
+    editorTemplate -callCustom "TGquantizeNew" "TGquantizeReplace" ($node + ".quantize");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Image" -collapse 1;
+    editorTemplate -addControl "fileTextureName";
+    editorTemplate -addControl "reload";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    TGquantizeReplace($node + ".quantize");
+    TGimageFileReplace($node + ".imageFile");
+}
