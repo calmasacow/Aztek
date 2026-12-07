@@ -718,6 +718,9 @@ the script uses it.
 - editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
 - editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
 
+- dynRelEditorPane: displayDynRelEdConnections: needs collision -q per body and soft -q (the colliders come from the collider nodes' input meshes and a body is marked as colliding when it shares the collider's solver; soft bodies have no query and are skipped).
+- dynRelEditorPane: addDynREPanel: needs createOutlinerDisplayMenu and filterUICreateField (the outliner, tree, solver menu and selection modes are built with the host's controls; the display menu and filter field are made when those scripts are present).
+- dynRelEditorPane: nucleusSolverFilterScript and refreshNucleusSolverFilter: the item filter records the script, and the outliner applies it where the host's outliner supports a named filter.
 - renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
 - renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
 - renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run

@@ -3366,7 +3366,7 @@ addCustomOutlinerFilterWithScript		string $filterName, string $menuItemLabel, st
 addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn, string $setOptVarToDefaultFn, string $title, string $name	addCustomPrefsTab.mel	done	scripts/startup/addCustomPrefsTab.mel; crates/aztek_host/tests/procs_add_custom_prefs_tab.rs
 addDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
-addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
+addDynREPanel		string $whichPanel	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 addFilter		string $panel, string $tab, string $implicit	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 addFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
@@ -4529,7 +4529,7 @@ buildDopeSheetContextHelpItems		string $nameRoot, string $menuParent	dopeSheetPa
 buildDopeSheetEdKeysMenu		string $outlineEd, string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 buildDopeSheetEdViewMenu		string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 buildDynPaintContextHelpItems		string $nameRoot, string $menuParent	dynPaintPanel.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-buildDynREContextHelpItems		string $nameRoot, string $menuParent	dynRelEditorPane.mel	missing	
+buildDynREContextHelpItems		string $nameRoot, string $menuParent	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 buildEditMenu		string $parent	buildEditMenu.mel	missing	
 buildFileMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
@@ -5907,7 +5907,7 @@ createDormantObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others
 createDormantSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDragLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	done	scripts/others/createDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
-createDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
+createDynREPanel		string $whichPanel	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 createDynamicsOptions		string $type, int $createFlag	performDynamics.mel	done	scripts/others/performDynamics.mel
 createEditMetadataWindow		string $item	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 createEmitter		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	emitterPaint.mel	done	scripts/others/emitterPaint.mel; crates/aztek_host/tests/procs_emitter_paint.rs
@@ -7254,7 +7254,7 @@ dynParticleGridMinCB		string $toolName, string $minControl, string $maxControl, 
 dynParticleProperties			dynParticleProperties.mel	missing	
 dynParticleValues		string $toolName	dynParticleValues.mel	missing	
 dynPrefSetRunup		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-dynRelEditorPane		string $panelName	dynRelEditorPane.mel	missing	
+dynRelEditorPane		string $panelName	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 dynRenameAttrWin	int	string $objects[]	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 dynRenameMaxCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 dynRenameMinCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
@@ -7882,9 +7882,9 @@ getAffectedLayers	string[]	string $selected[]	layerEditor.mel	done	scripts/other
 getAllChains	string[]		getAllChains.mel	done	native command
 getAllCharacterClips	string[]		addVisorFolders.mel	missing	
 getAllCharacterPoses	string[]		addVisorFolders.mel	missing	
-getAllColliders	string[]		dynRelEditorPane.mel	missing	
-getAllEmitters	string[]		dynRelEditorPane.mel	missing	
-getAllFields	string[]		dynRelEditorPane.mel	missing	
+getAllColliders	string[]		dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
+getAllEmitters	string[]		dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
+getAllFields	string[]		dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 getAllShadingNodes		string $allShadingNodes[]	getAllShadingNodes.mel	missing	
 getAnchorsInfoFromAutoUnwrapNode			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 getAnimAttr	string	string $selectedItem	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -10427,7 +10427,7 @@ np_useDefaultForSecondaryProjectLocations			projectWindow.mel	done	scripts/other
 np_useDefaultForTranslatorDataLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 np_validateFileRuleAndVariableName	int	string $name	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 nucleusSolverButton	string	string $name	nucleusSolverButton.mel	missing	
-nucleusSolverFilterScript	int	string $name	dynRelEditorPane.mel	missing	
+nucleusSolverFilterScript	int	string $name	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 nucleusSolverMenuChangeCmd		string $optMenu	nucleusSolverButton.mel	missing	
 nullBatchRenderOptionsWindow			batchRenderWindow.mel	missing	
 numSelectedObjects	int		numSelectedObjects.mel	done	scripts/others/numSelectedObjects.mel
@@ -12453,8 +12453,8 @@ refreshCreateNodeUI			initCreateNodeOptionVars.mel	missing
 refreshCreateRenderNodeWindow		string $classification	createRenderNode.mel	missing	
 refreshCurrentTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
 refreshCustomTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
-refreshDynRelEdConnections			dynRelEditorPane.mel	missing	
-refreshDynRelEdSelection			dynRelEditorPane.mel	missing	
+refreshDynRelEdConnections			dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
+refreshDynRelEdSelection			dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 refreshFilterList			filterActionWindow.mel	missing	
 refreshHeadsUpDisplayMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 refreshHyperShadeAfterIconSizeChange		string $iconSizeName	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -12468,7 +12468,7 @@ refreshMapCharWindow		int $force	mapcharWindow.mel	done	scripts/others/mapcharWi
 refreshModelPanelMenu		string $camera	createModelPanelMenu.mel	missing	
 refreshModelingGenerateMenu			ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
 refreshNamespaceOptions		int $UseNS, string $action	fileOptions.mel	done	scripts/others/fileOptions.mel
-refreshNucleusSolverFilter		string $outliner, string $menuItem	dynRelEditorPane.mel	missing	
+refreshNucleusSolverFilter		string $outliner, string $menuItem	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 refreshObjectList			filterActionWindow.mel	missing	
 refreshPauseButtonCmd		int $state	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 refreshPolyColorsMenu		string $parent	PolyColorsMenu.mel	missing	
@@ -12478,7 +12478,7 @@ refreshRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, 
 refreshRenderViewIcons		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshRenderViewPlaneMenu		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshShadingMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
-refreshSolverMenu		string $outliner	dynRelEditorPane.mel	missing	
+refreshSolverMenu		string $outliner	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 refreshViewCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 regionSelectKeyProperties			regionSelectKeyProperties.mel	missing	
 regionSelectKeyValues		string $toolName	regionSelectKeyValues.mel	missing	
@@ -12540,7 +12540,7 @@ removeDuplicateNetworks		string $importedNodes[]	removeDuplicateNetworks.mel	mis
 removeDuplicateShadingNetworks	int	int $selected	removeDuplicateShadingNetworks.mel	missing	
 removeDuplicateStringsInList		string $list[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 removeDuplicatedShadingNetworksForSelection			gpuCacheRemoveDuplicatedShadingNetworksForSelection.mel	missing	
-removeDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
+removeDynREPanel		string $whichPanel	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 removeDynamicConstraint		string $scope	removeDynamicConstraint.mel	missing	
 removeEmptyTracks		string $clipEditor	removeEmptyTracks.mel	missing	
 removeExecuterTab		int $tabIdx, int $force	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -13331,7 +13331,7 @@ setDynPaintPanelState		string $whichPanel	dynPaintPanel.mel	n/a	out of scope (CL
 setDynPaintToolbar		int $state	dynPaintPanel.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setDynamicAttrbPaintValue		int $slot, int $index, float $val	dynamicAttrbPaint.mel	missing	
 setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
-setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	missing	
+setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 setEdgeCallback		float $value	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 setEdgeWidth			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setEditMode			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
