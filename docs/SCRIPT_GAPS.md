@@ -621,6 +621,9 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+
+- OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+
 - hikDefinitionOperations: hikConfigureMirrorMatching opens the Humanoid IK window. Aztek's mirror matching has no separate configuration panel.
 - hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition write the joint-slot mapping with hikSaveTemplate. The XML does not serialize the full definition properties.
 - hikDefinitionOperations: hikRenameDefinition renames the definition and keeps connected rig node names as they were.
