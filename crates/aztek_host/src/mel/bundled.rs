@@ -878,6 +878,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/showEditor.mel", include_str!("../../../../scripts/others/showEditor.mel")),
     ("others/skinBindValues.mel", include_str!("../../../../scripts/others/skinBindValues.mel")),
     ("others/skinClusterChain.mel", include_str!("../../../../scripts/others/skinClusterChain.mel")),
+    ("others/skinClusterInflMenu.mel", include_str!("../../../../scripts/others/skinClusterInflMenu.mel")),
     ("others/skinClusterInfluence.mel", include_str!("../../../../scripts/others/skinClusterInfluence.mel")),
     ("others/skinClusterList.mel", include_str!("../../../../scripts/others/skinClusterList.mel")),
     ("others/smoothCurveToolScript.mel", include_str!("../../../../scripts/others/smoothCurveToolScript.mel")),

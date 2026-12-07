@@ -1,0 +1,65 @@
+// skinClusterInflMenu through the bundled script, with no display: the influence arrays, the tree and the cluster
+// list, their colour, lock, pin and resize callbacks and the popup menu.
+
+source skinClusterInflMenu;
+
+polyCube -name sciBatchMesh;
+joint -name sciRoot;
+joint -name sciMid;
+parent sciMid sciRoot;
+joint -name sciLeaf;
+parent sciLeaf sciMid;
+skinCluster -name sciBatchSkin sciRoot sciMid sciLeaf sciBatchMesh;
+
+string $names[];
+string $short[];
+int $parents[];
+int $kinds[];
+skinClusterInflFindInfluenceNodes({"sciBatchSkin"}, $names, $short, $parents, $kinds, 2);
+if (size($names) != 3)
+    error "The influences were not found.";
+if ($names[0] != "sciRoot" || $parents[1] != 0 || $kinds[2] != 0)
+    error "The influence hierarchy is wrong.";
+
+skinClusterInflFindInfluenceNodes({"sciBatchSkin"}, $names, $short, $parents, $kinds, 1);
+if ($short[0] != "sciLeaf")
+    error "The alphabetical order is wrong.";
+
+window -title "Influences" sciBatchWin;
+columnLayout sciBatchCol;
+string $tree = skinClusterInflBuildList(220, 90, "");
+skinClusterInflPopulate({"sciBatchSkin"}, $tree);
+if (`treeView -query -numberOfButtons $tree` != 2)
+    error "The influence tree has no buttons.";
+string $root[] = `treeView -query -children "" $tree`;
+if (size($root) != 1 || $root[0] != "sciRoot")
+    error "The influence tree has no root.";
+
+setupSkinClusterTreeViewState($tree, {"sciBatchSkin"});
+treeView -edit -selectItem sciMid 1 $tree;
+skinClusterInflUpdateSelectionColors($tree);
+skinClusterInflPinCallback("pinButton", $tree, 1);
+if (size($skinClusterInflPinList) != 1)
+    error "The pin list was not filled.";
+skinClusterInflPinCallback("pinButton", $tree, 0);
+skinClusterInflResizeList($tree, 90, 1);
+skinClusterInflResizeList($tree, 90, 2);
+skinClusterInflMenuLockCallBack($tree, "sciMid", 1);
+skinClusterInflMenuColorCallBack($tree, "sciMid", 2);
+deleteUI -window scInflColorWindow;
+skinClusterSelectCallback();
+
+setParent sciBatchCol;
+string $clusterList = skinClusterBuildList(120, 60);
+if (!`textScrollList -exists skinClusterPaintList`)
+    error "The cluster list was not built.";
+
+window -title "Popup" sciBatchPopupWin;
+popupMenu sciBatchPopupMenu;
+artAttrSkinBuildPopupMenu("sciBatchPopupMenu", "");
+if (`menu -query -numberOfItems sciBatchPopupMenu` != 7)
+    error "The influence popup menu is incomplete.";
+
+skinClusterInflMenu;
+deleteUI -window sciBatchPopupWin;
+deleteUI -window sciBatchWin;
