@@ -3017,6 +3017,57 @@ class MGlobal:
         return [_FN_NAMES.get(f, "kBase") for f in obj._fns()] + ["kBase"]
 
 
+_EXT_ATTR_KINDS = {"float": "double", "int": "long", "bool": "bool", "enum": "enum", "vec3": "double3", "matrix": "matrix"}
+
+
+def _node_class_type(node_class):
+    """The type name an MNodeClass names, or a plain type name; None when there is neither."""
+    if isinstance(node_class, str):
+        return node_class or None
+    for name in ("typeName", "className"):
+        value = getattr(node_class, name, None)
+        if callable(value):
+            try:
+                value = value()
+            except TypeError:
+                continue
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def _extension_exists(type_name, name):
+    try:
+        return bool(_cmds.addExtension(nt=type_name, ln=name, q=True, exists=True))
+    except RuntimeError:
+        return False
+
+
+def _extension_flags(type_name, spec):
+    """addExtension's flags for an attribute spec, the same reading addAttr uses."""
+    kind = spec.get("type", "float")
+    flags = {"nt": type_name, "ln": spec["name"]}
+    if spec.get("short"):
+        flags["sn"] = spec["short"]
+    if kind in _EXT_ATTR_KINDS:
+        flags["at"] = _EXT_ATTR_KINDS[kind]
+    elif kind in ("string", "mesh"):
+        flags["dt"] = kind
+    for key, flag in (("keyable", "k"), ("hidden", "h"), ("array", "m"), ("color", "usedAsColor")):
+        if spec.get(key):
+            flags[flag] = True
+    if spec.get("nice"):
+        flags["niceName"] = spec["nice"]
+    if spec.get("default") is not None and kind in ("float", "int", "bool", "enum"):
+        flags["dv"] = spec["default"]
+    for key, flag in (("min", "minValue"), ("max", "maxValue"), ("softMin", "softMinValue"), ("softMax", "softMaxValue")):
+        if spec.get(key) is not None:
+            flags[flag] = spec[key]
+    if kind == "enum" and spec.get("enum"):
+        flags["enumName"] = ":".join(spec["enum"])
+    return flags
+
+
 class MDGModifier:
     """Edits queued until doIt, undone in reverse by undoIt. Nodes are created at once, as the reference does, and go again on undoIt."""
 
@@ -3105,6 +3156,31 @@ class MDGModifier:
         self._queue(lambda: _cmds.rename(_api("node.info", id=node._id)["path"], newName), lambda: _cmds.rename(_api("node.info", id=node._id)["path"], old))
         return self
 
+    def setNodeLockState(self, node, newState):
+        id = _check_node(node)
+        was = bool(_api("node.info", id=id)["locked"])
+
+        def lock(state):
+            _api("node.setLocked", id=id, locked=bool(state))
+
+        self._queue(lambda: lock(newState), lambda: lock(was))
+        return self
+
+    def renameAttribute(self, node, attribute, shortName, longName):
+        id = _check_node(node)
+        old = _attr_name(attribute)
+        if old is None:
+            _fail()
+        info = _api("plug.info", name="%s.%s" % (_api("node.info", id=id)["path"], old))
+        state = {"long": info["long"], "short": info["short"]}
+
+        def rename(short, long):
+            _api("attr.rename", id=id, attr=state["long"], short=short, long=long)
+            state["long"], state["short"] = long, short
+
+        self._queue(lambda: rename(shortName, longName), lambda: rename(info["short"], info["long"]))
+        return self
+
     def newPlugValue(self, plug, data):
         return self._plug_value(plug, data._data)
 
@@ -3118,6 +3194,9 @@ class MDGModifier:
         return self._plug_value(plug, bool(v))
 
     def newPlugValueInt(self, plug, v):
+        return self._plug_value(plug, int(v))
+
+    def newPlugValueInt64(self, plug, v):
         return self._plug_value(plug, int(v))
 
     newPlugValueShort = newPlugValueInt
@@ -3155,6 +3234,91 @@ class MDGModifier:
             MFnDependencyNode(node).removeAttribute(attr)
 
         self._queue(rem, lambda: MFnDependencyNode(node).addAttribute(attr))
+        return self
+
+    def removeMultiInstance(self, plug, breakConnections):
+        p = MPlug(plug)
+        if not p.isElement():
+            _fail(message="Plug is not an array element")
+        path = p._hostname()
+        was = p._value()
+
+        def remove():
+            _cmds.removeMultiInstance(path, b=bool(breakConnections))
+
+        def restore():
+            _cmds.setAttr(path, was)
+
+        self._queue(remove, restore)
+        return self
+
+    def addExtensionAttribute(self, nodeClass, attribute):
+        ty = _node_class_type(nodeClass)
+        spec = attribute._attr if isinstance(attribute, MObject) and attribute._kind == "attr" else None
+        if ty is None or not isinstance(spec, dict):
+            _fail(message="An extension attribute needs a node class and an attribute")
+        flags = _extension_flags(ty, spec)
+
+        def add():
+            _cmds.addExtension(**flags)
+            spec["extension"] = True
+
+        def remove():
+            _cmds.deleteExtension(nt=ty, at=spec["name"], fd=True)
+            spec["extension"] = False
+
+        self._queue(add, remove)
+        return self
+
+    def removeExtensionAttribute(self, nodeClass, attribute):
+        ty = _node_class_type(nodeClass)
+        spec = attribute._attr if isinstance(attribute, MObject) and attribute._kind == "attr" else None
+        if ty is None or not isinstance(spec, dict):
+            _fail(message="An extension attribute needs a node class and an attribute")
+        flags = _extension_flags(ty, spec)
+
+        def remove():
+            _cmds.deleteExtension(nt=ty, at=spec["name"], fd=True)
+            spec["extension"] = False
+
+        def add():
+            _cmds.addExtension(**flags)
+            spec["extension"] = True
+
+        self._queue(remove, add)
+        return self
+
+    def removeExtensionAttributeIfUnset(self, nodeClass, attribute):
+        ty = _node_class_type(nodeClass)
+        spec = attribute._attr if isinstance(attribute, MObject) and attribute._kind == "attr" else None
+        if ty is None or not isinstance(spec, dict):
+            _fail(message="An extension attribute needs a node class and an attribute")
+        flags = _extension_flags(ty, spec)
+
+        def remove():
+            _cmds.deleteExtension(nt=ty, at=spec["name"], fd=False)
+            spec["extension"] = not _extension_exists(ty, spec["name"])
+
+        def add():
+            if not _extension_exists(ty, spec["name"]):
+                _cmds.addExtension(**flags)
+            spec["extension"] = True
+
+        self._queue(remove, add)
+        return self
+
+    def linkExtensionAttributeToPlugin(self, plugin, attribute):
+        return self
+
+    def unlinkExtensionAttributeFromPlugin(self, plugin, attribute):
+        return self
+
+    def setMetadata(self, node, metadata):
+        _check_node(node)
+        _fail(status="kNotImplemented", message="Metadata associations are not available to this host")
+
+    def deleteMetadata(self, node):
+        _check_node(node)
         return self
 
     def commandToExecute(self, command):

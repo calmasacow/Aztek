@@ -212,6 +212,7 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
                     "parent": g.parent(id),
                     "children": g.children(id),
                     "intermediate": dag && n.bool(DagNode::INTERMEDIATE_OBJECT),
+                    "locked": n.is_locked(),
                 })
             }
             "node.attrs" => {
@@ -300,6 +301,31 @@ pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
                 def.flags &= !bit;
             }
             g.edit_attr(&p, def).map_err(|e| e.to_string())?;
+            Value::Null
+        }
+        "node.setLocked" => {
+            g.set_node_locked(id_of(a)?, a.get("locked").and_then(Value::as_bool).unwrap_or(false));
+            Value::Null
+        }
+        "attr.rename" => {
+            // MDGModifier::renameAttribute gives both names at once, so one edit carries the pair.
+            let id = id_of(a)?;
+            let old = text_of(a, "attr")?;
+            let short = text_of(a, "short")?;
+            let long = text_of(a, "long")?;
+            let p = g.plug(&format!("{}.{}", g.path(id), old)).map_err(|e| e.to_string())?;
+            let mut def = g.attr(&p).clone();
+            let leaf = |name: &str, new: &str| name.rsplit_once('.').map_or_else(|| new.to_string(), |(head, _)| format!("{head}.{new}"));
+            def.name = leaf(&def.name, long);
+            def.short_name = leaf(&def.short_name, short);
+            if def.ty == PlugType::Vec3 {
+                for (c, axis) in ["X", "Y", "Z"].into_iter().enumerate() {
+                    def.child_names[c] = format!("{long}{axis}");
+                    def.child_short[c] = format!("{short}{}", axis.to_lowercase());
+                }
+            }
+            let at = PlugRef { component: -1, element: -1, ..p };
+            g.edit_attr(&at, def).map_err(|e| e.to_string())?;
             Value::Null
         }
         "dag.bounds" => {

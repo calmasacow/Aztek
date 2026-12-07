@@ -621,12 +621,14 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- OpenMaya.MDGModifier: setMetadata: needs adsk::Data::Associations, which the Python API does not expose; the call raises kNotImplemented. deleteMetadata on a node with no associations succeeds and changes nothing
+- OpenMaya.MDGModifier: addExtensionAttribute/removeExtensionAttribute/removeExtensionAttributeIfUnset: take the node type by name (a string), because maya.OpenMaya has no MNodeClass class; the call applies to the type and every node of it
+- OpenMaya.MDGModifier: linkExtensionAttributeToPlugin/unlinkExtensionAttributeFromPlugin: the host keeps no plug-in-to-extension link; both calls are accepted and queue nothing
 
 - skinClusterInflMenu: (file): needs the paint skin weights tool's own joint-menu rebuild and Python influence-menu updater; the tree is rebuilt from the current selection when no rebuild procedure exists
 - skinClusterInflMenu: skinClusterInflMenuColorCallBack: needs the shared object colour palette command; a small palette window writes objectColor and refreshes the tree button
 - skinClusterInflMenu: skinClusterInflMenuLockCallBack, setupSkinClusterTreeViewState: needs the paint tool's lock checkbox and its collapsed-item store in the host; the lock is written through artSkinLockInfPassedIn when the paint callbacks are loaded, and setupSkinClusterTreeViewState keeps the cluster and collapsed lists in optionVars
 - skinClusterInflMenu: skinClusterInflBuildList: needs the reference's filter field and pin layouts; the filter field is built by filterUICreateField when the filter UI is loaded and the pin state stands in
-
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs artSelectCtx before/after stroke hooks (-bsc/-asc) so a stroke runs the mask and its command; the control procedures run them instead, and the tool is entered without per-stroke callbacks
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs popupMenu parent (-p) and findPanelPopupParent; the marking menus are made in the current window, and nothing is made when there is no window
 - polyBrushControl: polyBrushControl/polyUVBrushControl: needs setComponentPickMask; the masks are set through selectType -allComponents false and the one component kind
@@ -664,3 +666,9 @@ the script uses it.
 - componentEditorWindow: buildComponentEditorControls/buildComponentEditorTab/setTabOpType/componentEditorRemember/componentEditorRemoveTab/componentEditorSceneCB: needs componentEditor -q -operationLabels, -operationCount and -newTab/removeTab (the host control answers no labels, so the seven default tabs and the custom tab order are kept in option variables CEdefaultOperationLabels and CEcustomTabOrder)
 - componentEditorWindow: compEdPrecisionPrompt: needs precisionPrompt (without it the precision is left as set and a warning says where to change it)
 - componentEditorWindow: compEdMenuCmd/OptionMenuSelectionChangeCB/ceSyncWindowToOptionVars: needs componentEditor -normalizeWeights and the per-editor option queries (the mode is kept in optionVar CEAutoNormalization and the menu state in the CE* option variables)
+- hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
+- hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
+- hikRigCreationUtils: hikAddFkToControlRig/hikAddIkToControlRig: needs GetHIKNodeName/GetHIKEffectorName for every slot (known slots are read with listAttr and the effector ID is stored)
+- hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
+- hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
+- hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
