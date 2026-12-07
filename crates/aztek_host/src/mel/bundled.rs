@@ -990,6 +990,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEopenPBRSurfaceTemplate.mel", include_str!("../../../../scripts/AETemplates/AEopenPBRSurfaceTemplate.mel")),
     ("others/contentBrowserPanel.mel", include_str!("../../../../scripts/others/contentBrowserPanel.mel")),
     ("others/createTypeFalloffCurve.mel", include_str!("../../../../scripts/others/createTypeFalloffCurve.mel")),
+    ("others/dynAddAttrWin.mel", include_str!("../../../../scripts/others/dynAddAttrWin.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

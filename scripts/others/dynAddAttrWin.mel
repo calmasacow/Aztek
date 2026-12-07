@@ -1,0 +1,245 @@
+// dynAddAttrWin: the window that adds a custom attribute to the selected objects. It takes a long name, a nice name, a
+// type, a default and optional limits, and can key the new attribute on each object. The window keeps its last
+// choices in option variables, so opening it again starts from the previous values.
+
+global string $gDaaWindow = "dynAddAttrWin";
+global string $gDaaLastAttr = "";
+
+proc string daaValue(string $name, string $fallback)
+{
+    string $key = "dynAddAttr_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc daaStore(string $name, string $value)
+{
+    optionVar -stringValue ("dynAddAttr_" + $name) $value;
+}
+
+proc float daaFloat(string $name, float $fallback)
+{
+    float $value = $fallback;
+    if (`optionVar -exists ("dynAddAttr_" + $name)`)
+        catchQuiet($value = `optionVar -query ("dynAddAttr_" + $name)`);
+    return $value;
+}
+
+proc int daaInt(string $name, int $fallback)
+{
+    int $value = $fallback;
+    if (`optionVar -exists ("dynAddAttr_" + $name)`)
+        catchQuiet($value = `optionVar -query ("dynAddAttr_" + $name)`);
+    return $value;
+}
+
+proc string daaField(string $control)
+{
+    global string $gDaaWindow;
+    return (($gDaaWindow != "") ? ($gDaaWindow + "|" + $control) : $control);
+}
+
+global proc string[] getAttrListDAA()
+{
+    string $out[];
+    string $selected[] = `ls -sl`;
+    if (!size($selected))
+        return $out;
+    string $attrs[] = `listAttr -userDefined $selected[0]`;
+    return $attrs;
+}
+
+global proc updateNiceOverrideDAA()
+{
+    string $long = daaValue("longName", "");
+    string $nice = daaValue("niceName", "");
+    if ($nice == "" && $long != "")
+        $nice = $long;
+    if (`textField -exists (daaField("daaNiceName"))`)
+        catchQuiet(`textField -edit -text $nice (daaField("daaNiceName"))`);
+}
+
+global proc updateNiceOverridePoseDAA()
+{
+    string $long = daaValue("poseName", "");
+    if (`textField -exists (daaField("daaPoseName"))`)
+        catchQuiet(`textField -edit -text $long (daaField("daaPoseName"))`);
+}
+
+global proc setMinMaxModeDAA(int $buttonId)
+{
+    optionVar -intValue "dynAddAttr_minMaxMode" $buttonId;
+    int $on = ($buttonId != 0);
+    if (`floatField -exists (daaField("daaMinValue"))`)
+        catchQuiet(`floatField -edit -enable $on (daaField("daaMinValue"))`);
+    if (`floatField -exists (daaField("daaMaxValue"))`)
+        catchQuiet(`floatField -edit -enable $on (daaField("daaMaxValue"))`);
+}
+
+global proc setNodeKeysDAA(string $attr, string $object)
+{
+    if ($attr == "" || $object == "" || !`objExists $object`)
+        return;
+    optionVar -stringValue "dynAddAttr_nodeKey" ($object + "." + $attr);
+    catchQuiet(`setKeyframe -at $attr $object`);
+}
+
+global proc setBlendKeysDAA(string $attr, string $object)
+{
+    if ($attr == "" || $object == "" || !`objExists $object`)
+        return;
+    optionVar -stringValue "dynAddAttr_blendKey" ($object + "." + $attr);
+    catchQuiet(`setKeyframe -at $attr $object`);
+}
+
+global proc correctDefVal()
+{
+    string $type = daaValue("type", "float");
+    string $value = daaValue("defaultValue", "0");
+    if ($type == "bool") {
+        if ($value != "0" && $value != "1")
+            $value = "0";
+    } else if ($type == "int") {
+        $value = "" + (int)$value;
+    } else if ($type == "float") {
+        $value = "" + (float)$value;
+    }
+    daaStore("defaultValue", $value);
+    if (`textField -exists (daaField("daaDefault"))`)
+        catchQuiet(`textField -edit -text $value (daaField("daaDefault"))`);
+}
+
+global proc int addDAA()
+{
+    string $long = daaValue("longName", "");
+    string $nice = daaValue("niceName", $long);
+    string $type = daaValue("type", "float");
+    string $value = daaValue("defaultValue", "0");
+    string $min = daaValue("minValue", "");
+    string $max = daaValue("maxValue", "");
+    int $keyable = daaInt("keyable", 1);
+    int $makeKey = daaInt("makeKey", 0);
+    if ($long == "") {
+        warning "Give the new attribute a name.";
+        return 0;
+    }
+    string $selected[] = `ls -sl`;
+    if (!size($selected)) {
+        warning "Select an object before adding an attribute.";
+        return 0;
+    }
+    string $typeFlag = $type;
+    if ($type == "float") $typeFlag = "double";
+    if ($type == "int") $typeFlag = "long";
+    if ($type == "bool") $typeFlag = "bool";
+    if ($type == "string") $typeFlag = "string";
+    int $added = 0;
+    for ($object in $selected) {
+        string $cmd = "addAttr -longName " + $long + " -niceName \"" + $nice + "\" -attributeType " + $typeFlag;
+        if ($value != "" && $type != "string")
+            $cmd += " -defaultValue " + $value;
+        if ($min != "" && $type != "string" && $type != "bool")
+            $cmd += " -minValue " + $min;
+        if ($max != "" && $type != "string" && $type != "bool")
+            $cmd += " -maxValue " + $max;
+        if ($keyable)
+            $cmd += " -keyable 1";
+        $cmd += " " + $object;
+        catchQuiet(`eval $cmd`);
+        int $made = 0;
+        catchQuiet($made = `attributeQuery -exists -node $object $long`);
+        if ($made) {
+            $added++;
+            if ($makeKey)
+                setNodeKeysDAA($long, $object);
+        }
+    }
+    if ($added)
+        $gDaaLastAttr = $long;
+    return $added;
+}
+
+global proc resetDAA()
+{
+    string $names[] = {"longName", "niceName", "poseName", "type", "defaultValue", "minValue", "maxValue", "keyable", "makeKey", "minMaxMode", "blendKeys", "nodeKey"};
+    for ($name in $names) {
+        string $key = "dynAddAttr_" + $name;
+        if (`optionVar -exists $key`)
+            catchQuiet(`optionVar -remove $key`);
+    }
+}
+
+global proc makeNewAttrDAA(string $parent)
+{
+    string $layout = (($parent == "") ? $gDaaWindow : $parent);
+    setParent $layout;
+    textFieldGrp -label "Long Name" -text (daaValue("longName", "")) -changeCommand "daaStore(\"longName\", `textFieldGrp -query -text daaLongName`); updateNiceOverrideDAA();" "daaLongName";
+    textFieldGrp -label "Nice Name" -text (daaValue("niceName", "")) -changeCommand "daaStore(\"niceName\", `textFieldGrp -query -text daaNiceName`)" "daaNiceName";
+    optionMenuGrp -label "Type" -changeCommand "daaStore(\"type\", `optionMenuGrp -query -value daaTypeMenu`); correctDefVal();" "daaTypeMenu";
+    menuItem -label "float";
+    menuItem -label "int";
+    menuItem -label "bool";
+    menuItem -label "string";
+    catchQuiet(`optionMenuGrp -edit -value (daaValue("type", "float")) "daaTypeMenu"`);
+    textFieldGrp -label "Default" -text (daaValue("defaultValue", "0")) -changeCommand "daaStore(\"defaultValue\", `textFieldGrp -query -text daaDefault`); correctDefVal();" "daaDefault";
+    checkBoxGrp -label "Min/Max" -numberOfCheckBoxes 1 -value1 (daaInt("minMaxMode", 0)) -changeCommand "setMinMaxModeDAA(`checkBoxGrp -query -value1 daaMinMax`)" "daaMinMax";
+    floatField -value (daaFloat("minValue", 0.0)) -enable (daaInt("minMaxMode", 0) != 0) "daaMinValue";
+    floatField -value (daaFloat("maxValue", 1.0)) -enable (daaInt("minMaxMode", 0) != 0) "daaMaxValue";
+    checkBoxGrp -label "Keyable" -numberOfCheckBoxes 1 -value1 (daaInt("keyable", 1)) "daaKeyable";
+    checkBoxGrp -label "Key It" -numberOfCheckBoxes 1 -value1 (daaInt("makeKey", 0)) "daaMakeKey";
+}
+
+global proc makeNewPoseDAA(string $parent)
+{
+    string $layout = (($parent == "") ? $gDaaWindow : $parent);
+    setParent $layout;
+    textFieldGrp -label "Pose Name" -text (daaValue("poseName", "")) -changeCommand "daaStore(\"poseName\", `textFieldGrp -query -text daaPoseName`); updateNiceOverridePoseDAA();" "daaPoseName";
+    checkBoxGrp -label "Blend Keys" -numberOfCheckBoxes 1 -value1 (daaInt("blendKeys", 0)) "daaBlendKeys";
+}
+
+global proc okayDAA()
+{
+    global string $gDaaWindow;
+    string $long = "";
+    string $nice = "";
+    if (`textFieldGrp -exists "daaLongName"`)
+        catchQuiet($long = `textFieldGrp -query -text "daaLongName"`);
+    if (`textFieldGrp -exists "daaNiceName"`)
+        catchQuiet($nice = `textFieldGrp -query -text "daaNiceName"`);
+    daaStore("longName", $long);
+    daaStore("niceName", $nice);
+    string $type = daaValue("type", "float");
+    string $value = daaValue("defaultValue", "0");
+    int $makeKey = daaInt("makeKey", 0);
+    if (`optionMenuGrp -exists "daaTypeMenu"`)
+        catchQuiet($type = `optionMenuGrp -query -value daaTypeMenu`);
+    if (`textFieldGrp -exists "daaDefault"`)
+        catchQuiet($value = `textFieldGrp -query -text daaDefault`);
+    if (`checkBoxGrp -exists "daaMakeKey"`)
+        catchQuiet($makeKey = `checkBoxGrp -query -value1 daaMakeKey`);
+    daaStore("type", $type);
+    daaStore("defaultValue", $value);
+    optionVar -intValue "dynAddAttr_makeKey" $makeKey;
+    addDAA();
+    if (`window -exists $gDaaWindow`)
+        catchQuiet(`deleteUI -window $gDaaWindow`);
+}
+
+global proc int dynAddAttrWin(string $objects[])
+{
+    global string $gDaaWindow;
+    if (`window -exists $gDaaWindow`)
+        catchQuiet(`deleteUI -window $gDaaWindow`);
+    window -title "Add Attribute" -widthHeight 360 260 $gDaaWindow;
+    columnLayout -adjustableColumn 1;
+    makeNewAttrDAA($gDaaWindow);
+    makeNewPoseDAA($gDaaWindow);
+    rowLayout -numberOfColumns 3 -adjustableColumn 1;
+    button -label "Add" -command "okayDAA()";
+    button -label "Reset" -command "resetDAA();";
+    button -label "Cancel" -command ("deleteUI -window " + $gDaaWindow);
+    setParent ..;
+    showWindow $gDaaWindow;
+    return 1;
+}

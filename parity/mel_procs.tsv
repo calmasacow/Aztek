@@ -3364,7 +3364,7 @@ addCurvesToHairSystem			addCurvesToHairSystem.mel	missing
 addCustomOutlinerFilter		string $nodeTypeName, string $filterName, string $menuItemLabel, string $insertBelow	filterUIUpdateDefaultFilters.mel	done	scripts/others/filterUIUpdateDefaultFilters.mel; crates/aztek_host/tests/procs_filter_ui_default_filters.rs
 addCustomOutlinerFilterWithScript		string $filterName, string $menuItemLabel, string $category, string $byScript, string $secondScript, string $insertBelow	filterUIUpdateDefaultFilters.mel	done	scripts/others/filterUIUpdateDefaultFilters.mel; crates/aztek_host/tests/procs_filter_ui_default_filters.rs
 addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn, string $setOptVarToDefaultFn, string $title, string $name	addCustomPrefsTab.mel	done	scripts/startup/addCustomPrefsTab.mel; crates/aztek_host/tests/procs_add_custom_prefs_tab.rs
-addDAA			dynAddAttrWin.mel	missing	
+addDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
@@ -5769,7 +5769,7 @@ copyUVsToUVSetsPopupMenuTarget	string		uvTkBuildUVSetsOptions.mel	done	scripts/o
 copyVertexWeightsCallback		string $parent, int $doIt	performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
 copyVertexWeightsOptions			performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
 copyVertexWeightsSetup		string $parent, int $forceFactorySettings	performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
-correctDefVal			dynAddAttrWin.mel	missing	
+correctDefVal			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 cpvTexture			cpvTexture.mel	missing	
 crackShatter	string[]	string $name, int $crackCount, int $crackLength, int $triangulate, float $perturb, float $extrude, int $seedValue, int $original, string $postOp, int $makeRigid, int $verbose	crackShatter.mel	missing	
 create2DFluid	string	int $resX, int $resY, float $dimX, float $dimY, float $dimZ	create2DFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -7162,7 +7162,7 @@ duplicateSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTo
 duplicateSurfaceToolScript	string	int $setToTool	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
 duplicateSurfaceToolSetup		int $forceFactorySettings, string $goToTool	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
 duplicateSurfaceValues		string $toolName	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
-dynAddAttrWin	int	string $objects[]	dynAddAttrWin.mel	missing	
+dynAddAttrWin	int	string $objects[]	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 dynAddParticleAttr		string $nodeName, string $attrInfo	dynAddParticleAttr.mel	missing	
 dynAirEnableSpreadCB		int $isSpreadOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -7892,7 +7892,7 @@ getAnimCurve	string	string $driver, string $driven	advanceToNextDrivenKey.mel	do
 getApplicationVersionAsFloat	float		getApplicationVersionAsFloat.mel	done	native command
 getAssignedMaterials	string[]	string $mesh	cpvTexture.mel	missing	
 getAttrEdTextField	string	string $attrEdInfo, int $childIndex	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-getAttrListDAA	string[]		dynAddAttrWin.mel	missing	
+getAttrListDAA	string[]		dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 getAutoSave	int	string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getAutomaticCacheName	string		getAutomaticCacheName.mel	missing	
 getAutomaticFluidCacheName	string		getAutomaticFluidCacheName.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -9956,9 +9956,9 @@ makeIllustratorCurvesCallback		string $parent, int $doIt	performCreateIllustrato
 makeIllustratorCurvesSetup		string $parent, int $forceFactorySettings	performCreateIllustratorCurves.mel	missing	
 makeLargeCurveWidget		string $currCmd, string $currContext, string $falloffName	falloffUtility.mel	missing	
 makeMonochromRampAMW		string $node, string $attr	ArrayMapperWnd.mel	missing	
-makeNewAttrDAA		string $parent	dynAddAttrWin.mel	missing	
+makeNewAttrDAA		string $parent	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 makeNewPanel	string	string $panelType, string $scriptedType, string $destPanel	makeNewPanel.mel	missing	
-makeNewPoseDAA		string $parent	dynAddAttrWin.mel	missing	
+makeNewPoseDAA		string $parent	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 makeNurbsSquareOneCurve	int		makeNurbsSquareOneCurve.mel	missing	
 makePassiveCollider	string[]		makePassiveCollider.mel	missing	
 makePressureCurve		int $numCvs, float $scaleVal	makePressureCurve.mel	missing	
@@ -10539,7 +10539,7 @@ offsetSurfaceToolSetup		int $forceFactorySettings, string $goToTool	offsetSurfac
 offsetSurfaceUsingLoft		float $distance, int $samplesPerSpan	offsetSurfaceUsingLoft.mel	missing	
 offsetSurfaceValues		string $toolName	offsetSurfaceToolScript.mel	done	scripts/others/offsetSurfaceToolScript.mel
 okayAMW		string $win, string $rowLyt	ArrayMapperWnd.mel	missing	
-okayDAA			dynAddAttrWin.mel	missing	
+okayDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 okayDDA			dynDeleteAttrWin.mel	missing	
 okayRS		string $win	glImageSizeWin.mel	missing	
 oldMenuSearch	int	string $searchString	findMenuItem.mel	missing	
@@ -12795,7 +12795,7 @@ resetBrush			resetBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon
 resetColorManagementControlRange			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 resetCurve		string $currCmd, string $currContext	falloffUtility.mel	missing	
-resetDAA			dynAddAttrWin.mel	missing	
+resetDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 resetDDA			dynDeleteAttrWin.mel	missing	
 resetDGTable		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 resetDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
@@ -13238,7 +13238,7 @@ setAttributeEditorVisible		int $visible	setAttributeEditorVisible.mel	done	scrip
 setBaseDistanceThreshold		int $maxThreshold, string $lodGroup	lodUtils.mel	missing	
 setBezierAnchorSmoothness		int $smooth	contextNurbsCurveToolsMM.mel	missing	
 setBezierAnchorWeighting		int $even	contextNurbsCurveToolsMM.mel	missing	
-setBlendKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
+setBlendKeysDAA		string $attr, string $object	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 setBlendShapeDirectoryChildren		string $directoryIndex, string $childItems[]	blendShapeCreateBlendShapeGroup.mel	missing	
 setBreakdownCallback		string $parent, int $doIt, string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 setBreakdownOptions		string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
@@ -13461,7 +13461,7 @@ setMeltOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missi
 setMembershipEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 setMeshSculptTool		string $brush	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMeshSculptToolOptVars		string $tool, int $forceSet	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
-setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	missing	
+setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMinPlayback		string $field	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMuteAicState		int $mute	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -13479,7 +13479,7 @@ setNewtonCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/
 setNewtonControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setNewtonOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
 setNodeDefaultsForOldPresets		string $node	setNodeDefaultsForOldPresets.mel	missing	
-setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
+setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 setNodeNiceNameResource		string $nodeType, string $str	setNodeNiceNameResource.mel	missing	
 setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
@@ -15370,8 +15370,8 @@ updateMuteAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel;
 updateNParticleStyleMenu		string $parent	DynParticlesMenu.mel	missing	
 updateNamespaceContentsList		string $namespaceName, string $contentsList	namespaceEditCmd.mel	missing	
 updateNamespaceEditor			namespaceEditor.mel	missing	
-updateNiceOverrideDAA			dynAddAttrWin.mel	missing	
-updateNiceOverridePoseDAA			dynAddAttrWin.mel	missing	
+updateNiceOverrideDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
+updateNiceOverridePoseDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 updateNoContextLayout			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNucleusSolverMenu		int $setup, string $optMenu	nucleusSolverButton.mel	missing	
 updateNumChannelsMenus		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
