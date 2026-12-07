@@ -110,6 +110,60 @@ public:
     MStatus getCompleteData(int& numElements) const;
 };
 
+// A component whose elements are an (u, v) pair: surface CVs and isoparms, mesh vertex-face pairs.
+class MFnDoubleIndexedComponent : public MFnComponent {
+public:
+    MFnDoubleIndexedComponent();
+    MFnDoubleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnDoubleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnDoubleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnDoubleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(int uIndex, int vIndex);
+    MStatus addElements(const MIntArray& uIndexArray, const MIntArray& vIndexArray);
+    MStatus getElement(int index, int& uIndex, int& vIndex) const;
+    MStatus getElements(MIntArray& uIndexArray, MIntArray& vIndexArray) const;
+    MStatus setCompleteData(int maxU, int maxV);
+    MStatus getCompleteData(int& maxU, int& maxV) const;
+};
+
+// A component whose elements are a (s, t, u) triple: subdivision CVs.
+class MFnTripleIndexedComponent : public MFnComponent {
+public:
+    MFnTripleIndexedComponent();
+    MFnTripleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnTripleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnTripleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnTripleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(int sIndex, int tIndex, int uIndex);
+    MStatus addElements(const MIntArray& sIndexArray, const MIntArray& tIndexArray, const MIntArray& uIndexArray);
+    MStatus getElement(int index, int& sIndex, int& tIndex, int& uIndex) const;
+    MStatus getElements(MIntArray& sIndexArray, MIntArray& tIndexArray, MIntArray& uIndexArray) const;
+    MStatus setCompleteData(int maxS, int maxT, int maxU);
+    MStatus getCompleteData(int& maxS, int& maxT, int& maxU) const;
+};
+
+// A single-indexed component whose indices may exceed 32 bits.
+class MFnUint64SingleIndexedComponent : public MFnComponent {
+public:
+    MFnUint64SingleIndexedComponent();
+    MFnUint64SingleIndexedComponent(MObject& o, MStatus* status = 0);
+    MFnUint64SingleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnUint64SingleIndexedComponent();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnUint64SingleIndexedComponent"; }
+    MObject create(MFn::Type compType, MStatus* status = 0);
+    MStatus addElement(MUint64 element);
+    MStatus addElements(const MUint64Array& elements);
+    MUint64 element(int index, MStatus* status = 0) const;
+    MStatus getElements(MUint64Array& out) const;
+    MStatus setCompleteData(MUint64 numElements);
+    MStatus getCompleteData(MUint64& numElements) const;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Closest points
 

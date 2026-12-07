@@ -164,6 +164,8 @@ struct ObjectData {
     std::vector<unsigned int> uints;  // unsigned integer array data
     std::vector<MUint64> uints64;     // 64-bit unsigned integer array data
     bool complete = false;        // a component standing for all
+    int completeU = 0, completeV = 0, completeW = 0;  // the full range of a multi-indexed component
+    MUint64 complete64 = 0;       // the full range of a 64-bit single-indexed component
     std::vector<double> geomMatrix;  // a geometry data object's matrix, row-major
     bool hasGeomMatrix = false;
     std::map<unsigned int, GeomObjectGroup> objectGroups;
