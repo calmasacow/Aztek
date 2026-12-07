@@ -1,0 +1,128 @@
+// melProfilerWindow: the MEL profiler's window and the calls behind its buttons. Recording is the profiler command's
+// sampling; the procedure sheet, the script file and the last output are kept in option variables.
+
+global string $gMelProfilerSheet = "mel";
+global int $gMelProfilerSampling = 0;
+
+proc int melProfilerCanSample()
+{
+    int $on = 0;
+    catchQuiet($on = `profiler -query -sampling`);
+    return $on;
+}
+
+global proc startProfiling(string $melProcSheet)
+{
+    global string $gMelProfilerSheet;
+    global int $gMelProfilerSampling;
+    $gMelProfilerSheet = ($melProcSheet != "") ? $melProcSheet : $gMelProfilerSheet;
+    optionVar -stringValue "melProfilerSheet" $gMelProfilerSheet;
+    catchQuiet(`profiler -sampling true`);
+    $gMelProfilerSampling = 1;
+    optionVar -intValue "melProfilerSampling" 1;
+}
+
+global proc stopProfiling(string $melProcSheet)
+{
+    global string $gMelProfilerSheet;
+    global int $gMelProfilerSampling;
+    $gMelProfilerSheet = ($melProcSheet != "") ? $melProcSheet : $gMelProfilerSheet;
+    catchQuiet(`profiler -sampling false`);
+    $gMelProfilerSampling = 0;
+    optionVar -intValue "melProfilerSampling" 0;
+    int $count = 0;
+    catchQuiet($count = `profiler -query -eventCount`);
+    optionVar -intValue "melProfilerEventCount" $count;
+    optionVar -stringValue "melProfilerSheet" $gMelProfilerSheet;
+}
+
+global proc resetData(string $melProcSheet)
+{
+    global string $gMelProfilerSheet;
+    global int $gMelProfilerSampling;
+    $gMelProfilerSheet = ($melProcSheet != "") ? $melProcSheet : $gMelProfilerSheet;
+    if (melProfilerCanSample()) {
+        catchQuiet(`profiler -sampling false`);
+        $gMelProfilerSampling = 0;
+    }
+    catchQuiet(`profiler -reset`);
+    catchQuiet(`profiler -clearAllMelInstrumentation`);
+    optionVar -intValue "melProfilerEventCount" 0;
+    optionVar -stringValue "melProfilerSheet" $gMelProfilerSheet;
+}
+
+// The named procedure is timed in the MEL category.
+global proc profileProc(string $melProcSheet)
+{
+    resetData($melProcSheet);
+    if ($melProcSheet != "" && `exists $melProcSheet`)
+        catchQuiet(`profiler -instrumentMel true -procedureName $melProcSheet -categoryIndex 6 -colorIndex 1`);
+    startProfiling($melProcSheet);
+    optionVar -stringValue "melProfilerProc" $melProcSheet;
+}
+
+// Sourcing the file while sampling records the procedures it runs.
+global proc profileScriptFile(string $melScriptFile, string $melProcSheet)
+{
+    resetData($melProcSheet);
+    startProfiling($melProcSheet);
+    if ($melScriptFile != "" && `filetest -e $melScriptFile`) {
+        catchQuiet(`source $melScriptFile`);
+        optionVar -stringValue "melProfilerScript" $melScriptFile;
+    }
+    stopProfiling($melProcSheet);
+}
+
+global proc profileScriptFileHelper(string $melProcSheet)
+{
+    string $file = "";
+    if (`optionVar -exists melProfilerScript`)
+        $file = `optionVar -query melProfilerScript`;
+    profileScriptFile($file, $melProcSheet);
+}
+
+global proc writeCallGraphData(string $fileName, string $melProcSheet)
+{
+    global string $gMelProfilerSheet;
+    $gMelProfilerSheet = ($melProcSheet != "") ? $melProcSheet : $gMelProfilerSheet;
+    string $file = ($fileName != "") ? $fileName : "";
+    if ($file == "" && `optionVar -exists melProfilerOutput`)
+        $file = `optionVar -query melProfilerOutput`;
+    if ($file == "") {
+        optionVar -stringValue "melProfilerOutput" "";
+        return;
+    }
+    catchQuiet(`profiler -output $file`);
+    optionVar -stringValue "melProfilerOutput" $file;
+    optionVar -stringValue "melProfilerSheet" $gMelProfilerSheet;
+}
+
+global proc saveCallGraphWindow(string $melProcSheet)
+{
+    string $file = "";
+    if (`optionVar -exists melProfilerOutput`)
+        $file = `optionVar -query melProfilerOutput`;
+    writeCallGraphData($file, $melProcSheet);
+    optionVar -intValue "melProfilerSaved" 1;
+}
+
+global proc melProfilerWindow()
+{
+    global string $gMelProfilerSheet;
+    if (!`window -exists melProfilerWindow`) {
+        window -title "MEL Profiler" -widthHeight 620 400 melProfilerWindow;
+        columnLayout melProfilerLayout;
+        textScrollList -height 220 melProfilerEventList;
+        rowLayout -numberOfColumns 5;
+        button -label "Profile" -command ("profileProc \"" + $gMelProfilerSheet + "\"") melProfilerProfileButton;
+        button -label "Start" -command ("startProfiling \"" + $gMelProfilerSheet + "\"") melProfilerStartButton;
+        button -label "Stop" -command ("stopProfiling \"" + $gMelProfilerSheet + "\"") melProfilerStopButton;
+        button -label "Reset" -command ("resetData \"" + $gMelProfilerSheet + "\"") melProfilerResetButton;
+        button -label "Save" -command ("saveCallGraphWindow \"" + $gMelProfilerSheet + "\"") melProfilerSaveButton;
+        showWindow melProfilerWindow;
+    } else {
+        catchQuiet(`showWindow melProfilerWindow`);
+    }
+    optionVar -intValue "melProfilerWindowOpen" 1;
+    catchQuiet(`profilerTool -make`);
+}

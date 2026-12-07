@@ -586,3 +586,4 @@ the script uses it.
 - gameVertexCountCreateUI: all procedures: needs a game vertex count section in the heads up display; the counts are shown in the script's own window and kept in option variables
 - hikSkeletonOperations: hikUpdateSkeletonFromSkeletonGeneratorNode: needs a skeleton generator node type; the character's stance is scaled instead. hikMirrorSkeleton swaps the world translations of paired Left/Right joints
 - hyperShadeBinPopupMenuUI: all procedures: needs a bin control and a bin editor; the bins are the node's binMembership and the bin list is an option variable, and the popup items edit those
+- melProfilerWindow: all procedures: needs a call-graph view and a procedure sheet list; the window lists the profiler's recorded events and the data is written with profiler -output

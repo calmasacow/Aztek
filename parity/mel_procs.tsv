@@ -10119,7 +10119,7 @@ melFileToOpen	string		melFileToOpen.mel	missing
 melFileToSave	string		melFileToSave.mel	missing	
 melFileToSource	string		melFileToSource.mel	missing	
 melProfilerInitStrings			melProfilerInitStrings.mel	missing	
-melProfilerWindow			melProfilerWindow.mel	missing	
+melProfilerWindow			melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 menuEditorCreateMenuItemEditDialog		string $theMenuEditor, string $radialPosition, int $overflowRow, string $menuTitle	menuEditorWnd.mel	missing	
 menuEditorCreateSubMenu		string $theMenuEditor, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
 menuEditorSaveEditInfo		string $window, string $theMenuEditor, string $radialPosition, int $overflowRow, string $labelField, string $iconField, string $commandField, string $checkOrRadio, string $optionBoxCheckBox, string $optBoxCmdField, string $isLanguageMel, int $isSubmenuItem	menuEditorWnd.mel	missing	
@@ -12169,9 +12169,9 @@ printUIComponentBarInfo			UIComponents.mel	done	scripts/startup/UIComponents.mel
 processOriginalObject		string $original, string $newObject, int $op, string $postOp, int $makeRigid	includeShatterEffectsGlobals.mel	missing	
 processWire	string	string $curve, string $wn, string $holder, int $parent	doWireEdit.mel	missing	
 profile		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
-profileProc		string $melProcSheet	melProfilerWindow.mel	missing	
-profileScriptFile		string $melScriptFile, string $melProcSheet	melProfilerWindow.mel	missing	
-profileScriptFileHelper		string $melProcSheet	melProfilerWindow.mel	missing	
+profileProc		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
+profileScriptFile		string $melScriptFile, string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
+profileScriptFileHelper		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 projectCurveCallback		string $parent, int $doIt, string $goToTool	performProjectCurve.mel	done	scripts/others/performProjectCurve.mel
 projectCurvePreset		int $doHistory, int $curvePartial, int $viewDir, float $tol	projectCurvePreset.mel	done	scripts/others/projectCurvePreset.mel
 projectCurveSetOptionVars		int $forceFactorySettings	projectCurveSetOptionVars.mel	done	scripts/others/projectCurveSetOptionVars.mel
@@ -12799,7 +12799,7 @@ resetDAA			dynAddAttrWin.mel	missing
 resetDDA			dynDeleteAttrWin.mel	missing	
 resetDGTable		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 resetDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
-resetData		string $melProcSheet	melProfilerWindow.mel	missing	
+resetData		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 resetDefaultWeightsCallback		string $parent, int $doIt	performResetToDefault.mel	missing	
 resetDefaultWeightsOptions			performResetToDefault.mel	missing	
@@ -12927,7 +12927,7 @@ saveAttrPreset	string	string $node, string $presetName, int $autoRename	saveAttr
 saveAttrPresetWin		string $nodeName	saveAttrPresetWin.mel	missing	
 saveBrushPreset			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 saveBrushToShelf			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-saveCallGraphWindow		string $melProcSheet	melProfilerWindow.mel	missing	
+saveCallGraphWindow		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 saveChanges	int	string $saveChangeAction	saveChanges.mel	done	scripts/others/saveChanges.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 saveCollapseStatus			pluginWin.mel	done	scripts/others/pluginWin.mel
 saveCommandExecuterIfDirty		string $commandExecuter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -14084,7 +14084,7 @@ stackedCurvesSetup		string $parent, int $forceFactorySettings	performStackedCurv
 startAttrPreset		string $nodeType	startAttrPreset.mel	missing	
 startBatch	int	string $filename, string $fileType	batchRenderSession.mel	missing	
 startDistributedRender	int	string $fileName, string $fileType	distributedRenderSession.mel	missing	
-startProfiling		string $melProcSheet	melProfilerWindow.mel	missing	
+startProfiling		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 startString	string	string $s, int $count	startString.mel	done	native command
 startsWith	int	string $s, string $prefix	startsWith.mel	done	native command
 statusLineAddSelToLive			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
@@ -14129,7 +14129,7 @@ stlExportOptions	int	string $parent, string $action, string $initialSettings, st
 stlImportInitStrings			stlImportInitStrings.mel	missing	
 stlImportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	stlImportOptions.mel	missing	
 stopIprRendering		string $editor	stopIprRendering.mel	missing	
-stopProfiling		string $melProcSheet	melProfilerWindow.mel	missing	
+stopProfiling		string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 storeCaddyAttribPreset		string $node	storeCaddyAttribPreset.mel	missing	
 storeLastAction		string $input	storeLastAction.mel	missing	
 storeSoftSelectCustomCurve			softSelectProperties.mel	missing	
@@ -15810,7 +15810,7 @@ wrinkleProperties			wrinkleProperties.mel	missing
 wrinkleValues		string $toolName	wrinkleValues.mel	missing	
 wrinkleWiresCreatedMsg			wrinkleProperties.mel	missing	
 writeAnimationScriptNode			writeAnimationScriptNode.mel	missing	
-writeCallGraphData		string $fileName, string $melProcSheet	melProfilerWindow.mel	missing	
+writeCallGraphData		string $fileName, string $melProcSheet	melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
 writeIntoSegmentedCache			writeIntoSegmentedCache.mel	missing	
 writeProfileData		string $fileName, string $melProcSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 xformManipulatorOptionsPopup			xformManipulatorOptionsPopup.mel	missing	
