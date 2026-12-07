@@ -237,7 +237,7 @@ pub fn ball(g: &mut Graph, material: NodeId, size: u32, scene: Option<&str>, pro
     let mut net = std::mem::take(&mut sc.network);
     let mut mats = std::mem::take(&mut sc.materials);
     let mut names = std::mem::take(&mut sc.material_names);
-    let mut attrs = Vec::new();
+    let mut attrs = std::mem::take(&mut sc.bake_attributes);
     let shader = {
         let mut nb = builder(g, &mut net, scene, project, sc.textures.clone());
         let mut mb = MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, attributes: &mut attrs, built: HashMap::new() };
