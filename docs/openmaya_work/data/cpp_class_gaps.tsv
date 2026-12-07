@@ -148,13 +148,13 @@ MImage	present	29	50	0			30	0
 MImageFileInfo	present	10	19	0		19	0
 MInt64Array	present	20	21	0			26	0
 MIntArray	present	20	21	0			26	0
-MItCurveCV	missing class	14	0	14	(whole class)		17	17
+MItCurveCV	present	14	14	0			17	0
 MItDag	present	20	28	0			24	0
 MItDependencyGraph	present	38	40	0			45	0
 MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
 MItGeometry	present	18	27	0			25	0
-MItInstancer	missing class	15	0	15	(whole class)		15	15
+MItInstancer	present	15	15	0			15	0
 MItMeshEdge	present	27	35	0			32	0
 MItMeshFaceVertex	present	26	26	0			31	0
 MItMeshPolygon	present	65	74	0			74	0
@@ -163,7 +163,7 @@ MItSelectionList	present	13	16	0			14	0
 MItSubdEdge	missing class	13	0	13	(whole class)		13	13
 MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
-MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
+MItSurfaceCV	present	17	17	0			20	0
 MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
 MMatrix	present	25	27	0			33	0

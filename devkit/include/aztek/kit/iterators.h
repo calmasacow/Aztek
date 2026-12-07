@@ -438,6 +438,106 @@ private:
     size_t at_;
 };
 
+// A NURBS curve's control vertices, all of them or those of a component, with their positions and CV components.
+class MItCurveCV {
+public:
+    MItCurveCV(MObject& curve, MStatus* ReturnStatus = 0);
+    MItCurveCV(const MDagPath& curve, const MObject& component = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    virtual ~MItCurveCV();
+    bool isDone(MStatus* ReturnStatus = 0) const;
+    MStatus next();
+    MStatus reset();
+    MStatus reset(MObject& curve);
+    MStatus reset(const MDagPath& curve, const MObject& component = MObject::kNullObj);
+    MPoint position(MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MStatus setPosition(const MPoint& pt, MSpace::Space space = MSpace::kObject);
+    MStatus translateBy(const MVector& vec, MSpace::Space space = MSpace::kObject);
+    int index(MStatus* ReturnStatus = 0) const;
+    MObject cv(MStatus* ReturnStatus = 0) const;
+    MObject currentItem(MStatus* ReturnStatus = 0) const;
+    bool hasHistoryOnCreate(MStatus* ReturnStatus = 0) const;
+    MStatus updateCurve();
+    static const char* className() { return "MItCurveCV"; }
+
+private:
+    void azBuild(const MObject& component);
+    MFnNurbsCurve curve_;
+    MObject curveObject_;
+    std::vector<int> ids_;
+    size_t at_;
+    bool valid_;
+};
+
+// A NURBS surface's control vertices, row by row. Rows run along U when useURows is true, otherwise along V.
+class MItSurfaceCV {
+public:
+    MItSurfaceCV(const MObject& surface, bool useURows = true, MStatus* ReturnStatus = 0);
+    MItSurfaceCV(const MDagPath& surface, const MObject& component = MObject::kNullObj, bool useURows = true,
+                 MStatus* ReturnStatus = 0);
+    virtual ~MItSurfaceCV();
+    bool isDone(MStatus* ReturnStatus = 0) const;
+    bool isRowDone(MStatus* ReturnStatus = 0) const;
+    MStatus next();
+    MStatus nextRow();
+    MStatus reset();
+    MStatus reset(const MObject& surface, bool useURows = true);
+    MStatus reset(const MDagPath& surface, const MObject& component = MObject::kNullObj, bool useURows = true);
+    MPoint position(MSpace::Space space = MSpace::kObject, MStatus* ReturnStatus = 0) const;
+    MStatus setPosition(const MPoint& point, MSpace::Space space = MSpace::kObject);
+    MStatus translateBy(const MVector& vector, MSpace::Space space = MSpace::kObject);
+    int index(MStatus* ReturnStatus = 0) const;
+    MStatus getIndex(int& indexU, int& indexV) const;
+    MObject cv(MStatus* ReturnStatus = 0) const;
+    MObject currentItem(MStatus* ReturnStatus = 0) const;
+    bool hasHistoryOnCreate(MStatus* ReturnStatus = 0) const;
+    MStatus updateSurface();
+    static const char* className() { return "MItSurfaceCV"; }
+
+private:
+    void azBuild(const MObject& component);
+    MFnNurbsSurface surface_;
+    MObject surfaceObject_;
+    int nu_;
+    int nv_;
+    int row_;
+    int column_;
+    bool useURows_;
+    bool done_;
+    bool valid_;
+};
+
+// The instanced paths in the scene: each instance's instancer, path, matrix and identifiers.
+class MItInstancer {
+public:
+    MItInstancer();
+    virtual ~MItInstancer();
+    MStatus reset();
+    MStatus next();
+    MStatus nextParticle();
+    MStatus nextInstancer();
+    bool isDone() const;
+    MObject instancer() const;
+    MDagPath instancerPath() const;
+    MDagPath path();
+    MMatrix matrix();
+    uintptr_t instancerId() const;
+    unsigned int particleId() const;
+    unsigned int pathId() const;
+    static const char* className() { return "MItInstancer"; }
+
+private:
+    struct Entry {
+        MObject instancer;
+        MDagPath path;
+        MMatrix matrix;
+        uintptr_t id;
+        unsigned int particle;
+        unsigned int pathIndex;
+    };
+    std::vector<Entry> entries_;
+    size_t at_;
+};
+
 // The scene's hierarchy, depth or breadth first, from the world or a root.
 class MItDag {
 public:
