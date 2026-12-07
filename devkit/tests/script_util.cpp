@@ -154,12 +154,22 @@ int main() {
     check(MScriptUtil::createFloatMatrixFromList(matrixValues, floatMatrix), "createFloatMatrixFromList succeeds");
     check(near(floatMatrix.matrix[2][1], 9.0), "createFloatMatrixFromList fills the matrix row by row");
 
-    MIntArray unresolvedInts;
-    MFloatArray unresolvedFloats;
-    check(MScriptUtil::createIntArrayFromList(matrixValues, unresolvedInts) == false,
-          "a lengthless int list is rejected");
-    check(MScriptUtil::createFloatArrayFromList(matrixValues, unresolvedFloats) == false,
-          "a lengthless float list is rejected");
+    double intList[4] = {3.0, 4.0, 5.0, 6.0};
+    double floatList[3] = {2.0, 1.25, 9.5};
+    MIntArray listedInts;
+    MFloatArray listedFloats;
+    check(MScriptUtil::createIntArrayFromList(intList, listedInts),
+          "createIntArrayFromList accepts a counted list");
+    check(listedInts.length() == 3 && listedInts[0] == 4 && listedInts[2] == 6,
+          "createIntArrayFromList keeps every value");
+    check(MScriptUtil::createFloatArrayFromList(floatList, listedFloats),
+          "createFloatArrayFromList accepts a counted list");
+    check(listedFloats.length() == 2 && near(listedFloats[0], 1.25) && near(listedFloats[1], 9.5),
+          "createFloatArrayFromList keeps every value");
+    check(MScriptUtil::createIntArrayFromList(0, listedInts) == false,
+          "an empty list is rejected");
+    check(MScriptUtil::createFloatArrayFromList(0, listedFloats) == false,
+          "an empty float list is rejected");
 
     if (failures) {
         std::printf("%d check(s) failed\n", failures);

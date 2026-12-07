@@ -271,8 +271,7 @@ pub struct BakeStatus {
 }
 
 struct BakeShared {
-    scene: Arc<Scene>,
-    request: BakeRequest,
+    groups: Vec<(Arc<Scene>, BakeRequest)>,
     cancel: AtomicBool,
     status: Mutex<BakeStatus>,
     result: Mutex<Option<Result<BakeResult, String>>>,
@@ -287,9 +286,14 @@ pub struct Bake {
 
 impl Bake {
     pub fn start(scene: Arc<Scene>, request: BakeRequest, threads: usize) -> Bake {
+        Bake::start_groups(vec![(scene, request)], threads)
+    }
+
+    /// Starts a bake that needs more than one translated scene, such as one scene per named UV set. Groups run in
+    /// order and share one status and result.
+    pub fn start_groups(groups: Vec<(Arc<Scene>, BakeRequest)>, threads: usize) -> Bake {
         let shared = Arc::new(BakeShared {
-            scene,
-            request,
+            groups,
             cancel: AtomicBool::new(false),
             status: Mutex::new(BakeStatus::default()),
             result: Mutex::new(None),
@@ -301,8 +305,8 @@ impl Bake {
             .name("harold-bake".into())
             .spawn(move || {
                 let result = match rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("harold-bake-{i}")).build() {
-                    Ok(pool) => pool.install(|| bake_with(&sh.scene, &sh.request, Some(&sh.cancel), &sh.status, sh.started)),
-                    Err(_) => bake_with(&sh.scene, &sh.request, Some(&sh.cancel), &sh.status, sh.started),
+                    Ok(pool) => pool.install(|| bake_groups_with(&sh.groups, Some(&sh.cancel), &sh.status, sh.started)),
+                    Err(_) => bake_groups_with(&sh.groups, Some(&sh.cancel), &sh.status, sh.started),
                 };
                 let cancelled = sh.cancel.load(Ordering::Relaxed);
                 {
@@ -354,8 +358,8 @@ impl Bake {
         }
     }
 
-    pub fn scene(&self) -> &Arc<Scene> {
-        &self.shared.scene
+    pub fn scenes(&self) -> impl Iterator<Item = &Arc<Scene>> {
+        self.shared.groups.iter().map(|(scene, _)| scene)
     }
 }
 
@@ -642,12 +646,6 @@ fn prepare_bands<'a>(scene: &'a Scene, request: &'a BakeRequest, object: &'a Bak
         } else {
             active_passes.push(pi);
         }
-    }
-    if object.uv_set_index != 0 {
-        warnings.push(format!(
-            "{}: named UV sets are not implemented yet; using the mesh's only set",
-            instance.name
-        ));
     }
     let time = 0.5f32;
     let camera_pos = if request.view == BakeView::Camera {
@@ -1167,10 +1165,69 @@ fn fill_padding(pixels: &mut [Vec4], covered: &[bool], width: u32, height: u32, 
 /// Run a bake and write one file per pass per object plus a `bake.json` manifest in each object's folder.
 pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> {
     let status = Mutex::new(BakeStatus::default());
-    bake_with(scene, request, None, &status, Instant::now())
+    bake_with(scene, request, None, &status, Instant::now(), 0, request.objects.len() as u32, 0, None, true)
 }
 
-fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, status: &Mutex<BakeStatus>, started: Instant) -> Result<BakeResult, String> {
+/// Run a bake whose objects need more than one translated scene. Each group is a scene and the objects of it to bake;
+/// the groups run in order and their files and warnings are combined.
+pub fn bake_groups(groups: &[(Arc<Scene>, BakeRequest)]) -> Result<BakeResult, String> {
+    let status = Mutex::new(BakeStatus::default());
+    bake_groups_with(groups, None, &status, Instant::now())
+}
+
+fn bake_groups_with(
+    groups: &[(Arc<Scene>, BakeRequest)],
+    cancel: Option<&AtomicBool>,
+    status: &Mutex<BakeStatus>,
+    started: Instant,
+) -> Result<BakeResult, String> {
+    let object_total: u32 = groups.iter().map(|(_, r)| r.objects.len() as u32).sum();
+    let mut texel_total = 0u64;
+    for (scene, request) in groups {
+        let passes = resolve_passes(scene, request)?;
+        texel_total += request.objects.len() as u64 * passes.len() as u64 * request.width.max(1) as u64 * request.height.max(1) as u64;
+    }
+    let mut combined = BakeResult::default();
+    let mut object_base = 0u32;
+    let mut texel_base = 0u64;
+    for (i, (scene, request)) in groups.iter().enumerate() {
+        if cancelled(cancel) {
+            break;
+        }
+        let last = i + 1 == groups.len();
+        let mut result = bake_with(scene, request, cancel, status, started, object_base, object_total, texel_base, Some(texel_total), last)?;
+        let passes = resolve_passes(scene, request)?;
+        object_base += request.objects.len() as u32;
+        texel_base += request.objects.len() as u64 * passes.len() as u64 * request.width.max(1) as u64 * request.height.max(1) as u64;
+        combined.files.append(&mut result.files);
+        combined.manifests.append(&mut result.manifests);
+        combined.warnings.append(&mut result.warnings);
+    }
+    {
+        let mut st = status.lock().unwrap();
+        st.warnings = combined.warnings.clone();
+        if combined.files.is_empty() && !cancelled(cancel) {
+            st.warnings.push("nothing was baked".into());
+        }
+    }
+    if combined.files.is_empty() && !cancelled(cancel) {
+        return Err(format!("nothing to bake: {}", combined.warnings.join("; ")));
+    }
+    Ok(combined)
+}
+
+fn bake_with(
+    scene: &Scene,
+    request: &BakeRequest,
+    cancel: Option<&AtomicBool>,
+    status: &Mutex<BakeStatus>,
+    started: Instant,
+    object_base: u32,
+    objects_total: u32,
+    texel_base: u64,
+    texel_total: Option<u64>,
+    finish: bool,
+) -> Result<BakeResult, String> {
     let passes = resolve_passes(scene, request)?;
     if request.merge_passes {
         if passes.iter().any(|p| p.format != BakeFormat::Exr) {
@@ -1179,10 +1236,10 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
     }
     let width = request.width.max(1);
     let height = request.height.max(1);
-    let total = request.objects.len() as u64 * passes.len() as u64 * width as u64 * height as u64;
+    let total = texel_total.unwrap_or(request.objects.len() as u64 * passes.len() as u64 * width as u64 * height as u64);
     {
         let mut st = status.lock().unwrap();
-        st.objects = request.objects.len() as u32;
+        st.objects = objects_total;
         st.passes = passes.len() as u32;
         st.texels_total = total;
         st.elapsed = started.elapsed();
@@ -1203,10 +1260,10 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
         {
             let mut st = status.lock().unwrap();
             st.object = instance.name.clone();
-            st.object_index = oi as u32;
+            st.object_index = object_base + oi as u32;
             st.pass = passes.first().map(|p| p.pass.name().to_string()).unwrap_or_default();
             st.pass_index = 0;
-            st.texels_done = (oi as u64 * passes.len() as u64 * width as u64 * height as u64).min(total);
+            st.texels_done = (texel_base + oi as u64 * passes.len() as u64 * width as u64 * height as u64).min(total);
             st.elapsed = started.elapsed();
             st.warnings = result.warnings.clone();
         }
@@ -1221,7 +1278,7 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
         let progress = AtomicU64::new(0);
         let mut notify = |done: u64| {
             let mut st = status.lock().unwrap();
-            let base = oi as u64 * passes.len() as u64 * width as u64 * height as u64;
+            let base = texel_base + oi as u64 * passes.len() as u64 * width as u64 * height as u64;
             st.texels_done = (base + done * passes.len() as u64).min(total);
             st.elapsed = started.elapsed();
         };
@@ -1291,7 +1348,7 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
                 let mut st = status.lock().unwrap();
                 st.pass = "merged".into();
                 st.pass_index = baked.passes.len() as u32;
-                st.texels_done = ((oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
+                st.texels_done = (texel_base + (oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
                 st.elapsed = started.elapsed();
                 st.warnings = result.warnings.clone();
             }
@@ -1304,7 +1361,7 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
                     let mut st = status.lock().unwrap();
                     st.pass = p.pass.name().to_string();
                     st.pass_index = pi as u32;
-                    st.texels_done = (oi as u64 * passes.len() as u64 * width as u64 * height as u64 + pi as u64 * width as u64 * height as u64).min(total);
+                    st.texels_done = (texel_base + oi as u64 * passes.len() as u64 * width as u64 * height as u64 + pi as u64 * width as u64 * height as u64).min(total);
                     st.elapsed = started.elapsed();
                     st.warnings = result.warnings.clone();
                 }
@@ -1317,7 +1374,7 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
         }
         {
             let mut st = status.lock().unwrap();
-            st.texels_done = ((oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
+            st.texels_done = (texel_base + (oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
             st.elapsed = started.elapsed();
             st.warnings = result.warnings.clone();
         }
@@ -1353,7 +1410,9 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
     let was_cancelled = cancelled(cancel);
     {
         let mut st = status.lock().unwrap();
-        st.done = true;
+        if finish {
+            st.done = true;
+        }
         st.cancelled = was_cancelled;
         st.elapsed = started.elapsed();
         st.warnings = result.warnings.clone();
@@ -1361,7 +1420,7 @@ fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, 
             st.texels_done = st.texels_total;
         }
     }
-    if result.files.is_empty() && !was_cancelled {
+    if finish && result.files.is_empty() && !was_cancelled {
         return Err(format!("nothing to bake: {}", result.warnings.join("; ")));
     }
     Ok(result)
