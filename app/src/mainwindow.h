@@ -161,7 +161,7 @@ private:
     bool confirm_unsaved();
     bool save_scene(bool as);
     bool no_prompts_ = false;
-    bool hotkey(QKeyEvent* k, bool press);
+    bool hotkey(QKeyEvent* k, bool press, bool only_hotbox = false);
     // runtime.cpp: named actions, the hotkey table and its editor.
     void build_runtime();
     void add_runtime(const QString& name, const QString& category, const QString& annotation, std::function<void()> fn);
@@ -334,7 +334,7 @@ private:
     QDockWidget* outliner_dock_ = nullptr;
     QDockWidget* channel_dock_ = nullptr;
     QDockWidget* attr_dock_ = nullptr;
-    Hotbox* hotbox_ = nullptr;
+    QPointer<Hotbox> hotbox_;
     QString tool_ = "select";
     /// What G does again, and what it's called. Only what changed the scene counts: opening a window or selecting doesn't.
     std::function<void()> last_repeat_;

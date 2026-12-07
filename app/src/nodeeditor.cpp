@@ -1,5 +1,6 @@
 #include "nodeeditor.h"
 #include "host.h"
+#include "markingmenu.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -255,6 +256,10 @@ void NodeEditor::mousePressEvent(QMouseEvent* e) {
         mode_ = Mode::Pan;
         return;
     }
+    if (e->button() == Qt::RightButton) {
+        open_marking_menu(e->position(), e->globalPosition().toPoint());
+        return;
+    }
     if (e->button() != Qt::LeftButton) return;
     QPointF at = e->position();
     // Ports first.
@@ -323,6 +328,31 @@ void NodeEditor::mousePressEvent(QMouseEvent* e) {
         }
     }
     mode_ = Mode::Marquee;
+}
+
+void NodeEditor::open_marking_menu(QPointF at, QPoint global) {
+    for (auto it = nodes_.crbegin(); it != nodes_.crend(); ++it) {
+        if (!box_rect(*it).contains(at)) continue;
+        const QString name = it->name;
+        QList<MarkItem> items{{name + "...", -1, [name] {
+            exec("select", QJsonObject{{"args", QJsonArray{name}}});
+            mel("AttributeEditor;");
+        }}};
+        if (ask("ls", QJsonObject{{"materials", true}}).toArray().contains(name)) {
+            items.append({"Assign Material To Selection", 0, [name] { exec("hyperShade", QJsonObject{{"assign", name}}); }});
+            items.append({"Select Objects with Material", 2, [name] { exec("hyperShade", QJsonObject{{"objects", name}}); }});
+        }
+        MarkingMenu::show_at(global, items, window(), false, true);
+        return;
+    }
+    MarkingMenu::show_at(global, {
+        {"Create Node", 0, [this, at] { new_node_field(at.toPoint()); }},
+        {"Select All", 2, [this] {
+            QJsonArray names;
+            for (const NodeBox& node : nodes_) names.append(node.name);
+            if (!names.isEmpty()) exec("select", QJsonObject{{"args", names}});
+        }, !nodes_.isEmpty()},
+    }, window(), false, true);
 }
 
 void NodeEditor::mouseMoveEvent(QMouseEvent* e) {

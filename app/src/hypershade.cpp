@@ -3,6 +3,7 @@
 #include "mainwindow.h"
 #include "aztek.h"
 #include "host.h"
+#include "markingmenu.h"
 #include "nodeeditor.h"
 #include "panels.h"
 #include "rendernodes.h"
@@ -19,6 +20,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QTabBar>
 #include <QTabWidget>
@@ -301,6 +303,23 @@ public:
     }
 
 protected:
+    bool eventFilter(QObject* object, QEvent* event) override {
+        if (event->type() == QEvent::MouseButtonPress) {
+            auto* mouse = static_cast<QMouseEvent*>(event);
+            if (mouse->button() == Qt::RightButton) {
+                for (auto it = lists_.cbegin(); it != lists_.cend(); ++it) {
+                    auto* list = it.value();
+                    if (object != list->viewport()) continue;
+                    if (auto* item = list->itemAt(mouse->position().toPoint())) {
+                        browser_menu(it.key(), item->text(), mouse->globalPosition().toPoint());
+                        return true;
+                    }
+                }
+            }
+        }
+        return QMainWindow::eventFilter(object, event);
+    }
+
     void showEvent(QShowEvent* e) override {
         QMainWindow::showEvent(e);
         refresh();
@@ -324,7 +343,7 @@ private:
         l->setGridSize(QSize(92, 92));
         l->setWordWrap(true);
         l->setSelectionMode(QAbstractItemView::ExtendedSelection);
-        l->setContextMenuPolicy(Qt::CustomContextMenu);
+        l->viewport()->installEventFilter(this);
         l->setObjectName("hypershadeSwatches");
         // A swatch picked here is the node selected, which the Property Editor and the Material Viewer then show. With Ctrl
         // or Shift held the picks of the other tabs stay, as the reference keeps a selection across the Browser's tabs.
@@ -347,28 +366,23 @@ private:
             if (!names.isEmpty()) exec("select", QJsonObject{{"args", names}, {"noExpand", true}});
         });
         connect(l, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* it) { graph_node(it->text()); });
-        connect(l, &QListWidget::customContextMenuRequested, this, [this, l, title](const QPoint& at) {
-            QListWidgetItem* it = l->itemAt(at);
-            if (!it) return;
-            const QString n = it->text();
-            QMenu m;
-            m.addAction("Graph Network", [this, n] { graph_node(n); });
-            if (title == "Materials") {
-                m.addSeparator();
-                m.addAction("Assign Material To Selection", [n] { exec("hyperShade", QJsonObject{{"assign", n}}); });
-                m.addAction("Select Objects With Material", [n] { exec("hyperShade", QJsonObject{{"objects", n}}); });
-            }
-            m.addSeparator();
-            m.addAction("Rename", [this, n] {
-                bool ok = false;
-                QString to = QInputDialog::getText(this, "Rename", "Name:", QLineEdit::Normal, n, &ok);
-                if (ok && !to.trimmed().isEmpty()) exec("rename", QJsonObject{{"args", QJsonArray{n, to.trimmed()}}});
-            });
-            m.addAction("Delete", [n] { exec("delete", one(n)); });
-            m.exec(l->mapToGlobal(at));
-        });
         lists_[title] = l;
         tabs_->addTab(l, title);
+    }
+
+    void browser_menu(const QString& tab, const QString& node, QPoint at) {
+        QList<MarkItem> items{{"Graph Network", 4, [this, node] { graph_node(node); }}};
+        if (tab == "Materials") {
+            items.append({"Assign Material To Selection", 0, [node] { exec("hyperShade", QJsonObject{{"assign", node}}); }});
+            items.append({"Select Objects with Material", 2, [node] { exec("hyperShade", QJsonObject{{"objects", node}}); }});
+        }
+        items.append({"Rename", -1, [this, node] {
+            bool ok = false;
+            QString name = QInputDialog::getText(this, "Rename", "Name:", QLineEdit::Normal, node, &ok);
+            if (ok && !name.trimmed().isEmpty()) exec("rename", QJsonObject{{"args", QJsonArray{node, name.trimmed()}}});
+        }});
+        items.append({"Delete", -1, [node] { exec("delete", one(node)); }});
+        MarkingMenu::show_at(at, items, window(), false, true);
     }
 
     NodeEditor* editor() const { return qobject_cast<NodeEditor*>(work_->currentWidget()); }

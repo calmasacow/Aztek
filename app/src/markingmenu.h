@@ -2,13 +2,16 @@
 // item and release to pick it, or release in place and click.
 #pragma once
 #include <QIcon>
-#include <QRegion>
 #include <QWidget>
 #include <functional>
 
 class QTimer;
+class QImage;
 
 namespace az {
+
+void update_menu_overlays(QWidget* window);
+QImage paint_menu_overlays(QWidget* view, QPoint& offset);
 
 struct MarkItem {
     QString label;
@@ -37,12 +40,13 @@ public:
     // How long the pointer rests on a submenu's item before it opens.
     static constexpr int kSubmenuDelayMs = 350;
 protected:
+    bool eventFilter(QObject*, QEvent*) override;
     void paintEvent(QPaintEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
-    void keyPressEvent(QKeyEvent*) override;
     void keyReleaseEvent(QKeyEvent*) override;
+    void hideEvent(QHideEvent*) override;
 private:
     MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list);
     static void open(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list);
@@ -52,14 +56,12 @@ private:
     // Where item i draws its option box.
     QRect option_box(int i) const;
     void open_sub(int i);
-    void update_shape();
     QList<QRect> rules_;
     QList<MarkItem> items_;
     QList<QRect> rects_;
     QPoint center_;
     QPoint opening_point_;
     QPoint cursor_;
-    QRegion shape_;
     bool hotbox_zone_;
     bool center_list_;
     int hover_ = -1;

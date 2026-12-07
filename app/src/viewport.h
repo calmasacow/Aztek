@@ -28,6 +28,7 @@ public:
     QString get(const QString& key) const;
     QString camera() const { return camera_; }
     bool capture(const QString& path);
+    void menu_overlay_changed();
 signals:
     void rightClick(QPoint global, int mods);
     void activated(ViewportWidget* self);
@@ -57,6 +58,7 @@ private:
     QSize gl_size_;
     QString error_;
     void render_frame();
+    bool menu_overlay_dirty_ = true;
 #ifdef Q_OS_MACOS
     bool render_queued_ = false;
 #endif

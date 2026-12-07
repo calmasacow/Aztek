@@ -1,14 +1,16 @@
 #include "markingmenu.h"
+#include "viewport.h"
+#include "widgets.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QGuiApplication>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
-#include <QScreen>
+#include <QScopedValueRollback>
 #include <QTimer>
 #include <cmath>
 
@@ -20,6 +22,7 @@ const int kH = 22;
 // Between compass rows, and from the dot to a side item's near edge.
 const int kRow = 27;
 const int kSide = 55;
+bool painting_view = false;
 // The menus a submenu was opened from, outermost first: where each was centred and what it held.
 QList<QPair<QPoint, QList<MarkItem>>>& parents() {
     static QList<QPair<QPoint, QList<MarkItem>>> list;
@@ -27,24 +30,66 @@ QList<QPair<QPoint, QList<MarkItem>>>& parents() {
 }
 } // namespace
 
+void update_menu_overlays(QWidget* window) {
+    if (painting_view) return;
+    for (auto* view : window->findChildren<ViewportWidget*>()) {
+        if (view->window() == window && view->isVisible()) view->menu_overlay_changed();
+    }
+}
+
+QImage paint_menu_overlays(QWidget* view, QPoint& offset) {
+    auto* window = view->window();
+    QList<QWidget*> menus;
+    QRect bounds;
+    for (auto* widget : window->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
+        if (widget->isWindow() || !widget->isVisible()) continue;
+        if (auto* hotbox = qobject_cast<Hotbox*>(widget))
+            bounds = bounds.united(hotbox->painted_bounds().translated(hotbox->pos()));
+        else if (qobject_cast<MarkingMenu*>(widget))
+            bounds = bounds.united(widget->geometry());
+        else
+            continue;
+        menus.append(widget);
+    }
+    const QPoint view_origin = view->mapTo(window, QPoint());
+    bounds = bounds.intersected(QRect(view_origin, view->size()));
+    if (bounds.isEmpty()) return {};
+    const double scale = view->devicePixelRatioF();
+    offset = (bounds.topLeft() - view_origin) * scale;
+    QImage image(bounds.size() * scale, QImage::Format_RGBA8888);
+    image.setDevicePixelRatio(scale);
+    image.fill(Qt::transparent);
+    QScopedValueRollback<bool> drawing(painting_view, true);
+    QPainter painter(&image);
+    for (auto* menu : menus)
+        menu->render(&painter, menu->pos() - bounds.topLeft(), QRegion(), QWidget::DrawChildren);
+    return image;
+}
+
 void MarkingMenu::show_at(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list) {
     parents().clear();
-    open(global, items, owner, hotbox_zone, center_list);
+    if (!owner) {
+        if (auto* at = QApplication::widgetAt(global)) owner = at->window();
+        else owner = QApplication::activeWindow();
+    }
+    if (owner && !items.isEmpty()) open(global, items, owner, hotbox_zone, center_list);
 }
 
 void MarkingMenu::open(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list) {
     auto* m = new MarkingMenu(global, items, owner, hotbox_zone, center_list);
     m->setAttribute(Qt::WA_DeleteOnClose);
     m->show();
+    m->raise();
     m->grabMouse();
     m->setFocus();
+    qApp->installEventFilter(m);
 }
 
 MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list)
-    : QWidget(owner, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint), items_(items),
+    : QWidget(owner), items_(items),
       opening_point_(global), hotbox_zone_(hotbox_zone), center_list_(center_list) {
-    setAttribute(Qt::WA_TranslucentBackground);
     setMouseTracking(true);
+    setFocusPolicy(Qt::StrongFocus);
     if (hotbox_zone_) {
         QFont text = font();
         text.setPixelSize(11);
@@ -89,15 +134,11 @@ MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* o
     }
     QRect bound(-6, -6, 12, 12);
     for (const QRect& r : rs) bound = bound.united(r);
-    if (hotbox_zone_ || center_list_) {
-        if (QScreen* s = QGuiApplication::screenAt(global)) {
-            const QRect area = s->availableGeometry().adjusted(4, 4, -4, -4);
-            if (area.width() >= bound.width())
-                global.setX(qBound(area.left() - bound.left(), global.x(), area.right() - bound.right()));
-            if (area.height() >= bound.height())
-                global.setY(qBound(area.top() - bound.top(), global.y(), area.bottom() - bound.bottom()));
-        }
-    }
+    const QRect area = QRect(owner->mapToGlobal(QPoint()), owner->size()).adjusted(4, 4, -4, -4);
+    if (area.width() >= bound.width())
+        global.setX(qBound(area.left() - bound.left(), global.x(), area.right() - bound.right()));
+    if (area.height() >= bound.height())
+        global.setY(qBound(area.top() - bound.top(), global.y(), area.bottom() - bound.bottom()));
     if (!parents().isEmpty()) {
         has_back_ = true;
         back_ = parents().last().first - global;
@@ -110,18 +151,9 @@ MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* o
     rects_ = rs;
     rules_ = rules;
     resize(bound.size());
-    move(global - center_);
+    move(owner->mapFromGlobal(global - center_));
     cursor_ = opening_point_ - (global - center_);
-    // Without a compositor the translucent background shows black: show only the items and the centre.
-    shape_ = QRegion(QRect(center_ - QPoint(7, 7), QSize(14, 14)), QRegion::Ellipse);
-    for (const QRect& r : rects_) shape_ += r.adjusted(-1, -1, 1, 1);
-    for (const QRect& r : rules_) shape_ += r.adjusted(-1, 0, 1, 0);
-    if (has_back_) {
-        back_ += center_;
-        shape_ += QRegion(QRect(back_ - QPoint(7, 7), QSize(14, 14)), QRegion::Ellipse);
-    }
-    // XWayland composites the alpha buffer. A native shape can make the popup's backing rectangle visible.
-    update_shape();
+    if (has_back_) back_ += center_;
     sub_timer_ = new QTimer(this);
     sub_timer_->setSingleShot(true);
     sub_timer_->setInterval(kSubmenuDelayMs);
@@ -129,25 +161,6 @@ MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* o
         if (sub_pending_ >= 0 && sub_pending_ == hover_) open_sub(sub_pending_);
     });
     opened_ms_ = QDateTime::currentMSecsSinceEpoch();
-}
-
-void MarkingMenu::update_shape() {
-    if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) return;
-    QRegion mask = shape_;
-    if (hotbox_zone_) {
-        auto line = [&mask](QPoint from, QPoint to) {
-            QPainterPath path;
-            path.moveTo(from);
-            path.lineTo(to);
-            QPainterPathStroker stroke;
-            // Only the line pixels belong in the native mask, or the backing rectangle shows.
-            stroke.setWidth(2);
-            mask += QRegion(stroke.createStroke(path).toFillPolygon().toPolygon());
-        };
-        if (has_back_) line(back_, center_);
-        if (hover_ >= 0 && dragged_) line(center_, cursor_);
-    }
-    setMask(mask);
 }
 
 int MarkingMenu::item_at(QPoint p, bool stroke) const {
@@ -238,10 +251,8 @@ void MarkingMenu::pick(int i, bool option) {
 }
 
 void MarkingMenu::paintEvent(QPaintEvent*) {
+    update_menu_overlays(window());
     QPainter p(this);
-    p.setCompositionMode(QPainter::CompositionMode_Source);
-    p.fillRect(rect(), Qt::transparent);
-    p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     p.setRenderHint(QPainter::Antialiasing);
     if (hotbox_zone_) {
         p.setPen(QPen(QColor(215, 215, 215), 1));
@@ -317,6 +328,14 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
     }
 }
 
+void MarkingMenu::hideEvent(QHideEvent* e) {
+    qApp->removeEventFilter(this);
+    releaseMouse();
+    update_menu_overlays(window());
+    QWidget::hideEvent(e);
+    deleteLater();
+}
+
 void MarkingMenu::mouseMoveEvent(QMouseEvent* e) {
     QPoint pos = e->position().toPoint();
     const QPoint movement = (hotbox_zone_ || center_list_) && !has_back_ ? e->globalPosition().toPoint() - opening_point_ : pos - center_;
@@ -329,10 +348,7 @@ void MarkingMenu::mouseMoveEvent(QMouseEvent* e) {
     const bool repaint = h != hover_ || (hotbox_zone_ && pos != cursor_);
     hover_ = h;
     cursor_ = pos;
-    if (repaint) {
-        if (hotbox_zone_) update_shape();
-        update();
-    }
+    if (repaint) update();
     // On a submenu's own item, its menu opens there once the pointer rests on it, so the list under a compass
     // item can still be reached by passing over it, as in the reference.
     if (h >= 0 && !items_[h].sub.isEmpty() && rects_[h].contains(pos)) {
@@ -366,8 +382,14 @@ void MarkingMenu::mousePressEvent(QMouseEvent* e) {
     dragged_ = true;
 }
 
-void MarkingMenu::keyPressEvent(QKeyEvent* e) {
-    if (e->key() == Qt::Key_Escape) pick(-1, false);
+bool MarkingMenu::eventFilter(QObject* object, QEvent* e) {
+    if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape) {
+        pick(-1, false);
+        return true;
+    }
+    if (e->type() == QEvent::ApplicationDeactivate || (e->type() == QEvent::WindowDeactivate && object == window()))
+        pick(-1, false);
+    return false;
 }
 
 void MarkingMenu::keyReleaseEvent(QKeyEvent* e) {

@@ -6,6 +6,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
+#include "markingmenu.h"
 #include "panels.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -16,6 +17,7 @@
 #include <QApplication>
 #include <QGridLayout>
 #include <QGuiApplication>
+#include <QImage>
 #include <QSettings>
 #include <algorithm>
 #include <QMenuBar>
@@ -325,6 +327,12 @@ void ViewportWidget::paintEvent(QPaintEvent*) {
 
 void ViewportWidget::render_frame() {
     ensure();
+    if (id_ && menu_overlay_dirty_) {
+        menu_overlay_dirty_ = false;
+        QPoint offset;
+        const QImage menu = paint_menu_overlays(this, offset);
+        aztek_view_menu_overlay(id_, offset.x(), offset.y(), menu.width(), menu.constBits(), size_t(menu.sizeInBytes()));
+    }
     QElapsedTimer t;
     t.start();
     if (gl_win_) {
@@ -338,7 +346,14 @@ void ViewportWidget::render_frame() {
     profile_line(QString("render %1").arg(camera_), t);
 }
 
+void ViewportWidget::menu_overlay_changed() {
+    if (menu_overlay_dirty_) return;
+    menu_overlay_dirty_ = true;
+    update();
+}
+
 void ViewportWidget::resizeEvent(QResizeEvent*) {
+    menu_overlay_changed();
     if (gl_win_) {
         // The child takes the new size; the view reads it at its next frame.
         gl_win_->setGeometry(0, 0, width(), height());
