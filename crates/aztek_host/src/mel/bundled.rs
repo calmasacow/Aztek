@@ -347,6 +347,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/hikControlRigUtils.mel", include_str!("../../../../scripts/others/hikControlRigUtils.mel")),
     ("others/hikCustomRigOperations.mel", include_str!("../../../../scripts/others/hikCustomRigOperations.mel")),
     ("others/hikCustomRigUI.mel", include_str!("../../../../scripts/others/hikCustomRigUI.mel")),
+    ("others/hikDefinitionOperations.mel", include_str!("../../../../scripts/others/hikDefinitionOperations.mel")),
     ("others/hikGlobalUtils.mel", include_str!("../../../../scripts/others/hikGlobalUtils.mel")),
     ("others/hikKeyingModeOperation.mel", include_str!("../../../../scripts/others/hikKeyingModeOperation.mel")),
     ("others/hikSkeletonUtils.mel", include_str!("../../../../scripts/others/hikSkeletonUtils.mel")),
@@ -1040,7 +1041,7 @@ fn shown_root() -> PathBuf {
 /// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
 /// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, the views source createModelPanelMenu and the
 /// Channel Box layerEditor.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel"];
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/hikDefinitionOperations.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

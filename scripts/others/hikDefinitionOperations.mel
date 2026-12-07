@@ -1,0 +1,169 @@
+// Character definition actions over the scene's Humanoid IK graph.
+
+proc int hikDefinitionExists(string $character)
+{
+    return $character != "" && !`gmatch $character "*.*"` && `objExists $character`
+        && `nodeType $character` == "HIKCharacterNode";
+}
+
+proc string hikDefinitionCharacter()
+{
+    string $character = `hikGetCurrentCharacter`;
+    if (hikDefinitionExists($character))
+        return $character;
+    string $selected[] = `ls -selection -type HIKCharacterNode`;
+    if (size($selected))
+        return $selected[0];
+    return "";
+}
+
+proc string hikDefinitionProperties(string $character)
+{
+    string $properties[] = `listConnections -source true -destination false
+        -type "HIKProperty2State" ($character + ".propertyState")`;
+    if (size($properties))
+        return $properties[0];
+    return "";
+}
+
+global proc int hikCheckDefinitionLocked(string $character)
+{
+    if (!hikDefinitionExists($character))
+        return 0;
+    string $lock = $character + ".InputCharacterizationLock";
+    if (!`getAttr $lock`)
+        catchQuiet(`hikCharacterLock $character 1 1`);
+    return `getAttr $lock`;
+}
+
+global proc hikHIKDefinition()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character != "") {
+        select -replace $character;
+        AttributeEditor;
+    }
+}
+
+global proc hikEditDefinition()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character == "")
+        return;
+    string $properties = hikDefinitionProperties($character);
+    if ($properties != "") {
+        select -replace $properties;
+        AttributeEditor;
+    }
+}
+
+global proc hikResetDefinition()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character == "")
+        return;
+    string $properties = hikDefinitionProperties($character);
+    if ($properties == "")
+        return;
+    string $attrs[] = `listAttr -scalar -write $properties`;
+    string $custom[] = `listAttr -userDefined $properties`;
+    undoInfo -openChunk -chunkName "Reset Character Properties";
+    for ($attr in $attrs) {
+        string $plug = $properties + "." + $attr;
+        if (stringArrayContains($attr, $custom) || !`getAttr -settable $plug`)
+            continue;
+        float $values[];
+        if (!catchQuiet($values = `attributeQuery -node $properties -listDefault $attr`) && size($values) == 1)
+            catchQuiet(`setAttr $plug $values[0]`);
+    }
+    undoInfo -closeChunk;
+}
+
+global proc hikDeleteDefinition()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character == "" || `referenceQuery -isNodeReferenced $character`)
+        return;
+    delete $character;
+}
+
+global proc hikRenameDefinition()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character == "" || `referenceQuery -isNodeReferenced $character`)
+        return;
+    string $answer = `promptDialog -title "Rename Character" -message "Name"
+        -text $character -button "Rename" -button "Cancel"
+        -defaultButton "Rename" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "Rename")
+        return;
+    string $name = `promptDialog -query -text`;
+    if ($name != "" && $name != $character) {
+        string $renamed = `rename $character $name`;
+        hikSetCurrentCharacter $renamed;
+    }
+}
+
+global proc hikMapBones()
+{
+    string $character = hikDefinitionCharacter();
+    if ($character != "" && !`getAttr ($character + ".InputCharacterizationLock")`)
+        hikNameMatch -character $character;
+}
+
+global proc hikNameMatching()
+{
+    hikMapBones();
+}
+
+global proc hikConfigureMirrorMatching()
+{
+    HIKCharacterControlsTool;
+}
+
+proc hikDefinitionSaveMapping(string $title)
+{
+    string $character = hikDefinitionCharacter();
+    if ($character == "")
+        return;
+    string $files[] = `fileDialog2 -fileMode 0 -dialogStyle 2 -caption $title -fileFilter "Mapping (*.xml)"`;
+    if (size($files))
+        hikSaveTemplate $files[0] $character;
+}
+
+global proc hikExtractMapTemplate()
+{
+    hikDefinitionSaveMapping("Save Mapping Template");
+}
+
+global proc hikExportDefinition()
+{
+    hikDefinitionSaveMapping("Export Character Definition");
+}
+
+global proc hikDefinitionUpdateBones()
+{
+    // The native window computes validation from the live slot connections.
+    string $character = hikDefinitionCharacter();
+    if ($character != "")
+        hikDefinitionStatus $character;
+}
+
+global proc hikDefinitionUpdateCharacterLists()
+{
+    // The native window rebuilds its character choices from the live graph.
+    string $character = hikDefinitionCharacter();
+    if ($character != "")
+        hikSetCurrentCharacter $character;
+}
+
+global proc hikPostCharacterisationStep(string $pCharacter)
+{
+    if (!hikDefinitionExists($pCharacter))
+        return;
+    if (hikDefinitionProperties($pCharacter) == "") {
+        string $properties = `createNode -name "HIKproperties#" "HIKProperty2State"`;
+        connectAttr ($properties + ".message") ($pCharacter + ".propertyState");
+    }
+    aztekHikEnsureSolver $pCharacter;
+}
