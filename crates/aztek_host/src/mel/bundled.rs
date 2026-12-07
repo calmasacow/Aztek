@@ -14,6 +14,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEglobalCacheControlTemplate.mel", include_str!("../../../../scripts/AETemplates/AEglobalCacheControlTemplate.mel")),
     ("AETemplates/AEpolyRetopoTemplate.mel", include_str!("../../../../scripts/AETemplates/AEpolyRetopoTemplate.mel")),
     ("AETemplates/AEimagePlaneTemplate.mel", include_str!("../../../../scripts/AETemplates/AEimagePlaneTemplate.mel")),
+    ("AETemplates/AElightCommon.mel", include_str!("../../../../scripts/AETemplates/AElightCommon.mel")),
     ("AETemplates/AEmeshTemplate.mel", include_str!("../../../../scripts/AETemplates/AEmeshTemplate.mel")),
     ("AETemplates/AEnClothTemplate.mel", include_str!("../../../../scripts/AETemplates/AEnClothTemplate.mel")),
     ("AETemplates/AEnurbsSurfaceTemplate.mel", include_str!("../../../../scripts/AETemplates/AEnurbsSurfaceTemplate.mel")),
