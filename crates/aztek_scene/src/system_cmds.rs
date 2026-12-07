@@ -1198,7 +1198,7 @@ pub fn register(c: &mut Commands<Session>) {
                 if asked(a, "enabled") {
                     return Ok(json!(m != "off"));
                 }
-                if asked(a, "manipulation") || asked(a, "invalidate") || asked(a, "idleBuild") {
+                if asked(a, "invalidate") || asked(a, "idleBuild") {
                     return Ok(json!(false));
                 }
                 return Ok(json!([m]));
@@ -1214,7 +1214,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("mode", "m", ArgType::Any, "off, serial, parallel or emp."))
         .flag(f("enabled", "en", B, "Whether a mode other than off is set."))
         .flag(f("invalidate", "inv", B, "Accepted for existing scripts."))
-        .flag(f("manipulation", "man", B, "Accepted for existing scripts."))
+        .flag(f("manipulation", "man", B, "Keep the manipulation evaluation setting for scripts."))
         .flag(f("idleBuild", "ib", B, "Accepted for existing scripts."))
         .positional("node types, for the node type overrides")
         .undoable(false)),

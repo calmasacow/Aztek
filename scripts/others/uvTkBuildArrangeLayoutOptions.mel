@@ -1,0 +1,141 @@
+// Arrange and Layout uses the toolkit's saved direction, spacing and measurement mode.
+global proc uvTkSetArrangeLayoutOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "UV Editor.Arrange and Layout"
+        -fv uvTkDistributeFactor 0.0 -iv uvTkLayoutType 0 -iv uvTkMeasureType 2;
+}
+
+global proc uvTkUpdateArrangeLayoutOptions()
+{
+    uvTkSetArrangeLayoutOptionVars(0);
+    if (`floatField -exists uvTkDistributeFactorField`)
+        floatField -edit -value (`optionVar -query uvTkDistributeFactor`) uvTkDistributeFactorField;
+    if (`radioButtonGrp -exists uvTkArrangeAxis`)
+        radioButtonGrp -edit -select (1 + `optionVar -query uvTkLayoutType`) uvTkArrangeAxis;
+    if (`optionMenu -exists uvTkMeasureMenu`)
+        optionMenu -edit -select (1 + `optionVar -query uvTkMeasureType`) uvTkMeasureMenu;
+}
+
+global proc uvTkUpdateDistributeFactor()
+{
+    if (`floatField -exists uvTkDistributeFactorField`)
+        optionVar -fv uvTkDistributeFactor (`floatField -query -value uvTkDistributeFactorField`);
+}
+
+global proc uvTkDoDistributeShells(string $direction)
+{
+    uvTkSetArrangeLayoutOptionVars(0);
+    uvTkUpdateDistributeFactor();
+    texDistributeShells -direction $direction -spacing (`optionVar -query uvTkDistributeFactor`);
+}
+
+global proc uvTkDoDistributeTarget()
+{
+    texDistributeShellsToTarget;
+}
+
+global proc uvTkDoOrientToEdges()
+{
+    texOrientEdge;
+}
+
+global proc uvTkDoStackShells()
+{
+    texStackShells;
+}
+
+global proc uvTkDoStackAndOrient()
+{
+    uvTkDoStackShells();
+    texOrientShells;
+}
+
+global proc uvTkDoLayoutAlong()
+{
+    uvTkSetArrangeLayoutOptionVars(0);
+    string $axis = `optionVar -query uvTkLayoutType` == 1 ? "v" : "u";
+    texLayoutAlong -direction $axis;
+}
+
+global proc uvTkDoMeasure()
+{
+    uvTkSetArrangeLayoutOptionVars(0);
+    string $uvs[] = `filterExpand -selectionMask 35`;
+    if (size($uvs) < 2) error "Select at least two UVs to measure.";
+
+    int $mode = `optionVar -query uvTkMeasureType`;
+    string $result;
+    if ($mode == 3) {
+        if (size($uvs) != 2) error "Select two UVs to measure the angle.";
+        $result = `texCalculateAngle $uvs[0] $uvs[1]`;
+    } else {
+        float $points[] = `polyEditUV -query $uvs`;
+        if (size($points) < 4) error "Could not read the selected UVs.";
+        float $uMin = $points[0], $uMax = $points[0];
+        float $vMin = $points[1], $vMax = $points[1];
+        for ($i = 2; $i < size($points); $i += 2) {
+            $uMin = min($uMin, $points[$i]);
+            $uMax = max($uMax, $points[$i]);
+            $vMin = min($vMin, $points[$i + 1]);
+            $vMax = max($vMax, $points[$i + 1]);
+        }
+        float $u = $uMax - $uMin;
+        float $v = $vMax - $vMin;
+        if ($mode == 2) {
+            // Without a displayed texture size, give the distance at common square resolutions.
+            float $distance = sqrt($u * $u + $v * $v);
+            $result = ("512: " + ($distance * 512) + "  1024: " + ($distance * 1024)
+                + "  2048: " + ($distance * 2048) + "  4096: " + ($distance * 4096));
+        } else {
+            float $distance = $mode == 1 ? $v : $u;
+            $result = floor($distance * 10000.0 + 0.5) / 10000.0;
+        }
+    }
+    optionVar -sv aztekUvTkMeasureResult $result;
+    if (`text -exists uvTkMeasureResult`)
+        text -edit -label $result uvTkMeasureResult;
+}
+
+global proc uvTkBuildMeasureResultMenu(string $theMenu)
+{
+    popupMenu -edit -deleteAllItems $theMenu;
+    menuItem -parent $theMenu -label "Copy to Clipboard" -command "uvTkCopyMeasureResultToClipBoard";
+}
+
+global proc uvTkCopyMeasureResultToClipBoard()
+{
+    // The text is read from the control, without interpolation into Python or a shell command.
+    python("from PySide6.QtGui import QGuiApplication; from maya import cmds; app = QGuiApplication.instance(); app and app.clipboard().setText(cmds.text('uvTkMeasureResult', q=True, label=True))");
+}
+
+global proc string uvTkBuildArrangeLayoutOptions(string $parentForm)
+{
+    uvTkSetArrangeLayoutOptionVars(0);
+    string $frame = `frameLayout -parent $parentForm -collapsable true -collapse true -label "Arrange and Layout"`;
+    columnLayout -adjustableColumn true;
+    text -label "Distribute";
+    rowLayout -numberOfColumns 4;
+    for ($direction in {"up", "down", "left", "right"})
+        button -label (capitalizeString($direction)) -command ("uvTkDoDistributeShells " + $direction);
+    setParent ..;
+    floatField -minValue 0 -changeCommand "uvTkUpdateDistributeFactor" uvTkDistributeFactorField;
+    button -label "Target" -command "uvTkDoDistributeTarget";
+    button -label "Orient Shells" -command "texOrientShells";
+    button -label "Orient to Edges" -command "uvTkDoOrientToEdges";
+    button -label "Stack Shells" -command "uvTkDoStackShells";
+    button -label "Stack and Orient" -command "uvTkDoStackAndOrient";
+    button -label "Unstack Shells" -command "texUnstackShells";
+    radioButtonGrp -label "Layout Along" -numberOfRadioButtons 2 -labelArray2 "U" "V"
+        -changeCommand "optionVar -iv uvTkLayoutType (`radioButtonGrp -query -select uvTkArrangeAxis` - 1)" uvTkArrangeAxis;
+    button -label "Layout Along" -command "uvTkDoLayoutAlong";
+    optionMenu -label "Measure" -changeCommand "optionVar -iv uvTkMeasureType (`optionMenu -query -select uvTkMeasureMenu` - 1)" uvTkMeasureMenu;
+    for ($label in {"Horizontal UV Distance", "Vertical UV Distance", "Pixel Distance", "Angle Between"})
+        menuItem -parent uvTkMeasureMenu -label $label;
+    button -label "Measure" -command "uvTkDoMeasure";
+    text -label "0" uvTkMeasureResult;
+    string $menu = `popupMenu -parent uvTkMeasureResult`;
+    uvTkBuildMeasureResultMenu($menu);
+    setParent ..;
+    uvTkUpdateArrangeLayoutOptions();
+    return $frame;
+}

@@ -101,6 +101,38 @@ fn sphere_scene(m: Material, aa: u32) -> Scene {
     s
 }
 
+#[test]
+fn progressive_output_is_independent_of_preview() {
+    use aztek_render::render::{render, JobOptions, Render};
+
+    for adaptive in [false, true] {
+        let mut scene = sphere_scene(white(0.4), 2);
+        scene.options.region = Some([3, 4, 31, 29]);
+        scene.options.bucket_size = 8;
+        scene.options.adaptive = adaptive;
+        scene.options.aa_samples_max = 3;
+        scene.prepare();
+        let scene = Arc::new(scene);
+        let mut baseline = Render::start_progressive(scene.clone(), JobOptions { preview: false, threads: 2 });
+        baseline.wait();
+        let expected = baseline.film();
+        let rgba = expected.index_of("RGBA").unwrap();
+
+        let mut preview = Render::start_progressive(scene.clone(), JobOptions { preview: true, threads: 2 });
+        preview.wait();
+        assert!(preview.status().done && !preview.status().cancelled);
+        let actual = preview.film();
+        assert_eq!(actual.counts, expected.counts);
+        assert_eq!(actual.pixels(rgba), expected.pixels(rgba));
+
+        if !adaptive {
+            let (batch, _) = render(scene, 2);
+            assert_eq!(actual.counts, batch.counts);
+            assert_eq!(actual.pixels(rgba), batch.pixels(rgba));
+        }
+    }
+}
+
 fn middle(w: u32, img: &[Vec4]) -> Vec3 {
     mean(img, |i| {
         let (x, y) = ((i as u32 % w) as i32 - 16, (i as u32 / w) as i32 - 16);
