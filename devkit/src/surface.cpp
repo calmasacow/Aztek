@@ -108,7 +108,8 @@ void basisDerivatives(const std::vector<double>& knots, int degree, int span, do
 double spanStart(const SurfaceData& d, int axis) {
     const std::vector<double>& k = axis == 0 ? d.knotsU : d.knotsV;
     int degree = axis == 0 ? d.degreeU : d.degreeV;
-    return k.empty() || (size_t)degree >= k.size() ? 0.0 : k[degree];
+    if (k.empty() || degree <= 0 || (size_t)degree >= k.size()) return 0.0;
+    return k[degree];
 }
 
 double spanEnd(const SurfaceData& d, int axis) {
@@ -248,6 +249,16 @@ bool readHostSurface(const MObject& object, SurfaceData& out, MStatus* status) {
     for (size_t i = 0; i + 2 < cvs.size(); i += 3) out.cvs.push_back(MPoint(cvs[i], cvs[i + 1], cvs[i + 2], 1.0));
     out.knotsU = numbers(data["knotsU"]);
     out.knotsV = numbers(data["knotsV"]);
+    // The host stores a clamped knot vector one short at each end; the evaluator below uses the
+    // standard full length, so duplicate the end knots when the short form arrives.
+    if ((int)out.knotsU.size() == out.nu + out.degreeU - 1 && !out.knotsU.empty()) {
+        out.knotsU.insert(out.knotsU.begin(), out.knotsU.front());
+        out.knotsU.push_back(out.knotsU.back());
+    }
+    if ((int)out.knotsV.size() == out.nv + out.degreeV - 1 && !out.knotsV.empty()) {
+        out.knotsV.insert(out.knotsV.begin(), out.knotsV.front());
+        out.knotsV.push_back(out.knotsV.back());
+    }
     out.trims.clear();
     if (data["trimmed"].truth()) {
         // The host reports that a surface is trimmed but not the boundary curves; the kit keeps that fact only.
