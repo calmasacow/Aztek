@@ -3390,7 +3390,7 @@ addMissingEffectorsCallback		string $parent, int $doIt	performAddMissingEffector
 addMissingEffectorsSetup		string $parent, int $forceFactorySettings	performAddMissingEffectors.mel	missing	
 addMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
 addMultiListerPanel		string $whichPanel	multiListerPanel.mel	missing	
-addNewBinUI		string $bin, string $gridLayout, int $isMasterBin	hyperShadeBinsUI.mel	missing	
+addNewBinUI		string $bin, string $gridLayout, int $isMasterBin	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 addNewExecuterTab		string $sourceType, int $promptRename	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 addNewShelfTab	string	string $newName	addNewShelfTab.mel	missing	
 addOneTabToGlobalsWindow		string $renderer, string $tabLabel, string $createProc	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -4051,21 +4051,21 @@ atomImportTemplateBrowseForFile			importAnimSharedOptions.mel	done	scripts/other
 atomImportTemplateGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomImportTemplateSetDirOptionVar			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomImportTemplateSetFile	int	string $file, string $type	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
-atomTemplateBrowseForFile			createATOMTemplate.mel	missing	
-atomTemplateCallback		string $parent, int $doIt	createATOMTemplate.mel	missing	
-atomTemplateGetChannelAttributes	string		createATOMTemplate.mel	missing	
-atomTemplateGetChannels	int		createATOMTemplate.mel	missing	
-atomTemplateGetCreateView	int		createATOMTemplate.mel	missing	
-atomTemplateGetCurrentDir	string		createATOMTemplate.mel	missing	
-atomTemplateGetHierarchy	int		createATOMTemplate.mel	missing	
-atomTemplateGetViewName	string		createATOMTemplate.mel	missing	
-atomTemplateSetDirOptionVar			createATOMTemplate.mel	missing	
-atomTemplateSetFile	int	string $file, string $type	createATOMTemplate.mel	missing	
-atomTemplateSetup		string $parent, int $forceFactorySettings	createATOMTemplate.mel	missing	
-atomTemplateSharedOptions			createATOMTemplate.mel	missing	
-atomTemplateSharedOptionsCallback			createATOMTemplate.mel	missing	
-atomTemplateUpdateSharedOptions			createATOMTemplate.mel	missing	
-atomTemplateWidgetsEnable			createATOMTemplate.mel	missing	
+atomTemplateBrowseForFile			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateCallback		string $parent, int $doIt	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetChannelAttributes	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetChannels	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetCreateView	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetCurrentDir	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetHierarchy	int		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateGetViewName	string		createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetDirOptionVar			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetFile	int	string $file, string $type	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSetup		string $parent, int $forceFactorySettings	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSharedOptions			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateSharedOptionsCallback			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateUpdateSharedOptions			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
+atomTemplateWidgetsEnable			createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
 attachBlendCurve	string		attachBlendCurve.mel	missing	
 attachBlendSurface	string		attachBlendSurface.mel	missing	
 attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
@@ -5779,7 +5779,7 @@ create3DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out o
 createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tab layout, not a native editor tab
 createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
-createATOMTemplate	string	int $action	createATOMTemplate.mel	missing	
+createATOMTemplate	string	int $action	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
 createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -7623,7 +7623,7 @@ findNamedBrush		string $name	selectBrushesWhoseNameContains.mel	n/a	out of scope
 findNamedStroke		string $name	selectBrushesWhoseNameContains.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 findNewCurrentModelView	int		findNewCurrentModelView.mel	missing	
 findNumberPart	string	string $str	launchFcheckCmd.mel	missing	
-findOneBinUI	string	string $binName, string $gridLayout	hyperShadeBinsUI.mel	missing	
+findOneBinUI	string	string $binName, string $gridLayout	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 findPanelInConfiguration	int	string $panelConfiguration, string $panelType	findPanelInConfiguration.mel	missing	
 findPanelPopupParent	string		findPanelPopupParent.mel	missing	
 findPoseInterpolatorDrivers	string[]	string $poseInterpolator	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
@@ -8394,7 +8394,7 @@ hasInGroupConnection	int	string $cnv, int $i	createTextureToGeom.mel	missing
 hasIncrementalSaves	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
 hasSwatch	int	string $node	hasSwatch.mel	missing	
 hasTraversalMM	int		hasTraversalMM.mel	missing	
-hasWordInList	int	string $word, string $list[]	hyperShadeBinsUI.mel	missing	
+hasWordInList	int	string $word, string $list[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 heatMapControls			HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 heatMapSelect			HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 helpLineEnableAuxButton		int $enable	initHelpLine.mel	missing	
@@ -8804,12 +8804,12 @@ hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	done	scr
 hyperGraphWindowClosed		string $whichPanel	hyperGraphWindow.mel	missing	
 hyperGraphWindowList		string $hyperGraphPanelsWithSceneHierarchy[], string $hyperGraphPanelsWithInputAndOutputConnection[]	hyperGraphWindowList.mel	missing	
 hyperGraphs	string[]	int $all	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
-hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	missing	
-hyperShadeBinButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	hyperShadeBinsUI.mel	missing	
+hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
+hyperShadeBinButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeBinPopupMenuUI		string $menu, string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
-hyperShadeBinSelect		string $binUIFullPath, string $gridLayout	hyperShadeBinsUI.mel	missing	
+hyperShadeBinSelect		string $binUIFullPath, string $gridLayout	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeBinUIForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeBinsUI		string $parentForm	hyperShadeBinsUI.mel	missing	
+hyperShadeBinsUI		string $parentForm	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeCreateAndOrganizeFormName	string		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateBarForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateEmptyNewBin		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
@@ -8819,14 +8819,14 @@ hyperShadeDuplicateBin		string $binButton, string $gridLayout	hyperShadeBinPopup
 hyperShadeEditTexture		string $node	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
 hyperShadeEmptyThisBins		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeEndConstruction		string $panel, int $stillAround	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeGetNodesInBins		string $binList[], string $nodes[]	hyperShadeBinsUI.mel	missing	
-hyperShadeGetSelectedNodes		string $selectedNodes[]	hyperShadeBinsUI.mel	missing	
+hyperShadeGetNodesInBins		string $binList[], string $nodes[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
+hyperShadeGetSelectedNodes		string $selectedNodes[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeIsInConstruction	int	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeMakeSelectedExclusive		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeMasterBinMultiBinOperationMenu		string $multiBinOperationMenu, string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 hyperShadeMultiBinOperationMenu		string $binsToolbarForm, string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 hyperShadeNodeDeletedCallback		string $node	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeNodeDropOnBinCallback		string $binButton, string $node	hyperShadeBinsUI.mel	missing	
+hyperShadeNodeDropOnBinCallback		string $binButton, string $node	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeNodeNameChangedCallback		string $newName, string $oldName	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadePaneSceneTabsCurrentView	string	string $tabLayout	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -8863,7 +8863,7 @@ hyperShadePropertyPanelActiveNodeCallback		string $node	hyperShadePanel.mel	done
 hyperShadePropertyPanelSelectionCallback	string[]		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeRefreshActiveNode			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeRenameBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
-hyperShadeRenameCallback		string $binButton, string $newBinName	hyperShadeBinsUI.mel	missing	
+hyperShadeRenameCallback		string $binButton, string $newBinName	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeSelectionChangedCallback			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeSetMergeConnectionsCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no merge-connections display; optionVar state
 hyperShadeSetOpaqueContainersCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no opaque-container display; optionVar state
@@ -8880,7 +8880,7 @@ hyperShadeToggleSwatchIcons		int $arg	hyperShadePanel.mel	done	scripts/others/hy
 hyperShadeToggleSwatchPauseButton		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeToggleSwatchSizeIcons		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeToggleSwatchSortIcons		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeUpdateBinsUISceneOpenCallback			hyperShadeBinsUI.mel	missing	
+hyperShadeUpdateBinsUISceneOpenCallback			hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperUserInit		string $editor	hyperUserInit.mel	missing	
 hyperViewer		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 hypergraphAnimClipMenu		string $editor, string $menu, string $node	hypergraphAnimClipMenu.mel	missing	
@@ -10044,7 +10044,7 @@ mapShaderColorModePresets			performOverlayUVOptions.mel	missing
 mapcharWindow			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 mappingTabMapCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 markObjectWithAttribute	string	string $markedObject, string $markingObject, string $attribute	includeEffectsGlobals.mel	missing	
-markOneBinUI		string $binName, string $gridLayout, int $select	hyperShadeBinsUI.mel	missing	
+markOneBinUI		string $binName, string $gridLayout, int $select	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 markingMenuEditorApplySettings		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
 markingMenuEditorDeleteMM		string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
 markingMenuEditorOpenEditWnd		int $isEdit, string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
@@ -12191,7 +12191,7 @@ projectValues		string $toolName	projectToolScript.mel	done	scripts/others/projec
 projectViewer	int	string $startUpAction	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectViewerInitSelectedFileName	int	string $startUpAction, string $selectedFileName, int $calledFromCaptureTool	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectWindow			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
-promptForNewBinName	string		hyperShadeBinsUI.mel	missing	
+promptForNewBinName	string		hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 propModAnimCurveBuild	string	string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
 propModAnimCurveParamSet		string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
 propModAnimCurveSet		string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
@@ -12615,8 +12615,8 @@ removeVisorPanel		string $panel	visorPanel.mel	done	scripts/others/visorPanel.me
 removeWebBrowserPanel		string $whichPanel	webBrowserPanel.mel	missing	
 removeWrapMapAnchors			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 removeWrapMapEdges			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-renameBinForNodes		string $oldBinName, string $newBinName	hyperShadeBinsUI.mel	missing	
-renameBinInHyperShadeBinList		string $oldName, string $newName	hyperShadeBinsUI.mel	missing	
+renameBinForNodes		string $oldBinName, string $newBinName	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
+renameBinInHyperShadeBinList		string $oldName, string $newName	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 renameClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 renameColorSet		string $currentColorSetName	colorSetEditCmd.mel	missing	
 renameCurrentExecuterTab		string $newName, int $dirty	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -12632,7 +12632,7 @@ renameSelectionList	int	string $newName	renameSelectionList.mel	done	scripts/oth
 renameShards		string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 renameTextureViewPanel			renameTextureViewPanel.mel	missing	
 renameUVSet		string $currentUvSetName	uvSetEditCmd.mel	done	scripts/others/uvSetEditCmd.mel
-renameWordInList	int	string $oldWord, string $newWord, string $list[]	hyperShadeBinsUI.mel	missing	
+renameWordInList	int	string $oldWord, string $newWord, string $list[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 rendRelPanel		string $panelName	rendRelPanel.mel	missing	
 renderChecker		int $numTri	renderChecker.mel	missing	
 renderCreateBarFavorites	string[]		renderCreateBarUI.mel	missing	

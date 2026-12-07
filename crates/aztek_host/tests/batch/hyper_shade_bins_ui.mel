@@ -1,0 +1,108 @@
+// hyperShadeBinsUI through the bundled script: the bin list, membership, renaming, the buttons, selection, drops and
+// the scene-open rebuild.
+
+source hyperShadeBinsUI;
+
+optionVar -remove hyperShadeBins;
+optionVar -stringArray hyperShadeBins;
+optionVar -stringValueAppend hyperShadeBins "Master";
+optionVar -intValue hsBinsSortShadingNodesOnly 0;
+
+if (`hasWordInList("b", {"a", "b"})` != 1 || `hasWordInList("z", {"a", "b"})` != 0)
+    error "hasWordInList should find only a word in the list.";
+string $words[] = {"a", "b", "b"};
+if (`renameWordInList("b", "c", $words)` != 1 || $words[1] != "c" || $words[2] != "c")
+    error "renameWordInList should rename every matching word.";
+
+shadingNode -asShader lambert -name binMat;
+hyperShadeAddNodeAndUpstreamNodesToBin("BinA", "binMat");
+string $bins[] = `optionVar -query hyperShadeBins`;
+if (size($bins) != 2 || $bins[0] != "Master" || $bins[1] != "BinA")
+    error "the new bin should follow the master bin.";
+
+string $nodes[] = {};
+hyperShadeGetNodesInBins({"BinA"}, $nodes);
+if (!`stringArrayContains("binMat", $nodes)`)
+    error "the bin should hold the node added to it.";
+string $all[] = {};
+hyperShadeGetNodesInBins({"Master"}, $all);
+if (!`stringArrayContains("binMat", $all)`)
+    error "the master bin should hold every node.";
+
+select -r binMat;
+string $selected[] = {};
+hyperShadeGetSelectedNodes($selected);
+if (!`stringArrayContains("binMat", $selected)`)
+    error "the selection should come back.";
+optionVar -intValue hsBinsSortShadingNodesOnly 1;
+string $shading[] = {};
+hyperShadeGetSelectedNodes($shading);
+if (!`stringArrayContains("binMat", $shading)`)
+    error "a shading selection should come back with the shading-only preference on.";
+optionVar -intValue hsBinsSortShadingNodesOnly 0;
+
+renameBinInHyperShadeBinList("BinA", "BinB");
+string $bins2[] = `optionVar -query hyperShadeBins`;
+if ($bins2[1] != "BinB")
+    error "the bin list should carry the new name.";
+renameBinForNodes("BinA", "BinB");
+string $nodes2[] = {};
+hyperShadeGetNodesInBins({"BinB"}, $nodes2);
+if (!`stringArrayContains("binMat", $nodes2)`)
+    error "the members should follow the bin name.";
+
+string $newName = promptForNewBinName();
+if (!`gmatch $newName "newBin*"`)
+    error "a batch prompt should answer with the next free default name.";
+
+window -title "Bins" binsBatchWindow;
+formLayout binsBatchForm;
+hyperShadeBinsUI("binsBatchForm");
+string $grid = `control -query -fullPathName binsGridLayout`;
+string $masterButton = findOneBinUI("Master", $grid);
+string $binButton = findOneBinUI("BinB", $grid);
+if ($masterButton == "" || $binButton == "")
+    error "both bin buttons should be found.";
+markOneBinUI("BinB", $grid, 1);
+hyperShadeBinSelect($binButton, $grid);
+if ($gHyperShadeBinsChosen[0] != "BinB")
+    error "selecting a bin should make it the chosen one.";
+
+addNewBinUI("BinExtra", $grid, 0);
+if (findOneBinUI("BinExtra", $grid) == "")
+    error "a button added to the grid should be found.";
+
+hbuRefreshBins("binsBatchForm", 1);
+string $masterButton2 = findOneBinUI("Master", $grid);
+string $binButton2 = findOneBinUI("BinB", $grid);
+string $messages[] = {"HyperShadeBinDrag"};
+hyperShadeBinButtonDrop($binButton2, $masterButton2, $messages, 0, 0, 0);
+string $bins3[] = `optionVar -query hyperShadeBins`;
+if ($bins3[0] != "Master" || $bins3[1] != "BinB")
+    error "a drop should keep the master bin first.";
+
+select -r binMat;
+string $binButton3 = findOneBinUI("BinB", $grid);
+hyperShadeNodeDropOnBinCallback($binButton3, "binMat");
+string $nodes3[] = {};
+hyperShadeGetNodesInBins({"BinB"}, $nodes3);
+if (!`stringArrayContains("binMat", $nodes3)`)
+    error "dropping a node on a bin should add it.";
+
+string $binButton4 = findOneBinUI("BinB", $grid);
+hyperShadeRenameCallback($binButton4, "BinC");
+if (`iconTextButton -query -label $binButton4` != "BinC")
+    error "renaming should change the button label.";
+string $bins4[] = `optionVar -query hyperShadeBins`;
+if ($bins4[1] != "BinC")
+    error "renaming should change the bin list.";
+
+deleteUI binsBatchWindow;
+window -title "Panel" binsPanelWindow;
+formLayout binsPanelForm;
+optionVar -stringValue hyperShadePanelName binsPanelForm;
+hyperShadeUpdateBinsUISceneOpenCallback();
+if (!`gridLayout -exists binsGridLayout`)
+    error "the scene-open callback should rebuild the bins UI.";
+
+print "hyperShadeBinsUI batch check passed.\n";

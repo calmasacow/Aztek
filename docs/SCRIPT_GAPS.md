@@ -642,6 +642,23 @@ the script uses it.
 - hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
 - hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
 - OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+- hyperShadeBinsUI: hyperShadeBinsUI: needs defaultRenderGlobals.hyperShadeBinList as a string (it is an int here); the hyperShadeBins option variable holds the names
+- hyperShadeBinsUI: hyperShadeGetNodesInBins/hyperShadeGetSelectedNodes: needs itemFilter -byBin and DefaultAllShadingNodesFilter (membership comes from binMembership -listBins, and a node is taken as a shading node when the filter is absent)
+- hyperShadeBinsUI: findOneBinUI: needs gridLayout -query -gridOrder (the buttons are read through -query -childArray)
+- hyperShadeBinsUI: addNewBinUI: needs the bin icon images and popupMenu postMenuCommand running when a menu opens (a colour shows the chosen bin; menu items are made with the button)
+- hyperShadeBinsUI: hyperShadeBinsUI: needs hyperShadeMultiBinOperationMenu and hyperShadeMasterBinMultiBinOperationMenu (toolbar buttons and a master menu stand in, and the refresh follows the hyperShadeBins option variable)
+- hyperShadeBinsUI: hyperShadeBinButtonDrop: needs gridLayoutRowDragAndDrop (the order in the hyperShadeBins option variable is changed instead)
+- hyperShadeBinsUI: promptForNewBinName: in batch it answers with the first free default name because there is no one to answer the dialog
+- hyperShadeBinsUI: hyperShadeUpdateBinsUISceneOpenCallback: needs an open Hypershade panel layout (it does nothing without one; hyperShadePanelName and hyperShadeBinUIForm are used when present)
+- hyperShadeBinsUI: hyperShadeBinSelect: needs modifier keys from a real event (getModifiers answers 0 without one)
+- hyperShadeBinsUI: hyperShadeRenameCallback: needs labelEditingCallback to fire from the button (it is called directly where the host has no inline rename)
 
+- createATOMTemplate: createATOMTemplate: needs containerTemplate (the command is out of scope, so the assembled text is kept in optionVar atomTemplatePendingCommand and a warning says the file was not written)
+- createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
+- createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+
+
+
+- OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
 

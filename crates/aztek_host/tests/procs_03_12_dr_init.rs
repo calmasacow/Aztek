@@ -1,7 +1,17 @@
 //! drInit: the transform context state, selection modes, marking menus, cut/bridge prompts and the Modeling Toolkit panel.
 
+use std::sync::{Mutex, MutexGuard};
+
 use aztek_host::Core;
 use serde_json::json;
+
+/// The selection masks belong to the application, not to one scene, and the batch script drives them too: the tests
+/// here take turns so one cannot change the masks another is reading.
+static TURN: Mutex<()> = Mutex::new(());
+
+fn turn() -> MutexGuard<'static, ()> {
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn ok(c: &mut Core, src: &str) -> serde_json::Value {
     c.mel_checked(src).unwrap_or_else(|e| panic!("{src}: {e}"))
@@ -17,6 +27,7 @@ fn text(c: &mut Core, src: &str) -> String {
 
 #[test]
 fn utilities_context_and_transform_state() {
+    let _turn = turn();
     let mut c = Core::new();
     ok(&mut c, "source drInit;");
     assert_eq!(ok(&mut c, "gbl_float_round(1.2345, 2);"), json!(1.23));
@@ -63,6 +74,7 @@ fn utilities_context_and_transform_state() {
 
 #[test]
 fn selection_menus_prompts_and_panels() {
+    let _turn = turn();
     let mut c = Core::new();
     ok(&mut c, "source drInit;");
     ok(&mut c, "polyPlane -n plane -sx 1 -sy 1; select -r plane.map[0] plane.map[1];");
@@ -103,6 +115,7 @@ fn selection_menus_prompts_and_panels() {
 
 #[test]
 fn batch_check() {
+    let _turn = turn();
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/dr_init.mel");
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
     assert_eq!(aztek_host::batch_run(&args), 0);

@@ -1,0 +1,68 @@
+// createATOMTemplate through the bundled scripts, with no display: the option variables, the directory and file
+// handling, and the command the option box assembles.
+
+source getOptionBox;
+source createATOMTemplate;
+
+atomTemplateSetup("", 1);
+if ((`atomTemplateGetHierarchy()`) != 1 || (`atomTemplateGetCreateView()`) != 1 || (`atomTemplateGetChannels()`) != 1)
+    error "atomTemplateSetup did not set the factory choices.";
+if ((`atomTemplateGetViewName()`) != "")
+    error "atomTemplateSetup left a view name.";
+
+optionVar -stringValue atomTemplateDirName "/tmp";
+optionVar -stringValue atomTemplateFileName "hero.template";
+optionVar -intValue atomTemplateCreateView 0;
+optionVar -intValue atomTemplateHierarchy 2;
+optionVar -intValue atomTemplateChannels 1;
+
+string $command = createATOMTemplate(2);
+if (!`gmatch($command, "*-useHierarchy*")`)
+    error "The assembled command misses the hierarchy.";
+if (`gmatch($command, "*-addView*")`)
+    error "The assembled command adds a view when none was asked for.";
+if (!`optionVar -exists atomTemplateFileName`)
+    error "The template file name is not kept.";
+
+optionVar -intValue atomTemplateCreateView 1;
+optionVar -stringValue atomTemplateViewName "Front";
+string $withView = createATOMTemplate(2);
+if (!`gmatch($withView, "*-addView Front*")`)
+    error "The assembled command misses the view.";
+
+createATOMTemplate(0);
+if ((`optionVar -query atomTemplatePendingCommand`) != $withView)
+    error "The command was not kept when the template command is absent.";
+
+if ((`atomTemplateSetFile("/tmp/abc.template", "")`) != 1)
+    error "atomTemplateSetFile did not report success.";
+if ((`optionVar -query atomTemplateFileName`) != "abc.template")
+    error "atomTemplateSetFile did not keep the file name.";
+
+atomTemplateWidgetsEnable();
+atomTemplateUpdateSharedOptions();
+atomTemplateSharedOptionsCallback();
+atomTemplateBrowseForFile();
+atomTemplateCallback("", 0);
+
+createATOMTemplate(1);
+if (!`window -exists OptionBoxWindow`)
+    error "createATOMTemplate did not build the option box.";
+if (`window -query -title OptionBoxWindow` != "ATOM Template Options")
+    error "createATOMTemplate gave the option box another title.";
+if (!`checkBoxGrp -exists atomTemplateCreateView` || !`textFieldGrp -exists viewWidget`
+    || !`radioButtonGrp -exists hierarchyGrp` || !`radioButtonGrp -exists channelBoxGrp`)
+    error "createATOMTemplate did not build the shared controls.";
+optionVar -intValue atomTemplateHierarchy 2;
+optionVar -intValue atomTemplateChannels 2;
+optionVar -intValue atomTemplateCreateView 0;
+optionVar -stringValue atomTemplateViewName "Side";
+atomTemplateUpdateSharedOptions();
+if (`radioButtonGrp -query -select hierarchyGrp` != 2 || `radioButtonGrp -query -select channelBoxGrp` != 2)
+    error "atomTemplateUpdateSharedOptions did not follow the option variables.";
+if (`checkBoxGrp -query -value1 atomTemplateCreateView` != 0 || `textFieldGrp -query -text viewWidget` != "Side")
+    error "atomTemplateUpdateSharedOptions did not update the view controls.";
+atomTemplateSharedOptionsCallback();
+if (`optionVar -query atomTemplateHierarchy` != 2 || `optionVar -query atomTemplateViewName` != "Side")
+    error "atomTemplateSharedOptionsCallback did not store the controls.";
+hideOptionBox();
