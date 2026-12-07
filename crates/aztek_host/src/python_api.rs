@@ -53,6 +53,7 @@ fn describe_attr(a: &AttrDef) -> Value {
         "softMax": a.soft_max,
         "nice": a.nice_name,
         "default": value_to_json(&a.default_value),
+        "extension": on(flags::EXTENSION),
         // A typed attribute's array data: doubleArray, Int32Array, stringArray, pointArray, vectorArray or floatArray.
         "arrayData": aztek_scene::array_data::of(&a.default_value).map(|d| d.kind.clone()),
     })

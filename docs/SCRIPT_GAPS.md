@@ -679,6 +679,8 @@ the script uses it.
 - hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
 - hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
 - hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+- OpenMaya.MFnAttribute: internal/setInternal and isProxyAttribute/setProxyAttribute: an ordinary node attribute has no internal-set or proxy flag in the host, so the values are kept with the attribute description; extension attributes keep their own switches in the host
+- OpenMaya.MFnAttribute: getCategories/addToCategory/removeFromCategory: categories changed after the attribute is on a node are kept with the attribute description, not written back to the node's attribute definition
 
 - AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
 - AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
