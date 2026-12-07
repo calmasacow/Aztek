@@ -1999,7 +1999,7 @@ AErenderResolutionReplace		string $resolution	AErenderGlobalsTemplate.mel	done	s
 AErenderSetupLayerTemplate		string $nodeName	AErenderSetupLayerTemplate.mel	missing	
 AErenderSphereRelated	string[]	string $node	AErenderSphereRelated.mel	missing	
 AErenderSphereTemplate		string $nodeName	AErenderSphereTemplate.mel	missing	
-AErenderTargetTemplate		string $nodeName	AErenderTargetTemplate.mel	missing	
+AErenderTargetTemplate		string $nodeName	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 AErenderUtilityListTemplate		string $nodeName	AErenderUtilityListTemplate.mel	missing	
 AErenderedImageSourceTemplate		string $nodeName	AErenderedImageSourceTemplate.mel	missing	
 AErepFitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
@@ -5084,8 +5084,8 @@ cameraMakeNode	string	int $count, string $camera	cameraMakeNode.mel	missing
 cameraManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 cameraMaskChange		string $ui, string $camera, string $mask_name	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	missing	
-cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	missing	
-cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	missing	
+cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
+cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 cameraSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 cameraSetExtraProperties		int $version, string $values[]	cameraSetExtraProperties.mel	missing	
 cameraSetLocation		string $camera, string $cameraView, string $selection[]	cameraSetLocation.mel	missing	
@@ -7786,7 +7786,7 @@ forceSavePreferences			FileMenu.mel	done	scripts/startup/FileMenu.mel
 formValidObjectName	string	string $name	formValidObjectName.mel	done	native command
 formatPrint		string $text	formatPrint.mel	missing	
 frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
-frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
+frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 frameSequenceRange		string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
@@ -12741,15 +12741,15 @@ renderWithCurrentRenderer	string	string $editor, string $camera, int $resolution
 rendererChanged	int		supportRenderers.mel	done	scripts/others/supportRenderers.mel
 rendererControlName	string	string $renderer, string $control	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 rendererListRenderTargetSupport	string[]		supportRenderers.mel	done	scripts/others/supportRenderers.mel
-rendererNew		string $rendererAttr	AErenderTargetTemplate.mel	missing	
+rendererNew		string $rendererAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 rendererRenderTargetSupport	int	string $renderer	supportRenderers.mel	done	scripts/others/supportRenderers.mel
-rendererReplace		string $rendererAttr	AErenderTargetTemplate.mel	missing	
+rendererReplace		string $rendererAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 rendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supportRenderers.mel
 rendererTabLayoutName	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 rendererTabName	string	string $renderer, string $tabLabel	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 renderingEngine_LabelFromPreference	string	string $preference	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 renderingEngine_PreferenceFromLabel	string	string $label	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-renderingOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
+renderingOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 renderingRelationshipPanelPop			renderingRelationshipPanelPop.mel	missing	
 reorderLayers		int $alphaOrder	reorderLayers.mel	missing	
 reorderVertexToggleMenuItem			PolygonsBuildMenu.mel	missing	
@@ -12835,7 +12835,7 @@ resetUnitsToDefault			resetUnitsToDefault.mel	done	scripts/others/resetUnitsToDe
 resetWire			resetWire.mel	missing	
 resizeBufferRW		float $scale	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 resolutionFormats_melToUI	string	string $mel	resolutionFormats.mel	missing	
-resolutionOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
+resolutionOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 resolveInterpenetration		int $numSteps, float $pushOut, float $crossoverPush, float $damp, int $ignoreGravity	resolveInterpenetration.mel	missing	
 restoreEditorViewVars			doPlayblastArgList.mel	missing	
 restoreIgesExportDefaultOptions			iges_export_options.mel	missing	
@@ -13569,12 +13569,12 @@ setRenderGlobalsDepthFile			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (C
 setRenderLayerCopyLayerMode		string $parent	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setRenderLayerSystemInModalPanel		int $newRenderLayerSystem	setRenderLayerSystemInModalPanel.mel	missing	
 setRenderOptionVars			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-setRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	missing	
+setRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 setRenderTargetForceDependenciesRender		int $value	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 setRenderViewRenderTarget		string $rt, int $context	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 setRenderViewSaveMode		string $parent	saveImageOptBox.mel	missing	
 setRendererAndOverrideInModelPanel		string $rendererName, string $overrideName, string $panel	setRendererInModelPanel.mel	missing	
-setRendererAttrCB		string $rendererAttr	AErenderTargetTemplate.mel	missing	
+setRendererAttrCB		string $rendererAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 setRendererInModelPanel		string $rendererName, string $panel	setRendererInModelPanel.mel	missing	
 setRenderingEngineInModelPanel		string $newEngine	setRenderingEngineInModelPanel.mel	missing	
 setResampleFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -14332,7 +14332,7 @@ syncGlobalOptVars			syncGlobalOptVars.mel	missing
 syncHotBox		string $menuSet	syncHotBox.mel	missing	
 syncHotboxMode		string $menuSet	menubarHotkeyMM.mel	missing	
 syncPreferencesOptVars		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
-syncRenderTargetCameraUI		string $cameraAttr	AErenderTargetTemplate.mel	missing	
+syncRenderTargetCameraUI		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 syncScriptEditorPanelToolbarAndMenu			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 synchronizeScriptEditorOption		int $newVal, string $menuItemSuffix	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 takeBrowser		string $deviceEditorName	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -15116,7 +15116,7 @@ unparentCallback		string $parent, int $doIt	performUnparent.mel	done	scripts/oth
 unparentSetup		string $parent, int $forceFactorySettings	performUnparent.mel	done	scripts/others/performUnparent.mel
 unpublishNameCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 unselectSolverItem			AEikSystemTemplate.mel	missing	
-unsetRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	missing	
+unsetRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	done	scripts/AETemplates/AErenderTargetTemplate.mel; crates/aztek_host/tests/procs_ae_render_target_template.rs
 unstackShellsOptions			performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
 unstackShellsOptionsUI	string		performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
 unstackShellsSetOptionVars		int $forceFactorySettings	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
