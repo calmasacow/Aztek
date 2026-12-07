@@ -6698,3 +6698,7 @@ scenes: the same picture but for line edges.
 ## Multi-mesh UV layout
 
 07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.
+
+## Paint skin weights influence list
+
+07/12/2026. The influence list groups a skin cluster's joints and other influences by hierarchy, alphabetically or flat, inserts the transforms between them, and shows the result in a tree with colour, lock, pin, filter and resize actions. A plain cluster list builds beside it. The object colour is chosen from a small palette window because the host has no shared object colour picker; the rest of the missing pieces are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs` and the batch script `crates/aztek_host/tests/batch/skin_cluster_infl_menu.mel`.

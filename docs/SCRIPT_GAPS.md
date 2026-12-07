@@ -621,3 +621,7 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- skinClusterInflMenu: (file): needs the paint skin weights tool's own joint-menu rebuild and Python influence-menu updater; the tree is rebuilt from the current selection when no rebuild procedure exists
+- skinClusterInflMenu: skinClusterInflMenuColorCallBack: needs the shared object colour palette command; a small palette window writes objectColor and refreshes the tree button
+- skinClusterInflMenu: skinClusterInflMenuLockCallBack, setupSkinClusterTreeViewState: needs the paint tool's lock checkbox and its collapsed-item store in the host; the lock is written through artSkinLockInfPassedIn when the paint callbacks are loaded, and setupSkinClusterTreeViewState keeps the cluster and collapsed lists in optionVars
+- skinClusterInflMenu: skinClusterInflBuildList: needs the reference's filter field and pin layouts; the filter field is built by filterUICreateField when the filter UI is loaded and the pin state stands in
