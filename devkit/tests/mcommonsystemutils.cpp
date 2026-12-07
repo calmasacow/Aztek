@@ -8,7 +8,12 @@
 #include <string>
 #include <sys/stat.h>
 #ifdef _WIN32
+#include <direct.h>
 #include <process.h>
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & _S_IFDIR) == _S_IFDIR)
+#endif
+#define rmdir _rmdir
 #else
 #include <unistd.h>
 #endif
@@ -61,7 +66,12 @@ int main() {
     CHECK(out.length() == 0);
     CHECK(MCommonSystemUtils::makeDirectory(MString("")) == MS::kInvalidParameter);
 
+#ifdef _WIN32
+    const char* temp = std::getenv("TEMP");
+    const std::string root = std::string(temp ? temp : ".") + "\\aztek_kit_system_utils_" + std::to_string(pid());
+#else
     const std::string root = withPid("/tmp/aztek_kit_system_utils_");
+#endif
     const std::string nested = root + "/one/two";
     CHECK(MCommonSystemUtils::makeDirectory(MString(nested.c_str())) == MS::kSuccess);
     struct stat st;
