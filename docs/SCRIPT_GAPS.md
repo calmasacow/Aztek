@@ -621,3 +621,5 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- contextNurbsCurveToolsMM: contextCreateBezierCurveToolMM: needs access to the unfinished curve's anchors (presets act on selected scene anchors only).
+- contextNurbsCurveToolsMM: setBezierAnchorSmoothness and setBezierAnchorWeighting: the host aligns or equalizes tangents immediately but does not retain a per-anchor constraint for later drags.

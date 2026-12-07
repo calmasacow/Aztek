@@ -193,6 +193,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/currentTimeUnitToDisplayFPSString.mel", include_str!("../../../../scripts/others/currentTimeUnitToDisplayFPSString.mel")),
     ("others/currentTimeUnitToFPS.mel", include_str!("../../../../scripts/others/currentTimeUnitToFPS.mel")),
     ("others/currentToolClass.mel", include_str!("../../../../scripts/others/currentToolClass.mel")),
+    ("others/contextNurbsCurveToolsMM.mel", include_str!("../../../../scripts/others/contextNurbsCurveToolsMM.mel")),
     ("others/curveAddPtToolScript.mel", include_str!("../../../../scripts/others/curveAddPtToolScript.mel")),
     ("others/curveCVToolScript.mel", include_str!("../../../../scripts/others/curveCVToolScript.mel")),
     ("others/curveEPToolScript.mel", include_str!("../../../../scripts/others/curveEPToolScript.mel")),

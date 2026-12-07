@@ -1,0 +1,182 @@
+// Build curve actions for a script-owned marking menu. The native viewport keeps its component selection menu.
+proc string curveMenuShape(string $item)
+{
+    string $parts[];
+    tokenize $item "." $parts;
+    if (!size($parts) || !`objExists $parts[0]`)
+        return "";
+    string $node = $parts[0];
+    string $kind = `nodeType $node`;
+    if ($kind == "nurbsCurve" || $kind == "bezierCurve")
+        return $node;
+    string $curves[] = `listRelatives -shapes -noIntermediate -fullPath -type "nurbsCurve" $node`;
+    if (size($curves))
+        return $curves[0];
+    return "";
+}
+
+proc int curveMenuIsBezier(string $shape)
+{
+    if (`nodeType $shape` == "bezierCurve")
+        return 1;
+    return `attributeExists "aztekBezier" $shape` && `getAttr ($shape + ".aztekBezier")`;
+}
+
+proc curveMenuOption(string $label, string $action, string $options, string $direction)
+{
+    menuItem -label $label -command $action -radialPosition $direction;
+    menuItem -optionBox true -command $options;
+}
+
+global proc contextNurbsCVToolsMM()
+{
+    // The component selection menu owns the standard CV actions.
+}
+
+global proc contextNurbsEPToolsMM()
+{
+    // The component selection menu owns the standard edit point actions.
+}
+
+global proc contextNurbsCurvePointToolsMM()
+{
+    curveMenuOption("Insert Knot", "performInsertKnotCrv(0, \"\")", "performInsertKnotCrv(1, \"\")", "W");
+    curveMenuOption("Detach Curve", "performDetachCurve(0, \"\")", "performDetachCurve(1, \"\")", "E");
+}
+
+proc curveMenuDirectionActions()
+{
+    curveMenuOption("Open or Close Curve", "performCloseCurve(0, \"\")", "performCloseCurve(1, \"\")", "NW");
+    curveMenuOption("Reverse Curve Direction", "performReverse(0, \"\")", "performReverse(1, \"\")", "NE");
+}
+
+global proc contextNurbsCurveObjectToolsMM()
+{
+    menuItem -label "Add Curve Points" -command "curveAddPtToolScript(4)" -radialPosition "W";
+    curveMenuDirectionActions();
+    menuItem -label "Convert to Bezier" -command "nurbsCurveToBezier" -radialPosition "SE";
+}
+
+global proc setBezierAnchorSmoothness(int $smooth)
+{
+    bezierAnchorState -smooth $smooth;
+}
+
+global proc setBezierAnchorWeighting(int $even)
+{
+    bezierAnchorState -even $even;
+}
+
+proc curveMenuPresets(int $radial)
+{
+    if ($radial) {
+        menuItem -label "Smooth Bezier" -command "bezierAnchorPreset -preset 0" -radialPosition "NW";
+        menuItem -label "Bezier Corner" -command "bezierAnchorPreset -preset 1" -radialPosition "N";
+        menuItem -label "Sharp Corner" -command "bezierAnchorPreset -preset 2" -radialPosition "NE";
+    } else {
+        menuItem -label "Smooth Bezier" -command "bezierAnchorPreset -preset 0";
+        menuItem -label "Bezier Corner" -command "bezierAnchorPreset -preset 1";
+        menuItem -label "Sharp Corner" -command "bezierAnchorPreset -preset 2";
+    }
+}
+
+proc curveMenuTangentActions()
+{
+    menuItem -label "Align Tangents" -command "setBezierAnchorSmoothness(1)";
+    menuItem -label "Break Tangent Alignment" -command "setBezierAnchorSmoothness(0)";
+    menuItem -label "Equal Tangent Lengths" -command "setBezierAnchorWeighting(1)";
+    menuItem -label "Independent Tangent Lengths" -command "setBezierAnchorWeighting(0)";
+}
+
+global proc contextBezierTangentOptionsMenu()
+{
+    menuItem -label "Tangents" -subMenu true;
+    curveMenuTangentActions();
+    setParent -menu "..";
+}
+
+global proc contextBezierAnchorPresetsMenu()
+{
+    menuItem -label "Anchor Presets" -subMenu true;
+    curveMenuPresets(0);
+    setParent -menu "..";
+}
+
+global proc contextBezierCVToolsMM()
+{
+    if (`bezierInfo -isAnchorSelected true`)
+        curveMenuPresets(1);
+    if (`bezierInfo -isTangentSelected true`)
+        contextBezierTangentOptionsMenu();
+}
+
+global proc contextBezierEPToolsMM()
+{
+    contextNurbsEPToolsMM();
+}
+
+global proc contextBezierCurvePointToolsMM()
+{
+    contextNurbsCurvePointToolsMM();
+}
+
+global proc contextBezierCurveObjectToolsMM()
+{
+    curveMenuOption("Draw Bezier Curve", "setToolTo curveContextBezier;", "setToolTo curveContextBezier; ToolSettingsWindow;", "W");
+    curveMenuDirectionActions();
+    menuItem -label "Convert to NURBS" -command "bezierCurveToNurbs" -radialPosition "SE";
+}
+
+global proc contextCreateBezierCurveToolMM()
+{
+    // An unfinished curve has no scene anchors for these commands to edit.
+    if (`bezierInfo -isAnchorSelected true`)
+        curveMenuPresets(1);
+}
+
+global proc int contextNurbsCurveToolsMM(string $parent)
+{
+    if (!`popupMenu -exists $parent`)
+        return 0;
+    string $context = `currentCtx`;
+    if (`contextInfo -class $context` == "curveBezierCtx") {
+        setParent -menu $parent;
+        contextCreateBezierCurveToolMM();
+        return 1;
+    }
+
+    // Prefer component tools to object tools when the selection contains both.
+    string $selection[] = `ls -selection -long`;
+    string $patterns[] = {"cv", "ep", "u", ""};
+    for ($pattern in $patterns) {
+        for ($item in $selection) {
+            string $parts[];
+            tokenize $item ".[" $parts;
+            string $component = "";
+            if (size($parts) > 1)
+                $component = $parts[1];
+            if ($pattern != $component)
+                continue;
+            string $shape = curveMenuShape($item);
+            if ($shape == "")
+                continue;
+            int $bezier = curveMenuIsBezier($shape);
+            setParent -menu $parent;
+            if ($pattern == "cv") {
+                if ($bezier) contextBezierCVToolsMM();
+                else contextNurbsCVToolsMM();
+            } else if ($pattern == "ep") {
+                if ($bezier) contextBezierEPToolsMM();
+                else contextNurbsEPToolsMM();
+            } else if ($pattern == "u") {
+                if ($bezier) contextBezierCurvePointToolsMM();
+                else contextNurbsCurvePointToolsMM();
+            } else {
+                if ($bezier) contextBezierCurveObjectToolsMM();
+                else contextNurbsCurveObjectToolsMM();
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
