@@ -683,3 +683,8 @@ the script uses it.
 - AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
 - AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
 - AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
+
+- AEVROverrideFlags: AEVROverrideFlags: needs the vector renderer's attribute customisations (the page adds the attributes and lays out the controls, but editorTemplate records no custom interface here)
+- AEVROverrideFlags: VRFillObjectUIChanged: needs defaultRenderGlobals.ren and a vectorRenderGlobals image format (without a vector renderer the fill is left as set)
+- AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
+- AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape)
