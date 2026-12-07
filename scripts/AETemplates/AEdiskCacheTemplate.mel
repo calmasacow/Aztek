@@ -1,0 +1,195 @@
+// AEdiskCacheTemplate: the Attribute Editor page for a disk cache and for a node that caches itself. It shows the cache
+// type, where the cache is written, whether a copy is kept locally, and the start, end and sampling of the cached range.
+// Aztek has no cache file command, so the page records the values in option variables and writes the node attributes
+// it finds; the cache browser still picks a folder.
+
+proc int dcHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string dcStored(string $name, string $fallback)
+{
+    string $key = "AEdc_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc dcStore(string $name, string $value)
+{
+    optionVar -stringValue ("AEdc_" + $name) $value;
+}
+
+proc string dcCacheType(string $node)
+{
+    string $value = dcStored("cacheType", "mcf");
+    if (dcHas($node, "cacheType"))
+        catchQuiet($value = `getAttr ($node + ".cacheType")`);
+    return $value;
+}
+
+global proc AEdiskCacheNew(string $cacheType)
+{
+    optionMenuGrp -label "Cache Type" -changeCommand "AEdcSetCacheType" "AEDiskCacheTypeMenu";
+    menuItem -label "mcf";
+    menuItem -label "xml";
+    menuItem -label "abc";
+    if ($cacheType != "" && $cacheType != "cacheType")
+        catchQuiet(`optionMenuGrp -edit -value $cacheType "AEDiskCacheTypeMenu"`);
+    AEdiskCacheReplace($cacheType);
+}
+
+global proc AEdiskCacheReplace(string $cacheType)
+{
+    if (!`optionMenuGrp -exists "AEDiskCacheTypeMenu"`)
+        return;
+    string $value = dcStored("cacheType", "mcf");
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    if ($node != "")
+        $value = dcCacheType($node);
+    catchQuiet(`optionMenuGrp -edit -value $value "AEDiskCacheTypeMenu"`);
+}
+
+global proc AEdcSetCacheType()
+{
+    if (!`optionMenuGrp -exists "AEDiskCacheTypeMenu"`)
+        return;
+    string $value = `optionMenuGrp -query -value "AEDiskCacheTypeMenu"`;
+    dcStore("cacheType", $value);
+    string $selected[] = `ls -sl`;
+    if (size($selected) && dcHas($selected[0], "cacheType"))
+        catchQuiet(`setAttr ($selected[0] + ".cacheType") $value`);
+}
+
+proc int dcCopyLocally()
+{
+    int $value = (int)dcStored("copyLocally", "0");
+    string $selected[] = `ls -sl`;
+    if (size($selected) && dcHas($selected[0], "copyLocally"))
+        catchQuiet($value = `getAttr ($selected[0] + ".copyLocally")`);
+    return $value;
+}
+
+global proc AEdiskCachingNodeNew(string $cacheType, string $copyLocally)
+{
+    if (!`optionMenuGrp -exists "AEDiskCacheTypeMenu"`)
+        AEdiskCacheNew($cacheType);
+    if (!`checkBox -exists "AEDiskCopyLocally"`)
+        checkBox -label "Copy Locally" -value (dcCopyLocally()) -changeCommand "AEdcSetCopyLocally" "AEDiskCopyLocally";
+    AEdiskCachingNodeReplace($cacheType, $copyLocally);
+}
+
+global proc AEdiskCachingNodeReplace(string $cacheType, string $copyLocally)
+{
+    if (`checkBox -exists "AEDiskCopyLocally"`)
+        catchQuiet(`checkBox -edit -value (dcCopyLocally()) "AEDiskCopyLocally"`);
+    AEdiskCacheReplace($cacheType);
+}
+
+global proc AEdcSetCopyLocally()
+{
+    int $value = 0;
+    if (`checkBox -exists "AEDiskCopyLocally"`)
+        catchQuiet($value = `checkBox -query -value "AEDiskCopyLocally"`);
+    dcStore("copyLocally", ("" + $value));
+}
+
+global proc AEdiskCacheBrowser(string $cmd, string $cacheName)
+{
+    string $start = dcStored("location", "");
+    string $picked[] = `fileDialog2 -fileMode 2 -caption "Choose a Cache Folder" -startingDirectory $start`;
+    if (!size($picked))
+        return;
+    dcStore("location", $picked[0]);
+    if (`textField -exists "AEDiskCacheField"`)
+        catchQuiet(`textField -edit -text $picked[0] "AEDiskCacheField"`);
+    if ($cmd != "")
+        catchQuiet(`eval($cmd + " \"" + $picked[0] + "\"")`);
+    if ($cacheName != "" && dcHas($cacheName, "cacheName"))
+        catchQuiet(`setAttr -type "string" ($cacheName + ".cacheName") $picked[0]`);
+}
+
+global proc int AEassignDiskCB(string $fileAttribute, string $filename, string $fileType)
+{
+    if ($filename == "")
+        return 0;
+    string $node = "";
+    string $parts[];
+    tokenize $fileAttribute ".|" $parts;
+    if (size($parts))
+        $node = $parts[0];
+    dcStore("assigned", $filename);
+    if ($node != "" && dcHas($node, "cacheFile"))
+        catchQuiet(`setAttr -type "string" ($node + ".cacheFile") $filename`);
+    return 1;
+}
+
+global proc AEdeleteCache(string $startTime, string $endTime, string $samplingRate)
+{
+    dcStore("deleteRange", ($startTime + " " + $endTime + " " + $samplingRate));
+    warning "Disk cache deletion is not available; the range is kept for the next cache write.";
+}
+
+global proc AEexpandDiskCacheFrame()
+{
+    if (`frameLayout -exists "AEDiskCacheFrame"`)
+        catchQuiet(`frameLayout -edit -collapse 0 "AEDiskCacheFrame"`);
+}
+
+global proc AEexpandDiskCacheLayout()
+{
+    if (`frameLayout -exists "AEDiskCacheFrame"`)
+        catchQuiet(`frameLayout -edit -collapse 0 "AEDiskCacheFrame"`);
+}
+
+global proc updateCacheContents(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    string $type = dcCacheType($node);
+    if (`optionMenuGrp -exists "AEDiskCacheTypeMenu"`)
+        catchQuiet(`optionMenuGrp -edit -value $type "AEDiskCacheTypeMenu"`);
+    if (`textField -exists "AEDiskCacheField"`)
+        catchQuiet(`textField -edit -text (dcStored("location", "")) "AEDiskCacheField"`);
+}
+
+global proc updateCachingNodeContents(string $copyLocally)
+{
+    if (`checkBox -exists "AEDiskCopyLocally"`)
+        catchQuiet(`checkBox -edit -value (int(dcStored("copyLocally", "0"))) "AEDiskCopyLocally"`);
+}
+
+global proc AEdiskCacheTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Disk Cache" -collapse 0;
+    editorTemplate -callCustom "AEdiskCacheNew" "AEdiskCacheReplace" ($node + ".cacheType");
+    editorTemplate -callCustom "AEdiskCachingNodeNew" "AEdiskCachingNodeReplace" ($node + ".cacheType") ($node + ".copyLocally");
+    editorTemplate -addControl "cacheFile";
+    editorTemplate -addControl "cacheStartTime";
+    editorTemplate -addControl "cacheEndTime";
+    editorTemplate -addControl "cacheSamplingRate";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEexpandDiskCacheLayout();
+    updateCacheContents($node);
+}

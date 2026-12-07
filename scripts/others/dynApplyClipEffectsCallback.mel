@@ -1,0 +1,128 @@
+// dynApplyClipEffectsCallback: the Apply buttons of the dynamics clip effects. Each callback reads the effect's option
+// values, builds the command string that effect's own file knows, and runs it when the button asks to. The parent
+// layout is where a review of the options would be built; the callbacks leave it alone and only run the effect.
+
+proc string daceKey(string $clipEffect)
+{
+    string $key = tolower($clipEffect);
+    $key = `substitute " " $key ""`;
+    $key = `substitute "_" $key ""`;
+    $key = `substitute "-" $key ""`;
+    return $key;
+}
+
+proc daceRun(string $cmd)
+{
+    if ($cmd == "")
+        return;
+    if (`exists dynClipExecute`)
+        catchQuiet(`dynClipExecute($cmd)`);
+    else
+        catchQuiet(`eval($cmd)`);
+}
+
+proc string daceCmd(string $builder)
+{
+    string $cmd = "";
+    if (`exists $builder`)
+        catchQuiet($cmd = `eval($builder + "()")`);
+    return $cmd;
+}
+
+global proc applyShatterCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("shatter", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setShatterCmdString"));
+}
+
+global proc applyCrackShatterCallback(string $parent)
+{
+    dynSetClipEffectsOptionVars("crackshatter", 0);
+    daceRun(daceCmd("setCrackShatterCmdString"));
+}
+
+global proc applySolidShatterCallback(string $parent)
+{
+    dynSetClipEffectsOptionVars("solidshatter", 0);
+    daceRun(daceCmd("setSolidShatterCmdString"));
+}
+
+global proc applySurfaceShatterCallback(string $parent)
+{
+    dynSetClipEffectsOptionVars("surfaceshatter", 0);
+    daceRun(daceCmd("setSurfaceShatterCmdString"));
+}
+
+global proc applyFireCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("fire", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setFireCmdString"));
+}
+
+global proc applyFireworksCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("fireworks", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setFireworksCmdString"));
+}
+
+global proc applySmokeCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("smoke", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setSmokeCmdString"));
+}
+
+global proc applyLightningCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("lightning", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setLightningCmdString"));
+}
+
+global proc applyMeltCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("melt", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setMeltCmdString"));
+}
+
+global proc applyFlowCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("flow", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setFlowCmdString"));
+}
+
+global proc applySurfaceFlowCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("surfaceflow", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setSurfaceFlowCmdString"));
+}
+
+global proc applyDeleteSurfaceFlowCallback(string $parent, int $executeCmd)
+{
+    dynSetClipEffectsOptionVars("deletesurfaceflow", 0);
+    if ($executeCmd)
+        daceRun(daceCmd("setDeleteSurfaceFlowCmdString"));
+}
+
+global proc dynApplyClipEffectsCallback(string $theClipEffect, string $parent, int $executeCmd)
+{
+    string $key = daceKey($theClipEffect);
+    if ($key == "shatter") applyShatterCallback($parent, $executeCmd);
+    else if ($key == "crackshatter") applyCrackShatterCallback($parent);
+    else if ($key == "solidshatter") applySolidShatterCallback($parent);
+    else if ($key == "surfaceshatter") applySurfaceShatterCallback($parent);
+    else if ($key == "fire") applyFireCallback($parent, $executeCmd);
+    else if ($key == "fireworks") applyFireworksCallback($parent, $executeCmd);
+    else if ($key == "smoke") applySmokeCallback($parent, $executeCmd);
+    else if ($key == "lightning") applyLightningCallback($parent, $executeCmd);
+    else if ($key == "melt") applyMeltCallback($parent, $executeCmd);
+    else if ($key == "flow") applyFlowCallback($parent, $executeCmd);
+    else if ($key == "surfaceflow") applySurfaceFlowCallback($parent, $executeCmd);
+    else if ($key == "deletesurfaceflow") applyDeleteSurfaceFlowCallback($parent, $executeCmd);
+}

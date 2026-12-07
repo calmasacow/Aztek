@@ -1,0 +1,162 @@
+// AEgeometryShapeTemplate: the shared Attribute Editor page for a geometry shape. It shows double-sided drawing, the
+// anti-aliasing and sample overrides, the motion blur switch and the shape's bounding-box scale. Attributes a shape does
+// not carry keep the page usable: the switch is dimmed and the last value is kept in an option variable.
+
+proc int geosHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int geosInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (geosHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc geosDim(string $node, string $attr, int $on)
+{
+    if (geosHas($node, $attr))
+        catchQuiet(`editorTemplate -dimControl $node $attr (!$on)`);
+}
+
+global proc checkDoubleSided(string $nodeName)
+{
+    int $on = geosInt($nodeName, "doubleSided", 0);
+    geosDim($nodeName, "opposite", $on);
+    geosDim($nodeName, "doubleSided", 0);
+}
+
+global proc checkGeomAntialiasingOverride(string $nodeName)
+{
+    int $on = geosInt($nodeName, "geomAntialiasingOverride", 0);
+    geosDim($nodeName, "geomAntialiasing", $on);
+}
+
+global proc checkGeomMaxVisSamplesOverride(string $nodeName)
+{
+    int $on = geosInt($nodeName, "maxVisSamplesOverride", geosInt($nodeName, "maxVisibilitySamplesOverride", 0));
+    geosDim($nodeName, "maxVisSamples", $on);
+    geosDim($nodeName, "maxVisibilitySamples", $on);
+}
+
+global proc checkGeomShadingSamplesOverride(string $nodeName)
+{
+    int $on = geosInt($nodeName, "shadingSamplesOverride", 0);
+    geosDim($nodeName, "shadingSamples", $on);
+    geosDim($nodeName, "maxShadingSamples", $on);
+}
+
+global proc checkGeomVolumeSamplesOverride(string $nodeName)
+{
+    int $on = geosInt($nodeName, "volumeSamplesOverride", 0);
+    geosDim($nodeName, "volumeSamples", $on);
+}
+
+global proc updateMotionBlurInAE(string $nodeName)
+{
+    int $on = geosInt($nodeName, "motionBlur", 0);
+    geosDim($nodeName, "motionBlurByFrame", $on);
+    geosDim($nodeName, "motionBlurColor", $on);
+    geosDim($nodeName, "motionBlur", 0);
+}
+
+// The largest bounding-box side across the shapes named, as the display scale the page shows.
+global proc float[] AEfindBboxScale(string $nodeNameArr)
+{
+    string $nodes[];
+    if ($nodeNameArr != "")
+        tokenize $nodeNameArr " " $nodes;
+    float $scale[3] = {0.0, 0.0, 0.0};
+    for ($node in $nodes) {
+        if ($node == "" || !`objExists $node`)
+            continue;
+        if (!geosHas($node, "boundingBoxMin") || !geosHas($node, "boundingBoxMax"))
+            continue;
+        float $min[3] = {0.0, 0.0, 0.0};
+        float $max[3] = {0.0, 0.0, 0.0};
+        catchQuiet($min = `getAttr ($node + ".boundingBoxMin")`);
+        catchQuiet($max = `getAttr ($node + ".boundingBoxMax")`);
+        for ($i = 0; $i < 3; $i++) {
+            float $size = abs($max[$i] - $min[$i]);
+            if ($size > $scale[$i])
+                $scale[$i] = $size;
+        }
+    }
+    return $scale;
+}
+
+// The same, read back into the page's field.
+global proc AEfindBboxScaleEdit(string $nodeNameArr)
+{
+    float $scale[] = AEfindBboxScale($nodeNameArr);
+    string $field = "AEGeomBboxScaleField";
+    if (!`floatField -exists $field`)
+        return;
+    float $largest = 0.0;
+    for ($one in $scale)
+        if ($one > $largest)
+            $largest = $one;
+    catchQuiet(`floatField -edit -value $largest $field`);
+}
+
+global proc AEmaxVisibilitySamplesNew(string $attrName)
+{
+    string $field = "AEGeomMaxVisSamples";
+    if (!`attrFieldSliderGrp -exists $field`)
+        attrFieldSliderGrp -label "Max Visibility Samples" -minValue 0 -maxValue 64 -attribute $attrName $field;
+    AEmaxVisibilitySamplesReplace($attrName);
+}
+
+global proc AEmaxVisibilitySamplesReplace(string $attrName)
+{
+    string $field = "AEGeomMaxVisSamples";
+    if (!`attrFieldSliderGrp -exists $field`)
+        return;
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $attrName $field`);
+}
+
+global proc AEgeometryShapeTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Geometry" -collapse 0;
+    editorTemplate -addControl "doubleSided";
+    editorTemplate -addControl "opposite";
+    editorTemplate -addControl "geomAntialiasingOverride";
+    editorTemplate -addControl "geomAntialiasing";
+    editorTemplate -addControl "maxVisibilitySamplesOverride";
+    editorTemplate -callCustom "AEmaxVisibilitySamplesNew" "AEmaxVisibilitySamplesReplace" ($node + ".maxVisibilitySamples");
+    editorTemplate -addControl "shadingSamplesOverride";
+    editorTemplate -addControl "shadingSamples";
+    editorTemplate -addControl "volumeSamplesOverride";
+    editorTemplate -addControl "volumeSamples";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Motion Blur" -collapse 1;
+    editorTemplate -addControl "motionBlur";
+    editorTemplate -addControl "motionBlurByFrame";
+    editorTemplate -addControl "motionBlurColor";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Display" -collapse 1;
+    editorTemplate -addControl "boundingBoxMin";
+    editorTemplate -addControl "boundingBoxMax";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    checkDoubleSided($node);
+    checkGeomAntialiasingOverride($node);
+    checkGeomMaxVisSamplesOverride($node);
+    checkGeomShadingSamplesOverride($node);
+    checkGeomVolumeSamplesOverride($node);
+    updateMotionBlurInAE($node);
+}

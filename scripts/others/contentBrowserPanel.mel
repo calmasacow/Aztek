@@ -1,0 +1,213 @@
+// contentBrowserPanel: a content browser panel. A context names a category and a starting location; the panel lists what
+// is in that location and keeps its own list selection, so a panel can be opened, raised and restored. Aztek has no
+// content browser control, so the panel is a window with a text list and plain buttons, and its state lives in option
+// variables. The callbacks a panel registers are kept by name.
+
+global string $gContentBrowserContext = "default";
+
+proc string cbContextKey(string $context, string $name)
+{
+    return ("contentBrowser_" + $context + "_" + $name);
+}
+
+proc string cbContext(string $name)
+{
+    global string $gContentBrowserContext;
+    if (`optionVar -exists $name`)
+        $gContentBrowserContext = `optionVar -query $name`;
+    return $gContentBrowserContext;
+}
+
+proc string cbValue(string $context, string $name, string $fallback)
+{
+    string $key = cbContextKey($context, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc cbSet(string $context, string $name, string $value)
+{
+    optionVar -stringValue (cbContextKey($context, $name)) $value;
+}
+
+proc string cbPanelWindow(string $panelName)
+{
+    return ($panelName + "Window");
+}
+
+proc string cbPanelList(string $panelName)
+{
+    return ($panelName + "List");
+}
+
+proc string[] cbCallbacks()
+{
+    string $out[];
+    if (`optionVar -exists "contentBrowserCallbacks"`) {
+        string $text = `optionVar -query "contentBrowserCallbacks"`;
+        if ($text != "")
+            tokenize $text "|" $out;
+    }
+    return $out;
+}
+
+proc cbSetCallbacks(string $names[])
+{
+    optionVar -stringValue "contentBrowserCallbacks" (stringArrayToString($names, "|"));
+}
+
+proc string[] cbDirectory(string $location)
+{
+    string $out[];
+    if ($location == "")
+        return $out;
+    string $entries[] = `getFileList -folder $location -filespec "*"`;
+    for ($entry in $entries)
+        $out[size($out)] = $entry;
+    return $out;
+}
+
+global proc contentBrowserInitCallback(string $controlName)
+{
+    string $panel = `substituteAllString $controlName "List" ""`;
+    string $list = $controlName;
+    if (!`textScrollList -exists $list`)
+        $list = cbPanelList($panel);
+    if (!`textScrollList -exists $list`)
+        return;
+    string $context = cbContext("contentBrowserContext");
+    string $location = cbValue($context, "location", "");
+    catchQuiet(`textScrollList -edit -removeAll $list`);
+    string $entries[] = cbDirectory($location);
+    for ($entry in $entries)
+        catchQuiet(`textScrollList -edit -append $entry $list`);
+}
+
+global proc contentBrowserInitCallbackSave(string $controlName)
+{
+    string $panel = `substituteAllString $controlName "List" ""`;
+    string $context = cbContext("contentBrowserContext");
+    cbSet($context, "lastControl", $controlName);
+    contentBrowserInitCallback($controlName);
+}
+
+global proc contentBrowserCreateCallback(string $panelName)
+{
+    contentBrowserAddCallback($panelName);
+    contentBrowserPanel($panelName);
+}
+
+global proc contentBrowserDeleteCallback(string $panelName)
+{
+    contentBrowserRemoveCallback($panelName);
+    string $window = cbPanelWindow($panelName);
+    if (`window -exists $window`)
+        catchQuiet(`deleteUI -window $window`);
+}
+
+global proc contentBrowserAddCallback(string $panelName)
+{
+    string $names[] = cbCallbacks();
+    for ($name in $names)
+        if ($name == $panelName)
+            return;
+    $names[size($names)] = $panelName;
+    cbSetCallbacks($names);
+}
+
+global proc contentBrowserRemoveCallback(string $panelName)
+{
+    string $names[] = cbCallbacks();
+    string $out[];
+    for ($name in $names)
+        if ($name != $panelName)
+            $out[size($out)] = $name;
+    cbSetCallbacks($out);
+}
+
+global proc string contentBrowserSaveStateCallback(string $panelName)
+{
+    string $context = cbContext("contentBrowserContext");
+    string $list = cbPanelList($panelName);
+    string $selected = "";
+    if (`textScrollList -exists $list`)
+        catchQuiet($selected = `textScrollList -query -selectItem $list`);
+    cbSet($context, "selected", $selected);
+    cbSet($context, "panel", $panelName);
+    saveContentBrowserSettings();
+    return ($context + "|" + cbValue($context, "location", "") + "|" + $selected);
+}
+
+global proc contentBrowserSetContext(string $contextName, string $defaultCategory, string $defaultLocation)
+{
+    global string $gContentBrowserContext;
+    $gContentBrowserContext = $contextName;
+    optionVar -stringValue "contentBrowserContext" $contextName;
+    if (!`optionVar -exists (cbContextKey($contextName, "category"))`)
+        cbSet($contextName, "category", $defaultCategory);
+    if (!`optionVar -exists (cbContextKey($contextName, "location"))`)
+        cbSet($contextName, "location", $defaultLocation);
+}
+
+global proc contentBrowserSetLocation(string $location)
+{
+    string $context = cbContext("contentBrowserContext");
+    cbSet($context, "location", $location);
+    string $names[] = cbCallbacks();
+    for ($name in $names)
+        contentBrowserInitCallback(cbPanelList($name));
+}
+
+global proc contentBrowserClearContext(string $contextName)
+{
+    string $names[] = {"category", "location", "selected", "panel", "lastControl"};
+    for ($name in $names) {
+        string $key = cbContextKey($contextName, $name);
+        if (`optionVar -exists $key`)
+            catchQuiet(`optionVar -remove $key`);
+    }
+}
+
+global proc saveContentBrowserSettings()
+{
+    string $names[] = cbCallbacks();
+    optionVar -stringValue "contentBrowserPanels" (stringArrayToString($names, "|"));
+}
+
+global proc contentBrowserRaisePanel()
+{
+    global string $gContentBrowserContext;
+    string $panel = cbValue($gContentBrowserContext, "panel", "");
+    if ($panel == "")
+        $panel = "contentBrowserPanel1";
+    string $window = cbPanelWindow($panel);
+    if (`window -exists $window`)
+        catchQuiet(`showWindow $window`);
+    else
+        contentBrowserPanel($panel);
+}
+
+global proc contentBrowserPanel(string $panelName)
+{
+    string $name = ($panelName == "") ? "contentBrowserPanel1" : $panelName;
+    string $window = cbPanelWindow($name);
+    string $context = cbContext("contentBrowserContext");
+    if (`window -exists $window`) {
+        catchQuiet(`showWindow $window`);
+        contentBrowserInitCallback(cbPanelList($name));
+        return;
+    }
+    window -title ("Content Browser - " + cbValue($context, "category", "Default")) -widthHeight 420 360 $window;
+    columnLayout -adjustableColumn 1;
+    textField -editable 0 -text (cbValue($context, "location", "")) ($name + "Location");
+    textScrollList -numberOfRows 12 -width 400 ($name + "List");
+    rowLayout -numberOfColumns 3 -adjustableColumn 1;
+    button -label "Set Location" -command ("contentBrowserSetLocation `textField -query -text " + $name + "Location`");
+    button -label "Refresh" -command ("contentBrowserInitCallback \"" + $name + "List\"");
+    button -label "Close" -command ("contentBrowserDeleteCallback \"" + $name + "\"");
+    setParent ..;
+    contentBrowserAddCallback($name);
+    contentBrowserInitCallback(cbPanelList($name));
+    showWindow $window;
+}

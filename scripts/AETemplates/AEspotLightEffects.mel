@@ -1,0 +1,176 @@
+// AEspotLightEffects: the Attribute Editor page for a spot light's light effects: the colour region, the decay region,
+// the intensity curve and the glow. A light that lacks an effect attribute still gets the controls; the value is kept
+// in an option variable and only the attributes the light has are written.
+
+proc string spotCurrent()
+{
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    if ($node != "") {
+        optionVar -stringValue "AEspot_current" $node;
+    } else if (`optionVar -exists "AEspot_current"`) {
+        $node = `optionVar -query "AEspot_current"`;
+    }
+    return $node;
+}
+
+proc int spotHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc float spotStored(string $name, float $fallback)
+{
+    string $key = "AEspot_" + $name;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc spotStore(string $name, float $value)
+{
+    optionVar -floatValue ("AEspot_" + $name) $value;
+}
+
+proc float spotAttr(string $node, string $attr, float $fallback)
+{
+    float $value = spotStored($attr, $fallback);
+    if (spotHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+global proc AEmakeColorRegion(string $colorR, string $colorG, string $colorB)
+{
+    string $node = spotCurrent();
+    float $r = (float)$colorR, $g = (float)$colorG, $b = (float)$colorB;
+    spotStore("colorR", $r);
+    spotStore("colorG", $g);
+    spotStore("colorB", $b);
+    if (spotHas($node, "colorR") && spotHas($node, "colorG") && spotHas($node, "colorB")) {
+        catchQuiet(`setAttr ($node + ".colorR") $r`);
+        catchQuiet(`setAttr ($node + ".colorG") $g`);
+        catchQuiet(`setAttr ($node + ".colorB") $b`);
+    } else if (spotHas($node, "lightColor")) {
+        catchQuiet(`setAttr ($node + ".lightColor") $r $g $b`);
+    } else if (spotHas($node, "color")) {
+        catchQuiet(`setAttr ($node + ".color") $r $g $b`);
+    }
+}
+
+global proc AEmakeDecayRegion(string $intensity)
+{
+    string $node = spotCurrent();
+    float $value = (float)$intensity;
+    spotStore("decay", $value);
+    if (spotHas($node, "decayRate"))
+        catchQuiet(`setAttr ($node + ".decayRate") $value`);
+}
+
+global proc AEmakeCurve(string $curveName)
+{
+    string $name = ($curveName == "") ? "lightIntensityCurve" : $curveName;
+    if (`objExists $name`)
+        return;
+    float $r = spotStored("colorR", 1.0);
+    float $g = spotStored("colorG", 1.0);
+    float $b = spotStored("colorB", 1.0);
+    float $decay = spotStored("decay", 1.0);
+    catchQuiet(`curve -degree 1 -p 0.0 0.0 0.0 -p 1.0 $decay 1.0 -name $name`);
+    catchQuiet(`setAttr ($name + ".overrideColorRGB") $r $g $b`);
+}
+
+global proc AEintensityCurvePointer(string $name)
+{
+    if (`textField -exists "AESpotCurveField"`)
+        catchQuiet(`textField -edit -text $name "AESpotCurveField"`);
+}
+
+global proc AEcolorRegionNew(string $colorR, string $colorG, string $colorB)
+{
+    string $node = spotCurrent();
+    float $r = spotAttr($node, "colorR", 1.0);
+    float $g = spotAttr($node, "colorG", 1.0);
+    float $b = spotAttr($node, "colorB", 1.0);
+    floatField -value $r -changeCommand ("AEmakeColorRegion `floatField -query -value AEColorRegionR` `floatField -query -value AEColorRegionG` `floatField -query -value AEColorRegionB`") AEColorRegionR;
+    floatField -value $g AEColorRegionG;
+    floatField -value $b AEColorRegionB;
+    AEcolorRegionReplace($colorR, $colorG, $colorB);
+}
+
+global proc AEcolorRegionReplace(string $colorR, string $colorG, string $colorB)
+{
+    string $node = spotCurrent();
+    if (`floatField -exists "AEColorRegionR"`)
+        catchQuiet(`floatField -edit -value (spotAttr($node, "colorR", 1.0)) AEColorRegionR`);
+    if (`floatField -exists "AEColorRegionG"`)
+        catchQuiet(`floatField -edit -value (spotAttr($node, "colorG", 1.0)) AEColorRegionG`);
+    if (`floatField -exists "AEColorRegionB"`)
+        catchQuiet(`floatField -edit -value (spotAttr($node, "colorB", 1.0)) AEColorRegionB`);
+}
+
+global proc AEdecayRegionNew(string $intensity)
+{
+    string $node = spotCurrent();
+    floatField -value (spotAttr($node, "decayRate", 1.0)) -changeCommand ("AEmakeDecayRegion `floatField -query -value AEDecayRegionField`") AEDecayRegionField;
+    AEdecayRegionReplace($intensity);
+}
+
+global proc AEdecayRegionReplace(string $intensity)
+{
+    string $node = spotCurrent();
+    if (`floatField -exists "AEDecayRegionField"`)
+        catchQuiet(`floatField -edit -value (spotAttr($node, "decayRate", 1.0)) AEDecayRegionField`);
+}
+
+global proc AEspotLightGlowNew(string $lightGlow)
+{
+    string $node = spotCurrent();
+    string $value = "";
+    catchQuiet($value = `getAttr ($node + "." + $lightGlow)`);
+    textField -text $value "AESpotGlowField";
+    AEspotLightGlowReplace($lightGlow);
+}
+
+global proc AEspotLightGlowReplace(string $lightGlow)
+{
+    string $node = spotCurrent();
+    string $value = "";
+    if (spotHas($node, $lightGlow))
+        catchQuiet($value = `getAttr ($node + "." + $lightGlow)`);
+    else if (`optionVar -exists "AEspot_glow"`)
+        $value = `optionVar -query "AEspot_glow"`;
+    if (`textField -exists "AESpotGlowField"`)
+        catchQuiet(`textField -edit -text $value "AESpotGlowField"`);
+    optionVar -stringValue "AEspot_glow" $value;
+}
+
+global proc AEspotLightEffects(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "")
+        $node = spotCurrent();
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Light Effects" -collapse 0;
+    editorTemplate -addControl "lightGlow";
+    editorTemplate -callCustom "AEspotLightGlowNew" "AEspotLightGlowReplace" "lightGlow";
+    editorTemplate -addControl "decayRate";
+    editorTemplate -callCustom "AEdecayRegionNew" "AEdecayRegionReplace" ($node + ".decayRate");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Colour Region" -collapse 1;
+    editorTemplate -callCustom "AEcolorRegionNew" "AEcolorRegionReplace" ($node + ".colorR") ($node + ".colorG") ($node + ".colorB");
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Intensity Curve" -collapse 1;
+    editorTemplate -callCustom "AEintensityCurvePointer" "AEintensityCurvePointer" "lightIntensityCurve";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEcolorRegionReplace("", "", "");
+    AEdecayRegionReplace("");
+}

@@ -1,0 +1,150 @@
+// AEnRigidTemplate: the Attribute Editor page for a rigid body. It shows the mass, friction, bounce, stickiness and
+// thickness maps, the force and wind-distance groups and the map type. A rigid body without a map attribute keeps the
+// chosen map in an option variable so the row still answers.
+
+proc int nrigidHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string nrigidKey(string $node, string $name)
+{
+    return ("AEnRigid_" + $node + "_" + $name);
+}
+
+proc string nrigidStored(string $node, string $name, string $fallback)
+{
+    if (!`optionVar -exists (nrigidKey($node, $name))`)
+        return $fallback;
+    return `optionVar -query (nrigidKey($node, $name))`;
+}
+
+proc nrigidStore(string $node, string $name, string $value)
+{
+    optionVar -stringValue (nrigidKey($node, $name)) $value;
+}
+
+proc string nrigidField(string $attrName)
+{
+    return ("AEnRigidMap_" + $attrName + "Field");
+}
+
+proc nrigidApply(string $nodeName, string $attrName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    string $field = nrigidField($attrName);
+    string $map = nrigidStored($node, $attrName + "Map", "");
+    if (`textField -exists $field`)
+        catchQuiet($map = `textField -query -text $field`);
+    nrigidStore($node, $attrName + "Map", $map);
+    if (nrigidHas($node, $attrName) && $map != "")
+        catchQuiet(`connectAttr -force $map ($node + "." + $attrName)`);
+}
+
+global proc AErigidMapTypeCB(string $node, string $attr)
+{
+    string $type = "none";
+    string $menu = ($attr + "MapTypeMenu");
+    if (`optionMenu -exists $menu`)
+        catchQuiet($type = `optionMenu -query -value $menu`);
+    nrigidStore($node, $attr + "MapType", $type);
+}
+
+global proc AErigidMassMapCB(string $node) { nrigidApply($node, "mass"); }
+global proc AErigidFrictionMapCB(string $node) { nrigidApply($node, "friction"); }
+global proc AErigidBounceMapCB(string $node) { nrigidApply($node, "bounce"); }
+global proc AErigidStickinessMapCB(string $node) { nrigidApply($node, "stickiness"); }
+global proc AErigidThicknessMapCB(string $node) { nrigidApply($node, "thickness"); }
+global proc AErigidCollideStrengthMapCB(string $node) { nrigidApply($node, "collideStrength"); }
+global proc AErigidFieldMagnitudeMapCB(string $node) { nrigidApply($node, "fieldMagnitude"); }
+
+global proc AEnRigidMapNew(string $attrName)
+{
+    string $field = nrigidField($attrName);
+    if (!`textField -exists $field`) {
+        textField -text "" -changeCommand ("AEnRigidMapFieldCB \"" + $attrName + "\"") $field;
+        symbolButton -image "renderCreateNode.png" -command ("AEnRigidMapButtonCB \"" + $attrName + "\"") ($field + "Button");
+        setParent ..;
+    }
+    AEnRigidMapReplace($attrName);
+}
+
+global proc AEnRigidMapReplace(string $attrName)
+{
+    string $field = nrigidField($attrName);
+    if (!`textField -exists $field`)
+        return;
+    string $node = "";
+    string $selected[] = `ls -sl`;
+    if (size($selected))
+        $node = $selected[0];
+    catchQuiet(`textField -edit -text (nrigidStored($node, $attrName + "Map", "")) $field`);
+}
+
+global proc AEnRigidMapFieldCB(string $attrName)
+{
+    nrigidApply("", $attrName);
+}
+
+global proc AEnRigidMapButtonCB(string $attrName)
+{
+    nrigidApply("", $attrName);
+}
+
+global proc AEnRigidDimForce(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = 1;
+    if (nrigidHas($node, "fieldMagnitude"))
+        catchQuiet($on = `getAttr ($node + ".fieldMagnitude")`);
+    catchQuiet(`editorTemplate -dimControl $node "fieldMagnitude" ($on == 0)`);
+}
+
+global proc AEnRigidDimWindDist(string $nodeName)
+{
+    string $node = $nodeName;
+    int $on = 0;
+    if (nrigidHas($node, "windDistance"))
+        catchQuiet($on = `getAttr ($node + ".windDistance")`);
+    catchQuiet(`editorTemplate -dimControl $node "windDirection" ($on == 0)`);
+}
+
+global proc AEnRigidTemplate(string $nodeName)
+{
+    string $node = $nodeName;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected))
+            $node = $selected[0];
+    }
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Rigid Body" -collapse 0;
+    editorTemplate -addControl "mass";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".mass");
+    editorTemplate -addControl "friction";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".friction");
+    editorTemplate -addControl "bounce";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".bounce");
+    editorTemplate -addControl "stickiness";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".stickiness");
+    editorTemplate -addControl "thickness";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".thickness");
+    editorTemplate -addControl "collideStrength";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".collideStrength");
+    editorTemplate -addControl "fieldMagnitude";
+    editorTemplate -callCustom "AEnRigidMapNew" "AEnRigidMapReplace" ($node + ".fieldMagnitude");
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    AEnRigidDimForce($node);
+    AEnRigidDimWindDist($node);
+}
