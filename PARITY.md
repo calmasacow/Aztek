@@ -5074,7 +5074,7 @@ scenes: the same picture but for line edges.
   geometry over the selected influences), newCluster, skinClusterInfluence (Add Influence and Remove Influence),
   removeFromCharacter and selectNodesInCharacter. Not checked against the reference: which flags newSkinCluster's
   callers pass beyond -toSelectedBones, -mi and -dr.
-- Procedures that open windows Aztek has as its own: namespaceEditor, componentEditorWindow, SpreadSheetWindow,
+- Procedures that open windows Aztek has as its own: componentEditorWindow, SpreadSheetWindow,
   shelfEditorDialog, hyperGraphWindow (DAG or DG), displayRenderGlobalsWindow, prefWnd, and the Attribute Editor's
   raiseAttributeEditor, isAttributeEditorRaised and showAttributeEditor (each in a file of its own, so a call finds it).
   prefWnd is partial: the Preferences window opens on the page it last showed, not the one asked for.
@@ -6694,6 +6694,8 @@ scenes: the same picture but for line edges.
 ## Scripted Namespace Editor
 
 07/12/2026. Namespace tree callbacks can create, rename, select, display, collapse and remove namespaces. The contents window refreshes without changing the current namespace. Dialogs default to cancelling edits when no interface answers them.
+
+07/12/2026, #898. The Windows menu, runtime command and MEL entry point open the same Namespace Editor. The tree restores selection on refresh, marks the current namespace, and enables actions based on the namespace and scene selections. The Options menu retains the relative names setting until the host supports relative name resolution. The Help menu uses Aztek documentation and the current namespace is marked with text.
 
 ## Multi-mesh UV layout
 

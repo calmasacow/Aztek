@@ -4262,7 +4262,7 @@ bdeTTypeNameChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTValueChanged		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; writes the template text, not the reference template format
 bdeVertexMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-beginManuallySetSelect			namespaceEditor.mel	missing	
+beginManuallySetSelect			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 bestPlaneTexturingProperties			bestPlaneTexturingProperties.mel	missing	
 bestPlaneTexturingValues		string $toolName	bestPlaneTexturingValues.mel	missing	
 bevelCallback		string $parent, int $doIt, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
@@ -4594,8 +4594,8 @@ buildModelingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMe
 buildMotionMakerEditorContextHelpItems		string $nameRoot, string $menuParent	motionMakerEditorPanel.mel	missing	
 buildMuscleMenu		string $parent, string $subMenu	cMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 buildNamedArrangementsNow		string $menuName	buildPanelPopupMenu.mel	missing	
-buildNamespaceEditorContextHelpItems		string $nameRoot, string $menuParent	namespaceEditor.mel	missing	
-buildNamespaceEditorOptionsMenu		string $menu	namespaceEditor.mel	missing	
+buildNamespaceEditorContextHelpItems		string $nameRoot, string $menuParent	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
+buildNamespaceEditorOptionsMenu		string $menu	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 buildNewExecuterTab		int $index, string $name, string $sourceType, int $userRequested	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 buildNewSceneUI			buildNewSceneUI.mel	missing	
 buildNurbsSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -7323,7 +7323,7 @@ editSelected			editSelected.mel	done	scripts/others/editSelected.mel; crates/azt
 editTypeFalloffCurve		string $nodeAttr	createTypeFalloffCurve.mel	done	scripts/others/createTypeFalloffCurve.mel; crates/aztek_host/tests/procs_create_type_falloff_curve.rs
 editorDependentMove		string $dir	editorDependentMove.mel	missing	
 editorNameFromPanel	string	string $panel	editorNameFromPanel.mel	done	scripts/others/editorNameFromPanel.mel
-editorRenameTreeViewItem		string $itemName	namespaceEditor.mel	missing	
+editorRenameTreeViewItem		string $itemName	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 emitterMaxDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 emitterMinDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 emitterPaint		string $context	emitterPaint.mel	missing	
@@ -7352,7 +7352,7 @@ enableTab		int $whichTab	preferencesWnd.mel	missing
 enableTypeAEFilter		string $nodeType	typeUtilityScriptsMEL.mel	missing	
 enableVisorButtonsCB			performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
 endAttrPreset			startAttrPreset.mel	missing	
-endManuallySetSelect			namespaceEditor.mel	missing	
+endManuallySetSelect			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 endString	string	string $s, int $count	endString.mel	done	native command
 endsWith	int	string $s, string $suffix	endsWith.mel	done	native command
 equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
@@ -7963,8 +7963,8 @@ getCurrentPond	string		getCurrentPond.mel	n/a	out of scope (CLAUDE.md): fluids a
 getCurrentRGBAlpha	float	string $alphaAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 getCurrentRGBColor	float[]	string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 getCurrentSelectedMemberAndType	string[]		editMetadataWindow.mel	missing	
-getCurrentSelectedNamaespaces	string		namespaceEditor.mel	missing	
-getCurrentSelectedNamespacesFromArray	string	string $selectedArray[]	namespaceEditor.mel	missing	
+getCurrentSelectedNamaespaces	string		namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
+getCurrentSelectedNamespacesFromArray	string	string $selectedArray[]	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 getCurrentSelectedStream	string		editMetadataWindow.mel	missing	
 getCurrentStreamMember	string		performVisualizeMetadataOptions.mel	missing	
 getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
@@ -9307,7 +9307,7 @@ importSkinMapOptions			performImportSkinMap.mel	missing
 importSkinMapSetup		string $parent, int $forceFactorySettings	performImportSkinMap.mel	missing	
 importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	importSkinMap.mel	missing	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-inManuallySelectSetting	int		namespaceEditor.mel	missing	
+inManuallySelectSetting	int		namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 inRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
 inSelected			hyperUserInit.mel	missing	
 inSelectedRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
@@ -11930,7 +11930,7 @@ postModelEditorViewMenuCmd		string $menu, string $panel, string $editor, int $is
 postModelEditorViewMenuCmd_Old		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
 postProcessShards		string $object, string $shardList[], int $shardIndexList[], float $extrude, int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 postSurfaceSampling			performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-postUpdateTreeView		string $control	namespaceEditor.mel	missing	
+postUpdateTreeView		string $control	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 pr_OBCBSGrpFieldChanged		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
 pr_OBCBSGrpSliderChanged		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
 pr_OBCheckBoxSliderEnable		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
@@ -13127,7 +13127,7 @@ selectListItems		string $list	setDrivenKeyWindow.mel	done	scripts/others/setDriv
 selectLocationForTextField		string $controlName, string $defaultLocation	gpuCacheOptions.mel	missing	
 selectMarkingMenuImpl			selectMarkingMenuImpl.mel	missing	
 selectMeshOfSelectedTarget			createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
-selectNamespaceTreeViewItem		string $treeViewControl, string $itemNames[]	namespaceEditor.mel	missing	
+selectNamespaceTreeViewItem		string $treeViewControl, string $itemNames[]	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 selectNextOrPrevKey		string $type	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 selectNodesInCharacter		string $character	selectNodesInCharacter.mel	done	scripts/others/selectNodesInCharacter.mel
 selectObjectsIlluminatedBy		string $node	selectObjectsIlluminatedBy.mel	done	scripts/others/selectObjectsIlluminatedBy.mel
@@ -13294,9 +13294,9 @@ setCurrentCharacters		string $characters[]	setCurrentCharacters.mel	done	scripts
 setCurrentContainerVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setCurrentFileTypeOption		string $action, string $parent, string $newType	fileOptions.mel	done	scripts/others/fileOptions.mel
 setCurrentFrameVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setCurrentNamespace		string $control	namespaceEditor.mel	missing	
+setCurrentNamespace		string $control	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 setCurrentRenderer	int	string $renderer	supportRenderers.mel	done	scripts/others/supportRenderers.mel
-setCurrentSelectedNamespaces		string $toSet	namespaceEditor.mel	missing	
+setCurrentSelectedNamespaces		string $toSet	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 setCurrentTabInRenderGlobalsWindow		string $tabLabel	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 setCurveLengthLock		int $doLock	setCurveLengthLock.mel	missing	
 setCurveNormalization		int $doNormalize, string $editor	setCurveNormalization.mel	missing	
@@ -13561,7 +13561,7 @@ setRampAttributeFromOptionVar		string $node, string $rampAttr, string $optionVar
 setRampMaxColorCallback		string $currContext	artisanRampCallback.mel	missing	
 setRampMinColorCallback		string $currContext	artisanRampCallback.mel	missing	
 setRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-setRelativeNamespaceFromUI		string $checkBoxMenuItem	namespaceEditor.mel	missing	
+setRelativeNamespaceFromUI		string $checkBoxMenuItem	namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 setRemoteRenderMachine			batchRenderWindow.mel	missing	
 setRenderAllLayersMode		string $parent	switchRenderAllLayersOptBox.mel	missing	
 setRenderFlagsWindow			renderFlagsWindow.mel	missing	
@@ -15001,7 +15001,7 @@ translateFilterScript	int	string $nodeName, string $attribute	translateFilterScr
 translateMarkingMenuImpl			translateMarkingMenuImpl.mel	missing	
 transplantHair		int $method, int $doCopy	transplantHair.mel	missing	
 traxTrim		int $which, string $selected[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
-treeViewChangeSelectCallback			namespaceEditor.mel	missing	
+treeViewChangeSelectCallback			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 triangleArea	float	float $v1[], float $v2[], float $v3[]	computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 trimHistoryAttributes		string $parent, string $node	trimHistoryAttributes.mel	missing	
 trimHistoryLink		string $parent, string $node	trimProperties.mel	missing	
@@ -15369,7 +15369,7 @@ updateMultiCameraBufferNamingMenu			createMayaSoftwareCommonGlobalsTab.mel	n/a	o
 updateMuteAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNParticleStyleMenu		string $parent	DynParticlesMenu.mel	missing	
 updateNamespaceContentsList		string $namespaceName, string $contentsList	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
-updateNamespaceEditor			namespaceEditor.mel	missing	
+updateNamespaceEditor			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 updateNiceOverrideDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 updateNiceOverridePoseDAA			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 updateNoContextLayout			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs

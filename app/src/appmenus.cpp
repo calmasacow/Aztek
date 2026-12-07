@@ -906,6 +906,10 @@ QMenu* MainWindow::display_menu() {
 // Windows and workspaces
 
 void MainWindow::show_named_window(const QString& name) {
+    if (name == "namespaceEditor") {
+        mel("namespaceEditor;");
+        return;
+    }
     if (name == "modelingToolkit") {
         show_modeling_toolkit();
         return;

@@ -618,6 +618,6 @@ the script uses it.
 
 - polyCutUVValues: the native Tool Settings has no scripted sheet, so the procedure opens a separate settings window when called without a sheet. Steady stroke, loop speed, texture borders, border colour and UV shell colouring are retained by the context. The native tool does not apply those settings. Topological symmetry uses a selected seam edge in place of launching an edge picker.
 
-- namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
+- namespaceEditor: the namespace tree uses a text suffix to mark the current namespace. The Relative Namespace checkbox keeps its state in an option variable until the host supports relative name resolution. Context Help goes through Aztek's documentation resolver. Rename uses the shared namespace prompt, which defaults to Cancel in batch.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
