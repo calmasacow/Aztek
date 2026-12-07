@@ -1094,6 +1094,12 @@ fn symmetric_modelling(s: &mut Session, a: &Args) -> CmdResult {
         s.extras.symmetry.on = v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0);
     }
     let meshes = sym_meshes(s);
+    if meshes.is_empty() {
+        if want_topo == Some(true) {
+            fail!("symmetricModelling: select an edge on the seam for topological symmetry");
+        }
+        return Ok(Value::Null);
+    }
     let e = (s.extras.symmetry.on, s.extras.symmetry.axis.clone(), s.extras.symmetry.about.clone());
     s.graph.open_chunk("Symmetry");
     let r = (|| -> CmdResult<()> {

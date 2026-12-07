@@ -4954,6 +4954,12 @@ scenes: the same picture but for line edges.
   sflip, tflip and swapSt are not read in the view, as Harold does not read them either; the dome's format is read as
   latlong whatever it says, as in Harold.
 
+### UV Toolkit Arrange and Layout (07/12/2026, #934)
+
+- The scripted options remember distribution spacing, layout axis and measurement mode. The actions use the UV
+  shell commands for directional and target distribution, orientation, stacking and layout. The panel measures
+  selected UVs and copies the result. Pixel distances are shown at common square resolutions.
+
 ### Hotbox and marking menus (07/12/2026)
 
 - The Hotbox and marking menus draw inside the window that opened them, including floating Hypershade and Node Editor.
@@ -6676,6 +6682,14 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+
+## Evaluation Manager HUD
+
+07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
+
+## Cut and Sew UV tool settings
+
+07/12/2026. The Cut and Sew settings procedures read and reset the tool context and control geometric symmetry. The checker toggle also updates existing UV editors. Drawing and brush settings that the native tool does not use are retained by the context.
 
 ## Scripted Namespace Editor
 

@@ -276,6 +276,7 @@ the script uses it.
 - skinClusterList: skinClusterList: needs textScrollList's empty-list label (left out)
 - skinClusterList: skinClusterListRefresh: needs skinClusterChain (stand-in from listHistory), canFilterCopySkinWeights/doCopySkinWeightsArgList.mel (filtering taken as allowed), artSkinFindSkinClusterNodesFiltered/artAttrSkinJointMenu.mel (paint list left empty)
 - skinClusterList: skinClusterListRefresh: needs objectType -isAType controlPoint to be true for shapes (any shape from ls -shapes is taken instead), skinCluster's .ptt attribute, and skinCluster nodes reachable with listConnections -destination -type skinCluster from the deformed object
+- namespaceTreeView: all procs: needs the treeView control (namespaceTreeView, _update, _rename, _select, _getSelectedItems fail or report an invalid tree without it)
 - namespaceTreeView: namespaceTreeView_update, namespaceTreeView_rename: needs namespaceInfo -absoluteName with -listOnlyNamespaces (returns ":") and with -parent (returns the current namespace); relative results are made absolute instead
 - performCreateDynamicConstraint: performCreateDynamicConstraint: needs doCreateNConstraint (warns)
 - performCreateDynamicConstraint: option box: needs uiTemplate DefaultTemplate (pushed only when it exists)
@@ -522,6 +523,7 @@ the script uses it.
 - oneClickUtilities: all procedures: the host has no one-click FBX transfer service or environment contract; selection cleanup uses the scene, the send/receive choices are kept in option variables, and the send filename uses the temporary folder with a serial fallback
 - performTextureToGeom: all procedures: the host has no texture-to-geometry conversion dialog or direct conversion command; the file and choices are kept in option variables, the command text is returned for the caller, and the UI helpers only touch controls that exist
 - uvTkBuildAlignSnapOptions: the UV editor align and snap panel: the host may lack the UV editor buttons and shell tools; the actions call the alignment and snap commands where present, record the request, and keep every bound and direction in option variables
+- uvTkBuildArrangeLayoutOptions: the scripted options use the existing UV shell commands. Pixel distance lists common square resolutions because the panel has no displayed texture size. Copy to Clipboard requires the graphical session's Qt clipboard.
 - performUVSnapshot: all procedures: the host has no scriptable UV snapshot options window; the file, size, anti-alias and draw choice are kept in option variables, the command text is returned for the caller, and the UI updates only touch fields that exist
 - shelf: all procedures: the host shelf tabs are not scriptable for every control; the shelf names, selected index, current name, direction and tab visibility are kept in option variables, and the menu and shelf controls are updated when present
 - buildViewMenu: all procedures: the host has no scriptable workspace list, output-window registry or z-order menu; workspace names and the current layout are kept in option variables, the menus are rebuilt in place, and the reset/delete actions record their updates
@@ -612,4 +614,8 @@ the script uses it.
 - dynSetClipEffectsOptionControls: the option rows write the same dynClip* option variables the effect command strings read; the parent layout is the caller's, and each row's control has a fixed name.
 - dynSetClipEffectsOptionVars: factory values are the defaults of the command strings in performDynamicsClipEffects; without the factory flag existing values are kept.
 - iiWindowEditor: Aztek has no image window editor, so the editor is a window with a picture control, a menu bar and a popup; the image, buffer mode, axis switch and written file live in optionVars, and loading and writing go through fileDialog2.
+- initHUDScriptsEvaluationManager: the evaluation and cache HUD toggles update existing display blocks and save preferences, while Aztek does not create those blocks at startup. The OpenCL callbacks toggle the built-in deformer evaluator setting without loading an external plug-in.
+
+- polyCutUVValues: the native Tool Settings has no scripted sheet, so the procedure opens a separate settings window when called without a sheet. Steady stroke, loop speed, texture borders, border colour and UV shell colouring are retained by the context. The native tool does not apply those settings. Topological symmetry uses a selected seam edge in place of launching an edge picker.
+
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
