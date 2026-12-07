@@ -716,3 +716,9 @@ the script uses it.
 - AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
 - AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
 
+- renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
+- renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
+- renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run
+- renderCreateBarUI: buildRenderNodeTreeListerContent: needs the asset list and a favourites store attached to the lister; the favourites are kept in a script array and the asset list is not built
+- renderCreateBarUI: renderCreateBarPopupMenuCB: needs treeLister -resultsPathUnderCursor and -itemScript; the selected tree item and its stored command stand in, and third-party right-click items are not added
+- renderCreateBarUI: renderCreateBarPopupCreate2DTexture: needs treeLister -executeItem; the stored command is run, and refreshCreateNodeUI is called when it exists
