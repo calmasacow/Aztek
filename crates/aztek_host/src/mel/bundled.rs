@@ -176,6 +176,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/createMeshNode.mel", include_str!("../../../../scripts/others/createMeshNode.mel")),
     ("others/createMeshNodeUnder.mel", include_str!("../../../../scripts/others/createMeshNodeUnder.mel")),
     ("others/createModelPanelMenu.mel", include_str!("../../../../scripts/others/createModelPanelMenu.mel")),
+    ("others/createNormalSurfaceManip.mel", include_str!("../../../../scripts/others/createNormalSurfaceManip.mel")),
     ("others/createObjectTypeFilters.mel", include_str!("../../../../scripts/others/createObjectTypeFilters.mel")),
     ("others/createOutlinerPanelMenu.mel", include_str!("../../../../scripts/others/createOutlinerPanelMenu.mel")),
     ("others/createShapePanelMenu.mel", include_str!("../../../../scripts/others/createShapePanelMenu.mel")),

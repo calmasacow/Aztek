@@ -581,3 +581,4 @@ the script uses it.
 - AErenderLayerNoScroll: AErenderLayerNewGroup/AErenderLayerReplaceGroup: needs a shading group override node and a connection from shadingGroupOverride; the group's name is kept in an option variable
 - AErenderQualityTemplate: AEdefaultQualityNew/AEdefaultQualityReplace: needs a stored quality preset on the render quality node; the six preset values are kept in option variables and written to the matching attributes
 - AEresolutionTemplate: all procedures: needs separate lock controls for width and height; the aspect lock and lockDeviceAspectRatio attributes stand in for them
+- createNormalSurfaceManip: all procedures: needs a dedicated normal-surface manipulator; the parts are an ordinary group, NURBS plane, curves, loft and ramp, and their names are kept as attributes on the group

@@ -6059,7 +6059,7 @@ createNodeSyncMenus		string $ned	createNodePanel.mel	missing
 createNodeUnloadPluginCallback		string $plugin	createNodePanel.mel	missing	
 createNodeWindow	string		createNodeWindow.mel	missing	
 createNodeWindowClosed		string $whichPanel	createNodeWindow.mel	missing	
-createNormalSurfaceManip	string	string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV	createNormalSurfaceManip.mel	missing	
+createNormalSurfaceManip	string	string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 createNurbsCircleProperties			createNurbsCircleProperties.mel	missing	
 createNurbsCircleValues		string $toolName	createNurbsCircleValues.mel	missing	
 createNurbsConeProperties			createNurbsConeProperties.mel	missing	
@@ -6669,7 +6669,7 @@ deleteNclothCacheSetup		string $parent, int $forceFactorySettings	performDeleteN
 deleteNclothHistoryCallback		string $parent, int $doIt	performDeleteNClothHistory.mel	missing	
 deleteNclothHistorySetup		string $parent, int $forceFactorySettings	performDeleteNClothHistory.mel	missing	
 deleteNonShards	string[]	string $object, string $shardName	includeShatterEffectsGlobals.mel	missing	
-deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	missing	
+deleteNormalSurfaceManip	int	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 deletePanel		string $whichPanel	deletePanel.mel	done	scripts/others/deletePanel.mel
 deletePanelNoConfirm		string $whichPanel	deletePanel.mel	missing	
 deletePipelineSubMenu		string $subMenu	insertPipelineSubMenu.mel	missing	
@@ -7976,7 +7976,7 @@ getDeformerSet	string	string $deformerName	performBlendShape.mel	done	scripts/ot
 getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
-getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
@@ -8061,18 +8061,18 @@ getLocalView	string	string $activeView, string $node	showEditor.mel	done	scripts
 getLocalizedWsComponentLabel	string	string $nameEN	getLocalizedWsComponentLabel.mel	missing	
 getLockReferenceExcludedAttributes	string[]		getLockReferenceExcludedAttributes.mel	missing	
 getLockReferenceExcludedNodeTypes	string[]		getLockReferenceExcludedNodeTypes.mel	missing	
-getLoftFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getLoftFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getLookdevNodes	string[]	string $node	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 getLoopVertices	string[]		polyRotateUVsByVertex.mel	missing	
 getMapIdFromUVSetName	int	string $polyObj, string $uvSetName	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMapIndexFromStrokeUVName	int	string $strokeObj, int $index	getMapIndexFromStrokeUVName.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMarkedObjects	string[]	string $object, string $attribute	includeEffectsGlobals.mel	missing	
 getMatchingItem	string	string $list[], string $matchList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-getMaxCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getMaxCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getMayaPanelTypes	string[]	int $isScripted	getMayaPanelTypes.mel	missing	
 getMenuSetPrefix	string	string $menu	findMenuItem.mel	missing	
 getMergeElementsType	int		performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
-getMinCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getMinCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getModelEditorViewVars		string $modelEd	doPlayblastArgList.mel	missing	
 getMultiCameraChildren	string[]	string $camera	getMultiCameraRenderList.mel	missing	
 getMultiCameraRenderList	string[]	string $camera	getMultiCameraRenderList.mel	missing	
@@ -8137,7 +8137,7 @@ getPrimaryNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorP
 getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads a connected HIKProperty2State or the first one
 getPublishedEffectNode	string	string $container, string $name	getEffectsAssets.mel	missing	
 getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing	
-getRampFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getRampFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getRebuildCurveCommand	string	int $noObject	getRebuildCurveCommand.mel	missing	
 getRelatedProxies	string[]	string $refNode	getRelatedProxies.mel	missing	
 getRelatedReference	string	string $relNode	getRelatedReference.mel	done	scripts/others/getRelatedReference.mel
@@ -8148,7 +8148,7 @@ getRenderSettingPresetArgs	string[]	string $renderer	getRenderSettingPresetArgs.
 getRenderViewRenderTarget	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getRenderableCameras	string[]		getRenderableCameras.mel	done	scripts/others/getRenderableCameras.mel
 getRendererTabLayout	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-getResolutionPlaneFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
+getResolutionPlaneFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 getRigFkNodes	string[]	string $pCharacter, int $includeRefNode	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getRigStyleColorRGB	float[]	string $c	hikRigDisplayUtils.mel	missing	
 getRunTimeCommandAnnotation	string	string $runTimeCommand	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
@@ -9519,7 +9519,7 @@ isMergeTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUti
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 isNConstraint			nConstraintMembershipTool.mel	missing	
 isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
-isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	missing	
+isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
 isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isObjectTemplated	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
