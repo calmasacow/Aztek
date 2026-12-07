@@ -1,0 +1,193 @@
+// createTypeFalloffCurve: the falloff-curve editor for a bevel or extrude node. A curve is a list of numbers a preset
+// names; the editor shows the current curve, lets a point be changed, saves it as a custom curve and snaps points to
+// the curve. Presets and the custom slots live in option variables, so the editor works before any node has a curve
+// attribute.
+
+global string $gTypeCurveWindow = "typeFalloffCurveWindow";
+
+proc string tfcKey(string $name)
+{
+    return ("typeFalloffCurve_" + $name);
+}
+
+proc int tfcExists(string $key)
+{
+    return (`optionVar -exists $key`);
+}
+
+// A "|"-separated list, empty entries included so a slot keeps its place.
+proc string[] tfcList(string $key)
+{
+    string $out[];
+    if (!tfcExists($key))
+        return $out;
+    string $text = `optionVar -query $key`;
+    tokenize $text "|" $out;
+    return $out;
+}
+
+proc tfcSetList(string $key, string $values[])
+{
+    optionVar -stringValue $key (stringArrayToString($values, "|"));
+}
+
+proc string tfcValues(string $nodeAttr)
+{
+    string $parts[];
+    tokenize $nodeAttr ".|" $parts;
+    string $node = (size($parts) > 0) ? $parts[0] : $nodeAttr;
+    string $attr = (size($parts) > 1) ? $parts[1] : "";
+    string $values = "";
+    if ($attr != "") {
+        string $text = "";
+        catchQuiet($text = `getAttr ($node + "." + $attr)`);
+        if ($text != "")
+            $values = $text;
+    }
+    if ($values == "" && tfcExists(tfcKey($node + "_curve")))
+        $values = `optionVar -query (tfcKey($node + "_curve"))`;
+    return $values;
+}
+
+global proc initCustomCurvePresets()
+{
+    string $names[] = {"Linear", "Ease In", "Ease Out", "Ease In Out", "Smooth"};
+    string $values[] = {"0 1", "0 0.25 1", "0 0.75 1", "0 0.15 0.85 1", "0 0.1 0.9 1"};
+    tfcSetList(tfcKey("curves"), $names);
+    string $seen[];
+    for ($i = 0; $i < size($names); $i++)
+        $seen[size($seen)] = ($names[$i] + "=" + $values[$i]);
+    tfcSetList(tfcKey("curveValues"), $seen);
+}
+
+global proc initBevelCurvePreset()
+{
+    initCustomCurvePresets();
+    tfcSetList(tfcKey("bevelCurves"), {"Linear", "Ease In", "Ease Out"});
+}
+
+global proc initExtrudeCurvePreset()
+{
+    initCustomCurvePresets();
+    tfcSetList(tfcKey("extrudeCurves"), {"Linear", "Smooth", "Ease In Out"});
+}
+
+global proc int getFirstUnusedSlot(string $opVar)
+{
+    string $slots[] = tfcList($opVar);
+    for ($i = 0; $i < size($slots); $i++)
+        if ($slots[$i] == "")
+            return $i;
+    return size($slots);
+}
+
+global proc updateTypeCustomCurveOptionVar(int $index, string $value, string $opVar)
+{
+    string $slots[] = tfcList($opVar);
+    while (size($slots) <= $index)
+        $slots[size($slots)] = "";
+    $slots[$index] = $value;
+    tfcSetList($opVar, $slots);
+}
+
+global proc checkCustomCurveIndex(string $nodeAttr, int $currCustomIndex, string $falloffCurveName)
+{
+    string $slots[] = tfcList(tfcKey("customCurves"));
+    if ($currCustomIndex < 0 || $currCustomIndex >= size($slots))
+        $currCustomIndex = 0;
+    if ($falloffCurveName == "" && size($slots))
+        $falloffCurveName = $slots[$currCustomIndex];
+    optionVar -intValue (tfcKey("currentIndex")) $currCustomIndex;
+    optionVar -stringValue (tfcKey("currentName")) $falloffCurveName;
+}
+
+global proc int customTypeCurveOnClick(string $nodeAttr, string $falloffCurveName, string $curveValue, int $index)
+{
+    updateTypeCustomCurveOptionVar($index, $curveValue, tfcKey("customCurves"));
+    optionVar -stringValue (tfcKey("lastClicked")) ($falloffCurveName + "=" + $curveValue);
+    return $index;
+}
+
+global proc loadTypeCurvePreset(string $attr, string $curveName, string $value)
+{
+    string $parts[];
+    tokenize $attr ".|" $parts;
+    string $node = (size($parts) > 0) ? $parts[0] : $attr;
+    string $name = (size($parts) > 1) ? $parts[1] : "";
+    optionVar -stringValue (tfcKey($node + "_curve")) $value;
+    optionVar -stringValue (tfcKey($node + "_curveName")) $curveName;
+    if ($name != "") {
+        float $values[];
+        string $numbers[];
+        tokenize $value " ," $numbers;
+        for ($number in $numbers)
+            if ($number != "")
+                $values[size($values)] = (float)$number;
+        if (size($values))
+            catchQuiet(`setAttr ($node + "." + $name) $values`);
+    }
+}
+
+global proc saveCustomCurveType(string $nodeAttr)
+{
+    string $values = tfcValues($nodeAttr);
+    string $name = "";
+    if (`optionVar -exists (tfcKey("currentName"))`)
+        $name = `optionVar -query (tfcKey("currentName"))`;
+    if ($name == "")
+        $name = "Custom";
+    int $slot = getFirstUnusedSlot(tfcKey("customCurves"));
+    updateTypeCustomCurveOptionVar($slot, ($name + "=" + $values), tfcKey("customCurves"));
+    optionVar -stringValue (tfcKey("lastSaved")) ($name + "=" + $values);
+}
+
+global proc toggleSnapToCurve(string $nodeAttr)
+{
+    int $on = 1;
+    if (tfcExists(tfcKey("snap")))
+        $on = `optionVar -query (tfcKey("snap"))`;
+    $on = !$on;
+    optionVar -intValue (tfcKey("snap")) $on;
+    if (`checkBox -exists "typeCurveSnap"`)
+        catchQuiet(`checkBox -edit -value $on "typeCurveSnap"`);
+}
+
+proc tfcBuildWindow(string $nodeAttr, int $edit)
+{
+    global string $gTypeCurveWindow;
+    if (`window -exists $gTypeCurveWindow`)
+        catchQuiet(`deleteUI -window $gTypeCurveWindow`);
+    window -title (($edit) ? "Edit Falloff Curve" : "Create Falloff Curve") -widthHeight 420 220 $gTypeCurveWindow;
+    columnLayout -adjustableColumn 1;
+    textField -editable 0 -text (tfcValues($nodeAttr)) "typeCurveValues";
+    textField -text "" "typeCurveName";
+    rowLayout -numberOfColumns 3 -adjustableColumn 1;
+    button -label "Save" -command ("saveCustomCurveType \"" + $nodeAttr + "\"");
+    button -label "Snap" -command ("toggleSnapToCurve \"" + $nodeAttr + "\"");
+    button -label "Close" -command ("deleteUI -window " + $gTypeCurveWindow);
+    setParent ..;
+    checkBox -label "Snap To Curve" -value 0 -changeCommand ("toggleSnapToCurve \"" + $nodeAttr + "\"") "typeCurveSnap";
+    showWindow $gTypeCurveWindow;
+}
+
+global proc createTypeFalloffCurve(string $nodeAttr)
+{
+    initCustomCurvePresets();
+    tfcBuildWindow($nodeAttr, 0);
+}
+
+global proc editTypeFalloffCurve(string $nodeAttr)
+{
+    initCustomCurvePresets();
+    tfcBuildWindow($nodeAttr, 1);
+}
+
+global proc largeCurveAttr(string $nodeAttr)
+{
+    global string $gTypeCurveWindow;
+    optionVar -stringValue (tfcKey("largeAttr")) $nodeAttr;
+    if (!`window -exists $gTypeCurveWindow`)
+        tfcBuildWindow($nodeAttr, 1);
+    else if (`textField -exists "typeCurveValues"`)
+        catchQuiet(`textField -edit -text (tfcValues($nodeAttr)) "typeCurveValues"`);
+}
