@@ -621,3 +621,5 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- hikInputSourceUtils: hikGetRetargetCharacters and hikGetInputType: the graph has one direct source and no layered retargeter. Queries return an empty layer name alongside a direct source when layers are requested.
+- hikInputSourceUtils: hikSetLiveCharacterInput: there is no live stream client. The script stops the existing solve and records the requested input kind for this character in the session.

@@ -1,0 +1,156 @@
+// Input kinds used by Humanoid IK scripts: -1 none, 0 stance, 1 rig, 2 layered, 3 direct, 4 live.
+// Aztek has a direct retargeter but no layered retargeter or live stream client.
+
+proc int hikInputSourceValid(string $character)
+{
+    return $character != "" && `objExists $character` && `nodeType $character` == "HIKCharacterNode";
+}
+
+// Keep unrepresented input modes with the character's identity and the source observed when setting the mode.
+// If another tool changes the graph's source, the graph takes precedence.
+proc int hikInputSourceFallbackIndex(string $character)
+{
+    global string $gHikInputFallbackIds[];
+    string $ids[] = `ls -uuid $character`;
+    if (!size($ids))
+        return -1;
+    for ($i = 0; $i < size($gHikInputFallbackIds); $i++) {
+        if ($gHikInputFallbackIds[$i] == $ids[0])
+            return $i;
+    }
+    return -1;
+}
+
+proc hikInputSourceSetFallback(string $character, int $mode)
+{
+    global string $gHikInputFallbackIds[];
+    global string $gHikInputFallbackSources[];
+    global int $gHikInputFallbackModes[];
+    int $index = hikInputSourceFallbackIndex($character);
+    if ($index < 0) {
+        if ($mode == -2)
+            return;
+        string $ids[] = `ls -uuid $character`;
+        if (!size($ids))
+            return;
+        $index = size($gHikInputFallbackIds);
+        $gHikInputFallbackIds[$index] = $ids[0];
+    }
+    $gHikInputFallbackSources[$index] = `hikGetCharacterInputString $character`;
+    $gHikInputFallbackModes[$index] = $mode;
+}
+
+global proc int hikGetInputType(string $pCharacter)
+{
+    if (!hikInputSourceValid($pCharacter))
+        return -1;
+    string $source = `hikGetCharacterInputString $pCharacter`;
+    global string $gHikInputFallbackSources[];
+    global int $gHikInputFallbackModes[];
+    int $index = hikInputSourceFallbackIndex($pCharacter);
+    if ($index >= 0 && $gHikInputFallbackModes[$index] != -2) {
+        if ($gHikInputFallbackSources[$index] == $source)
+            return $gHikInputFallbackModes[$index];
+        $gHikInputFallbackModes[$index] = -2;
+    }
+
+    if ($source == "Stance")
+        return 0;
+    if ($source == "Control Rig")
+        return 1;
+    if (hikInputSourceValid($source))
+        return 3;
+    return -1;
+}
+
+global proc string[] hikGetRetargetCharacters(string $pCharacter, int $pGetLayers)
+{
+    string $result[];
+    if (hikGetInputType($pCharacter) != 3)
+        return $result;
+    $result[0] = `hikGetCharacterInputString $pCharacter`;
+    if ($pGetLayers)
+        $result[1] = "";
+    return $result;
+}
+
+global proc string hikGetRetargetCharacterInput(string $pCharacter)
+{
+    string $sources[] = hikGetRetargetCharacters($pCharacter, 0);
+    if (size($sources))
+        return $sources[0];
+    return "";
+}
+
+global proc hikSetDirectCharacterInputNoRetarget(string $pCharacter, string $pNewCharacterSrc)
+{
+    if (!hikInputSourceValid($pCharacter) || !hikInputSourceValid($pNewCharacterSrc))
+        return;
+    hikSetCharacterInput $pCharacter $pNewCharacterSrc;
+    hikInputSourceSetFallback($pCharacter, -2);
+}
+
+global proc hikSetRigInput(string $pCharacter)
+{
+    if (!hikInputSourceValid($pCharacter))
+        return;
+    string $rigs[] = `listConnections -type "HIKControlSetNode" $pCharacter`;
+    if (!size($rigs))
+        hikCreateControlRig $pCharacter;
+    hikSetCharacterInput $pCharacter "Control Rig";
+    hikInputSourceSetFallback($pCharacter, -2);
+}
+
+global proc hikSetInactiveStanceInput(string $pCharacter)
+{
+    if (!hikInputSourceValid($pCharacter))
+        return;
+    hikEnableCharacter $pCharacter false;
+    hikInputSourceSetFallback($pCharacter, -1);
+}
+
+global proc hikSetStanceInput(string $pCharacter)
+{
+    if (!hikInputSourceValid($pCharacter))
+        return;
+    hikSetCharacterInput $pCharacter "Stance";
+    hikInputSourceSetFallback($pCharacter, -2);
+}
+
+global proc hikSetLiveCharacterInput(string $pCharacter)
+{
+    if (!hikInputSourceValid($pCharacter))
+        return;
+    hikEnableCharacter $pCharacter false;
+    hikInputSourceSetFallback($pCharacter, 4);
+}
+
+global proc int hikIsCharacterInputTypeStance(string $character)
+{
+    return hikGetInputType($character) == 0;
+}
+
+global proc int hikIsCharacterInputTypeRig(string $character)
+{
+    return hikGetInputType($character) == 1;
+}
+
+global proc int hikIsCharacterInputTypeLayered(string $character)
+{
+    return hikGetInputType($character) == 2;
+}
+
+global proc int hikIsCharacterInputTypeDirect(string $character)
+{
+    return hikGetInputType($character) == 3;
+}
+
+global proc int hikIsCharacterInputTypeLive(string $character)
+{
+    return hikGetInputType($character) == 4;
+}
+
+global proc int hikIsCharacterInputTypeNone(string $character)
+{
+    return hikGetInputType($character) == -1;
+}
