@@ -83,7 +83,7 @@ if "RESULT" in os.environ:
     try:
         probe()
     except BaseException:
-        traceback.print_exc()
+        os.write(2, traceback.format_exc().encode())
         os._exit(1)
     os._exit(0)
 
