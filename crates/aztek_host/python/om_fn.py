@@ -413,7 +413,7 @@ class MFnDependencyNode(MFnBase):
 
     @property
     def isLocked(self):
-        return _CBool(False)
+        return _CBool(_api("node.info", id=self._id())["locked"])
 
     @property
     def isShared(self):

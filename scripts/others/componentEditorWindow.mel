@@ -1,9 +1,663 @@
-// componentEditorWindow: opens the Component Editor (Aztek's own window, the ComponentEditor runtime command).
+// componentEditorWindow: the Component Editor window and the callbacks around it. The editor itself is the host's
+// ComponentEditor control; this file builds its form, menus, tab strip, slider range and auto-normalization row, and
+// keeps the shared choices in option variables. Where the host's editor control answers no operation labels or lacks a
+// flag, the tab list and the setting fall back to option variables, and the limitations are in docs/SCRIPT_GAPS.md.
 
-global proc componentEditorWindow()
+// The default tabs the editor starts with when the control answers no operation labels.
+proc string[] ceOperationLabels(string $editor)
 {
-    if (`exists ComponentEditor`)
-        eval "ComponentEditor";
+    string $labels[];
+    catchQuiet($labels = `componentEditor -query -operationLabels $editor`);
+    if (size($labels) > 0)
+        return $labels;
+    if (`optionVar -exists CEdefaultOperationLabels`)
+        $labels = `optionVar -query CEdefaultOperationLabels`;
+    if (size($labels) == 0)
+        $labels = {"Vertices", "Edges", "Faces", "UVs", "Vertex/Face", "Edges/Faces", "Polygons"};
+    string $custom[] = {};
+    if (`optionVar -exists CEcustomTabOrder`)
+        catchQuiet($custom = `optionVar -query CEcustomTabOrder`);
+    for ($title in $custom)
+        if (!stringArrayContains($title, $labels))
+            $labels[size($labels)] = $title;
+    return $labels;
+}
+
+proc int ceOperationIndex(string $editor)
+{
+    int $index = 1;
+    catchQuiet($index = `optionVar -query CEoperationType`);
+    return ($index < 1) ? 1 : $index;
+}
+
+proc ceInitOptionVars()
+{
+    optionVar -init false -category "Component Editor"
+        -intValue CEAutoUpdate 1
+        -intValue CEShowAllCols 1
+        -intValue CEJustifyHeaders 0
+        -intValue CEShowNamespaces 1
+        -intValue CESortAlpha 1
+        -intValue CEShowPathName 1
+        -intValue CEoperationType 1;
+}
+
+proc ceUpdateAutoNormalization(string $optionMenu)
+{
+    int $value = GetNormalizationValue();
+    int $selection = 1;
+    if ($value == 0)
+        $selection = 2;
+    else if ($value == 1)
+        $selection = 3;
+    else if ($value == 2)
+        $selection = 4;
+    if (`optionMenuGrp -exists $optionMenu`)
+        catchQuiet(`optionMenuGrp -edit -select $selection $optionMenu`);
+}
+
+proc ceSyncWindowToOptionVars(string $editor)
+{
+    ceInitOptionVars();
+    int $on;
+    $on = `optionVar -query CEAutoUpdate`;
+    int $editorOn = 0;
+    catchQuiet($editorOn = `componentEditor -query -lockInput $editor`);
+    if (($on == 0) != $editorOn)
+        catchQuiet(`componentEditor -edit -lockInput ($on == 0) $editor`);
+
+    int $showAll = `optionVar -query CEShowAllCols`;
+    int $hideZero = 0;
+    catchQuiet($hideZero = `componentEditor -query -hideZeroColumns $editor`);
+    if ($showAll != $hideZero)
+        catchQuiet(`componentEditor -edit -hideZeroColumns $showAll $editor`);
+
+    int $justify = `optionVar -query CEJustifyHeaders`;
+    int $editorJustify = 0;
+    catchQuiet($editorJustify = `componentEditor -query -justifyHeaders $editor`);
+    if ($justify != $editorJustify)
+        catchQuiet(`componentEditor -edit -justifyHeaders $justify $editor`);
+
+    int $namespaces = `optionVar -query CEShowNamespaces`;
+    int $editorNamespaces = 0;
+    catchQuiet($editorNamespaces = `componentEditor -query -showNamespaces $editor`);
+    if ($namespaces != $editorNamespaces)
+        catchQuiet(`componentEditor -edit -showNamespaces $namespaces $editor`);
+
+    int $sort = `optionVar -query CESortAlpha`;
+    int $editorSort = 0;
+    catchQuiet($editorSort = `componentEditor -query -sortAlpha $editor`);
+    if ($sort != $editorSort)
+        catchQuiet(`componentEditor -edit -sortAlpha $sort $editor`);
+
+    int $showPath = `optionVar -query CEShowPathName`;
+    int $hidePath = 0;
+    catchQuiet($hidePath = `componentEditor -query -hidePathName $editor`);
+    if (($showPath == 0) != $hidePath)
+        catchQuiet(`componentEditor -edit -hidePathName (!$showPath) $editor`);
+}
+
+proc ceInitSlider(string $slider, string $minField, string $maxField)
+{
+    optionVar -init false -category "Component Editor"
+        -floatValue componentEditorSliderMin 0.0
+        -floatValue componentEditorSliderMax 1.0;
+    float $min = `optionVar -query componentEditorSliderMin`;
+    float $max = `optionVar -query componentEditorSliderMax`;
+    string $command = "updateComponentEditorSliderRange(\"" + $slider + "\", \"" + $minField + "\", \"" + $maxField + "\");";
+    catchQuiet(`floatField -edit -changeCommand $command -value $min $minField`);
+    catchQuiet(`floatField -edit -changeCommand $command -value $max $maxField`);
+    updateComponentEditorSliderRange($slider, $minField, $maxField);
+}
+
+global proc int GetNormalizationValue()
+{
+    int $first = -1;
+    int $value = -1;
+    int $mixed = 0;
+    string $selected[] = `ls -selection`;
+    for ($node in $selected) {
+        string $history[] = {};
+        catchQuiet($history = `listHistory -pdo true $node`);
+        for ($item in $history) {
+            if (`nodeType $item` != "skinCluster")
+                continue;
+            string $plug = $item + ".normalizeWeights";
+            if (!`attributeExists "normalizeWeights" $item`)
+                continue;
+            int $current = `getAttr $plug`;
+            if ($first != -1 && $current != $first) {
+                $mixed = 1;
+                break;
+            }
+            $first = $current;
+            $value = $current;
+        }
+        if ($mixed)
+            break;
+    }
+    return $mixed ? -1 : $value;
+}
+
+global proc compEdPrecisionPrompt(string $compEdName)
+{
+    int $old = 3;
+    catchQuiet($old = `optionVar -query CEPrecision`);
+    string $parent = "";
+    catchQuiet($parent = `componentEditor -query -parent $compEdName`);
+    string $tokens[];
+    tokenize($parent, "|", $tokens);
+    int $next = $old;
+    if (`exists precisionPrompt`) {
+        catchQuiet($next = `precisionPrompt $tokens[0] $old 15`);
+    } else {
+        // No precision prompt here: the value stays as it is.
+        warning "Set the Component Editor precision through the option box.";
+    }
+    if ($next > 0) {
+        catchQuiet(`componentEditor -edit -precision $next $compEdName`);
+        optionVar -intValue CEPrecision $next;
+    }
+}
+
+global proc buildCompEdContextHelpItems(string $nameRoot, string $menuParent)
+{
+    catchQuiet(`menuItem -label "Help on Component Editor" -enableCommandRepeat false
+        -command "showHelp ComponentEditor"`);
+}
+
+global proc compEdForceLoad(string $compEdName)
+{
+    int $was = 0;
+    catchQuiet($was = `componentEditor -query -lockInput $compEdName`);
+    catchQuiet(`componentEditor -edit -lockInput false $compEdName`);
+    if ($was)
+        catchQuiet(`componentEditor -edit -lockInput true $compEdName`);
+}
+
+global proc buildCompEdMenus(string $compEdName, string $tabLayout)
+{
+    ceInitOptionVars();
+    menu -label "Options" -tearOff true -postMenuCommandOnce true -familyImage "menuIconOptions.png";
+
+    menuItem -label "Auto Update" -checkBox (`optionVar -query CEAutoUpdate`)
+        -annotation "Follow the selection as it changes."
+        -command ("compEdMenuCmd CEMIAutoUpdate \"" + $compEdName + "\"") "CEMIAutoUpdate";
+
+    menuItem -label "Show All Columns" -checkBox (`optionVar -query CEShowAllCols`)
+        -annotation "Show columns even when every value in them is zero."
+        -command ("compEdMenuCmd CEMIShowAllCols \"" + $compEdName + "\"") "CEMIShowAllCols";
+
+    menuItem -label "Right Justify Headers" -checkBox (!`optionVar -query CEJustifyHeaders`)
+        -annotation "Put the column titles on the right."
+        -command ("compEdMenuCmd CEJustifyHeaders \"" + $compEdName + "\"") "CEJustifyHeaders";
+
+    menuItem -label "Show Namespaces" -checkBox (`optionVar -query CEShowNamespaces`)
+        -annotation "Include namespaces in the component names."
+        -command ("compEdMenuCmd CEMIShowNamespaces \"" + $compEdName + "\"") "CEMIShowNamespaces";
+
+    menuItem -label "Sort Alphabetically" -checkBox (`optionVar -query CESortAlpha`)
+        -annotation "Sort the rows by name instead of hierarchy."
+        -command ("compEdMenuCmd CEMISortAlpha \"" + $compEdName + "\"") "CEMISortAlpha";
+
+    menuItem -label "Show Path Name" -checkBox (`optionVar -query CEShowPathName`)
+        -annotation "Show each component's full path."
+        -command ("compEdMenuCmd CEMIShowPathName \"" + $compEdName + "\"") "CEMIShowPathName";
+
+    menuItem -label "Change Precision..."
+        -annotation "Choose the number of decimal places."
+        -command ("compEdPrecisionPrompt \"" + $compEdName + "\"");
+
+    menuItem -label "Remember This Layout"
+        -command ("componentEditorRememberWindow \"" + $compEdName + "\" \"" + $tabLayout + "\"") "CEMIRememberWindow";
+    menuItem -label "Delete Current Layout"
+        -command ("componentEditorRemoveTab \"" + $compEdName + "\" \"" + $tabLayout + "\"") "CEMIDeleteTab";
+
+    setParent -menu ..;
+
+    menu -label "Layout" -tearOff true -postMenuCommandOnce true -familyImage "menuIconOptions.png";
+    menuItem -label "Load Selected Components"
+        -annotation "Fill the editor with the selected components."
+        -command ("compEdMenuCmd CEMILoad \"" + $compEdName + "\"") "CEMILoad";
+    menuItem -label "Show Selected Columns"
+        -annotation "Show only the columns the selection touches."
+        -command ("compEdMenuCmd CEMIShowSelectedColumns \"" + $compEdName + "\"") "CEMIShowSelectedColumns";
+    menuItem -label "Show Selected Objects"
+        -annotation "Show only the objects in the selection."
+        -command ("compEdMenuCmd CEMIShowSelectedObjects \"" + $compEdName + "\"") "CEMIShowSelectedObjects";
+    menuItem -label "Show All Columns"
+        -command ("compEdMenuCmd CEMIShowAll \"" + $compEdName + "\"") "CEMIShowAll";
+    setParent -menu ..;
+
+    if (`exists addContextHelpProc`)
+        catchQuiet(`addContextHelpProc $compEdName "buildCompEdContextHelpItems"`);
+}
+
+global proc compEdMenuCmd(string $itemName, string $compEdName)
+{
+    if (!`menuItem -exists $itemName`)
+        return;
+    if ($itemName == "CEMIAutoUpdate") {
+        int $checked = `menuItem -query -checkBox $itemName`;
+        catchQuiet(`componentEditor -edit -lockInput (!$checked) $compEdName`);
+        optionVar -intValue CEAutoUpdate $checked;
+    } else if ($itemName == "CEMILoad") {
+        compEdForceLoad($compEdName);
+    } else if ($itemName == "CEMIShowSelectedColumns") {
+        catchQuiet(`componentEditor -edit -showSelected true $compEdName`);
+    } else if ($itemName == "CEMIShowSelectedObjects") {
+        catchQuiet(`componentEditor -edit -showObjects true $compEdName`);
+    } else if ($itemName == "CEMIShowAll") {
+        catchQuiet(`componentEditor -edit -showSelected false $compEdName`);
+    } else if ($itemName == "CEMIShowAllCols") {
+        int $checked = `menuItem -query -checkBox $itemName`;
+        catchQuiet(`componentEditor -edit -hideZeroColumns $checked $compEdName`);
+        optionVar -intValue CEShowAllCols $checked;
+    } else if ($itemName == "CEJustifyHeaders") {
+        int $justify = !(`menuItem -query -checkBox $itemName`);
+        catchQuiet(`componentEditor -edit -justifyHeaders $justify $compEdName`);
+        optionVar -intValue CEJustifyHeaders $justify;
+    } else if ($itemName == "CEMIShowNamespaces") {
+        int $checked = `menuItem -query -checkBox $itemName`;
+        catchQuiet(`componentEditor -edit -showNamespaces $checked $compEdName`);
+        optionVar -intValue CEShowNamespaces $checked;
+    } else if ($itemName == "CEMIShowPathName") {
+        int $checked = `menuItem -query -checkBox $itemName`;
+        catchQuiet(`componentEditor -edit -hidePathName (!$checked) $compEdName`);
+        optionVar -intValue CEShowPathName $checked;
+    } else if ($itemName == "CEMISortAlpha") {
+        int $checked = `menuItem -query -checkBox $itemName`;
+        catchQuiet(`componentEditor -edit -sortAlpha $checked $compEdName`);
+        optionVar -intValue CESortAlpha $checked;
+    }
+}
+
+global proc setTabOpType(string $tabLayoutName, string $compEdName, int $set)
+{
+    if (!`tabLayout -exists $tabLayoutName`)
+        return;
+    int $current = $set;
+    if ($set == -1)
+        catchQuiet($current = `tabLayout -query -selectTabIndex $tabLayoutName`);
+    if ($current < 1)
+        $current = 1;
+    optionVar -category "Component Editor" -intValue CEoperationType $current;
+    int $zero = $current - 1;
+
+    string $labels[] = ceOperationLabels($compEdName);
+    if ($zero < size($labels))
+        catchQuiet(`componentEditor -edit -operationType $zero $compEdName`);
+
+    string $tabNames[] = {};
+    catchQuiet($tabNames = `tabLayout -query -tabLabel $tabLayoutName`);
+    string $tabName = ($zero < size($tabNames)) ? $tabNames[$zero] : "";
+    int $customizable = ($tabName != "Polygons" && $tabName != "AdvPolygons" && $tabName != "Particles");
+    if (`menuItem -exists CEMIRememberWindow`)
+        catchQuiet(`menuItem -edit -enable $customizable CEMIRememberWindow`);
+    if (`menuItem -exists CEMIDeleteTab`)
+        catchQuiet(`menuItem -edit -enable ($zero > 6) CEMIDeleteTab`);
+}
+
+global proc updateComponentEditorSliderRange(string $slider, string $minField, string $maxField)
+{
+    float $min = `floatField -query -value $minField`;
+    float $max = `floatField -query -value $maxField`;
+    if ($max > $min) {
+        catchQuiet(`floatSlider -edit -minValue $min -maxValue $max $slider`);
+        optionVar -floatValue componentEditorSliderMin $min;
+        optionVar -floatValue componentEditorSliderMax $max;
+    } else {
+        warning "The slider's maximum must be greater than its minimum.";
+    }
+}
+
+global proc buildComponentEditorTab(string $tabLayout, int $idx, string $label)
+{
+    string $child = "compEdTabChild" + $idx;
+    if (`formLayout -exists $child`)
+        return;
+    string $before = `setParent -query`;
+    setParent $tabLayout;
+    formLayout $child;
+    separator -style "none";
+    setParent ..;
+    if ($before != "")
+        catchQuiet(`setParent $before`);
+    catchQuiet(`tabLayout -edit -tabLabel $child $label $tabLayout`);
+}
+
+global proc string buildComponentEditorControls(string $whichPanel)
+{
+    string $parent = `setParent -query`;
+    string $panel = $whichPanel;
+    if ($panel == "") {
+        string $tokens[];
+        tokenize($parent, "|", $tokens);
+        $panel = "componentEditor";
+        int $i;
+        for ($i = 0; $i < size($tokens); $i++) {
+            if (`gmatch($tokens[$i], "*componentEditorPanel*")`) {
+                $panel = $tokens[$i];
+                break;
+            }
+        }
+    }
+
+    optionVar -init false -category "Component Editor" -intValue CEPrecision 3;
+    int $precision = `optionVar -query CEPrecision`;
+
+    string $connection = $panel + "CESelCon";
+    if (!`selectionConnection -exists $connection`)
+        catchQuiet(`selectionConnection -activeList -parent $parent $connection`);
     else
-        warning "componentEditorWindow: the Component Editor is only there when Aztek runs with its interface.";
+        catchQuiet(`selectionConnection -edit -parent $parent $connection`);
+
+    string $editor = $panel + "ComponEditor";
+    if (!`componentEditor -exists $editor`) {
+        catchQuiet($editor = `componentEditor -unParent -precision $precision -mainListConnection $connection $editor`);
+    } else {
+        catchQuiet(`componentEditor -edit -unParent -mainListConnection $connection $editor`);
+    }
+    if ($editor == "")
+        $editor = $panel + "ComponEditor";
+
+    string $mainForm = `formLayout compEdForm`;
+    setParent $mainForm;
+    string $tabLayout = `tabLayout compEdTab`;
+    catchQuiet(`tabLayout -edit -changeCommand ("setTabOpType \"" + $tabLayout + "\" \"" + $editor + "\" -1") $tabLayout`);
+    setParent ..;
+
+    buildCompEdMenus($editor, $tabLayout);
+
+    setParent $mainForm;
+    frameLayout -label "" compEdFrame;
+    string $compForm = `formLayout`;
+    setParent $compForm;
+    int $autoUpdate = `optionVar -query CEAutoUpdate`;
+    catchQuiet(`componentEditor -edit -lockInput (!$autoUpdate) -parent $compForm $editor`);
+
+    string $valueField = `floatField -width 75`;
+    string $minField = `floatField -precision 2 -width 40`;
+    string $maxField = `floatField -precision 2 -width 40`;
+    string $slider = `floatSlider`;
+    catchQuiet(`componentEditor -edit -floatSlider $slider -floatField $valueField $editor`);
+    ceInitSlider($slider, $minField, $maxField);
+
+    string $autoNorm = `optionMenuGrp -label "Auto Normalization"`;
+    menuItem -label "Mixed" -enable false;
+    menuItem -label "None";
+    menuItem -label "Interactive";
+    menuItem -label "Post";
+    ceUpdateAutoNormalization($autoNorm);
+    catchQuiet(`optionMenuGrp -edit -changeCommand ("OptionMenuSelectionChangeCB \"" + $autoNorm + "\" \"" + $editor + "\"") $autoNorm`);
+    setParent ..;
+    setParent ..;
+
+    setParent $mainForm;
+    string $buttonForm = `formLayout buttonForm`;
+    setParent $buttonForm;
+    catchQuiet(`button -label "Load Components" -command ("compEdMenuCmd CEMILoad \"" + $editor + "\"") reloadBtn`);
+    string $tokens[];
+    tokenize($parent, "|", $tokens);
+    if (size($tokens) == 0 || $tokens[0] != "MayaWindow") {
+        catchQuiet(`button -label "Close"
+            -command ("window -edit -visible false " + ((size($tokens) > 0) ? $tokens[0] : "componentEditorWin")
+                + "; evalDeferred(\"deleteUI -window " + ((size($tokens) > 0) ? $tokens[0] : "componentEditorWin") + "\")")
+            closeBtn`);
+    }
+    setParent ..;
+    setParent ..;
+
+    string $labels[] = ceOperationLabels($editor);
+    int $i;
+    setParent $tabLayout;
+    for ($i = 0; $i < size($labels); $i++) {
+        formLayout ("compEdTabChild" + $i);
+        separator -style "none";
+        setParent ..;
+    }
+    setParent ..;
+    for ($i = 0; $i < size($labels); $i++)
+        catchQuiet(`tabLayout -edit -tabLabel ("compEdTabChild" + $i) $labels[$i] $tabLayout`);
+
+    int $current = `optionVar -query CEoperationType`;
+    if ($current > 0 && $current <= size($labels)) {
+        setTabOpType($tabLayout, $editor, $current);
+        catchQuiet(`tabLayout -edit -selectTabIndex $current $tabLayout`);
+    } else {
+        setTabOpType($tabLayout, $editor, -1);
+    }
+
+    catchQuiet(`formLayout -edit
+        -attachForm compEdTab "top" 0
+        -attachForm compEdTab "left" 0
+        -attachForm compEdTab "right" 0
+        -attachNone compEdTab "bottom"
+        -attachControl compEdFrame "top" 0 compEdTab
+        -attachForm compEdFrame "right" 0
+        -attachForm compEdFrame "left" 0
+        -attachForm compEdFrame "bottom" 30
+        -attachNone buttonForm "top"
+        -attachForm buttonForm "left" 3
+        -attachForm buttonForm "right" 3
+        -attachForm buttonForm "bottom" 3
+        $mainForm`);
+
+    catchQuiet(`formLayout -edit
+        -attachForm reloadBtn "top" 0
+        -attachForm reloadBtn "left" 0
+        -attachPosition reloadBtn "right" 1 50
+        -attachForm reloadBtn "bottom" 0
+        $buttonForm`);
+
+    catchQuiet(`formLayout -edit
+        -attachForm $editor "top" 0
+        -attachForm $editor "left" 0
+        -attachForm $editor "right" 0
+        -attachControl $editor "bottom" 5 $valueField
+        -attachForm $valueField "left" 0
+        -attachForm $valueField "bottom" 2
+        -attachNone $valueField "right"
+        -attachNone $valueField "top"
+        -attachControl $minField "left" 10 $valueField
+        -attachForm $minField "bottom" 2
+        -attachNone $minField "right"
+        -attachNone $minField "top"
+        -attachControl $slider "left" 0 $minField
+        -attachControl $slider "right" 0 $maxField
+        -attachNone $slider "bottom"
+        -attachOppositeControl $slider "top" 4 $minField
+        -attachNone $maxField "left"
+        -attachForm $maxField "bottom" 2
+        -attachNone $maxField "top"
+        -attachControl $maxField "right" 5 $autoNorm
+        -attachNone $autoNorm "left"
+        -attachForm $autoNorm "bottom" 2
+        -attachForm $autoNorm "right" 0
+        -attachNone $autoNorm "top"
+        $compForm`);
+
+    ceSyncWindowToOptionVars($editor);
+
+    catchQuiet(`scriptJob -parent $parent -event "SceneOpened"
+        ("componentEditorSceneCB \"" + $editor + "\" \"" + $tabLayout + "\"")`);
+    catchQuiet(`scriptJob -parent $parent -event "SelectionChanged"
+        ("componentEditorSelectionCB \"" + $autoNorm + "\"")`);
+
+    return $editor;
+}
+
+global proc componentEditorRememberWindow(string $compEd, string $tabLayout)
+{
+    string $remember = "Remember";
+    string $cancel = "Cancel";
+    string $result = $cancel;
+    catchQuiet($result = `promptDialog
+        -title "Remember Layout"
+        -message "Name this component layout:"
+        -messageAlign "left"
+        -button $remember -button $cancel
+        -defaultButton $remember -cancelButton $cancel
+        -dismissString $cancel`);
+    if ($result == $remember) {
+        string $title = "";
+        catchQuiet($title = `promptDialog -query -text`);
+        if ($title != "")
+            componentEditorRemember($compEd, $tabLayout, $title);
+    }
+}
+
+global proc componentEditorRemember(string $editor, string $tabLayout, string $tabTitle)
+{
+    string $labels[] = ceOperationLabels($editor);
+    for ($label in $labels) {
+        if ($label == $tabTitle) {
+            error ("A tab named " + $tabTitle + " already exists.");
+            return;
+        }
+    }
+
+    string $entries[] = {};
+    catchQuiet($entries = `componentEditor -query -selected $editor`);
+    if (size($entries) == 0)
+        $entries = `ls -selection`;
+    if (size($entries) == 0) {
+        error "Select components to remember first.";
+        return;
+    }
+
+    int $current = ceOperationIndex($editor);
+    string $base = ($current <= size($labels)) ? $labels[$current - 1] : $labels[0];
+    string $setName = "CompEdTabSet_" + $tabTitle;
+    string $set = "";
+    catchQuiet($set = `sets -name $setName $entries`);
+    if ($set == "")
+        $set = $setName;
+    if (!`attributeExists "tabName" $set`) {
+        catchQuiet(`addAttr -longName "tabName" -dataType "string" $set`);
+        catchQuiet(`addAttr -longName "baseName" -dataType "string" $set`);
+    }
+    catchQuiet(`setAttr ($set + ".tabName") -type "string" $tabTitle`);
+    catchQuiet(`setAttr ($set + ".baseName") -type "string" $base`);
+
+    catchQuiet(`componentEditor -edit -newTab $base $tabTitle $set $editor`);
+    int $existing = size(`tabLayout -query -tabLabel $tabLayout`);
+    int $newIndex = $existing + 1;
+    optionVar -stringValue ("CEcustomTab_" + $tabTitle) $set;
+    optionVar -stringValueAppend CEcustomTabOrder $tabTitle;
+    buildComponentEditorTab($tabLayout, $existing, $tabTitle);
+    setTabOpType($tabLayout, $editor, $newIndex);
+    catchQuiet(`tabLayout -edit -selectTabIndex $newIndex $tabLayout`);
+}
+
+global proc componentEditorRemoveTab(string $editor, string $tabLayout)
+{
+    string $labels[] = {};
+    catchQuiet($labels = `tabLayout -query -tabLabel $tabLayout`);
+    if (size($labels) <= 7) {
+        error "The default Component Editor tabs cannot be removed.";
+        return;
+    }
+    int $current = ceOperationIndex($editor);
+    string $tabName = ($current <= size($labels)) ? $labels[$current - 1] : "";
+    string $tabId = "";
+    catchQuiet($tabId = `tabLayout -query -selectTab $tabLayout`);
+    if ($tabId != "")
+        catchQuiet(`deleteUI $tabId`);
+    string $set = "CompEdTabSet_" + $tabName;
+    catchQuiet(`componentEditor -edit -removeTab $set $editor`);
+    if (`objExists $set`)
+        catchQuiet(`delete $set`);
+    catchQuiet(`optionVar -remove ("CEcustomTab_" + $tabName)`);
+    if (`optionVar -exists CEcustomTabOrder`) {
+        string $order[] = `optionVar -query CEcustomTabOrder`;
+        string $kept[];
+        for ($title in $order)
+            if ($title != $tabName)
+                $kept[size($kept)] = $title;
+        catchQuiet(`optionVar -clearArray CEcustomTabOrder`);
+        for ($title in $kept)
+            optionVar -stringValueAppend CEcustomTabOrder $title;
+    }
+    int $previous = ($current > 1) ? $current - 1 : 1;
+    setTabOpType($tabLayout, $editor, $previous);
+    catchQuiet(`tabLayout -edit -selectTabIndex $previous $tabLayout`);
+}
+
+global proc componentEditorSceneCB(string $edName, string $tabLayout)
+{
+    int $count = 0;
+    catchQuiet($count = `tabLayout -query -numberOfChildren $tabLayout`);
+    if ($count == 0) {
+        string $labels[] = {};
+        catchQuiet($labels = `tabLayout -query -tabLabel $tabLayout`);
+        $count = size($labels);
+    }
+    while ($count > 7) {
+        catchQuiet(`tabLayout -edit -selectTabIndex 8 $tabLayout`);
+        string $tabId = "";
+        catchQuiet($tabId = `tabLayout -query -selectTab $tabLayout`);
+        if ($tabId != "")
+            catchQuiet(`deleteUI $tabId`);
+        $count -= 1;
+    }
+
+    string $sets[] = `ls -type objectSet "*CompEdTabSet_*"`;
+    for ($set in $sets) {
+        if (!`attributeExists "tabName" $set` || !`attributeExists "baseName" $set`)
+            continue;
+        string $tabName = `getAttr ($set + ".tabName")`;
+        string $baseName = `getAttr ($set + ".baseName")`;
+        if ($tabName != "" && $baseName != "") {
+            catchQuiet(`componentEditor -edit -newTab $baseName $tabName $set $edName`);
+            string $known[] = {};
+            if (`optionVar -exists CEcustomTabOrder`)
+                catchQuiet($known = `optionVar -query CEcustomTabOrder`);
+            if (!stringArrayContains($tabName, $known))
+                optionVar -stringValueAppend CEcustomTabOrder $tabName;
+        }
+    }
+
+    string $labels[] = ceOperationLabels($edName);
+    int $i;
+    for ($i = 7; $i < size($labels); $i++)
+        buildComponentEditorTab($tabLayout, $i, $labels[$i]);
+}
+
+global proc componentEditorSelectionCB(string $autoNormOptionBoxName)
+{
+    ceUpdateAutoNormalization($autoNormOptionBoxName);
+}
+
+global proc OptionMenuSelectionChangeCB(string $autoNormOptionBoxName, string $componentEditorName)
+{
+    int $normalization = -1;
+    int $selection = 1;
+    catchQuiet($selection = `optionMenuGrp -query -select $autoNormOptionBoxName`);
+    if ($selection == 2)
+        $normalization = 0;
+    else if ($selection == 3)
+        $normalization = 1;
+    else if ($selection == 4)
+        $normalization = 2;
+    if ($normalization >= 0 && $normalization <= 2) {
+        catchQuiet(`componentEditor -edit -normalizeWeights $normalization $componentEditorName`);
+        optionVar -intValue CEAutoNormalization $normalization;
+    }
+}
+
+global proc string componentEditorWindow()
+{
+    string $editor = "componentEditorWinComponEditor";
+    if (`exists ComponentEditor`) {
+        catchQuiet(`eval "ComponentEditor"`);
+        return $editor;
+    }
+    if (!`window -exists componentEditorWin`) {
+        catchQuiet(`window -title "Component Editor" -iconName "Components" componentEditorWin`);
+        catchQuiet(`menuBarLayout compEdMenLayout`);
+        $editor = buildComponentEditorControls("");
+    }
+    catchQuiet(`showWindow componentEditorWin`);
+    return $editor;
 }

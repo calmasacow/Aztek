@@ -1,0 +1,75 @@
+// hikRigCreationUtils through the bundled scripts: the control rig, its controls and effectors, the state readers and
+// writers, the align and double-evaluation links, and the auxiliary effectors and pivots.
+
+source hikGlobalUtils;
+source hikControlRigUtils;
+source hikCharacterControlsUtils;
+source hikSkeletonUtils;
+source hikRigCreationUtils;
+
+hikCreateSkeleton -name Rig -character true;
+hikSetCurrentCharacter("Rig");
+
+string $set = hikCreateControlRigNode();
+if (`nodeType $set` != "HIKControlSetNode")
+    error "the control rig node should be a HIKControlSetNode.";
+
+if (hikDoCreateControlRig("Rig", 1.0) != "Rig_ControlRig" || !`objExists Rig_ControlRig`)
+    error "creating the control rig should give Rig_ControlRig.";
+
+hikCreateControlRigWithScale();
+if (hikGetControlRig("Rig") != "Rig_ControlRig")
+    error "the scaled rig should be the character's control rig.";
+
+hikAddFkToControlRig("Rig_ControlRig", "Rig_Ctrl_Hips", 0);
+if (!`attributeExists "ControlSet" "Rig_Ctrl_Hips"`)
+    error "an FK control should get a ControlSet link.";
+hikAddIkToControlRig("Rig_ControlRig", "Rig_Ctrl_LeftHandEffector", 3, 0);
+if (!`attributeExists "ControlSet" "Rig_Ctrl_LeftHandEffector"` || !`attributeExists "pull" "Rig_Ctrl_LeftHandEffector"`)
+    error "an IK effector should get its link and reach channels.";
+
+string $fk = hikBuildFKFromState("Rig_ControlRig", "");
+if (`nodeType $fk` != "HIKState2FK")
+    error "the FK reader should be a HIKState2FK.";
+string $stateFk = hikBuildStateFromFK("Rig_ControlRig");
+if (`nodeType $stateFk` != "HIKFK2State")
+    error "the FK state should be a HIKFK2State.";
+string $stateEff = hikBuildStateFromEffector("Rig_ControlRig");
+if (`nodeType $stateEff` != "HIKEffector2State")
+    error "the effector state should be a HIKEffector2State.";
+string $effFromState = hikBuildEffectorFromCharacterState($stateFk, "Rig_ControlRig", "");
+if (`nodeType $effFromState` != "HIKEffectorFromCharacter")
+    error "the character-state reader should be a HIKEffectorFromCharacter.";
+
+string $sync[] = hikBuildFKIKSyncFromState($stateFk, "Rig_ControlRig");
+if (size($sync) != 2 || `nodeType $sync[0]` != "HIKState2FK" || `nodeType $sync[1]` != "HIKState2Effector")
+    error "the IK/FK sync should give one FK and one IK writer.";
+
+hikControlRigAddAlignSupport("Rig_ControlRig");
+if (`optionVar -query hikRigAlign_Rig_ControlRig` != 1)
+    error "align support should be recorded.";
+hikControlRigAddDoubleEvalSupport("Rig_ControlRig");
+if (`optionVar -query hikRigDoubleEval_Rig_ControlRig` != 1)
+    error "double evaluation should be recorded.";
+
+hikCreateAuxEffector("Rig_Ctrl_LeftHandEffector");
+if (!`objExists Rig_Ctrl_LeftHandEffectorAux1`)
+    error "an auxiliary effector should be copied and named.";
+hikCreateAuxPivot("Rig_Ctrl_LeftHandEffector");
+if (!`objExists Rig_Ctrl_LeftHandEffectorPivot1`)
+    error "an auxiliary pivot should be copied and named.";
+
+string $copies[] = `duplicate "Rig_Ctrl_LeftHandEffector"`;
+hikCreateAuxEffectorFromNode("Rig", 3, $copies[0]);
+if (!`attributeExists "auxEffector" $copies[0]`)
+    error "an auxiliary effector made from a node should be marked.";
+string $copies2[] = `duplicate "Rig_Ctrl_LeftHandEffector"`;
+hikCreateAuxPivotFromNode("Rig", 3, $copies2[0]);
+if (!`attributeExists "auxEffector" $copies2[0]`)
+    error "an auxiliary pivot made from a node should be marked.";
+
+string $readers[] = hikGetEffectorFromCharacterStateFromCharacter("Rig");
+if (size($readers) == 0)
+    error "the solver's effector readers should be found.";
+
+print "hikRigCreationUtils batch check passed.\n";

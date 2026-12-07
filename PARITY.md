@@ -6701,6 +6701,16 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_create_atom_template.rs` and the batch script
   `crates/aztek_host/tests/batch/create_atom_template.mel`. Unchecked against the reference.
 
+- 07/12/2026: componentEditorWindow (17 procedures): the Component Editor window and its callbacks. It builds the form,
+  tab strip, options and layout menus, value slider and range fields, auto-normalization choice and Load/Close buttons,
+  remembers and removes custom layouts as sets with their tab name and base tab, restores them when a scene opens,
+  reports the skin clusters' normalization mode, forces a reload, and follows the shared options in option variables.
+  The host's Component Editor control answers no operation labels and has no precision prompt, so the seven default tabs
+  and custom tab order come from option variables, precision stays as set, and the remaining limitations are in
+  docs/SCRIPT_GAPS.md. The window is the host's own Component Editor when it is present, and the scripted form
+  otherwise. Tests are `crates/aztek_host/tests/procs_component_editor_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/component_editor_window.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.
@@ -6759,3 +6769,16 @@ and live client the input needs, and switches the active solver. The scene's sol
 carry the state; a live input without a client node is kept in an option variable, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_hik_input_source_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_input_source_utils.mel`.
+## Humanoid IK rig creation
+
+07/12/2026. `hikDoCreateControlRig` builds a character's control rig and records its scale; `hikCreateControlRigNode` and
+`hikCreateControlRigWithScale` make the set and use the current character. `hikAddFkToControlRig` and
+`hikAddIkToControlRig` link controls and effectors to their slots, lock their channels and add the effector channels the
+solve reads. `hikBuildFKFromState`, `hikBuildStateFromFK`, `hikBuildStateFromEffector`,
+`hikBuildEffectorFromCharacterState` and `hikBuildFKIKSyncFromState` make the state readers and writers, and
+`hikControlRigAddAlignSupport` and `hikControlRigAddDoubleEvalSupport` add the alignment and double-evaluation links.
+`hikCreateAuxEffector`, `hikCreateAuxPivot` and their `FromNode` forms make and attach auxiliary effectors and pivots,
+and `hikGetEffectorFromCharacterStateFromCharacter` finds a solver's effector readers. Host state channels and
+connectors that are absent are recorded in option variables or message links, as `docs/SCRIPT_GAPS.md` says. Tests are
+`crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
