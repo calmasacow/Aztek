@@ -866,7 +866,7 @@ AEfindBboxScaleEdit		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing
 AEfingersFloorEnable		string $nodeName	AEhikFloorContactMarkerTemplate.mel	missing	
 AEfitBsplineTemplate		string $nodeName	AEfitBsplineTemplate.mel	missing	
 AEfitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
-AEfitProjToGroup		string $pName	AEprojectionTemplate.mel	missing	
+AEfitProjToGroup		string $pName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AEflexorShapeTemplate		string $nodeName	AEflexorShapeTemplate.mel	missing	
 AEflexorTemplate		string $nodeName	AEflexorTemplate.mel	missing	
 AEfloatCompositeOperationNew		string $attr	AEfloatCompositeTemplate.mel	missing	
@@ -1310,7 +1310,7 @@ AEinvertViewNameUsedNewImp		string $viewNameUsedAttr, string $label	colorSpacePr
 AEinvertViewNameUsedReplace		string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
 AEinvokeFitFilmGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEinvokeFitRezGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
-AEinvokeProj		string $projectionNode	AEprojectionTemplate.mel	missing	
+AEinvokeProj		string $projectionNode	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AEisCustomLayout	int	string $nodeTypeForm	showEditor.mel	done	scripts/others/showEditor.mel
 AEisDisplayEmpty	int		showEditor.mel	done	scripts/others/showEditor.mel
 AEisLastNodeDuplicated	int	string $inputArray[]	AEtransformRelated.mel	missing	
@@ -1367,8 +1367,8 @@ AElimitsReplace		string $transformType, string $axis, string $attrMin	AEtransfor
 AElineModifierCheckModifyColor		string $node	AElineModifierTemplate.mel	missing	
 AElineModifierCheckOccupy		string $node	AElineModifierTemplate.mel	missing	
 AElineModifierTemplate		string $nodeName	AElineModifierTemplate.mel	missing	
-AElinkProj		string $projection	AEprojectionTemplate.mel	missing	
-AElinkProjReplace		string $projection	AEprojectionTemplate.mel	missing	
+AElinkProj		string $projection	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
+AElinkProjReplace		string $projection	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AEloadUnloadReference		int $load, string $refNode	AEreferenceTemplate.mel	missing	
 AElocalSpacePivotsNew		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 AElocalSpacePivotsReplace		string $rotatePivot	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
@@ -1417,9 +1417,9 @@ AEmakeNurbSphereTemplate		string $nodeName	AEmakeNurbSphereTemplate.mel	missing
 AEmakeNurbTorusTemplate		string $nodeName	AEmakeNurbTorusTemplate.mel	missing	
 AEmakeNurbsSquareTemplate		string $nodeName	AEmakeNurbsSquareTemplate.mel	missing	
 AEmakePlacementActive		string $pName	AEplace3dTextureTemplate.mel	missing	
-AEmakeProjNew		string $pName	AEprojectionTemplate.mel	missing	
-AEmakeProjReplace		string $pName	AEprojectionTemplate.mel	missing	
-AEmakeProjectionActive		string $pName	AEprojectionTemplate.mel	missing	
+AEmakeProjNew		string $pName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
+AEmakeProjReplace		string $pName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
+AEmakeProjectionActive		string $pName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AEmakeRampControlInteractiveNew		string $nodeAttr	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeRampControlInteractiveNewAS		string $nodeAttr	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
 AEmakeRampControlInteractiveNew_doIt		string $nodeAttr, int $adaptiveScaling	AEaddRampControl.mel	done	scripts/AETemplates/AEaddRampControl.mel; crates/aztek_host/tests/procs_ae_add_ramp_control.rs
@@ -1890,7 +1890,7 @@ AEprimerMaterialTemplate		string $nodeName	AEprimerMaterialTemplate.mel	missing
 AEprimitiveTemplate		string $nodeName	AEprimitiveTemplate.mel	missing	
 AEprojectCurveTemplate		string $nodeName	AEprojectCurveTemplate.mel	missing	
 AEprojectTangentTemplate		string $nodeName	AEprojectTangentTemplate.mel	missing	
-AEprojectionTemplate		string $nodeName	AEprojectionTemplate.mel	missing	
+AEprojectionTemplate		string $nodeName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 AEpropagateMenuCB		string $type, string $menu, string $node	AEpropagateMenuCB.mel	missing	
 AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
@@ -5357,7 +5357,7 @@ checkPoseEditorAdvancedLayoutSet	int		checkPoseEditorAdvancedLayoutSet.mel	missi
 checkPoseEditorShowFullPoseName	int		checkPoseEditorShowFullPoseName.mel	missing	
 checkPreFilter		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkPresetBlend			buildCreatorMenu.mel	missing	
-checkProjType		string $nodeName	AEprojectionTemplate.mel	missing	
+checkProjType		string $nodeName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 checkProjectTangentCurvature		string $nodeName	AEprojectTangentTemplate.mel	missing	
 checkProjectTangentTangentDirection		string $nodeName	AEprojectTangentTemplate.mel	missing	
 checkPtexFilterType		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
@@ -9811,7 +9811,7 @@ limitEnter		string $transformType, string $axis, string $nodeName, string $minMa
 lineWidthReset		string $panel	createModelPanelMenu.mel	missing	
 linearUnits_uiToMel	string	string $ui	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 linkCameraToShot		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-linkProjToCamera		string $projection	AEprojectionTemplate.mel	missing	
+linkProjToCamera		string $projection	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
 linkedStringArray	string[]	string $stringArray1[], string $stringArray2[]	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 listAllCurveFromSurfaceNodes	string[]		listAllStrokeCurves.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 listAllStrokeCurves	string[]	int $listControls	listAllStrokeCurves.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
