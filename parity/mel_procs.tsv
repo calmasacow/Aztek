@@ -183,13 +183,13 @@ AEairFieldTemplate		string $nodeName	AEairFieldTemplate.mel	missing
 AEairPresets		string $nodeName, int $whichPreset	AEairFieldTemplate.mel	missing	
 AEairPresetsNew		string $attr	AEairFieldTemplate.mel	missing	
 AEairPresetsReplace		string $attr	AEairFieldTemplate.mel	missing	
-AEalignCommon		string $nodeName, string $whichAlignNode	AEalignCommon.mel	missing	
+AEalignCommon		string $nodeName, string $whichAlignNode	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 AEalignCurveTemplate		string $nodeName	AEalignCurveTemplate.mel	missing	
-AEalignPositionContinuityTypeNew		string $attrName	AEalignCommon.mel	missing	
-AEalignPositionContinuityTypeReplace		string $attrName	AEalignCommon.mel	missing	
+AEalignPositionContinuityTypeNew		string $attrName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
+AEalignPositionContinuityTypeReplace		string $attrName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 AEalignSurfaceTemplate		string $nodeName	AEalignSurfaceTemplate.mel	missing	
-AEalignTangentContinuityTypeNew		string $attrName	AEalignCommon.mel	missing	
-AEalignTangentContinuityTypeReplace		string $attrName	AEalignCommon.mel	missing	
+AEalignTangentContinuityTypeNew		string $attrName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
+AEalignTangentContinuityTypeReplace		string $attrName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 AEambientLightTemplate		string $nodeName	AEambientLightTemplate.mel	missing	
 AEandTemplate		string $nodeName	AEandTemplate.mel	missing	
 AEangleBetweenDLTemplate		string $nodeName	AEangleBetweenDLTemplate.mel	missing	
@@ -6327,7 +6327,7 @@ currentTimeUnitToFPS	float		currentTimeUnitToFPS.mel	done	scripts/others/current
 currentTimeValues		string $toolName	currentTimeValues.mel	missing	
 currentToolClass	string		currentToolClass.mel	done	scripts/others/currentToolClass.mel
 currentWorkingFrame		string $mode	currentWorkingFrame.mel	missing	
-curvatureContinuityControls		string $nodeName	AEalignCommon.mel	missing	
+curvatureContinuityControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 curveAddPtToolScript	string	int $setToTool	curveAddPtToolScript.mel	done	scripts/others/curveAddPtToolScript.mel
 curveBezierManipModeCB		string $manipMode, string $toolName	curveBezierValues.mel	missing	
 curveBezierOptionsPopup			curveBezierOptionsPopup.mel	missing	
@@ -9424,7 +9424,7 @@ intArrayRemoveAtIndex	int	int $index, int $list[]	intArrayRemoveAtIndex.mel	done
 intArrayToString	string	int $array[], string $separationString	intArrayToString.mel	done	native command
 interToUI	string	string $input	interToUI.mel	done	native command
 interactiveShadingOptions		string $editorVal	interactiveShadingOptions.mel	missing	
-interiorBlendingControls		string $nodeName	AEalignCommon.mel	missing	
+interiorBlendingControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 internalTimeUnitStringToDisplayFPSString	string	string $unit	currentTimeUnitToDisplayFPSString.mel	done	scripts/others/currentTimeUnitToDisplayFPSString.mel
 internationalizedLanguageLabel	string	string $locale	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 interpolatorAddCallback		string $parent, int $doIt	performInterpolatorAdd.mel	missing	
@@ -11922,8 +11922,8 @@ poseUpdateOptions			performPoseUpdate.mel	missing
 poseUpdateSetup		string $parent, int $forceFactorySettings	performPoseUpdate.mel	missing	
 positionStrokeNew		string $nodeName	AEstrokeTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 positionStrokeReplace		string $nodeName	AEstrokeTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-positionalContinuityControls		string $nodeName	AEalignCommon.mel	missing	
-positionalContinuityTypeControls		string $nodeName	AEalignCommon.mel	missing	
+positionalContinuityControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
+positionalContinuityTypeControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 postDeformerModeCB			doBlendShapeAddTargetPostDeformer.mel	missing	
 postModelEditorSelectCamera		string $editor, string $panel, int $customView	createModelPanelMenu.mel	missing	
 postModelEditorViewMenuCmd		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
@@ -14341,7 +14341,7 @@ tangentCVWin			tangentCVWin.mel	missing
 tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
 tangentConstraintEnabling		string $parent	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
 tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
-tangentContinuityControls		string $nodeName	AEalignCommon.mel	missing	
+tangentContinuityControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 targetWeldContextOptionsPopup			targetWeldContextOptionsPopup.mel	missing	
 targetWeldContextProperties			targetWeldContextProperties.mel	missing	
