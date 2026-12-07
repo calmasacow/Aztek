@@ -16,6 +16,9 @@ Every bake setting belongs to the scene file, not to a global preference: the ob
 attribute checkboxes, output folder and naming, resolution, samples, anti-aliasing, padding, view, isolate, merge,
 and the per-pass format and bit depth.
 
+A demo scene with several objects, two materials, a sky dome and an area light is in
+`examples/rendering/render-to-texture-demo.ma`.
+
 ---
 
 ## 1. What exists today
