@@ -6717,6 +6717,11 @@ scenes: the same picture but for line edges.
 
 07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.
 
+
+## Paint skin weights influence list
+
+07/12/2026. The influence list groups a skin cluster's joints and other influences by hierarchy, alphabetically or flat, inserts the transforms between them, and shows the result in a tree with colour, lock, pin, filter and resize actions. A plain cluster list builds beside it. The object colour is chosen from a small palette window because the host has no shared object colour picker; the rest of the missing pieces are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs` and the batch script `crates/aztek_host/tests/batch/skin_cluster_infl_menu.mel`.
+
 ## Polygon brush
 
 07/12/2026. `polyBrushControl` and `polyUVBrushControl` drive one mesh or UV operation from a paint-selection stroke: two
@@ -6728,6 +6733,8 @@ set the selection type. The vertex-colour and sculpting operations enter the hos
 texture paint and a few operations with no host command warn and do nothing, as `docs/SCRIPT_GAPS.md` records. Tests are
 `crates/aztek_host/tests/procs_poly_brush_control.rs` and the batch script
 `crates/aztek_host/tests/batch/poly_brush_control.mel`.
+
+
 
 ## Hypershade bins
 
@@ -6741,3 +6748,4 @@ bins live in an option variable and a script global, so the UI works without the
 a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs` and the batch script
 `crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
+
