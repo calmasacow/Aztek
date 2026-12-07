@@ -621,5 +621,8 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+
+- OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+
 - renderCreateBarUI: Aztek uses treeView and the registered node classifications in place of the native treeLister and asset-list integrations. Favorites use the renderNodeTypeFavorites option variable.
 - renderCreateBarUI: renderCreateBarPopupCreate2DTexture stores the requested mode. The host creates a normal texture when projection or stencil is requested.
