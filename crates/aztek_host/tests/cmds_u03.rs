@@ -697,8 +697,8 @@ fn geom_bind_validation_undo_and_reload() {
     assert!(c.mel_checked("geomBind -e -fo 0.9 -gvp 64 1 skinA;").is_err());
     assert_eq!(ok(&mut c, "geomBind -q -gvp skinA;"), json!([32, false]));
     close(num(&ok(&mut c, "geomBind -q -fo skinA;")), 0.2, "validation kept falloff");
-    let err = c.mel_checked("geomBind -e -gvp 1024 0 skinA;").unwrap_err();
-    assert!(err.to_string().contains("20 million voxel limit"), "{err}");
+    let err = c.mel_checked("geomBind -e -gvp 8192 0 skinA;").unwrap_err();
+    assert!(err.to_string().contains("bind grid limit"), "{err}");
     ok(&mut c, "undo;");
     assert!(c.mel_checked("geomBind -q -gvp skinA;").is_err());
     ok(&mut c, "redo;");
@@ -728,6 +728,15 @@ fn geom_bind_validation_undo_and_reload() {
     assert!(c.mel_checked("geomBind -e -fo 0.9 -gvp 32 0 skinA;").is_err());
     close(num(&ok(&mut c, "geomBind -q -fo skinA;")), 0.2, "locked setting rolled back falloff");
     assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(false));
+}
+
+#[test]
+fn geom_bind_accepts_high_resolution() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -w 1 -h 0.15 -d 0.15 -n body; select -cl; joint -n root; \
+        skinCluster -bm 3 -tsb -n skin root body; geomBind -gvp 1024 1 skin;");
+    assert_eq!(ok(&mut c, "geomBind -q -gvp geomBind1;"), json!("1024 1 "));
+    assert_eq!(ok(&mut c, "skinPercent -q -v skin body.vtx[0];"), json!([1.0]));
 }
 
 #[test]

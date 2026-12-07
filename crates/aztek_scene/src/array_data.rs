@@ -38,6 +38,7 @@ impl ArrayData {
         match self.kind.as_str() {
             "pointArray" => 4,
             "vectorArray" => 3,
+            "componentWeights" => 2,
             _ => 1,
         }
     }
@@ -142,14 +143,14 @@ pub fn from_tokens(kind: &str, count_and_items: &[Value]) -> Option<ArrayData> {
         out.strings = rest.iter().take(n).map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())).collect();
     } else {
         let w = out.width();
-        out.nums = rest.iter().take(n * w).filter_map(Value::as_f64).collect();
+        out.nums = rest.iter().take(n.saturating_mul(w)).filter_map(Value::as_f64).collect();
     }
     Some(out)
 }
 
 /// As a file's setAttr writes it: `-type "doubleArray" 3 1 2 3`.
 pub fn file_text(d: &ArrayData, num: impl Fn(f64) -> String, quote: impl Fn(&str) -> String) -> String {
-    let mut out = format!("-type \"{}\" {}", d.kind, d.len());
+    let mut out = if d.kind == "componentWeights" { d.len().to_string() } else { format!("-type \"{}\" {}", d.kind, d.len()) };
     if d.kind == "stringArray" {
         for s in &d.strings {
             out.push(' ');

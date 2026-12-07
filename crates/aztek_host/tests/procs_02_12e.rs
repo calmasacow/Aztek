@@ -72,7 +72,7 @@ fn aim_normal_and_tangent_constraint_procedures() {
 const BIND_VARS: &[&str] = &[
     "BindTo", "BindMethod", "SkinMethod", "NormalizeWeights", "WeightDistribution", "MaxInfluences", "ObeyMaxInfluences",
     "RemoveUnused", "IncludeHidden", "DropoffRate", "HeatmapFalloff", "GeodesicFalloff", "Resolution", "ValidateVoxels",
-    "InitializeLayers", "MultipleBindPose", "Colorize",
+    "InitializeLayers", "MultipleBindPose", "Colorize", "DeformerNode",
 ];
 
 #[test]
@@ -125,6 +125,66 @@ fn geodesic_option_box_completes_a_bind_with_an_outside_joint() {
     ok(&mut c, "bindSkinSetup bindSkinOptionsLayout 1;");
     assert_eq!(ok(&mut c, "optionMenuGrp -q -v bindSkinBindMethod;"), json!("Closest distance"));
     assert_eq!(ok(&mut c, "optionMenuGrp -q -v bindSkinResolution;"), json!("256"));
+    clear(&mut c, "bindSkin", BIND_VARS);
+}
+
+#[test]
+fn bind_skin_proximity_wrap_uses_joint_drivers_and_survives_reload() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    ok(&mut c, "polyCube -w 4 -n body; select -cl; joint -p -1 0 0 -n root; joint -p 1 0 0 -n tip; \
+        move 2 0 0 body; select -r root body; SmoothBindSkinOptions; optionMenuGrp -e -sl 4 bindSkinBindMethod; performBindSkin 3; \
+        optionMenuGrp -e -value \"64\" bindSkinResolution; optionMenuGrp -e -value \"Proximity Wrap\" bindSkinDeformerNode; \
+        bindSkinCallback bindSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "ls -selection;"), json!(["transferFalloff1", "proximityWrap1"]));
+    assert_eq!(ok(&mut c, "size(`ls -type geomBind`) + size(`ls -type skinCluster`);"), json!(0));
+    assert_eq!(ok(&mut c, "connectionInfo -sfd proximityWrap1.drivers[1].driverClusterMatrix;"), json!("tip.worldMatrix"));
+    assert_eq!(ok(&mut c, "connectionInfo -sfd proximityWrap1.driverWeightFunction;"), json!("transferFalloff1.outputWeightFunction"));
+    ok(&mut c, "undo;");
+    assert_eq!(ok(&mut c, "size(`ls -type proximityWrap`) + size(`ls -type transferFalloff`);"), json!(0));
+    assert_eq!(ok(&mut c, "ls -selection;"), json!(["root", "body"]));
+    ok(&mut c, "redo;");
+    let at = "xform -q -ws -t body.vtx[0];";
+    let before = ok(&mut c, at);
+    ok(&mut c, "setAttr tip.rotateZ 35;");
+    let after = ok(&mut c, at);
+    assert_ne!(after, before);
+    let path = std::env::temp_dir().join(format!("aztek_bind_wrap_{}.ma", std::process::id()));
+    let file = path.to_string_lossy().replace('\\', "/");
+    ok(&mut c, &format!("file -rename \"{file}\"; file -save -type \"mayaAscii\"; file -f -open \"{file}\";"));
+    std::fs::remove_file(path).unwrap();
+    let loaded = ok(&mut c, at);
+    for (a, b) in loaded.as_array().unwrap().iter().zip(after.as_array().unwrap()) {
+        assert!((a.as_f64().unwrap() - b.as_f64().unwrap()).abs() < 1e-8, "{loaded} != {after}");
+    }
+    ok(&mut c, "performBindSkin 1; bindSkinSetup bindSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -value bindSkinDeformerNode;"), json!("Skin Cluster"));
+    clear(&mut c, "bindSkin", BIND_VARS);
+}
+
+#[test]
+fn failed_bind_leaves_no_partial_skin_even_with_undo_disabled() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    ok(&mut c, "polyCube -n body; select -cl; joint -n root; select -r root body; performBindSkin 2; \
+        optionVar -iv bindSkinBindMethod 4 -iv bindSkinResolution 8192; undoInfo -stateWithoutFlush false;");
+    assert!(c.mel_checked("performBindSkin 0;").unwrap_err().to_string().contains("bind grid limit"));
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`) + size(`ls -type geomBind`) + size(`ls -type dagPose`);"), json!(0));
+    assert_eq!(ok(&mut c, "ls -selection;"), json!(["root", "body"]));
+    assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(false));
+    clear(&mut c, "bindSkin", BIND_VARS);
+}
+
+#[test]
+fn bind_skin_skips_hidden_geometry_until_requested() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    ok(&mut c, "polyCube -n body; polyCube -n hidden; setAttr hidden.visibility 0; \
+        select -cl; joint -n root; select -r root body hidden; SmoothBindSkin;");
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(1));
+    assert_eq!(ok(&mut c, "findRelatedSkinCluster hidden;"), json!(""));
+    ok(&mut c, "undo; optionVar -iv bindSkinIncludeHidden 1; SmoothBindSkin;");
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(2));
     clear(&mut c, "bindSkin", BIND_VARS);
 }
 
