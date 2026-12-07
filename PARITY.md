@@ -6749,3 +6749,13 @@ a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs` and the batch script
 `crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
 
+
+## Humanoid IK input sources
+
+07/12/2026. `hikInputSourceUtils` (15 procedures) reads and sets what drives a Humanoid IK character: the stance, the
+control rig, another character directly, a retargeting layer and a live input. It reports the input type and answers the
+type questions, lists a character's retarget sources with their layers, builds and finds the retargeter, property state
+and live client the input needs, and switches the active solver. The scene's solver, retargeter, state and layer nodes
+carry the state; a live input without a client node is kept in an option variable, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_hik_input_source_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_input_source_utils.mel`.
