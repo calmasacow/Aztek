@@ -5,6 +5,7 @@
 #include "panels.h"
 
 #include <QAbstractItemView>
+#include <QBrush>
 #include <QCheckBox>
 #include <QColor>
 #include <QColorDialog>
@@ -79,6 +80,18 @@ QString join_names(const QStringList& names) {
 
 QStringList formats() {
     return {"exr", "png", "tif", "jpg", "tga"};
+}
+
+/// The visible name of a stored DAG path: the last component, without the group chain.
+QString short_path_name(const QString& path) {
+    const int at = path.lastIndexOf('|');
+    return at >= 0 ? path.mid(at + 1) : path;
+}
+
+/// A typed name as its full DAG path, when it names exactly one object.
+QString resolve_path(const QString& name) {
+    const QJsonArray found = ask("ls", QJsonObject{{"args", QJsonArray{name}}, {"long", true}}).toArray();
+    return found.size() == 1 ? found.first().toString() : QString();
 }
 
 QStringList depths_for(const QString& format) {
@@ -375,9 +388,16 @@ private:
         if (doc.isArray()) {
             for (const QJsonValue& value : doc.array()) {
                 QJsonObject o = value.toObject();
-                add_object_row(o["name"].toString(), o["uvSet"].toString());
+                QString path = o["path"].toString();
+                const QString stored = o["name"].toString();
+                if (path.isEmpty() && !stored.isEmpty()) {
+                    const QString resolved = resolve_path(stored);
+                    path = resolved.isEmpty() ? stored : resolved;
+                }
+                add_object_row(path, o["uvSet"].toString());
             }
         }
+        mark_missing_objects();
         refresh_info();
         loading_ = false;
         rebuild_passes();
@@ -388,10 +408,11 @@ private:
         if (loading_) return;
         QJsonArray objects;
         for (int row = 0; row < object_table_->rowCount(); ++row) {
-            QString name = object_table_->item(row, 0) ? object_table_->item(row, 0)->text() : QString();
-            if (name.isEmpty()) continue;
+            auto* item = object_table_->item(row, 0);
+            const QString path = item ? item->data(Qt::UserRole).toString() : QString();
+            if (path.isEmpty()) continue;
             auto* uv = qobject_cast<QComboBox*>(object_table_->cellWidget(row, 1));
-            objects.append(QJsonObject{{"name", name}, {"uvSet", uv ? uv->currentText() : QString()}});
+            objects.append(QJsonObject{{"path", path}, {"uvSet", uv ? uv->currentText() : QString()}});
         }
         set(QString(kNode) + ".objects", QString::fromUtf8(QJsonDocument(objects).toJson(QJsonDocument::Compact)));
         set(QString(kNode) + ".aovs", join_names(selected_aovs()));
@@ -416,11 +437,12 @@ private:
     QString objects_text() const {
         QStringList rows;
         for (int row = 0; row < object_table_->rowCount(); ++row) {
-            QString name = object_table_->item(row, 0) ? object_table_->item(row, 0)->text() : QString();
-            if (name.isEmpty()) continue;
+            auto* item = object_table_->item(row, 0);
+            const QString path = item ? item->data(Qt::UserRole).toString() : QString();
+            if (path.isEmpty()) continue;
             auto* uv = qobject_cast<QComboBox*>(object_table_->cellWidget(row, 1));
             QString set = uv ? uv->currentText() : QString();
-            rows << (set.isEmpty() ? name : name + ":" + set);
+            rows << (set.isEmpty() ? path : path + ":" + set);
         }
         return rows.join(' ');
     }
@@ -558,12 +580,24 @@ private:
 
     void add_object() {
         bool ok = false;
-        QString name = QInputDialog::getText(this, "Add Object", "Object name", QLineEdit::Normal, QString(), &ok);
-        if (!ok || name.trimmed().isEmpty()) return;
+        const QString typed = QInputDialog::getText(this, "Add Object", "Object name", QLineEdit::Normal, QString(), &ok).trimmed();
+        if (!ok || typed.isEmpty()) return;
+        const QString path = resolve_path(typed);
+        if (path.isEmpty()) {
+            status_->setText(QString("No unique object named %1.").arg(typed));
+            return;
+        }
         saved_aovs_ = selected_aovs();
         saved_attributes_ = selected_attributes();
-        add_object_row(name.trimmed(), QString());
-        fill_uv_sets(object_table_->rowCount() - 1, name.trimmed());
+        const int before = object_table_->rowCount();
+        const int row = add_object_row(path, QString());
+        if (row < 0) return;
+        if (row == before) {
+            fill_uv_sets(row, path);
+        } else {
+            object_table_->selectRow(row);
+            status_->setText(QString("%1 is already in the list.").arg(short_path_name(path)));
+        }
         refresh_info();
         rebuild_passes();
     }
@@ -571,13 +605,23 @@ private:
     void use_selection() {
         saved_aovs_ = selected_aovs();
         saved_attributes_ = selected_attributes();
-        QJsonValue selected = ask("ls", QJsonObject{{"selection", true}});
-        for (const QJsonValue& value : selected.toArray()) {
-            QString name = value.toString();
-            if (name.isEmpty()) continue;
-            add_object_row(name, QString());
-            fill_uv_sets(object_table_->rowCount() - 1, name);
+        const QJsonArray selected = ask("ls", QJsonObject{{"selection", true}, {"long", true}}).toArray();
+        int added = 0;
+        for (const QJsonValue& value : selected) {
+            const QString path = value.toString();
+            if (path.isEmpty()) continue;
+            const int before = object_table_->rowCount();
+            const int row = add_object_row(path, QString());
+            if (row < 0) continue;
+            if (row == before) {
+                fill_uv_sets(row, path);
+                ++added;
+            } else {
+                object_table_->selectRow(row);
+            }
         }
+        status_->setText(added > 0 ? QString("Added %1 object%2.").arg(added).arg(added == 1 ? "" : "s")
+                                   : QString("The selection is already in the list."));
         refresh_info();
         rebuild_passes();
     }
@@ -591,15 +635,47 @@ private:
         rebuild_passes();
     }
 
-    void add_object_row(const QString& name, const QString& uv) {
-        int row = object_table_->rowCount();
+    int find_object_row(const QString& path) const {
+        for (int row = 0; row < object_table_->rowCount(); ++row) {
+            auto* item = object_table_->item(row, 0);
+            if (item && item->data(Qt::UserRole).toString() == path) return row;
+        }
+        return -1;
+    }
+
+    int add_object_row(const QString& path, const QString& uv) {
+        if (path.isEmpty()) return -1;
+        const int existing = find_object_row(path);
+        if (existing >= 0) return existing;
+        const int row = object_table_->rowCount();
         object_table_->insertRow(row);
-        auto* item = new QTableWidgetItem(name);
+        auto* item = new QTableWidgetItem(short_path_name(path));
         item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+        item->setData(Qt::UserRole, path);
+        item->setToolTip(path);
         object_table_->setItem(row, 0, item);
         auto* combo = new QComboBox(object_table_);
         if (!uv.isEmpty()) combo->addItem(uv);
         object_table_->setCellWidget(row, 1, combo);
+        return row;
+    }
+
+    void mark_missing_objects() {
+        for (int row = 0; row < object_table_->rowCount(); ++row) {
+            auto* item = object_table_->item(row, 0);
+            if (!item) continue;
+            const QString path = item->data(Qt::UserRole).toString();
+            const bool exists = !path.isEmpty() && ask("objExists", one(path)).toBool();
+            if (exists) {
+                item->setData(Qt::BackgroundRole, QVariant());
+                item->setData(Qt::ForegroundRole, QVariant());
+                item->setToolTip(path);
+            } else {
+                item->setBackground(QColor(170, 40, 40));
+                item->setForeground(QBrush(Qt::white));
+                item->setToolTip(QString("The object stored here no longer exists:\n%1").arg(path));
+            }
+        }
     }
 
     void fill_uv_sets(int row, const QString& name) {
