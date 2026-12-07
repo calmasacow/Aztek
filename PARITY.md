@@ -6682,6 +6682,15 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+- 07/12/2026: hikCharacterControlsUtils (17 procedures): the character controls helpers. It reads the solver, FK,
+  pinning, effector and property state nodes of a definition, returns the rig's IK effectors, moves pull and stiffness
+  channels to the property state, adds the rig to an animation layer, connects state objects, reports whether the
+  character drives its joints, makes the world-space state for a custom rig, renames the skeleton, rig and writer
+  nodes, and deletes every node a character owns. The host keeps its Humanoid IK connections at node level and has no
+  retargeter family, no pinning or effector state inputs on the solver and no `hikIKEffector` nodes, so those lookups
+  answer with an empty list and the remaining state is kept in the scene; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_hik_character_controls_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_character_controls_utils.mel`. Unchecked against the reference.
 
 ## Evaluation Manager HUD
 
@@ -6698,3 +6707,15 @@ scenes: the same picture but for line edges.
 ## Multi-mesh UV layout
 
 07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.
+
+## Polygon brush
+
+07/12/2026. `polyBrushControl` and `polyUVBrushControl` drive one mesh or UV operation from a paint-selection stroke: two
+operation tables carry each operation's menu label, component mask and post-stroke command, six submenus make the
+left-button mesh menu and four the middle-button UV menu, and the operation and modifier keys are kept in option
+variables. `pbSetCurrentOperation` and `pbUVSetCurrentOperation` switch operations, `pbHarden`, `pbSoften`,
+`pbReverseNormal`, `pbUVCameraProjection` and `pbSelectionConstraints` run their commands, and the five mask procedures
+set the selection type. The vertex-colour and sculpting operations enter the host's own paint and sculpt tools; the 3D
+texture paint and a few operations with no host command warn and do nothing, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_poly_brush_control.rs` and the batch script
+`crates/aztek_host/tests/batch/poly_brush_control.mel`.
