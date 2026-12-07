@@ -10754,21 +10754,21 @@ pathAnimEnabling		string $parent, int $widget	performPathAnimation.mel	done	scri
 pathAnimationCallback		string $parent, int $doIt	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 pathAnimationSetup		string $parent, int $forceFactorySettings	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 pathsBrowser		string $whichPath, // e.g. furFilesPath string $pathName, // e.g. FurFiles string $dirRule	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-pb3dPaint		int $mode	polyBrushControl.mel	missing	
-pbColorPaint		int $mode	polyBrushControl.mel	missing	
-pbEdgeMask			polyBrushControl.mel	missing	
-pbFacetMask			polyBrushControl.mel	missing	
-pbHarden			polyBrushControl.mel	missing	
-pbReverseNormal		int $mode	polyBrushControl.mel	missing	
-pbSculpt		int $mode	polyBrushControl.mel	missing	
-pbSelectionConstraints		int $mode	polyBrushControl.mel	missing	
-pbSetCurrentOperation		int $op	polyBrushControl.mel	missing	
-pbSoften			polyBrushControl.mel	missing	
-pbUVCameraProjection			polyBrushControl.mel	missing	
-pbUVMask			polyBrushControl.mel	missing	
-pbUVSetCurrentOperation		int $op	polyBrushControl.mel	missing	
-pbVertexFaceMask			polyBrushControl.mel	missing	
-pbVertexMask			polyBrushControl.mel	missing	
+pb3dPaint		int $mode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbColorPaint		int $mode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbEdgeMask			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbFacetMask			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbHarden			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbReverseNormal		int $mode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbSculpt		int $mode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbSelectionConstraints		int $mode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbSetCurrentOperation		int $op	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbSoften			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbUVCameraProjection			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbUVMask			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbUVSetCurrentOperation		int $op	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbVertexFaceMask			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
+pbVertexMask			polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
 peakRemoverCallback		string $parent, int $doIt, string $selectionConnection, int $performAction	performPeakRemover.mel	done	scripts/others/performPeakRemover.mel
 peakRemoverDoSelectionChanged		string $selectionConnection	performPeakRemover.mel	done	scripts/others/performPeakRemover.mel
 peakRemoverPreviewDisable			performPeakRemover.mel	missing	
@@ -11701,7 +11701,7 @@ polyBridgeEdgeOptionsPopup		string $node	polyBridgeEdgeOptionsPopup.mel	missing
 polyBridgeEdgeProperties			polyBridgeEdgeProperties.mel	missing	
 polyBridgeEdgeValues		string $toolName	polyBridgeEdgeValues.mel	missing	
 polyBridgeFaces			polyBridgeFaces.mel	missing	
-polyBrushControl	int	int $operation, int $opMode	polyBrushControl.mel	missing	
+polyBrushControl	int	int $operation, int $opMode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
 polyBuildAssignBakingMenu		string $parent, string $item	PolygonsColorMenu.mel	missing	
 polyBuildBakeSetMenuItem	string	string $bakeSet, string $item	PolygonsColorMenu.mel	missing	
 polyBuildDummyInitialBakeSetMenuItem		string $type, string $item	PolygonsColorMenu.mel	missing	
@@ -11864,7 +11864,7 @@ polySuperShapeUpdateEnable		string $parent	performPolySuperShape.mel	done	script
 polySymmetrizeUVBrushSetCallbacks		string $parent	SymmetrizeUVBrushProperties.mel	missing	
 polyTetrahedron	int	float $side	polyTetrahedron.mel	done	scripts/others/polyTetrahedron.mel
 polyUVBorderHard			polyUVBorderHard.mel	missing	
-polyUVBrushControl	int	int $operation, int $opMode	polyBrushControl.mel	missing	
+polyUVBrushControl	int	int $operation, int $opMode	polyBrushControl.mel	done	scripts/others/polyBrushControl.mel; crates/aztek_host/tests/procs_poly_brush_control.rs
 polyUVCutCtxAction		int $actionType	polyUVCutCtxAction.mel	missing	
 polyUVCutCtxRefineSelConst		int $actionType, string $refineType	polyUVCutCtxRefineSelConst.mel	missing	
 polyUVHardEdgesAutoSeams	string[]	int $cut	polyUVHardEdgesAutoSeams.mel	missing	
