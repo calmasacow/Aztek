@@ -1,0 +1,248 @@
+// hyperUserInit: the simple graph editing hooks on a Hypergraph editor. A node or edge press selects, a double click
+// opens the Attribute Editor or the Connect window, a drop connects the two nodes, and the connect window's two
+// selection commands break the old connection and make the picked one.
+
+global string $gHyperUserFromAttr;
+global string $gHyperUserToAttr;
+global string $gHyperUserOutliner;
+
+// A pickup from a connect window side: the selected node and the selected attribute beside it.
+proc string hyperUserPickedPlug(string $nodeList, string $attrList)
+{
+    string $nodes[] = `textScrollList -query -selectItem $nodeList`;
+    string $attrs[] = `textScrollList -query -selectItem $attrList`;
+    if (size($nodes) == 0 || size($attrs) == 0)
+        return "";
+    return $nodes[0] + "." + $attrs[0];
+}
+
+// The Connect window's procedures live in their own script; make them available when a graph action needs them.
+proc hyperUserEnsureConnectWindow()
+{
+    if (`exists connectWindow` && !`exists connectWindowAddToLeft`)
+        catchQuiet(eval("source \"connectWindow.mel\""));
+}
+
+proc hyperUserRemember(string $name, string $value)
+{
+    optionVar -stringValue ("hyperUserInit" + $name) $value;
+}
+
+proc hyperUserBreak()
+{
+    global string $gHyperUserFromAttr;
+    global string $gHyperUserToAttr;
+    if ($gHyperUserFromAttr == "" || $gHyperUserToAttr == "")
+        return;
+    if (`isConnected $gHyperUserFromAttr $gHyperUserToAttr`)
+        catchQuiet(eval("disconnectAttr \"" + $gHyperUserFromAttr + "\" \"" + $gHyperUserToAttr + "\""));
+}
+
+global proc nodePressCallback(string $editor, string $node)
+{
+    // Selection is the editor's own job.
+}
+
+global proc nodeReleaseCallback(string $editor, string $node, string $mod)
+{
+    // Nothing to do on release.
+}
+
+// A node dropped on another connects the two through the host's navigation rule, or the Connect window on shift.
+global proc nodeDropCallback(string $editor, string $srcNode, string $dstNode, string $mod)
+{
+    if ($mod == "shift" && `exists connectWindowWith`) {
+        eval("connectWindowWith \"" + $srcNode + "\" \"" + $dstNode + "\"");
+        return;
+    }
+    if ($mod == "shift" && `exists connectWindow`) {
+        hyperUserEnsureConnectWindow();
+        connectWindow(0, "", "");
+        connectWindowAddToRight($srcNode);
+        connectWindowAddToLeft($dstNode);
+        return;
+    }
+    catchQuiet(eval("defaultNavigation -force true -connectToExisting -source \"" + $srcNode + "\" -destination \"" + $dstNode + "\""));
+}
+
+// A double click shows the node in the Attribute Editor.
+global proc nodeDblClickCallback(string $editor, string $node)
+{
+    if (`exists hyperGraph`) {
+        catchQuiet(eval("hyperGraph -edit -attributeEditor single \"" + $editor + "\""));
+        return;
+    }
+    if (`objExists $node`)
+        select -r $node;
+    if (`exists showAttributeEditor`)
+        showAttributeEditor(1);
+}
+
+global proc edgePressCallback(string $editor, string $edge)
+{
+    // Selection is the editor's own job.
+}
+
+global proc edgeReleaseCallback(string $editor, string $edge)
+{
+    // Nothing to do on release.
+}
+
+global proc edgeDropCallback(string $editor, string $edge)
+{
+    // An edge is already a connection; dropping one on another changes nothing here.
+}
+
+// A double-clicked edge opens the Connect window on its two plugs.
+global proc edgeDblClickCallback(string $editor, string $edge)
+{
+    global string $gHyperUserFromAttr;
+    global string $gHyperUserToAttr;
+    if (`exists hyperGraph`) {
+        $gHyperUserFromAttr = `hyperGraph -query -fromAttr $editor`;
+        $gHyperUserToAttr = `hyperGraph -query -toAttr $editor`;
+    }
+    if (!`exists connectWindow`)
+        return;
+    hyperUserEnsureConnectWindow();
+    connectWindow(0, "", "");
+    if ($gHyperUserFromAttr != "")
+        hyperUserAddPlug("right", $gHyperUserFromAttr);
+    if ($gHyperUserToAttr != "")
+        hyperUserAddPlug("left", $gHyperUserToAttr);
+}
+
+// A dimmed edge belongs to a node that is not a shape; the minor-nodes window shows it.
+global proc edgeDimmedDblClickCallback(string $editor, string $edge)
+{
+    if (`exists minorNodesWindow`)
+        eval("minorNodesWindow");
+    else if (`exists connectWindow`) {
+        hyperUserEnsureConnectWindow();
+        connectWindow(0, "", "");
+    }
+}
+
+// Put one plug's node and attribute into a side of the Connect window.
+proc hyperUserAddPlug(string $side, string $plug)
+{
+    string $node = `match "^[^.]+" $plug`;
+    string $attr = `match "[^.]+$" $plug`;
+    if ($node == "" || $attr == "")
+        return;
+    if ($side == "left") {
+        connectWindowAddToLeft($node);
+        catchQuiet(`textScrollList -edit -selectItem $attr connectWindowLeftAttrList`);
+    }
+    else {
+        connectWindowAddToRight($node);
+        catchQuiet(`textScrollList -edit -selectItem $attr connectWindowRightAttrList`);
+    }
+}
+
+// Start a connection from the source node, or into the destination node, in the Connect window.
+global proc nodeConnectCallback(string $editor, string $srcNode, string $dstNode, string $direction, string $mod)
+{
+    if (!`exists connectWindow`)
+        return;
+    hyperUserEnsureConnectWindow();
+    connectWindow(0, "", "");
+    if ($direction == "from") {
+        connectWindowAddToRight($srcNode);
+        connectWindowAddToLeft($dstNode);
+    }
+    else {
+        connectWindowAddToLeft($dstNode);
+        connectWindowAddToRight($srcNode);
+    }
+}
+
+// Called when a connection is cut in the Hypergraph: the same as disconnectAttr, echoed.
+global proc disconnectCallback(string $editor, string $srcAttr, string $dstAttr)
+{
+    evalEcho("disconnectAttr \"" + $srcAttr + "\" \"" + $dstAttr + "\"");
+}
+
+// The Connect window's input-side pick: break the old connection and use the picked plug as the destination.
+global proc inSelected()
+{
+    global string $gHyperUserFromAttr;
+    global string $gHyperUserToAttr;
+    string $picked = "";
+    if (`exists connectWindow`)
+        $picked = hyperUserPickedPlug("connectWindowLeftList", "connectWindowLeftAttrList");
+    hyperUserBreak();
+    print ("Disconnected " + $gHyperUserFromAttr + " from " + $gHyperUserToAttr + ".\n");
+    if ($picked != "") {
+        catchQuiet(eval("connectAttr \"" + $gHyperUserFromAttr + "\" \"" + $picked + "\""));
+        print ("Connected " + $gHyperUserFromAttr + " to " + $picked + ".\n");
+    }
+    if (`window -exists hyperConnectWin`)
+        window -edit -visible false hyperConnectWin;
+}
+
+// The Connect window's output-side pick: break the old connection and use the picked plug as the source.
+global proc outSelected()
+{
+    global string $gHyperUserFromAttr;
+    global string $gHyperUserToAttr;
+    string $picked = "";
+    if (`exists connectWindow`)
+        $picked = hyperUserPickedPlug("connectWindowRightList", "connectWindowRightAttrList");
+    hyperUserBreak();
+    print ("Disconnected " + $gHyperUserFromAttr + " from " + $gHyperUserToAttr + ".\n");
+    if ($picked != "") {
+        catchQuiet(eval("connectAttr \"" + $picked + "\" \"" + $gHyperUserToAttr + "\""));
+        print ("Connected " + $picked + " to " + $gHyperUserToAttr + ".\n");
+    }
+    if (`window -exists hyperConnectWin`)
+        window -edit -visible false hyperConnectWin;
+}
+
+// Register the graph editing callbacks on an editor. The host's Hypergraph is a native panel, so the registration is
+// kept as option variables and applied when a hyperGraph command is there.
+global proc hyperUserInit(string $editor)
+{
+    hyperUserRemember("Editor", $editor);
+    string $calls[] = {
+        "NodePress", "nodePressCallback",
+        "NodeRelease", "nodeReleaseCallback",
+        "NodeDrop", "nodeDropCallback",
+        "EdgePress", "edgePressCallback",
+        "EdgeRelease", "edgeReleaseCallback",
+        "EdgeDrop", "edgeDropCallback",
+        "EdgeDblClick", "edgeDblClickCallback",
+        "EdgeDimmedDblClick", "edgeDimmedDblClickCallback",
+        "NodeConnect", "nodeConnectCallback",
+        "BreakConnection", "disconnectCallback"
+    };
+    int $at;
+    for ($at = 0; $at < size($calls); $at += 2)
+        hyperUserRemember($calls[$at], $calls[$at + 1]);
+
+    if (!`exists hyperGraph`)
+        return;
+    artUserGraphSet($editor, $calls);
+}
+
+// The Hypergraph callback edit, when the command has the flags this file registers.
+proc artUserGraphSet(string $editor, string $calls[])
+{
+    string $nodeDbl = (`hyperGraph -query -graphType $editor` != "DAG" && `hyperGraph -query -graphType $editor` != "DG")
+        ? "nodeDblClickCallback"
+        : "";
+    string $command = "hyperGraph -edit"
+        + " -nodePressCommand nodePressCallback"
+        + " -nodeReleaseCommand nodeReleaseCallback"
+        + " -nodeDropCommand nodeDropCallback"
+        + " -edgePressCommand edgePressCallback"
+        + " -edgeReleaseCommand edgeReleaseCallback"
+        + " -edgeDropCommand edgeDropCallback"
+        + " -edgeDblClickCommand edgeDblClickCallback"
+        + " -edgeDimmedDblClickCommand edgeDimmedDblClickCallback"
+        + " -nodeConnectCommand nodeConnectCallback"
+        + " -breakConnectionCommand disconnectCallback";
+    if ($nodeDbl != "")
+        $command += " -nodeDblClickCommand " + $nodeDbl;
+    catchQuiet(eval($command + " \"" + $editor + "\""));
+}

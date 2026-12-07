@@ -6788,7 +6788,7 @@ disableRenderabilityAttrs		string $shapeName	disableRenderabilityAttrs.mel	missi
 disableStackedCurves		string $graphEd	disableStackedCurves.mel	missing	
 disableTab		int $whichTab	preferencesWnd.mel	missing	
 disableVisorButtonsCB			performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
-disconnectCallback		string $editor, string $srcAttr, string $dstAttr	hyperUserInit.mel	missing	
+disconnectCallback		string $editor, string $srcAttr, string $dstAttr	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 disconnectMaterial		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 dispWindow		string $op	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 displayControlBuild		string $parent	performDisplayControl.mel	missing	
@@ -7294,12 +7294,12 @@ dynVolumeFieldShapeOptionChoice		string $parent, string $field	dynCreateLayout.m
 dynamicAttrbPaint		string $context	dynamicAttrbPaint.mel	missing	
 dynamicConstraintMembership		string $cmd	dynamicConstraintMembership.mel	missing	
 dynamicsLoaded			dynamicsLoaded.mel	missing	
-edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
-edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
-edgeDropCallback		string $editor, string $edge	hyperUserInit.mel	missing	
+edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+edgeDropCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 edgeInCrack	int	string $edge, string $crackList[]	crackShatter.mel	missing	
-edgePressCallback		string $editor, string $edge	hyperUserInit.mel	missing	
-edgeReleaseCallback		string $editor, string $edge	hyperUserInit.mel	missing	
+edgePressCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+edgeReleaseCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 editAttrLimits		string $objectAttr, float $min, float $max	editAttrLimits.mel	done	scripts/others/editAttrLimits.mel
 editAttributeColor		string $attr	editAttributeColor.mel	missing	
 editBookmark		string $bookmark	editBookmark.mel	missing	
@@ -8881,7 +8881,7 @@ hyperShadeToggleSwatchPauseButton		int $arg	hyperShadePanel.mel	done	scripts/oth
 hyperShadeToggleSwatchSizeIcons		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeToggleSwatchSortIcons		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeUpdateBinsUISceneOpenCallback			hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
-hyperUserInit		string $editor	hyperUserInit.mel	missing	
+hyperUserInit		string $editor	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 hyperViewer		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 hypergraphAnimClipMenu		string $editor, string $menu, string $node	hypergraphAnimClipMenu.mel	missing	
 hypergraphAssignTextureToSelection		string $texture	hypergraphAssignTextureToSelection.mel	missing	
@@ -9309,7 +9309,7 @@ importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 inManuallySelectSetting	int		namespaceEditor.mel	done	scripts/others/namespaceEditor.mel; crates/aztek_host/tests/procs_namespace_editor.rs
 inRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
-inSelected			hyperUserInit.mel	missing	
+inSelected			hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 inSelectedRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
 includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
@@ -10305,9 +10305,9 @@ nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.m
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 noSymmetryAxis		string $item	axisOfSymmetryOptionsPopup.mel	missing	
 nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native command
-nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	missing	
-nodeDblClickCallback		string $editor, string $node	hyperUserInit.mel	missing	
-nodeDropCallback		string $editor, string $srcNode, string $dstNode, string $mod	hyperUserInit.mel	missing	
+nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+nodeDblClickCallback		string $editor, string $node	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+nodeDropCallback		string $editor, string $srcNode, string $dstNode, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeEdAddCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdAddOnCreate		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; adds the selection when the option is on; the host has no create-node-on-create hook
 nodeEdAddSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
@@ -10376,8 +10376,8 @@ nodeEditorWindowClosed		string $whichPanel	nodeEditorWindow.mel	done	scripts/oth
 nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 nodeOutlinerOutputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 nodePresetConfirmDeleteDialog		string $argv[]	nodePresetConfirmDeleteDialog.mel	done	scripts/others/nodePresetConfirmDeleteDialog.mel
-nodePressCallback		string $editor, string $node	hyperUserInit.mel	missing	
-nodeReleaseCallback		string $editor, string $node, string $mod	hyperUserInit.mel	missing	
+nodePressCallback		string $editor, string $node	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
+nodeReleaseCallback		string $editor, string $node, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeTypeNiceName	string	string $nodeType	nodeTypeNiceName.mel	missing	
 nonLinearSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 normalBasedProjectionOptions			performNormalBasedProjection.mel	missing	
@@ -10635,7 +10635,7 @@ orientConstraintCallback		string $parent, int $doIt	performOrientConstraint.mel	
 orientConstraintSetup		string $parent, int $forceFactorySettings	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel
 originAxesMenuUpdate			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 otherDeformerSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
-outSelected			hyperUserInit.mel	missing	
+outSelected			hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 outlinerEdAnimMenu		string $outlineEd, string $animSource	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 outlinerEdAudioMenu		string $outlineEd, string $name	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 outlinerEdGeneralMenu		string $outlineEd, string $name	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
