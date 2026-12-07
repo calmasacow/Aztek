@@ -417,7 +417,11 @@ Rigging (`rig_misc.rs`): `bindSkin` and `rigidBind` (a skinCluster with one infl
 shared bind space, with resolution, stiffness, influence limits and optional validation, 05/12/2026). The command returns
 the settings node. The node uses `gvResolution`, `gvPostVoxelCheck`, and links to the skinClusters and common bind pose
 by message. Bind Skin passes all selected skins to one geodesic bind. Older Aztek files and skin-targeted edit/query
-calls remain readable. Six-neighbor distance propagation approximates the reference's weights.
+calls remain readable. Six-neighbor distance propagation approximates the reference's weights. In the close-limb
+fixtures, all weights matched at resolutions 128 and 256. At 16 and 64, differences reached 54.8 percentage points.
+On a closed single-mesh fixture, differences reached 18.3 points. Identical edits on one reference node at resolution
+64 varied by up to 5.9 points with the same bind positions. Improving numerical agreement remains future work.
+Use repeated reference runs when measuring the difference. See [PR #864](https://github.com/srlegrand/Aztek/pull/864).
 Also here are `pairBlend`, `matchTransform`, `inheritTransform`, `container`, `controller`, `annotate`, `distanceDimension`,
 `paramDimension` (drawn with labels), `findDeformers`, `copyDeformerWeights` (closest point). `jointCluster` holds settings and
 softens nothing; `dropoffLocator` marks the place and doesn't change the wire. Not here: `flexor`, `combinationShape`,
