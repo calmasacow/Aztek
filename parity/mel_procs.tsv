@@ -3173,7 +3173,7 @@ SSEWatchActiveList			SpreadSheetWindow.mel	missing
 SSEswitch			SpreadSheetWindow.mel	missing	
 SelectMenu		string $parent	SelectMenu.mel	missing	
 SequenceEdMenu		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-SetEvaluationManagerHUDVisibility		int $newVisibleState	initHUDScriptsEvaluationManager.mel	missing	
+SetEvaluationManagerHUDVisibility		int $newVisibleState	initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 SetLastUVBrushTool			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 SetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; the rotation offset is kept in a session map; the host has no FBX character offset store
 SetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; the scale offset is kept in a session map; the host has no FBX character offset store
@@ -3227,9 +3227,9 @@ TextureViewUVStatisticsHUDCallback		string $parent, int $doIt	performTextureView
 TextureViewUVStatisticsHUDSetup		string $parent, int $forceFactorySettings	performTextureViewUVStatisticsHUDOptions.mel	missing	
 TimeEditorEditRelocatorRootsOptions		int $clipId	teContextMenus.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 TimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
-ToggleCacheHUDVisibility			initHUDScriptsEvaluationManager.mel	missing	
-ToggleEvaluationManagerHUDVisibility			initHUDScriptsEvaluationManager.mel	missing	
-ToggleEvaluator		string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
+ToggleCacheHUDVisibility			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
+ToggleEvaluationManagerHUDVisibility			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
+ToggleEvaluator		string $evaluatorName	initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 ToggleMaterialLoadingDetailsHUDVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 TogglePaintEffectsMeshDisplay			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 ToggleTextureBorderDisplay			texturePanelCommon.mel	done	scripts/others/texturePanelCommon.mel
@@ -3321,7 +3321,7 @@ VRMATSetEdgeWeight		string $strNodeName	AEVRMatOverrideFlags.mel	done	scripts/AE
 VRReplaceEdgeWeightControlUI		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRReplaceEdgeWeightPresetUI		string $strNodeName	AEVROverrideFlags.mel	missing	
 VRSetEdgeWeight		string $strNodeName	AEVROverrideFlags.mel	missing	
-WarnAboutSerialExecutionFallback			initHUDScriptsEvaluationManager.mel	missing	
+WarnAboutSerialExecutionFallback			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 WindowMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 __INST_OBJ_LIST_addItemsFromList		string $list[]	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 __INST_OBJ_LIST_addItemsFromSelectionList			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -9491,8 +9491,8 @@ isDisplayingAllRendererTabs	int		unifiedRenderGlobalsWindow.mel	done	scripts/oth
 isDuplicateTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isDynPaint	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isEvalModeDG	int		hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
-isEvaluatorActive	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
-isEvaluatorSupported	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
+isEvaluatorActive	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
+isEvaluatorSupported	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 isExportPanelUsed	int		artisanToolConfigurations.mel	missing	
 isExportShapesEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isFeedbackLineVisible	int		isFeedbackLineVisible.mel	missing	
@@ -13341,9 +13341,9 @@ setEmitterAttr		int $slot, int $index, float $val	emitterPaint.mel	missing
 setEmitterCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setEmitterOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
-setEvaluationManagerModeDefaultDG			initHUDScriptsEvaluationManager.mel	missing	
-setEvaluationManagerModeParallel			initHUDScriptsEvaluationManager.mel	missing	
-setEvaluationManagerModeSerial			initHUDScriptsEvaluationManager.mel	missing	
+setEvaluationManagerModeDefaultDG			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
+setEvaluationManagerModeParallel			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
+setEvaluationManagerModeSerial			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 setExportAnimSharedOptionVars		int $forceFactorySettings, string $category	exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
 setExrLayerOverride		string $layer	setExrLayerOverride.mel	missing	
 setExtendFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -14885,7 +14885,7 @@ toggleCurrentCharacterList		string $curMenuItem, string $editor	ClipEdMenu.mel	p
 toggleDeformConn		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 toggleDisplayPolyCount			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleDynPaintToolbar		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-toggleEvaluationManagerManipulation			initHUDScriptsEvaluationManager.mel	missing	
+toggleEvaluationManagerManipulation			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 toggleExpressConn		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 toggleFileIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 toggleHeatMapDisplay		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -14914,7 +14914,7 @@ toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptio
 toggleNotes		int $showNotes	showEditor.mel	done	scripts/others/showEditor.mel
 toggleNurbsCurvesOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing	
-toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
+toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 togglePixelPaintMode		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 togglePlayback			togglePlayback.mel	done	scripts/others/togglePlayback.mel
 togglePlaybackFieldVisibility			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
@@ -15012,9 +15012,9 @@ trimValues		string $toolName	trimValues.mel	missing
 truncateUV		int $precision	truncateUV.mel	done	scripts/others/truncateUV.mel
 tumbleProperties			tumbleProperties.mel	missing	
 tumbleValues		string $toolName	tumbleValues.mel	missing	
-turnOffOpenCLEvaluatorActive			initHUDScriptsEvaluationManager.mel	missing	
+turnOffOpenCLEvaluatorActive			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 turnOnAllRayTracing		int $turnOn	turnOnAllRayTracing.mel	missing	
-turnOnOpenCLEvaluatorActive			initHUDScriptsEvaluationManager.mel	missing	
+turnOnOpenCLEvaluatorActive			initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
 turnOnParentsForSingleAttr	int	string $attr	blendShapeTurnOnParentsVisibility.mel	missing	
 turnSavedAsOnceOff			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 turnTextureIntoLayeredTexture		string $txtNode	turnTextureIntoLayeredTexture.mel	missing	
@@ -15597,32 +15597,32 @@ uvTbImageDimmingCallback			textureWindowToolbar.mel	missing
 uvTbImageDimmingChangedCallback			textureWindowToolbar.mel	missing	
 uvTbUpdateTextureItems		string $editor	textureWindowToolbar.mel	missing	
 uvTkBuildAlignSnapOptions	string	string $parentForm	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
-uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkBuildCreateOptions	string	string $parentForm	uvTkBuildCreateOptions.mel	missing	
 uvTkBuildCutSewOptions	string	string $parentForm	uvTkBuildCutSewOptions.mel	missing	
 uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildFrameRMBMenu		string $menu	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
-uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkBuildSelectionOptions	string	string $parentForm	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildSymmetryMenu		string $theMenu	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildUVSetsOptions	string	string $parentForm	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkBuildUnfoldOptions	string	string $parentForm	uvTkBuildUnfoldOptions.mel	missing	
-uvTkCopyMeasureResultToClipBoard			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkCopyMeasureResultToClipBoard			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkCreateUVSetTargets	string[]		uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoCreateUVSet		int $optionBox	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoDeleteSelectedUVSets			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
-uvTkDoDistributeShells		string $direction	uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoDistributeTarget			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkDoDistributeShells		string $direction	uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
+uvTkDoDistributeTarget			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; Aztek has no distribute-UVs command, so it warns and leaves the UVs
 uvTkDoDuplicateSelectedUVSets			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
+uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
-uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkDoPlanarProjection		int $dir	uvTkBuildCreateOptions.mel	missing	
 uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15631,8 +15631,8 @@ uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBu
 uvTkDoSnapShells		string $action	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkDoSnapStack			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkDoSnapTogether			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
-uvTkDoStackAndOrient			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoStackShells			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkDoStackAndOrient			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
+uvTkDoStackShells			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkDoStitchTogether			uvTkBuildCutSewOptions.mel	missing	
 uvTkDoStraightenShell			uvTkBuildUnfoldOptions.mel	missing	
 uvTkDoStraightenUVs			uvTkBuildUnfoldOptions.mel	missing	
@@ -15657,7 +15657,7 @@ uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	
 uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSelectionChanged			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetAlignSnapOptionVars		int $forceFactorySettings	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
-uvTkSetArrangeLayoutOptionVars		int $forceFactorySettings	uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkSetArrangeLayoutOptionVars		int $forceFactorySettings	uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkSetCutSewOptionVars		int $forceFactorySettings	uvTkBuildCutSewOptions.mel	missing	
 uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetUnfoldOptionVars		int $forceFactorySettings	uvTkBuildUnfoldOptions.mel	missing	
@@ -15676,10 +15676,10 @@ uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions
 uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkUVSetTreeRMBAction	int	string $item	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
-uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateCutSewOptions			uvTkBuildCutSewOptions.mel	missing	
-uvTkUpdateDistributeFactor			uvTkBuildArrangeLayoutOptions.mel	missing	
+uvTkUpdateDistributeFactor			uvTkBuildArrangeLayoutOptions.mel	done	scripts/others/uvTkBuildArrangeLayoutOptions.mel
 uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateObjectTree			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs

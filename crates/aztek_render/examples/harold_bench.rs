@@ -801,7 +801,7 @@ fn bench_scene(name: &str, source: &str, a: &Args) -> Result<SceneResult, String
         let t0 = Instant::now();
         let c0 = cpu_us();
         let (film, st) = if a.progressive {
-            let mut r = aztek_render::render::Render::start(
+            let mut r = aztek_render::render::Render::start_progressive(
                 Arc::new(scene),
                 aztek_render::render::JobOptions {
                     preview: a.preview,
