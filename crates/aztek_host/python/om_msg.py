@@ -25,21 +25,41 @@ def _base_of(p):
 class MFileObject:
     """A file name as the reference holds one: as written (raw), with its variables expanded, and as found (resolved)."""
 
-    kNone = 0
-    kRelative = 1
-    kInputFile = 2
+    kNone = 1
+    kExact = 2
     kDirMap = 4
-    kExact = 5
-    kStrict = 8
+    kReferenceMappings = 8
+    kRelative = 16
+    kBaseName = 32
+    kInputFile = 54
+    kInputReference = 62
+    kStrict = 6
 
     def __init__(self, src=None):
-        self._full = ""
+        self._path = ""
+        self._name = ""
         self._resolved = ""
+        self._method = self.kNone
         if isinstance(src, MFileObject):
-            self._full, self._resolved = src._full, src._resolved
+            self._path, self._name, self._resolved, self._method = src._path, src._name, src._resolved, src._method
+
+    def _join(self, path, name):
+        if not path:
+            return name
+        return path + name if path.endswith("/") else path + "/" + name
+
+    def _expanded(self, name):
+        return _os.path.expandvars(name)
+
+    def _project_path(self, path):
+        """A relative path as the current workspace expands it, or an absolute path unchanged."""
+        try:
+            return _cmds.workspace(expandName=path)
+        except Exception:
+            return _os.path.abspath(path)
 
     def setRawName(self, name):
-        self._full = _dir_of(self._full) + _slashed(name)
+        self._name = _slashed(name)
         self._resolved = ""
         return self
 
@@ -47,12 +67,18 @@ class MFileObject:
         p = _slashed(path)
         if p and not p.endswith("/"):
             p += "/"
-        self._full = p + _base_of(self._full)
+        self._path = p
         self._resolved = ""
         return self
 
     def setRawFullName(self, fullName):
-        self._full = _slashed(fullName)
+        p = _slashed(fullName)
+        cut = p.rfind("/")
+        if cut >= 0:
+            self._path = p[: cut + 1]
+            self._name = p[cut + 1 :]
+        else:
+            self._name = p
         self._resolved = ""
         return self
 
@@ -65,28 +91,33 @@ class MFileObject:
         return self
 
     def rawName(self):
-        return _base_of(self._full)
+        return self._name
 
     def rawPath(self):
-        return _dir_of(self._full)
+        return self._path
 
     def rawFullName(self):
-        return self._full
+        return self._path + self._name
 
     def rawURI(self):
         return "file://" + self.expandedFullName()
 
-    def expandedFullName(self):
-        return _os.path.expandvars(self._full)
-
     def expandedPath(self):
-        return _dir_of(self.expandedFullName())
+        return self._expanded(self._path.split(":")[0])
+
+    def expandedFullName(self):
+        return self._join(self.expandedPath(), self._name)
 
     def resolvedFullName(self):
         if self._resolved:
             return self._resolved
-        e = self.expandedFullName()
-        return e if e and _os.path.isfile(e) else ""
+        full = self.expandedFullName()
+        if not full:
+            return ""
+        path = full if _os.path.isabs(full) else self._project_path(full)
+        if self._method == self.kNone:
+            return path
+        return path if _os.path.isfile(path) else ""
 
     def resolvedName(self):
         return _base_of(self.resolvedFullName())
@@ -94,18 +125,65 @@ class MFileObject:
     def resolvedPath(self):
         return _dir_of(self.resolvedFullName())
 
-    def exists(self):
-        return bool(self.resolvedFullName())
+    def pathCount(self):
+        if self._path:
+            return len(self._path.split(":"))
+        return 1 if self._name else 0
+
+    def ithPath(self, index):
+        parts = self._path.split(":") if self._path else [""]
+        return self._expanded(parts[index]) if 0 <= index < len(parts) else ""
+
+    def ithFullName(self, index):
+        return self._join(self.ithPath(index), self._name)
+
+    def exists(self, index=None):
+        if index is None:
+            return _os.path.isfile(self.resolvedFullName())
+        return _os.path.isfile(self.ithFullName(index))
 
     def isSet(self):
-        return bool(self._full)
+        return bool(self._path or self._name)
+
+    def setResolveMethod(self, method):
+        self._method = int(method)
+        return self
+
+    def resolveMethod(self):
+        return self._method
+
+    def setName(self, fileName):
+        return self.setRawName(fileName)
+
+    def setFullName(self, fileName):
+        return self.setRawFullName(fileName)
+
+    def name(self):
+        return self.resolvedName()
+
+    def path(self):
+        return self.expandedPath()
+
+    def fullName(self):
+        return self.expandedFullName()
+
+    @staticmethod
+    def isAbsolutePath(fileName):
+        p = _slashed(fileName)
+        return p.startswith("/") or (len(p) > 2 and p[1] == ":" and p[2] in "/\\") or p.startswith("\\\\")
+
+    @staticmethod
+    def getResolvedFullName(rawFullName):
+        f = MFileObject()
+        f.setRawFullName(rawFullName)
+        return f.resolvedFullName()
 
     def copy(self, src):
-        self._full, self._resolved = src._full, src._resolved
+        self._path, self._name, self._resolved, self._method = src._path, src._name, src._resolved, src._method
         return self
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MFileObject(%r)" % (self._full,)
+        return "aztek.api.OpenAztek.MFileObject(%r)" % (self.rawFullName(),)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
