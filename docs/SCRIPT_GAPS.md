@@ -621,3 +621,4 @@ the script uses it.
 - namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- toolbox: quick-layout assignments and image choices update scripted quickLayout buttons. The native toolbar keeps its built-in shortcuts and left docking. The script stores orientation, visibility and pane content preferences when there is no matching scripted control.

@@ -1,0 +1,208 @@
+// Toolbox panel shortcuts and their preferences. Named panel configurations
+// are shared with the viewport's layout menus.
+
+proc string toolboxQuote(string $value)
+{
+    return "\"" + encodeString($value) + "\"";
+}
+
+proc string[] toolboxLayoutLabels()
+{
+    string $labels[] = {"Single Pane", "Four Panes"};
+    string $configs[] = `getPanel -allConfigs`;
+    for ($config in $configs) {
+        string $label = `panelConfiguration -query -label $config`;
+        if ($label != "" && !stringArrayContains($label, $labels))
+            $labels[size($labels)] = $label;
+    }
+    return $labels;
+}
+
+global proc buildConfigurationPopupMenu(string $menu)
+{
+    setParent -menu $menu;
+    string $layouts[] = toolboxLayoutLabels();
+    for ($layout in $layouts)
+        menuItem -label $layout -command ("setNamedPanelLayout(" + toolboxQuote($layout) + ");");
+    menuItem -divider true;
+    menuItem -label "Save Current Layout" -command "toolboxSaveCurrentLayout;";
+}
+
+proc toolboxSetQuickPreference(string $key, int $index, string $value)
+{
+    if ($index < 0 || $index >= 6)
+        return;
+    string $values[];
+    if (`optionVar -exists $key`)
+        $values = `optionVar -query $key`;
+    for ($i = size($values); $i <= $index; $i++)
+        $values[$i] = "";
+    $values[$index] = $value;
+    optionVar -clearArray $key;
+    for ($entry in $values)
+        optionVar -stringValueAppend $key $entry;
+}
+
+global proc toolboxChangeQuickLayoutButton(string $savedLayout, int $buttonIndex)
+{
+    toolboxSetQuickPreference("quickPanelButtonLayout", $buttonIndex, $savedLayout);
+    updateToolbox();
+}
+
+global proc updateToolbox()
+{
+    string $layouts[], $images[];
+    if (`optionVar -exists quickPanelButtonLayout`)
+        $layouts = `optionVar -query quickPanelButtonLayout`;
+    if (`optionVar -exists quickPanelButtonImage`)
+        $images = `optionVar -query quickPanelButtonImage`;
+    for ($i = 0; $i < size($layouts) || $i < size($images); $i++) {
+        string $button = "quickLayout" + $i;
+        if (!`iconTextButton -exists $button`)
+            continue;
+        if ($i < size($layouts) && $layouts[$i] != "") {
+            string $label = $layouts[$i];
+            iconTextButton -edit -annotation $label
+                -command ("setNamedPanelLayout(" + toolboxQuote($label) + ");") $button;
+        }
+        if ($i < size($images))
+            iconTextButton -edit -image1 $images[$i] $button;
+    }
+}
+
+global proc updateToolBoxLayoutDirection(int $tbIsHorz)
+{
+    optionVar -intValue toolboxHorizontal ($tbIsHorz != 0);
+    updateToolbox();
+}
+
+global proc int toolboxVisibilityStateChange(int $newState, string $layout)
+{
+    optionVar -intValue toolboxVisible ($newState != 0);
+    if ($layout != "" && `layout -exists $layout`)
+        layout -edit -manage ($newState != 0) $layout;
+    return 1;
+}
+
+global proc toolboxSaveCurrentLayout()
+{
+    string $answer = `promptDialog -title "Save Panel Layout" -message "Name"
+        -button "Save" -button "Cancel" -defaultButton "Save" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "Save")
+        return;
+    string $label = `promptDialog -query -text`;
+    if ($label == "")
+        return;
+    if (`getPanel -configWithLabel $label` != "") {
+        warning ("A panel layout named " + $label + " already exists.");
+        return;
+    }
+
+    global string $gMainPane;
+    string $panels[] = `getPanel -visiblePanels`;
+    string $style = "";
+    if ($gMainPane != "" && `paneLayout -exists $gMainPane`) {
+        $panels = `paneLayout -query -childArray $gMainPane`;
+        $style = `paneLayout -query -configuration $gMainPane`;
+    }
+    string $config = `panelConfiguration -label $label -userCreated true`;
+    for ($panel in $panels) {
+        string $kind = `getPanel -typeOf $panel`;
+        if ($kind == "")
+            continue;
+        string $title = `panel -query -label $panel`;
+        string $edit = "";
+        if ($kind == "modelPanel") {
+            string $camera = `modelPanel -query -camera $panel`;
+            if ($camera != "")
+                $edit = ("modelPanel -edit -camera " + toolboxQuote($camera));
+        }
+        panelConfiguration -edit -addPanel true $title $kind "" $edit $config;
+    }
+    if ($style == "")
+        $style = (`panelConfiguration -query -numberOfPanels $config` == 1) ? "single" : "quad";
+    panelConfiguration -edit -configString $style $config;
+}
+
+global proc toolboxUsePanelContent(string $panel, int $index)
+{
+    global string $gMainPane;
+    if ($gMainPane != "" && `paneLayout -exists $gMainPane`)
+        paneLayout -edit -setPane $panel $index $gMainPane;
+    else
+        optionVar -stringValue ("toolboxPaneContent" + $index) $panel;
+}
+
+global proc toolboxCreatePanelContentPopupMenuItems(string $parent, int $panelIndex)
+{
+    setParent -menu $parent;
+    string $panels[] = `getPanel -allPanels`;
+    for ($panel in $panels) {
+        string $label = `panel -query -label $panel`;
+        if ($label != "")
+            menuItem -label $label -command ("toolboxUsePanelContent(" + toolboxQuote($panel)
+                + ", " + $panelIndex + ");");
+    }
+}
+
+global proc toolboxCreateQuickLayoutPopupMenuItems(string $parent, int $buttonIndex)
+{
+    setParent -menu $parent;
+    string $layouts[] = toolboxLayoutLabels();
+    for ($layout in $layouts)
+        menuItem -label $layout -command ("toolboxChangeQuickLayoutButton(" + toolboxQuote($layout)
+            + ", " + $buttonIndex + ");");
+    menuItem -divider true;
+    menuItem -label "Choose Shortcut Image" -command ("toolboxCreateQuickLayoutImageEditor(" + $buttonIndex + ");");
+}
+
+global proc toolboxBrowserCallback(string $bitmap)
+{
+    if (`textField -exists toolboxQuickImagePath`)
+        textField -edit -text $bitmap toolboxQuickImagePath;
+}
+
+global proc pickNewToolboxIcon()
+{
+    string $files[] = `fileDialog2 -fileMode 1 -dialogStyle 2 -caption "Choose Toolbox Image"
+        -fileFilter "Images (*.png *.jpg *.jpeg *.svg *.xpm)"`;
+    if (size($files))
+        toolboxBrowserCallback($files[0]);
+}
+
+global proc toolboxCloseQuickLayoutImageEditor()
+{
+    if (`window -exists toolboxQuickImageEditor`)
+        deleteUI -window toolboxQuickImageEditor;
+}
+
+global proc toolboxSaveQuickLayoutImage(int $buttonIndex)
+{
+    if (!`textField -exists toolboxQuickImagePath`)
+        return;
+    string $bitmap = `textField -query -text toolboxQuickImagePath`;
+    toolboxSetQuickPreference("quickPanelButtonImage", $buttonIndex, $bitmap);
+    updateToolbox();
+    toolboxCloseQuickLayoutImageEditor();
+}
+
+global proc toolboxCreateQuickLayoutImageEditor(int $buttonIndex)
+{
+    if ($buttonIndex < 0 || $buttonIndex >= 6)
+        return;
+    toolboxCloseQuickLayoutImageEditor();
+    window -title "Toolbox Shortcut Image" -widthHeight 420 118 toolboxQuickImageEditor;
+    columnLayout -adjustableColumn true -rowSpacing 8;
+    string $images[];
+    if (`optionVar -exists quickPanelButtonImage`)
+        $images = `optionVar -query quickPanelButtonImage`;
+    string $bitmap = "";
+    if ($buttonIndex < size($images))
+        $bitmap = $images[$buttonIndex];
+    textField -text $bitmap -placeholderText "Image file" toolboxQuickImagePath;
+    rowLayout -numberOfColumns 3;
+    button -label "Browse" -command "pickNewToolboxIcon;";
+    button -label "Save" -command ("toolboxSaveQuickLayoutImage(" + $buttonIndex + ");");
+    button -label "Cancel" -command "toolboxCloseQuickLayoutImageEditor;";
+    showWindow toolboxQuickImageEditor;
+}
