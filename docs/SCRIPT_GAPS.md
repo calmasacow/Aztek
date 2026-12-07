@@ -679,6 +679,14 @@ the script uses it.
 - hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
 - hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
 - hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+- menuEditorWnd: (file): needs the menuEditor widget (cells are kept as option variables and edited through dialogs, and the editor lists them)
+- menuEditorWnd: markingMenuEditorSaveChanges/markingMenuEditorOpenEditWnd: needs saveMenu and the user marking menu folder (menus stay in option variables; the Hotkey Editor commands build them from those cells)
+- menuEditorWnd: menuEditorWnd/markingMenuEditorRestoreDefaultMenus: needs the Hotbox menu builders and the file scan for unregistered menus (the default menus and files are not restored; the list is cleared)
+- menuEditorWnd: hotkeyEditor_deleteMarkingMenu/hotkeyEditor_renameMarkingMenu: needs deleteRunTimeCommand (runTimeCommand -del removes the pair)
+- menuEditorWnd: menuEditorCreateSubMenu: needs menuEditor submenu editors (a list of the eight radial cells and the overflow rows stands in)
+- menuEditorWnd: createMenuEditorCellMenu: needs findPanelPopupParent for a menu shown from a hotkey (the saved menu opens from the focused panel when there is one)
+- menuEditorWnd: markingMenuEditorApplySettings: needs buildHotboxMenus and hotBox -updateMenus (the mapping option variables are written, but the Hotbox is not rebuilt)
+- menuEditorWnd: menuEditorWnd: needs the Hotkey Editor's warning dialogs after a save or rename (the save is silent)
 - OpenMaya.MFnAttribute: internal/setInternal and isProxyAttribute/setProxyAttribute: an ordinary node attribute has no internal-set or proxy flag in the host, so the values are kept with the attribute description; extension attributes keep their own switches in the host
 - OpenMaya.MFnAttribute: getCategories/addToCategory/removeFromCategory: categories changed after the attribute is on a node are kept with the attribute description, not written back to the node's attribute definition
 

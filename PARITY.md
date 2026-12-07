@@ -6789,3 +6789,17 @@ connectors that are absent are recorded in option variables or message links, as
 `crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
 `crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
 
+## Marking menu editor
+
+07/12/2026. `menuEditorWnd` lists the marking menus and their Hotbox or Hotkey Editor use, and
+`markingMenuEditorOpenEditWnd`, `markingMenuEditorSaveChanges`, `markingMenuEditorDeleteMM` and
+`markingMenuEditorRestoreDefaultMenus` create, edit, remove and clear them. A menu's cells are kept field by field in
+option variables, and `menuEditorCreateMenuItemEditDialog`, `menuEditorSaveEditInfo`, `menuEditorCreateSubMenu` and
+`createMenuEditorCellMenu` edit them and open submenu and cell menus. `markingMenuEditorApplySettings`,
+`markingMenuEditorUndoSettings` and `markingMenuEditorUpdateMappingInfo` place a menu in a Hotbox region and mouse
+button or export it to the Hotkey Editor. `hotkeyEditor_createMarkingMenu`, `hotkeyEditor_deleteMarkingMenu`,
+`hotkeyEditor_renameMarkingMenu` and `hotkeyEditor_doesMarkingMenuExist` keep the press and release named commands.
+Without the host's menuEditor widget and menu files, the cells live in option variables and the exported command builds
+the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
+`crates/aztek_host/tests/batch/menu_editor_wnd.mel`.

@@ -6013,7 +6013,7 @@ createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	missing	
-createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
+createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 createMeshNode	string		createMeshNode.mel	done	scripts/others/createMeshNode.mel
 createMeshNodeUnder	string	string $name, string $parent	createMeshNodeUnder.mel	done	scripts/others/createMeshNodeUnder.mel
 createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
@@ -8758,10 +8758,10 @@ hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	
 horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; Aztek has no scrollbar command, so the scroll field is read only when one exists
 hotkeyCurrentCamera	string	string $panelName	hotkeyCurrentCamera.mel	missing	
 hotkeyEditorWindow			hotkeyEditorWindow.mel	done	scripts/startup/hotkeyEditorWindow.mel
-hotkeyEditor_createMarkingMenu	int	string $markingMenuName, string $pressCommandString, string $releaseCommandString	menuEditorWnd.mel	missing	
-hotkeyEditor_deleteMarkingMenu		string $markingMenuName	menuEditorWnd.mel	missing	
-hotkeyEditor_doesMarkingMenuExist	int	string $markingMenuName	menuEditorWnd.mel	missing	
-hotkeyEditor_renameMarkingMenu	int	string $oldMarkingMenuName, string $newMarkingMenuName, string $newPressCommandString, string $newReleaseCommandString	menuEditorWnd.mel	missing	
+hotkeyEditor_createMarkingMenu	int	string $markingMenuName, string $pressCommandString, string $releaseCommandString	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+hotkeyEditor_deleteMarkingMenu		string $markingMenuName	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+hotkeyEditor_doesMarkingMenuExist	int	string $markingMenuName	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+hotkeyEditor_renameMarkingMenu	int	string $oldMarkingMenuName, string $newMarkingMenuName, string $newPressCommandString, string $newReleaseCommandString	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 hwFogOptions	string	int $option, string $editor	hwFogOptions.mel	missing	
 hwFogOptionsCallback		string $parent, int $doIt, string $editor	hwFogOptions.mel	missing	
 hwFogOptionsSetup		string $parent, int $forceFactorySettings	hwFogOptions.mel	missing	
@@ -10045,13 +10045,13 @@ mapcharWindow			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/
 mappingTabMapCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 markObjectWithAttribute	string	string $markedObject, string $markingObject, string $attribute	includeEffectsGlobals.mel	missing	
 markOneBinUI		string $binName, string $gridLayout, int $select	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
-markingMenuEditorApplySettings		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorDeleteMM		string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorOpenEditWnd		int $isEdit, string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorRestoreDefaultMenus		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorSaveChanges		int $isEdit, string $oldAnnotation, string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, // These are the Hotbox region radio-button controls string $settingsControl5, string $settingsControl6, string $windowName, string $theMenu, string $annField, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorUndoSettings		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	missing	
-markingMenuEditorUpdateMappingInfo		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout	menuEditorWnd.mel	missing	
+markingMenuEditorApplySettings		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorDeleteMM		string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorOpenEditWnd		int $isEdit, string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, string $settingsControl5, string $settingsControl6, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorRestoreDefaultMenus		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorSaveChanges		int $isEdit, string $oldAnnotation, string $scroll, string $settingsControl1, string $settingsControl2, string $settingsControl3, string $settingsControl4, // These are the Hotbox region radio-button controls string $settingsControl5, string $settingsControl6, string $windowName, string $theMenu, string $annField, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorUndoSettings		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout, string $markingMenuEditorWindowPrefix	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+markingMenuEditorUpdateMappingInfo		string $scroll, string $settingsOptionMenu, string $settingsRadio_N, string $settingsRadio_WCE, string $settingsRadio_S, string $settingsCheck, string $settingsTabLayout	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 matchClipAssignCallback		string $parent	performMatchClip.mel	missing	
 matchClipCallback		string $parent, int $doIt	performMatchClip.mel	missing	
 matchClipOptions			performMatchClip.mel	missing	
@@ -10120,10 +10120,10 @@ melFileToSave	string		melFileToSave.mel	missing
 melFileToSource	string		melFileToSource.mel	missing	
 melProfilerInitStrings			melProfilerInitStrings.mel	missing	
 melProfilerWindow			melProfilerWindow.mel	done	scripts/others/melProfilerWindow.mel; crates/aztek_host/tests/procs_mel_profiler_window.rs
-menuEditorCreateMenuItemEditDialog		string $theMenuEditor, string $radialPosition, int $overflowRow, string $menuTitle	menuEditorWnd.mel	missing	
-menuEditorCreateSubMenu		string $theMenuEditor, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
-menuEditorSaveEditInfo		string $window, string $theMenuEditor, string $radialPosition, int $overflowRow, string $labelField, string $iconField, string $commandField, string $checkOrRadio, string $optionBoxCheckBox, string $optBoxCmdField, string $isLanguageMel, int $isSubmenuItem	menuEditorWnd.mel	missing	
-menuEditorWnd			menuEditorWnd.mel	missing	
+menuEditorCreateMenuItemEditDialog		string $theMenuEditor, string $radialPosition, int $overflowRow, string $menuTitle	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+menuEditorCreateSubMenu		string $theMenuEditor, string $radialPosition, int $overflowRow	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+menuEditorSaveEditInfo		string $window, string $theMenuEditor, string $radialPosition, int $overflowRow, string $labelField, string $iconField, string $commandField, string $checkOrRadio, string $optionBoxCheckBox, string $optBoxCmdField, string $isLanguageMel, int $isSubmenuItem	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
+menuEditorWnd			menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 menuItemToShelf		string $itemName	menuItemToShelf.mel	missing	
 menuItemToUVShelf		string $itemName	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 menuSetEditor			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
