@@ -664,8 +664,14 @@ the script uses it.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
 
 
+
 - namespaceEditor: setRelativeNamespaceFromUI, buildNamespaceEditorOptionsMenu: the namespace command accepts -relativeNames but the host keeps no relative-names preference and answers false; the menu item is built and the call is made, and the item reads back unchecked
 - namespaceEditor: (file): the editor window is the native Namespace Editor; the tree selection, rename, refresh and button callbacks work with scripted namespace trees
+
+- OpenMaya.MFileObject: kDirMap, kReferenceMappings, kRelative and kBaseName resolution: the host keeps no dirmap or reference-mapping table, so a non-kNone resolve method accepts only a file found at the expanded or workspace-expanded path
+- componentEditorWindow: buildComponentEditorControls/buildComponentEditorTab/setTabOpType/componentEditorRemember/componentEditorRemoveTab/componentEditorSceneCB: needs componentEditor -q -operationLabels, -operationCount and -newTab/removeTab (the host control answers no labels, so the seven default tabs and the custom tab order are kept in option variables CEdefaultOperationLabels and CEcustomTabOrder)
+- componentEditorWindow: compEdPrecisionPrompt: needs precisionPrompt (without it the precision is left as set and a warning says where to change it)
+- componentEditorWindow: compEdMenuCmd/OptionMenuSelectionChangeCB/ceSyncWindowToOptionVars: needs componentEditor -normalizeWeights and the per-editor option queries (the mode is kept in optionVar CEAutoNormalization and the menu state in the CE* option variables)
 
 - hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
 - hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
