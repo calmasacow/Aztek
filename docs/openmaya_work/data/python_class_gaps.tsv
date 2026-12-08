@@ -67,7 +67,7 @@ MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute
 MFnAmbientLight		missing class	11	0	11	(whole class)		
 MFnAnisotropyShader	maya.OpenMaya	present	21	21	0			
 MFnAreaLight		missing class	5	0	5	(whole class)		
-MFnArrayAttrsData		missing class	17	0	17	(whole class)		
+MFnArrayAttrsData	maya.OpenMaya	present	17	17	0			
 MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			

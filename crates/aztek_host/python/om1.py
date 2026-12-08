@@ -3464,6 +3464,114 @@ MFnNumericData = _v1(
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
 
+
+class MFnArrayAttrsData(MFnData):
+    """The named vector, double, int and string arrays of a dynamics array-attrs value."""
+
+    kVectorArray = 1
+    kDoubleArray = 2
+    kIntArray = 3
+    kStringArray = 4
+
+    def __init__(self, obj=None, ret=None):
+        self._obj = MObject()
+        self._path = None
+        if obj is not None:
+            self.setObject(obj)
+
+    @staticmethod
+    def className():
+        return "MFnArrayAttrsData"
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, MObject):
+            _fail()
+        self._check(obj)
+        self._obj = MObject(obj)
+        return self
+
+    def object(self):
+        return MObject(self._obj)
+
+    def type(self):
+        return getattr(MFn, "kDynArrayAttrsData", MFn.kBase)
+
+    def create(self, ret=None):
+        o = MObject()
+        o._kind, o._fn, o._data = "data", MFn.kDynArrayAttrsData, {}
+        self._obj = o
+        return MObject(o)
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kDynArrayAttrsData:
+            _fail()
+
+    def _items(self):
+        return self._obj._data
+
+    def clear(self):
+        self._items().clear()
+        return MStatus(MStatus.kSuccess)
+
+    def count(self):
+        return len(self._items())
+
+    def list(self, ret=None):
+        out = MStringArray()
+        for name in sorted(self._items()):
+            out.append(name)
+        return out
+
+    def checkArrayExist(self, attrName, arrayType=None, ret=None):
+        arr = self._items().get(str(attrName))
+        if arr is None:
+            return False
+        kind = {
+            MVectorArray: MFnArrayAttrsData.kVectorArray,
+            MDoubleArray: MFnArrayAttrsData.kDoubleArray,
+            MIntArray: MFnArrayAttrsData.kIntArray,
+            MStringArray: MFnArrayAttrsData.kStringArray,
+        }.get(type(arr), 0)
+        for base, value in ((_om2.MVectorArray, 1), (_om2.MDoubleArray, 2), (_om2.MIntArray, 3), (_om2.MStringArray, 4)):
+            if isinstance(arr, base):
+                kind = value
+        if isinstance(arrayType, _Ptr):
+            _put(arrayType, kind)
+        return True
+
+    def _array(self, attrName, cls):
+        items = self._items()
+        name = str(attrName)
+        if name not in items or not isinstance(items[name], cls):
+            items[name] = cls()
+        return items[name]
+
+    def vectorArray(self, attrName, ret=None):
+        return self._array(attrName, MVectorArray)
+
+    def doubleArray(self, attrName, ret=None):
+        return self._array(attrName, MDoubleArray)
+
+    def intArray(self, attrName, ret=None):
+        return self._array(attrName, MIntArray)
+
+    def stringArray(self, attrName, ret=None):
+        return self._array(attrName, MStringArray)
+
+    def getVectorData(self, attrName, ret=None):
+        return self.vectorArray(attrName)
+
+    def getDoubleData(self, attrName, ret=None):
+        return self.doubleArray(attrName)
+
+    def getIntData(self, attrName, ret=None):
+        return self.intArray(attrName)
+
+    def getStringData(self, attrName, ret=None):
+        return self.stringArray(attrName)
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Iterators
 
