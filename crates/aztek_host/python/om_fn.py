@@ -350,6 +350,10 @@ class MFnBase:
     def hasObj(self, obj):
         return True
 
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
     def _id(self):
         return _check_node(self._obj)
 
@@ -4571,3 +4575,130 @@ class MFnDoubleIndexedComponent(MFnComponent):
 
     def getElements(self):
         return (MIntArray([x for x, _ in self._obj._comp]), MIntArray([y for _, y in self._obj._comp]))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The standard surface shader
+
+
+# The shader's scalar and colour parameters, by the accessor suffix and the attribute each reads. Scalars are plain
+# floats; colours are three floats on one attribute. The reference groups them the same way and the names match.
+_STANDARD_SCALARS = (
+    "base",
+    "diffuseRoughness",
+    "metalness",
+    "specular",
+    "specularRoughness",
+    "specularIOR",
+    "specularAnisotropy",
+    "specularRotation",
+    "transmission",
+    "transmissionDepth",
+    "transmissionScatterAnisotropy",
+    "transmissionDispersion",
+    "transmissionExtraRoughness",
+    "subsurface",
+    "subsurfaceScale",
+    "subsurfaceAnisotropy",
+    "sheen",
+    "sheenRoughness",
+    "coat",
+    "coatRoughness",
+    "coatIOR",
+    "coatAnisotropy",
+    "coatRotation",
+    "coatAffectColor",
+    "coatAffectRoughness",
+    "emission",
+    "thinFilmThickness",
+    "thinFilmIOR",
+)
+
+_STANDARD_COLORS = (
+    "baseColor",
+    "specularColor",
+    "transmissionColor",
+    "transmissionScatter",
+    "subsurfaceColor",
+    "subsurfaceRadius",
+    "sheenColor",
+    "coatColor",
+    "emissionColor",
+    "opacity",
+)
+
+
+def _color_attr(v):
+    """A three- or four-float attribute as an MColor; the alpha is 1 unless the attribute carries one."""
+    if isinstance(v, (list, tuple)) and len(v) == 1 and isinstance(v[0], (list, tuple)):
+        v = v[0]
+    a = list(v) if isinstance(v, (list, tuple)) else [v]
+    while len(a) < 3:
+        a.append(0.0)
+    return MColor(a[0], a[1], a[2], a[3] if len(a) > 3 else 1.0)
+
+
+class MFnStandardSurfaceShader(MFnDependencyNode):
+    """The standard surface material: its parameters are attributes of the node it holds."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if _api("node.info", id=_check_node(obj))["type"] != "standardSurface":
+            _fail()
+
+    def create(self, UIvisible=True):
+        kw = {"skipSelect": not UIvisible}
+        self._obj = _node_object(_node_id_named(_cmds.createNode("standardSurface", **kw)))
+        self._path = None
+        return self.object()
+
+    def _float(self, name):
+        return float(_cmds.getAttr(self._nm() + "." + name))
+
+    def _set_float(self, name, value):
+        _cmds.setAttr(self._nm() + "." + name, float(value))
+        return self
+
+    def _color(self, name):
+        return _color_attr(_cmds.getAttr(self._nm() + "." + name))
+
+    def _set_color(self, name, value):
+        _cmds.setAttr(self._nm() + "." + name, float(value.r), float(value.g), float(value.b))
+        return self
+
+    def _get_bool(self, name):
+        return bool(_cmds.getAttr(self._nm() + "." + name))
+
+    def _set_bool(self, name, value):
+        _cmds.setAttr(self._nm() + "." + name, bool(value))
+        return self
+
+    def thinWalled(self):
+        return self._get_bool("thinWalled")
+
+    def setThinWalled(self, value):
+        return self._set_bool("thinWalled", value)
+
+
+def _standard_accessors():
+    for name in _STANDARD_SCALARS:
+        def get(self, name=name):
+            return self._float(name)
+
+        def put(self, value, name=name):
+            return self._set_float(name, value)
+
+        setattr(MFnStandardSurfaceShader, name, get)
+        setattr(MFnStandardSurfaceShader, "set" + name[0].upper() + name[1:], put)
+    for name in _STANDARD_COLORS:
+        def getc(self, name=name):
+            return self._color(name)
+
+        def putc(self, value, name=name):
+            return self._set_color(name, value)
+
+        setattr(MFnStandardSurfaceShader, name, getc)
+        setattr(MFnStandardSurfaceShader, "set" + name[0].upper() + name[1:], putc)
+
+
+_standard_accessors()
