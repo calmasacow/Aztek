@@ -71,7 +71,7 @@ MFnArrayAttrsData	maya.OpenMaya	present	17	17	0
 MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
-MFnBlinnShader		missing class	9	0	9	(whole class)		
+MFnBlinnShader	maya.OpenMaya	present	9	9	0			
 MFnCamera	maya.OpenMaya	present	137	137	0			
 MFnCameraSet	maya.OpenMaya	present	21	21	0			
 MFnComponent	maya.OpenMaya	present	14	17	0			

@@ -866,3 +866,4 @@ the script uses it.
 - OpenMaya.MFnVectorArrayData: the value is a Python data object for the session; the host has no vectorArray data type on a plug, so a created value cannot be attached to a scene attribute or saved.
 - OpenMaya.MFnMatrixArrayData: the value is a Python data object for the session; the host has no matrixArray data type on a plug, so a created value cannot be attached to a scene attribute or saved.
 - OpenMaya.MEdit: the host keeps no edit records, so editType is always kNullEdit, getString is empty, hasEditData and matches are false, and the applied and failed flags are only what a script set on the Python object.
+- OpenMaya.MFnBlinnShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader; the inherited reflect channels are the lambert shader calls on the same material.
