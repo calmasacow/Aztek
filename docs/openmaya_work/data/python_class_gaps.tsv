@@ -233,7 +233,7 @@ MQuaternion	maya.OpenMaya	present	30	29	0
 MRampAttribute	maya.OpenMaya	present	25	26	0			
 MRichSelection	maya.OpenMaya	present	9	10	0			
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
-MScriptUtil	maya.OpenMaya	present	103	89	15	asUint2Ptr; asUint3Ptr; asUint4Ptr; getShort2ArrayItem; getShort3ArrayItem; getShort4ArrayItem; getUint2ArrayItem; getUint3ArrayItem; getUint4ArrayItem; setShort2ArrayItem; setShort3ArrayItem; setShort4ArrayItem; setUint2ArrayItem; setUint3ArrayItem; setUint4ArrayItem		
+MScriptUtil	maya.OpenMaya	present	103	104	0			
 MSelectionList	maya.OpenMaya	present	19	19	1	intersect		
 MSetAttrEdit		missing class	4	0	4	(whole class)		
 MSharedPtr< T >		missing class	7	0	7	(whole class)		

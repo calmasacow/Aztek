@@ -990,6 +990,7 @@ class MScriptUtil:
         return self._ptr(float)
 
     asInt2Ptr = asInt3Ptr = asInt4Ptr = asIntPtr
+    asUint2Ptr = asUint3Ptr = asUint4Ptr = asUintPtr
     asShort2Ptr = asShort3Ptr = asShort4Ptr = asShortPtr
     asFloat2Ptr = asFloat3Ptr = asFloat4Ptr = asFloatPtr
     asDouble2Ptr = asDouble3Ptr = asDouble4Ptr = asDoublePtr
@@ -1077,6 +1078,30 @@ class MScriptUtil:
         return int(_get(ptr, r * 4 + c))
 
     @staticmethod
+    def getShort2ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 2 + c))
+
+    @staticmethod
+    def getShort3ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 3 + c))
+
+    @staticmethod
+    def getShort4ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 4 + c))
+
+    @staticmethod
+    def getUint2ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 2 + c))
+
+    @staticmethod
+    def getUint3ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 3 + c))
+
+    @staticmethod
+    def getUint4ArrayItem(ptr, r, c):
+        return int(_get(ptr, r * 4 + c))
+
+    @staticmethod
     def getFloat2ArrayItem(ptr, r, c):
         return float(_get(ptr, r * 2 + c))
 
@@ -1106,6 +1131,30 @@ class MScriptUtil:
 
     @staticmethod
     def setInt4ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 4 + c, v)
+
+    @staticmethod
+    def setShort2ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 2 + c, v)
+
+    @staticmethod
+    def setShort3ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 3 + c, v)
+
+    @staticmethod
+    def setShort4ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 4 + c, v)
+
+    @staticmethod
+    def setUint2ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 2 + c, v)
+
+    @staticmethod
+    def setUint3ArrayItem(ptr, r, c, v):
+        MScriptUtil.setIntArray(ptr, r * 3 + c, v)
+
+    @staticmethod
+    def setUint4ArrayItem(ptr, r, c, v):
         MScriptUtil.setIntArray(ptr, r * 4 + c, v)
 
     setFloat2ArrayItem = setDouble2ArrayItem = setInt2ArrayItem
