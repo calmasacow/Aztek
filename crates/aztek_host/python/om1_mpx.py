@@ -77,6 +77,69 @@ class MPxCommand(_om2.MPxCommand):
 MPxNode = _om2.MPxNode
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
+
+
+class MPxComponentShape(_om2.MPxSurfaceShape):
+    """A shape whose geometry is a control-point list: the transform calls move the points, and the full vertex group
+    is the component that names all of them."""
+
+    def __init__(self, *args):
+        _om2.MPxSurfaceShape.__init__(self)
+        self._control_points = _om1.MVectorArray()
+
+    def getControlPoints(self):
+        return self._control_points
+
+    def setControlPoints(self, cps):
+        self._control_points[:] = [_om1.MVector(v) for v in cps]
+        return None
+
+    def _indices(self, componentList):
+        """The point indices a component list names; an empty list means every point."""
+        if componentList is None or len(componentList) == 0:
+            return list(range(len(self._control_points)))
+        out = []
+        for comp in componentList:
+            ids = getattr(comp, "_comp", None)
+            if ids is None:
+                return list(range(len(self._control_points)))
+            out.extend(ids)
+        return out
+
+    def transformUsing(self, mat, componentList, cachingMode=None, pointCache=None):
+        m = _om1.MMatrix(mat)
+        idx = self._indices(componentList)
+        if pointCache is not None:
+            if cachingMode == self.kRestorePoints:
+                for n, i in enumerate(idx):
+                    if n < len(pointCache) and 0 <= i < len(self._control_points):
+                        self._control_points[i] = _om1.MVector(pointCache[n])
+                return None
+            if cachingMode == self.kSavePoints:
+                pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        for i in idx:
+            if 0 <= i < len(self._control_points):
+                p = _om1.MPoint(self._control_points[i]) * m
+                self._control_points[i] = _om1.MVector(p.x, p.y, p.z)
+        if pointCache is not None and cachingMode == self.kUpdatePoints:
+            pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        return None
+
+    def componentToPlugs(self, component, selectionList):
+        return None
+
+    def match(self, mask, componentList):
+        return False
+
+    def createFullVertexGroup(self):
+        """A component naming every control point, as the shape's own vertex group."""
+        fn = _om2.MFnSingleIndexedComponent()
+        comp = fn.create(_om2.MFn.kMeshVertComponent)
+        fn.addElements(list(range(len(self._control_points))))
+        return _om1._to1(comp)
+
+    def localShapeInAttr(self):
+        return _om1._to1(_om2._builtin_attr("mControlPoints"))
 MPxLocatorNode = _omui2.MPxLocatorNode
 MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
