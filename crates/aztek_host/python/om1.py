@@ -10130,3 +10130,62 @@ class MCustomEvaluatorClusterNode:
     def asMObject(self, status=None):
         _ns_status(status)
         return MObject(self._obj)
+
+
+class _MThreadRootTask:
+    """The tasks createTask collects; executeAndJoin runs them one after the other on the calling thread."""
+
+    def __init__(self):
+        self.tasks = []
+
+
+class MThreadPool:
+    """The host's work pool: tasks run in the order they were made, on the calling thread.
+
+    The host may not be reached from another thread, so the pool prepares the same task tree a threaded pool would
+    and runs its leaves sequentially; a plug-in still gets the documented init/newParallelRegion/createTask/
+    executeAndJoin/release sequence and each task sees its own data.
+    """
+
+    __module__ = "aztek.OpenAztek"
+    _running = False
+
+    @staticmethod
+    def init():
+        MThreadPool._running = True
+        return None
+
+    @staticmethod
+    def newParallelRegion(func, data):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="newParallelRegion needs a callable")
+        root = _MThreadRootTask()
+        func(data, root)
+        return MThreadPool.executeAndJoin(root)
+
+    @staticmethod
+    def createTask(func, data, root):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a callable")
+        if not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="createTask needs the region's root task")
+        root.tasks.append((func, data))
+        return None
+
+    @staticmethod
+    def executeAndJoin(root):
+        if not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="executeAndJoin needs a root task")
+        tasks, root.tasks = root.tasks, []
+        for func, data in tasks:
+            func(data)
+        return None
+
+    @staticmethod
+    def release():
+        MThreadPool._running = False
+        return None
+
+    @staticmethod
+    def className():
+        return "MThreadPool"
