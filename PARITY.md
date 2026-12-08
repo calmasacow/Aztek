@@ -6877,3 +6877,14 @@ solver stands in for the per-body collision query; the limitations are in `docs/
 ## Hypergraph editing callbacks
 
 07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
+
+## Crack shatter
+
+07/12/2026. `crackShatter` (14 procedures) cracks a polygon mesh from a picked vertex or CV and breaks it into shards.
+A crack is a chain of `polySplit` cuts that crosses one face at a time; each next segment is the previous direction
+turned into the new face's plane, meeting the far edge at the line intersection, with the optional random perturbation
+and a fallback edge and point when the line misses. The cracks are checked for crossings and for edges another crack
+split, faces are flood-filled into shard regions across the non-crack edges, and the regions are chipped off and
+separated. The options keep, hide, delete or parent the source object and run a post operation or make rigid bodies per
+shard. NURBS surfaces are converted first; the differences are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_crack_shatter.rs` and the batch script `crates/aztek_host/tests/batch/crack_shatter.mel`.

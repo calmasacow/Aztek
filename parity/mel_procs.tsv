@@ -5254,7 +5254,7 @@ checkBuds		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint 
 checkColorManagementAllSettings			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 checkColorManagementMissingColorSpaces			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 checkComposite		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
-checkCrackCrossing	int	int $edgeIndex, string $crackEdges[], int $crackIndex, string $crackList[]	crackShatter.mel	missing	
+checkCrackCrossing	int	int $edgeIndex, string $crackEdges[], int $crackIndex, string $crackList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 checkCustomCurveIndex		string $nodeAttr, int $currCustomIndex, string $falloffCurveName	createTypeFalloffCurve.mel	done	scripts/others/createTypeFalloffCurve.mel; crates/aztek_host/tests/procs_create_type_falloff_curve.rs
 checkDefaultFileRules			createProjectDefaults.mel	missing	
 checkDeflection		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -5771,7 +5771,7 @@ copyVertexWeightsOptions			performCopyVertexWeights.mel	done	scripts/others/perf
 copyVertexWeightsSetup		string $parent, int $forceFactorySettings	performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
 correctDefVal			dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 cpvTexture			cpvTexture.mel	missing	
-crackShatter	string[]	string $name, int $crackCount, int $crackLength, int $triangulate, float $perturb, float $extrude, int $seedValue, int $original, string $postOp, int $makeRigid, int $verbose	crackShatter.mel	missing	
+crackShatter	string[]	string $name, int $crackCount, int $crackLength, int $triangulate, float $perturb, float $extrude, int $seedValue, int $original, string $postOp, int $makeRigid, int $verbose	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 create2DFluid	string	int $resX, int $resY, float $dimX, float $dimY, float $dimZ	create2DFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 create2DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 create3DFluid	string	int $resW, int $resH, int $resD, float $dimW, float $dimH, float $dimD	create3DFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -5874,7 +5874,7 @@ createContainerCallback		string $parent, int $doIt	performCreateContainer.mel	n/
 createContainerSetup		string $parent, int $forceFactorySettings	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createContainerWithNodes		string $nodes[]	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createCrackShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createCracks	string[]	string $object, int $crackCount, int $crackLength, float $perturb, int $verbose	crackShatter.mel	missing	
+createCracks	string[]	string $object, int $crackCount, int $crackLength, float $perturb, int $verbose	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 createCreate2DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
@@ -5931,7 +5931,7 @@ createFireParticleCloudShader	string	string $fireShape	fireEffect.mel	done	scrip
 createFireRadiusRamp	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createFireShaderRamps	string[]	string $particleCloudShader	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createFireworksLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createFirstSplit	string[]	string $vertex, int $originalEdgeCount	crackShatter.mel	missing	
+createFirstSplit	string[]	string $vertex, int $originalEdgeCount	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 createFlexorWin			createFlexorWin.mel	missing	
 createFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createFluid	string	int $is2d	createFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -7297,7 +7297,7 @@ dynamicsLoaded			dynamicsLoaded.mel	missing
 edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 edgeDropCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
-edgeInCrack	int	string $edge, string $crackList[]	crackShatter.mel	missing	
+edgeInCrack	int	string $edge, string $crackList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 edgePressCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 edgeReleaseCallback		string $editor, string $edge	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 editAttrLimits		string $objectAttr, float $min, float $max	editAttrLimits.mel	done	scripts/others/editAttrLimits.mel
@@ -7379,7 +7379,7 @@ expandPolyGroupSelection			expandPolyGroupSelection.mel	done	scripts/others/expa
 expandSelectionConnection	string	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
 expandSelectionConnectionAsArray	string[]	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
 expandSelectionConnectionFallback	string	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
-expandUniqueList	string[]	string $faceList[], int $shardIndex, int $shardIndexList[]	crackShatter.mel	missing	
+expandUniqueList	string[]	string $faceList[], int $shardIndex, int $shardIndexList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 exportAllChannelSets		string $filename	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 exportAllOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
 exportAnimGetAnimLayers	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
@@ -7597,7 +7597,7 @@ findAnimCurves	string[]	string $selectionConnection	findAnimCurves.mel	done	scri
 findBlendShapeConn	int	string $blendShapeNode, string $lp1[]	doBlendShape.mel	missing	
 findBodyPartsToKey	int	string $joint, string $bodyPartJoints[], string $bodyPartEffectors[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 findBrowserWin			doBrowserHelp.mel	missing	
-findClosestVertex	int	string $object, vector $position	crackShatter.mel	missing	
+findClosestVertex	int	string $object, vector $position	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 findConnectedPose	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 findConnectedPoseInterpolator	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 findConnectedPoseInterpolatorShape	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
@@ -8000,8 +8000,8 @@ getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/perf
 getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
 getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getFaceNormal	vector	string $face	crackShatter.mel	missing	
-getFaceNormal0	vector	string $face	crackShatter.mel	missing	
+getFaceNormal	vector	string $face	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
+getFaceNormal0	vector	string $face	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 getFaces	string[]		getFaces.mel	done	scripts/others/getFaces.mel
 getFileRuleDirectory	string	string $fileRule	getFileRuleDirectory.mel	done	scripts/others/getFileRuleDirectory.mel
 getFileSequenceFormats	string[]		getFileSequenceFormats.mel	missing	
@@ -8054,7 +8054,7 @@ getLightningSurface	string[]	string $group	lightning.mel	missing
 getLightningToDirection	string[]	string $group	lightning.mel	missing	
 getLightningToObject	string[]	string $group	lightning.mel	missing	
 getLightningToPoint	string[]	string $group	lightning.mel	missing	
-getLineIntersection	float	vector $split0, vector $split1, vector $edge0, vector $edge1	crackShatter.mel	missing	
+getLineIntersection	float	vector $split0, vector $split1, vector $edge0, vector $edge1	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 getLinearFromNonLinear	float	float $y, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
 getLinkedShot	string	string $audio	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getLocalView	string	string $activeView, string $node	showEditor.mel	done	scripts/others/showEditor.mel
@@ -8087,7 +8087,7 @@ getNameForCacheSubDir	string	int $unique, string $mainDir, string $subDirName	ge
 getNamespacePathToRoot	string[]	string $namespaceName	namespaceEditCmd.mel	done	procs_namespace_edit_cmd
 getNclothObjectsToCache	string[]	int $showError	getNclothObjectsToCache.mel	missing	
 getNextCacheGroup	int	string $list[], int $currIndex	getNextCacheGroup.mel	missing	
-getNextFaceToSplit	string	string $startEdge, string $previousFaceSplit	crackShatter.mel	missing	
+getNextFaceToSplit	string	string $startEdge, string $previousFaceSplit	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 getNextFreeMultiIndex	int	string $attr, int $start	getNextFreeMultiIndex.mel	done	scripts/others/getNextFreeMultiIndex.mel
 getNextFreeMultiIndexForSource	int	string $attr, int $start	getNextFreeMultiIndexForSource.mel	done	scripts/others/getNextFreeMultiIndexForSource.mel
 getNodeName	string	string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
@@ -8232,8 +8232,8 @@ getUnassociatedContMaps	string[]	string $layer	layerEditor.mel	partial	scripts/o
 getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-getUniqueFace	string	string $faceList[]	crackShatter.mel	missing	
-getUniqueSurroundingFaces	int[]	string $face, string $edge, string $crackList[]	crackShatter.mel	missing	
+getUniqueFace	string	string $faceList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
+getUniqueSurroundingFaces	int[]	string $face, string $edge, string $crackList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 getUnusedEffects	string[]		getEffectsAssets.mel	missing	
 getUpdateAENotesChangeCmd	string	string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType	updateAE.mel	missing	
 getUpdateAENotesStatusCmd	string	string $nodeForNotes, string $longAttrName	updateAE.mel	missing	
@@ -15718,7 +15718,7 @@ validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.m
 validateShelfName	int	string $newName	validateShelfName.mel	missing	
 verifyClipsAreValid	int	string $character, string $offset	verifyClipsAreValid.mel	missing	
 verifyCommandPopupMenus			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-verifyCrackEdges		string $crackList[]	crackShatter.mel	missing	
+verifyCrackEdges		string $crackList[]	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 verifyCurrentRenderer			supportRenderers.mel	done	scripts/others/supportRenderers.mel
 verifyFluidResolution	int	string $fluid, int $newResX, int $newResY, int $newResZ	verifyFluidResolution.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 verifyTabPopupMenu		string $parent, int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
