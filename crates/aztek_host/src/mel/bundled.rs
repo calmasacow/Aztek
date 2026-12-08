@@ -401,6 +401,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/jointTemplateUtils.mel", include_str!("../../../../scripts/others/jointTemplateUtils.mel")),
     ("others/layerEditor.mel", include_str!("../../../../scripts/others/layerEditor.mel")),
     ("others/libraryUI.mel", include_str!("../../../../scripts/others/libraryUI.mel")),
+    ("others/lightning.mel", include_str!("../../../../scripts/others/lightning.mel")),
     ("others/loadAnimMenuLibrary.mel", include_str!("../../../../scripts/others/loadAnimMenuLibrary.mel")),
     ("others/loadFullBodyIKFunctions.mel", include_str!("../../../../scripts/others/loadFullBodyIKFunctions.mel")),
     ("others/loadRelatedReference.mel", include_str!("../../../../scripts/others/loadRelatedReference.mel")),
