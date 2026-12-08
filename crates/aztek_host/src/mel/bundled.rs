@@ -842,6 +842,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/sceneIsEmpty.mel", include_str!("../../../../scripts/others/sceneIsEmpty.mel")),
     ("others/scriptCtxCommonProperties.mel", include_str!("../../../../scripts/others/scriptCtxCommonProperties.mel")),
     ("others/scriptCtxCommonValues.mel", include_str!("../../../../scripts/others/scriptCtxCommonValues.mel")),
+    ("others/scriptNodes.mel", include_str!("../../../../scripts/others/scriptNodes.mel")),
     ("others/scriptToShelf.mel", include_str!("../../../../scripts/others/scriptToShelf.mel")),
     ("others/scriptToolScript.mel", include_str!("../../../../scripts/others/scriptToolScript.mel")),
     ("others/sculptMeshCacheProperties.mel", include_str!("../../../../scripts/others/sculptMeshCacheProperties.mel")),
