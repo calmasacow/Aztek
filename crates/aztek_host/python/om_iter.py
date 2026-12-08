@@ -200,30 +200,48 @@ class MItDependencyGraph:
     kBreadthFirst = 1
     kNodeLevel = 0
     kPlugLevel = 1
+    kDependsOn = 0
+    kConnectedTo = 1
+    kEvaluationGraph = 2
 
-    def __init__(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=kNodeLevel):
+    def __init__(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=None, relationship=kDependsOn):
         if isinstance(root, MPlug):
             self._root_id = root._info()["node"]
             self._root_plug = MPlug(root)
         else:
             self._root_id = _check_node(root)
             self._root_plug = None
-        self._filter, self._dir, self._trav, self._level = filter, direction, traversal, level
+        if level is None:
+            level = MItDependencyGraph.kPlugLevel if self._root_plug is not None else MItDependencyGraph.kNodeLevel
+        self._filter = self._initial_filter = filter
+        self._dir, self._trav, self._level = direction, traversal, level
+        self._relationship = relationship
+        self._prune_filter = False
+        self._world_space = False
         self.reset()
 
     def reset(self):
-        self._stack = [(self._root_id, self._root_plug)]
+        root_plug = self._root_plug
+        self._stack = [(self._root_id, root_plug, (self._root_id,), (root_plug,))]
         self._seen = set()
         self._visited = []
         self._cur = None
+        self._prev = None
         self._advance()
         return self
 
-    def resetTo(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=kNodeLevel):
-        self.__init__(root, filter, direction, traversal, level)
+    def resetTo(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=None, relationship=kDependsOn):
+        self.__init__(root, filter, direction, traversal, level, relationship)
         return self
 
-    def _neighbours(self, id):
+    # -- what the iterator walks
+
+    def _item_key(self, id, plug):
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            return ("plug", plug.name())
+        return ("node", id)
+
+    def _node_neighbours(self, id):
         out = []
         for s, d in _api("node.connections", id=id):
             sid, _ = _split_plug(s)
@@ -234,18 +252,44 @@ class MItDependencyGraph:
                 out.append((sid, MPlug._named(s)))
         return out
 
+    def _plug_neighbours(self, plug):
+        out = []
+        name = plug.name()
+        id = plug._info()["node"]
+        for s, d in _api("node.connections", id=id):
+            if self._dir == MItDependencyGraph.kDownstream and s == name and d != name:
+                out.append((_split_plug(d)[0], MPlug._named(d)))
+            elif self._dir == MItDependencyGraph.kUpstream and d == name and s != name:
+                out.append((_split_plug(s)[0], MPlug._named(s)))
+        return out
+
+    def _neighbours(self, id, plug, node_path, plug_path):
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            pairs = self._plug_neighbours(plug)
+        else:
+            pairs = self._node_neighbours(id)
+        return [(nid, p, node_path + (nid,), plug_path + (p,)) for nid, p in pairs]
+
     def _advance(self):
         while self._stack:
-            id, plug = self._stack.pop() if self._trav == MItDependencyGraph.kDepthFirst else self._stack.pop(0)
-            if id in self._seen:
+            entry = self._stack.pop() if self._trav == MItDependencyGraph.kDepthFirst else self._stack.pop(0)
+            id, plug, node_path, plug_path = entry
+            key = self._item_key(id, plug)
+            if key in self._seen:
                 continue
-            self._seen.add(id)
-            nexts = self._neighbours(id)
-            self._stack.extend(reversed(nexts) if self._trav == MItDependencyGraph.kDepthFirst else nexts)
-            if self._filter == MFn.kInvalid or _node_object(id).hasFn(self._filter):
-                self._cur = (id, plug)
+            self._seen.add(key)
+            matches = self._filter == MFn.kInvalid or _node_object(id).hasFn(self._filter)
+            if not (self._prune_filter and not matches):
+                nxt = self._neighbours(id, plug, node_path, plug_path)
+                self._stack.extend(reversed(nxt) if self._trav == MItDependencyGraph.kDepthFirst else nxt)
+            if matches:
+                if self._cur is not None:
+                    self._prev = self._cur
+                self._cur = entry
                 self._visited.append((id, plug))
                 return
+        if self._cur is not None:
+            self._prev = self._cur
         self._cur = None
 
     def isDone(self):
@@ -256,11 +300,19 @@ class MItDependencyGraph:
         return self
 
     def prune(self):
-        """Don't go beyond the current node."""
-        if self._cur:
-            away = {n for n, _ in self._neighbours(self._cur[0])}
+        """Don't go beyond the current item."""
+        if self._cur is None:
+            return self
+        id, plug, _, _ = self._cur
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            away = {p.name() for _, p in self._plug_neighbours(plug)}
+            self._stack = [e for e in self._stack if e[1] is None or e[1].name() not in away]
+        else:
+            away = {n for n, _ in self._node_neighbours(id)}
             self._stack = [e for e in self._stack if e[0] not in away]
         return self
+
+    # -- the current item
 
     def currentNode(self):
         if self._cur is None:
@@ -269,6 +321,9 @@ class MItDependencyGraph:
 
     currentItem = currentNode
 
+    def thisNode(self):
+        return self.currentNode()
+
     def currentPlug(self):
         if self._cur is None or self._cur[1] is None:
             return MPlug()
@@ -276,20 +331,129 @@ class MItDependencyGraph:
 
     thisPlug = currentPlug
 
+    def previousPlug(self):
+        if self._prev is None or self._prev[1] is None:
+            return MPlug()
+        return MPlug(self._prev[1])
+
+    def thisNodeHasUnknownType(self):
+        return False
+
+    def nodeDepth(self):
+        return len(self._cur[2]) - 1 if self._cur is not None else 0
+
     def rootNode(self):
         return _node_object(self._root_id)
 
     def rootPlug(self):
         return MPlug(self._root_plug) if self._root_plug else MPlug()
 
-    def getNodesVisited(self):
-        return MObjectArray([_node_object(i) for i, _ in self._visited])
+    def getNodesVisited(self, arr=None):
+        got = MObjectArray([_node_object(i) for i, _ in self._visited])
+        if arr is None:
+            return got
+        arr[:] = list(got)
+        return None
 
-    def getPlugsVisited(self):
-        return MPlugArray([p for _, p in self._visited if p is not None])
+    def getPlugsVisited(self, arr=None):
+        got = MPlugArray([p for _, p in self._visited if p is not None])
+        if arr is None:
+            return got
+        arr[:] = list(got)
+        return None
+
+    def getNodePath(self, path=None):
+        if self._cur is None:
+            _fail(status="kFailure", message="Iterator is done")
+        got = MObjectArray([_node_object(i) for i in self._cur[2]])
+        if path is None:
+            return got
+        path[:] = list(got)
+        return None
+
+    def getPlugPath(self, path=None):
+        if self._cur is None:
+            _fail(status="kFailure", message="Iterator is done")
+        got = MPlugArray([p for p in self._cur[3] if p is not None])
+        if path is None:
+            return got
+        path[:] = list(got)
+        return None
+
+    # -- the settings
 
     def currentFilter(self):
         return self._filter
+
+    def setCurrentFilter(self, filter=MFn.kInvalid):
+        self._filter = filter
+        return None
+
+    def resetFilter(self):
+        self._filter = self._initial_filter
+        return None
+
+    def isPruningOnFilter(self):
+        return self._prune_filter
+
+    def enablePruningOnFilter(self):
+        self._prune_filter = True
+        return None
+
+    def disablePruningOnFilter(self):
+        self._prune_filter = False
+        return None
+
+    def isDirectionDownStream(self):
+        return self._dir == MItDependencyGraph.kDownstream
+
+    def currentDirection(self):
+        return self._dir
+
+    def toggleDirection(self):
+        self._dir = MItDependencyGraph.kUpstream if self._dir == MItDependencyGraph.kDownstream else MItDependencyGraph.kDownstream
+        self.reset()
+        return None
+
+    def isTraversalDepthFirst(self):
+        return self._trav == MItDependencyGraph.kDepthFirst
+
+    def currentTraversal(self):
+        return self._trav
+
+    def toggleTraversal(self):
+        self._trav = MItDependencyGraph.kBreadthFirst if self._trav == MItDependencyGraph.kDepthFirst else MItDependencyGraph.kDepthFirst
+        self.reset()
+        return None
+
+    def atNodeLevel(self):
+        return self._level == MItDependencyGraph.kNodeLevel
+
+    def currentLevel(self):
+        return self._level
+
+    def toggleLevel(self):
+        self._level = MItDependencyGraph.kPlugLevel if self._level == MItDependencyGraph.kNodeLevel else MItDependencyGraph.kNodeLevel
+        self.reset()
+        return None
+
+    def currentRelationship(self):
+        return self._relationship
+
+    def setCurrentRelationship(self, relationship):
+        if relationship not in (MItDependencyGraph.kDependsOn, MItDependencyGraph.kConnectedTo, MItDependencyGraph.kEvaluationGraph):
+            _fail(message="Unknown relationship")
+        self._relationship = relationship
+        self.reset()
+        return None
+
+    def setTraversalOverWorldSpaceDependents(self, on):
+        # The host keeps no world-space dependency graph, so the flag is kept and the walk stays in the local graph.
+        self._world_space = bool(on)
+        return None
+
+    def isTraversingOverWorldSpaceDependents(self):
+        return self._world_space
 
 
 class _MeshIter:

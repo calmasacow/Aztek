@@ -660,6 +660,8 @@ the script uses it.
 - createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
 - OpenMaya 1.0 MFnSubd: the host has no subdivision surface node, so a surface is a polygon cage on a mesh node and its finer levels are worked out from that cage; edits and creases are kept beside the cage, base-level position writes land on the mesh, `convertToNurbs` returns kFailure with an empty array, and `tessellateViaNurbs` hands back the cage mesh.
+- OpenMaya 1.0 MProfiler: events are timed in the Python process from the moment recording is switched on; the profiler window and GPU/worker sampling are not fed, `getEventTime`/`getEventDuration` are nanoseconds, and `saveRecording`/`loadRecording` use the host's own JSON layout rather than the reference's binary buffer.
+- OpenMaya 1.0 MMeshSmoothOptions: the value object is complete and its division, smoothness, border, hard-edge and UV switches reach `MFnMesh` smooth display and smoothing; the host's smoothing command takes only Catmull-Clark/OpenSubdiv method levels, so the boundary and crease rules, smooth-triangle flag and face-varying boundary are kept and read back but do not alter the generated mesh.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -782,12 +784,18 @@ the script uses it.
 - OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
 - OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
 - OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
+- OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
 - OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
 - OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value
 - OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation
+- OpenMaya.MItDependencyGraph: kEvaluationGraph walks the same node connections as kDependsOn, because the host has one dependency graph and no separate evaluation graph
+- OpenMaya.MItDependencyGraph: setTraversalOverWorldSpaceDependents keeps its flag, but there are no world-space dependent edges to walk
+- OpenMaya.MItDependencyGraph: plug-level traversal follows the plugs of each node's connections; pruning on filter applies to the node an item belongs to
 - OpenMaya.MString: wide characters are Python text, so asWChar/setWChar/substringW/indexW/rindexW are the narrow calls on the same text
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
+- OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
 - OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
