@@ -1265,6 +1265,126 @@ MFnDependencyNode = _v1(
 )
 
 
+class MFnAnisotropyShader(MFnDependencyNode):
+    """The anisotropic material: its highlight direction, spread and refraction."""
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if obj._kind == "node" and obj.apiType() != _om2.MFn.kAnisotropy:
+            _om2._fail(message="Object is not an anisotropic shader")
+
+    def _node(self):
+        return _om2.MFnDependencyNode(self._obj).name()
+
+    def _exists(self, attr):
+        try:
+            _om2._cmds.getAttr(self._node() + "." + attr)
+            return True
+        except Exception:
+            return False
+
+    def _add(self, attr, short, color=False, kind="double"):
+        if self._exists(attr):
+            return
+        n = _om2.MFnNumericAttribute()
+        if color:
+            a = n.createColor(attr, short)
+        elif kind == "bool":
+            a = n.create(attr, short, _om2.MFnNumericData.kBoolean, False)
+        else:
+            a = n.create(attr, short, _om2.MFnNumericData.kDouble, 0.0)
+        _om2.MFnDependencyNode(self._obj).addAttribute(a)
+
+    def _ensure(self):
+        for attr, short, color, kind in (
+            ("tangentUCamera", "tuc", True, "double"),
+            ("tangentVCamera", "tvc", True, "double"),
+            ("correlationX", "cx", False, "double"),
+            ("correlationY", "cy", False, "double"),
+            ("anisotropicReflectivity", "ar", False, "bool"),
+        ):
+            self._add(attr, short, color, kind)
+        if not self._exists("angle"):
+            self._add("angle", "a")
+
+    def _get(self, attr, default=0.0):
+        try:
+            return _om2._cmds.getAttr(self._node() + "." + attr)
+        except Exception:
+            return default
+
+    def _set(self, attr, *value):
+        self._ensure()
+        _om2._cmds.setAttr(self._node() + "." + attr, *value)
+
+    def create(self, UIvisible=True, status=None):
+        name = _om2._cmds.createNode("anisotropic", skipSelect=True)
+        self._obj = _om2.MSelectionList().add(name).getDependNode(0)
+        self._ensure()
+        _put(status, 0)
+        return _to1(self._obj)
+
+    def tangentUCamera(self, status=None):
+        _put(status, 0)
+        return _to1(_om2.MColor(*self._get("tangentUCamera", [0.0, 0.0, 0.0])))
+
+    def setTangentUCamera(self, value):
+        self._set("tangentUCamera", value.r, value.g, value.b)
+
+    def tangentVCamera(self, status=None):
+        _put(status, 0)
+        return _to1(_om2.MColor(*self._get("tangentVCamera", [0.0, 0.0, 0.0])))
+
+    def setTangentVCamera(self, value):
+        self._set("tangentVCamera", value.r, value.g, value.b)
+
+    def correlationX(self, status=None):
+        _put(status, 0)
+        return float(self._get("correlationX", 0.0))
+
+    def setCorrelationX(self, value):
+        self._set("correlationX", float(value))
+
+    def correlationY(self, status=None):
+        _put(status, 0)
+        return float(self._get("correlationY", 0.0))
+
+    def setCorrelationY(self, value):
+        self._set("correlationY", float(value))
+
+    def roughness(self, status=None):
+        _put(status, 0)
+        return float(self._get("roughness", 0.7))
+
+    def setRoughness(self, value):
+        self._set("roughness", float(value))
+
+    def rotateAngle(self, status=None):
+        _put(status, 0)
+        return float(self._get("angle", 0.0))
+
+    def setRotateAngle(self, value):
+        self._set("angle", float(value))
+
+    def refractiveIndex(self, status=None):
+        _put(status, 0)
+        return float(self._get("refractiveIndex", 1.0))
+
+    def setRefractiveIndex(self, value):
+        self._set("refractiveIndex", float(value))
+
+    def anisotropicReflectivity(self, status=None):
+        _put(status, 0)
+        return bool(self._get("anisotropicReflectivity", False))
+
+    def setAnisotropicReflectivity(self, value):
+        self._set("anisotropicReflectivity", bool(value))
+
+    @staticmethod
+    def className():
+        return "MFnAnisotropyShader"
+
+
 def _dag_get_path(self, path=None):
     p = _om2.MFnDagNode.getPath(self)
     if path is None:
@@ -3405,6 +3525,174 @@ def _ramp_entries(self, indices=None, positions=None, values=None, interps=None)
 
 
 MRampAttribute = _v1(_om2.MRampAttribute, {"getValueAtPosition": _ramp_value, "getColorAtPosition": _ramp_color, "getEntries": _ramp_entries})
+
+class _SmoothInt(int):
+    def __call__(self):
+        return int(self)
+
+
+class _SmoothFloat(float):
+    def __call__(self):
+        return float(self)
+
+
+class _SmoothBool(int):
+    def __call__(self):
+        return bool(self)
+
+    def __bool__(self):
+        return int(self) != 0
+
+    def __repr__(self):
+        return repr(bool(int(self)))
+
+    __str__ = __repr__
+
+
+class MMeshSmoothOptions(_om2.MMeshSmoothOptions):
+    """How a mesh is smoothed: subdivision count, smoothness, borders, hard edges and the OpenSubdiv switches."""
+
+    kInvalidSubdivision = -1
+    kCatmullClark = 0
+    kOpenSubdivCatmullClarkUniform = 2
+    kOpenSubdivCatmullClarkAdaptive = 3
+    kLastSubdivision = 4
+
+    kInvalid = -1
+    kLegacy = 0
+    kCreaseAll = 1
+    kCreaseEdge = 2
+    kLast = 3
+
+    kInvalidBoundary = -1
+    kNone = 0
+    kSharpEdgesAndCorners = 1
+    kSharpEdges = 2
+    kAlwaysSharp = 3
+    kLastBoundary = 4
+
+    kInvalidCreaseMethod = -1
+    kNormal = 0
+    kChaikin = 1
+    kLastCreaseMethod = 2
+
+    def __init__(self):
+        _om2.MMeshSmoothOptions.__init__(self)
+        self._v.update({
+            "divisions": 1, "smoothness": 0.0, "smoothUVs": True, "propagateEdgeHardness": False,
+            "keepBorder": False, "keepHardEdges": False, "boundaryRule": MMeshSmoothOptions.kLegacy,
+            "vertexBoundary": MMeshSmoothOptions.kSharpEdgesAndCorners,
+            "faceVaryingBoundary": MMeshSmoothOptions.kSharpEdgesAndCorners,
+            "smoothTriangles": False, "creaseMethod": MMeshSmoothOptions.kNormal, "subdivisionType": 0,
+        })
+
+    @staticmethod
+    def className():
+        return "MMeshSmoothOptions"
+
+    def setDivisions(self, numDivisions, ret=None):
+        n = int(numDivisions)
+        if 0 < n <= 10:
+            self._v["divisions"] = n
+
+    @property
+    def divisions(self):
+        return _SmoothInt(self._v["divisions"])
+
+    def setSmoothness(self, smoothness, ret=None):
+        s = float(smoothness)
+        if 0.0 <= s <= 1.0:
+            self._v["smoothness"] = s
+
+    @property
+    def smoothness(self):
+        return _SmoothFloat(self._v["smoothness"])
+
+    def setSmoothUVs(self, smoothUVs, ret=None):
+        self._v["smoothUVs"] = bool(smoothUVs)
+
+    @property
+    def smoothUVs(self):
+        return _SmoothBool(self._v["smoothUVs"])
+
+    def setPropEdgeHardness(self, propEdgeHardness, ret=None):
+        self._v["propagateEdgeHardness"] = bool(propEdgeHardness)
+
+    @property
+    def propEdgeHardness(self):
+        return _SmoothBool(self._v["propagateEdgeHardness"])
+
+    def setKeepBorderEdge(self, keepBorderEdge, ret=None):
+        self._v["keepBorder"] = bool(keepBorderEdge)
+
+    @property
+    def keepBorderEdge(self):
+        return _SmoothBool(self._v["keepBorder"])
+
+    def setKeepHardEdge(self, keepHardEdge, ret=None):
+        self._v["keepHardEdges"] = bool(keepHardEdge)
+
+    @property
+    def keepHardEdge(self):
+        return _SmoothBool(self._v["keepHardEdges"])
+
+    def setBoundaryRule(self, rule, ret=None):
+        if int(rule) in (MMeshSmoothOptions.kLegacy, MMeshSmoothOptions.kCreaseAll, MMeshSmoothOptions.kCreaseEdge):
+            self._v["boundaryRule"] = int(rule)
+
+    @property
+    def boundaryRule(self):
+        return _SmoothInt(self._v["boundaryRule"])
+
+    def setOpenSubdivVertexBoundary(self, rule, ret=None):
+        if int(rule) in (MMeshSmoothOptions.kNone, MMeshSmoothOptions.kSharpEdgesAndCorners, MMeshSmoothOptions.kSharpEdges, MMeshSmoothOptions.kAlwaysSharp):
+            self._v["vertexBoundary"] = int(rule)
+
+    @property
+    def openSubdivVertexBoundary(self):
+        return _SmoothInt(self._v["vertexBoundary"])
+
+    def setOpenSubdivFaceVaryingBoundary(self, smoothing, ret=None):
+        if int(smoothing) in (MMeshSmoothOptions.kNone, MMeshSmoothOptions.kSharpEdgesAndCorners, MMeshSmoothOptions.kSharpEdges, MMeshSmoothOptions.kAlwaysSharp):
+            self._v["faceVaryingBoundary"] = int(smoothing)
+
+    @property
+    def openSubdivFaceVaryingBoundary(self):
+        return _SmoothInt(self._v["faceVaryingBoundary"])
+
+    def setOpenSubdivSmoothTriangles(self, smoothTriangles, ret=None):
+        self._v["smoothTriangles"] = bool(smoothTriangles)
+
+    @property
+    def openSubdivSmoothTriangles(self):
+        return _SmoothBool(self._v["smoothTriangles"])
+
+    def setOpenSubdivCreaseMethod(self, method, ret=None):
+        if int(method) in (MMeshSmoothOptions.kNormal, MMeshSmoothOptions.kChaikin):
+            self._v["creaseMethod"] = int(method)
+
+    @property
+    def openSubdivCreaseMethod(self):
+        return _SmoothInt(self._v["creaseMethod"])
+
+    def setSubdivisionType(self, subdivision, ret=None):
+        # 1.0 names the Catmull-Clark forms; the mesh commands take their own numbering, uniform being 1 there.
+        mapped = {
+            MMeshSmoothOptions.kCatmullClark: 0,
+            MMeshSmoothOptions.kOpenSubdivCatmullClarkUniform: 1,
+            MMeshSmoothOptions.kOpenSubdivCatmullClarkAdaptive: 2,
+        }
+        if int(subdivision) in mapped:
+            self._v["subdivisionType"] = int(subdivision)
+            self._v["method"] = mapped[int(subdivision)]
+
+    @property
+    def subdivisionType(self):
+        return _SmoothInt(self._v["subdivisionType"])
+
+
+_V1[_om2.MMeshSmoothOptions] = MMeshSmoothOptions
+
 
 class MProfiler:
     """Process-wide timing events, categories and their recording, in the reference's units: nanosecond times."""

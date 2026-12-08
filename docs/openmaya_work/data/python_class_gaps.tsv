@@ -65,7 +65,7 @@ MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis;
 MFloatVectorArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute; kAimMatrix; kAnd; kAngleToDoubleNode; kArubaTesselate; kAverage; kAxisFromMatrix; kBlendFalloff; kBlendMatrix; kCeil; kClampRange; kColumnFromMatrix; kComponentFalloff; kComponentMatch; kComposeMatrix; kCos; kCreaseSet; kCrossProduct; kDecomposeMatrix; kDeterminant; kDivide; kDotProduct; kDoubleToAngleNode; kEqual; kFalloffEval; kFloor; kGreaterThan; kInverseLinearInterpolation; kKeyingGroup; kLength; kLessThan; kLinearInterpolation; kLog; kMax; kMentalRayTexture; kMin; kModulo; kMultiply; kMultiplyPointByMatrix; kMultiplyVectorByMatrix; kNegate; kNormalize; kNot; kOpaqueAttribute; kOpenPBRSurface; kOr; kPIConstant; kParentMatrix; kPickMatrix; kPolyAxis; kPolyBevelCutback; kPolyCBoolOp; kPolyPassThru; kPolyReFormManip; kPolyReFormManipContainer; kPolySmartExtrude; kPolySmartExtrudeManip; kPolyUnsmooth; kPower; kPrimitiveFalloff; kProximityFalloff; kReForm; kReorderUVSet; kRotateVector; kRotationFromMatrix; kRound; kRowFromMatrix; kScaleFromMatrix; kSequenceManager; kSequencer; kShot; kShotLabel; kSin; kSmoothStep; kSubsetFalloff; kSubtract; kSum; kTan; kTransferFalloff; kTranslationFromMatrix; kTruncate; kUfeProxyTransform; kUniformFalloff; kWeightFunctionData
 MFnAmbientLight		missing class	11	0	11	(whole class)		
-MFnAnisotropyShader		missing class	21	0	21	(whole class)		
+MFnAnisotropyShader	maya.OpenMaya	present	21	21	0			
 MFnAreaLight		missing class	5	0	5	(whole class)		
 MFnArrayAttrsData		missing class	17	0	17	(whole class)		
 MFnAssembly	maya.OpenMaya	present	31	31	0			
@@ -90,7 +90,7 @@ MFnFalloffData		missing class	6	0	6	(whole class)
 MFnFloatArrayData		missing class	10	0	10	(whole class)		
 MFnFloatVectorArrayData		missing class	10	0	10	(whole class)		
 MFnGenericAttribute	maya.OpenMaya	present	11	82	6	addAccept; addDataAccept; addNumericDataAccept; removeAccept; removeDataAccept; removeNumericDataAccept		kDelete; kNothing; kNothingChanged; kReset
-MFnGeometryData	maya.OpenMaya	present	32	7	25	addComponentTag; addObjectGroup; addObjectGroupComponent; changeObjectGroupId; componentTagCategory; componentTagContents; componentTagExpressionSubsetState; componentTagType; copyObjectGroups; getMatrix; hasObjectGroup; matrixIsIdentity; matrixIsNotIdentity; objectGroup; objectGroupComponent; objectGroupCount; objectGroupSubsetState; objectGroupType; removeComponentTag; removeObjectGroup; removeObjectGroupComponent; renameComponentTag; setComponentTagContents; setMatrix; setObjectGroupComponent		
+MFnGeometryData	maya.OpenMaya	present	32	32	0			
 MFnIntArrayData		missing class	10	0	10	(whole class)		
 MFnLambertShader	maya.OpenMaya	present	27	27	0			
 MFnLatticeData		missing class	6	0	6	(whole class)		
@@ -150,7 +150,7 @@ MInt64Array		missing class	20	0	20	(whole class)
 MIntArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MItCurveCV		missing class	14	0	14	(whole class)		
 MItDag	maya.OpenMaya	present	20	18	3	getType; traverseUnderWorld; willTraverseUnderWorld		
-MItDependencyGraph	maya.OpenMaya	present	38	20	23	atNodeLevel; currentDirection; currentLevel; currentRelationship; currentTraversal; disablePruningOnFilter; enablePruningOnFilter; getNodePath; getPlugPath; isDirectionDownStream; isPruningOnFilter; isTraversalDepthFirst; isTraversingOverWorldSpaceDependents; previousPlug; resetFilter; setCurrentFilter; setCurrentRelationship; setTraversalOverWorldSpaceDependents; thisNode; thisNodeHasUnknownType; toggleDirection; toggleLevel; toggleTraversal	kConnectedTo; kDependsOn; kEvaluationGraph	
+MItDependencyGraph	maya.OpenMaya	present	38	43	0			
 MItDependencyNodes	maya.OpenMaya	present	8	5	0			
 MItEdits		missing class	16	0	16	(whole class)		
 MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex		
@@ -169,7 +169,7 @@ MLockMessage		missing class	4	0	4	(whole class)
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MMeshIntersector		missing class	6	0	6	(whole class)		
-MMeshSmoothOptions		missing class	27	0	27	(whole class)		
+MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	7	3	registeringCallableScript; setRegisteringCallableScript; stopRegisteringCallableScript		
 MModelMessage		missing class	6	0	6	(whole class)		
 MMutexLock		missing class	5	0	5	(whole class)		
