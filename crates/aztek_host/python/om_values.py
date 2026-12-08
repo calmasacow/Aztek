@@ -2258,6 +2258,31 @@ class MStringArray(_Array):
     _blank = staticmethod(str)
 
 
+class MUint64Array(_Array):
+    """Whole numbers in the 64-bit unsigned range, as the reference's subdivision names use them."""
+
+    _item = staticmethod(lambda x: int(x) & 0xFFFFFFFFFFFFFFFF)
+    _blank = staticmethod(lambda: 0)
+
+    @staticmethod
+    def className():
+        return "MUint64Array"
+
+    def assign(self, other):
+        self[:] = [self._item(x) for x in other]
+        return None
+
+    def __add__(self, other):
+        return type(self)(list(self) + [self._item(x) for x in other])
+
+    def __radd__(self, other):
+        return type(self)([self._item(x) for x in other] + list(self))
+
+    def __iadd__(self, other):
+        self.extend(other)
+        return self
+
+
 class MPointArray(_Array):
     _item = staticmethod(lambda x: MPoint(x))
     _blank = staticmethod(MPoint)

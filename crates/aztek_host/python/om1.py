@@ -1151,6 +1151,15 @@ MSpace = _om2.MSpace
 MFn = _om2.MFn
 
 
+def _array_status(f):
+    """A 1.0 array call that reports through MStatus: it changes the array and returns nothing."""
+
+    def call(self, *a, **k):
+        f(self, *a, **k)
+
+    return call
+
+
 def _array_body():
     def length(self):
         return len(self)
@@ -1178,6 +1187,17 @@ def _i64_copy(self, source):
 
 
 MInt64Array = _v1(_om2.MInt64Array, dict(_array_body(), setLength=_i64_set_length, copy=_i64_copy))
+MUint64Array = _v1(
+    _om2.MUint64Array,
+    dict(
+        _array_body(),
+        setLength=_array_status(_om2.MUint64Array.setLength),
+        remove=_array_status(_om2.MUint64Array.remove),
+        insert=_array_status(_om2.MUint64Array.insert),
+        append=_array_status(_om2.MUint64Array.append),
+        copy=_array_status(_om2.MUint64Array.copy),
+    ),
+)
 MFloatArray = _v1(_om2.MFloatArray, _array_body())
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
 

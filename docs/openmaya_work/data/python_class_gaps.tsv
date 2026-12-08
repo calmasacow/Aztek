@@ -261,7 +261,7 @@ MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuat
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
 MURI	maya.OpenMaya	present	44	44	0			
-MUint64Array		missing class	20	0	20	(whole class)		
+MUint64Array	maya.OpenMaya	present	20	20	0			
 MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MUniqueString		missing class	12	0	12	(whole class)		
 MUserEventMessage		missing class	6	0	6	(whole class)		
