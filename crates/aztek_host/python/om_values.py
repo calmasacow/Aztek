@@ -2269,6 +2269,20 @@ class _Array(list):
         self[:] = list(src)
         return self
 
+    # A position pair like the reference's begin/end: the iterator is the walk, and the end is one past the last
+    # value, so two positions compare equal when they point at the same place in the same array.
+    def begin(self):
+        return _PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _PositionIterator(self, len(self))
+
+    def cend(self):
+        return self.end()
+
     def setLength(self, n):
         have = len(self)
         if n < have:
