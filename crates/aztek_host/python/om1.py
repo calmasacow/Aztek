@@ -6753,6 +6753,244 @@ class MFnLight(MFnDagNode):
         return "MFnLight"
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Camera sets
+
+_CAMERA_SETS = {}
+_CAMERA_SET_COUNT = [0]
+
+
+def _camset_layers(self):
+    key = self._id()
+    layers = _CAMERA_SETS.get(key)
+    if layers is None:
+        layers = _CAMERA_SETS[key] = []
+    return layers
+
+
+def _camset_camera_id(value):
+    if isinstance(value, _om2.MDagPath):
+        return value.fullPathName()
+    if isinstance(value, _om2.MObject):
+        info = _om2._api("node.info", id=value._id)
+        return info["path"] if info else ""
+    return str(value)
+
+
+def _camset_camera_path(value):
+    return _om2.MDagPath._of(_om2._node_id_named(value))
+
+
+def _camset_check(self, index):
+    layers = _camset_layers(self)
+    if not 0 <= index < len(layers):
+        _om2._fail(status="kInvalidParameter", message="The layer index is out of range")
+    return layers[index]
+
+
+def _camset_add(self, index, camera, scene_data=None):
+    layer = {"camera": _camset_camera_id(camera), "set": MObject(scene_data) if scene_data is not None else MObject(), "active": True, "order": -1, "clear_depth": True}
+    layers = _camset_layers(self)
+    if index is None or index >= len(layers):
+        layers.append(layer)
+    else:
+        layers.insert(max(0, int(index)), layer)
+    return None
+
+
+def _camset_create_node(name=None):
+    if not name:
+        _CAMERA_SET_COUNT[0] += 1
+        name = "cameraSet%d" % (_CAMERA_SET_COUNT[0],)
+    node = _om2._cmds.createNode("transform", n=str(name), skipSelect=True)
+    id = _om2._node_id_named(node)
+    _CAMERA_SETS[id] = []
+    return _om2._node_object(id)
+
+
+def _camset_create(self, *args, **kw):
+    status = kw.get("status")
+    args = list(args)
+    if args and isinstance(args[-1], MStatus):
+        status = args.pop()
+    name = None
+    cameras = None
+    sets = None
+    for value in args:
+        if isinstance(value, str):
+            name = value
+        elif isinstance(value, (list, tuple)) and value and isinstance(value[0], _om2.MObject) and value[0]._kind == "attr":
+            sets = value
+        elif isinstance(value, (list, tuple)):
+            cameras = value
+        elif isinstance(value, _om2.MDagPathArray):
+            cameras = value
+        elif isinstance(value, _om2.MObjectArray):
+            sets = value
+    obj = _camset_create_node(name)
+    self.setObject(obj)
+    if cameras:
+        for i, path in enumerate(cameras):
+            _camset_add(self, None, path, sets[i] if sets is not None and i < len(sets) else None)
+    _ns_status(status)
+    return self.object()
+
+
+def _camset_append(self, camera, scene_data=None):
+    _camset_add(self, None, camera, scene_data)
+    return None
+
+
+def _camset_insert(self, index, camera, scene_data=None):
+    _camset_add(self, int(index), camera, scene_data)
+    return None
+
+
+def _camset_delete(self, index):
+    layers = _camset_layers(self)
+    if not 0 <= index < len(layers):
+        _om2._fail(status="kInvalidParameter", message="The layer index is out of range")
+    layers.pop(index)
+    return None
+
+
+def _camset_clear(self):
+    _CAMERA_SETS[self._id()] = []
+    return None
+
+
+def _camset_num_layers(self, status=None):
+    _ns_status(status)
+    return len(_camset_layers(self))
+
+
+def _camset_set_camera(self, index, camera):
+    _camset_check(self, index)["camera"] = _camset_camera_id(camera)
+    return None
+
+
+def _camset_get_camera(self, index, camera, status=None):
+    _ns_status(status)
+    path = _camset_camera_path(_camset_check(self, index)["camera"])
+    _copy(camera, path)
+    return None
+
+
+def _camset_set_scene(self, index, scene_data):
+    _camset_check(self, index)["set"] = MObject(scene_data)
+    return None
+
+
+def _camset_get_scene(self, index, scene_data, status=None):
+    _ns_status(status)
+    _copy(scene_data, _camset_check(self, index)["set"])
+    return None
+
+
+def _camset_set_active(self, index, active):
+    _camset_check(self, index)["active"] = bool(active)
+    return None
+
+
+def _camset_is_active(self, index, status=None):
+    _ns_status(status)
+    return bool(_camset_check(self, index)["active"])
+
+
+def _camset_set_order(self, index, order):
+    _camset_check(self, index)["order"] = int(order)
+    return None
+
+
+def _camset_get_order(self, index, order, status=None):
+    _ns_status(status)
+    _put(order, int(_camset_check(self, index)["order"]))
+    return None
+
+
+def _camset_sorted(self, indices, status=None):
+    _ns_status(status)
+    layers = _camset_layers(self)
+    order = sorted(range(len(layers)), key=lambda i: layers[i]["order"], reverse=True)
+    _arr_fill(indices, order)
+    return None
+
+
+def _camset_set_depth(self, index, depth):
+    _camset_check(self, index)["clear_depth"] = bool(depth)
+    return None
+
+
+def _camset_get_depth(self, index, depth, status=None):
+    _ns_status(status)
+    _put(depth, bool(_camset_check(self, index)["clear_depth"]))
+    return None
+
+
+class MFnCameraSet(MFnDependencyNode):
+    """A camera set: its ordered camera layers and each layer's active and depth state."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def type(self):
+        return _om2.MFn.kCameraSet
+
+    def create(self, *args, **kw):
+        return _camset_create(self, *args, **kw)
+
+    def appendLayer(self, camera, scene_data=None):
+        return _camset_append(self, camera, scene_data)
+
+    def insertLayer(self, index, camera, scene_data=None):
+        return _camset_insert(self, index, camera, scene_data)
+
+    def deleteLayer(self, index):
+        return _camset_delete(self, index)
+
+    def clear(self):
+        return _camset_clear(self)
+
+    def getNumLayers(self, status=None):
+        return _camset_num_layers(self, status)
+
+    def setLayerCamera(self, index, camera):
+        return _camset_set_camera(self, index, camera)
+
+    def getLayerCamera(self, index, camera, status=None):
+        return _camset_get_camera(self, index, camera, status)
+
+    def setLayerSceneData(self, index, scene_data):
+        return _camset_set_scene(self, index, scene_data)
+
+    def getLayerSceneData(self, index, scene_data, status=None):
+        return _camset_get_scene(self, index, scene_data, status)
+
+    def setLayerActive(self, index, active):
+        return _camset_set_active(self, index, active)
+
+    def isLayerActive(self, index, status=None):
+        return _camset_is_active(self, index, status)
+
+    def setLayerOrder(self, index, order):
+        return _camset_set_order(self, index, order)
+
+    def getLayerOrder(self, index, order, status=None):
+        return _camset_get_order(self, index, order, status)
+
+    def getSortedIndices(self, indices, status=None):
+        return _camset_sorted(self, indices, status)
+
+    def setLayerClearDepthValue(self, index, depth):
+        return _camset_set_depth(self, index, depth)
+
+    def getLayerClearDepthValue(self, index, depth, status=None):
+        return _camset_get_depth(self, index, depth, status)
+
+    @staticmethod
+    def className():
+        return "MFnCameraSet"
+
+
 def _all_names():
     return [n for n in globals() if n.startswith("M") or n == "kUnknownParameter"]
 
