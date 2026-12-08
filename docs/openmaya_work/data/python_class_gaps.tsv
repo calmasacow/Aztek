@@ -111,7 +111,7 @@ MFnNurbsCurve	maya.OpenMaya	present	43	124	0			kExtensionAttr; kFindParamToleran
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
 MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
-MFnPartition		missing class	8	0	8	(whole class)		
+MFnPartition	maya.OpenMaya	present	8	8	0			
 MFnPhongEShader		missing class	11	0	11	(whole class)		
 MFnPhongShader		missing class	7	0	7	(whole class)		
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
