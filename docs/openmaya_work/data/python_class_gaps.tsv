@@ -196,7 +196,7 @@ MPolyMessage		missing class	6	0	6	(whole class)
 MProfiler	maya.OpenMaya	present	33	33	0			
 MProfilingScope		missing class	3	0	3	(whole class)		
 MPxAnimCurveInterpolator		missing class	4	0	4	(whole class)		
-MPxAssembly		missing class	52	0	52	(whole class)		
+MPxAssembly	maya.OpenMayaMPx	present	52	52	0			
 MPxAttributePatternFactory		missing class	6	0	6	(whole class)		
 MPxBakeEngine		missing class	5	0	5	(whole class)		
 MPxCacheConfigRuleFilter		missing class	3	0	3	(whole class)		
