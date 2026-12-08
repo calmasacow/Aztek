@@ -2444,7 +2444,7 @@ class MFloatPointArray(_Array):
     _blank = staticmethod(MFloatPoint)
 
 
-class MVectorArray(_Array):
+class MVectorArray(_Iterated, _Array):
     _item = staticmethod(lambda x: MVector(x))
     _blank = staticmethod(MVector)
 
