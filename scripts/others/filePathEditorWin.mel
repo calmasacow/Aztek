@@ -241,7 +241,7 @@ global proc FPEBuildPopupMenu(string $popMenu)
     menuItem -label "Select None" -command "FPEselectNoneCB";
     menuItem -label "Invert Selection" -command "FPEinvertSelectionCB";
     menuItem -label "Select Unresolved" -command "FPEselectUnresolvedCB";
-    menuItem -label "Graph in Hypershade" -command "FPEGraphInHS";
+    menuItem -label "Graph in UberShade" -command "FPEGraphInHS";
     menuItem -label "Graph in Node Editor" -command "FPEGraphInNE";
     menuItem -label "Explore File" -command "FPEExplorerFile";
     menuItem -label "Refresh" -command "FPERefreshCB";
@@ -370,7 +370,7 @@ global proc FPEGraphInHS()
     if (`exists hyperShade`)
         hyperShade;
     else
-        warning "No Hypershade here.";
+        warning "No UberShade here.";
 }
 
 global proc FPEGraphInNE()

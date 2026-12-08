@@ -23,6 +23,19 @@ fn setup(c: &mut Core) {
 }
 
 #[test]
+fn the_window_and_panel_labels_show_ubershade() {
+    let mut c = Core::new();
+    ok(&mut c, "source localizedPanelLabel;");
+    assert_eq!(string(&mut c, "localizedPanelLabel(\"Hypershade\");"), "UberShade");
+    assert_eq!(string(&mut c, "localizedPanelLabel(\"Hyper Shade Panel\");"), "UberShade");
+    assert_eq!(string(&mut c, "localizedPanelLabel(\"UberShade\");"), "UberShade");
+    assert_eq!(string(&mut c, "localizedPanelLabel(\"Hypershade/Persp\");"), "UberShade/Persp");
+    assert_eq!(string(&mut c, "localizedPanelLabel(\"UberShade/Persp\");"), "UberShade/Persp");
+    setup(&mut c);
+    assert_eq!(string(&mut c, "window -q -title hspTest;"), "UberShade");
+}
+
+#[test]
 fn panel_lifecycle_forms_tabs_and_state() {
     let mut c = Core::new();
     setup(&mut c);
