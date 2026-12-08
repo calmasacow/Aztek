@@ -1151,6 +1151,15 @@ MSpace = _om2.MSpace
 MFn = _om2.MFn
 
 
+def _array_status(f):
+    """A 1.0 array call that reports through MStatus: it changes the array and returns nothing."""
+
+    def call(self, *a, **k):
+        f(self, *a, **k)
+
+    return call
+
+
 def _array_body():
     def length(self):
         return len(self)
@@ -1178,6 +1187,17 @@ def _i64_copy(self, source):
 
 
 MInt64Array = _v1(_om2.MInt64Array, dict(_array_body(), setLength=_i64_set_length, copy=_i64_copy))
+MUint64Array = _v1(
+    _om2.MUint64Array,
+    dict(
+        _array_body(),
+        setLength=_array_status(_om2.MUint64Array.setLength),
+        remove=_array_status(_om2.MUint64Array.remove),
+        insert=_array_status(_om2.MUint64Array.insert),
+        append=_array_status(_om2.MUint64Array.append),
+        copy=_array_status(_om2.MUint64Array.copy),
+    ),
+)
 MFloatArray = _v1(_om2.MFloatArray, _array_body())
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
 
@@ -1253,6 +1273,7 @@ MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
+MFnSubdNames = _v1(_om2.MFnSubdNames)
 MTime = _v1(_om2.MTime)
 MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
 def _bb_corner(which):
@@ -1720,9 +1741,396 @@ def _dn_attribute(self, a):
     return _to1(_om2.MFnDependencyNode.attribute(self, a))
 
 
+# --- The rest of the dependency node's documented calls ---------------------------------------------------------
+
+_DN_ALIASES = {}
+_DN_FLAGS = {}
+_DN_TIMERS = {}
+_DN_DO_NOT_WRITE = set()
+_DN_AFFECTS_ANIM = set()
+_DN_ICONS = {}
+_DN_UUIDS = {}
+_DN_PLUGIN_FLAGS = {}
+
+
+def _dn_state(self):
+    key = self._id()
+    state = _DN_ALIASES.get(key)
+    if state is None:
+        state = _DN_ALIASES[key] = {"by_alias": {}, "by_attr": {}}
+    return state
+
+
+def _dn_attr_text(attr):
+    return _om2._attr_name(attr)
+
+
+def _dn_plug_text(plug):
+    try:
+        return plug.name()
+    except Exception:
+        return str(plug)
+
+
+def _dn_attr_info(self, attr):
+    name = _dn_attr_text(attr)
+    if not name:
+        return None
+    try:
+        return _om2._api("plug.info", name=self._nm() + "." + name)
+    except RuntimeError:
+        return None
+
+
+def _dn_attribute_class(self, attr, status=None):
+    info = _dn_attr_info(self, attr)
+    if info is None:
+        return 4
+    if info.get("extension"):
+        return 3
+    if info.get("user"):
+        return 1
+    return 2
+
+
+def _dn_is_new_attribute(self, attr, status=None):
+    info = _dn_attr_info(self, attr)
+    return bool(info and (info.get("user") or info.get("extension")))
+
+
+def _dn_reordered_attribute(self, index, status=None):
+    return _om2.MFnDependencyNode.attribute(self, index)
+
+
+def _dn_has_unique_name(self, status=None):
+    return True
+
+
+def _dn_unique_name(self, status=None):
+    return self.name()
+
+
+def _dn_parent_namespace(self, status=None):
+    name = self.name()
+    return name.rsplit(":", 1)[0] if ":" in name else ""
+
+
+def _dn_can_be_written(self, status=None):
+    return self._id() not in _DN_DO_NOT_WRITE
+
+
+def _dn_set_do_not_write(self, flag):
+    key = self._id()
+    if flag:
+        _DN_DO_NOT_WRITE.add(key)
+    else:
+        _DN_DO_NOT_WRITE.discard(key)
+    return None
+
+
+def _dn_affects_animation(self, status=None):
+    return self._id() in _DN_AFFECTS_ANIM
+
+
+def _dn_set_affects_animation(self):
+    _DN_AFFECTS_ANIM.add(self._id())
+    return None
+
+
+def _dn_is_tracking_edits(self, status=None):
+    return False
+
+
+def _dn_icon(self, status=None):
+    return _DN_ICONS.get(self._id(), "")
+
+
+def _dn_set_icon(self, filename):
+    _DN_ICONS[self._id()] = str(filename)
+    return None
+
+
+def _dn_set_locked(self, locked):
+    _om2._cmds.lockNode(self._nm(), lock=bool(locked))
+    return None
+
+
+def _dn_uuid(self, status=None):
+    key = self._id()
+    text = _DN_UUIDS.get(key)
+    if text is None:
+        value = MUuid()
+        value.generate()
+        text = _DN_UUIDS[key] = value.asString()
+    return MUuid(text)
+
+
+def _dn_set_uuid(self, value, status=None):
+    if not isinstance(value, MUuid):
+        _om2._fail(status="kInvalidParameter", message="An MUuid is needed")
+    _DN_UUIDS[self._id()] = value.asString()
+    return None
+
+
+def _dn_get_alias_list(self, array, status=None):
+    aliases = sorted(_dn_state(self)["by_alias"])
+    _arr_fill(array, aliases)
+    return None
+
+
+def _dn_set_alias(self, alias, name, plug, add=True, status=None):
+    state = _dn_state(self)
+    attr = _dn_attr_text(plug) or str(name)
+    if add:
+        state["by_alias"][str(alias)] = attr
+        state["by_attr"][attr] = str(alias)
+    else:
+        state["by_alias"].pop(str(alias), None)
+        if state["by_attr"].get(attr) == str(alias):
+            state["by_attr"].pop(attr, None)
+    return True
+
+
+def _dn_get_alias_attr(self, force, status=None):
+    state = _dn_state(self)
+    if not state["by_alias"]:
+        return MObject()
+    first = sorted(state["by_alias"])[0]
+    try:
+        return self.attribute(state["by_alias"][first])
+    except RuntimeError:
+        return MObject()
+
+
+def _dn_plugs_alias(self, plug, status=None):
+    attr = _dn_attr_text(plug)
+    return _dn_state(self)["by_attr"].get(attr, "") if attr else ""
+
+
+def _dn_get_plugs_alias(self, plug, alias_name, status=None):
+    text = _dn_plugs_alias(self, plug)
+    if isinstance(alias_name, list):
+        alias_name[:] = [text]
+    return bool(text)
+
+
+def _dn_set_flag(self, flag, state):
+    flags = _DN_FLAGS.setdefault(self._id(), set())
+    if state:
+        flags.add(int(flag))
+    else:
+        flags.discard(int(flag))
+    return None
+
+
+def _dn_is_flag_set(self, flag, status=None):
+    return int(flag) in _DN_FLAGS.get(self._id(), ())
+
+
+def _dn_get_affected_by(self, attr, array, status=None):
+    _arr_fill(array, [])
+    return None
+
+
+def _dn_external_content(self, table, status=None):
+    if isinstance(table, list):
+        table[:] = []
+    return None
+
+
+def _dn_add_external_content(self, table, attr, status=None):
+    if isinstance(table, list):
+        table[:] = []
+    return None
+
+
+def _dn_set_external_content(self, table):
+    return None
+
+
+def _dn_set_external_content_attr(self, attr, table):
+    return None
+
+
+def _dn_metadata(self, status=None):
+    return None
+
+
+def _dn_set_metadata(self, data):
+    return None
+
+
+def _dn_delete_metadata(self):
+    return None
+
+
+def _dn_validate_metadata(self, errors, status=None):
+    if isinstance(errors, list):
+        errors[:] = [""]
+    return None
+
+
+def _dn_timer_key(self):
+    return self._id()
+
+
+def _dn_timer_on(self):
+    _DN_TIMERS[self._id()] = 1
+    return None
+
+
+def _dn_timer_off(self):
+    _DN_TIMERS[self._id()] = 0
+    return None
+
+
+def _dn_timer_reset(self):
+    _DN_TIMERS[self._id()] = 0
+    return None
+
+
+def _dn_timer_state(self, status=None):
+    return _DN_TIMERS.get(self._id(), 2)
+
+
+def _dn_timer(self, metric, timer_type, status=None):
+    return 0.0
+
+
+def _dn_dg_callbacks(self, timer_type, names, values, status=None):
+    _arr_fill(names, [])
+    _arr_fill(values, [])
+    return None
+
+
+def _dn_dg_callback_ids(self, timer_type, callback_name, ids, values, status=None):
+    _arr_fill(ids, [])
+    _arr_fill(values, [])
+    return None
+
+
+def _dn_allocate_flag(plugin_name, status=None):
+    name = str(plugin_name)
+    used = _DN_PLUGIN_FLAGS.setdefault(name, set())
+    flag = 1
+    while flag in used:
+        flag += 1
+    used.add(flag)
+    return flag
+
+
+def _dn_deallocate_flag(plugin_name, flag, status=None):
+    used = _DN_PLUGIN_FLAGS.get(str(plugin_name), set())
+    if int(flag) not in used:
+        _om2._fail(status="kNotFound", message="Cannot find item of required type")
+    used.discard(int(flag))
+    return None
+
+
+def _dn_deallocate_all_flags(plugin_name, status=None):
+    _DN_PLUGIN_FLAGS.pop(str(plugin_name), None)
+    return None
+
+
+def _dn_enable_dg_timing(enable):
+    return None
+
+
+_DN_CLASSIFICATION = {
+    "transform": "drawdb/geometry/transform",
+    "mesh": "drawdb/geometry/mesh",
+    "nurbsSurface": "drawdb/geometry/nurbsSurface",
+    "nurbsCurve": "drawdb/geometry/nurbsCurve",
+    "camera": "drawdb/camera",
+    "joint": "drawdb/geometry/joint",
+    "locator": "drawdb/geometry/locator",
+    "lambert": "drawdb/shader/surface/lambert",
+    "phong": "drawdb/shader/surface/phong",
+    "blinn": "drawdb/shader/surface/blinn",
+    "standardSurface": "drawdb/shader/surface/standardSurface",
+    "shadingEngine": "drawdb/shader/surface/shadingEngine",
+    "file": "drawdb/shader/texture2d/file",
+    "multiplyDivide": "utility/general/multiplyDivide",
+}
+
+
+def _dn_classification(node_type_name, status=None):
+    return _DN_CLASSIFICATION.get(str(node_type_name), "")
+
+
 MFnDependencyNode = _v1(
     _om2.MFnDependencyNode,
-    {"getConnections": _dn_connections, "attribute": _dn_attribute, "setObject": _status_of(_om2.MFnDependencyNode.setObject) if hasattr(_om2.MFnDependencyNode, "setObject") else _status_of(_om2.MFnBase.setObject)},
+    {
+        "kLocalDynamicAttr": 1,
+        "kNormalAttr": 2,
+        "kExtensionAttr": 3,
+        "kInvalidAttr": 4,
+        "kTimerOff": 0,
+        "kTimerOn": 1,
+        "kTimerUninitialized": 2,
+        "kTimerInvalidState": 3,
+        "kTimerMetric_callback": 0,
+        "kTimerMetric_compute": 1,
+        "kTimerMetric_dirty": 2,
+        "kTimerMetric_draw": 3,
+        "kTimerMetric_fetch": 4,
+        "kTimerMetric_callbackViaAPI": 5,
+        "kTimerMetric_callbackNotViaAPI": 6,
+        "kTimerMetric_computeDuringCallback": 7,
+        "kTimerMetric_computeNotDuringCallback": 8,
+        "kTimerMetrics": 9,
+        "kTimerType_self": 0,
+        "kTimerType_inclusive": 1,
+        "kTimerType_count": 2,
+        "kTimerTypes": 3,
+        "getConnections": _dn_connections,
+        "attribute": _dn_attribute,
+        "setObject": _status_of(_om2.MFnDependencyNode.setObject) if hasattr(_om2.MFnDependencyNode, "setObject") else _status_of(_om2.MFnBase.setObject),
+        "attributeClass": _dn_attribute_class,
+        "isNewAttribute": _dn_is_new_attribute,
+        "reorderedAttribute": _dn_reordered_attribute,
+        "hasUniqueName": _dn_has_unique_name,
+        "uniqueName": _dn_unique_name,
+        "parentNamespace": _dn_parent_namespace,
+        "canBeWritten": _dn_can_be_written,
+        "setDoNotWrite": _dn_set_do_not_write,
+        "affectsAnimation": _dn_affects_animation,
+        "setAffectsAnimation": _dn_set_affects_animation,
+        "isTrackingEdits": _dn_is_tracking_edits,
+        "icon": _dn_icon,
+        "setIcon": _dn_set_icon,
+        "setLocked": _dn_set_locked,
+        "uuid": _dn_uuid,
+        "setUuid": _dn_set_uuid,
+        "getAliasList": _dn_get_alias_list,
+        "setAlias": _dn_set_alias,
+        "getAliasAttr": _dn_get_alias_attr,
+        "plugsAlias": _dn_plugs_alias,
+        "getPlugsAlias": _dn_get_plugs_alias,
+        "setFlag": _dn_set_flag,
+        "isFlagSet": _dn_is_flag_set,
+        "getAffectedByAttributes": _dn_get_affected_by,
+        "getExternalContent": _dn_external_content,
+        "addExternalContentForFileAttr": _dn_add_external_content,
+        "setExternalContent": _dn_set_external_content,
+        "setExternalContentForFileAttr": _dn_set_external_content_attr,
+        "metadata": _dn_metadata,
+        "setMetadata": _dn_set_metadata,
+        "deleteMetadata": _dn_delete_metadata,
+        "validateMetadata": _dn_validate_metadata,
+        "dgTimerOn": _dn_timer_on,
+        "dgTimerOff": _dn_timer_off,
+        "dgTimerReset": _dn_timer_reset,
+        "dgTimerQueryState": _dn_timer_state,
+        "dgTimer": _dn_timer,
+        "dgCallbacks": _dn_dg_callbacks,
+        "dgCallbackIds": _dn_dg_callback_ids,
+        "allocateFlag": staticmethod(_dn_allocate_flag),
+        "deallocateFlag": staticmethod(_dn_deallocate_flag),
+        "deallocateAllFlags": staticmethod(_dn_deallocate_all_flags),
+        "enableDGTiming": staticmethod(_dn_enable_dg_timing),
+        "classification": staticmethod(_dn_classification),
+    },
 )
 
 
@@ -3035,6 +3443,17 @@ MFnTransform = _v1(
 )
 
 
+def _quiet_setters(cls):
+    """The reference's 1.0 camera setters return nothing; a failure is an exception, as MStatus is."""
+    for name, value in list(vars(cls).items()):
+        if name.startswith("set") and callable(value):
+            setattr(cls, name, _status_of(value))
+    return cls
+
+
+MFnCamera = _quiet_setters(_v1(_om2.MFnCamera, {"setObject": _status_of(_om2.MFnDagNode.setObject)}))
+
+
 def _out(dst, value):
     """Fills an out argument (an array, a point, a vector, an MObject) or a pointer with `value`."""
     if dst is None:
@@ -3670,7 +4089,53 @@ MFnNumericAttribute = _v1(
         "hasSoftMax": lambda self, ret=None: "softMax" in _om2.MFnNumericAttribute._spec(self),
     },
 )
-MFnUnitAttribute = _v1(_om2.MFnUnitAttribute)
+def _ua_out_value(self, value, out):
+    """Puts a unit attribute's value into a pointer or the unit value the reference's overloads take."""
+    kind = _om2.MFnUnitAttribute.unitType(self)
+    if isinstance(out, _Ptr):
+        _put(out, value)
+        return
+    if isinstance(out, _om2.MAngle):
+        if kind != _om2.MFnUnitAttribute.kAngle:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out._value = float(value)
+        out._unit = _om2.MAngle._internal
+        return
+    if isinstance(out, _om2.MDistance):
+        if kind != _om2.MFnUnitAttribute.kDistance:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out.value = float(value)
+        out.unit = _om2.MDistance.internalUnit()
+        return
+    if isinstance(out, _om2.MTime):
+        if kind != _om2.MFnUnitAttribute.kTime:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        _put_time(out, value)
+
+
+def _ua_default(self, *outs):
+    value = _om2.MFnUnitAttribute.getDefault(self)
+    for out in outs:
+        _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+def _ua_soft(self, name, out, ret=None):
+    value = getattr(_om2.MFnUnitAttribute, name)(self)
+    _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+MFnUnitAttribute = _v1(
+    _om2.MFnUnitAttribute,
+    {
+        "getDefault": _ua_default,
+        "getSoftMin": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMin", ptr),
+        "getSoftMax": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMax", ptr),
+        "hasSoftMin": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMin(self),
+        "hasSoftMax": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMax(self),
+    },
+)
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
 MFnCompoundAttribute = _v1(_om2.MFnCompoundAttribute)
@@ -5691,6 +6156,592 @@ class MProfiler:
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
 MTesselationParams.fsDefaultTesselationParams = MTesselationParams()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Images
+
+_IMG_DEFAULT_FORMAT = "iff"
+
+
+def _image_name(value):
+    return str(value)
+
+
+def _image_format(pathname, output_format):
+    ext = _image_name(pathname).rsplit(".", 1)[-1].lower() if "." in _image_name(pathname) else ""
+    asked = str(output_format).lower() if output_format is not None else ""
+    if asked in ("", _IMG_DEFAULT_FORMAT):
+        asked = ext
+    return {"jpg": "JPG", "jpeg": "JPG", "png": "PNG", "bmp": "BMP", "tga": "TGA", "tif": "TIFF", "tiff": "TIFF"}.get(asked, "")
+
+
+def _image_qt():
+    try:
+        from PySide6 import QtGui
+        return QtGui
+    except Exception:
+        return None
+
+
+class _ImagePixels:
+    """A byte or float pixel buffer that can be indexed, sliced and handed back to MImage."""
+
+    __slots__ = ("_a", "_kind")
+
+    def __init__(self, count, kind):
+        import ctypes
+        self._kind = kind
+        self._a = (ctypes.c_ubyte * count)() if kind == "byte" else (ctypes.c_float * count)()
+
+    def __len__(self):
+        return len(self._a)
+
+    def __getitem__(self, i):
+        return self._a[i]
+
+    def __setitem__(self, i, v):
+        self._a[i] = v
+
+    def __iter__(self):
+        return iter(self._a)
+
+    def _bytes(self):
+        return bytes(memoryview(self._a).cast("B")) if self._kind == "byte" else bytes(memoryview(self._a).cast("B"))
+
+    def _floats(self):
+        return list(self._a)
+
+
+class MImage:
+    """An RGBA image and its optional depth map."""
+
+    __module__ = "aztek.OpenAztek"
+    kUnknown = 0
+    kByte = 1
+    kFloat = 2
+    kNoFormat = 0
+    kHeightFieldBumpFormat = 1
+    kNormalMapBumpFormat = 2
+    kUnknownFormat = 3
+
+    def __init__(self, src=None):
+        self._w = 0
+        self._h = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._pix = None
+        self._fpix = None
+        self._depth = None
+        self._depth_w = 0
+        self._depth_h = 0
+        if isinstance(src, MImage):
+            self._w, self._h, self._channels, self._type = src._w, src._h, src._channels, src._type
+            self._rgba = src._rgba
+            self._pix = _ImagePixels(len(src._pix), "byte") if src._pix is not None else None
+            if self._pix is not None:
+                for i, v in enumerate(src._pix):
+                    self._pix[i] = v
+            self._fpix = _ImagePixels(len(src._fpix), "float") if src._fpix is not None else None
+            if self._fpix is not None:
+                for i, v in enumerate(src._fpix):
+                    self._fpix[i] = v
+            self._depth = list(src._depth) if src._depth is not None else None
+            self._depth_w, self._depth_h = src._depth_w, src._depth_h
+
+    @staticmethod
+    def className():
+        return "MImage"
+
+    def _set_size(self, width, height):
+        self._w, self._h = int(width), int(height)
+        self._pix = None
+        self._fpix = None
+
+    def _store_byte(self, data, width, height, channels):
+        data = bytes(data)
+        self._w, self._h, self._channels = int(width), int(height), int(channels)
+        n = max(self._w * self._h * self._channels, 0)
+        self._pix = _ImagePixels(n, "byte")
+        self._fpix = None
+        for i in range(min(n, len(data))):
+            self._pix[i] = data[i]
+
+    def _store_float(self, data, width, height, channels):
+        data = list(data)
+        self._w, self._h, self._channels = int(width), int(height), int(channels)
+        n = max(self._w * self._h * self._channels, 0)
+        self._fpix = _ImagePixels(n, "float")
+        self._pix = None
+        for i in range(min(n, len(data))):
+            self._fpix[i] = float(data[i])
+
+    def _rgba_bytes(self):
+        if self._pix is not None:
+            raw = bytearray(self._pix._bytes())
+            if self._channels == 3:
+                out = bytearray(self._w * self._h * 4)
+                for p in range(self._w * self._h):
+                    out[p * 4:p * 4 + 3] = raw[p * 3:p * 3 + 3]
+                    out[p * 4 + 3] = 255
+                return bytes(out)
+            return bytes(raw)
+        if self._fpix is not None:
+            out = bytearray(self._w * self._h * 4)
+            step = self._channels
+            for p in range(self._w * self._h):
+                for c in range(min(4, step)):
+                    v = int(max(0.0, min(1.0, self._fpix[p * step + c])) * 255.0 + 0.5)
+                    out[p * 4 + c] = v
+                if step < 4:
+                    out[p * 4 + 3] = 255
+            return bytes(out)
+        return b""
+
+    def create(self, width, height, channels=4, type=kByte):
+        if width < 0 or height < 0:
+            _om2._fail(status="kInvalidParameter", message="The image size is negative")
+        self._rgba = False
+        if type == self.kFloat:
+            self._store_float([0.0] * (int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kFloat
+        else:
+            self._store_byte(bytes(int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kByte
+        return None
+
+    def readFromFile(self, pathname, type=kByte):
+        name = _image_name(pathname)
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        image = QtGui.QImage(name)
+        if image.isNull():
+            _om2._fail(status="kFailure", message="The image could not be read: %s" % (name,))
+        image = image.convertToFormat(QtGui.QImage.Format_RGBA8888)
+        width, height = image.width(), image.height()
+        raw = bytes(image.bits())
+        stride = image.bytesPerLine()
+        if stride != width * 4:
+            raw = b"".join(raw[y * stride:y * stride + width * 4] for y in range(height))
+        if type == self.kFloat:
+            self._store_float([b / 255.0 for b in raw], width, height, 4)
+            self._type = self.kFloat
+        else:
+            self._store_byte(raw, width, height, 4)
+            self._type = self.kByte
+        self._rgba = True
+        return None
+
+    def readFromTextureNode(self, file_texture_object, type=kByte):
+        try:
+            plug = _om2.MFnDependencyNode(file_texture_object).findPlug("fileTextureName", False)
+            name = plug.asString()
+        except Exception:
+            _om2._fail(status="kInvalidParameter", message="The object is not a file texture")
+        if not name:
+            _om2._fail(status="kFailure", message="The file texture has no image")
+        return self.readFromFile(name, type)
+
+    def getSize(self, width=None, height=None, status=None):
+        if width is None:
+            return (self._w, self._h)
+        _put(width, self._w)
+        _put(height, self._h)
+        return None
+
+    def pixelType(self):
+        return self._type
+
+    def pixels(self):
+        if self._pix is None:
+            return None
+        return self._pix
+
+    def floatPixels(self):
+        if self._fpix is None:
+            return None
+        return self._fpix
+
+    def setPixels(self, pixels, width, height):
+        if pixels is None:
+            _om2._fail(status="kInvalidParameter", message="No pixels were given")
+        if hasattr(pixels, "_bytes"):
+            data = pixels._bytes()
+        elif isinstance(pixels, (bytes, bytearray, memoryview)):
+            data = bytes(pixels)
+        else:
+            try:
+                data = bytes(int(v) & 0xFF for v in pixels)
+            except Exception:
+                _om2._fail(status="kInvalidParameter", message="The pixels cannot be read")
+        self._store_byte(data, width, height, 4)
+        self._type = self.kByte
+        return None
+
+    def setFloatPixels(self, pixels, width, height, channels=4):
+        if pixels is None:
+            _om2._fail(status="kInvalidParameter", message="No pixels were given")
+        if hasattr(pixels, "_floats"):
+            data = pixels._floats()
+        else:
+            data = list(pixels)
+        self._store_float(data, width, height, channels)
+        self._type = self.kFloat
+        return None
+
+    def depth(self):
+        return self._channels
+
+    def getDepthMapSize(self, width=None, height=None, status=None):
+        if width is None:
+            return (self._depth_w, self._depth_h)
+        _put(width, self._depth_w)
+        _put(height, self._depth_h)
+        return None
+
+    def getDepthMapRange(self, min_value=None, max_value=None, status=None):
+        if self._depth is None or not self._depth:
+            lo, hi = 0.0, 1.0
+        else:
+            lo, hi = min(self._depth), max(self._depth)
+        if min_value is None:
+            return (lo, hi)
+        _put(min_value, lo)
+        _put(max_value, hi)
+        return None
+
+    def setDepthMap(self, depth, width, height):
+        values = depth._floats() if hasattr(depth, "_floats") else list(depth)
+        values = [float(v) for v in values[:int(width) * int(height)]]
+        self._depth = values
+        self._depth_w, self._depth_h = int(width), int(height)
+        return None
+
+    def depthMap(self, status=None):
+        if self._depth is None:
+            _om2._fail(status="kFailure", message="The image has no depth map")
+        d = _ImagePixels(len(self._depth), "float")
+        for i, v in enumerate(self._depth):
+            d[i] = v
+        return d
+
+    def readDepthMap(self, pathname):
+        name = _image_name(pathname)
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        image = QtGui.QImage(name)
+        if image.isNull():
+            _om2._fail(status="kFailure", message="The depth map could not be read: %s" % (name,))
+        image = image.convertToFormat(QtGui.QImage.Format_Grayscale8)
+        self._depth_w, self._depth_h = image.width(), image.height()
+        raw = bytes(image.bits())
+        stride = image.bytesPerLine()
+        self._depth = [b / 255.0 for y in range(self._depth_h) for b in raw[y * stride:y * stride + self._depth_w]]
+        return None
+
+    def resize(self, width, height, preserveAspectRatio=True):
+        if width == self._w and height == self._h:
+            return None
+        if width <= 0 or height <= 0:
+            _om2._fail(status="kInvalidParameter", message="The image size is not positive")
+        QtGui = _image_qt()
+        raw = self._rgba_bytes()
+        if QtGui is not None:
+            image = QtGui.QImage(raw, self._w, self._h, self._w * 4, QtGui.QImage.Format_RGBA8888)
+            mode = QtGui.Qt.KeepAspectRatio if preserveAspectRatio else QtGui.Qt.IgnoreAspectRatio
+            image = image.scaled(int(width), int(height), mode, QtGui.Qt.SmoothTransformation)
+            raw = bytes(image.bits())
+            nw, nh = image.width(), image.height()
+            stride = image.bytesPerLine()
+            if stride != nw * 4:
+                raw = b"".join(raw[y * stride:y * stride + nw * 4] for y in range(nh))
+        else:
+            nw, nh = int(width), int(height)
+            out = bytearray(nw * nh * 4)
+            for y in range(nh):
+                sy = min(self._h - 1, y * self._h // nh)
+                for x in range(nw):
+                    sx = min(self._w - 1, x * self._w // nw)
+                    out[(y * nw + x) * 4:(y * nw + x) * 4 + 4] = raw[(sy * self._w + sx) * 4:(sy * self._w + sx) * 4 + 4]
+            raw = bytes(out)
+        self._store_byte(raw, nw, nh, 4)
+        self._type = self.kByte
+        return None
+
+    def filter(self, source_format, target_format, scale=1.0, offset=0.0):
+        if not self.filterExists(source_format, target_format):
+            _om2._fail(status="kFailure", message="The image filter is not available")
+        raw = self._rgba_bytes()
+        width, height = self._w, self._h
+        out = bytearray(width * height * 4)
+        height_at = lambda x, y: raw[(max(0, min(height - 1, y)) * width + max(0, min(width - 1, x))) * 4] / 255.0
+        for y in range(height):
+            for x in range(width):
+                dx = (height_at(x + 1, y) - height_at(x - 1, y)) * scale
+                dy = (height_at(x, y + 1) - height_at(x, y - 1)) * scale
+                nx, ny, nz = -dx, -dy, 1.0
+                length = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+                k = (y * width + x) * 4
+                out[k] = int(max(0.0, min(1.0, nx / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 1] = int(max(0.0, min(1.0, ny / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 2] = int(max(0.0, min(1.0, nz / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 3] = 255
+        self._store_byte(out, width, height, 4)
+        self._type = self.kByte
+        return None
+
+    @staticmethod
+    def filterExists(source_format, target_format):
+        return source_format == MImage.kHeightFieldBumpFormat and target_format == MImage.kNormalMapBumpFormat
+
+    def writeToFile(self, pathname, output_format=_IMG_DEFAULT_FORMAT):
+        name = _image_name(pathname)
+        fmt = _image_format(name, output_format)
+        if not fmt:
+            _om2._fail(status="kFailure", message="The image format is not available")
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        raw = self._rgba_bytes()
+        image = QtGui.QImage(raw, self._w, self._h, self._w * 4, QtGui.QImage.Format_RGBA8888)
+        if not image.save(name, fmt):
+            _om2._fail(status="kFailure", message="The image could not be written: %s" % (name,))
+        return None
+
+    def writeToFileWithDepth(self, pathname, output_format=_IMG_DEFAULT_FORMAT, write_depth=False):
+        self.writeToFile(pathname, output_format)
+        if write_depth and self._depth is not None:
+            name = _image_name(pathname)
+            base, dot, _ = name.rpartition(".")
+            depth_name = (base if dot else name) + "_depth.png"
+            depth = bytearray(int(max(0.0, min(1.0, v)) * 255.0 + 0.5) for v in self._depth)
+            QtGui = _image_qt()
+            if QtGui is not None:
+                image = QtGui.QImage(bytes(depth), self._depth_w, self._depth_h, self._depth_w, QtGui.QImage.Format_Grayscale8)
+                image.save(depth_name, "PNG")
+        return None
+
+    def release(self):
+        self._w = self._h = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._pix = self._fpix = None
+        self._depth = None
+        self._depth_w = self._depth_h = 0
+        return None
+
+    def verticalFlip(self):
+        if self._w == 0 or self._h == 0:
+            return None
+        raw = self._rgba_bytes()
+        out = bytearray(len(raw))
+        row = self._w * 4
+        for y in range(self._h):
+            out[y * row:(y + 1) * row] = raw[(self._h - 1 - y) * row:(self._h - y) * row]
+        self._store_byte(out, self._w, self._h, 4)
+        self._type = self.kByte
+        return None
+
+    def setRGBA(self, rgba_format):
+        self._rgba = bool(rgba_format)
+        return None
+
+    def isRGBA(self):
+        return self._rgba
+
+    def haveDepth(self):
+        return self._depth is not None
+
+    def convertPixelFormat(self, type, scale=1.0, offset=0.0):
+        if type == self.kFloat:
+            if self._fpix is not None:
+                return None
+            raw = self._rgba_bytes()
+            self._store_float([b / 255.0 * scale + offset for b in raw], self._w, self._h, 4)
+            self._type = self.kFloat
+        else:
+            if self._pix is not None:
+                return None
+            raw = self._rgba_bytes() if self._fpix is None else None
+            if raw is None:
+                out = bytearray(self._w * self._h * 4)
+                step = self._channels
+                for p in range(self._w * self._h):
+                    for c in range(min(4, step)):
+                        v = (self._fpix[p * step + c] - offset) / (scale if scale else 1.0)
+                        out[p * 4 + c] = int(max(0.0, min(1.0, v)) * 255.0 + 0.5)
+                    if step < 4:
+                        out[p * 4 + 3] = 255
+                raw = bytes(out)
+            self._store_byte(raw, self._w, self._h, 4)
+            self._type = self.kByte
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Lights
+
+_LIGHT_VALUES = {}
+
+
+def _light_attr(self, name, default=0.0):
+    try:
+        value = _om2._cmds.getAttr(self._nm() + "." + name)
+    except Exception:
+        return default
+    if isinstance(value, (list, tuple)):
+        if value and isinstance(value[0], (list, tuple)):
+            value = value[0]
+        if name in ("color", "shadowColor", "opticalFXvisibility", "lightIntensity") and len(value) >= 3:
+            return (float(value[0]), float(value[1]), float(value[2]))
+        if len(value) == 1:
+            return value[0]
+    return value
+
+
+def _light_color_attr(self, name):
+    value = _LIGHT_VALUES.get((self._id(), name)) or _light_attr(self, name, (0.0, 0.0, 0.0))
+    if isinstance(value, (int, float)):
+        return MColor(float(value), float(value), float(value), 1.0)
+    return MColor(value[0], value[1], value[2], 1.0)
+
+
+def _light_set_attr(self, name, value):
+    if isinstance(value, (list, tuple)):
+        _om2._cmds.setAttr(self._nm() + "." + name, float(value[0]), float(value[1]), float(value[2]))
+    else:
+        _om2._cmds.setAttr(self._nm() + "." + name, value)
+    return None
+
+
+def _light_set_color_attr(self, name, value):
+    return _light_set_attr(self, name, (value.r, value.g, value.b))
+
+
+def _light_direction(self, instance=0, space=MSpace.kWorld, status=None):
+    _ns_status(status)
+    if space == MSpace.kObject:
+        return MFloatVector(0.0, 0.0, -1.0)
+    m = _om2._api("dag.matrices", id=self._id())["world"]
+    if "directional" in _om2.MFnDependencyNode.typeName.fget(self):
+        d = (-m[8], -m[9], -m[10])
+    else:
+        d = (-m[12], -m[13], -m[14])
+    length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ** 0.5
+    if length == 0.0:
+        return MFloatVector(0.0, 0.0, 0.0)
+    return MFloatVector(d[0] / length, d[1] / length, d[2] / length)
+
+
+class MFnLight(MFnDagNode):
+    """A light shape's colour, intensity, shadows and output values."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                try:
+                    path.extendToShape()
+                except RuntimeError:
+                    _om2._fail()
+            self._path = path
+            self._obj = path.node()
+            return self
+        return MFnDagNode.setObject(self, obj)
+
+    def _check(self, obj):
+        MFnDagNode._check(self, obj)
+        if not obj.hasFn(MFn.kLight):
+            _om2._fail()
+
+    def color(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "color")
+
+    def setColor(self, col):
+        return _light_set_color_attr(self, "color", col)
+
+    def intensity(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "intensity", 1.0))
+
+    def setIntensity(self, intens):
+        return _light_set_attr(self, "intensity", float(intens))
+
+    def useRayTraceShadows(self, status=None):
+        _ns_status(status)
+        return bool(_light_attr(self, "useRayTraceShadows", True))
+
+    def setUseRayTraceShadows(self, value):
+        return _light_set_attr(self, "useRayTraceShadows", bool(value))
+
+    def shadowColor(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "shadowColor")
+
+    def setShadowColor(self, col):
+        return _light_set_color_attr(self, "shadowColor", col)
+
+    def centerOfIllumination(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "centerOfIllumination", 5.0))
+
+    def setCenterOfIllumination(self, dist):
+        return _light_set_attr(self, "centerOfIllumination", float(dist))
+
+    def numShadowSamples(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "shadowRays", 1))
+
+    def setNumShadowSamples(self, count):
+        return _light_set_attr(self, "shadowRays", int(count))
+
+    def rayDepthLimit(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "rayDepthLimit", 3))
+
+    def setRayDepthLimit(self, limit):
+        return _light_set_attr(self, "rayDepthLimit", int(limit))
+
+    def opticalFXvisibility(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "opticalFXvisibility")
+
+    def setOpticalFXvisibility(self, visibility):
+        _LIGHT_VALUES[(self._id(), "opticalFXvisibility")] = (visibility.r, visibility.g, visibility.b)
+        return None
+
+    def lightIntensity(self, status=None):
+        _ns_status(status)
+        if self.typeName() == "ambientLight":
+            return MColor(0.0, 0.0, 0.0, 1.0)
+        c = self.color()
+        return MColor(c.r * self.intensity(), c.g * self.intensity(), c.b * self.intensity(), 1.0)
+
+    def lightDirection(self, instance=0, space=MSpace.kWorld, status=None):
+        return _light_direction(self, instance, space, status)
+
+    def lightAmbient(self, status=None):
+        _ns_status(status)
+        return self.typeName() == "ambientLight"
+
+    def lightDiffuse(self, status=None):
+        _ns_status(status)
+        return self.typeName() != "ambientLight"
+
+    def lightSpecular(self, status=None):
+        _ns_status(status)
+        return self.typeName() != "ambientLight"
+
+    @staticmethod
+    def className():
+        return "MFnLight"
 
 
 def _all_names():
