@@ -747,3 +747,7 @@ the script uses it.
 - panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
 - panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
 - panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- OpenMaya.MGlobal: removeFromModel: a node is in the model while it exists in the scene, so the call reports failure instead of detaching it
+- OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
+- OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
+- OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
