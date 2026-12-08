@@ -4,6 +4,8 @@
 # returns them. Each class here is its 2.0 class with the 1.0 calls on top; what a 2.0 call returns comes back as the
 # 1.0 class, so `arr.length()` and the other 1.0 spellings work on everything a script gets.
 
+import os as _os
+
 import aztek.api.OpenAztek as _om2
 
 _V1 = {}
@@ -317,20 +319,210 @@ class MTesselationParams:
 
 
 class MString(str):
-    def asChar(self):
-        return str(self)
+    """A string that also has the reference's 1.0 calls, including the setters that change it in place."""
 
-    def asUTF8(self):
-        return str(self)
+    def __new__(cls, value="", length=None):
+        s = str(value)
+        if length is not None:
+            s = s[: int(length)]
+        self = str.__new__(cls, s)
+        self._text = s
+        return self
+
+    def _t(self):
+        return self.__dict__.get("_text", str.__str__(self))
+
+    def __str__(self):
+        return self._t()
+
+    def __repr__(self):
+        return repr(self._t())
+
+    def __format__(self, spec):
+        return format(self._t(), spec)
+
+    def __eq__(self, other):
+        return self._t() == (other._t() if isinstance(other, MString) else other)
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._t())
+
+    def __len__(self):
+        return len(self._t())
+
+    def __getitem__(self, index):
+        return self._t()[index]
+
+    def __iter__(self):
+        return iter(self._t())
+
+    def __contains__(self, item):
+        return item in self._t()
+
+    def __add__(self, other):
+        return MString(self._t() + str(other))
+
+    def __radd__(self, other):
+        return MString(str(other) + self._t())
+
+    def __mul__(self, n):
+        return MString(self._t() * n)
+
+    __rmul__ = __mul__
+
+    def encode(self, *args, **kwargs):
+        return self._t().encode(*args, **kwargs)
+
+    def asChar(self, *args):
+        s = self._t()
+        if args:
+            _put(args[0], len(s))
+        return s
+
+    asUTF8 = asChar
+
+    def asWChar(self, *args):
+        s = self._t()
+        if args:
+            _put(args[0], len(s))
+        return s
 
     def length(self):
-        return len(self)
+        return len(self._t())
 
     def numChars(self):
-        return len(self)
+        return len(self._t())
 
     def isEmpty(self):
-        return len(self) == 0
+        return len(self._t()) == 0
+
+    def _set(self, value):
+        self._text = str(value)
+
+    def set(self, *args):
+        if not args:
+            return None
+        value = args[0]
+        if isinstance(value, float) and len(args) > 1:
+            self._set("%.*f" % (int(args[1]), value))
+        elif isinstance(value, float):
+            self._set(repr(value))
+        elif len(args) > 1 and isinstance(args[1], int):
+            self._set(str(value)[: int(args[1])])
+        else:
+            self._set(str(value))
+        return None
+
+    def setUTF8(self, value):
+        self._set(value)
+        return None
+
+    def setWChar(self, *args):
+        value = args[0] if args else ""
+        if len(args) > 1 and isinstance(args[1], int):
+            value = str(value)[: int(args[1])]
+        self._set(value)
+        return None
+
+    def clear(self):
+        self._set("")
+        return None
+
+    def index(self, char, *args):
+        text = str(char._t() if isinstance(char, MString) else char)
+        return self._t().find(text, *args)
+
+    indexW = index
+
+    def rindex(self, char, *args):
+        text = str(char._t() if isinstance(char, MString) else char)
+        return self._t().rfind(text, *args)
+
+    rindexW = rindex
+
+    def substring(self, start, end):
+        return MString(self._t()[int(start) : int(end)])
+
+    substringW = substring
+
+    def toUpperCase(self):
+        self._set(self._t().upper())
+        return self
+
+    def toLowerCase(self):
+        self._set(self._t().lower())
+        return self
+
+    def _number(self):
+        text = self._t().strip()
+        if not text:
+            return None
+        try:
+            if text.lower().lstrip("+-").startswith("0x"):
+                return int(text, 16)
+            return int(text)
+        except ValueError:
+            try:
+                return float(text)
+            except ValueError:
+                return None
+
+    def isShort(self):
+        v = self._number()
+        return isinstance(v, int) and -32768 <= v <= 32767
+
+    def asShort(self):
+        v = self._number()
+        return int(v) if isinstance(v, (int, float)) else 0
+
+    def isInt(self):
+        v = self._number()
+        return isinstance(v, int) and -2147483648 <= v <= 2147483647
+
+    def asInt(self):
+        v = self._number()
+        return int(v) if isinstance(v, (int, float)) else 0
+
+    def isUnsigned(self):
+        v = self._number()
+        return isinstance(v, int) and 0 <= v <= 4294967295
+
+    def asUnsigned(self):
+        v = self._number()
+        return int(v) if isinstance(v, (int, float)) and v >= 0 else 0
+
+    def isFloat(self):
+        return self._number() is not None
+
+    def asFloat(self):
+        v = self._number()
+        return float(v) if v is not None else 0.0
+
+    def isDouble(self):
+        return self._number() is not None
+
+    def asDouble(self):
+        v = self._number()
+        return float(v) if v is not None else 0.0
+
+    def expandEnvironmentVariablesAndTilde(self, status=None):
+        _put(status, 0)
+        return MString(_os.path.expanduser(_os.path.expandvars(self._t())))
+
+    def expandFilePath(self, status=None):
+        _put(status, 0)
+        return MString(_os.path.abspath(_os.path.expanduser(_os.path.expandvars(self._t()))))
+
+    def substitute(self, src, target):
+        self._set(self._t().replace(str(src), str(target)))
+        return None
+
+    def substituteFirst(self, src, target):
+        self._set(self._t().replace(str(src), str(target), 1))
+        return None
 
 
 class _Ptr:
