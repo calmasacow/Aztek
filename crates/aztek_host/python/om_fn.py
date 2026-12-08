@@ -676,11 +676,72 @@ class MFnDagNode(MFnDependencyNode):
         _cmds.parent(_api("node.info", id=_check_node(obj))["path"], world=True)
         return self
 
+    def removeChildAt(self, index):
+        kids = self._info()["children"]
+        if not 0 <= int(index) < len(kids):
+            raise IndexError("MFnDagNode child index out of range")
+        _cmds.parent(_api("node.info", id=kids[int(index)])["path"], world=True)
+        return self
+
     def duplicate(self, instance=False, instanceLeaf=False):
         return _node_object(_node_id_named(_cmds.duplicate(self._nm())[0]))
 
     def instanceCount(self, indirect=False):
         return 1
+
+    def _shapes(self):
+        """The shape nodes this node is or carries: itself when it is a shape, else the shapes below it."""
+        info = self._info()
+        if "shape" in info["chain"]:
+            return [self._id()]
+        out = []
+        for kid in info["children"]:
+            child = _api("node.info", id=kid)
+            if child and "shape" in child["chain"]:
+                out.append(kid)
+        return out
+
+    def isInstanced(self, indirect=True):
+        for shape in self._shapes():
+            path = _api("node.info", id=shape)["path"]
+            try:
+                around = _cmds.listConnections(path + ".outMesh", source=False, destination=True, shapes=True) or []
+            except RuntimeError:
+                around = []
+            if any(name != path for name in around):
+                return True
+        return False
+
+    def isInstancedAttribute(self, attr):
+        name = _attr_name(attr)
+        if name is None:
+            _fail()
+        if not _node_has_attr(self._nm(), name):
+            _fail(message="Cannot find attribute named '%s'" % (name,))
+        # Every attribute of a node here is shared by its instances.
+        return False
+
+    def setInstanceable(self, how):
+        _cmds.instanceable(self._nm(), allow=bool(how))
+        return self
+
+    def model(self):
+        # The scene has no model node above the DAG, so the call reports the reference's failure for a node outside one.
+        _fail(status="kFailure", message="Unexpected Internal Failure")
+
+    def objectColorRGB(self):
+        name = self._nm()
+        try:
+            return _color_attr(_cmds.getAttr(name + ".objectColorRGB"))
+        except RuntimeError:
+            pass
+        parent = self._info().get("parent")
+        if parent:
+            try:
+                return _color_attr(_cmds.getAttr(_api("node.info", id=parent)["path"] + ".objectColorRGB"))
+            except RuntimeError:
+                pass
+        return MColor()
 
     def getAllPaths(self):
         return MDagPathArray([self.getPath()])
@@ -714,7 +775,11 @@ class MFnDagNode(MFnDependencyNode):
 
     @property
     def isInstanceable(self):
-        return _CBool(True)
+        try:
+            got = _cmds.instanceable(self._nm(), q=True) or [True]
+            return _CBool(bool(got[0]))
+        except RuntimeError:
+            return _CBool(True)
 
     # Object colour and drawing overrides. The attribute names are the reference's; the colour itself is an index into
     # the eight user colours, or an RGB value when objectColorType says so. The Python 1.0 names sit on top of these.

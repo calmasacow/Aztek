@@ -796,6 +796,7 @@ the script uses it.
 - OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
 - OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
 - OpenMaya.MTrimBoundaryArray: getMergedBoundary hands back the one curve a boundary holds; several curves have no merged curve in the host, so the result is a null object
+- OpenMaya.MFnDagNode: isInstancedAttribute reports false: every attribute of a node is shared by its instances here; model reports failure because the scene has no model node above the DAG
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
