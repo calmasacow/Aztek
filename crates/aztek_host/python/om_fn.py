@@ -5961,6 +5961,30 @@ class MFnEnumAttribute(MFnAttribute):
     def fieldValue(self, name):
         return self._spec()["enum"].index(name)
 
+    def fieldIndex(self, fieldString):
+        names = self._spec()["enum"]
+        for i, n in enumerate(names):
+            if n == str(fieldString):
+                return i
+        _fail(message="No enum field named %s" % fieldString)
+
+    def setDefault(self, index):
+        if isinstance(index, str):
+            return self.setDefaultByName(index)
+        value = int(index)
+        if not 0 <= value <= self.getMax():
+            _fail(message="Enum default is out of range")
+        self._spec()["default"] = value
+        return self
+
+    def getDefault(self):
+        return self._spec().get("default", 0)
+
+    def defaultValue(self):
+        names = self._spec()["enum"]
+        i = self.getDefault()
+        return names[i] if 0 <= i < len(names) else ""
+
     def getMin(self):
         return 0
 
