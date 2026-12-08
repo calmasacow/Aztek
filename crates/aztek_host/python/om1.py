@@ -9925,6 +9925,45 @@ class MConnectDisconnectAttrEdit(MEdit):
         return "MConnectDisconnectAttrEdit"
 
 
+class MParentingEdit(MEdit):
+    """One recorded re-parenting edit: the object that moved and its new parent.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    object and its new parent for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, parented_object=None, parent=None):
+        MEdit.__init__(self)
+        self._object = _edit_node(parented_object)
+        self._parent = _edit_node(parent)
+
+    def parentedObject(self, status=None):
+        _ns_status(status)
+        return self._object
+
+    def parent(self, status=None):
+        _ns_status(status)
+        return self._parent
+
+    def parentedObjectName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._object))
+
+    def parentName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._parent))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kParentEdit
+
+    @staticmethod
+    def className():
+        return "MParentingEdit"
+
+
 class MFnAmbientLight(MFnLight):
     """An ambient light: its shade and its soft shadows."""
 
