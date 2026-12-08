@@ -6523,6 +6523,52 @@ class MFnStringData(MFnBase):
 # Components
 
 
+class _ComponentWeight:
+    """The two numbers a component keeps per element: its influence and the seam share of it."""
+
+    __slots__ = ("_influence", "_seam")
+
+    def __init__(self, influence=0.0, seam=0.0):
+        self._influence = _f32(influence)
+        self._seam = _f32(seam)
+
+    def influence(self):
+        return self._influence
+
+    def seam(self):
+        return self._seam
+
+    def setInfluence(self, value):
+        self._influence = _f32(value)
+        return None
+
+    def setSeam(self, value):
+        self._seam = _f32(value)
+        return None
+
+    @staticmethod
+    def className():
+        return "MWeight"
+
+    def __repr__(self):
+        return "MWeight(%s, %s)" % (_num(self._influence), _num(self._seam))
+
+
+def _weight_numbers(value):
+    """(influence, seam) from a weight value, a pair or one number."""
+    if hasattr(value, "influence") and hasattr(value, "seam"):
+        return float(value.influence()), float(value.seam())
+    if isinstance(value, (int, float)):
+        return float(value), 0.0
+    try:
+        pair = list(value)
+    except TypeError:
+        _fail()
+    if len(pair) == 1:
+        return float(pair[0]), 0.0
+    return float(pair[0]), float(pair[1])
+
+
 class MFnComponent(MFnBase):
     def _check(self, obj):
         if obj._kind != "comp":
@@ -6536,13 +6582,52 @@ class MFnComponent(MFnBase):
     def componentType(self):
         return self._obj._fn
 
+    def _weights(self, create=False):
+        store = self._obj._state
+        got = store.get("weights")
+        if got is None and create:
+            got = [None] * len(self._obj._comp)
+            store["weights"] = got
+        if got is not None:
+            while len(got) < len(self._obj._comp):
+                got.append(None)
+        return got
+
     @property
     def hasWeights(self):
-        return False
+        got = self._weights()
+        return bool(got) and any(w is not None for w in got)
 
     @property
     def isComplete(self):
-        return False
+        return bool(self._obj._state.get("complete", False))
+
+    def setComplete(self, complete=True):
+        self._obj._state["complete"] = bool(complete)
+        return None
+
+    def weight(self, index):
+        got = self._weights()
+        if not 0 <= int(index) < len(self._obj._comp):
+            _fail(status="kFailure", message="Object does not exist")
+        if got is None or got[int(index)] is None:
+            _fail(status="kFailure", message="Object does not exist")
+        influence, seam = got[int(index)]
+        return _ComponentWeight(influence, seam)
+
+    def setWeight(self, index, weight):
+        if not 0 <= int(index) < len(self._obj._comp):
+            _fail(status="kInvalidParameter", message="Index not in valid range")
+        got = self._weights(create=True)
+        got[int(index)] = _weight_numbers(weight)
+        return None
+
+    def setWeights(self, weight):
+        pair = _weight_numbers(weight)
+        got = self._weights(create=True)
+        for i in range(len(got)):
+            got[i] = pair
+        return None
 
     @property
     def isEmpty(self):
