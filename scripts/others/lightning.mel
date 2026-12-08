@@ -1,0 +1,470 @@
+// lightning: a lightning bolt between two objects. A group holds the controls: a hidden locator pinned to each end by
+// a point and an orient constraint, handles that carry the two end directions, a curve through the middle with a
+// circle swept along it, a point light at its centre and the shader that colours it. The group's own channels set the
+// thickness, spread, span, glow and colour. The particle chain the reference adds needs soft bodies, which the host does
+// not have; the settings are kept in option variables and the limitation is in docs/SCRIPT_GAPS.md.
+
+includeEffectsGlobals();
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Marking: a string channel on the marked object holds the group's name, so the marks search and survive a scene write.
+
+proc string[] ltNodes()
+{
+    return `ls`;
+}
+
+proc int ltMarkedBy(string $node, string $attr, string $group)
+{
+    if (!`attributeExists $attr $node`)
+        return 0;
+    string $owner = `getAttr ($node + "." + $attr)`;
+    return ($owner == $group);
+}
+
+proc string[] ltMarked(string $group, string $attr)
+{
+    string $out[];
+    string $nodes[] = ltNodes();
+    for ($node in $nodes)
+        if (ltMarkedBy($node, $attr, $group))
+            $out[size($out)] = $node;
+    return $out;
+}
+
+proc ltMark(string $object, string $group, string $attr)
+{
+    if (!`objExists $object`)
+        return;
+    if (!`attributeExists $attr $object`)
+        catchQuiet(`addAttr -longName $attr -dataType string $object`);
+    if (`attributeExists $attr $object`)
+        catchQuiet(`setAttr -type "string" ($object + "." + $attr) $group`);
+}
+
+proc ltHideShape(string $object)
+{
+    string $shapes[] = getShapesFromObject($object, 0);
+    for ($shape in $shapes)
+        catchQuiet(`setAttr ($shape + ".visibility") 0`);
+}
+
+proc ltLocator(string $stem, vector $at)
+{
+    spaceLocator -position 0 0 0;
+    string $picked[] = `ls -selection`;
+    string $locator = (size($picked) > 0) ? $picked[0] : "";
+    if ($locator == "")
+        return "";
+    catchQuiet(`rename $locator ($stem + "#")`);
+    string $renamed[] = `ls -selection`;
+    if (size($renamed) > 0)
+        $locator = $renamed[0];
+    catchQuiet(`move -world $at.x $at.y $at.z $locator`);
+    catchQuiet(`setAttr ($locator + ".inheritsTransform") 0`);
+    return $locator;
+}
+
+proc ltPin(string $target, string $object)
+{
+    select $target $object;
+    string $made[] = `pointConstraint -weight 1`;
+    if (size($made) > 0)
+        catchQuiet(`setAttr ($made[0] + ".visibility") 0`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The group.
+
+proc string ltBuildGroup(string $name, string $fromObj, string $toObj, int $segmentCount, float $thickness,
+    float $maxSpread, float $start, float $end, float $glowIntensity)
+{
+    group -empty;
+    if ($name == "")
+        catchQuiet(`rename "Lightning#"`);
+    else
+        catchQuiet(`rename $name`);
+    string $group = getSelectedObject(0);
+    if ($group == "")
+        return "";
+
+    lockTransformations($group);
+    catchQuiet(`addAttr -longName "_lightningGroupObject" -attributeType message $group`);
+
+    addControlAttribute($group, "thickness", $thickness, 0.0, 10.0);
+    addControlAttribute($group, "maxSpread", $maxSpread, 0.0, 10.0);
+    addControlAttribute($group, "lightningStart", $start, 0.0, 1.0);
+    addControlAttribute($group, "lightningEnd", $end, 0.0, 1.0);
+    addControlAttribute($group, "glowIntensity", $glowIntensity, 0.0, 100.0);
+    addControlAttribute($group, "lightIntensity", 2.0, 0.0, 100.0);
+    addControlAttribute($group, "colorR", 0.5, 0.0, 1.0);
+    addControlAttribute($group, "colorG", 1.0, 0.0, 1.0);
+    addControlAttribute($group, "colorB", 1.0, 0.0, 1.0);
+
+    ltMark($fromObj, $group, "lightningFromObject");
+    ltMark($toObj, $group, "lightningToObject");
+
+    float $fromPos[] = `xform -query -worldSpace -translation $fromObj`;
+    float $toPos[] = `xform -query -worldSpace -translation $toObj`;
+    vector $from = <<$fromPos[0], $fromPos[1], $fromPos[2]>>;
+    vector $to = <<$toPos[0], $toPos[1], $toPos[2]>>;
+    vector $across = $to - $from;
+
+    // A hidden locator follows each end; a direction locator rides a fifth of the way in from it.
+    string $fromPoint = ltLocator("fromPoint", $from);
+    if ($fromPoint != "") {
+        ltHideShape($fromPoint);
+        ltPin($fromObj, $fromPoint);
+        select $fromObj $fromPoint;
+        string $orient[] = `orientConstraint -weight 1`;
+        if (size($orient) > 0)
+            catchQuiet(`setAttr ($orient[0] + ".visibility") 0`);
+        ltMark($fromPoint, $group, "lightningFromPosition");
+    }
+
+    string $fromDirHandle = ltLocator("fromDirHandle", $from + $across * 0.2);
+    if ($fromDirHandle != "" && $fromPoint != "")
+        catchQuiet(`parent $fromDirHandle $fromPoint`);
+    string $fromDirection = ltLocator("fromDir", $from + $across * 0.2);
+    if ($fromDirection != "" && $fromPoint != "") {
+        ltHideShape($fromDirection);
+        catchQuiet(`parent $fromDirection $fromPoint`);
+    }
+    if ($fromDirHandle != "" && $fromDirection != "") {
+        ltPin($fromDirHandle, $fromDirection);
+        ltMark($fromDirection, $group, "lightningFromDirection");
+    }
+
+    string $toPoint = ltLocator("toPoint", $to);
+    if ($toPoint != "") {
+        ltHideShape($toPoint);
+        ltPin($toObj, $toPoint);
+        select $toObj $toPoint;
+        string $orient[] = `orientConstraint -weight 1`;
+        if (size($orient) > 0)
+            catchQuiet(`setAttr ($orient[0] + ".visibility") 0`);
+        ltMark($toPoint, $group, "lightningToPosition");
+    }
+
+    string $toDirHandle = ltLocator("toDirHandle", $to - $across * 0.2);
+    if ($toDirHandle != "" && $toPoint != "")
+        catchQuiet(`parent $toDirHandle $toPoint`);
+    string $toDirection = ltLocator("toDir", $to - $across * 0.2);
+    if ($toDirection != "" && $toPoint != "") {
+        ltHideShape($toDirection);
+        catchQuiet(`parent $toDirection $toPoint`);
+    }
+    if ($toDirHandle != "" && $toDirection != "") {
+        ltPin($toDirHandle, $toDirection);
+        ltMark($toDirection, $group, "lightningToDirection");
+    }
+
+    // The curve runs straight from one end to the other, then a circle is swept along it.
+    if ($segmentCount < 5)
+        $segmentCount = 5;
+    string $points = "";
+    for ($i = 0; $i <= $segmentCount; $i++) {
+        vector $at = $from + $across * ($i / (float)$segmentCount);
+        $points += " -point " + $at.x + " " + $at.y + " " + $at.z;
+    }
+    string $curve[] = `eval("curve -name lightningCurve# -degree 1" + $points)`;
+    string $curveName = "";
+    if (size($curve) > 0) {
+        $curveName = $curve[size($curve) - 1];
+        catchQuiet(`setAttr ($curveName + ".visibility") 0`);
+    }
+
+    circle -center 0 0 0 -normal 0 0 1 -sweep 360 -radius 0.1 -degree 3 -sections 4 -constructionHistory 0;
+    string $circles[] = `ls -selection`;
+    string $circleName = (size($circles) > 0) ? $circles[0] : "";
+    if ($circleName != "") {
+        catchQuiet(`setAttr ($circleName + ".visibility") 0`);
+        catchQuiet(`connectAttr -force ($group + ".thickness") ($circleName + ".scaleX")`);
+        catchQuiet(`connectAttr -force ($group + ".thickness") ($circleName + ".scaleY")`);
+        catchQuiet(`connectAttr -force ($group + ".thickness") ($circleName + ".scaleZ")`);
+    }
+
+    string $surface = "";
+    if ($circleName != "" && $curveName != "") {
+        string $swept[] = `extrude -constructionHistory true -extrudeType 1 $circleName $curveName`;
+        if (size($swept) > 0)
+            catchQuiet(`rename $swept[0] "LightningSurface#"`);
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $surface = $selected[0];
+        if ($surface != "") {
+            ltMark($surface, $group, "lightningSurface");
+            lockTransformations($surface);
+        }
+    }
+
+    if ($curveName != "" && $circleName != "")
+        catchQuiet(`group $curveName $circleName`);
+    string $geometry = getSelectedObject(0);
+
+    if ($fromPoint != "")
+        catchQuiet(`parent $fromPoint $group`);
+    if ($toPoint != "")
+        catchQuiet(`parent $toPoint $group`);
+    if ($geometry != "" && $geometry != $group)
+        catchQuiet(`parent $geometry $group`);
+    if ($surface != "" && $surface != $group)
+        catchQuiet(`parent $surface $group`);
+
+    vector $middle = $from + $across * 0.5;
+    catchQuiet(`setAttr ($group + ".selectHandle") -type double3 $middle.x $middle.y $middle.z`);
+    catchQuiet(`setAttr ($group + ".displayHandle") 1`);
+
+    createLightningSelectHandleExpr($group);
+    return $group;
+}
+
+proc createLightningExpression(string $group)
+{
+    // The host has no soft bodies, so the particle chain that the reference bends into the bolt has nowhere to live.
+    // Its settings are kept on the group and in an option variable, and the curve carries the shape alone.
+    optionVar -stringValue ("lightningParticleShape_" + $group) "";
+    optionVar -floatValue ("lightningSpread_" + $group) `getAttr ($group + ".maxSpread")`;
+    optionVar -floatValue ("lightningStart_" + $group) `getAttr ($group + ".lightningStart")`;
+    optionVar -floatValue ("lightningEnd_" + $group) `getAttr ($group + ".lightningEnd")`;
+}
+
+proc addLightningPointLight(string $group)
+{
+    string $lightShape[] = `pointLight -intensity 1 -rgb 1 1 1`;
+    if (size($lightShape) == 0)
+        return;
+    string $shape = $lightShape[0];
+    string $parents[] = `listRelatives -parent $shape`;
+    string $light = (size($parents) > 0) ? $parents[0] : $shape;
+    catchQuiet(`parent $light $group`);
+
+    catchQuiet(`connectAttr -force ($group + ".selectHandleX") ($light + ".translateX")`);
+    catchQuiet(`connectAttr -force ($group + ".selectHandleY") ($light + ".translateY")`);
+    catchQuiet(`connectAttr -force ($group + ".selectHandleZ") ($light + ".translateZ")`);
+    catchQuiet(`connectAttr -force ($group + ".colorR") ($shape + ".colorR")`);
+    catchQuiet(`connectAttr -force ($group + ".colorG") ($shape + ".colorG")`);
+    catchQuiet(`connectAttr -force ($group + ".colorB") ($shape + ".colorB")`);
+
+    string $expr = "float $glow = " + $group + ".glowIntensity;\n";
+    $expr += "float $strength = " + $group + ".lightIntensity;\n";
+    $expr += "float $start = " + $group + ".lightningStart;\n";
+    $expr += "float $end = " + $group + ".lightningEnd;\n";
+    $expr += ($shape + ".intensity = $strength * $glow * (abs($end - $start) + 0.001);\n");
+    catchQuiet(`expression -alwaysEvaluate false -string $expr`);
+}
+
+proc string makeLightning(string $name, string $fromObj, string $toObj, int $segmentCount, float $thickness,
+    float $maxSpread, float $start, float $end, float $glowIntensity)
+{
+    string $group = ltBuildGroup($name, $fromObj, $toObj, $segmentCount, $thickness, $maxSpread, $start, $end,
+        $glowIntensity);
+    if ($group == "")
+        return "";
+    createLightningExpression($group);
+    addLightningPointLight($group);
+    return $group;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The procedures the effect exposes.
+
+proc createLightningSelectHandleExpr(string $group)
+{
+    string $from[] = getLightningFromPoint($group);
+    string $to[] = getLightningToPoint($group);
+    if (size($from) == 0 || size($to) == 0)
+        return;
+
+    string $expr = "";
+    $expr += "float $fromX = " + $from[0] + ".translateX;\n";
+    $expr += "float $fromY = " + $from[0] + ".translateY;\n";
+    $expr += "float $fromZ = " + $from[0] + ".translateZ;\n";
+    $expr += "float $toX = " + $to[0] + ".translateX;\n";
+    $expr += "float $toY = " + $to[0] + ".translateY;\n";
+    $expr += "float $toZ = " + $to[0] + ".translateZ;\n";
+    $expr += "float $start = " + $group + ".lightningStart;\n";
+    $expr += "float $end = " + $group + ".lightningEnd;\n";
+    $expr += "float $ratio = $start + ($end - $start) * 0.5;\n";
+    $expr += ($group + ".selectHandleX = $fromX + ($toX - $fromX) * $ratio;\n");
+    $expr += ($group + ".selectHandleY = $fromY + ($toY - $fromY) * $ratio;\n");
+    $expr += ($group + ".selectHandleZ = $fromZ + ($toZ - $fromZ) * $ratio;\n");
+    catchQuiet(`expression -alwaysEvaluate false -string $expr`);
+}
+
+global proc string createShader(string $group)
+{
+    string $shader = "";
+    string $made[] = `shadingNode -asShader lambert -name LightningShader`;
+    if (size($made) > 0)
+        $shader = $made[0];
+    if ($shader == "")
+        return "";
+
+    ltMark($shader, $group, "lightningShader");
+    string $shadingGroup = "";
+    string $setsMade[] = `sets -renderable true -noSurfaceShader true -empty -name ($shader + "SG")`;
+    if (size($setsMade) > 0)
+        $shadingGroup = $setsMade[0];
+
+    catchQuiet(`setAttr ($shader + ".color") -type double3 0 0 0`);
+    catchQuiet(`setAttr ($shader + ".incandescence") -type double3 0.5 1 1`);
+    if (!`attributeExists "glowIntensity" $shader`)
+        catchQuiet(`addAttr -longName glowIntensity -attributeType float -defaultValue 0 $shader`);
+    if (!`attributeExists "hideSource" $shader`)
+        catchQuiet(`addAttr -longName hideSource -attributeType bool -defaultValue 0 $shader`);
+
+    catchQuiet(`connectAttr -force ($group + ".glowIntensity") ($shader + ".glowIntensity")`);
+    catchQuiet(`connectAttr -force ($group + ".colorR") ($shader + ".incandescenceR")`);
+    catchQuiet(`connectAttr -force ($group + ".colorG") ($shader + ".incandescenceG")`);
+    catchQuiet(`connectAttr -force ($group + ".colorB") ($shader + ".incandescenceB")`);
+    catchQuiet(`connectAttr -force ($group + ".colorR") ($shader + ".colorR")`);
+    catchQuiet(`connectAttr -force ($group + ".colorG") ($shader + ".colorG")`);
+    catchQuiet(`connectAttr -force ($group + ".colorB") ($shader + ".colorB")`);
+    if ($shadingGroup != "")
+        catchQuiet(`connectAttr -force ($shader + ".outColor") ($shadingGroup + ".surfaceShader")`);
+    return $shadingGroup;
+}
+
+global proc int isLightningGroup(string $object)
+{
+    if (!`objExists $object`)
+        return 0;
+    return `attributeQuery -node $object -exists "_lightningGroupObject"`;
+}
+
+proc int ltNeedsGroup(string $group)
+{
+    if (isLightningGroup($group))
+        return 1;
+    error($group + " is not a lightning group.");
+    return 0;
+}
+
+global proc string[] getLightningFromObject(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningFromObject");
+}
+
+global proc string[] getLightningFromPoint(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningFromPosition");
+}
+
+global proc string[] getLightningFromDirection(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningFromDirection");
+}
+
+global proc string[] getLightningToObject(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningToObject");
+}
+
+global proc string[] getLightningToPoint(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningToPosition");
+}
+
+global proc string[] getLightningToDirection(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningToDirection");
+}
+
+global proc string[] getLightningParticle(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningParticleObject");
+}
+
+global proc string[] getLightningSurface(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningSurface");
+}
+
+global proc string[] getLightningShader(string $group)
+{
+    if (!ltNeedsGroup($group))
+        return {};
+    return ltMarked($group, "lightningShader");
+}
+
+global proc addControlAttribute(string $node, string $attr, float $value, float $min, float $max)
+{
+    if (!`attributeExists $attr $node`)
+        catchQuiet(`addAttr -longName $attr -attributeType float -defaultValue $value -minValue $min -maxValue $max $node`);
+    if (`attributeExists $attr $node`)
+        catchQuiet(`setAttr -keyable true ($node + "." + $attr)`);
+}
+
+global proc string[] lightning(string $name, int $grouping, int $createOption, int $segmentCount, float $thickness,
+    float $maxSpread, float $start, float $end, float $glowIntensity)
+{
+    string $bolts[];
+    string $selected[] = getSelectedList("transform");
+    int $count = size($selected);
+    if ($count < 2) {
+        error("Lightning needs two or more selected transforms.");
+        return $bolts;
+    }
+
+    int $from;
+    int $to;
+    string $group;
+
+    if ($createOption == 1) {
+        for ($from = 0; $from < $count - 1; $from++)
+            for ($to = $from + 1; $to < $count; $to++)
+                ltAddBolt($bolts, $name, $selected[$from], $selected[$to], $segmentCount, $thickness, $maxSpread,
+                    $start, $end, $glowIntensity);
+    } else if ($createOption == 2) {
+        for ($from = 0; $from < $count - 1; $from++)
+            ltAddBolt($bolts, $name, $selected[$from], $selected[$from + 1], $segmentCount, $thickness, $maxSpread,
+                $start, $end, $glowIntensity);
+    } else if ($createOption == 3) {
+        for ($to = 1; $to < $count; $to++)
+            ltAddBolt($bolts, $name, $selected[0], $selected[$to], $segmentCount, $thickness, $maxSpread,
+                $start, $end, $glowIntensity);
+    }
+
+    if ($grouping && size($bolts) > 1) {
+        select $bolts;
+        catchQuiet(`group`);
+        catchQuiet(`rename "LightningGroup#"`);
+        string $wrapped = getSelectedObject(0);
+        if ($wrapped != "")
+            select $wrapped;
+    } else if (size($bolts) > 0) {
+        select $bolts;
+    }
+    return $bolts;
+}
+
+proc ltAddBolt(string $bolts[], string $name, string $fromObj, string $toObj, int $segmentCount, float $thickness,
+    float $maxSpread, float $start, float $end, float $glowIntensity)
+{
+    string $group = makeLightning($name, $fromObj, $toObj, $segmentCount, $thickness, $maxSpread, $start, $end,
+        $glowIntensity);
+    if ($group == "")
+        return;
+    string $shadingGroup = createShader($group);
+    string $surfaces[] = getLightningSurface($group);
+    if ($shadingGroup != "" && size($surfaces) > 0)
+        catchQuiet(`sets -edit -forceElement $shadingGroup $surfaces`);
+    $bolts[size($bolts)] = $group;
+}

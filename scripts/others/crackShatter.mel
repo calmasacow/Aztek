@@ -1,0 +1,1068 @@
+// crackShatter: crack a polygon mesh from a chosen vertex and break it into shards. The crack is a chain of polySplit
+// cuts that walks across neighbouring faces, keeping its direction by projecting the last segment into each new face.
+// Shards are the face regions the cracks cut apart. Helpers from includeEffectsGlobals and includeShatterEffectsGlobals
+// are used when they fit; the component queries here are written locally so they work on edges and faces as well as
+// on whole objects.
+
+includeEffectsGlobals();
+includeShatterEffectsGlobals();
+
+global int $gSelectedVertexId = 0;
+global string $gLastSelectionList[];
+global string $gUsedFaceList[];
+global int $gUsedFaceCount = 0;
+global string $gShatteredObject;
+global int $gOriginalEdgeCount = 0;
+global int $gOriginalFaceCount = 0;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Component queries.
+
+// ls -flatten, but an empty list stays empty instead of listing every node.
+proc string[] csFlatten(string $list[])
+{
+    string $out[];
+    if (size($list) == 0)
+        return $out;
+    return `ls -flatten $list`;
+}
+
+proc string[] csVerts(string $item)
+{
+    string $made[];
+    if ($item == "")
+        return $made;
+    string $converted[] = `polyListComponentConversion -toVertex $item`;
+    return csFlatten($converted);
+}
+
+proc string[] csEdges(string $item)
+{
+    string $made[];
+    if ($item == "")
+        return $made;
+    string $converted[] = `polyListComponentConversion -toEdge $item`;
+    return csFlatten($converted);
+}
+
+proc string[] csFaces(string $item)
+{
+    string $made[];
+    if ($item == "")
+        return $made;
+    string $converted[] = `polyListComponentConversion -toFace $item`;
+    return csFlatten($converted);
+}
+
+// The numbers after the colon of a polyInfo line.
+proc int[] csInfoNumbers(string $line)
+{
+    int $numbers[];
+    string $left[];
+    tokenize($line, ":", $left);
+    if (size($left) < 2)
+        return $numbers;
+    string $words[];
+    tokenize($left[1], " \t\n", $words);
+    for ($word in $words) {
+        string $digits = `match "^[0-9]+$" $word`;
+        if ($digits != "")
+            $numbers[size($numbers)] = (int)$digits;
+    }
+    return $numbers;
+}
+
+// An edge's end points, in the order polySplit numbers its parameter: first end at 0, second at 1.
+proc int[] csEdgeEnds(string $edge)
+{
+    string $lines[] = `polyInfo -ev $edge`;
+    int $ends[];
+    if (size($lines) == 0)
+        return $ends;
+    $ends = csInfoNumbers($lines[0]);
+    if (size($ends) > 2)
+        $ends = { $ends[0], $ends[1] };
+    return $ends;
+}
+
+// The edge joining two vertices, by name, or "".
+proc string csEdgeBetween(int $first, int $second, string $object)
+{
+    if ($first == $second)
+        return "";
+    string $near[] = csEdges($object + ".vtx[" + $first + "]");
+    string $other[] = csEdges($object + ".vtx[" + $second + "]");
+    for ($edge in $near) {
+        if (findInStringArray($edge, $other) < 0)
+            continue;
+        int $ends[] = csEdgeEnds($edge);
+        if (size($ends) < 2)
+            continue;
+        if (($ends[0] == $first && $ends[1] == $second) || ($ends[0] == $second && $ends[1] == $first))
+            return $edge;
+    }
+    return "";
+}
+
+proc vector csPoint(string $component)
+{
+    float $p[] = `xform -ws -query -translation $component`;
+    return <<$p[0], $p[1], $p[2]>>;
+}
+
+proc vector csEdgePoint(string $edge, float $param)
+{
+    int $ends[] = csEdgeEnds($edge);
+    if (size($ends) < 2)
+        return <<0.0, 0.0, 0.0>>;
+    string $object = `match "^[^.]+" $edge`;
+    vector $a = csPoint($object + ".vtx[" + $ends[0] + "]");
+    vector $b = csPoint($object + ".vtx[" + $ends[1] + "]");
+    return $a + ($b - $a) * $param;
+}
+
+proc vector[] csEdgeEndPoints(string $edge)
+{
+    vector $out[];
+    int $ends[] = csEdgeEnds($edge);
+    if (size($ends) < 2)
+        return $out;
+    string $object = `match "^[^.]+" $edge`;
+    $out[0] = csPoint($object + ".vtx[" + $ends[0] + "]");
+    $out[1] = csPoint($object + ".vtx[" + $ends[1] + "]");
+    return $out;
+}
+
+proc float csEdgeParam(string $edge, vector $at)
+{
+    vector $ends[] = csEdgeEndPoints($edge);
+    if (size($ends) < 2)
+        return 0.0;
+    float $length = mag($ends[1] - $ends[0]);
+    if ($length == 0.0)
+        return 0.0;
+    return mag($at - $ends[0]) / $length;
+}
+
+proc int csVertexIndex(string $object, int $verbose)
+{
+    global string $gLastSelectionList[];
+
+    string $picked[] = $gLastSelectionList;
+    if (size($picked) == 0)
+        $picked = `ls -selection`;
+    if (size($picked) == 0)
+        return -1;
+
+    string $parts[];
+    tokenize($picked[0], ".[]", $parts);
+    if (size($parts) < 2)
+        return -1;
+
+    if ($parts[1] == "vtx") {
+        string $vertices[] = csVerts($picked[0]);
+        if (size($vertices) == 0)
+            return -1;
+        int $index = getIndex($vertices[0]);
+        if ($verbose)
+            print ("// crack starts at " + $vertices[0] + " //\n");
+        return $index;
+    }
+    if ($parts[1] == "cv") {
+        float $p[] = `pointPosition -world $picked[0]`;
+        return findClosestVertex($object, <<$p[0], $p[1], $p[2]>>);
+    }
+    return -1;
+}
+
+proc int csSelectionIsComponent()
+{
+    string $picked[] = `ls -selection`;
+    if (size($picked) != 1)
+        return 0;
+    string $parts[];
+    tokenize($picked[0], ".[]", $parts);
+    if (size($parts) < 2)
+        return 0;
+    return ($parts[1] == "vtx" || $parts[1] == "cv");
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Geometry.
+
+// Where the line through split0 and split1 meets the line through edge0 and edge1, as a fraction along the edge line.
+// -1 when the two lines are parallel.
+global proc float getLineIntersection(vector $split0, vector $split1, vector $edge0, vector $edge1)
+{
+    vector $splitDir = $split1 - $split0;
+    vector $edgeDir = $edge1 - $edge0;
+    vector $turn = cross($edgeDir, $splitDir);
+    float $size = dot($turn, $turn);
+    if ($size < 1.0e-12)
+        return -1.0;
+    vector $offset = $split0 - $edge0;
+    return dot(cross($offset, $splitDir), $turn) / $size;
+}
+
+// A face normal from two of its edges that share a corner.
+global proc vector getFaceNormal0(string $face)
+{
+    string $edges[] = csEdges($face);
+    int $edgeCount = size($edges);
+    if ($edgeCount < 2)
+        return <<0.0, 0.0, 0.0>>;
+
+    string $first[];
+    tokenize($edges[0], "[]", $first);
+    int $firstEnds[] = csEdgeEnds($edges[0]);
+    if (size($firstEnds) < 2)
+        return <<0.0, 0.0, 0.0>>;
+
+    for ($i = $edgeCount - 1; $i >= 1; $i--) {
+        int $ends[] = csEdgeEnds($edges[$i]);
+        if (size($ends) < 2)
+            continue;
+        if (!(($ends[0] == $firstEnds[0]) || ($ends[0] == $firstEnds[1]) ||
+              ($ends[1] == $firstEnds[0]) || ($ends[1] == $firstEnds[1])))
+            continue;
+        vector $a[] = csEdgeEndPoints($edges[0]);
+        vector $b[] = csEdgeEndPoints($edges[$i]);
+        if (size($a) < 2 || size($b) < 2)
+            continue;
+        return cross($a[1] - $a[0], $b[1] - $b[0]);
+    }
+    return <<0.0, 0.0, 0.0>>;
+}
+
+// The face normal, turned to agree with the vertex normals the mesh carries.
+global proc vector getFaceNormal(string $face)
+{
+    string $vertices[] = csVerts($face);
+    int $vertexCount = size($vertices);
+    if ($vertexCount == 0)
+        return <<0.0, 0.0, 0.0>>;
+
+    vector $sum = <<0.0, 0.0, 0.0>>;
+    for ($vertex in $vertices) {
+        float $normals[] = `polyNormalPerVertex -query -xyz $vertex`;
+        if (size($normals) >= 3)
+            $sum += <<$normals[0], $normals[1], $normals[2]>>;
+    }
+    vector $perVertex = $sum / $vertexCount;
+    vector $normal = getFaceNormal0($face);
+    if (mag($normal) == 0.0 || mag($perVertex) == 0.0)
+        return $normal;
+
+    if (angle($normal, $perVertex) > 3.141592653589793 / 2.0) {
+        vector $first = csPoint($vertices[0]);
+        vector $second = csPoint($vertices[1]);
+        $normal = rot($normal, $first - $second, 3.141592653589793);
+    }
+    return $normal;
+}
+
+// findClosestVertex: the vertex of the mesh nearest a point.
+global proc int findClosestVertex(string $object, vector $position)
+{
+    int $counts[] = `polyEvaluate -vertex $object`;
+    if (size($counts) == 0)
+        return -1;
+    int $vertexCount = $counts[0];
+    int $nearest = -1;
+    float $closest = 1.0e12;
+    for ($i = 1; $i < $vertexCount; $i++) {
+        string $vertex = $object + ".vtx[" + $i + "]";
+        float $p[] = `xform -query -translation $vertex`;
+        vector $at = <<$p[0], $p[1], $p[2]>>;
+        float $distance = mag($position - $at);
+        if ($distance < $closest) {
+            $nearest = $i;
+            $closest = $distance;
+            if ($distance == 0.0)
+                break;
+        }
+    }
+    return $nearest;
+}
+
+// The next point of a crack: turn the incoming direction into the new face, then find where it leaves that face.
+proc float[] csTurnSplit(vector $incoming, string $startEdge, vector $startPoint, string $face, float $perturb)
+{
+    string $faces[] = csFaces($startEdge);
+    int $faceCount = size($faces);
+    if ($faceCount > 0) {
+        int $target = -1;
+        for ($i = 0; $i < $faceCount; $i++)
+            if ($faces[$i] == $face)
+                $target = $i;
+        vector $before;
+        vector $after;
+        if ($target == 0) {
+            $before = getFaceNormal($faces[1]);
+            $after = getFaceNormal($faces[0]);
+        } else if ($target > 0) {
+            $before = getFaceNormal($faces[0]);
+            $after = getFaceNormal($faces[$target]);
+        }
+        if ($faceCount > 1) {
+            float $bend = angle($before, $after);
+            if ($bend != 0.0 && abs($bend - 3.141592654) > 0.000001)
+                $incoming = rot($incoming, cross($before, $after), $bend);
+        }
+    }
+
+    vector $direction = $startPoint - $incoming;
+    string $faceEdges[] = csEdges($face);
+    int $edgeCount = size($faceEdges);
+    int $chosen = -1;
+    int $startIndex = 0;
+    float $returnParam = 0.0;
+
+    for ($i = 0; $i < $edgeCount; $i++) {
+        if ($faceEdges[$i] == $startEdge) {
+            $startIndex = $i;
+            continue;
+        }
+        vector $ends[] = csEdgeEndPoints($faceEdges[$i]);
+        if (size($ends) < 2)
+            continue;
+        float $param = getLineIntersection($direction, $startPoint, $ends[0], $ends[1]);
+        if ($param >= 0.0 && $param <= 1.0) {
+            $chosen = $i;
+            $returnParam = $param;
+            break;
+        }
+    }
+
+    if ($chosen == -1) {
+        if ($edgeCount < 2) {
+            return { -1.0, 0.0 };
+        }
+        $chosen = $startIndex;
+        while ($chosen == $startIndex)
+            $chosen = (int)rand(0, $edgeCount);
+        if ($chosen >= $edgeCount)
+            $chosen = $edgeCount - 1;
+        $returnParam = rand(0.001, 0.999);
+    } else {
+        float $offset = rand(-$perturb, $perturb);
+        float $try = $returnParam + $offset;
+        if ($try <= 0.0 || $try >= 1.0)
+            $offset = -$offset;
+        $returnParam += $offset;
+        if ($returnParam <= 0.001)
+            $returnParam = 0.001;
+        else if ($returnParam >= 0.999)
+            $returnParam = 0.999;
+    }
+
+    return { (float)getIndex($faceEdges[$chosen]), $returnParam };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Which shard a face belongs to.
+
+// Flood faces across edges that are not cracks. Each region gets the next number, starting at 1.
+proc int[] csShardIndices(string $object, string $crackEdges[], int $verbose)
+{
+    int $faceCounts[] = `polyEvaluate -face $object`;
+    int $faceCount = (size($faceCounts) > 0) ? $faceCounts[0] : 0;
+    int $indices[];
+    for ($i = 0; $i < $faceCount; $i++)
+        $indices[$i] = 0;
+
+    int $next = 1;
+    for ($start = 0; $start < $faceCount; $start++) {
+        if ($indices[$start] != 0)
+            continue;
+        $indices[$start] = $next;
+        string $open[] = { $object + ".f[" + $start + "]" };
+        while (size($open) > 0) {
+            string $face = $open[size($open) - 1];
+            $open[size($open) - 1] = "";
+            $open = csDropEmpty($open);
+            string $edges[] = csEdges($face);
+            for ($edge in $edges) {
+                if (edgeInCrack($edge, $crackEdges))
+                    continue;
+                string $neighbours[] = csFaces($edge);
+                for ($neighbour in $neighbours) {
+                    if ($neighbour == $face)
+                        continue;
+                    int $index = getIndex($neighbour);
+                    if ($index < 0 || $index >= $faceCount || $indices[$index] != 0)
+                        continue;
+                    $indices[$index] = $next;
+                    $open[size($open)] = $neighbour;
+                }
+            }
+        }
+        $next++;
+    }
+    if ($verbose)
+        print ("// " + ($next - 1) + " shards //\n");
+    return $indices;
+}
+
+proc string[] csDropEmpty(string $list[])
+{
+    string $out[];
+    for ($item in $list)
+        if ($item != "")
+            $out[size($out)] = $item;
+    return $out;
+}
+
+// Chip each shard off as its own shell, then separate the shells and drop the leftover source. Returns the shard
+// objects, named after the cracked object.
+proc string[] csExtractShards(string $object, int $shardIndexList[], int $verbose)
+{
+    string $shards[];
+    int $count = size($shardIndexList);
+    int $most = 0;
+    for ($i = 0; $i < $count; $i++)
+        if ($shardIndexList[$i] > $most)
+            $most = $shardIndexList[$i];
+
+    if ($most < 2)
+        return $shards;
+
+    for ($shard = 1; $shard <= $most; $shard++) {
+        string $faces[];
+        for ($i = 0; $i < $count; $i++)
+            if ($shardIndexList[$i] == $shard)
+                $faces[size($faces)] = $object + ".f[" + $i + "]";
+        if (size($faces) == 0)
+            continue;
+        catchQuiet(`polyChipOff -keepFacesTogether true -duplicate true $faces`);
+    }
+
+    string $pieces[] = `polySeparate -constructionHistory 0 $object`;
+    int $pieceCount = size($pieces);
+    // The leftover copy of the whole surface holds more faces than any shard; it is not a shard.
+    int $leftover = -1;
+    int $largest = -1;
+    for ($i = 0; $i < $pieceCount; $i++) {
+        int $faces[] = `polyEvaluate -face $pieces[$i]`;
+        int $faceCount = (size($faces) > 0) ? $faces[0] : 0;
+        if ($faceCount > $largest) {
+            $largest = $faceCount;
+            $leftover = $i;
+        }
+    }
+    for ($i = 0; $i < $pieceCount; $i++) {
+        if ($i == $leftover)
+            continue;
+        string $target = $object + "_shard" + (size($shards) + 1);
+        catchQuiet(`rename $pieces[$i] $target`);
+        if (`objExists $target`)
+            $shards[size($shards)] = $target;
+        else
+            $shards[size($shards)] = $pieces[$i];
+        if (`objExists $shards[size($shards) - 1]`)
+            catchQuiet(`setAttr ($shards[size($shards) - 1] + ".intermediateObject") 0`);
+    }
+    if ($leftover >= 0 && `objExists $pieces[$leftover]`)
+        catchQuiet(`delete $pieces[$leftover]`);
+    if ($verbose)
+        print ("// " + size($shards) + " shard objects //\n");
+    return $shards;
+}
+
+// The set-per-shard form of a shatter: a quick select set for each region, on the cracked object.
+proc string[] csShardSets(string $object, int $shardIndexList[], int $verbose)
+{
+    string $sets[];
+    int $count = size($shardIndexList);
+    int $most = 0;
+    for ($i = 0; $i < $count; $i++)
+        if ($shardIndexList[$i] > $most)
+            $most = $shardIndexList[$i];
+    for ($shard = 1; $shard <= $most; $shard++) {
+        string $faces[];
+        for ($i = 0; $i < $count; $i++)
+            if ($shardIndexList[$i] == $shard)
+                $faces[size($faces)] = $object + ".f[" + $i + "]";
+        if (size($faces) == 0)
+            continue;
+        string $made[] = `sets -name ($object + "Shard" + $shard) $faces`;
+        if (size($made) > 0) {
+            $sets[size($sets)] = $made[0];
+            if ($verbose)
+                print ("// set " + $made[0] + " //\n");
+        }
+    }
+    return $sets;
+}
+
+proc string csParentOf(string $shape)
+{
+    string $parents[] = `listRelatives -parent $shape`;
+    return (size($parents) > 0) ? $parents[0] : $shape;
+}
+
+// applyPostTo: the extra operation each shard takes, then the rigid-body switch when asked.
+proc csApplyPost(string $shard, string $postOp, float $extrude, int $triangulate, int $makeRigid, int $verbose)
+{
+    if (!`objExists $shard`)
+        return;
+    if ($triangulate)
+        catchQuiet(`polyTriangulate $shard`);
+    if ($extrude > 0.0)
+        catchQuiet(`polyExtrudeFacet -constructionHistory 1 -localTranslateZ $extrude $shard`);
+    if ($postOp != "")
+        catchQuiet(`eval($postOp + " " + $shard)`);
+    if ($makeRigid)
+        catchQuiet(`rigidBody -active $shard`);
+    if ($verbose)
+        print ("// finished " + $shard + " //\n");
+}
+
+// What happens to the object the shards came from, in the effect's numbering: keep, hide, delete, or parent the
+// shards under it and drive the original's visibility from a shatter switch.
+proc csFinishSource(string $original, string $made, int $option, string $postOp, int $makeRigid)
+{
+    string $source = csParentOf($original);
+    if (!`objExists $source`)
+        return;
+    if ($option == 2) {
+        catchQuiet(`setAttr ($source + ".visibility") 0`);
+    } else if ($option == 3) {
+        catchQuiet(`delete $source`);
+    } else if ($option == 4) {
+        if (!`attributeExists "shatter" $source`)
+            catchQuiet(`addAttr -longName shatter -attributeType bool -defaultValue true $source`);
+        if (`attributeExists "shatter" $source`)
+            catchQuiet(`setAttr ($source + ".shatter") true`);
+        if (`objExists $original && attributeExists "visibility" $original`)
+            catchQuiet(`setAttr ($original + ".visibility") 0`);
+        if ($made != "" && `objExists $made`) {
+            catchQuiet(`parent $made $source`);
+            if (`attributeExists "shatter" $source && attributeExists "visibility" $made`)
+                catchQuiet(`connectAttr ($source + ".shatter") ($made + ".visibility")`);
+        }
+    }
+    if ($makeRigid && $option != 4)
+        catchQuiet(`rigidBody -active $source`);
+}
+
+// The shapes the selection names, whole or through one of their components.
+proc string[] csSelectedShapes()
+{
+    string $shapes[] = getSelectedList("allGeometry");
+    if (size($shapes) > 0)
+        return $shapes;
+    string $picked[] = `ls -selection`;
+    for ($item in $picked) {
+        string $base = `match "^[^.]+" $item`;
+        if ($base == "" || !`objExists $base`)
+            continue;
+        string $found[] = `listRelatives -shapes -noIntermediate $base`;
+        if (size($found) == 0)
+            $found = { $base };
+        for ($shape in $found)
+            if (`nodeType $shape` == "mesh" || `nodeType $shape` == "nurbsSurface")
+                $shapes[size($shapes)] = $shape;
+    }
+    return $shapes;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The effect itself.
+
+proc string csCrackObject(string $object, string $name, int $crackCount, int $crackLength, int $triangulate,
+    float $perturb, float $extrude, int $original, string $postOp, int $makeRigid, int $verbose)
+{
+    global string $gShatteredObject;
+    global int $gOriginalEdgeCount;
+    global int $gOriginalFaceCount;
+
+    string $parents[] = `listRelatives -parent $object`;
+    string $stem = (size($parents) > 0) ? $parents[0] : $object;
+
+    string $type = `nodeType $object`;
+    string $work = "";
+    if ($type == "nurbsSurface") {
+        string $made[] = `nurbsToPoly -constructionHistory 0 $object`;
+        if (size($made) > 0)
+            $work = $made[size($made) - 1];
+    } else {
+        string $copy[] = `duplicate $object`;
+        if (size($copy) > 0)
+            $work = $copy[0];
+        if ($work != "") {
+            string $bodies[] = `ls -objectsOnly -dag -allPaths -type rigidBody $work`;
+            if (size($bodies) > 0)
+                catchQuiet(`delete $bodies`);
+        }
+    }
+    if ($work == "")
+        return "";
+
+    if (!`objExists $work`) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $work = $selected[0];
+    }
+
+    string $wanted = ($name != "") ? $name : ("shattered_" + $stem);
+    if ($work != $wanted)
+        catchQuiet(`rename $work $wanted`);
+    if (`objExists $wanted`)
+        $work = $wanted;
+
+    $gShatteredObject = $work;
+    int $edges[] = `polyEvaluate -edge $work`;
+    int $faces[] = `polyEvaluate -face $work`;
+    $gOriginalEdgeCount = (size($edges) > 0) ? $edges[0] : 0;
+    $gOriginalFaceCount = (size($faces) > 0) ? $faces[0] : 0;
+
+    if ($triangulate && $gOriginalFaceCount > 0)
+        catchQuiet(`polyTriangulate -constructionHistory 1 ($work + ".f[0:" + ($gOriginalFaceCount - 1) + "]")`);
+
+    string $cracks[] = createCracks($work, $crackCount, $crackLength, $perturb * 0.7, $verbose);
+    if (size($cracks) == 0) {
+        catchQuiet(`delete $work`);
+        return "";
+    }
+
+    string $result[];
+    if ($postOp == "cracks on surface") {
+        csFinishSource($object, $work, $original, $postOp, $makeRigid);
+        $result[0] = $work;
+        print ("// crack shatter finished //\n");
+        return $work;
+    }
+
+    int $indices[] = csShardIndices($work, $cracks, $verbose);
+    if ($postOp == "sets") {
+        csShardSets($work, $indices, $verbose);
+        csFinishSource($object, $work, $original, $postOp, $makeRigid);
+        print ("// crack shatter finished //\n");
+        return $work;
+    }
+
+    string $shards[] = csExtractShards($work, $indices, $verbose);
+    if (size($shards) == 0) {
+        csFinishSource($object, "", $original, $postOp, $makeRigid);
+        print ("// crack shatter finished //\n");
+        return $work;
+    }
+    for ($shard in $shards)
+        csApplyPost($shard, $postOp, $extrude, $triangulate, $makeRigid, $verbose);
+    csFinishSource($object, ($original == 4) ? $shards[0] : "", $original, $postOp, $makeRigid);
+    for ($shard in $shards)
+        $result[size($result)] = $shard;
+    print ("// crack shatter finished //\n");
+    return $result[0];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The procedures the effect script exposes.
+
+global proc int checkCrackCrossing(int $edgeIndex, string $crackEdges[], int $crackIndex, string $crackList[])
+{
+    int $edgeCount = size($crackEdges);
+    if ($edgeIndex >= $edgeCount - 1)
+        return false;
+
+    int $ends[] = csEdgeEnds($crackEdges[$edgeIndex]);
+    int $nextEnds[] = csEdgeEnds($crackEdges[$edgeIndex + 1]);
+    if (size($ends) < 2 || size($nextEnds) < 2)
+        return false;
+
+    int $shared = -1;
+    for ($i = 0; $i < 2; $i++)
+        for ($j = 0; $j < 2; $j++)
+            if ($ends[$i] == $nextEnds[$j])
+                $shared = $ends[$i];
+    if ($shared < 0)
+        return false;
+
+    for ($i = 0; $i < size($crackList); $i++) {
+        if ($i == $crackIndex)
+            continue;
+        string $crackEdgesHere[];
+        tokenize($crackList[$i], " ", $crackEdgesHere);
+        for ($edge in $crackEdgesHere) {
+            int $here[] = csEdgeEnds($edge);
+            if (size($here) < 2)
+                continue;
+            if ($here[0] == $shared || $here[1] == $shared)
+                return true;
+        }
+    }
+    return false;
+}
+
+// Add the edge a crack is missing where another crack split the join between two of its edges.
+global proc verifyCrackEdges(string $crackList[])
+{
+    for ($i = 0; $i < size($crackList); $i++) {
+        string $edges[];
+        tokenize($crackList[$i], " ", $edges);
+        for ($j = 0; $j < size($edges) - 1; $j++) {
+            int $ends[] = csEdgeEnds($edges[$j]);
+            int $nextEnds[] = csEdgeEnds($edges[$j + 1]);
+            if (size($ends) < 2 || size($nextEnds) < 2)
+                continue;
+            int $joined = 0;
+            for ($k = 0; $k < 2; $k++)
+                for ($m = 0; $m < 2; $m++)
+                    if ($ends[$k] == $nextEnds[$m])
+                        $joined = 1;
+            if ($joined)
+                continue;
+
+            string $bridge = "";
+            string $object = `match "^[^.]+" $edges[$j]`;
+            for ($k = 0; $k < 2 && $bridge == ""; $k++) {
+                string $around[] = `polyListComponentConversion -toEdge ($object + ".vtx[" + $ends[$k] + "]")`;
+                $around = csFlatten($around);
+                for ($candidate in $around) {
+                    if ($candidate == $edges[$j] || $candidate == $edges[$j + 1])
+                        continue;
+                    int $candidateEnds[] = csEdgeEnds($candidate);
+                    if (size($candidateEnds) < 2)
+                        continue;
+                    if (($candidateEnds[0] == $nextEnds[0] || $candidateEnds[0] == $nextEnds[1]) ||
+                        ($candidateEnds[1] == $nextEnds[0] || $candidateEnds[1] == $nextEnds[1])) {
+                        $bridge = $candidate;
+                        break;
+                    }
+                }
+            }
+            if ($bridge == "")
+                continue;
+
+            string $rebuilt = "";
+            for ($k = 0; $k < size($edges); $k++) {
+                $rebuilt += $edges[$k] + " ";
+                if ($k == $j)
+                    $rebuilt += $bridge + " ";
+            }
+            $crackList[$i] = $rebuilt;
+            tokenize($crackList[$i], " ", $edges);
+        }
+    }
+}
+
+// The faces around a face that a crack leaves in the same shard as it.
+global proc int[] getUniqueSurroundingFaces(string $face, string $edge, string $crackList[])
+{
+    int $around[];
+    int $faceIndex = getIndex($face);
+    string $edges[] = csEdges($face);
+    for ($candidate in $edges) {
+        if (edgeInCrack($candidate, $crackList))
+            continue;
+        if ($candidate == $edge)
+            continue;
+        string $faces[] = csFaces($candidate);
+        for ($other in $faces) {
+            int $otherIndex = getIndex($other);
+            if ($otherIndex == $faceIndex)
+                continue;
+            $around[size($around)] = $otherIndex;
+            break;
+        }
+    }
+    return $around;
+}
+
+// Whether an edge is one of a crack's edges. Edges that were there before the effect are never crack edges.
+global proc int edgeInCrack(string $edge, string $crackList[])
+{
+    global int $gOriginalEdgeCount;
+    if (getIndex($edge) < $gOriginalEdgeCount) {
+        return false;
+    }
+    for ($crack in $crackList) {
+        string $edges[];
+        tokenize($crack, " ", $edges);
+        for ($candidate in $edges)
+            if ($candidate == $edge)
+                return true;
+    }
+    return false;
+}
+
+// The face beside an edge that was not the one just split.
+global proc string getNextFaceToSplit(string $startEdge, string $previousFaceSplit)
+{
+    string $faces[] = csFaces($startEdge);
+    int $skip = getIndex($previousFaceSplit);
+    for ($face in $faces)
+        if (getIndex($face) != $skip)
+            return $face;
+    return "";
+}
+
+// The first crack off a vertex: a cut across one face that starts at the vertex. Returns the polySplit command and the
+// face it cuts.
+global proc string[] createFirstSplit(string $vertex, int $originalEdgeCount)
+{
+    string $result[];
+    string $around[] = csEdges($vertex);
+    string $faces[] = csFaces($vertex);
+    if (size($faces) == 0 || size($around) == 0)
+        return $result;
+
+    string $face = getUniqueFace($faces);
+    string $faceEdges[] = csEdges($face);
+    if (size($faceEdges) < 2)
+        return $result;
+
+    string $startEdge = getMatchingItem($faceEdges, $around);
+    string $endEdge = getUnexcludedItem($faceEdges, $around);
+    if ($startEdge == "" || $endEdge == "")
+        return $result;
+
+    vector $at = csPoint($vertex);
+    float $startParam = csEdgeParam($startEdge, $at);
+    float $endParam = rand(0.1, 0.9);
+    string $command = "polySplit -edgepoint " + getIndex($startEdge) + " " + $startParam +
+        " -edgepoint " + getIndex($endEdge) + " " + $endParam;
+    $result[0] = $command;
+    $result[1] = $face;
+    return $result;
+}
+
+// A crack a face at a time: each cut leaves the face through the edge on the far side of it, and the next face is the
+// one across that edge. The pieces are the new vertices, which become the crack's edges afterwards.
+global proc string[] createCracks(string $object, int $crackCount, int $crackLength, float $perturb, int $verbose)
+{
+    global string $gUsedFaceList[];
+    global int $gUsedFaceCount;
+    global int $gSelectedVertexId;
+
+    string $cracks[];
+    clear($gUsedFaceList);
+    $gUsedFaceCount = 0;
+
+    int $edgeCounts[] = `polyEvaluate -edge $object`;
+    int $originalEdgeCount = (size($edgeCounts) > 0) ? $edgeCounts[0] : 0;
+    int $vertexIndex = csVertexIndex($object, $verbose);
+    if ($vertexIndex < 0)
+        return $cracks;
+    $gSelectedVertexId = $vertexIndex;
+
+    string $origin = $object + ".vtx[" + $vertexIndex + "]";
+    vector $fromVertex = csPoint($origin);
+    int $originalVertexCount = getVertexCount($object);
+    int $afterCrack[];
+
+    if ($verbose)
+        print ("// making " + $crackCount + " cracks //\n");
+
+    for ($crack = 0; $crack < $crackCount; $crack++) {
+        select $origin;
+        refresh;
+        string $first[] = createFirstSplit($origin, $originalEdgeCount);
+        if (size($first) < 2)
+            break;
+
+        string $command = $first[0];
+        string $words[];
+        tokenize($command, " ", $words);
+        int $startIndex = -1;
+        int $endIndex = -1;
+        float $endParam = 0.5;
+        for ($w = 0; $w < size($words) - 2; $w++) {
+            if ($words[$w] != "-edgepoint")
+                continue;
+            if ($startIndex < 0)
+                $startIndex = (int)$words[$w + 1];
+            else {
+                $endIndex = (int)$words[$w + 1];
+                $endParam = (float)$words[$w + 2];
+            }
+        }
+        if ($startIndex < 0 || $endIndex < 0)
+            break;
+        string $face = $first[1];
+        string $startEdge = $object + ".e[" + $startIndex + "]";
+
+        int $used[];
+        $used[0] = $startIndex;
+        $used[1] = $endIndex;
+        int $length = 1;
+        vector $startPoint = $fromVertex;
+
+        while ($length < $crackLength && $endIndex >= 0) {
+            string $endEdge = $object + ".e[" + $endIndex + "]";
+            vector $endPoint = csEdgePoint($endEdge, $endParam);
+            vector $direction = $endPoint - $startPoint;
+
+            $startEdge = $endEdge;
+            $startPoint = $endPoint;
+            $face = getNextFaceToSplit($startEdge, $face);
+            if ($face == "")
+                break;
+
+            float $split[] = csTurnSplit($direction, $startEdge, $startPoint, $face, $perturb);
+            if (size($split) < 2)
+                break;
+            $endIndex = (int)$split[0];
+            $endParam = $split[1];
+            if (indexInIntegerList($endIndex, $used) >= 0)
+                $endIndex = -1;
+
+            if ($endIndex >= 0) {
+                $command += " -edgepoint " + $endIndex + " " + $endParam;
+                $length++;
+                $used[size($used)] = $endIndex;
+            }
+        }
+
+        $command += " " + $object;
+        catchQuiet(`eval($command)`);
+        $afterCrack[$crack] = getVertexCount($object);
+        if ($verbose)
+            print ("// crack " + ($crack + 1) + " is " + $length + " faces long //\n");
+    }
+
+    // The crack edges are the ones joining two vertices this crack added: its split points, in the order the cut made
+    // them. Edges that join a new vertex to an old one are the halves of edges the cut divided, not the crack.
+    int $edgeTotals[] = `polyEvaluate -edge $object`;
+    int $edgeCount = (size($edgeTotals) > 0) ? $edgeTotals[0] : 0;
+    int $firstVertex = $originalVertexCount;
+    for ($crack = 0; $crack < size($afterCrack); $crack++) {
+        string $allEdges = "";
+        for ($edge = 0; $edge < $edgeCount; $edge++) {
+            int $ends[] = csEdgeEnds($object + ".e[" + $edge + "]");
+            if (size($ends) < 2)
+                continue;
+            if ($ends[0] >= $firstVertex && $ends[0] < $afterCrack[$crack] &&
+                $ends[1] >= $firstVertex && $ends[1] < $afterCrack[$crack])
+                $allEdges += $object + ".e[" + $edge + "] ";
+        }
+        $cracks[$crack] = $allEdges;
+        $firstVertex = $afterCrack[$crack];
+    }
+
+    verifyCrackEdges($cracks);
+    return $cracks;
+}
+
+global proc string getUniqueFace(string $faceList[])
+{
+    global string $gUsedFaceList[];
+    global int $gUsedFaceCount;
+
+    int $faceCount = size($faceList);
+    if ($faceCount == 0)
+        return "";
+    int $slot = (int)rand(0, $faceCount);
+    if ($slot >= $faceCount)
+        $slot = $faceCount - 1;
+    string $face = $faceList[$slot];
+
+    if ($gUsedFaceCount >= $faceCount) {
+        clear($gUsedFaceList);
+        $gUsedFaceCount = 0;
+    }
+
+    int $used = 0;
+    for ($i = 0; $i < $gUsedFaceCount; $i++)
+        if ($face == $gUsedFaceList[$i])
+            $used = 1;
+
+    if ($used) {
+        for ($candidate in $faceList) {
+            int $seen = 0;
+            for ($i = 0; $i < $gUsedFaceCount; $i++)
+                if ($candidate == $gUsedFaceList[$i])
+                    $seen = 1;
+            if (! $seen) {
+                $face = $candidate;
+                break;
+            }
+        }
+    }
+
+    $gUsedFaceList[$gUsedFaceCount] = $face;
+    $gUsedFaceCount++;
+    return $face;
+}
+
+// Expand the compacted face names of an index list ("pCube1.f[3:7]") into one name per face that has no shard yet.
+global proc string[] expandUniqueList(string $faceList[], int $shardIndex, int $shardIndexList[])
+{
+    string $out[];
+    for ($item in $faceList) {
+        string $parts[];
+        tokenize($item, "[]", $parts);
+        if (size($parts) < 2)
+            continue;
+        string $base = $parts[0];
+        string $ranges[];
+        tokenize($parts[1], ":", $ranges);
+        int $start = (int)$ranges[0];
+        int $end = (size($ranges) > 1) ? (int)$ranges[1] : $start;
+        for ($index = $start; $index <= $end; $index++) {
+            if ($index < 0 || $index >= size($shardIndexList))
+                continue;
+            if ($shardIndexList[$index] == 0) {
+                $out[size($out)] = $base + "[" + $index + "]";
+                $shardIndexList[$index] = $shardIndex;
+            }
+        }
+    }
+    return $out;
+}
+
+global proc string[] crackShatter(string $name, int $crackCount, int $crackLength, int $triangulate, float $perturb,
+    float $extrude, int $seedValue, int $original, string $postOp, int $makeRigid, int $verbose)
+{
+    global string $gLastSelectionList[];
+
+    string $result[];
+    if ($seedValue > 0)
+        `seed $seedValue`;
+
+    $gLastSelectionList = `ls -selection`;
+    float $started = `timerX`;
+    catchQuiet(`waitCursor -state on`);
+
+    if (!csSelectionIsComponent()) {
+        catchQuiet(`waitCursor -state off`);
+        warning("Crack Shatter needs one vertex or CV selected.");
+        return $result;
+    }
+
+    string $shapes[] = csSelectedShapes();
+    string $done[];
+    for ($shape in $shapes) {
+        if (findInStringArray($shape, $done) >= 0)
+            continue;
+        string $type = `nodeType $shape`;
+        if ($type != "mesh" && $type != "nurbsSurface") {
+            warning("Crack Shatter leaves " + $shape + " alone: it is not a mesh or a surface.");
+            $done[size($done)] = $shape;
+            continue;
+        }
+        string $made = csCrackObject($shape, $name, $crackCount, $crackLength, $triangulate, $perturb, $extrude,
+            $original, $postOp, $makeRigid, $verbose);
+        if ($made != "")
+            $result[size($result)] = $made;
+        else
+            warning("Crack Shatter could not crack " + $shape + ".");
+        $done[size($done)] = $shape;
+    }
+
+    catchQuiet(`waitCursor -state off`);
+    if ($verbose) {
+        float $spent = `timerX -start $started`;
+        print ("// crack shatter took " + $spent + " seconds //\n");
+    }
+
+    if ($original == 4) {
+        string $parents[] = `listRelatives -parent $shapes`;
+        if (size($parents) > 0)
+            select $parents;
+    } else if (size($result) > 0) {
+        select $result;
+    }
+    return $result;
+}

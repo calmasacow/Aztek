@@ -1,0 +1,751 @@
+// performVisualizeMetadataOptions: the option box behind Display > Polygons > Metadata > Visualize. It lists the
+// metadata streams on the scene's shapes and their members, keeps the chosen stream and member in an option variable,
+// and offers the colour, string and ray methods with the colour range, interpolation and ray scale that go with them.
+// The box runs the showMetadata command when the host has one; where it does not, the chosen stream, member and method
+// are still kept and turned into the command, and docs/SCRIPT_GAPS.md records it.
+
+global string $gMetadataVisualMethodNames[] = { "color", "string", "ray" };
+global string $gMetadataSavedStreamMembers[];
+global int $gMetadataSavedVisualMethodSettings[];
+global int $gMetadataSavedDataRemappingSettings[];
+global float $gMetadataSavedRangeSettings[];
+global int $gMetadataSavedInterpolationSettings[];
+global float $gMetadataSavedRayScaleSettings[];
+
+global int $gMetadataDefaultVisualMethod = 1;
+global int $gMetadataDefaultRemapType = 1;
+global float $gMetadataDefaultMinValue = 0.0;
+global float $gMetadataDefaultMaxValue = 1.0;
+global int $gMetadataDefaultInterpolation = 0;
+global float $gMetadataDefaultRayScale = 1.0;
+
+global string $gStreamListWidget = "";
+global string $gMemberListWidget = "";
+global string $gVisualMethodWidget = "";
+global string $gColorRemapLayout = "";
+global string $gColorRemapRangeWidget = "";
+global string $gColorRemapRangeLayout = "";
+global string $gColorRemapLowerRangeWidget = "";
+global string $gColorRemapUpperRangeWidget = "";
+global string $gColorInterpolationWidget = "";
+global string $gRayRemapLayout = "";
+global string $gMetadataRayScaleWidget = "";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The stream and member names.
+
+global proc string buildMemberName(string $memberName, string $memberType)
+{
+    return $memberName + "." + $memberType;
+}
+
+global proc string buildStreamMemberName(string $streamName, string $memberName)
+{
+    return $streamName + "." + $memberName;
+}
+
+// The streams the scene offers. Without a metadata command they come from a fallback list other scripts may set in
+// optionVar metadataVisualFallbackStreams, comma separated.
+proc string[] pvmAllStreams()
+{
+    string $streams[];
+    if (`exists showMetadata`) {
+        $streams = `showMetadata -query -listAllStreams`;
+        return $streams;
+    }
+    if (`optionVar -exists metadataVisualFallbackStreams`) {
+        string $text = `optionVar -query metadataVisualFallbackStreams`;
+        if ($text != "")
+            tokenize($text, ",", $streams);
+    }
+    return $streams;
+}
+
+// One stream's members as name, type, name, type ...
+proc string[] pvmStreamMembers(string $stream)
+{
+    string $members[];
+    if (`exists showMetadata`) {
+        $members = `showMetadata -query -stream $stream -listMembers`;
+        return $members;
+    }
+    if (`optionVar -exists metadataVisualFallbackMembers`) {
+        string $text = `optionVar -query metadataVisualFallbackMembers`;
+        string $entries[];
+        tokenize($text, ",", $entries);
+        for ($entry in $entries) {
+            string $parts[];
+            tokenize($entry, ":", $parts);
+            if (size($parts) == 2) {
+                $members[size($members)] = $parts[0];
+                $members[size($members)] = $parts[1];
+            }
+        }
+    }
+    return $members;
+}
+
+proc int pvmIsActivated(string $stream, string $member, string $dataType)
+{
+    if (`exists showMetadata`)
+        return `showMetadata -query -isActivated -stream $stream -member $member -dataType $dataType`;
+    string $wanted = $stream + "." + $member + "." + $dataType;
+    if (!`optionVar -exists metadataVisualActivated`)
+        return 0;
+    return (`optionVar -query metadataVisualActivated` == $wanted);
+}
+
+global proc string getCurrentStreamMember()
+{
+    string $current = "";
+    if (`optionVar -exists metadataVisualCurrentStreamMember`)
+        $current = `optionVar -query metadataVisualCurrentStreamMember`;
+    if ($current != "")
+        return $current;
+
+    string $shapes[] = `ls -shapes`;
+    string $default = "";
+    if (size($shapes) > 0) {
+        string $streams[] = pvmAllStreams();
+        if (size($streams) > 0) {
+            string $members[] = pvmStreamMembers($streams[0]);
+            if (size($members) > 1)
+                $default = $streams[0] + "." + $members[0] + "." + $members[1];
+        }
+    }
+    optionVar -stringValue metadataVisualCurrentStreamMember $default;
+    return $default;
+}
+
+global proc activateStreamMember(string $streamMemberName)
+{
+    string $current = getCurrentStreamMember();
+    if ($current == $streamMemberName) {
+        string $parts[];
+        tokenize($current, ".", $parts);
+        if (size($parts) >= 3 && pvmIsActivated($parts[0], $parts[1], $parts[2]))
+            return;
+    }
+    optionVar -stringValue metadataVisualCurrentStreamMember $streamMemberName;
+    performVisualizeMetadataOptions(0);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The option variables and the saved per-stream settings.
+
+proc int pvmIndex(string $value, string $list[])
+{
+    for ($i = 0; $i < size($list); $i++)
+        if ($list[$i] == $value)
+            return $i;
+    return -1;
+}
+
+proc pvmRemember(string $streamMember, int $method, int $remap, float $min, float $max, int $interpolation,
+    float $rayScale)
+{
+    global string $gMetadataSavedStreamMembers[];
+    global int $gMetadataSavedVisualMethodSettings[];
+    global int $gMetadataSavedDataRemappingSettings[];
+    global float $gMetadataSavedRangeSettings[];
+    global int $gMetadataSavedInterpolationSettings[];
+    global float $gMetadataSavedRayScaleSettings[];
+
+    int $index = pvmIndex($streamMember, $gMetadataSavedStreamMembers);
+    if ($index < 0) {
+        $index = size($gMetadataSavedStreamMembers);
+        $gMetadataSavedStreamMembers[$index] = $streamMember;
+    }
+    $gMetadataSavedVisualMethodSettings[$index] = $method;
+    $gMetadataSavedDataRemappingSettings[$index] = $remap;
+    $gMetadataSavedRangeSettings[$index * 2] = $min;
+    $gMetadataSavedRangeSettings[$index * 2 + 1] = $max;
+    $gMetadataSavedInterpolationSettings[$index] = $interpolation;
+    $gMetadataSavedRayScaleSettings[$index] = $rayScale;
+}
+
+proc pvmSetDefaults()
+{
+    global string $gMetadataVisualMethodNames[];
+    global int $gMetadataDefaultVisualMethod;
+    global float $gMetadataDefaultMinValue;
+    global float $gMetadataDefaultMaxValue;
+    global int $gMetadataDefaultInterpolation;
+    global float $gMetadataDefaultRayScale;
+
+    optionVar -stringValue metadataVisualCurrentStreamMember "";
+    if (size($gMetadataVisualMethodNames) < 3)
+        $gMetadataVisualMethodNames = { "color", "string", "ray" };
+    optionVar -stringValue metadataVisualMethod $gMetadataVisualMethodNames[$gMetadataDefaultVisualMethod - 1];
+    optionVar -floatValue metadataVisualMin $gMetadataDefaultMinValue;
+    optionVar -floatValue metadataVisualMax $gMetadataDefaultMaxValue;
+    optionVar -intValue metadataVisualAuto 0;
+    optionVar -intValue metadataVisualInterpolation $gMetadataDefaultInterpolation;
+    optionVar -floatValue metadataVisualRayScale $gMetadataDefaultRayScale;
+}
+
+// The defaults for whatever has not been set yet; the current stream is left alone.
+proc pvmEnsureDefaults()
+{
+    global string $gMetadataVisualMethodNames[];
+    global int $gMetadataDefaultVisualMethod;
+    global float $gMetadataDefaultMinValue;
+    global float $gMetadataDefaultMaxValue;
+    global int $gMetadataDefaultInterpolation;
+    global float $gMetadataDefaultRayScale;
+
+    if (!`optionVar -exists metadataVisualCurrentStreamMember`)
+        optionVar -stringValue metadataVisualCurrentStreamMember "";
+    if (!`optionVar -exists metadataVisualMethod`)
+        optionVar -stringValue metadataVisualMethod $gMetadataVisualMethodNames[$gMetadataDefaultVisualMethod - 1];
+    if (!`optionVar -exists metadataVisualMin`)
+        optionVar -floatValue metadataVisualMin $gMetadataDefaultMinValue;
+    if (!`optionVar -exists metadataVisualMax`)
+        optionVar -floatValue metadataVisualMax $gMetadataDefaultMaxValue;
+    if (!`optionVar -exists metadataVisualAuto`)
+        optionVar -intValue metadataVisualAuto 0;
+    if (!`optionVar -exists metadataVisualInterpolation`)
+        optionVar -intValue metadataVisualInterpolation $gMetadataDefaultInterpolation;
+    if (!`optionVar -exists metadataVisualRayScale`)
+        optionVar -floatValue metadataVisualRayScale $gMetadataDefaultRayScale;
+}
+
+proc pvmApplySaved(string $streamMember)
+{
+    global string $gMetadataVisualMethodNames[];
+    global string $gMetadataSavedStreamMembers[];
+    global int $gMetadataSavedVisualMethodSettings[];
+    global int $gMetadataSavedDataRemappingSettings[];
+    global float $gMetadataSavedRangeSettings[];
+    global int $gMetadataSavedInterpolationSettings[];
+    global float $gMetadataSavedRayScaleSettings[];
+    global int $gMetadataDefaultVisualMethod;
+    global float $gMetadataDefaultMinValue;
+    global float $gMetadataDefaultMaxValue;
+    global int $gMetadataDefaultInterpolation;
+    global float $gMetadataDefaultRayScale;
+
+    int $index = pvmIndex($streamMember, $gMetadataSavedStreamMembers);
+    if ($index >= 0) {
+        int $method = $gMetadataSavedVisualMethodSettings[$index];
+        if ($method < 1 || $method > size($gMetadataVisualMethodNames))
+            $method = $gMetadataDefaultVisualMethod;
+        optionVar -stringValue metadataVisualMethod $gMetadataVisualMethodNames[$method - 1];
+        optionVar -floatValue metadataVisualMin $gMetadataSavedRangeSettings[$index * 2];
+        optionVar -floatValue metadataVisualMax $gMetadataSavedRangeSettings[$index * 2 + 1];
+        optionVar -intValue metadataVisualAuto ($gMetadataSavedDataRemappingSettings[$index] == 3);
+        optionVar -intValue metadataVisualInterpolation $gMetadataSavedInterpolationSettings[$index];
+        optionVar -floatValue metadataVisualRayScale $gMetadataSavedRayScaleSettings[$index];
+        return;
+    }
+    optionVar -stringValue metadataVisualMethod $gMetadataVisualMethodNames[$gMetadataDefaultVisualMethod - 1];
+    optionVar -floatValue metadataVisualMin $gMetadataDefaultMinValue;
+    optionVar -floatValue metadataVisualMax $gMetadataDefaultMaxValue;
+    optionVar -intValue metadataVisualAuto 0;
+    optionVar -intValue metadataVisualInterpolation $gMetadataDefaultInterpolation;
+    optionVar -floatValue metadataVisualRayScale $gMetadataDefaultRayScale;
+}
+
+proc setOptionVars(int $forceFactorySettings)
+{
+    global string $gMetadataVisualMethodNames[];
+    global string $gMetadataSavedStreamMembers[];
+    global int $gMetadataSavedVisualMethodSettings[];
+    global int $gMetadataSavedDataRemappingSettings[];
+    global float $gMetadataSavedRangeSettings[];
+    global int $gMetadataSavedInterpolationSettings[];
+    global float $gMetadataSavedRayScaleSettings[];
+
+    if (size($gMetadataVisualMethodNames) < 3)
+        $gMetadataVisualMethodNames = { "color", "string", "ray" };
+
+    if ($forceFactorySettings) {
+        $gMetadataSavedStreamMembers = {};
+        $gMetadataSavedVisualMethodSettings = {};
+        $gMetadataSavedDataRemappingSettings = {};
+        $gMetadataSavedRangeSettings = {};
+        $gMetadataSavedInterpolationSettings = {};
+        $gMetadataSavedRayScaleSettings = {};
+        pvmSetDefaults();
+        return;
+    }
+
+    pvmEnsureDefaults();
+
+    string $streams[] = pvmAllStreams();
+    if (size($streams) == 0) {
+        optionVar -stringValue metadataVisualCurrentStreamMember "";
+        return;
+    }
+    pvmApplySaved(getCurrentStreamMember());
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The option box.
+
+proc pvmMenuItems(string $widget)
+{
+    if ($widget != "" && `optionMenuGrp -query -exists $widget`) {
+        string $items[] = `optionMenuGrp -query -itemListLong $widget`;
+        if (size($items) > 0)
+            catchQuiet(`deleteUI -menuItem $items`);
+    }
+}
+
+proc string pvmLabel(string $item)
+{
+    string $label = "";
+    if ($item != "")
+        catchQuiet($label = `menuItem -query -label $item`);
+    return $label;
+}
+
+// Fill the stream and member menus from what the scene offers and select the current pair.
+proc pvmBuildMenus()
+{
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+
+    if ($gStreamListWidget == "" || $gMemberListWidget == "")
+        return;
+    if (!`optionMenuGrp -query -exists $gStreamListWidget` || !`optionMenuGrp -query -exists $gMemberListWidget`)
+        return;
+
+    pvmMenuItems($gStreamListWidget);
+    pvmMenuItems($gMemberListWidget);
+
+    string $current = `optionVar -query metadataVisualCurrentStreamMember`;
+    string $parts[];
+    tokenize($current, ".", $parts);
+
+    string $streams[] = pvmAllStreams();
+    int $streamIndex = 1;
+    int $memberIndex = 1;
+    for ($i = 0; $i < size($streams); $i++) {
+        catchQuiet(`menuItem -label $streams[$i] -parent ($gStreamListWidget + "|OptionMenu")`);
+        if (size($parts) > 0 && $parts[0] == $streams[$i])
+            $streamIndex = $i + 1;
+    }
+
+    string $stream = (size($streams) > 0) ? $streams[$streamIndex - 1] : "";
+    string $members[] = ($stream != "") ? pvmStreamMembers($stream) : {};
+    for ($i = 0; $i < size($members) / 2; $i++) {
+        string $label = buildMemberName($members[$i * 2], $members[$i * 2 + 1]);
+        catchQuiet(`menuItem -label $label -parent ($gMemberListWidget + "|OptionMenu")`);
+        if (size($parts) > 2 && $parts[1] == $members[$i * 2] && $parts[2] == $members[$i * 2 + 1])
+            $memberIndex = $i + 1;
+    }
+
+    if (`optionMenuGrp -query -numberOfItems $gStreamListWidget` > 0) {
+        catchQuiet(`optionMenuGrp -edit -select $streamIndex $gStreamListWidget`);
+        catchQuiet(`optionMenuGrp -edit -select $memberIndex $gMemberListWidget`);
+    }
+}
+
+global proc updateMetadataOptionBox()
+{
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+
+    if ($gStreamListWidget == "" || !`optionMenuGrp -query -exists $gStreamListWidget`)
+        return;
+    string $current = getCurrentStreamMember();
+    string $parts[];
+    tokenize($current, ".", $parts);
+    if (size($parts) < 3)
+        return;
+    string $memberName = buildMemberName($parts[1], $parts[2]);
+
+    string $streamItems[] = `optionMenuGrp -query -itemListLong $gStreamListWidget`;
+    for ($i = 0; $i < size($streamItems); $i++) {
+        if (pvmLabel($streamItems[$i]) != $parts[0])
+            continue;
+        if (`optionMenuGrp -query -select $gStreamListWidget` != $i + 1) {
+            catchQuiet(`optionMenuGrp -edit -select ($i + 1) $gStreamListWidget`);
+            switchStream(0);
+        }
+        string $memberItems[] = `optionMenuGrp -query -itemListLong $gMemberListWidget`;
+        for ($j = 0; $j < size($memberItems); $j++) {
+            if (pvmLabel($memberItems[$j]) != $memberName)
+                continue;
+            if (`optionMenuGrp -query -select $gMemberListWidget` != $j + 1)
+                catchQuiet(`optionMenuGrp -edit -select ($j + 1) $gMemberListWidget`);
+        }
+        switchMember();
+    }
+}
+
+global proc visualizeMetadataSetup(int $forceFactorySettings)
+{
+    setOptionVars($forceFactorySettings);
+    string $shapes[] = `ls -shapes`;
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+    if (size($shapes) > 0 && `optionMenuGrp -query -exists $gStreamListWidget` &&
+        `optionMenuGrp -query -exists $gMemberListWidget`)
+        pvmBuildMenus();
+    switchMember();
+}
+
+global proc visualizeMetadataCallback(int $doIt)
+{
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+    global string $gVisualMethodWidget;
+    global string $gColorRemapRangeWidget;
+    global string $gColorRemapLowerRangeWidget;
+    global string $gColorRemapUpperRangeWidget;
+    global string $gColorInterpolationWidget;
+    global string $gMetadataRayScaleWidget;
+    global string $gMetadataVisualMethodNames[];
+
+    int $currentIndex = -1;
+    string $streamMemberName = "";
+    if (`optionMenuGrp -query -exists $gStreamListWidget` && `optionMenuGrp -query -exists $gMemberListWidget`) {
+        string $streamItems[] = `optionMenuGrp -query -itemListLong $gStreamListWidget`;
+        string $memberItems[] = `optionMenuGrp -query -itemListLong $gMemberListWidget`;
+        int $streamOption = `optionMenuGrp -query -select $gStreamListWidget`;
+        int $memberOption = `optionMenuGrp -query -select $gMemberListWidget`;
+        if (size($streamItems) > 0 && $streamOption > 0 && size($memberItems) > 0 && $memberOption > 0) {
+            $streamMemberName = buildStreamMemberName(pvmLabel($streamItems[$streamOption - 1]),
+                pvmLabel($memberItems[$memberOption - 1]));
+            optionVar -stringValue metadataVisualCurrentStreamMember $streamMemberName;
+            global string $gMetadataSavedStreamMembers[];
+            $currentIndex = pvmIndex($streamMemberName, $gMetadataSavedStreamMembers);
+            if ($currentIndex < 0) {
+                $currentIndex = size($gMetadataSavedStreamMembers);
+                $gMetadataSavedStreamMembers[$currentIndex] = $streamMemberName;
+            }
+        }
+    }
+
+    if (`radioButtonGrp -query -exists $gVisualMethodWidget`) {
+        int $method = `radioButtonGrp -query -select $gVisualMethodWidget`;
+        int $remapType = 1;
+        float $visualMin = 0.0;
+        float $visualMax = 1.0;
+        int $visualAuto = 0;
+        if (`radioButtonGrp -query -exists $gColorRemapRangeWidget`) {
+            $remapType = `radioButtonGrp -query -select $gColorRemapRangeWidget`;
+            if ($remapType == 2) {
+                $visualMax = 255.0;
+            } else if ($remapType == 3) {
+                $visualAuto = 1;
+            } else if ($remapType == 4) {
+                if (`floatFieldGrp -query -exists $gColorRemapLowerRangeWidget`)
+                    $visualMin = `floatFieldGrp -query -value1 $gColorRemapLowerRangeWidget`;
+                if (`floatFieldGrp -query -exists $gColorRemapUpperRangeWidget`)
+                    $visualMax = `floatFieldGrp -query -value1 $gColorRemapUpperRangeWidget`;
+            }
+            optionVar -intValue metadataVisualAuto $visualAuto;
+            optionVar -floatValue metadataVisualMin $visualMin;
+            optionVar -floatValue metadataVisualMax $visualMax;
+        }
+
+        int $interpolation = 0;
+        if (`checkBoxGrp -query -exists $gColorInterpolationWidget`)
+            $interpolation = `checkBoxGrp -query -value1 $gColorInterpolationWidget`;
+
+        float $rayScale = 1.0;
+        if (`floatSliderGrp -query -exists $gMetadataRayScaleWidget`)
+            $rayScale = `floatSliderGrp -query -value $gMetadataRayScaleWidget`;
+
+        if (size($gMetadataVisualMethodNames) >= $method)
+            optionVar -stringValue metadataVisualMethod $gMetadataVisualMethodNames[$method - 1];
+        optionVar -intValue metadataVisualInterpolation $interpolation;
+        optionVar -floatValue metadataVisualRayScale $rayScale;
+
+        if ($currentIndex >= 0)
+            pvmRemember($streamMemberName, $method, $remapType, $visualMin, $visualMax, $interpolation, $rayScale);
+    }
+
+    if ($doIt) {
+        performVisualizeMetadataOptions(0);
+        if (`exists addToRecentCommandQueue`)
+            addToRecentCommandQueue("performVisualizeMetadataOptions 0", "VisualizeMetadataOptions");
+    }
+}
+
+global proc switchColorRemmapType()
+{
+    global string $gColorRemapRangeWidget;
+    global string $gColorRemapRangeLayout;
+
+    if ($gColorRemapRangeWidget == "" || !`radioButtonGrp -query -exists $gColorRemapRangeWidget`)
+        return;
+    int $type = `radioButtonGrp -query -select $gColorRemapRangeWidget`;
+    if (`frameLayout -query -exists $gColorRemapRangeLayout`)
+        catchQuiet(`frameLayout -edit -enable ($type == 4) $gColorRemapRangeLayout`);
+}
+
+global proc switchVisualMethod()
+{
+    global string $gVisualMethodWidget;
+    global string $gColorRemapLayout;
+    global string $gRayRemapLayout;
+
+    if ($gVisualMethodWidget == "" || !`radioButtonGrp -query -exists $gVisualMethodWidget`)
+        return;
+    int $method = `radioButtonGrp -query -select $gVisualMethodWidget`;
+    if (`frameLayout -query -exists $gRayRemapLayout`)
+        catchQuiet(`frameLayout -edit -visible ($method == 3) $gRayRemapLayout`);
+    if (`frameLayout -query -exists $gColorRemapLayout`)
+        catchQuiet(`frameLayout -edit -visible ($method == 1) $gColorRemapLayout`);
+}
+
+global proc switchStream(int $resetOption)
+{
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+
+    if ($gStreamListWidget == "" || !`optionMenuGrp -query -exists $gStreamListWidget`)
+        return;
+    string $streamItems[] = `optionMenuGrp -query -itemListLong $gStreamListWidget`;
+    int $selected = `optionMenuGrp -query -select $gStreamListWidget`;
+    if (size($streamItems) == 0 || $selected <= 0)
+        return;
+
+    string $stream = pvmLabel($streamItems[$selected - 1]);
+    string $members[] = pvmStreamMembers($stream);
+    pvmMenuItems($gMemberListWidget);
+    for ($i = 0; $i < size($members) / 2; $i++) {
+        string $label = buildMemberName($members[$i * 2], $members[$i * 2 + 1]);
+        catchQuiet(`menuItem -label $label -parent ($gMemberListWidget + "|OptionMenu")`);
+    }
+    catchQuiet(`optionMenuGrp -edit -select 1 $gMemberListWidget`);
+    if ($resetOption)
+        switchMember();
+}
+
+global proc switchMember()
+{
+    global string $gStreamListWidget;
+    global string $gMemberListWidget;
+    global string $gVisualMethodWidget;
+    global string $gColorRemapRangeWidget;
+    global string $gColorRemapLowerRangeWidget;
+    global string $gColorRemapUpperRangeWidget;
+    global string $gColorInterpolationWidget;
+    global string $gMetadataRayScaleWidget;
+    global string $gMetadataVisualMethodNames[];
+    global string $gMetadataSavedStreamMembers[];
+    global int $gMetadataSavedVisualMethodSettings[];
+    global int $gMetadataSavedDataRemappingSettings[];
+    global float $gMetadataSavedRangeSettings[];
+    global int $gMetadataSavedInterpolationSettings[];
+    global float $gMetadataSavedRayScaleSettings[];
+    global int $gMetadataDefaultVisualMethod;
+    global int $gMetadataDefaultRemapType;
+    global float $gMetadataDefaultMinValue;
+    global float $gMetadataDefaultMaxValue;
+    global int $gMetadataDefaultInterpolation;
+    global float $gMetadataDefaultRayScale;
+
+    if ($gStreamListWidget == "" || !`optionMenuGrp -query -exists $gStreamListWidget`)
+        return;
+    if ($gMemberListWidget == "" || !`optionMenuGrp -query -exists $gMemberListWidget`)
+        return;
+
+    int $method = $gMetadataDefaultVisualMethod;
+    int $remap = $gMetadataDefaultRemapType;
+    float $minValue = $gMetadataDefaultMinValue;
+    float $maxValue = $gMetadataDefaultMaxValue;
+    int $interpolation = $gMetadataDefaultInterpolation;
+    float $rayScale = $gMetadataDefaultRayScale;
+
+    string $streamItems[] = `optionMenuGrp -query -itemListLong $gStreamListWidget`;
+    int $streamOption = `optionMenuGrp -query -select $gStreamListWidget`;
+    if (size($streamItems) == 0 || $streamOption <= 0)
+        return;
+    string $stream = pvmLabel($streamItems[$streamOption - 1]);
+
+    string $memberItems[] = `optionMenuGrp -query -itemListLong $gMemberListWidget`;
+    int $memberOption = `optionMenuGrp -query -select $gMemberListWidget`;
+    if (size($memberItems) == 0 || $memberOption <= 0)
+        return;
+    string $member = pvmLabel($memberItems[$memberOption - 1]);
+    string $streamMember = buildStreamMemberName($stream, $member);
+
+    int $index = pvmIndex($streamMember, $gMetadataSavedStreamMembers);
+    if ($index >= 0 && $index < size($gMetadataSavedVisualMethodSettings)) {
+        $method = $gMetadataSavedVisualMethodSettings[$index];
+        $remap = $gMetadataSavedDataRemappingSettings[$index];
+        $minValue = $gMetadataSavedRangeSettings[$index * 2];
+        $maxValue = $gMetadataSavedRangeSettings[$index * 2 + 1];
+        $interpolation = $gMetadataSavedInterpolationSettings[$index];
+        $rayScale = $gMetadataSavedRayScaleSettings[$index];
+    }
+
+    if (`radioButtonGrp -query -exists $gVisualMethodWidget`)
+        catchQuiet(`radioButtonGrp -edit -select $method $gVisualMethodWidget`);
+    if (`radioButtonGrp -query -exists $gColorRemapRangeWidget`) {
+        catchQuiet(`radioButtonGrp -edit -select $remap $gColorRemapRangeWidget`);
+        switchColorRemmapType();
+    }
+    if (`floatFieldGrp -query -exists $gColorRemapLowerRangeWidget`)
+        catchQuiet(`floatFieldGrp -edit -value1 $minValue $gColorRemapLowerRangeWidget`);
+    if (`floatFieldGrp -query -exists $gColorRemapUpperRangeWidget`)
+        catchQuiet(`floatFieldGrp -edit -value1 $maxValue $gColorRemapUpperRangeWidget`);
+    if (`checkBoxGrp -query -exists $gColorInterpolationWidget`)
+        catchQuiet(`checkBoxGrp -edit -value1 $interpolation $gColorInterpolationWidget`);
+    if (`floatSliderGrp -query -exists $gMetadataRayScaleWidget`)
+        catchQuiet(`floatSliderGrp -edit -value $rayScale $gMetadataRayScaleWidget`);
+
+    if (`radioButtonGrp -query -exists $gVisualMethodWidget`) {
+        int $disable = 0;
+        string $memberParts[];
+        tokenize($member, ".", $memberParts);
+        if (size($memberParts) > 1 && substring($memberParts[1], 1, 6) == "string") {
+            $method = 2;
+            $disable = 1;
+            catchQuiet(`radioButtonGrp -edit -select 2 $gVisualMethodWidget`);
+        }
+        if ($disable) {
+            catchQuiet(`radioButtonGrp -edit -enable1 0 $gVisualMethodWidget`);
+            catchQuiet(`radioButtonGrp -edit -enable2 0 $gVisualMethodWidget`);
+            catchQuiet(`radioButtonGrp -edit -enable3 0 $gVisualMethodWidget`);
+        } else {
+            catchQuiet(`radioButtonGrp -edit -enable1 1 $gVisualMethodWidget`);
+            catchQuiet(`radioButtonGrp -edit -enable2 1 $gVisualMethodWidget`);
+            catchQuiet(`radioButtonGrp -edit -enable3 1 $gVisualMethodWidget`);
+        }
+    }
+    switchVisualMethod();
+}
+
+// The command the current settings ask for.
+proc string assembleCmd()
+{
+    global string $gMetadataVisualMethodNames[];
+
+    setOptionVars(0);
+    string $streamMember = `optionVar -query metadataVisualCurrentStreamMember`;
+    string $parts[];
+    tokenize($streamMember, ".", $parts);
+    if (size($parts) < 3)
+        return "";
+
+    string $method = `optionVar -query metadataVisualMethod`;
+    if (substring($parts[2], 1, 6) == "string")
+        $method = "string";
+
+    string $cmd = "showMetadata";
+    $cmd += " -stream \"" + $parts[0] + "\"";
+    $cmd += " -member \"" + $parts[1] + "\"";
+    $cmd += " -dataType \"" + $parts[2] + "\"";
+    $cmd += " -method \"" + $method + "\"";
+    $cmd += " -interpolation " + `optionVar -query metadataVisualInterpolation`;
+
+    if ($method == "color") {
+        if (`optionVar -query metadataVisualAuto`)
+            $cmd += " -auto";
+        else
+            $cmd += " -range " + `optionVar -query metadataVisualMin` + " " + `optionVar -query metadataVisualMax`;
+    } else if ($method == "ray") {
+        $cmd += " -rayScale " + `optionVar -query metadataVisualRayScale`;
+    }
+
+    string $shapes[] = `ls -shapes`;
+    for ($shape in $shapes)
+        $cmd += " \"" + $shape + "\"";
+    return $cmd;
+}
+
+proc visualizeMetadataOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("visualizeMetadata");
+    catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+
+    waitCursor -state 1;
+    tabLayout -tabsVisible 0 -scrollable 1 -innerMarginWidth 4;
+    columnLayout -adjustableColumn true;
+    global string $gStreamListWidget;
+    $gStreamListWidget = `optionMenuGrp -changeCommand "switchStream(1);" -label "Stream to visualize" streamToVisualizeWidget`;
+    global string $gMemberListWidget;
+    $gMemberListWidget = `optionMenuGrp -changeCommand "switchMember;" -label "Member to visualize" memberListWidget`;
+
+    global int $gMetadataDefaultVisualMethod;
+    global int $gMetadataDefaultRemapType;
+    global float $gMetadataDefaultMinValue;
+    global float $gMetadataDefaultMaxValue;
+    global int $gMetadataDefaultInterpolation;
+    global float $gMetadataDefaultRayScale;
+
+    global string $gVisualMethodWidget;
+    $gVisualMethodWidget = `radioButtonGrp -label "Visual Method" -numberOfRadioButtons 3
+        -select $gMetadataDefaultVisualMethod -onCommand "switchVisualMethod();"
+        -label1 "Color" -label2 "String" -label3 "Ray" VisualMethodWidget`;
+
+    global string $gColorRemapLayout;
+    $gColorRemapLayout = `frameLayout -marginWidth 1 -marginHeight 5 -labelVisible false -collapse false`;
+    global string $gColorRemapRangeWidget;
+    $gColorRemapRangeWidget = `radioButtonGrp -label "Color Remap Type" -numberOfRadioButtons 4
+        -select $gMetadataDefaultRemapType -vertical -onCommand "switchColorRemmapType();"
+        -label1 "Float 0-1" -label2 "Integer 0-255" -label3 "Automatic" -label4 "Custom Range"
+        ColorRemapWidget`;
+    global string $gColorRemapRangeLayout;
+    $gColorRemapRangeLayout = `frameLayout -marginHeight 5 -labelVisible false -enable false -collapse false`;
+    columnLayout;
+    global string $gColorRemapLowerRangeWidget;
+    $gColorRemapLowerRangeWidget = `floatFieldGrp -numberOfFields 1 -label "Lower Range"
+        -value1 $gMetadataDefaultMinValue`;
+    global string $gColorRemapUpperRangeWidget;
+    $gColorRemapUpperRangeWidget = `floatFieldGrp -numberOfFields 1 -label "Upper Range"
+        -value1 $gMetadataDefaultMaxValue`;
+    setParent ..;
+    setParent ..;
+
+    global string $gColorInterpolationWidget;
+    $gColorInterpolationWidget = `checkBoxGrp -numberOfCheckBoxes 1 -label ""
+        -label1 "Enable interpolation" -value1 $gMetadataDefaultInterpolation EnableInterpolationCheckBox`;
+    checkBoxGrp -numberOfCheckBoxes 1 -visible false -label "" -label1 "Invalid data" EnableInvalidDataCheckBox;
+    setParent ..;
+
+    global string $gRayRemapLayout;
+    $gRayRemapLayout = `frameLayout -labelVisible false -marginHeight 5 -visible false -collapse false`;
+    global string $gMetadataRayScaleWidget;
+    $gMetadataRayScaleWidget = `floatSliderGrp -label "Ray scale" -field true -minValue 0.0001 -maxValue 10.0
+        -fieldMinValue 0.0001 -fieldMaxValue 1000000000.0 -value $gMetadataDefaultRayScale`;
+    setParent ..;
+    setParent ..;
+    setParent ..;
+
+    waitCursor -state 0;
+    catchQuiet(`setUITemplate -popTemplate`);
+
+    string $apply = getOptionBoxApplyBtn();
+    button -edit -command "visualizeMetadataCallback 1" $apply;
+    string $save = getOptionBoxSaveBtn();
+    button -edit -command "visualizeMetadataCallback 1; hideOptionBox" $save;
+    string $reset = getOptionBoxResetBtn();
+    button -edit -command "visualizeMetadataSetup 1" $reset;
+
+    setOptionBoxTitle("Visualize Metadata Options");
+    setOptionBoxHelpTag("VisualizeMetadataOptions");
+    visualizeMetadataSetup(0);
+    showOptionBox();
+    if (`exists scriptJob`)
+        catchQuiet(`scriptJob -permanent -event "SceneOpened" "resetMetadataOptionBox;"`);
+}
+
+global proc string performVisualizeMetadataOptions(int $action)
+{
+    string $cmd = "";
+    if ($action == 0) {
+        $cmd = assembleCmd();
+        if ($cmd != "" && `exists showMetadata`)
+            catchQuiet(`eval($cmd)`);
+    } else if ($action == 1) {
+        visualizeMetadataOptions();
+    } else if ($action == 2) {
+        $cmd = assembleCmd();
+    }
+    return $cmd;
+}
+
+global proc resetMetadataOptionBox()
+{
+    visualizeMetadataSetup(1);
+}

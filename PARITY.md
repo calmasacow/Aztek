@@ -6878,6 +6878,16 @@ solver stands in for the per-body collision query; the limitations are in `docs/
 
 07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
 
+## Crack shatter
+
+07/12/2026. `crackShatter` (14 procedures) cracks a polygon mesh from a picked vertex or CV and breaks it into shards.
+A crack is a chain of `polySplit` cuts that crosses one face at a time; each next segment is the previous direction
+turned into the new face's plane, meeting the far edge at the line intersection, with the optional random perturbation
+and a fallback edge and point when the line misses. The cracks are checked for crossings and for edges another crack
+split, faces are flood-filled into shard regions across the non-crack edges, and the regions are chipped off and
+separated. The options keep, hide, delete or parent the source object and run a post operation or make rigid bodies per
+shard. NURBS surfaces are converted first; the differences are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_crack_shatter.rs` and the batch script `crates/aztek_host/tests/batch/crack_shatter.mel`.
 ## Create Node panel
 
 07/12/2026. `createNodePanel` (14 procedures) declares and builds the Create Node panel. Its tree lists the node types by
@@ -6919,6 +6929,20 @@ plain nodes with the channels the procedures use, and the file bridge is a plain
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
 `crates/aztek_host/tests/batch/retargeter.mel`.
 
+## Motion path Attribute Editor
+
+08/12/2026. `AEmotionPathTemplate` lays out the motion path's rows and suppresses the channels it replaces, with
+`AEmotionPathFractionModeNew`, `AEmotionPathFractionModeReplace` and `AEmotionPathFractionModeChanged` showing fraction
+mode as Parametric Length (the opposite value), `AEmotionPathFollowNew`, `AEmotionPathFollowReplace`,
+`AEmotionPathFollowScriptJobProc` and `AEmotionPathFollowControlUpdate` driving the follow switch and the dimming of the
+world-up and bank choices, `AEmotionPathBankControls` for the bank pair, `AEmotionPathWorldUpControls` for the up-type
+choices, and `AEmotionPathWorldUpObjectNew`, `AEmotionPathWorldUpObjectReplace`,
+`AEmotionPathWorldUpObjectControlProc` and `AEmotionPathWorldUpObjectScriptJobProc` for the world-up object. The panel
+does not render the custom rows or run their dimming callbacks; the procedures themselves build and update their
+controls, and `docs/SCRIPT_GAPS.md` records the panel limit. Tests are
+`crates/aztek_host/tests/procs_emotion_path_template.rs` and the batch script
+`crates/aztek_host/tests/batch/emotion_path_template.mel`.
+
 ## Panel Editor
 
 08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
@@ -6947,3 +6971,28 @@ name. The achieved counts and the legacy channels are not on the node here, so o
 channels stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_poly_reduce_template.rs` and the batch script
 `crates/aztek_host/tests/batch/poly_reduce_template.mel`.
+
+## Lightning
+
+08/12/2026. `lightning` (13 procedures) makes lightning bolts between selected transforms. Each bolt is a group with
+`thickness`, `maxSpread`, `lightningStart`, `lightningEnd`, `glowIntensity`, `lightIntensity` and `colorR`, `colorG`
+and `colorB`; hidden locators pinned to the two ends carry the positions and directions, a curve runs between them with
+a circle swept along it for the surface, and a point light and a lambert shader follow the group's colour and glow. The
+end objects, the end points, the directions, the surface and the shader are marked on the group and read back by the
+getters. Option 1 makes every pair, 2 the neighbours in the selection order and 3 the first object to each of the
+others, and the bolts can be wrapped in one group. The particle chain needs soft bodies, which the host lacks; the
+limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
+`crates/aztek_host/tests/batch/lightning.mel`.
+
+## Visualize metadata option box
+
+08/12/2026. `performVisualizeMetadataOptions` (13 procedures) is the option box behind Visualize Metadata. It keeps the
+current stream and member in an option variable, lists the scene's streams and their members, and offers the colour,
+string and ray methods with the colour remap type, custom lower and upper range, interpolation switch and ray scale.
+Each stream's choices are saved and restored when the stream changes, a string member forces the string method and dims
+the others, and the box builds the `showMetadata` command from the settings for action 2 or runs it for action 0.
+Action 1 builds the option box on the shared option box frame with Apply, Save and Reset wired to the callback and
+setup. The host has no `showMetadata`, so the stream list and activation come from option variables and the command is
+built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
+`crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.
