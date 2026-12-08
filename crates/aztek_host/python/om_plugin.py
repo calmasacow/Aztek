@@ -2302,6 +2302,9 @@ class MFnPluginData(MFnBase):
         self._check(self._obj)
         return self._obj._data
 
+    def constData(self, status=None):
+        return self.data()
+
     def typeId(self):
         return MTypeId(self.data().typeId())
 
