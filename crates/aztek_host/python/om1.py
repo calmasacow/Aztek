@@ -5264,7 +5264,34 @@ MDataHandle = _v1(_om2.MDataHandle)
 MArrayDataHandle = _v1(_om2.MArrayDataHandle)
 MArrayDataBuilder = _v1(_om2.MArrayDataBuilder)
 MDataBlock = _v1(_om2.MDataBlock)
-MDGContext = _v1(_om2.MDGContext)
+_DG_CURRENT_TIME = None
+
+
+def _dg_same_time(a, b):
+    if a is None or b is None:
+        return a is None and b is None
+    return a.value == b.value
+
+
+def _dg_is_current(self):
+    return _dg_same_time(self._time, _DG_CURRENT_TIME)
+
+
+def _dg_make_current(self):
+    global _DG_CURRENT_TIME
+    before = _DG_CURRENT_TIME
+    _DG_CURRENT_TIME = self._time
+    return MDGContext(before) if before is not None else MDGContext()
+
+
+def _dg_current():
+    return MDGContext(_DG_CURRENT_TIME) if _DG_CURRENT_TIME is not None else MDGContext()
+
+
+MDGContext = _v1(
+    _om2.MDGContext,
+    {"current": staticmethod(_dg_current), "isCurrent": _dg_is_current, "makeCurrent": _dg_make_current, "className": staticmethod(lambda: "MDGContext")},
+)
 MFnPlugin = _v1(_om2.MFnPlugin)
 
 # Messages, files, UUIDs, plug-in data and NURBS surfaces.
