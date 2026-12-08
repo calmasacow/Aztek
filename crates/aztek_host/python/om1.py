@@ -3670,7 +3670,53 @@ MFnNumericAttribute = _v1(
         "hasSoftMax": lambda self, ret=None: "softMax" in _om2.MFnNumericAttribute._spec(self),
     },
 )
-MFnUnitAttribute = _v1(_om2.MFnUnitAttribute)
+def _ua_out_value(self, value, out):
+    """Puts a unit attribute's value into a pointer or the unit value the reference's overloads take."""
+    kind = _om2.MFnUnitAttribute.unitType(self)
+    if isinstance(out, _Ptr):
+        _put(out, value)
+        return
+    if isinstance(out, _om2.MAngle):
+        if kind != _om2.MFnUnitAttribute.kAngle:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out._value = float(value)
+        out._unit = _om2.MAngle._internal
+        return
+    if isinstance(out, _om2.MDistance):
+        if kind != _om2.MFnUnitAttribute.kDistance:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out.value = float(value)
+        out.unit = _om2.MDistance.internalUnit()
+        return
+    if isinstance(out, _om2.MTime):
+        if kind != _om2.MFnUnitAttribute.kTime:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        _put_time(out, value)
+
+
+def _ua_default(self, *outs):
+    value = _om2.MFnUnitAttribute.getDefault(self)
+    for out in outs:
+        _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+def _ua_soft(self, name, out, ret=None):
+    value = getattr(_om2.MFnUnitAttribute, name)(self)
+    _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+MFnUnitAttribute = _v1(
+    _om2.MFnUnitAttribute,
+    {
+        "getDefault": _ua_default,
+        "getSoftMin": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMin", ptr),
+        "getSoftMax": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMax", ptr),
+        "hasSoftMin": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMin(self),
+        "hasSoftMax": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMax(self),
+    },
+)
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
 MFnCompoundAttribute = _v1(_om2.MFnCompoundAttribute)
