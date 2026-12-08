@@ -774,3 +774,6 @@ the script uses it.
 - OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
 - OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
 - OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
+- OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
+- OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
+- OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
