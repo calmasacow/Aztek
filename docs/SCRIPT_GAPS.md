@@ -719,6 +719,9 @@ the script uses it.
 - editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
 - editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
 
+- dynRelEditorPane: displayDynRelEdConnections: needs collision -q per body and soft -q (the colliders come from the collider nodes' input meshes and a body is marked as colliding when it shares the collider's solver; soft bodies have no query and are skipped).
+- dynRelEditorPane: addDynREPanel: needs createOutlinerDisplayMenu and filterUICreateField (the outliner, tree, solver menu and selection modes are built with the host's controls; the display menu and filter field are made when those scripts are present).
+- dynRelEditorPane: nucleusSolverFilterScript and refreshNucleusSolverFilter: the item filter records the script, and the outliner applies it where the host's outliner supports a named filter.
 - renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
 - renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
 - renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run
@@ -729,3 +732,59 @@ the script uses it.
 - hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- crackShatter: (file): a NURBS surface is turned into a polygon mesh with nurbsToPoly before the crack; the shard objects are named after the cracked object and a number, and original-object option 4 parents them under the source with a shatter switch driving their visibility instead of the reference's expression.
+- createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
+- createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
+- createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.
+- colorSpaceProcedures: (file): needs per-node colour-management connections (the scene's cmEnabled setting stands in, and viewNameUsed/viewNameStr are kept in optionVar csViewUsed_<node> and csViewName_<node>)
+- colorSpaceProcedures: AEcolorSpaceNew/PPcolorSpaceControl/updateColorSpaceMenu: needs colorManagementPrefs -inputSpaceFamilies and -viewDisplayNames per colour space (a build that answers without the space gives one family group and its own view list)
+- colorSpaceProcedures: (file): needs the Attribute Editor display-string catalog (the controls carry plain English labels)
+- retargeter: (file): needs the CustomRigDefaultMappingNode type (each mapping is a transform carrying bodyPart, type, id, destinationRig and offsets, listed on the retargeter's mappingData attribute)
+- retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
+- retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
+- retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
+- AEmotionPathTemplate: (file): the native Attribute Editor does not build editorTemplate -callCustom rows or run their dimming callbacks, so the follow, world-up and parametric-length controls are correct when the template or the procedures are used directly but are not shown in that panel
+- AEmotionPathTemplate: AEmotionPathWorldUpObjectScriptJobProc/AEmotionPathWorldUpObjectControlProc: needs pathAnimation -query -worldUpObject to answer for a node with no up object (the connected worldUpMatrix source is used instead)
+
+- panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
+- panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
+- panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)
+- panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
+- panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
+- panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- SpreadSheetWindow: SpreadSheetWindow_showSelCol/SSERemember: needs spreadSheetEditor -query -allAttr and a settable column selection (the keyable channels of the selection are saved, and showing columns needs a selected column)
+- SpreadSheetWindow: SSEswitch: needs spreadSheetEditor -fixedAttrList to be read back (the chosen tab and the editor connection are what the window keeps)
+
+- AEpolyReduceTemplate: (file): needs polyReduce symmetryPlane (the symmetry plane is bound to the node's sx, sy, sz and sw channels)
+- AEpolyReduceTemplate: AEpolyReduceRecordTermResults/AEpolyReduceTermField: needs percentageAchieved, vertexCountAchieved and triangleCountAchieved (the last target values are cached in optionVar pe_<achieved>_<node>)
+- AEpolyReduceTemplate: AEpolyReduceHistoryNew/AEpolyReduceHistoryReplace: needs the legacy border, line and detail attributes (their sliders are left out when the node has no such channels)
+- AEpolyReduceTemplate: (file): the native Attribute Editor does not build the callCustom history rows, so the template records them but the procedures build and update the controls when called directly
+
+- lightning: (file): the reference bends a soft-body particle chain into the bolt; the host has no soft bodies, so the bolt is the swept surface alone, the particle mark stays empty and the spread and span are kept on the group and in lightningParticleShape_*, lightningSpread_*, lightningStart_* and lightningEnd_* option variables.
+- lightning: createLightningSelectHandleExpr/addLightningPointLight: the handle and light intensity follow the end points and the group's channels through expressions; the handle follows the straight line between the ends rather than the reference's hermite curve because the direction handles have no aim constraint to turn the curve by.
+- performVisualizeMetadataOptions: (file): needs the showMetadata command and the metadata streams it lists; the stream and member lists come from optionVar metadataVisualFallbackStreams (comma separated) and metadataVisualFallbackMembers ("name:type,..."), activation is kept in metadataVisualActivated, and the box builds the showMetadata command without running it when the command is absent. The option box labels are plain English because the display-string catalog has no keys for them, and the DefaultTemplate is applied only when the host has it.
+- rendRelPanel: (file): needs the lightListEditor command; without it the panel keeps a text list of lights or shading groups and the mode, single/multiple selection and all-shading-groups choices in optionVars rendRelPanelMode, rendRelPanelSingleSelection and rendRelPanelAllShadingGroups, and the menu labels are plain English because the display-string catalog has no keys for them.
+- rendRelPanel: deleteRendRelPanel: deleteUI -editor removes a panel's registration but not the outliner editor inside a scripted panel; the procedure also deletes the control and its frame so the panel contents are gone.
+- OpenMaya.MFnMesh: addHoles/getHoles: a hole's loops are recorded with the face for the session, but the kernel's faces have no interior loops, so the mesh keeps its solid face
+- OpenMaya.MFnMesh: metadata/setMetadata/validateMetadata: a mesh has no association store behind it, so metadata reads empty and a write is refused
+- OpenMaya.MFnMesh: getColorSetFamilyNames/getColorSetsInFamily/getUVSetFamilyNames/getUVSetsInFamily/getAssociatedUVSetTextures: colour and UV sets carry no family or texture-placement link, so these return empty lists
+- OpenMaya.MFnMesh: cachedIntersectionAcceleratorInfo: intersections use the kernel's own search, so there is no accelerator to describe and the info string is empty
+- OpenMaya.MFnMesh: createInPlace/copyInPlace: the kernel has no call to replace a node's topology; they replace the points, UVs and colours when the topology already matches
+- OpenMaya.MFnMesh: blind data text and binary values are held by the Python API for the session; the mesh stores numeric blind data only
+- OpenMaya.MGlobal: removeFromModel: a node is in the model while it exists in the scene, so the call reports failure instead of detaching it
+- OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
+- OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
+- OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
+- OpenMaya.MFileIO: isReadingFile, isWritingFile, isOpeningFile, isNewingFile, isSavingReference, isImportingFile and isReferencingFile describe an operation started through MFileIO or the file class; a direct `file` command runs outside the class's view of the current stage
+- OpenMaya.MFileIO: beforeOpenUserFileTranslator and its four siblings have no Python translator object to hand back, so they return None; the before*Filename getters are filled
+- OpenMaya.MFileIO: metadata/setMetadata keep the Python object last given, because the scene has no adsk::Data association store behind the file
+- OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
+- OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
+- OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
+- OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
+- OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
+- OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
+- OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
+- OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value
+- OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation

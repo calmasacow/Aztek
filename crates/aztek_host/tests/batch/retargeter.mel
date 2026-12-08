@@ -1,0 +1,80 @@
+// Retargeter through the bundled script: creation, mappings, destinations, offsets, files and removal.
+
+source retargeter;
+
+string $character = `createNode HIKCharacterNode -n batchHero`;
+string $rig = `createNode transform -n batchRig`;
+string $retargeter = RetargeterCreate($character);
+if (!`RetargeterExists($retargeter)`)
+    error "RetargeterCreate should make a retargeter.";
+if (`RetargeterGetDestination($retargeter)` != $character)
+    error "the retargeter should point at its character.";
+if (`RetargeterGetCharacter($retargeter)` != $character)
+    error "the character query should match the destination.";
+if (`RetargeterGetName($character)` != $retargeter)
+    error "the character should name its retargeter.";
+if (`RetargeterTypeEnumToString(0)` != "T" || `RetargeterTypeEnumToString(1)` != "R")
+    error "the mapping types should be T and R.";
+
+if (!`RetargeterAddMapping($retargeter, "Hips", "T", $rig, "3")`)
+    error "a translate mapping should be added.";
+if (!`RetargeterAddMapping($retargeter, "Hips", "R", "", "3")`)
+    error "a rotate mapping should be added.";
+if (`RetargeterGetNumMappings($retargeter)` != 2 || !`RetargeterHasMapping($retargeter, "Hips")`)
+    error "both mappings should be there.";
+
+string $destsFor[] = RetargeterGetDestinationsForMapping($retargeter, "Hips");
+if (size($destsFor) != 2 || $destsFor[0] != $rig || $destsFor[1] != $rig)
+    error "both mapping directions should name the rig.";
+string $destAttrs[] = RetargeterDestinationAttributes($retargeter);
+if (size($destAttrs) != 2 || $destAttrs[0] != ($rig + ".translate"))
+    error "the destination channel should be reported.";
+int $indices[] = RetargeterAssignedElementIndices($retargeter);
+if (size($indices) != 2 || $indices[0] != 3)
+    error "the element index should be reported.";
+
+RetargeterSetMappingOffsets($retargeter, "Hips", "T", "0.5", "1.5", "2.5");
+float $offset[] = RetargeterGetMappingOffsets($retargeter, "Hips", "T");
+if (size($offset) != 3 || $offset[0] != 0.5 || $offset[2] != 2.5)
+    error "the offsets should be kept.";
+
+if (!`RetargeterConnect($retargeter)` || !`RetargeterIsConnected($retargeter)`)
+    error "the retargeter should report being connected.";
+if (`RetargeterDisconnect($retargeter)`)
+    error "the retargeter should report being disconnected.";
+
+string $root = "/tmp/aztek_retargeter_batch";
+catchQuiet(`sysFile -delete ($root + "/mappings.txt")`);
+catchQuiet(`sysFile -removeEmptyDir $root`);
+sysFile -makeDir $root;
+string $file = $root + "/mappings.txt";
+RetargeterWriteToFile($retargeter, $file);
+if (!`filetest -e $file`)
+    error "the mapping file should be written.";
+RetargeterDeleteAllMappings($retargeter);
+if (`RetargeterGetNumMappings($retargeter)` != 0)
+    error "all mappings should be gone.";
+if (!`RetargeterReadFromFile($retargeter, $file)`)
+    error "the mapping file should be read back.";
+if (`RetargeterGetNumMappings($retargeter)` != 2)
+    error "the mappings should come back.";
+float $again[] = RetargeterGetMappingOffsets($retargeter, "Hips", "T");
+if ($again[1] != 1.5)
+    error "the offsets should survive the file.";
+
+RetargeterDeleteMapping($retargeter, "Hips", "T");
+if (`RetargeterGetNumMappings($retargeter)` != 1)
+    error "one mapping should be deleted.";
+
+string $lost = `createNode transform -n batchLost`;
+RetargeterAddMapping($retargeter, "Spine", "T", $lost, "4");
+delete $lost;
+RetargeterRemoveInvalidMappings($retargeter, {"Spine"});
+if (`RetargeterHasMapping($retargeter, "Spine")`)
+    error "the mapping to a missing rig should be removed.";
+
+RetargeterDelete($retargeter);
+if (`RetargeterExists($retargeter)`)
+    error "the retargeter should be deleted.";
+
+print "retargeter batch check passed.\n";

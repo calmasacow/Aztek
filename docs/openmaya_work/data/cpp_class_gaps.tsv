@@ -186,10 +186,10 @@ MOpenCLInfo	present	10	13	0		11	0
 MPaintMessage	present	2	2	0			2	0
 MParentingEdit	present	6	7	0		6	0
 MPlane	present	6	7	0			9	0
-MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
+MPlug	present	90	85	0			148	0
 MPlugArray	present	20	20	0			26	0
 MPluginCallableInfo	present	0	0	0			0	0
-MPoint	present	21	24	0		operator()(ref 0/kit 1)	44	1
+MPoint	present	21	24	0			44	0
 MPointArray	present	20	33	0			33	0
 MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	present	6	6	0		6	0

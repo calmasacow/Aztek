@@ -1,0 +1,91 @@
+// polyReduce template through the bundled script: both histories, the version switch, termination
+// results, symmetry, triangulate and the string control.
+
+source AEpolyReduceTemplate;
+
+string $node = `createNode polyReduce -n batchReduce`;
+window -width 520 -height 760 batchReduceWin;
+columnLayout batchReduceCol;
+AEpolyReduceHistoryNew(
+    ($node + ".version"), ($node + ".termination"), ($node + ".percentage"),
+    ($node + ".vertexCount"), ($node + ".triangleCount"), ($node + ".keepQuadsWeight"),
+    ($node + ".compactness"), ($node + ".triangulate"), ($node + ".cachingReduce"),
+    ($node + ".uvWeights"), ($node + ".colorWeights"), ($node + ".vertexWeightCoefficient"),
+    ($node + ".invertVertexWeights"), ($node + ".sharpness"), ($node + ".useVirtualSymmetry"),
+    ($node + ".symmetryTolerance"), ($node + ".symmetryPlane"), ($node + ".keepBorder"),
+    ($node + ".keepBorderWeight"), ($node + ".keepMapBorder"), ($node + ".keepMapBorderWeight"),
+    ($node + ".keepColorBorder"), ($node + ".keepColorBorderWeight"), ($node + ".keepFaceGroupBorder"),
+    ($node + ".keepFaceGroupBorderWeight"), ($node + ".keepHardEdge"), ($node + ".keepHardEdgeWeight"),
+    ($node + ".keepCreaseEdge"), ($node + ".keepCreaseEdgeWeight"), ($node + ".keepOriginalVertices"),
+    ($node + ".vertexMapName"), ($node + ".border"), ($node + ".line"), ($node + ".detail"));
+showWindow batchReduceWin;
+
+if (!`control -exists "batchReduceWin|batchReduceCol|AEpolyReduceMayaLayout"`)
+    error "the Maya history should be there.";
+if (!`control -exists "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout"`)
+    error "the Softimage history should be there.";
+AEpolyReduceTemplate($node);
+
+setAttr ($node + ".version") 1;
+AEpolyReduceVersionChanged("batchReduceWin|batchReduceCol");
+if (!`control -query -visible "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout"`)
+    error "version 1 should show the Softimage history.";
+if (`control -query -visible "batchReduceWin|batchReduceCol|AEpolyReduceMayaLayout"`)
+    error "version 1 should hide the Maya history.";
+
+setAttr ($node + ".percentage") 37;
+setAttr ($node + ".vertexCount") 37;
+setAttr ($node + ".triangleCount") 37;
+AEpolyReduceRecordTermResults("batchReduceWin|batchReduceCol", ($node + ".termination"));
+if (`optionVar -query ("pe_percentageAchieved_" + $node)` != 37)
+    error "the achieved percentage should be cached.";
+setAttr ($node + ".termination") 1;
+AEpolyReduceTerminationChanged("batchReduceWin|batchReduceCol", ($node + ".termination"), 1);
+if (`getAttr ($node + ".vertexCount")` != 37)
+    error "the new target should take the cached result.";
+AEpolyReduceTermAttrChanged("batchReduceWin|batchReduceCol", ($node + ".termination"), 1);
+AEpolyReduceTermUIChanged("batchReduceWin|batchReduceCol", ($node + ".termination"), 1);
+AEpolyReduceTermField("batchReduceWin|batchReduceCol", ($node + ".triangleCount"), "Triangles");
+
+setAttr ($node + ".triangulate") true;
+AEpolyReduceTriangulateChanged("batchReduceWin|batchReduceCol");
+if (`attrFieldSliderGrp -query -enable "batchReduceWin|batchReduceCol|AEpolyReduceMayaLayout|AEpolyReduceKeepQuadsField"`)
+    error "triangulate should dim the keep quads field.";
+setAttr ($node + ".triangulate") false;
+AEpolyReduceTriangulateChanged("batchReduceWin|batchReduceCol");
+
+setAttr ($node + ".keepQuadsWeight") 0;
+setAttr ($node + ".useVirtualSymmetry") 2;
+AEpolyReduceUpdateSymmetry("batchReduceWin|batchReduceCol");
+if (!`attrEnumOptionMenuGrp -query -enable "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSymmetryType"`)
+    error "symmetry should be enabled without quads.";
+
+string $feature = "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEPolyReduceFeaturePreservationOptions|AEpolyReduceKeepBorder";
+checkBox -edit -value true ($feature + "|box");
+AEpolyReduceCheckBoxSliderEnable($feature);
+if (!`floatField -query -enable ($feature + "|field")`)
+    error "the checked border should enable its field.";
+
+textFieldGrp -edit -text "batchUV" "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEpolyReduceAdvancedOptions|AEpolyReduceVertexMapName";
+polyReduceStringControlGrpUIChanged(($node + ".vertexMapName"), "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEpolyReduceAdvancedOptions", "AEpolyReduceVertexMapName");
+if (`getAttr ($node + ".vertexMapName")` != "batchUV")
+    error "the string control should write its plug.";
+setAttr ($node + ".vertexMapName") -type "string" "otherUV";
+polyReduceStringControlGrpAttrChanged(($node + ".vertexMapName"), "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEpolyReduceAdvancedOptions", "AEpolyReduceVertexMapName");
+if (`textFieldGrp -query -text "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout|AEpolyReduceAdvancedOptions|AEpolyReduceVertexMapName"` != "otherUV")
+    error "the string control should follow its plug.";
+
+AEpolyReduceHistoryReplace(
+    ($node + ".version"), ($node + ".termination"), ($node + ".percentage"),
+    ($node + ".vertexCount"), ($node + ".triangleCount"), ($node + ".keepQuadsWeight"),
+    ($node + ".compactness"), ($node + ".triangulate"), ($node + ".cachingReduce"),
+    ($node + ".uvWeights"), ($node + ".colorWeights"), ($node + ".vertexWeightCoefficient"),
+    ($node + ".invertVertexWeights"), ($node + ".sharpness"), ($node + ".useVirtualSymmetry"),
+    ($node + ".symmetryTolerance"), ($node + ".symmetryPlane"), ($node + ".keepBorder"),
+    ($node + ".keepBorderWeight"), ($node + ".keepMapBorder"), ($node + ".keepMapBorderWeight"),
+    ($node + ".keepColorBorder"), ($node + ".keepColorBorderWeight"), ($node + ".keepFaceGroupBorder"),
+    ($node + ".keepFaceGroupBorderWeight"), ($node + ".keepHardEdge"), ($node + ".keepHardEdgeWeight"),
+    ($node + ".keepCreaseEdge"), ($node + ".keepCreaseEdgeWeight"), ($node + ".keepOriginalVertices"),
+    ($node + ".vertexMapName"), ($node + ".border"), ($node + ".line"), ($node + ".detail"));
+
+print "AEpolyReduceTemplate batch check passed.\n";

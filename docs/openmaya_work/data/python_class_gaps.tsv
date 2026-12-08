@@ -42,7 +42,7 @@ MDagModifier	maya.OpenMaya	present	5	23	0
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	51	44	acceptedTypeIds; asAddr; asDouble2; asDouble4; asFloat2; asGenericBool; asGenericChar; asGenericDouble; asGenericFloat; asGenericInt; asGenericInt64; asGenericShort; asInt2; asLong2; asLong3; asNurbsCurve; asNurbsCurveTransformed; asNurbsSurface; asNurbsSurfaceTransformed; asShort2; asSubdSurface; asSubdSurfaceTransformed; asUChar; attribute; copyWritable; datablock; geometryTransformMatrix; isGeneric; numericType; set; set2Double; set2Float; set2Int; set2Short; set4Double; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericInt; setGenericInt64; setGenericShort; type; typeId		
+MDataHandle	maya.OpenMaya	present	96	95	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		
@@ -55,7 +55,7 @@ MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoA
 MExternalContentInfoTable		missing class	7	0	7	(whole class)		
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
-MFileIO		missing class	66	0	66	(whole class)		
+MFileIO	maya.OpenMaya	present	66	66	0			
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
@@ -68,7 +68,7 @@ MFnAmbientLight		missing class	11	0	11	(whole class)
 MFnAnisotropyShader		missing class	21	0	21	(whole class)		
 MFnAreaLight		missing class	5	0	5	(whole class)		
 MFnArrayAttrsData		missing class	17	0	17	(whole class)		
-MFnAssembly		missing class	31	0	31	(whole class)		
+MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
 MFnBlinnShader		missing class	9	0	9	(whole class)		
@@ -100,7 +100,7 @@ MFnLightDataAttribute		missing class	8	0	8	(whole class)
 MFnMatrixArrayData		missing class	10	0	10	(whole class)		
 MFnMatrixAttribute	maya.OpenMaya	present	7	83	1	getDefault		kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	8	1	isTransformation		
-MFnMesh	maya.OpenMaya	present	214	137	153	addHoles; addPolygon; assignColor; assignColors; assignUV; binaryBlindDataComponentId; booleanOp; booleanOps; cachedIntersectionAcceleratorInfo; cleanupEdgeSmoothing; clearBlindData; clearColors; clearGlobalIntersectionAcceleratorInfo; clearUVs; collapseEdges; collapseFaces; componentTypeFromName; componentTypeName; copy; copyInPlace; copyUVSetWithName; createBlindDataType; createColorSet; createColorSetWithName; createInPlace; currentColorSetName; deleteColorSet; deleteEdge; deleteFace; deleteVertex; displayColors; duplicateFaces; extractFaces; extrudeEdges; extrudeFaces; freeCachedIntersectionAccelerator; generateSmoothMesh; getAssociatedColorSetInstances; getAssociatedUVSetInstances; getAssociatedUVSetTextures; getAxisAtPoint; getBinaryBlindData; getBinormals; getBlindDataAttrNames; getBlindDataFaceVertexIndices; getBlindDataTypes; getBoolBlindData; getCheckSamePointTwice; getClosestUVs; getColor; getColorIndex; getColorRepresentation; getColorSetFamilyNames; getColorSetNames; getColorSetsInFamily; getColors; getConnectedShaders; getCreaseEdges; getCreaseVertices; getCurrentColorSetName; getDoubleBlindData; getFaceUVSetNames; getFaceVertexBinormal; getFaceVertexBinormals; getFaceVertexBlindDataIndex; getFaceVertexColorIndex; getFaceVertexColors; getFaceVertexTangent; getFaceVertexTangents; getFloatBlindData; getHoles; getIntBlindData; getInvisibleFaces; getPinUVs; getPointsAtUV; getRawDoublePoints; getRawNormals; getRawPoints; getSmoothMeshDisplayOptions; getStringBlindData; getTangentId; getTangents; getTriangleOffsets; getUV; getUVAtPoint; getUVSetFamilyNames; getUVSetsInFamily; getUvShellsIds; getVertexColors; globalIntersectionAcceleratorsInfo; hasAlphaChannels; hasBlindData; hasBlindDataComponentId; hasColorChannels; intersect; intersectFaceAtUV; isBlindDataTypeUsed; isColorClamped; isColorSetPerInstance; isEdgeSmooth; isNormalLocked; isPolygonUVReversed; isRightHandedTangent; isUVSetPerInstance; lockFaceVertexNormals; lockVertexNormals; metadata; polyTriangulate; removeFaceColors; removeFaceVertexColors; removeVertexColors; setBinaryBlindData; setBoolBlindData; setCheckSamePointTwice; setColor; setColors; setCreaseEdges; setCreaseVertices; setCurrentColorSetName; setDisplayColors; setDoubleBlindData; setEdgeSmoothing; setEdgeSmoothings; setFaceColor; setFaceColors; setFaceVertexColor; setFaceVertexColors; setFaceVertexNormal; setFaceVertexNormals; setFloatBlindData; setIntBlindData; setInvisibleFaces; setIsColorClamped; setMetadata; setNormals; setPinUVs; setSmoothMeshDisplayOptions; setSomeColors; setSomeUVs; setStringBlindData; setUV; setVertexColor; setVertexColors; setVertexNormal; setVertexNormals; sortIntersectionFaceTriIds; split; stringBlindDataComponentId; subdivideEdges; subdivideFaces; unlockFaceVertexNormals; unlockVertexNormals; validateMetadata	kAlpha; kDifference; kInternalPoint; kIntersection; kInvalid; kOnEdge; kRGB; kRGBA; kUnion	kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
+MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
 MFnMeshData		missing class	5	0	5	(whole class)		
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight		missing class	6	0	6	(whole class)		
@@ -114,7 +114,7 @@ MFnNurbsSurfaceData		missing class	5	0	5	(whole class)
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
 MFnPhongShader		missing class	7	0	7	(whole class)		
-MFnPlugin	maya.OpenMaya	present	70	20	50	addMenuItem; deregisterAnimCurveInterpolator; deregisterAttributePatternFactory; deregisterCacheFormat; deregisterConstraintCommand; deregisterContextCommand; deregisterControlCommand; deregisterDevice; deregisterDisplayFilter; deregisterDragAndDropBehavior; deregisterEvaluator; deregisterIkSolver; deregisterImageFile; deregisterModelEditorCommand; deregisterRenderPassImpl; deregisterRenderer; deregisterTopologyEvaluator; deregisterURIFileResolver; findPlugin; getCallableInfo; isNodeRegistered; matrixTypeIdFromXformId; registerAnimCurveInterpolator; registerAttributePatternFactory; registerBakeEngine; registerCacheFormat; registerConstraintCommand; registerContextCommand; registerControlCommand; registerDevice; registerDisplayFilter; registerDragAndDropBehavior; registerEvaluator; registerIkSolver; registerImageFile; registerMaterialInfo; registerModelEditorCommand; registerRenderPassImpl; registerRenderer; registerTopologyEvaluator; registerTransform; registerUIStrings; registerURIFileResolver; registeringCallableScript; removeMenuItem; setCallableInfo; setRegisteringCallableScript; setVersion; unregisterBakeEngine; unregisterMaterialInfo		
+MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	7	1	constData		
 MFnPointArrayData		missing class	10	0	10	(whole class)		
 MFnPointLight		missing class	5	0	5	(whole class)		
@@ -124,7 +124,7 @@ MFnSet	maya.OpenMaya	present	19	52	5	getIntersection; getUnion; hasRestrictions;
 MFnSingleIndexedComponent	maya.OpenMaya	present	12	20	1	elementMax		
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight		missing class	21	0	21	(whole class)		
-MFnStandardSurfaceShader		missing class	83	0	83	(whole class)		
+MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
 MFnStringArrayData		missing class	10	0	10	(whole class)		
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd	maya.OpenMaya	present	80	80	0			
@@ -140,7 +140,7 @@ MFnUintArrayData		missing class	10	0	10	(whole class)
 MFnUnitAttribute	maya.OpenMaya	present	20	98	5	getDefault; getSoftMax; getSoftMin; hasSoftMax; hasSoftMin		kDelete; kNothing; kNothingChanged; kReset
 MFnVectorArrayData		missing class	10	0	10	(whole class)		
 MFnVolumeLight		missing class	19	0	19	(whole class)		
-MGlobal	maya.OpenMaya	present	92	39	63	addToModel; addToModelAt; animSelectionMask; callPythonFunction; catchAndReportPythonException; closeErrorLog; componentSelectionMask; currentToolContext; customVersion; customVersionClient; customVersionMajor; customVersionMinor; customVersionString; defaultErrorLogPathName; deleteNode; disableStow; doErrorLogEntry; errorLogPathName; errorLoggingIsOn; executeTaskOnIdle; formatPythonError; getAbsolutePathToResources; getAssociatedSets; getOptionVarValue; getPreselectionHiliteList; getRichSelection; getUILanguage; isCustomVersion; isDefaultLanguage; isSelected; miscSelectionMask; objectSelectionMask; optionVarDoubleValue; optionVarExists; optionVarIntValue; optionVarStringValue; removeFromModel; removeOptionVar; resetToDefaultErrorLogPathName; selectCommand; selectFromScreen; selectionMethod; selectionMode; setAnimSelectionMask; setComponentSelectionMask; setDisableStow; setDisplayCVs; setErrorLogPathName; setHiliteList; setMiscSelectionMask; setObjectSelectionMask; setOptionVarValue; setPreselectionHiliteList; setRichSelection; setSelectionMode; setTrackSelectionOrderEnabled; sourceFile; startErrorLogging; stopErrorLogging; trackSelectionOrderEnabled; unselect; unselectByName; viewFrame	kHighIdlePriority; kLowIdlePriority; kSelectLeafMode; kSelectRootMode; kSelectTemplateMode; kSurfaceSelectMethod; kVeryLowIdlePriority; kWireframeSelectMethod	
+MGlobal	maya.OpenMaya	present	92	92	0			
 MGraphNodeIterator		missing class	6	0	6	(whole class)		
 MIffFile		missing class	15	0	15	(whole class)		
 MIffTag		missing class	3	0	3	(whole class)		
@@ -248,7 +248,7 @@ MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
-MTesselationParams		missing class	30	0	30	(whole class)		
+MTesselationParams	maya.OpenMaya	present	30	28	0			
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		
@@ -260,7 +260,7 @@ MTopologyClusterNode		missing class	4	0	4	(whole class)
 MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
 MTrimBoundaryArray		missing class	18	0	18	(whole class)		
 MTypeId	maya.OpenMaya	present	7	1	0			
-MURI		missing class	44	0	44	(whole class)		
+MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array		missing class	20	0	20	(whole class)		
 MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MUniqueString		missing class	12	0	12	(whole class)		
