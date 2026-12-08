@@ -39,13 +39,24 @@ not an implementation branch.
 ## Status
 
 - Five C++ modules listed: 271 + 53 + 33 + 120 + 65 class entries, with duplicates across modules.
-- Python 1.0 audit: 105 reference classes present somewhere across the three 1.0 modules; 961 documented names missing
-  from those classes; 2,078 names belong to absent classes.
+- C++ plug-in kit (08/12/2026): all 271 documented classes are present; 4,955 of 4,972 documented members are
+  implemented (99.7%). The 17 remaining members are on `MPlug`, which is in progress, and `MPoint`'s single
+  extra-overload record is being reconciled.
+- Python 1.0 (08/12/2026): 105 of the 271 documented classes are present across the three 1.0 modules — 2,005 of
+  2,855 documented member names (70.2%), with 850 member names and 61 constants still missing; the other 166 classes
+  are absent.
 - Name mismatches: 24 confirmed 1.0-name aliases and no probable aliases. The confirmed rows include the reported
   `MItMeshFaceVertex.vertId` and `faceVertId` cases.
 - Dependencies: 2,577 class-level edges over 542 class entries. OpenMaya is the foundation; Anim, FX and Render depend
   on it; UI depends on both OpenMaya and Render.
 - The C++ kit and the Python 1.0 module are separate surfaces. A method added in one does not appear in the other.
+
+### Completed in the current round (08/12/2026)
+
+- C++ kit: `MFileIO` and `MFnNurbsSurface` were verified complete against their documented surfaces.
+- Python 1.0: `MDGModifier`, `MFileObject`, `MFnAttribute`, `MItMeshVertex`, `MFnTransform`, `MArrayDataHandle` and
+  `MArgParser` were completed, each recorded with 0 missing members and 0 missing constants.
+- In progress: `MPlug` (C++), and `MFnMesh` and `MGlobal` (Python 1.0).
 
 ## How the lists were made
 
