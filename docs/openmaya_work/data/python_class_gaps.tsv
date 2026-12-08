@@ -4,13 +4,13 @@ MAngle	maya.OpenMaya	present	20	22	0
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
 MArgParser	maya.OpenMaya	present	27	33	0			
-MArrayDataBuilder		missing class	12	0	12	(whole class)		
+MArrayDataBuilder	maya.OpenMaya	present	12	9	0			
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
 MAttributeIndex	maya.OpenMaya	present	19	19	0			
 MAttributePattern		missing class	13	0	13	(whole class)		
 MAttributePatternArray		missing class	19	0	19	(whole class)		
-MAttributeSpec	maya.OpenMaya	present	10	10	0			
+MAttributeSpec	maya.OpenMaya	present	10	6	0			
 MAttributeSpecArray	maya.OpenMaya	present	19	16	0			
 MAutoCLEvent		missing class	14	0	14	(whole class)		
 MAutoCLKernel		missing class	14	0	14	(whole class)		
@@ -231,7 +231,7 @@ MPxTransformationMatrix	maya.OpenMayaMPx	present	50	61	13	asInterpolationMatrix;
 MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
 MQuaternion	maya.OpenMaya	present	30	28	1	scaleIt		kTolerance
 MRampAttribute	maya.OpenMaya	present	25	23	3	getNumEntries; sampleColorRamp; sampleValueRamp		
-MRichSelection		missing class	9	0	9	(whole class)		
+MRichSelection	maya.OpenMaya	present	9	10	0			
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
 MScriptUtil	maya.OpenMaya	present	103	89	15	asUint2Ptr; asUint3Ptr; asUint4Ptr; getShort2ArrayItem; getShort3ArrayItem; getShort4ArrayItem; getUint2ArrayItem; getUint3ArrayItem; getUint4ArrayItem; setShort2ArrayItem; setShort3ArrayItem; setShort4ArrayItem; setUint2ArrayItem; setUint3ArrayItem; setUint4ArrayItem		
 MSelectionList	maya.OpenMaya	present	19	19	1	intersect		
