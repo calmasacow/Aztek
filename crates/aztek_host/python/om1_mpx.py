@@ -101,6 +101,80 @@ def asMPxPtr(obj):
     return obj
 
 
+class MPxCustomEvaluator:
+    """The base for a custom evaluator.
+
+    Aztek evaluates its graph directly and has no evaluation manager to hand subgraphs to, so an evaluator's state is
+    kept here and the graph and cluster calls are answered without a graph to walk: a node is never marked, a cluster
+    never initializes and no execution is pruned. A plug-in that derives from this class can override the virtual
+    calls; the host does not call them.
+    """
+
+    kConsolidateNone = 0
+    kConsolidateSubgraph = 1
+    kConsolidateFlood = 2
+
+    def __init__(self):
+        self._active = False
+        self._ready = False
+        self._consolidation = MPxCustomEvaluator.kConsolidateNone
+
+    @staticmethod
+    def className():
+        return "MPxCustomEvaluator"
+
+    def active(self, status=None):
+        return self._active
+
+    def setActive(self, isNowActive, status=None):
+        self._active = bool(isNowActive)
+        return None
+
+    def ready(self, status=None):
+        return self._ready
+
+    def setReady(self, isNowReady, status=None):
+        self._ready = bool(isNowReady)
+        return None
+
+    def consolidation(self, status=None):
+        return self._consolidation
+
+    def setConsolidation(self, newType, status=None):
+        if newType not in (self.kConsolidateNone, self.kConsolidateSubgraph, self.kConsolidateFlood):
+            raise RuntimeError("(kInvalidParameter): Unknown consolidation type")
+        self._consolidation = newType
+        return None
+
+    def markIfSupported(self, node):
+        # Without an evaluation manager no node is scheduled through a custom evaluator.
+        return False
+
+    def preEvaluate(self, graph):
+        return None
+
+    def postEvaluate(self, graph):
+        return None
+
+    def clusterInitialize(self, cluster):
+        return False
+
+    def clusterReady(self, cluster):
+        return False
+
+    def clusterTerminate(self, cluster):
+        return None
+
+    def clusterEvaluate(self, cluster):
+        return None
+
+    def wantPruneExecution(self):
+        return False
+
+    def pruneExecution(self, cluster):
+        return False
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Transforms
 
