@@ -12,8 +12,9 @@ the authority for the work item format, GitHub claims, branches and worktrees, s
 and the definition of done. This plan decides what to port and in which order; the orchestration document decides how
 agents claim and land it.
 
-The figures below are from `parity/mel_procs.tsv` and `parity/commands.tsv` at commit `d547268`, 02/12/2026. They move
-as rows are ticked.
+The inventory figures below are from `parity/mel_procs.tsv` and `parity/commands.tsv` at commit `d547268`, 02/12/2026;
+they are the baseline the phase targets were set from. Current totals and the files finished since are in
+[Progress](#7-progress-08122026).
 
 ## 1. Scope and method
 
@@ -643,3 +644,53 @@ the 916. Treat both as provisional.
 `done` commands are registered but not complete; which of the 1,188 external files are in scope; whether XJEN is in
 scope; how many Attribute Editor templates are needed after the native-page decision; and what the 2027 installation
 will change. These are the questions the Phase 0 review and the first inventory must answer.
+
+## 7. Progress (08/12/2026)
+
+At commit `4ae91a70` the ledgers hold:
+
+| Measure | Procedures | Commands | Command flags |
+| --- | ---: | ---: | ---: |
+| Rows | 15,931 | 1,198 | 40,285 |
+| `done` | 7,237 | 959 | 31,072 |
+| `partial` | 488 | 2 | 4 |
+| `missing` | 5,415 | 139 | 6,505 |
+| `n/a` | 2,791 | 98 | 2,704 |
+| Applicable rows | 13,140 | 1,100 | 37,581 |
+| Covered (`done` + half of `partial`) | **56.9%** | **87.3%** | **82.7%** |
+
+Since 02/12, 24 files have been ported and merged with every ledger row `done` — 367 procedures:
+
+| File | Rows |
+| --- | ---: |
+| `polyBrushControl.mel` | 17 |
+| `hyperShadeBinsUI.mel` | 17 |
+| `hikRigCreationUtils.mel` | 17 |
+| `menuEditorWnd.mel` | 16 |
+| `hikRigDisplayUtils.mel` | 16 |
+| `hikCharacterControlsUtils.mel` | 17 |
+| `createATOMTemplate.mel` | 16 |
+| `componentEditorWindow.mel` | 17 |
+| `AEdynParticleInstancerNew.mel` | 16 |
+| `AEVROverrideFlags.mel` | 16 |
+| `skinClusterInflMenu.mel` | 15 |
+| `namespaceEditor.mel` | 16 |
+| `emitterPaint.mel` | 15 |
+| `renderCreateBarUI.mel` | 14 |
+| `hyperUserInit.mel` | 14 |
+| `hikInputSourceUtils.mel` | 15 |
+| `hikDefinitionOperations.mel` | 18 |
+| `editMetadataWindow.mel` | 14 |
+| `dynRelEditorPane.mel` | 14 |
+| `createNodePanel.mel` | 14 |
+| `crackShatter.mel` | 14 |
+| `lightning.mel` | 13 |
+| `performVisualizeMetadataOptions.mel` | 13 |
+| `rendRelPanel.mel` | 13 |
+
+The remaining work is the long tail: 5,415 missing procedures, concentrated in the large startup and editor windows
+named in section 4. The two largest remaining files, `createPrefWndUI` (172) and `drInit` (161), are still untouched.
+
+Each completed file ships its bundled-script entry, a `PARITY.md` note, its host limitations in
+[SCRIPT_GAPS.md](SCRIPT_GAPS.md), a Rust test and a batch check. Window procedures are exercised through the headless
+script-UI path on this host; the Linux CI job runs the same checks under Xvfb.

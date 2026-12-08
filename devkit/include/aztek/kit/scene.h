@@ -65,6 +65,7 @@ class MPlug {
 public:
     enum MValueSelector { kAll, kNonDefault, kChanged, kLastAttrSelector };
     enum FreeToChangeState { kFreeToChange, kNotFreeToChange, kChildrenNotFreeToChange };
+    static const char* className() { return "MPlug"; }
     MPlug();
     MPlug(const MObject& node, const MObject& attribute);
     MPlug(const MPlug& other);
@@ -96,7 +97,7 @@ public:
     bool isConnected(MStatus* status = 0) const;
     bool isSource(MStatus* status = 0) const;
     bool isDestination(MStatus* status = 0) const;
-    bool isFreeToChange(bool checkParents = true, bool checkChildren = true, MStatus* status = 0) const;
+    FreeToChangeState isFreeToChange(bool checkParents = true, bool checkChildren = true, MStatus* status = 0) const;
     unsigned int logicalIndex(MStatus* status = 0) const;
     MPlug array(MStatus* status = 0) const;
     MPlug parent(MStatus* status = 0) const;
@@ -113,23 +114,33 @@ public:
     MPlug elementByLogicalIndex(unsigned int i, MStatus* status = 0) const;
     MPlug elementByPhysicalIndex(unsigned int i, MStatus* status = 0) const;
     MPlug operator[](unsigned int physical) const;
+    MPlug operator[](MObject& attr) const { return child(attr); }
     bool connectedTo(MPlugArray& out, bool asDst, bool asSrc, MStatus* status = 0) const;
     MPlug source(MStatus* status = 0) const;
     MPlug sourceWithConversion(MStatus* status = 0) const;
     bool destinations(MPlugArray& out, MStatus* status = 0) const;
     MStatus selectAncestorLogicalIndex(unsigned int index, const MObject& attr = MObject::kNullObj);
+    // The value selectors cover arrays and compounds before writing lines; kChanged also keeps leaves this session
+    // changed even when they are back at their default.
     MStatus getSetAttrCmds(MStringArray& cmds, MValueSelector valueSelector = kAll, bool useLongNames = false);
+    // A plug with no stored value of its own: a computed output.
     bool isProcedural(MStatus* status = 0) const;
     MPlug connectionByPhysicalIndex(unsigned int physicalIndex, MStatus* status = 0) const;
+    // Follows the destinations past unitConversion nodes, which only carry their input onwards.
     bool destinationsWithConversions(MPlugArray& destinations, MStatus* status = 0) const;
     bool isChannelBoxFlagSet(MStatus* status = 0) const;
+    // Caching is kept with the attribute; a built-in attribute's switch is remembered by the session.
     bool isCachingFlagSet(MStatus* status = 0) const;
     MStatus setCaching(bool caching);
     bool isFromReferencedFile(MStatus* status = 0) const;
+    // The host has no shading-connection bypass: a plug counts as ignored when its node is hidden from rendering
+    // or is an intermediate object.
     bool isIgnoredWhenRendering(MStatus* status = 0) const;
     bool isDefaultValue(bool forceEval = true, MStatus* status = 0) const;
+    // The block's handle for this plug; empty when the block belongs to another node.
     MDataHandle constructHandle(MDataBlock& block) const;
     void destructHandle(MDataHandle& handle) const;
+    // Plug-in data lives in a compute block; outside one the call reports that it cannot write there.
     MStatus setMPxData(const MPxData* data);
     MStatus setMDataHandle(const MDataHandle& handle);
     MStatus setNumElements(unsigned int count);
@@ -148,6 +159,19 @@ public:
     MDistance asMDistance(MStatus* status = 0) const;
     MTime asMTime(MStatus* status = 0) const;
     MObject asMObject(MStatus* status = 0) const;
+    MObject asMObject(const MDGContext& context, MStatus* status = 0) const;
+    MDataHandle asMDataHandle(const MDGContext& context, MStatus* status = 0) const;
+    double asDouble(const MDGContext& context, MStatus* status = 0) const;
+    float asFloat(const MDGContext& context, MStatus* status = 0) const;
+    int64_t asInt64(const MDGContext& context, MStatus* status = 0) const;
+    int asInt(const MDGContext& context, MStatus* status = 0) const;
+    short asShort(const MDGContext& context, MStatus* status = 0) const;
+    bool asBool(const MDGContext& context, MStatus* status = 0) const;
+    MDistance asMDistance(const MDGContext& context, MStatus* status = 0) const;
+    MAngle asMAngle(const MDGContext& context, MStatus* status = 0) const;
+    MTime asMTime(const MDGContext& context, MStatus* status = 0) const;
+    char asChar(const MDGContext& context, MStatus* status = 0) const;
+    MString asString(const MDGContext& context, MStatus* status = 0) const;
     MStatus getValue(bool& v) const;
     MStatus getValue(int& v) const;
     MStatus getValue(short& v) const;
@@ -158,17 +182,37 @@ public:
     MStatus getValue(MAngle& v) const;
     MStatus getValue(MDistance& v) const;
     MStatus getValue(MTime& v) const;
+    MStatus getValue(int64_t& v) const;
+    MStatus getValue(char& v) const;
+    MStatus getValue(MDataHandle& v) const;
+    MStatus getValue(MObject& v, MDGContext& context) const;
+    MStatus getValue(MDataHandle& v, MDGContext& context) const;
+    MStatus getValue(double& v, MDGContext& context) const;
+    MStatus getValue(float& v, MDGContext& context) const;
+    MStatus getValue(int64_t& v, MDGContext& context) const;
+    MStatus getValue(int& v, MDGContext& context) const;
+    MStatus getValue(short& v, MDGContext& context) const;
+    MStatus getValue(bool& v, MDGContext& context) const;
+    MStatus getValue(MDistance& v, MDGContext& context) const;
+    MStatus getValue(MAngle& v, MDGContext& context) const;
+    MStatus getValue(MTime& v, MDGContext& context) const;
+    MStatus getValue(char& v, MDGContext& context) const;
+    MStatus getValue(MString& v, MDGContext& context) const;
     MStatus setValue(bool v);
     MStatus setValue(int v);
     MStatus setValue(short v);
     MStatus setValue(float v);
     MStatus setValue(double v);
+    MStatus setValue(int64_t v);
     MStatus setValue(const MString& v);
     MStatus setValue(const char* v);
     MStatus setValue(const MObject& data);
     MStatus setValue(const MAngle& v);
     MStatus setValue(const MDistance& v);
     MStatus setValue(const MTime& v);
+    MStatus setValue(const MPxData* data);
+    MStatus setValue(const MDataHandle& handle);
+    MStatus setValue(char v);
     MStatus setBool(bool v);
     MStatus setChar(char v);
     MStatus setShort(short v);

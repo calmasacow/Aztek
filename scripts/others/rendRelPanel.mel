@@ -1,0 +1,328 @@
+// rendRelPanel: the rendering relationship panel, pairing an outliner with the light and shading lists. The panel's
+// Mode, Edit and List menus drive the rendering relation editor; the host has no lightListEditor command, so the panel
+// keeps a light or shading-group list of its own and the mode, selection and all-shading-groups choices in option
+// variables, and docs/SCRIPT_GAPS.md records it.
+
+// The state the fallback list and menus read. With a lightListEditor these are kept by the editor itself.
+proc string rrpMode(string $editorName)
+{
+    if (`exists lightListEditor`)
+        return `lightListEditor -query -mode $editorName`;
+    if (`optionVar -exists rendRelPanelMode`)
+        return `optionVar -query rendRelPanelMode`;
+    return "lightLists";
+}
+
+proc int rrpSingle(string $editorName)
+{
+    if (`exists lightListEditor`)
+        return `lightListEditor -query -singleSelection $editorName`;
+    if (`optionVar -exists rendRelPanelSingleSelection`)
+        return `optionVar -query rendRelPanelSingleSelection`;
+    return 1;
+}
+
+proc int rrpAllGroups(string $editorName)
+{
+    if (`exists lightListEditor`)
+        return `lightListEditor -query -allShadingGroups $editorName`;
+    if (`optionVar -exists rendRelPanelAllShadingGroups`)
+        return `optionVar -query rendRelPanelAllShadingGroups`;
+    return 0;
+}
+
+// The list widget standing in for the rendering relation editor's list.
+proc string rrpListWidget(string $editorName)
+{
+    string $name = $editorName + "List";
+    if (`textScrollList -exists $name`)
+        return $name;
+    return "";
+}
+
+proc rrpFillList(string $editorName)
+{
+    string $list = rrpListWidget($editorName);
+    if ($list == "")
+        return;
+    catchQuiet(`textScrollList -edit -removeAll $list`);
+    string $items[];
+    if (rrpMode($editorName) == "shadingLists") {
+        string $groups[] = `ls -type shadingEngine`;
+        for ($group in $groups)
+            $items[size($items)] = $group;
+    } else {
+        string $lights[] = `ls -type light`;
+        for ($light in $lights)
+            $items[size($items)] = $light;
+    }
+    for ($item in $items)
+        catchQuiet(`textScrollList -edit -append $item $list`);
+}
+
+global proc showRendRelPanelMenu(int $show, string $menuBarLayout)
+{
+    if ($show)
+        catchQuiet(`menuBarLayout -edit -height 25 $menuBarLayout`);
+    else
+        catchQuiet(`menuBarLayout -edit -height 1 $menuBarLayout`);
+    optionVar -intValue showRendRelPanelMenu $show;
+}
+
+global proc buildRRPeditMenu(string $editorName, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    string $addItem = $editorName + "addItem";
+    string $removeItem = $editorName + "removeItem";
+    string $createGroupItem = $editorName + "createSGitem";
+
+    if (`menu -query -numberOfItems $parentMenu` == 0) {
+        string $addCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -add " + $editorName)
+            : ("optionVar -stringValue rendRelPanelLastEdit add");
+        menuItem -label "Add Selected Items" -command $addCommand $addItem;
+        string $removeCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -remove " + $editorName)
+            : ("optionVar -stringValue rendRelPanelLastEdit remove");
+        menuItem -label "Remove Selected Items" -command $removeCommand $removeItem;
+        menuItem -divider true;
+        menuItem -label "Create Shading Group" -command "sets -renderable 1 -empty" $createGroupItem;
+    }
+}
+
+global proc buildRRPmodeMenu(string $editorName, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    string $lightsItem = $editorName + "lightListsItem";
+    string $shadingItem = $editorName + "shadingListsItem";
+
+    if (`menu -query -numberOfItems $parentMenu` == 0) {
+        radioMenuItemCollection;
+        string $lightCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -mode lightLists " + $editorName)
+            : "optionVar -stringValue rendRelPanelMode lightLists";
+        menuItem -label "Lights" -radioButton true -command $lightCommand $lightsItem;
+        string $shadingCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -mode shadingLists " + $editorName)
+            : "optionVar -stringValue rendRelPanelMode shadingLists";
+        menuItem -label "Shading Groups" -radioButton true -command $shadingCommand $shadingItem;
+    }
+
+    string $mode = rrpMode($editorName);
+    catchQuiet(`menuItem -edit -radioButton ($mode == "lightLists") $lightsItem`);
+    catchQuiet(`menuItem -edit -radioButton ($mode == "shadingLists") $shadingItem`);
+}
+
+global proc buildRRPlistMenu(string $editorName, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    string $singleItem = $editorName + "singleSelectionItem";
+    string $multiItem = $editorName + "multiSelectionItem";
+    string $allGroupsItem = $editorName + "allShadingGroupsItem";
+
+    if (`menu -query -numberOfItems $parentMenu` == 0) {
+        radioMenuItemCollection;
+        string $singleCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -singleSelection " + $editorName)
+            : "optionVar -intValue rendRelPanelSingleSelection 1";
+        menuItem -label "Single Selection" -radioButton true -command $singleCommand $singleItem;
+        string $multiCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -multipleSelection " + $editorName)
+            : "optionVar -intValue rendRelPanelSingleSelection 0";
+        menuItem -label "Multiple Selection" -radioButton true -command $multiCommand $multiItem;
+        menuItem -divider true;
+        string $allCommand = `exists lightListEditor`
+            ? ("lightListEditor -edit -allShadingGroups " + $editorName)
+            : "optionVar -intValue rendRelPanelAllShadingGroups (1 - `optionVar -query rendRelPanelAllShadingGroups`)";
+        menuItem -label "All Shading Groups" -checkBox true -command $allCommand $allGroupsItem;
+    }
+
+    int $single = rrpSingle($editorName);
+    catchQuiet(`menuItem -edit -radioButton $single $singleItem`);
+    catchQuiet(`menuItem -edit -radioButton (! $single) $multiItem`);
+    catchQuiet(`menuItem -edit -checkBox (rrpAllGroups($editorName)) $allGroupsItem`);
+}
+
+global proc makeRendRelPanelMenu(string $editorName, string $menuBarLayoutName)
+{
+    setParent $menuBarLayoutName;
+    string $modeMenu = $editorName + "modeMenu";
+    string $editMenu = $editorName + "editMenu";
+    string $listMenu = $editorName + "listMenu";
+
+    menu -label "Mode" -tearOff true -allowOptionBoxes true $modeMenu;
+    catchQuiet(`menu -edit -postMenuCommand ("buildRRPmodeMenu " + $editorName + " " + $modeMenu) $modeMenu`);
+    setParent -menu ..;
+
+    menu -label "Edit" -tearOff true $editMenu;
+    catchQuiet(`menu -edit -postMenuCommand ("buildRRPeditMenu " + $editorName + " " + $editMenu) $editMenu`);
+    setParent -menu ..;
+
+    menu -label "List" -tearOff true $listMenu;
+    catchQuiet(`menu -edit -postMenuCommand ("buildRRPlistMenu " + $editorName + " " + $listMenu) $listMenu`);
+    setParent -menu ..;
+}
+
+global proc makeRendRelPanelPopupMenu(string $editorName)
+{
+    string $popup = $editorName + "menuPopup";
+    string $anchor = rrpListWidget($editorName);
+    if ($anchor == "")
+        $anchor = $editorName;
+    if (!`popupMenu -exists $popup`)
+        catchQuiet(`popupMenu -ctrlModifier false -button 3 -allowOptionBoxes false -parent $anchor $popup`);
+
+    string $modeMenu = $editorName + "modePopupMenu";
+    string $editMenu = $editorName + "editPopupMenu";
+    string $listMenu = $editorName + "listPopupMenu";
+
+    if (!`menuItem -exists $modeMenu`) {
+        catchQuiet(`menuItem -label "Mode" -tearOff true -subMenu true $modeMenu`);
+        catchQuiet(`menuItem -edit -postMenuCommand ("buildRRPmodeMenu " + $editorName + " " + $modeMenu) $modeMenu`);
+        setParent -menu ..;
+
+        catchQuiet(`menuItem -label "Edit" -tearOff true -subMenu true -allowOptionBoxes true $editMenu`);
+        catchQuiet(`menuItem -edit -postMenuCommand ("buildRRPeditMenu " + $editorName + " " + $editMenu) $editMenu`);
+        setParent -menu ..;
+
+        catchQuiet(`menuItem -label "List" -tearOff true -subMenu true $listMenu`);
+        catchQuiet(`menuItem -edit -postMenuCommand ("buildRRPlistMenu " + $editorName + " " + $listMenu) $listMenu`);
+        setParent -menu ..;
+    }
+}
+
+global proc rendRelPanel(string $panelName)
+{
+    global string $gMainPane;
+    if (!`scriptedPanelType -exists rendRelPanel`)
+        catchQuiet(`scriptedPanelType -createCallback createRendRelPanel -addCallback addRendRelPanel -removeCallback removeRendRelPanel -deleteCallback deleteRendRelPanel -saveStateCallback saveStateRendRelPanel rendRelPanel`);
+    setParent $gMainPane;
+    scriptedPanel -unParent -type rendRelPanel -label $panelName $panelName;
+}
+
+global proc createRendRelPanel(string $whichPanel)
+{
+    string $rendRelEd = $whichPanel + "RendRelEd";
+    string $outlineEd = $whichPanel + "OutlineEd";
+
+    if (`exists lightListEditor`) {
+        catchQuiet(`lightListEditor -unParent $rendRelEd`);
+    } else {
+        string $list = rrpListWidget($rendRelEd);
+        if ($list != "")
+            catchQuiet(`deleteUI $list`);
+        catchQuiet(`textScrollList -numberOfRows 12 ($rendRelEd + "List")`);
+    }
+
+    catchQuiet(`outlinerEditor -unParent -mainListConnection worldList -selectionConnection modelList $outlineEd`);
+}
+
+global proc addRendRelPanel(string $whichPanel)
+{
+    string $rendRelEd = $whichPanel + "RendRelEd";
+    string $outlineEd = $whichPanel + "OutlineEd";
+
+    waitCursor -state on;
+    string $frame = `frameLayout -borderVisible 0 -labelVisible 0 rreFrameLayout`;
+    string $pane = `paneLayout -configuration "vertical2" -paneSize 1 35 100 rrePaneLayout`;
+
+    catchQuiet(`outlinerEditor -edit -parent $pane $outlineEd`);
+    if (`exists lightListEditor`) {
+        catchQuiet(`lightListEditor -edit -parent $pane $rendRelEd`);
+    } else {
+        string $list = rrpListWidget($rendRelEd);
+        if ($list == "") {
+            setParent $pane;
+            $list = `textScrollList -numberOfRows 12 ($rendRelEd + "List")`;
+        } else {
+            catchQuiet(`control -edit -parent $pane $list`);
+        }
+        rrpFillList($rendRelEd);
+    }
+
+    string $menuBar = "";
+    catchQuiet($menuBar = `scriptedPanel -query -control $whichPanel`);
+    if ($menuBar != "")
+        makeRendRelPanelMenu($rendRelEd, $menuBar);
+
+    if (`optionVar -exists showRendRelPanelMenu` && $menuBar != "")
+        showRendRelPanelMenu(`optionVar -query showRendRelPanelMenu`, $menuBar);
+
+    makeRendRelPanelPopupMenu($rendRelEd);
+    setParent -top;
+    waitCursor -state off;
+}
+
+global proc removeRendRelPanel(string $whichPanel)
+{
+    string $rendRelEd = $whichPanel + "RendRelEd";
+    string $outlineEd = $whichPanel + "OutlineEd";
+
+    if (`outlinerEditor -exists $outlineEd`)
+        catchQuiet(`outlinerEditor -edit -unParent $outlineEd`);
+    if (`exists lightListEditor` && `lightListEditor -exists $rendRelEd`) {
+        catchQuiet(`lightListEditor -edit -unParent $rendRelEd`);
+    } else {
+        string $list = rrpListWidget($rendRelEd);
+        if ($list != "")
+            catchQuiet(`control -edit -unParent $list`);
+    }
+    // The frame and pane are named for the panel; the next panel makes its own.
+    if (`frameLayout -exists rreFrameLayout`)
+        catchQuiet(`deleteUI rreFrameLayout`);
+}
+
+global proc deleteRendRelPanel(string $whichPanel)
+{
+    string $rendRelEd = $whichPanel + "RendRelEd";
+    string $outlineEd = $whichPanel + "OutlineEd";
+
+    if (`exists lightListEditor` && `lightListEditor -exists $rendRelEd`) {
+        catchQuiet(`deleteUI -editor $rendRelEd`);
+        if (`lightListEditor -exists $rendRelEd`)
+            catchQuiet(`deleteUI $rendRelEd`);
+    } else {
+        string $list = rrpListWidget($rendRelEd);
+        if ($list != "")
+            catchQuiet(`deleteUI $list`);
+    }
+    if (`outlinerEditor -exists $outlineEd`) {
+        catchQuiet(`deleteUI -editor $outlineEd`);
+        if (`outlinerEditor -exists $outlineEd`)
+            catchQuiet(`deleteUI $outlineEd`);
+    }
+}
+
+global proc string saveStateRendRelPanel(string $whichPanel)
+{
+    string $indent = "\n\t\t\t";
+    string $rendRelEd = $whichPanel + "RendRelEd";
+    string $outlineEd = $whichPanel + "OutlineEd";
+
+    string $outlineState = "";
+    if (`outlinerEditor -exists $outlineEd`)
+        catchQuiet($outlineState = `outlinerEditor -query -stateString $outlineEd`);
+    string $listState = "";
+    if (`exists lightListEditor` && `lightListEditor -exists $rendRelEd`) {
+        catchQuiet($listState = `lightListEditor -query -stateString $rendRelEd`);
+    } else {
+        $listState = "optionVar -stringValue rendRelPanelMode \"" + rrpMode($rendRelEd) + "\";"
+            + " optionVar -intValue rendRelPanelSingleSelection " + rrpSingle($rendRelEd) + ";"
+            + " optionVar -intValue rendRelPanelAllShadingGroups " + rrpAllGroups($rendRelEd) + ";";
+    }
+
+    return ($indent + "$editorName = ($panelName+\"OutlineEd\");\n" + $outlineState + ";\n"
+        + $indent + "$editorName = ($panelName+\"RendRelEd\");\n" + $listState);
+}
+
+global proc addToRREpanel(string $whichPanel)
+{
+    frameLayout -borderVisible 0 -labelVisible 0 rreFrameLayout;
+    paneLayout -configuration "vertical2" -paneSize 1 35 100 rrePaneLayout;
+
+    catchQuiet(`outlinerEditor -mainListConnection worldList -selectionConnection modelList outEd`);
+    if (`exists lightListEditor`)
+        catchQuiet(`lightListEditor renderingRelEditor`);
+    else
+        catchQuiet(`textScrollList -numberOfRows 12 renderingRelEditor`);
+}

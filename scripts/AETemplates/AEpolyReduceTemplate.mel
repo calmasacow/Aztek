@@ -1,0 +1,623 @@
+// polyReduce Attribute Editor template. One panel serves both reduction algorithms; the version
+// control shows the rows that belong to the chosen one. The node's achieved counts are cached in
+// option variables because this build has no *Achieved attributes, and the symmetry plane uses the
+// node's sx/sy/sz/sw channels (docs/SCRIPT_GAPS.md).
+
+global string $AEpolyReduceTerminationTypeNames[] = {"percentage", "vertexCount", "triangleCount"};
+
+proc string prNodeOf(string $plug)
+{
+    if (`exists plugNode`)
+        return `plugNode $plug`;
+    string $bits[];
+    tokenize $plug "." $bits;
+    return size($bits) ? $bits[0] : $plug;
+}
+
+proc string prAttrOf(string $plug)
+{
+    if (`exists plugAttr`)
+        return `plugAttr $plug`;
+    string $bits[];
+    tokenize $plug "." $bits;
+    if (size($bits) < 2)
+        return $plug;
+    string $rest = `substring $plug (size($bits[0]) + 2) (size($plug))`;
+    return $rest;
+}
+
+proc string prCurrentNode()
+{
+    string $node = "";
+    catchQuiet($node = `optionVar -query AEpolyReduceCurrentNode`);
+    return $node;
+}
+
+proc prRememberNode(string $node)
+{
+    optionVar -stringValue AEpolyReduceCurrentNode $node;
+}
+
+proc prCacheName(string $node, string $what)
+{
+    return ("pe_" + $what + "_" + $node);
+}
+
+proc float prCachedFloat(string $node, string $what)
+{
+    float $value = 0;
+    catchQuiet($value = `optionVar -query (prCacheName($node, $what))`);
+    return $value;
+}
+
+proc int prCachedInt(string $node, string $what)
+{
+    int $value = 0;
+    catchQuiet($value = `optionVar -query (prCacheName($node, $what))`);
+    return $value;
+}
+
+proc int prTermType(string $node)
+{
+    int $type = 0;
+    catchQuiet($type = `getAttr ($node + ".termination")`);
+    return ($type < 0 || $type > 2) ? 0 : $type;
+}
+
+proc int prTermTypeFromAttr(string $attr)
+{
+    global string $AEpolyReduceTerminationTypeNames[];
+    for ($i = 0; $i < size($AEpolyReduceTerminationTypeNames); $i++)
+        if ($attr == $AEpolyReduceTerminationTypeNames[$i])
+            return $i;
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Small control groups
+// ---------------------------------------------------------------------------------------------
+
+proc attrFloatField4Grp(string $label, string $plugX, string $plugY, string $plugZ, string $plugW, string $shortName)
+{
+    rowLayout -numberOfColumns 6 -columnWidth 5 15 $shortName;
+        text -label $label;
+        floatField field1;
+        floatField field2;
+        floatField field3;
+        text -align "right" -label "W" label4;
+        floatField field4;
+        connectControl field1 $plugX;
+        connectControl field2 $plugY;
+        connectControl field3 $plugZ;
+        connectControl field4 $plugW;
+    setParent ..;
+}
+
+proc attrFloatField4GrpEnable(int $enable, string $shortName)
+{
+    string $old = `setParent -query`;
+    setParent $shortName;
+        text -edit -enable $enable label;
+        text -edit -enable $enable label4;
+        for ($field in {"field1", "field2", "field3", "field4"})
+            floatField -edit -enable $enable $field;
+    setParent $old;
+}
+
+proc attrFloatField4GrpEdit(string $plugX, string $plugY, string $plugZ, string $plugW, string $shortName)
+{
+    string $old = `setParent -query`;
+    setParent $shortName;
+        connectControl field1 $plugX;
+        connectControl field2 $plugY;
+        connectControl field3 $plugZ;
+        connectControl field4 $plugW;
+    setParent $old;
+}
+
+proc setSliders(string $field, string $slider, string $floatPlug)
+{
+    string $node = prNodeOf($floatPlug);
+    string $attr = prAttrOf($floatPlug);
+    int $hasMin = 0;
+    float $min = 0.0;
+    if (!catchQuiet($hasMin = `attributeQuery -node $node -minExists $attr`) && $hasMin) {
+        float $mins[] = `attributeQuery -node $node -min $attr`;
+        if (size($mins)) {
+            $min = $mins[0];
+            catchQuiet(`floatField -edit -minValue $min $field`);
+        }
+    }
+    if (!catchQuiet($hasMin = `attributeQuery -node $node -softMinExists $attr`) && $hasMin) {
+        float $mins[] = `attributeQuery -node $node -softMin $attr`;
+        if (size($mins))
+            catchQuiet(`floatSlider -edit -minValue $mins[0] $slider`);
+    } else if ($hasMin) {
+        catchQuiet(`floatSlider -edit -minValue $min $slider`);
+    }
+
+    int $hasMax = 0;
+    float $max = 0.0;
+    if (!catchQuiet($hasMax = `attributeQuery -node $node -maxExists $attr`) && $hasMax) {
+        float $maxs[] = `attributeQuery -node $node -max $attr`;
+        if (size($maxs)) {
+            $max = $maxs[0];
+            catchQuiet(`floatField -edit -maxValue $max $field`);
+        }
+    }
+    if (!catchQuiet($hasMax = `attributeQuery -node $node -softMaxExists $attr`) && $hasMax) {
+        float $maxs[] = `attributeQuery -node $node -softMax $attr`;
+        if (size($maxs))
+            catchQuiet(`floatSlider -edit -maxValue $maxs[0] $slider`);
+    } else if ($hasMax) {
+        catchQuiet(`floatSlider -edit -maxValue $max $slider`);
+    }
+}
+
+global proc AEpolyReduceCheckBoxSliderEnable(string $parentPath)
+{
+    string $old = `setParent -query`;
+    setParent $parentPath;
+        int $on = `checkBox -query -value box`;
+        floatField -edit -enable $on field;
+        floatSlider -edit -enable $on slider;
+    setParent $old;
+}
+
+proc attrCheckBoxSliderGrp(string $label, string $boolPlug, string $floatPlug, string $shortName)
+{
+    string $parent = `rowLayout -numberOfColumns 4 -columnWidth 2 15 -columnWidth 3 53 -columnAttach 4 "right" 4 -adjustableColumn 4 $shortName`;
+        string $callback = "AEpolyReduceCheckBoxSliderEnable \"" + $parent + "\"";
+        int $on = `getAttr $boolPlug`;
+        text -label $label;
+        checkBox -label "" -changeCommand $callback box;
+        floatField -enable $on field;
+        floatSlider -enable $on slider;
+        connectControl box $boolPlug;
+        connectControl field $floatPlug;
+        connectControl slider $floatPlug;
+        setSliders field slider $floatPlug;
+    setParent ..;
+}
+
+proc attrCheckBoxSliderGrpEdit(string $boolPlug, string $floatPlug, string $shortName)
+{
+    string $old = `setParent -query`;
+    setParent $shortName;
+        connectControl box $boolPlug;
+        connectControl field $floatPlug;
+        connectControl slider $floatPlug;
+        AEpolyReduceCheckBoxSliderEnable `setParent -query`;
+    setParent $old;
+}
+
+proc string attrStringControlGrp(string $label, string $plug, string $controlName)
+{
+    string $parent = `setParent -query`;
+    string $value = `getAttr $plug`;
+    string $uiCommand = "polyReduceStringControlGrpUIChanged \"" + $plug + "\" \"" + $parent + "\" \"" + $controlName + "\"";
+    string $attrCommand = "polyReduceStringControlGrpAttrChanged \"" + $plug + "\" \"" + $parent + "\" \"" + $controlName + "\"";
+    string $control;
+    if ($label != "")
+        $control = `textFieldGrp -label $label -text $value -changeCommand $uiCommand $controlName`;
+    else
+        $control = `textFieldGrp -edit -text $value -changeCommand $uiCommand $controlName`;
+    scriptJob -parent $control -replacePrevious -attributeChange $plug $attrCommand;
+    return $control;
+}
+
+global proc polyReduceStringControlGrpUIChanged(string $plug, string $parent, string $controlName)
+{
+    string $old = `setParent -query`;
+    setParent $parent;
+        string $before = `getAttr $plug`;
+        string $after = `textFieldGrp -query -text $controlName`;
+        if ($before != $after)
+            setAttr $plug -type "string" $after;
+    setParent $old;
+}
+
+global proc polyReduceStringControlGrpAttrChanged(string $plug, string $parent, string $controlName)
+{
+    string $old = `setParent -query`;
+    setParent $parent;
+        string $shown = `textFieldGrp -query -text $controlName`;
+        string $value = `getAttr $plug`;
+        if ($shown != $value)
+            textFieldGrp -edit -text $value $controlName;
+    setParent $old;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Version, triangulate and symmetry states
+// ---------------------------------------------------------------------------------------------
+
+global proc AEpolyReduceVersionChanged(string $parentLayout)
+{
+    string $versionControl = $parentLayout + "|AEpolyReduceVersionLayout|AEpolyReduceVersionField";
+    string $plug = "";
+    catchQuiet($plug = `attrControlGrp -query -attribute $versionControl`);
+    string $node = ($plug != "") ? prNodeOf($plug) : prCurrentNode();
+    int $version = 0;
+    if ($plug != "")
+        catchQuiet($version = `getAttr $plug`);
+
+    catchQuiet(`columnLayout -edit -visible false ($parentLayout + "|AEpolyReduceVersionLayout")`);
+    if ($version == 1) {
+        catchQuiet(`columnLayout -edit -visible false ($parentLayout + "|AEpolyReduceMayaLayout")`);
+        catchQuiet(`columnLayout -edit -visible true ($parentLayout + "|AEpolyReduceSoftimageLayout")`);
+        if ($node != "") {
+            string $term = $node + ".termination";
+            AEpolyReduceRecordTermResults($parentLayout, $term);
+        }
+    } else {
+        catchQuiet(`columnLayout -edit -visible false ($parentLayout + "|AEpolyReduceSoftimageLayout")`);
+        catchQuiet(`columnLayout -edit -visible true ($parentLayout + "|AEpolyReduceMayaLayout")`);
+    }
+}
+
+global proc AEpolyReduceTriangulateChanged(string $parentLayout)
+{
+    string $control = $parentLayout + "|AEpolyReduceMayaLayout|AEpolyReduceTriangulateField";
+    string $plug = "";
+    catchQuiet($plug = `attrControlGrp -query -attribute $control`);
+    int $on = 0;
+    if ($plug != "")
+        catchQuiet($on = `getAttr $plug`);
+    catchQuiet(`attrFieldSliderGrp -edit -enable (!$on) ($parentLayout + "|AEpolyReduceMayaLayout|AEpolyReduceKeepQuadsField")`);
+}
+
+global proc AEpolyReduceUpdateSymmetry(string $parentLayout)
+{
+    string $shape = $parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions";
+    string $quadPlug = "";
+    string $symPlug = "";
+    catchQuiet($quadPlug = `attrControlGrp -query -attribute ($shape + "|AEpolyReduceKeepQuadsField")`);
+    catchQuiet($symPlug = `attrControlGrp -query -attribute ($shape + "|AEpolyReduceSymmetryType")`);
+    int $quad = 0;
+    int $sym = 0;
+    if ($quadPlug != "") catchQuiet($quad = (`getAttr $quadPlug` == 1.0));
+    if ($symPlug != "") catchQuiet($sym = `getAttr $symPlug`);
+
+    catchQuiet(`attrEnumOptionMenuGrp -edit -enable (!$quad) ($shape + "|AEpolyReduceSymmetryType")`);
+    catchQuiet(`attrFieldSliderGrp -edit -enable (!$quad && $sym > 0) ($shape + "|AEpolyReduceSymmetryTolerance")`);
+    catchQuiet(eval("attrFloatField4GrpEnable " + (!$quad && $sym > 1) + " \"" + $shape + "|AEpolyReduceSymmetryPlane\""));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Termination
+// ---------------------------------------------------------------------------------------------
+
+proc prTermValueName(string $attr)
+{
+    return ("AEpolyReduce" + $attr + "Field");
+}
+
+proc prTermIsInt(string $attr)
+{
+    return ($attr != "percentage");
+}
+
+proc prShowTermField(string $parentLayout, string $plug, string $label)
+{
+    string $node = prNodeOf($plug);
+    string $attr = prAttrOf($plug);
+    int $current = prTermType($node);
+    int $mine = prTermTypeFromAttr($attr);
+    int $active = ($mine == $current);
+    string $name = prTermValueName($attr);
+    string $cacheAttr = $attr + "Achieved";
+    string $shownPlug = $plug;
+
+    string $old = `setParent -query`;
+    catchQuiet(`setParent ($parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceTerminationConditions")`);
+
+    int $exists = 0;
+    catchQuiet($exists = `control -exists $name`);
+    if (!$exists) {
+        if (prTermIsInt($attr))
+            catchQuiet(eval("intFieldGrp -label \"" + $label + "\" -numberOfFields 1 -value1 0 \"" + $name + "\""));
+        else
+            catchQuiet(eval("floatFieldGrp -label \"" + $label + "\" -numberOfFields 1 -value1 0 \"" + $name + "\""));
+    }
+
+    if ($active) {
+        float $value = 0;
+        catchQuiet($value = `getAttr $plug`);
+        if (prTermIsInt($attr))
+            catchQuiet(`intFieldGrp -edit -value1 $value -enable true -visible true $name`);
+        else
+            catchQuiet(`floatFieldGrp -edit -value1 $value -enable true -visible true $name`);
+        catchQuiet(eval("intFieldGrp -edit -changeCommand \"setAttr " + $plug + " #1\" " + $name));
+        catchQuiet(eval("floatFieldGrp -edit -changeCommand \"setAttr " + $plug + " #1\" " + $name));
+        scriptJob -parent $name -replacePrevious -attributeChange $plug ("AEpolyReduceRecordTermResults \"" + $parentLayout + "\" \"" + $plug + "\"");
+    } else {
+        float $value = 0;
+        if (prTermIsInt($attr))
+            $value = prCachedInt($node, $cacheAttr);
+        else
+            $value = prCachedFloat($node, $cacheAttr);
+        if (prTermIsInt($attr))
+            catchQuiet(`intFieldGrp -edit -value1 $value -enable false -visible false $name`);
+        else
+            catchQuiet(`floatFieldGrp -edit -value1 $value -enable false -visible false $name`);
+    }
+    setParent $old;
+}
+
+global proc AEpolyReduceTermField(string $parentLayout, string $plug, string $label)
+{
+    prShowTermField($parentLayout, $plug, $label);
+}
+
+global proc AEpolyReduceRecordTermResults(string $parentLayout, string $terminationPlug)
+{
+    string $node = prNodeOf($terminationPlug);
+    if ($node == "")
+        return;
+    float $percentage = 0;
+    int $vertices = 0;
+    int $triangles = 0;
+    catchQuiet($percentage = `getAttr ($node + ".percentage")`);
+    catchQuiet($vertices = `getAttr ($node + ".vertexCount")`);
+    catchQuiet($triangles = `getAttr ($node + ".triangleCount")`);
+    optionVar -floatValue (prCacheName($node, "percentageAchieved")) $percentage;
+    optionVar -intValue (prCacheName($node, "vertexCountAchieved")) $vertices;
+    optionVar -intValue (prCacheName($node, "triangleCountAchieved")) $triangles;
+
+    if (`control -exists AEpolyReducePercentageAchievedField`)
+        catchQuiet(`floatField -edit -value $percentage AEpolyReducePercentageAchievedField`);
+    if (`control -exists AEpolyReduceVertexCountAchievedField`)
+        catchQuiet(`intField -edit -value $vertices AEpolyReduceVertexCountAchievedField`);
+    if (`control -exists AEpolyReduceTriangleCountAchievedField`)
+        catchQuiet(`intField -edit -value $triangles AEpolyReduceTriangleCountAchievedField`);
+}
+
+global proc AEpolyReduceTerminationChanged(string $parentLayout, string $terminationPlug, int $updateTermInput)
+{
+    string $node = prNodeOf($terminationPlug);
+    int $type = prTermType($node);
+    if ($updateTermInput) {
+        global string $AEpolyReduceTerminationTypeNames[];
+        string $target = $node + "." + $AEpolyReduceTerminationTypeNames[$type];
+        float $percentage = prCachedFloat($node, "percentageAchieved");
+        int $vertices = prCachedInt($node, "vertexCountAchieved");
+        int $triangles = prCachedInt($node, "triangleCountAchieved");
+        float $value = 0;
+        if ($type == 0) $value = $percentage;
+        else if ($type == 1) $value = $vertices;
+        else $value = $triangles;
+        float $old = `getAttr $target`;
+        if ($old != $value)
+            setAttr $target $value;
+    }
+
+    global string $AEpolyReduceTerminationTypeNames[];
+    for ($i = 0; $i < size($AEpolyReduceTerminationTypeNames); $i++)
+        AEpolyReduceTermField($parentLayout, ($node + "." + $AEpolyReduceTerminationTypeNames[$i]), "");
+    AEpolyReduceRecordTermResults($parentLayout, $terminationPlug);
+}
+
+global proc AEpolyReduceTermUIChanged(string $parentLayout, string $terminationPlug, int $updateTermInput)
+{
+    string $node = prNodeOf($terminationPlug);
+    int $version = 0;
+    catchQuiet($version = `getAttr ($node + ".version")`);
+    if ($version != 1)
+        return;
+    string $control = $parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceTerminationConditions|AEpolyReduceTerminationField";
+    int $choice = 1;
+    catchQuiet($choice = `optionMenuGrp -query -select $control`);
+    int $type = $choice - 1;
+    if (`getAttr $terminationPlug` != $type)
+        setAttr $terminationPlug $type;
+    AEpolyReduceTerminationChanged($parentLayout, $terminationPlug, $updateTermInput);
+}
+
+global proc AEpolyReduceTermAttrChanged(string $parentLayout, string $terminationPlug, int $updateTermInput)
+{
+    string $node = prNodeOf($terminationPlug);
+    int $version = 0;
+    catchQuiet($version = `getAttr ($node + ".version")`);
+    if ($version != 1)
+        return;
+    int $type = prTermType($node);
+    string $control = $parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceTerminationConditions|AEpolyReduceTerminationField";
+    int $shown = 0;
+    catchQuiet($shown = `optionMenuGrp -query -select $control`);
+    if ($shown != ($type + 1))
+        catchQuiet(`optionMenuGrp -edit -select ($type + 1) $control`);
+    AEpolyReduceTerminationChanged($parentLayout, $terminationPlug, $updateTermInput);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The two histories
+// ---------------------------------------------------------------------------------------------
+
+proc prTermMenu(string $parentLayout, string $terminationPlug)
+{
+    string $termUI = "AEpolyReduceTermUIChanged( \"" + $parentLayout + "\", \"" + $terminationPlug + "\", 1 )";
+    string $termAttr = "AEpolyReduceTermAttrChanged( \"" + $parentLayout + "\", \"" + $terminationPlug + "\", 1 )";
+    string $control = `optionMenuGrp -label "Termination" -changeCommand $termUI AEpolyReduceTerminationField`;
+    menuItem -label "Percentage";
+    menuItem -label "Vertex Count";
+    menuItem -label "Triangle Count";
+    scriptJob -parent $control -replacePrevious -attributeChange $terminationPlug $termAttr;
+}
+
+proc prSymmetryPlugs(string $node)
+{
+    if (`attributeExists "symmetryPlane" $node`)
+        return {($node + ".symmetryPlaneX"), ($node + ".symmetryPlaneY"), ($node + ".symmetryPlaneZ"), ($node + ".symmetryPlaneW")};
+    return {($node + ".sx"), ($node + ".sy"), ($node + ".sz"), ($node + ".sw")};
+}
+
+proc prBuildCommon(string $node, string $parentLayout, string $versionPlug, string $terminationPlug, string $percentagePlug, string $vertexCountPlug, string $triangleCountPlug, string $keepQuadsPlug, string $compactnessPlug, string $triangulatePlug, string $cachingReducePlug, string $uvWeightsPlug, string $colorWeightsPlug, string $vertexWeightCoefficientPlug, string $invertVertexWeightPlug, string $sharpnessPlug, string $useVirtualSymmetryPlug, string $symmetryTolerancePlug, string $symmetryPlanePlug, string $keepBorderPlug, string $keepBorderWeightPlug, string $keepMapBorderPlug, string $keepMapBorderWeightPlug, string $keepColorBorderPlug, string $keepColorBorderWeightPlug, string $keepFaceGroupBorderPlug, string $keepFaceGroupBorderWeightPlug, string $keepHardEdgePlug, string $keepHardEdgeWeightPlug, string $keepCreaseEdgePlug, string $keepCreaseEdgeWeightPlug, string $keepOriginalVerticesPlug, string $vertexMapNamePlug, string $legacyBorderPlug, string $legacyLinePlug, string $legacyDetailPlug)
+{
+    prRememberNode($node);
+    catchQuiet(eval("setUITemplate -pst attributeEditorTemplate"));
+    string $where = `setParent -query`;
+
+    columnLayout AEpolyReduceVersionLayout;
+        string $versionCommand = "AEpolyReduceVersionChanged( \"" + $parentLayout + "\" )";
+        string $versionControl = `attrEnumOptionMenuGrp -label "Version" -attribute $versionPlug AEpolyReduceVersionField`;
+        scriptJob -parent $versionControl -replacePrevious -attributeChange $versionPlug $versionCommand;
+    setParent ..;
+
+    columnLayout -adjustableColumn 1 AEpolyReduceSoftimageLayout;
+        frameLayout -label "Termination Conditions" -collapsable true -collapse false AEpolyReduceTerminationConditions;
+            prTermMenu($parentLayout, $terminationPlug);
+            AEpolyReduceTermField($parentLayout, $percentagePlug, "Reduce by Percent");
+            AEpolyReduceTermField($parentLayout, $vertexCountPlug, "Reduce to Vertex Count");
+            AEpolyReduceTermField($parentLayout, $triangleCountPlug, "Reduce to Triangle Count");
+        setParent ..;
+
+        frameLayout -label "Shape" -collapsable true -collapse false AEpolyReduceShapeOptions;
+            attrFieldSliderGrp -label "Preserve Quad Lines" -attribute $keepQuadsPlug AEpolyReduceKeepQuadsField;
+            string $symCommand = "AEpolyReduceUpdateSymmetry( \"" + $parentLayout + "\" )";
+            scriptJob -parent ($parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceKeepQuadsField") -replacePrevious -attributeChange $keepQuadsPlug $symCommand;
+            attrFieldSliderGrp -label "Sharpness" -attribute $sharpnessPlug -sliderMinValue 0 -sliderMaxValue 1 AEpolyReduceSharpness;
+            attrFieldSliderGrp -label "Vertex Weight Coefficient" -attribute $vertexWeightCoefficientPlug -min 0 -max 1 AEpolyReduceVertexWeightCoefficientField;
+            attrControlGrp -label "Invert Vertex Weights" -attribute $invertVertexWeightPlug AEpolyReduceInvertVertexWeightMap;
+            attrEnumOptionMenuGrp -label "Use Virtual Symmetry" -attribute $useVirtualSymmetryPlug AEpolyReduceSymmetryType;
+            scriptJob -parent ($parentLayout + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSymmetryType") -replacePrevious -attributeChange $useVirtualSymmetryPlug $symCommand;
+            attrFieldSliderGrp -label "Symmetry Tolerance" -attribute $symmetryTolerancePlug AEpolyReduceSymmetryTolerance;
+            string $plane[] = prSymmetryPlugs($node);
+            attrFloatField4Grp "Symmetry Plane" $plane[0] $plane[1] $plane[2] $plane[3] AEpolyReduceSymmetryPlane;
+            rowLayout -numberOfColumns 2 -adjustableColumn 2 AEpolyReduceSymmetryHint;
+                text -label "";
+                text -align "left" -label "Symmetry works on the un-reduced shape.";
+            setParent ..;
+        setParent ..;
+
+        frameLayout -label "Feature Preservation" -collapsable true -collapse false AEPolyReduceFeaturePreservationOptions;
+            attrCheckBoxSliderGrp "Preserve Mesh Borders" $keepBorderPlug $keepBorderWeightPlug AEpolyReduceKeepBorder;
+            attrCheckBoxSliderGrp "Preserve UV Borders" $keepMapBorderPlug $keepMapBorderWeightPlug AEpolyReduceKeepMapBorder;
+            attrCheckBoxSliderGrp "Preserve Color Borders" $keepColorBorderPlug $keepColorBorderWeightPlug AEpolyReduceKeepColorBorder;
+            attrCheckBoxSliderGrp "Preserve Group Borders" $keepFaceGroupBorderPlug $keepFaceGroupBorderWeightPlug AEpolyReduceKeepGroupBorder;
+            attrCheckBoxSliderGrp "Preserve Hard Edges" $keepHardEdgePlug $keepHardEdgeWeightPlug AEpolyReduceKeepHardEdge;
+            attrCheckBoxSliderGrp "Preserve Crease Edges" $keepCreaseEdgePlug $keepCreaseEdgeWeightPlug AEpolyReduceKeepCreaseEdge;
+        setParent ..;
+
+        frameLayout -label "Advanced Options" -collapsable true -collapse false AEpolyReduceAdvancedOptions;
+            attrStringControlGrp "Vertex Map Name" $vertexMapNamePlug AEpolyReduceVertexMapName;
+        setParent ..;
+
+        floatField -minValue 0.0 -maxValue 100.0 -precision 6 -visible false -enable false AEpolyReducePercentageAchievedField;
+        intField -minValue 0 -visible false -enable false AEpolyReduceVertexCountAchievedField;
+        intField -minValue 0 -visible false -enable false AEpolyReduceTriangleCountAchievedField;
+    setParent ..;
+
+    columnLayout -adjustableColumn 1 AEpolyReduceMayaLayout;
+        attrFieldSliderGrp -label "Reduce by Percent" -attribute $percentagePlug -min 0.0 -max 100.0 AEpolyReduceMayaPercentageField;
+        attrFieldSliderGrp -label "Triangle Penalty Weight" -attribute $keepQuadsPlug AEpolyReduceKeepQuadsField;
+        attrFieldSliderGrp -label "Triangle Compactness" -attribute $compactnessPlug AEpolyReduceCompactnessField;
+        string $triCommand = "AEpolyReduceTriangulateChanged( \"" + $parentLayout + "\" )";
+        string $triControl = `attrControlGrp -label "Triangulate" -attribute $triangulatePlug AEpolyReduceTriangulateField`;
+        scriptJob -parent $triControl -replacePrevious -attributeChange $triangulatePlug $triCommand;
+        attrControlGrp -label "Cache Reduction" -attribute $cachingReducePlug AEpolyReduceCachingReduceField;
+        attrControlGrp -label "UVs Weight" -attribute $uvWeightsPlug AEpolyReduceUVWeightsField;
+        attrControlGrp -label "Vertex Colors Weight" -attribute $colorWeightsPlug AEpolyReduceColorWeightsField;
+        attrControlGrp -label "Preserve Mesh Borders" -attribute $keepBorderPlug AEpolyReduceKeepBorder;
+        attrControlGrp -label "Preserve UV Borders" -attribute $keepMapBorderPlug AEpolyReduceKeepMapBorder;
+        attrControlGrp -label "Preserve Hard Edges" -attribute $keepHardEdgePlug AEpolyReduceKeepHardEdge;
+        attrControlGrp -label "Preserve Original Vertices" -attribute $keepOriginalVerticesPlug AEpolyReduceKeepOriginalVertices;
+
+        frameLayout -label "Legacy Attributes" -collapsable true -collapse true legacyOptions;
+            if (`attributeExists "border" $node`)
+                attrFieldSliderGrp -label "Legacy Border" -attribute $legacyBorderPlug -sliderMinValue 0 -sliderMaxValue 1 AEpolyReduceLegacyBorder;
+            if (`attributeExists "line" $node`)
+                attrFieldSliderGrp -label "Legacy Line" -attribute $legacyLinePlug -sliderMinValue 0 -sliderMaxValue 1 AEpolyReduceLegacyLine;
+            if (`attributeExists "detail" $node`)
+                attrFieldSliderGrp -label "Legacy Detail" -attribute $legacyDetailPlug -sliderMinValue 0 -sliderMaxValue 1 AEpolyReduceLegacyDetail;
+        setParent ..;
+    setParent ..;
+
+    setParent $where;
+    AEpolyReduceVersionChanged($parentLayout);
+    AEpolyReduceUpdateSymmetry($parentLayout);
+    AEpolyReduceRecordTermResults($parentLayout, $terminationPlug);
+    AEpolyReduceTermAttrChanged($parentLayout, $terminationPlug, 0);
+    AEpolyReduceTriangulateChanged($parentLayout);
+    catchQuiet(eval("setUITemplate -ppt"));
+}
+
+global proc AEpolyReduceHistoryNew(string $versionPlug, string $terminationPlug, string $percentagePlug, string $vertexCountPlug, string $triangleCountPlug, string $keepQuadsPlug, string $compactnessPlug, string $triangulatePlug, string $cachingReducePlug, string $uvWeightsPlug, string $colorWeightsPlug, string $vertexWeightCoefficientPlug, string $invertVertexWeightPlug, string $sharpnessPlug, string $useVirtualSymmetryPlug, string $symmetryTolerancePlug, string $symmetryPlanePlug, string $keepBorderPlug, string $keepBorderWeightPlug, string $keepMapBorderPlug, string $keepMapBorderWeightPlug, string $keepColorBorderPlug, string $keepColorBorderWeightPlug, string $keepFaceGroupBorderPlug, string $keepFaceGroupBorderWeightPlug, string $keepHardEdgePlug, string $keepHardEdgeWeightPlug, string $keepCreaseEdgePlug, string $keepCreaseEdgeWeightPlug, string $keepOriginalVerticesPlug, string $vertexMapNamePlug, string $legacyBorderPlug, string $legacyLinePlug, string $legacyDetailPlug)
+{
+    string $node = prNodeOf($versionPlug);
+    string $parent = `setParent -query`;
+    prBuildCommon($node, $parent, $versionPlug, $terminationPlug, $percentagePlug, $vertexCountPlug, $triangleCountPlug, $keepQuadsPlug, $compactnessPlug, $triangulatePlug, $cachingReducePlug, $uvWeightsPlug, $colorWeightsPlug, $vertexWeightCoefficientPlug, $invertVertexWeightPlug, $sharpnessPlug, $useVirtualSymmetryPlug, $symmetryTolerancePlug, $symmetryPlanePlug, $keepBorderPlug, $keepBorderWeightPlug, $keepMapBorderPlug, $keepMapBorderWeightPlug, $keepColorBorderPlug, $keepColorBorderWeightPlug, $keepFaceGroupBorderPlug, $keepFaceGroupBorderWeightPlug, $keepHardEdgePlug, $keepHardEdgeWeightPlug, $keepCreaseEdgePlug, $keepCreaseEdgeWeightPlug, $keepOriginalVerticesPlug, $vertexMapNamePlug, $legacyBorderPlug, $legacyLinePlug, $legacyDetailPlug);
+}
+
+global proc AEpolyReduceHistoryReplace(string $versionPlug, string $terminationPlug, string $percentagePlug, string $vertexCountPlug, string $triangleCountPlug, string $keepQuadsPlug, string $compactnessPlug, string $triangulatePlug, string $cachingReducePlug, string $uvWeightsPlug, string $colorWeightsPlug, string $vertexWeightCoefficientPlug, string $invertVertexWeightPlug, string $sharpnessPlug, string $useVirtualSymmetryPlug, string $symmetryTolerancePlug, string $symmetryPlanePlug, string $keepBorderPlug, string $keepBorderWeightPlug, string $keepMapBorderPlug, string $keepMapBorderWeightPlug, string $keepColorBorderPlug, string $keepColorBorderWeightPlug, string $keepFaceGroupBorderPlug, string $keepFaceGroupBorderWeightPlug, string $keepHardEdgePlug, string $keepHardEdgeWeightPlug, string $keepCreaseEdgePlug, string $keepCreaseEdgeWeightPlug, string $keepOriginalVerticesPlug, string $vertexMapNamePlug, string $legacyBorderPlug, string $legacyLinePlug, string $legacyDetailPlug)
+{
+    string $node = prNodeOf($versionPlug);
+    prRememberNode($node);
+    string $parent = `setParent -query`;
+
+    catchQuiet(`attrEnumOptionMenuGrp -edit -attribute $versionPlug ($parent + "|AEpolyReduceVersionLayout|AEpolyReduceVersionField")`);
+    scriptJob -parent ($parent + "|AEpolyReduceVersionLayout|AEpolyReduceVersionField") -replacePrevious -attributeChange $versionPlug ("AEpolyReduceVersionChanged( \"" + $parent + "\" )");
+
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $keepQuadsPlug ($parent + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceKeepQuadsField")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $sharpnessPlug ($parent + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSharpness")`);
+    catchQuiet(`attrEnumOptionMenuGrp -edit -attribute $useVirtualSymmetryPlug ($parent + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSymmetryType")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $symmetryTolerancePlug ($parent + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSymmetryTolerance")`);
+    string $plane[] = prSymmetryPlugs($node);
+    attrFloatField4GrpEdit($plane[0], $plane[1], $plane[2], $plane[3], ($parent + "|AEpolyReduceSoftimageLayout|AEpolyReduceShapeOptions|AEpolyReduceSymmetryPlane"));
+
+    string $featureRoot = $parent + "|AEpolyReduceSoftimageLayout|AEPolyReduceFeaturePreservationOptions|";
+    attrCheckBoxSliderGrpEdit($keepBorderPlug, $keepBorderWeightPlug, ($featureRoot + "AEpolyReduceKeepBorder"));
+    attrCheckBoxSliderGrpEdit($keepMapBorderPlug, $keepMapBorderWeightPlug, ($featureRoot + "AEpolyReduceKeepMapBorder"));
+    attrCheckBoxSliderGrpEdit($keepColorBorderPlug, $keepColorBorderWeightPlug, ($featureRoot + "AEpolyReduceKeepColorBorder"));
+    attrCheckBoxSliderGrpEdit($keepFaceGroupBorderPlug, $keepFaceGroupBorderWeightPlug, ($featureRoot + "AEpolyReduceKeepGroupBorder"));
+    attrCheckBoxSliderGrpEdit($keepHardEdgePlug, $keepHardEdgeWeightPlug, ($featureRoot + "AEpolyReduceKeepHardEdge"));
+    attrCheckBoxSliderGrpEdit($keepCreaseEdgePlug, $keepCreaseEdgeWeightPlug, ($featureRoot + "AEpolyReduceKeepCreaseEdge"));
+
+    catchQuiet(eval("attrStringControlGrp \"\" \"" + $vertexMapNamePlug + "\" AEpolyReduceVertexMapName"));
+
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $percentagePlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceMayaPercentageField")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $keepQuadsPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceKeepQuadsField")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $compactnessPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceCompactnessField")`);
+    catchQuiet(`attrControlGrp -edit -attribute $triangulatePlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceTriangulateField")`);
+    catchQuiet(`attrControlGrp -edit -attribute $cachingReducePlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceCachingReduceField")`);
+    catchQuiet(`attrControlGrp -edit -attribute $uvWeightsPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceUVWeightsField")`);
+    catchQuiet(`attrControlGrp -edit -attribute $colorWeightsPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceColorWeightsField")`);
+    catchQuiet(`attrControlGrp -edit -attribute $keepBorderPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceKeepBorder")`);
+    catchQuiet(`attrControlGrp -edit -attribute $keepMapBorderPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceKeepMapBorder")`);
+    catchQuiet(`attrControlGrp -edit -attribute $keepHardEdgePlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceKeepHardEdge")`);
+    catchQuiet(`attrControlGrp -edit -attribute $keepOriginalVerticesPlug ($parent + "|AEpolyReduceMayaLayout|AEpolyReduceKeepOriginalVertices")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $legacyBorderPlug ($parent + "|AEpolyReduceMayaLayout|legacyOptions|AEpolyReduceLegacyBorder")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $legacyLinePlug ($parent + "|AEpolyReduceMayaLayout|legacyOptions|AEpolyReduceLegacyLine")`);
+    catchQuiet(`attrFieldSliderGrp -edit -attribute $legacyDetailPlug ($parent + "|AEpolyReduceMayaLayout|legacyOptions|AEpolyReduceLegacyDetail")`);
+
+    AEpolyReduceVersionChanged($parent);
+    AEpolyReduceUpdateSymmetry($parent);
+    AEpolyReduceRecordTermResults($parent, $terminationPlug);
+    AEpolyReduceTermAttrChanged($parent, $terminationPlug, 0);
+    AEpolyReduceTriangulateChanged($parent);
+}
+
+global proc AEpolyReduceTemplate(string $node)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Poly Reduce History" -collapse false;
+            editorTemplate -callCustom "AEpolyReduceHistoryNew" "AEpolyReduceHistoryReplace"
+                "version" "termination" "percentage" "vertexCount" "triangleCount"
+                "keepQuadsWeight" "compactness" "triangulate" "cachingReduce" "uvWeights"
+                "colorWeights" "vertexWeightCoefficient" "invertVertexWeights" "sharpness"
+                "useVirtualSymmetry" "symmetryTolerance" "symmetryPlane"
+                "keepBorder" "keepBorderWeight" "keepMapBorder" "keepMapBorderWeight"
+                "keepColorBorder" "keepColorBorderWeight" "keepFaceGroupBorder"
+                "keepFaceGroupBorderWeight" "keepHardEdge" "keepHardEdgeWeight"
+                "keepCreaseEdge" "keepCreaseEdgeWeight" "keepOriginalVertices"
+                "vertexMapName" "border" "line" "detail";
+            for ($attr in {"vertexCountIn", "triangleCountIn", "vertexCountAchieved", "triangleCountAchieved"})
+                catchQuiet(eval("editorTemplate -suppress \"" + $attr + "\""));
+        editorTemplate -endLayout;
+        for ($attr in {"geomWeights", "vertexWeights", "weights", "weightCoefficient", "preserveTopology"})
+            catchQuiet(eval("editorTemplate -suppress \"" + $attr + "\""));
+        if (`exists AEpolyModifierInclude`)
+            AEpolyModifierInclude($node);
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

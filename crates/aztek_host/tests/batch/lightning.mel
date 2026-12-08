@@ -1,0 +1,80 @@
+// lightning through the bundled scripts, with no display: the bolt group, its marks, controls, shader and the
+// selection rules that decide how many bolts are made.
+
+source lightning;
+
+polyCube -name LTBoltA;
+polyCube -name LTBoltB;
+setAttr LTBoltB.translateX 3;
+select -r LTBoltA LTBoltB;
+string $bolts[] = `lightning("", 0, 3, 6, 0.2, 0.5, 0.1, 0.9, 3.0)`;
+if (size($bolts) != 1)
+    error "lightning did not make one bolt from two objects.";
+string $group = $bolts[0];
+if (!`isLightningGroup $group`)
+    error "The group does not answer as a lightning group.";
+if (`isLightningGroup "LTBoltA"`)
+    error "An ordinary transform answers as a lightning group.";
+
+string $from[] = getLightningFromObject($group);
+string $to[] = getLightningToObject($group);
+if (size($from) != 1 || $from[0] != "LTBoltA" || size($to) != 1 || $to[0] != "LTBoltB")
+    error "The bolt does not mark both ends.";
+if (size(getLightningFromPoint($group)) != 1 || size(getLightningToPoint($group)) != 1)
+    error "The bolt has no end points.";
+if (size(getLightningFromDirection($group)) != 1 || size(getLightningToDirection($group)) != 1)
+    error "The bolt has no end directions.";
+if (size(getLightningSurface($group)) != 1)
+    error "The bolt has no surface.";
+if (size(getLightningShader($group)) != 1)
+    error "The bolt has no shader.";
+if (size(getLightningParticle($group)) != 0)
+    error "The bolt claims a particle chain the host cannot make.";
+if (getAttr ($group + ".thickness") != 0.2)
+    error "The thickness control lost its value.";
+if (getAttr ($group + ".maxSpread") != 0.5)
+    error "The spread control lost its value.";
+if (`getAttr ($group + ".displayHandle")` != 1)
+    error "The bolt does not show its selection handle.";
+
+// Three objects make every pair, or the two neighbours in order.
+polyCube -name LTBoltC;
+setAttr LTBoltC.translateZ 2;
+select -r LTBoltA LTBoltB LTBoltC;
+string $all[] = `lightning("", 0, 1, 5, 0.1, 0.3, 0.0, 1.0, 1.0)`;
+if (size($all) != 3)
+    error "All pairs did not make three bolts.";
+select -r LTBoltA LTBoltB LTBoltC;
+string $next[] = `lightning("", 0, 2, 5, 0.1, 0.3, 0.0, 1.0, 1.0)`;
+if (size($next) != 2)
+    error "In order did not make two bolts.";
+
+// Grouping holds the bolts under one transform.
+select -r LTBoltA LTBoltB LTBoltC;
+string $wrapped[] = `lightning("", 1, 1, 5, 0.1, 0.3, 0.0, 1.0, 1.0)`;
+string $holder[] = `ls -selection`;
+if (size($wrapped) != 3 || size($holder) != 1)
+    error "Grouping did not wrap the bolts.";
+if (`match "LightningGroup*" $holder[0]` == "")
+    error "The wrapping group is not named as a lightning group.";
+
+// A control attribute keeps its default and its keyable state.
+addControlAttribute("LTBoltA", "boltFlicker", 0.25, 0.0, 2.0);
+if (!`attributeExists "boltFlicker" LTBoltA`)
+    error "addControlAttribute did not add the attribute.";
+if (`getAttr LTBoltA.boltFlicker` != 0.25)
+    error "The control attribute lost its default.";
+
+// The shader is marked on the group and its glow follows the group's.
+string $shadingGroup = createShader($group);
+if (`match ".*SG$" $shadingGroup` == "")
+    error "createShader did not return a shading group.";
+string $shaders[] = getLightningShader($group);
+if (size($shaders) < 1)
+    error "The shader is not marked on the group.";
+for ($shader in $shaders) {
+    if (!`attributeExists "glowIntensity" $shader`)
+        error "A marked shader has no glow.";
+    if (!`isConnected ($group + ".glowIntensity") ($shader + ".glowIntensity")`)
+        error "A shader's glow does not follow the group.";
+}

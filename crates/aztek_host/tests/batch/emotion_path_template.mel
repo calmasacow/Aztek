@@ -1,0 +1,51 @@
+// The motion path template through the bundled script: the follow switch, bank, world-up dimming,
+// the world-up object field and the parametric-length switch.
+
+source AEmotionPathTemplate;
+
+string $node = `createNode motionPath -n batchMotion`;
+window -width 420 -height 520 batchMotionWin;
+columnLayout batchMotionCol;
+AEmotionPathFractionModeNew($node + ".fractionMode");
+AEmotionPathFollowNew($node + ".follow");
+AEmotionPathWorldUpObjectNew($node + ".worldUpMatrix");
+showWindow batchMotionWin;
+
+AEmotionPathTemplate($node);
+AEmotionPathFollowReplace($node + ".follow");
+AEmotionPathWorldUpObjectReplace($node + ".worldUpMatrix");
+
+if (`checkBoxGrp -query -label1 AEmotionPathFollowCheckBoxGrp` != "Follow")
+    error "the follow row should carry its label.";
+if (`checkBoxGrp -query -value1 AEmotionPathFractionModeCheckBox` != 1)
+    error "fraction mode off should read as parametric length on.";
+
+checkBoxGrp -edit -value1 true AEmotionPathFollowCheckBoxGrp;
+AEmotionPathFollowControlUpdate($node + ".follow", "AEmotionPathFollowCheckBoxGrp", 0);
+if (!`getAttr ($node + ".follow")`)
+    error "turning follow on should write the attribute.";
+AEmotionPathFollowScriptJobProc($node + ".follow", "AEmotionPathFollowCheckBoxGrp");
+
+setAttr ($node + ".bank") true;
+AEmotionPathBankControls($node);
+setAttr ($node + ".worldUpType") 2;
+AEmotionPathWorldUpControls($node);
+setAttr ($node + ".worldUpType") 0;
+AEmotionPathWorldUpControls($node);
+
+string $up = `createNode transform -n batchUp`;
+textFieldGrp -edit -text "batchUp" AEmotionPathWorldUpObjectField;
+AEmotionPathWorldUpObjectControlProc($node, "AEmotionPathWorldUpObjectField");
+if (`pathAnimation -query -worldUpObject $node` != "batchUp")
+    error "the world up object field should set the path's object.";
+AEmotionPathWorldUpObjectScriptJobProc($node, "AEmotionPathWorldUpObjectField");
+if (`textFieldGrp -query -text AEmotionPathWorldUpObjectField` != "batchUp")
+    error "the field should follow the path's object.";
+
+setAttr ($node + ".fractionMode") true;
+AEmotionPathFractionModeChanged($node + ".fractionMode", "AEmotionPathFractionModeCheckBox");
+if (`checkBoxGrp -query -value1 AEmotionPathFractionModeCheckBox` != 0)
+    error "fraction mode on should read as parametric length off.";
+AEmotionPathFractionModeReplace($node + ".fractionMode");
+
+print "AEmotionPathTemplate batch check passed.\n";

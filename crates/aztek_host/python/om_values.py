@@ -1308,16 +1308,39 @@ class MAngle:
     kAngSeconds = 4
     kLast = 5
     _ui = 2
+    _internal = 1
     _to_rad = {1: 1.0, 2: _math.pi / 180.0, 3: _math.pi / 10800.0, 4: _math.pi / 648000.0}
 
     def __init__(self, value=0.0, unit=1):
         if isinstance(value, MAngle):
-            self.value, self.unit = value.value, value.unit
+            self._value, self._unit = value._value, value._unit
         else:
-            self.value, self.unit = float(value), unit
+            self._value, self._unit = float(value), unit
+
+    def value(self):
+        return self._value
+
+    def unit(self):
+        return self._unit
+
+    def setValue(self, value):
+        self._value = float(value)
+        return None
+
+    def setUnit(self, unit):
+        if unit not in (MAngle.kRadians, MAngle.kDegrees, MAngle.kAngMinutes, MAngle.kAngSeconds):
+            _fail(message="Unknown angle unit")
+        self._unit = unit
+        return None
+
+    def assign(self, other):
+        if not isinstance(other, MAngle):
+            _fail(message="assign needs an MAngle")
+        self._value, self._unit = other._value, other._unit
+        return None
 
     def asUnits(self, unit):
-        return self.value * self._to_rad[self.unit] / self._to_rad[unit]
+        return self._value * self._to_rad[self._unit] / self._to_rad[unit]
 
     def asRadians(self):
         return self.asUnits(1)
@@ -1347,18 +1370,33 @@ class MAngle:
 
     @staticmethod
     def internalUnit():
-        return MAngle.kRadians
+        return MAngle._internal
+
+    @staticmethod
+    def setInternalUnit(unit):
+        if unit not in (MAngle.kRadians, MAngle.kDegrees, MAngle.kAngMinutes, MAngle.kAngSeconds):
+            _fail(message="Unknown angle unit")
+        MAngle._internal = unit
+        return None
 
     @staticmethod
     def internalToUI(v):
-        return v / MAngle._to_rad[MAngle.uiUnit()]
+        return v * MAngle._to_rad[MAngle._internal] / MAngle._to_rad[MAngle.uiUnit()]
 
     @staticmethod
     def uiToInternal(v):
-        return v * MAngle._to_rad[MAngle.uiUnit()]
+        return v * MAngle._to_rad[MAngle.uiUnit()] / MAngle._to_rad[MAngle._internal]
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MAngle(%s, %d)" % (_num(self.value), self.unit)
+        return "aztek.api.OpenAztek.MAngle(%s, %d)" % (_num(self._value), self._unit)
+
+
+def _angle_as(self, otherUnit, status=None):
+    """The reference's `as`, which is not a Python identifier; it goes on the class under its own name."""
+    return self.asUnits(otherUnit)
+
+
+setattr(MAngle, "as", _angle_as)
 
 
 class MDistance:
@@ -1580,6 +1618,396 @@ class MTime:
         return "aztek.api.OpenAztek.MTime(%s, %d)" % (_num(self.value), self.unit)
 
 
+class MURI:
+    """A URI as its parts: scheme, authority, path, query items and fragment."""
+
+    def __init__(self, source=None):
+        self.clear()
+        if isinstance(source, MURI):
+            self.copy(source)
+        elif source is not None:
+            self.setURI(source)
+
+    # -- the store
+
+    def clear(self):
+        self._scheme = ""
+        self._user = ""
+        self._password = ""
+        self._host = ""
+        self._port = -1
+        self._path = ""
+        self._query = []
+        self._fragment = ""
+        self._hasAuthority = False
+        self._hasQuery = False
+        self._hasFragment = False
+        self._hasPassword = False
+        self._authorityOk = True
+        self._valueSep = "="
+        self._pairSep = "&"
+        return None
+
+    def copy(self, other):
+        if not isinstance(other, MURI):
+            raise RuntimeError("(kInvalidParameter): copy needs an MURI")
+        for key, value in other.__dict__.items():
+            setattr(self, key, list(value) if isinstance(value, list) else value)
+        return None
+
+    def assign(self, other):
+        return self.copy(other)
+
+    @staticmethod
+    def _scheme_ok(text):
+        if not text or not text[0].isalpha():
+            return False
+        return all(c.isalnum() or c in "+-." for c in text[1:])
+
+    @staticmethod
+    def _port_ok(text):
+        if text == "":
+            return -1
+        if not text.isdigit():
+            return None
+        value = int(text)
+        return value if value <= 65535 else None
+
+    def _read_authority(self, text):
+        """Fills the user, password, host and port from an authority; False when a port is malformed."""
+        self._user = self._password = self._host = ""
+        self._port = -1
+        self._hasPassword = False
+        hostpart = text
+        if "@" in text:
+            userinfo, hostpart = text.rsplit("@", 1)
+            if ":" in userinfo:
+                self._user, self._password = userinfo.split(":", 1)
+                self._hasPassword = True
+            else:
+                self._user = userinfo
+        if hostpart.startswith("["):
+            close = hostpart.find("]")
+            if close < 0:
+                self._host = hostpart
+                return False
+            self._host = hostpart[: close + 1]
+            rest = hostpart[close + 1 :]
+            if not rest:
+                return True
+            if not rest.startswith(":"):
+                self._host = hostpart
+                return False
+            port = self._port_ok(rest[1:])
+            if port is None:
+                self._host = hostpart
+                return False
+            self._port = port
+            return True
+        if ":" not in hostpart:
+            self._host = hostpart
+            return True
+        head, tail = hostpart.rsplit(":", 1)
+        if ":" in tail:
+            self._host = hostpart
+            return True
+        port = self._port_ok(tail)
+        if port is None:
+            self._host = hostpart
+            return False
+        self._host = head
+        self._port = port
+        return True
+
+    def setURI(self, uri):
+        text = str(uri)
+        self.clear()
+        if "#" in text:
+            self._hasFragment = True
+            text, self._fragment = text.split("#", 1)
+        if "?" in text:
+            self._hasQuery = True
+            text, items = text.split("?", 1)
+            if items:
+                for pair in items.split(self._pairSep):
+                    if self._valueSep in pair:
+                        key, value = pair.split(self._valueSep, 1)
+                        self._query.append([key, value, True])
+                    else:
+                        self._query.append([pair, "", False])
+                if items.endswith(self._pairSep):
+                    self._query.append(["", "", False])
+        cut = len(text)
+        for i, c in enumerate(text):
+            if c == ":":
+                cut = i
+                break
+            if c == "/":
+                cut = len(text)
+                break
+        if cut < len(text) and cut > 0 and self._scheme_ok(text[:cut]):
+            self._scheme = text[:cut]
+            text = text[cut + 1 :]
+        if text.startswith("//"):
+            self._hasAuthority = True
+            rest = text[2:]
+            if "/" in rest:
+                authority, self._path = rest.split("/", 1)
+                self._path = "/" + self._path
+            else:
+                authority = rest
+            self._authorityOk = self._read_authority(authority)
+        else:
+            self._path = text
+        return None
+
+    def setScheme(self, scheme):
+        if not self._scheme_ok(str(scheme)):
+            raise RuntimeError("(kInvalidParameter): %r is not a scheme" % (scheme,))
+        self._scheme = str(scheme)
+        return None
+
+    def setPath(self, path):
+        value = str(path)
+        if self._hasAuthority and value and not value.startswith("/"):
+            value = "/" + value
+        self._path = value
+        return None
+
+    def setFragment(self, fragment):
+        self._fragment = str(fragment)
+        self._hasFragment = True
+        return None
+
+    def setFileName(self, fileName):
+        cut = self._path.rfind("/")
+        head = self._path[: cut + 1] if cut >= 0 else ""
+        self._path = head + str(fileName)
+        return None
+
+    def setDirectory(self, directory):
+        value = str(directory)
+        if value and not value.endswith("/"):
+            value += "/"
+        self._path = value + self.getFileName(True)
+        return None
+
+    def setAuthority(self, authority):
+        self._authorityOk = self._read_authority(str(authority))
+        self._hasAuthority = True
+        if not self._authorityOk:
+            raise RuntimeError("(kInvalidParameter): %r is not an authority" % (authority,))
+        return None
+
+    def setUserInfo(self, userInfo):
+        value = str(userInfo)
+        self._user = ""
+        self._password = ""
+        self._hasPassword = False
+        if ":" in value:
+            self._user, self._password = value.split(":", 1)
+            self._hasPassword = True
+        else:
+            self._user = value
+        self._hasAuthority = True
+        self._authorityOk = True
+        return None
+
+    def setUserName(self, userName):
+        self._user = str(userName)
+        self._hasAuthority = True
+        self._authorityOk = True
+        return None
+
+    def setPassword(self, password):
+        self._password = str(password)
+        self._hasPassword = True
+        self._hasAuthority = True
+        self._authorityOk = True
+        return None
+
+    def setHost(self, host):
+        self._host = str(host)
+        self._hasAuthority = True
+        self._authorityOk = True
+        return None
+
+    def setPort(self, port):
+        port = int(port)
+        if port < -1 or port > 65535:
+            raise RuntimeError("(kInvalidParameter): %d is not a port" % (port,))
+        self._port = port
+        if port >= 0:
+            self._hasAuthority = True
+        self._authorityOk = True
+        return None
+
+    def addQueryItem(self, key, value):
+        self._query.append([str(key), str(value), True])
+        self._hasQuery = True
+        return None
+
+    def setQueryDelimiters(self, valueDelimiter, pairDelimiter):
+        value, pair = str(valueDelimiter), str(pairDelimiter)
+        if len(value) != 1 or len(pair) != 1 or value == "\0" or pair == "\0" or value == pair:
+            raise RuntimeError("(kInvalidParameter): the query delimiters must be two different characters")
+        self._valueSep, self._pairSep = value, pair
+        return None
+
+    # -- the parts
+
+    def asString(self):
+        out = ""
+        if self._scheme:
+            out += self._scheme + ":"
+        if self._hasAuthority:
+            out += "//" + self.getAuthority()
+        out += self._path
+        if self._hasQuery:
+            rendered = []
+            for key, value, hasValue in self._query:
+                rendered.append(key + self._valueSep + value if hasValue else key)
+            out += "?" + self._pairSep.join(rendered)
+        if self._hasFragment:
+            out += "#" + self._fragment
+        return out
+
+    def getScheme(self):
+        return self._scheme if self.isValid() else ""
+
+    def getPath(self):
+        return self._path
+
+    def getFragment(self):
+        return self._fragment
+
+    def getFileName(self, includeExtension=True):
+        name = self._path.rsplit("/", 1)[-1]
+        if not includeExtension:
+            dot = name.rfind(".")
+            if dot > 0:
+                name = name[:dot]
+        return name
+
+    def getDirectory(self):
+        cut = self._path.rfind("/")
+        return self._path[: cut + 1] if cut >= 0 else ""
+
+    def getAuthority(self):
+        out = ""
+        if self._user or self._hasPassword:
+            out += self._user
+            if self._hasPassword:
+                out += ":" + self._password
+            out += "@"
+        out += self._host
+        if self._port >= 0:
+            out += ":" + str(self._port)
+        return out
+
+    def getUserInfo(self):
+        return self._user + (":" + self._password if self._hasPassword else "")
+
+    def getUserName(self):
+        return self._user
+
+    def getPassword(self):
+        return self._password
+
+    def getHost(self):
+        return self._host
+
+    def getPort(self):
+        return self._port
+
+    def getAllQueryItemKeys(self):
+        return MStringArray([item[0] for item in self._query])
+
+    def getQueryItemValue(self, key):
+        wanted = str(key)
+        for item in self._query:
+            if item[0] == wanted:
+                return item[1]
+        return ""
+
+    def getAllQueryItemValues(self, key):
+        wanted = str(key)
+        return MStringArray([item[1] for item in self._query if item[0] == wanted])
+
+    def getQueryValueDelimiter(self):
+        return self._valueSep
+
+    def getQueryPairDelimiter(self):
+        return self._pairSep
+
+    def removeQueryItem(self, key):
+        wanted = str(key)
+        for i, item in enumerate(self._query):
+            if item[0] == wanted:
+                del self._query[i]
+                return None
+        return None
+
+    def removeAllQueryItems(self, key):
+        wanted = str(key)
+        self._query[:] = [item for item in self._query if item[0] != wanted]
+        return None
+
+    def isEmpty(self):
+        return self.asString() == ""
+
+    def isValid(self):
+        if self.isEmpty() or not self._scheme_ok(self._scheme) or not self._authorityOk:
+            return False
+        if len(self._scheme) == 1 and self._path.startswith("\\"):
+            return False
+        if self._hasAuthority and self._path and not self._path.startswith("/"):
+            return False
+        if not self._hasAuthority and self._path.startswith("//"):
+            return False
+        return True
+
+    @staticmethod
+    def isValidURI(uri):
+        return MURI(uri).isValid()
+
+    @staticmethod
+    def className():
+        return "MURI"
+
+    def __eq__(self, other):
+        if not isinstance(other, MURI):
+            return NotImplemented
+        if self._scheme.lower() != other._scheme.lower() or self._host.lower() != other._host.lower():
+            return False
+        same = (
+            self._user == other._user,
+            self._password == other._password,
+            self._hasPassword == other._hasPassword,
+            self._port == other._port,
+            self._path == other._path,
+            self._fragment == other._fragment,
+            self._hasAuthority == other._hasAuthority,
+            self._hasQuery == other._hasQuery,
+            self._hasFragment == other._hasFragment,
+            self._valueSep == other._valueSep,
+            self._pairSep == other._pairSep,
+            len(self._query) == len(other._query),
+        )
+        if not all(same):
+            return False
+        return all(a == b for a, b in zip(self._query, other._query))
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+    def __repr__(self):
+        return "aztek.api.OpenAztek.MURI(%r)" % (self.asString(),)
+
+
 class MPlane:
     def __init__(self, src=None):
         self._n = MVector(0, 0, 1)
@@ -1772,6 +2200,47 @@ class _Array(list):
 class MIntArray(_Array):
     _item = staticmethod(int)
     _blank = staticmethod(lambda: 0)
+
+
+def _i64(x):
+    """A Python number as a signed 64-bit value, the range an MInt64 holds."""
+    n = int(x) & ((1 << 64) - 1)
+    return n - (1 << 64) if n >= (1 << 63) else n
+
+
+class MInt64Array(_Array):
+    _item = staticmethod(_i64)
+    _blank = staticmethod(lambda: 0)
+
+    def __init__(self, *args):
+        list.__init__(self)
+        self._increment = 8
+        if not args:
+            return
+        if len(args) == 2 and isinstance(args[0], int):
+            list.extend(self, [self._item(args[1]) for _ in range(args[0])])
+        elif len(args) == 2:
+            list.extend(self, [self._item(x) for x in list(args[0])[: int(args[1])]])
+        elif isinstance(args[0], int):
+            list.extend(self, [self._blank() for _ in range(args[0])])
+        else:
+            list.extend(self, [self._item(x) for x in args[0]])
+
+    @property
+    def sizeIncrement(self):
+        return getattr(self, "_increment", 8)
+
+    @sizeIncrement.setter
+    def sizeIncrement(self, value):
+        self._increment = int(value)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def assign(self, other):
+        self[:] = list(other)
+        return self
 
 
 class MFloatArray(_Array):

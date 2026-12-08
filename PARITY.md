@@ -6878,6 +6878,16 @@ solver stands in for the per-body collision query; the limitations are in `docs/
 
 07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
 
+## Crack shatter
+
+07/12/2026. `crackShatter` (14 procedures) cracks a polygon mesh from a picked vertex or CV and breaks it into shards.
+A crack is a chain of `polySplit` cuts that crosses one face at a time; each next segment is the previous direction
+turned into the new face's plane, meeting the far edge at the line intersection, with the optional random perturbation
+and a fallback edge and point when the line misses. The cracks are checked for crossings and for edges another crack
+split, faces are flood-filled into shard regions across the non-crack edges, and the regions are chipped off and
+separated. The options keep, hide, delete or parent the source object and run a post operation or make rigid bodies per
+shard. NURBS surfaces are converted first; the differences are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_crack_shatter.rs` and the batch script `crates/aztek_host/tests/batch/crack_shatter.mel`.
 ## Create Node panel
 
 07/12/2026. `createNodePanel` (14 procedures) declares and builds the Create Node panel. Its tree lists the node types by
@@ -6886,3 +6896,126 @@ plug-in load or unload refreshes every open panel. The host has no node tree lis
 by the render bar's tree content and keeps its library in an option variable; the limitation is in
 `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_create_node_panel.rs` and the batch script
 `crates/aztek_host/tests/batch/create_node_panel.mel`.
+
+## Colour-space Attribute Editor controls
+
+08/12/2026. `AEcolorSpaceNew`, `PPcolorSpaceControl` and `AEcolorSpaceReplace` build and refresh the input colour-space
+menu from `getInputColorSpaceNames()`, group its entries by space family, show the description, mark a missing or
+inactive space, and keep the menu in step with the configuration and the scene's colour management through
+`onColorSpaceProceduresConfigChange`, `onColorSpaceProceduresAttributeChange`,
+`onColorSpaceProceduresEnableChange` and `setColorSpaceAttrCB`. `AEinvertViewNameUsedNew` and
+`AEinvertViewNameStrNew` (with their `Imp` and `PP` entry points and `Replace` refreshes) add the use switch and the
+view-name menu, and `onViewNameUsedAttrEnable`, `onViewNameUsedAttrChange`, `onInvertViewNameUsedWhenColorSpaceAttrChange`,
+`onViewNameStrAttrEnable`, `onViewNameStrAttrChange`, `updateInvertViewNameStrMenu`, `setViewNameUsedAttrCB` and
+`setViewNameStrAttrCB` keep them consistent. `AEignoreColorSpaceNew`, `PPignoreColorSpaceControl`,
+`AEignoreColorSpaceReplace`, `onIgnoreColorSpaceAttrEnable`, `onIgnoreColorSpaceAttrChange` and
+`setIgnoreColorSpaceAttrCB` cover the file-rule switch. The per-node switches and the per-space family/view queries are
+not stored here, so the scene setting and option variables stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_color_space_procedures.rs` and the batch script
+`crates/aztek_host/tests/batch/color_space_procedures.mel`.
+
+## Retargeter bookkeeping
+
+08/12/2026. `RetargeterCreate`, `RetargeterDelete`, `RetargeterGetName`, `RetargeterGetCharacter`,
+`RetargeterGetSource`, `RetargeterGetDestination`, `RetargeterExists` and `RetargeterIsConnected` make and identify the
+retargeter node and its character. `RetargeterAddMapping`, `RetargeterDeleteMapping`,
+`RetargeterDeleteAllMappings`, `RetargeterGetMappings`, `RetargeterGetNumMappings`, `RetargeterHasMapping`,
+`RetargeterValidateMapping`, `RetargeterGetDestinationsForMapping`, `RetargeterDestinationAttributes`,
+`RetargeterAssignedElementIndices`, `RetargeterSetMappingOffsets`, `RetargeterGetMappingOffsets` and
+`RetargeterRemoveInvalidMappings` keep the per-body translate and rotate mappings, their destination rigs, ids and
+offsets. `RetargeterConnect` and `RetargeterDisconnect` report the connection state, `RetargeterReadFromFile` and
+`RetargeterWriteToFile` round-trip the mappings, and `RetargeterTypeEnumToString` names the two types. Mappings are
+plain nodes with the channels the procedures use, and the file bridge is a plain line per mapping;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
+`crates/aztek_host/tests/batch/retargeter.mel`.
+
+## Motion path Attribute Editor
+
+08/12/2026. `AEmotionPathTemplate` lays out the motion path's rows and suppresses the channels it replaces, with
+`AEmotionPathFractionModeNew`, `AEmotionPathFractionModeReplace` and `AEmotionPathFractionModeChanged` showing fraction
+mode as Parametric Length (the opposite value), `AEmotionPathFollowNew`, `AEmotionPathFollowReplace`,
+`AEmotionPathFollowScriptJobProc` and `AEmotionPathFollowControlUpdate` driving the follow switch and the dimming of the
+world-up and bank choices, `AEmotionPathBankControls` for the bank pair, `AEmotionPathWorldUpControls` for the up-type
+choices, and `AEmotionPathWorldUpObjectNew`, `AEmotionPathWorldUpObjectReplace`,
+`AEmotionPathWorldUpObjectControlProc` and `AEmotionPathWorldUpObjectScriptJobProc` for the world-up object. The panel
+does not render the custom rows or run their dimming callbacks; the procedures themselves build and update their
+controls, and `docs/SCRIPT_GAPS.md` records the panel limit. Tests are
+`crates/aztek_host/tests/procs_emotion_path_template.rs` and the batch script
+`crates/aztek_host/tests/batch/emotion_path_template.mel`.
+
+## Panel Editor
+
+08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
+and `panelEd_UpdatePanelTab`, `panelEd_UpdateLayoutTab`, `panelEd_UpdateLayoutTextField`, `panelEd_UpdateOptMenuPanelItems`
+and `panelEd_UpdateLayoutEditTab` fill and refresh it. `saveCurrentAsNamedLayout`, `applyNamedPanelLayout`,
+`deleteNamedPanelLayout`, `panelEd_LayoutNameChanged`, `panelConfig_melToUI`, `panelEd_ConfigChange` and
+`panelEd_PaneSeparatorChanged` keep the named layouts, their configuration and pane sizes;
+`panelEd_LayoutDependenceChange` and `panelEd_LayoutDependenceUpdate` handle the scene-dependent switch and the fixed
+states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnAction` change one pane. `panelEd_NewPanel`,
+`panelEd_RenamePanel`, `panelEd_DeletePanel`, `panelEd_PanelSelectionChanged`, `panelEd_LayoutSelectionChanged`,
+`panelEd_PanelOptMenuChanged`, `panelEd_GenerateLayoutTypes` and `putCurrentNamedLayoutOnShelf` cover the panel list and
+the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
+where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
+
+## Attribute Spread Sheet window
+
+08/12/2026. `SpreadSheetWindow`, `createSpreadSheetControl` and `initSpreadSheetWindow` make the dock control with a
+spreadSheetEditor, the active selection connection, the filter field and the ten attribute tabs, plus the Names,
+Layouts, Key and Layer menus; `buildSpreadsheetContextHelpItems` adds its help entry. `SSEswitch` sets the attribute
+list and shape/keyable state for the standard tabs and for saved ones, `SSEFilterFieldCB` applies the name expression,
+`SpreadSheetWindow_showSelCol` narrows the columns to the selected ones, `SSERememberWindow` and `SSERemember` save a
+layout and add its tab, and `SSERemove` deletes it. `SSEWatchActiveList`, `SSESetInputConnection`, `SSELockUpdates`,
+`SSEUnlockUpdates` and `SSEUpdateContents` manage the connection. The saved column list comes from the keyable channels
+of the selection where the editor has no allAttr query; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_spreadsheet_window.rs` and the batch script
+`crates/aztek_host/tests/batch/spreadsheet_window.mel`.
+
+## polyReduce Attribute Editor
+
+08/12/2026. `AEpolyReduceTemplate` records the custom history row and suppresses the channels the panel replaces;
+`AEpolyReduceHistoryNew` and `AEpolyReduceHistoryReplace` build and reattach the version menu, both algorithms' rows,
+termination, shape, feature preservation, advanced options and legacy sliders. `AEpolyReduceVersionChanged` shows one
+algorithm at a time, `AEpolyReduceTriangulateChanged` and `AEpolyReduceUpdateSymmetry` set the dependent enable states,
+`AEpolyReduceTermField`, `AEpolyReduceTerminationChanged`, `AEpolyReduceTermUIChanged`, `AEpolyReduceTermAttrChanged` and
+`AEpolyReduceRecordTermResults` keep the termination target and its last result, `AEpolyReduceCheckBoxSliderEnable` the
+preservation sliders, and `polyReduceStringControlGrpUIChanged`/`polyReduceStringControlGrpAttrChanged` the vertex map
+name. The achieved counts and the legacy channels are not on the node here, so option variables and the sx/sy/sz/sw
+channels stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_poly_reduce_template.rs` and the batch script
+`crates/aztek_host/tests/batch/poly_reduce_template.mel`.
+
+## Lightning
+
+08/12/2026. `lightning` (13 procedures) makes lightning bolts between selected transforms. Each bolt is a group with
+`thickness`, `maxSpread`, `lightningStart`, `lightningEnd`, `glowIntensity`, `lightIntensity` and `colorR`, `colorG`
+and `colorB`; hidden locators pinned to the two ends carry the positions and directions, a curve runs between them with
+a circle swept along it for the surface, and a point light and a lambert shader follow the group's colour and glow. The
+end objects, the end points, the directions, the surface and the shader are marked on the group and read back by the
+getters. Option 1 makes every pair, 2 the neighbours in the selection order and 3 the first object to each of the
+others, and the bolts can be wrapped in one group. The particle chain needs soft bodies, which the host lacks; the
+limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
+`crates/aztek_host/tests/batch/lightning.mel`.
+
+## Visualize metadata option box
+
+08/12/2026. `performVisualizeMetadataOptions` (13 procedures) is the option box behind Visualize Metadata. It keeps the
+current stream and member in an option variable, lists the scene's streams and their members, and offers the colour,
+string and ray methods with the colour remap type, custom lower and upper range, interpolation switch and ray scale.
+Each stream's choices are saved and restored when the stream changes, a string member forces the string method and dims
+the others, and the box builds the `showMetadata` command from the settings for action 2 or runs it for action 0.
+Action 1 builds the option box on the shared option box frame with Apply, Save and Reset wired to the callback and
+setup. The host has no `showMetadata`, so the stream list and activation come from option variables and the command is
+built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
+`crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.
+
+## Rendering relationship panel
+
+08/12/2026. `rendRelPanel` (13 procedures) is the panel that pairs an outliner with a rendering list, with Mode, Edit and
+List menus, a right-click copy of those menus, a menu bar switch, and a state string for the panel's save. The panel
+declares its `scriptedPanelType`, makes the two editors, lays them out in a vertical pane and tears them down again.
+The Mode menu switches between the light and shading-group lists, the List menu chooses single or multiple selection
+and all shading groups, and Edit adds or removes items and makes a shading group. The host has no `lightListEditor`, so
+the panel keeps a text list and the choices in option variables; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_rend_rel_panel.rs` and the batch script `crates/aztek_host/tests/batch/rend_rel_panel.mel`.

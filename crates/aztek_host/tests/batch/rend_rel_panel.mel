@@ -1,0 +1,89 @@
+// rendRelPanel through the bundled scripts, with no display: the panel's editor pair, the Mode, Edit and List menus,
+// the menu bar switch, the fallback light list and the saved state string.
+
+source rendRelPanel;
+source getOptionBox;
+
+global string $gMainPane;
+window -widthHeight 500 400 -title "RRP Batch";
+columnLayout -adjustableColumn true;
+$gMainPane = `paneLayout`;
+
+rendRelPanel("rrBatchPanel");
+if (!`scriptedPanel -q -exists rrBatchPanel`)
+    error "rendRelPanel did not make a panel.";
+if (`scriptedPanel -q -type rrBatchPanel` != "rendRelPanel")
+    error "The panel is not of the rendering relationship type.";
+string $bar = `scriptedPanel -q -control rrBatchPanel`;
+
+pointLight -name rrBatchLight;
+addRendRelPanel("rrBatchPanel");
+if (!`outlinerEditor -exists rrBatchPanelOutlineEd`)
+    error "The panel has no outliner editor.";
+if (!`textScrollList -exists rrBatchPanelRendRelEdList`)
+    error "The panel has no list.";
+if (!`frameLayout -exists rreFrameLayout` || !`paneLayout -exists rrePaneLayout`)
+    error "The panel is not in its frame and pane layout.";
+
+string $ed = "rrBatchPanelRendRelEd";
+buildRRPmodeMenu($ed, `menu -label "Mode" -tearOff true rrBatchModeMenu`);
+buildRRPeditMenu($ed, `menu -label "Edit" rrBatchEditMenu`);
+buildRRPlistMenu($ed, `menu -label "List" rrBatchListMenu`);
+if (`menu -q -numberOfItems rrBatchModeMenu` != 2 || `menu -q -numberOfItems rrBatchEditMenu` != 4
+    || `menu -q -numberOfItems rrBatchListMenu` != 4)
+    error "The menus do not hold their items.";
+buildRRPmodeMenu($ed, "rrBatchModeMenu");
+buildRRPlistMenu($ed, "rrBatchListMenu");
+if (`menu -q -numberOfItems rrBatchModeMenu` != 2)
+    error "Building the mode menu twice added items.";
+
+eval(`menuItem -q -command ($ed + "shadingListsItem")`);
+if (`optionVar -query rendRelPanelMode` != "shadingLists")
+    error "The shading list mode was not kept.";
+buildRRPmodeMenu($ed, "rrBatchModeMenu");
+if (!`menuItem -q -radioButton ($ed + "shadingListsItem")`)
+    error "The shading list item is not checked.";
+eval(`menuItem -q -command ($ed + "multiSelectionItem")`);
+if (`optionVar -query rendRelPanelSingleSelection` != 0)
+    error "Multiple selection was not kept.";
+eval(`menuItem -q -command ($ed + "allShadingGroupsItem")`);
+if (`optionVar -query rendRelPanelAllShadingGroups` != 1)
+    error "All shading groups was not kept.";
+
+int $groupsBefore = size(`ls -type shadingEngine`);
+eval(`menuItem -q -command ($ed + "createSGitem")`);
+if (size(`ls -type shadingEngine`) <= $groupsBefore)
+    error "The edit menu did not create a shading group.";
+
+showRendRelPanelMenu(0, $bar);
+if (`optionVar -query showRendRelPanelMenu` != 0)
+    error "The menu bar switch did not record off.";
+showRendRelPanelMenu(1, $bar);
+if (`optionVar -query showRendRelPanelMenu` != 1)
+    error "The menu bar switch did not record on.";
+
+string $state = saveStateRendRelPanel("rrBatchPanel");
+if (`match ".*OutlineEd.*" $state` == "" || `match ".*RendRelEd.*" $state` == "")
+    error "The state string does not name both editors.";
+if (`match ".*rendRelPanelMode.*" $state` == "")
+    error "The state string does not keep the mode choices.";
+
+removeRendRelPanel("rrBatchPanel");
+deleteRendRelPanel("rrBatchPanel");
+if (`outlinerEditor -exists rrBatchPanelOutlineEd`)
+    error "The outliner editor survived the delete.";
+if (`textScrollList -exists rrBatchPanelRendRelEdList`)
+    error "The list survived the delete.";
+
+addToRREpanel("rrBatchPlain");
+if (!`textScrollList -exists renderingRelEditor`)
+    error "addToRREpanel did not make its list.";
+
+// A panel made without the panel type's callback still builds its editors on its own.
+createRendRelPanel("rrBatchExtra");
+addRendRelPanel("rrBatchExtra");
+if (!`outlinerEditor -exists rrBatchExtraOutlineEd`)
+    error "createRendRelPanel did not make its outliner.";
+deleteRendRelPanel("rrBatchExtra");
+if (`outlinerEditor -exists rrBatchExtraOutlineEd`)
+    error "The standalone panel's outliner survived the delete.";
