@@ -2,6 +2,8 @@
 # constraints and IK solvers are 1.0 only in the reference: its 2.0 API has no MPxTransform, MPxConstraint or
 # MPxIkSolverNode.
 
+import struct as _struct
+
 import aztek.api.OpenAztek as _om2
 import aztek.api.OpenAztekUI as _omui2
 import aztek.OpenAztek as _om1
@@ -832,3 +834,383 @@ class MFnPlugin(_om2.MFnPlugin):
 
     def deregisterIkSolver(self, *args):
         raise RuntimeError("(kFailure): deregisterIkSolver is obsolete in the reference: deregister the solver node")
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Cache formats
+
+
+def _ok():
+    return _om1.MStatus(_om1.MStatus.kSuccess)
+
+
+def _bad(code=None):
+    return _om1.MStatus(_om1.MStatus.kFailure if code is None else code)
+
+
+def _fill_string(out, text):
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [text]
+    else:
+        _om1._copy(out, _om1.MString(text))
+
+
+class MPxCacheFormat:
+    """A geometry cache file format: the stream, its header, chunks, times, arrays and channel names.
+
+    The host keeps a real stream in the layout this base class defines, so a script can write a cache file with the
+    documented calls and read it back. A format that carries its own layout subclasses this and replaces the calls it
+    needs. Description files are not part of a host cache read, so the description calls report failure.
+    """
+
+    kRead = 0
+    kWrite = 1
+    kReadWrite = 2
+
+    _MAGIC = b"AZCACHE1\0"
+
+    def __init__(self):
+        self._stream = None
+        self._mode = None
+        self._name = ""
+        self._version = ""
+        self._start = 0.0
+        self._end = 0.0
+        self._last_size = 0
+
+    @staticmethod
+    def className():
+        return "MPxCacheFormat"
+
+    def open(self, fileName, mode):
+        self.close()
+        path = str(fileName)
+        mode = int(mode)
+        try:
+            if mode == MPxCacheFormat.kRead:
+                stream = open(path, "rb")
+            elif mode == MPxCacheFormat.kWrite:
+                stream = open(path, "wb")
+            elif mode == MPxCacheFormat.kReadWrite:
+                import os
+
+                stream = open(path, "r+b") if os.path.exists(path) else open(path, "w+b")
+            else:
+                return _bad(_om1.MStatus.kInvalidParameter)
+        except OSError:
+            return _bad()
+        self._stream = stream
+        self._mode = mode
+        self._name = path
+        return _ok()
+
+    def close(self):
+        if self._stream is not None:
+            try:
+                self._stream.close()
+            except OSError:
+                pass
+        self._stream = None
+        self._mode = None
+        return None
+
+    def isValid(self):
+        if self._stream is None or self._stream.closed:
+            return _bad()
+        return _ok()
+
+    def rewind(self):
+        if self._stream is None:
+            return _bad()
+        try:
+            self._stream.seek(0)
+        except OSError:
+            return _bad()
+        return _ok()
+
+    def extension(self):
+        return ""
+
+    # Stream helpers
+
+    def _write(self, data):
+        if self._stream is None:
+            return False
+        try:
+            self._stream.write(data)
+            return True
+        except OSError:
+            return False
+
+    def _read(self, size):
+        if self._stream is None:
+            return None
+        try:
+            data = self._stream.read(size)
+        except OSError:
+            return None
+        return data if len(data) == size else None
+
+    def _tag(self):
+        return self._read(1)
+
+    def _write_string(self, text):
+        raw = str(text).encode("utf-8")
+        return self._write(_struct.pack("<I", len(raw)) + raw)
+
+    def _read_string(self):
+        head = self._read(4)
+        if head is None:
+            return None
+        size = _struct.unpack("<I", head)[0]
+        raw = self._read(size)
+        if raw is None:
+            return None
+        return raw.decode("utf-8")
+
+    def _skip(self, tag):
+        if tag in (b"T", b"i"):
+            return self._read(8 if tag == b"T" else 4) is not None
+        if tag in (b"D", b"F", b"I", b"C"):
+            head = self._read(4)
+            if head is None:
+                return False
+            count = _struct.unpack("<I", head)[0]
+            size = {b"D": 8, b"F": 4, b"I": 4, b"C": 1}[tag] * count
+            return self._read(size) is not None
+        if tag in (b"V", b"W"):
+            head = self._read(4)
+            if head is None:
+                return False
+            count = _struct.unpack("<I", head)[0]
+            return self._read((24 if tag == b"V" else 12) * count) is not None
+        return tag in (b"B", b"E")
+
+    # Header and chunks
+
+    def writeHeader(self, version, startTime, endTime):
+        self._version = str(version)
+        self._start = float(startTime.value if hasattr(startTime, "value") else startTime)
+        self._end = float(endTime.value if hasattr(endTime, "value") else endTime)
+        if not self._write(MPxCacheFormat._MAGIC):
+            return _bad()
+        if not self._write_string(self._version):
+            return _bad()
+        if not self._write(_struct.pack("<dd", self._start, self._end)):
+            return _bad()
+        return _ok()
+
+    def readHeader(self):
+        if self._read(len(MPxCacheFormat._MAGIC)) != MPxCacheFormat._MAGIC:
+            return _bad()
+        version = self._read_string()
+        times = self._read(16)
+        if version is None or times is None:
+            return _bad()
+        self._version = version
+        self._start, self._end = _struct.unpack("<dd", times)
+        return _ok()
+
+    def beginWriteChunk(self):
+        self._write(b"B")
+        return None
+
+    def endWriteChunk(self):
+        self._write(b"E")
+        return None
+
+    def beginReadChunk(self):
+        return _ok() if self._tag() == b"B" else _bad(_om1.MStatus.kEndOfFile)
+
+    def endReadChunk(self):
+        return _ok() if self._tag() == b"E" else _bad(_om1.MStatus.kEndOfFile)
+
+    # Times
+
+    def writeTime(self, time):
+        value = float(time.value if hasattr(time, "value") else time)
+        return _ok() if self._write(b"T" + _struct.pack("<d", value)) else _bad()
+
+    def readTime(self, time):
+        if self._tag() != b"T":
+            return _bad(_om1.MStatus.kEndOfFile)
+        raw = self._read(8)
+        if raw is None:
+            return _bad(_om1.MStatus.kEndOfFile)
+        _om1._put_time(time, _struct.unpack("<d", raw)[0])
+        return _ok()
+
+    def findTime(self, time, foundTime):
+        target = float(time.value if hasattr(time, "value") else time)
+        while True:
+            at = self._stream.tell() if self._stream is not None else 0
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kEndOfFile)
+            if tag == b"T":
+                raw = self._read(8)
+                if raw is None:
+                    return _bad(_om1.MStatus.kEndOfFile)
+                value = _struct.unpack("<d", raw)[0]
+                if value >= target:
+                    self._stream.seek(at)
+                    _om1._put_time(foundTime, value)
+                    return _ok()
+            elif not self._skip(tag):
+                return _bad(_om1.MStatus.kEndOfFile)
+
+    def readNextTime(self, foundTime):
+        while True:
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kEndOfFile)
+            if tag == b"T":
+                raw = self._read(8)
+                if raw is None:
+                    return _bad(_om1.MStatus.kEndOfFile)
+                _om1._put_time(foundTime, _struct.unpack("<d", raw)[0])
+                return _ok()
+            if not self._skip(tag):
+                return _bad(_om1.MStatus.kEndOfFile)
+
+    def readArraySize(self):
+        return self._last_size
+
+    # Arrays
+
+    def _write_values(self, tag, values, fmt, each):
+        values = list(values)
+        self._last_size = len(values)
+        if not self._write(tag + _struct.pack("<I", len(values))):
+            return _bad()
+        if not values:
+            return _ok()
+        flat = [x for value in values for x in value] if each > 1 else values
+        if not self._write(_struct.pack("<%d%s" % (len(flat), fmt), *flat)):
+            return _bad()
+        return _ok()
+
+    def writeDoubleArray(self, array):
+        return self._write_values(b"D", array, "d", 1)
+
+    def writeFloatArray(self, array):
+        return self._write_values(b"F", array, "f", 1)
+
+    def writeIntArray(self, array):
+        return self._write_values(b"I", array, "i", 1)
+
+    def writeDoubleVectorArray(self, array):
+        return self._write_values(b"V", [[v[0], v[1], v[2]] for v in array], "d", 3)
+
+    def writeFloatVectorArray(self, array):
+        return self._write_values(b"W", [[v[0], v[1], v[2]] for v in array], "f", 3)
+
+    def writeInt32(self, value):
+        return _ok() if self._write(b"i" + _struct.pack("<i", int(value))) else _bad()
+
+    def _read_array(self, tag, fmt, each, size):
+        if self._tag() != tag:
+            return None
+        head = self._read(4)
+        if head is None:
+            return None
+        count = _struct.unpack("<I", head)[0]
+        self._last_size = count
+        if count != int(size):
+            self._read((_struct.calcsize(fmt)) * each * count)
+            return None
+        raw = self._read(_struct.calcsize(fmt) * each * count)
+        if raw is None:
+            return None
+        values = list(_struct.unpack("<%d%s" % (count * each, fmt), raw))
+        if each == 1:
+            return values
+        return [values[i : i + each] for i in range(0, len(values), each)]
+
+    def readDoubleArray(self, array, size):
+        values = self._read_array(b"D", "d", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readFloatArray(self, array, size):
+        values = self._read_array(b"F", "f", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readIntArray(self, array, size):
+        values = self._read_array(b"I", "i", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readDoubleVectorArray(self, array, arraySize):
+        values = self._read_array(b"V", "d", 3, arraySize)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, [_om1.MVector(v[0], v[1], v[2]) for v in values])
+        return _ok()
+
+    def readFloatVectorArray(self, array, arraySize):
+        values = self._read_array(b"W", "f", 3, arraySize)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, [_om1.MFloatVector(v[0], v[1], v[2]) for v in values])
+        return _ok()
+
+    def readInt32(self):
+        if self._tag() != b"i":
+            return 0
+        raw = self._read(4)
+        return 0 if raw is None else _struct.unpack("<i", raw)[0]
+
+    # Channel names
+
+    def writeChannelName(self, name):
+        if not self._write(b"C"):
+            return _bad()
+        return _ok() if self._write_string(name) else _bad()
+
+    def findChannelName(self, name):
+        wanted = str(name)
+        while True:
+            at = self._stream.tell() if self._stream is not None else 0
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kNotFound)
+            if tag == b"C":
+                found = self._read_string()
+                if found is None:
+                    return _bad(_om1.MStatus.kNotFound)
+                if found == wanted:
+                    self._stream.seek(at)
+                    return _ok()
+            elif not self._skip(tag):
+                return _bad(_om1.MStatus.kNotFound)
+
+    def readChannelName(self, name):
+        if self._tag() != b"C":
+            return _bad(_om1.MStatus.kEndOfFile)
+        found = self._read_string()
+        if found is None:
+            return _bad(_om1.MStatus.kEndOfFile)
+        _fill_string(name, found)
+        return _ok()
+
+    # Descriptions
+
+    def handlesDescription(self):
+        return False
+
+    def readDescription(self, description, descriptionFileLocation, baseFileName):
+        return _bad(_om1.MStatus.kNotImplemented)
+
+    def writeDescription(self, description, descriptionFileLocation, baseFileName):
+        return _bad(_om1.MStatus.kNotImplemented)
+
+

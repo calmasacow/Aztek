@@ -857,3 +857,4 @@ the script uses it.
 - OpenMaya.MFnData: type() reports the kind of the host value behind the object (numeric, string, matrix, array, mesh, curve, surface and the rest the host stores); a kind the host has no value for reports kInvalid
 - OpenMaya.MTransformationMatrix: addShear and setShear accept the space argument but apply the shear in the matrix's own space, since the host keeps no separate pivot-space shear; the rotation calls do follow the space.
 - OpenMaya.MItDag: traverseUnderWorld records the flag and willTraverseUnderWorld reads it back, but nothing in an Aztek scene lives under the world, so the walk itself is the same either way.
+- OpenMayaMPx.MPxCacheFormat: the base class keeps a real stream in its own tagged layout (header, chunks, times, arrays and channel names); extension() is empty because a subclass names its own extension, and readDescription/writeDescription report kNotImplemented because the host does not consume a cache description file
