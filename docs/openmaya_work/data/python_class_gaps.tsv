@@ -105,7 +105,7 @@ MFnMeshData		missing class	5	0	5	(whole class)
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight		missing class	6	0	6	(whole class)		
 MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
-MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault; getSoftMax; getSoftMin; hasSoftMax; hasSoftMin; unitType		kDelete; kNothing; kNothingChanged; kReset
+MFnNumericAttribute	maya.OpenMaya	present	24	92	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNumericData	maya.OpenMaya	present	26	30	0			
 MFnNurbsCurve	maya.OpenMaya	present	43	124	0			kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
