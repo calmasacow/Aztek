@@ -1314,6 +1314,7 @@ MFnDagNode = _v1(
 
 
 MFnLambertShader = _v1(_om2.MFnLambertShader)
+MFnSpotLight = _v1(_om2.MFnSpotLight)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Subdivision surfaces
