@@ -223,6 +223,77 @@ class MTimer:
         return hash(self._elapsed)
 
 
+def _atomic_slot(variable):
+    """The integer cell a pointer argument names, so the atomic calls work on the caller's own value."""
+    if isinstance(variable, _Ptr):
+        if not variable.v:
+            variable.v.append(0)
+        return variable.v, 0
+    if isinstance(variable, MScriptUtil):
+        return variable._v, 0
+    if isinstance(variable, list):
+        if not variable:
+            variable.append(0)
+        return variable, 0
+    _fail(message="Expected an integer pointer")
+
+
+class MAtomic:
+    """The integer operations a plug-in may use from several threads. Python holds the GIL around each call, so each
+    read and write below is already one indivisible step."""
+
+    @staticmethod
+    def _read(variable):
+        v, i = _atomic_slot(variable)
+        return int(v[i])
+
+    @staticmethod
+    def _write(variable, value):
+        v, i = _atomic_slot(variable)
+        v[i] = int(value)
+        return int(value)
+
+    @staticmethod
+    def preIncrement(variable):
+        return MAtomic._write(variable, MAtomic._read(variable) + 1)
+
+    @staticmethod
+    def postIncrement(variable):
+        old = MAtomic._read(variable)
+        MAtomic._write(variable, old + 1)
+        return old
+
+    @staticmethod
+    def increment(variable, incrementValue):
+        return MAtomic._write(variable, MAtomic._read(variable) + int(incrementValue))
+
+    @staticmethod
+    def preDecrement(variable):
+        return MAtomic._write(variable, MAtomic._read(variable) - 1)
+
+    @staticmethod
+    def postDecrement(variable):
+        old = MAtomic._read(variable)
+        MAtomic._write(variable, old - 1)
+        return old
+
+    @staticmethod
+    def decrement(variable, decrementValue):
+        return MAtomic._write(variable, MAtomic._read(variable) - int(decrementValue))
+
+    @staticmethod
+    def set(variable, newValue):
+        return MAtomic._write(variable, int(newValue))
+
+    @staticmethod
+    def compareAndSwap(variable, compareValue, swapValue):
+        """Writes the new value only when the current one is the compared value, and answers the value read."""
+        old = MAtomic._read(variable)
+        if old == int(compareValue):
+            MAtomic._write(variable, int(swapValue))
+        return old
+
+
 class MTesselationParams:
     """How a surface is turned into polygons: the format, the output and the fitting settings."""
 

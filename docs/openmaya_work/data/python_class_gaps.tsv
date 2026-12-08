@@ -6,7 +6,7 @@ MArgList	maya.OpenMaya	present	21	18	0
 MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder	maya.OpenMaya	present	12	9	0			
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
-MAtomic		missing class	8	0	8	(whole class)		
+MAtomic	maya.OpenMaya	present	8	8	0			
 MAttributeIndex	maya.OpenMaya	present	19	19	0			
 MAttributePattern	maya.OpenMaya	present	13	13	0			
 MAttributePatternArray	maya.OpenMaya	present	19	19	0			
