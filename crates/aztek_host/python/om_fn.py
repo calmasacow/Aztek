@@ -1175,6 +1175,42 @@ class MFnLambertShader(MFnDependencyNode):
         _shader_set_number(self, "hideSource", bool(on))
 
 
+class MFnReflectShader(MFnLambertShader):
+    """A lambert with a highlight and reflections: its specular colour, reflectivity and reflection map."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kReflect):
+            _fail(message="The object is not a reflective shader")
+
+    def type(self):
+        return MFn.kReflect
+
+    def reflectedRayDepthLimit(self, status=None):
+        return int(_shader_number(self, "reflectionLimit"))
+
+    def setReflectedRayDepthLimit(self, limit):
+        _shader_set_number(self, "reflectionLimit", int(limit))
+
+    def specularColor(self, status=None):
+        return _shader_colour(self, "specularColor")
+
+    def setSpecularColor(self, colour):
+        _shader_set_colour(self, "specularColor", colour)
+
+    def reflectivity(self, status=None):
+        return float(_shader_number(self, "reflectivity"))
+
+    def setReflectivity(self, value):
+        _shader_set_number(self, "reflectivity", float(value))
+
+    def reflectedColor(self, status=None):
+        return _shader_colour(self, "reflectedColor")
+
+    def setReflectedColor(self, colour):
+        _shader_set_colour(self, "reflectedColor", colour)
+
+
 def _light_shape(name):
     """The shape of a light command's answer, whether it named the shape or its transform."""
     id = _node_id_named(name)

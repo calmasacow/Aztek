@@ -2617,6 +2617,7 @@ MFnDagNode = _v1(
 
 
 MFnLambertShader = _v1(_om2.MFnLambertShader)
+MFnReflectShader = _v1(_om2.MFnReflectShader)
 MFnSpotLight = _v1(_om2.MFnSpotLight)
 MFnVolumeLight = _v1(_om2.MFnVolumeLight)
 MFnLayeredShader = _v1(_om2.MFnLayeredShader)
