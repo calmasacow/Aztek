@@ -7303,6 +7303,106 @@ def _light_direction(self, instance=0, space=MSpace.kWorld, status=None):
     return MFloatVector(d[0] / length, d[1] / length, d[2] / length)
 
 
+class _MIFIUnset:
+    pass
+
+
+_MIFI_UNSET = _MIFIUnset()
+
+
+class MImageFileInfo:
+    """An image file's size and pixel description, filled once and then read back."""
+
+    __module__ = "aztek.OpenAztek"
+    kHwTextureUnknown = 0
+    kHwTexture1D = 1
+    kHwTexture2D = 2
+    kHwTexture3D = 3
+    kHwTextureRectangle = 4
+    kHwTextureCubeMap = 5
+    kImageTypeUnknown = 0
+    kImageTypeColor = 1
+    kImageTypeNormal = 2
+    kImageTypeBump = 3
+
+    def __init__(self, other=None):
+        self._width = 0
+        self._height = 0
+        self._channels = 0
+        self._images = 0
+        self._pixel = MImage.kByte
+        self._image = MImageFileInfo.kImageTypeUnknown
+        self._hardware = MImageFileInfo.kHwTextureUnknown
+        self._alpha = False
+        self._mips = False
+        if isinstance(other, MImageFileInfo):
+            self.__dict__.update(other.__dict__)
+
+    @staticmethod
+    def className():
+        return "MImageFileInfo"
+
+    def width(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._width
+        self._width = int(value)
+        return None
+
+    def height(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._height
+        self._height = int(value)
+        return None
+
+    def channels(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._channels
+        self._channels = int(value)
+        return None
+
+    def numberOfImages(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._images
+        self._images = int(value)
+        return None
+
+    def pixelType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._pixel
+        if value not in (MImage.kUnknown, MImage.kByte, MImage.kFloat):
+            raise RuntimeError("(kInvalidParameter): Unknown pixel type")
+        self._pixel = int(value)
+        return None
+
+    def imageType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._image
+        if value not in (self.kImageTypeUnknown, self.kImageTypeColor, self.kImageTypeNormal, self.kImageTypeBump):
+            raise RuntimeError("(kInvalidParameter): Unknown image type")
+        self._image = int(value)
+        return None
+
+    def hardwareType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._hardware
+        if not 0 <= int(value) <= self.kHwTextureCubeMap:
+            raise RuntimeError("(kInvalidParameter): Unknown hardware texture type")
+        self._hardware = int(value)
+        return None
+
+    def hasAlpha(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._alpha
+        self._alpha = bool(value)
+        return None
+
+    def hasMipMaps(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._mips
+        self._mips = bool(value)
+        return None
+
+
 class MFnLight(MFnDagNode):
     """A light shape's colour, intensity, shadows and output values."""
 

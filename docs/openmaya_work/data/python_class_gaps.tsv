@@ -145,7 +145,7 @@ MGraphNodeIterator		missing class	6	0	6	(whole class)
 MIffFile	maya.OpenMaya	present	15	15	0			
 MIffTag		missing class	3	0	3	(whole class)		
 MImage	maya.OpenMaya	present	29	29	0			
-MImageFileInfo		missing class	10	0	10	(whole class)		
+MImageFileInfo	maya.OpenMaya	present	10	10	0			
 MInt64Array	maya.OpenMaya	present	20	20	0			
 MIntArray	maya.OpenMaya	present	20	22	0			
 MItCurveCV	maya.OpenMaya	present	14	12	0			
