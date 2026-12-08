@@ -3060,16 +3060,87 @@ MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
 
 
-def _nd_get_data(self, *ptrs):
+def _nd_values(self):
     got = _om2.MFnNumericData.getData(self)
+    return list(got) if isinstance(got, (list, tuple)) else [got]
+
+
+def _nd_get_data(self, *ptrs):
+    got = _nd_values(self)
     if not ptrs:
         return got
-    vals = got if isinstance(got, (list, tuple)) else [got]
-    for p, v in zip(ptrs, vals):
+    for p, v in zip(ptrs, got):
         _put(p, v)
 
 
-MFnNumericData = _v1(_om2.MFnNumericData, {"getData": _nd_get_data})
+def _nd_create(self, dataType, ret=None):
+    made = _om2.MFnNumericData.create(self, int(dataType))
+    made._comp = int(dataType)
+    self._obj = made
+    return _to1(made)
+
+
+def _nd_numeric_type(self, ret=None):
+    kind = self._obj._comp
+    if kind is not None:
+        return int(kind)
+    vals = _nd_values(self)
+    first = vals[0] if vals else 0.0
+    if isinstance(first, bool):
+        return _om2.MFnNumericData.kBoolean
+    if isinstance(first, int):
+        return {1: _om2.MFnNumericData.kLong, 2: _om2.MFnNumericData.k2Long, 3: _om2.MFnNumericData.k3Long}.get(len(vals), _om2.MFnNumericData.kLong)
+    return {1: _om2.MFnNumericData.kDouble, 2: _om2.MFnNumericData.k2Double, 3: _om2.MFnNumericData.k3Double, 4: _om2.MFnNumericData.k4Double}.get(len(vals), _om2.MFnNumericData.kDouble)
+
+
+def _nd_getn(self, want, ptrs):
+    vals = _nd_values(self)
+    for i, p in enumerate(ptrs):
+        _put(p, vals[i] if i < len(vals) else 0)
+    return MStatus(MStatus.kSuccess)
+
+
+def _nd_setn(self, values):
+    self._obj._data = list(values)
+    return MStatus(MStatus.kSuccess)
+
+
+def _nd_get2(self, a, b, ret=None): return _nd_getn(self, 2, (a, b))
+def _nd_get3(self, a, b, c): return _nd_getn(self, 3, (a, b, c))
+def _nd_get4(self, a, b, c, d): return _nd_getn(self, 4, (a, b, c, d))
+def _nd_set2i(self, a, b, ret=None): return _nd_setn(self, (int(a), int(b)))
+def _nd_set3i(self, a, b, c, ret=None): return _nd_setn(self, (int(a), int(b), int(c)))
+def _nd_set2f(self, a, b, ret=None): return _nd_setn(self, (float(a), float(b)))
+def _nd_set3f(self, a, b, c, ret=None): return _nd_setn(self, (float(a), float(b), float(c)))
+def _nd_set4(self, a, b, c, d, ret=None): return _nd_setn(self, (float(a), float(b), float(c), float(d)))
+
+
+MFnNumericData = _v1(
+    _om2.MFnNumericData,
+    {
+        "getData": _nd_get_data,
+        "create": _nd_create,
+        "numericType": _nd_numeric_type,
+        "getData2Short": _nd_get2,
+        "getData2Int": _nd_get2,
+        "getData2Float": _nd_get2,
+        "getData2Double": _nd_get2,
+        "getData3Short": _nd_get3,
+        "getData3Int": _nd_get3,
+        "getData3Float": _nd_get3,
+        "getData3Double": _nd_get3,
+        "getData4Double": _nd_get4,
+        "setData2Short": _nd_set2i,
+        "setData2Int": _nd_set2i,
+        "setData2Float": _nd_set2f,
+        "setData2Double": _nd_set2f,
+        "setData3Short": _nd_set3i,
+        "setData3Int": _nd_set3i,
+        "setData3Float": _nd_set3f,
+        "setData3Double": _nd_set3f,
+        "setData4Double": _nd_set4,
+    },
+)
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
 
