@@ -39,10 +39,10 @@ MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAct
 MDGModifier	maya.OpenMaya	present	36	33	0			
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDagModifier	maya.OpenMaya	present	5	23	0			
-MDagPath	maya.OpenMaya	present	36	32	0			kInvalid
+MDagPath	maya.OpenMaya	present	36	36	0			kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	95	0			
+MDataHandle	maya.OpenMaya	present	96	98	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		

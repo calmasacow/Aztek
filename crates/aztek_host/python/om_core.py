@@ -2112,6 +2112,27 @@ class MDagPath:
         new_world = relative.inclusiveMatrix() * delta
         return MTransformationMatrix(new_world * relative.exclusiveMatrix().inverse())
 
+    def matchLocalMatrix(self, matrix, preserveOffsetParentMatrix=True):
+        """This path's local matrix once its world matrix is the one given."""
+        return MMatrix(MMatrix(matrix) * self.exclusiveMatrix().inverse())
+
+    def getDisplayStatus(self):
+        """0 invisible, 1 visible, 2 template: the three states a path's node can show."""
+        if not self.isValid():
+            return 0
+        if self.isTemplated():
+            return 2
+        return 1 if self.isVisible() else 0
+
+    def assign(self, other):
+        """The reference's operator=: this path takes the other's nodes."""
+        self._nodes = list(other._nodes)
+        return None
+
+    @staticmethod
+    def className():
+        return "MDagPath"
+
     def __eq__(self, o):
         # By where the paths lead now: a path follows its node through renames and reparenting.
         if not isinstance(o, MDagPath):
