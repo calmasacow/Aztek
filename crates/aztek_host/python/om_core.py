@@ -3670,6 +3670,553 @@ class MGlobal:
         return path or "."
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Files
+
+
+_FILE_STATE = {
+    "stage": None,
+    "opened": "",
+    "imported": "",
+    "saved": "",
+    "exported": "",
+    "referenced": "",
+    "renameMessage": "",
+    "exportKind": 0,
+    "error": False,
+    "metadata": None,
+}
+
+_FILE_READS = ("open", "import", "reference", "loadReference")
+
+
+def _file_stage(name, *args, **kwargs):
+    """Runs a `file` call with the stage visible to the activity queries, even from a callback inside it."""
+    was = _FILE_STATE["stage"]
+    _FILE_STATE["stage"] = name
+    try:
+        return _cmds.file(*args, **kwargs)
+    finally:
+        _FILE_STATE["stage"] = was
+
+
+def _file_asked(value):
+    """A query answer that may come back as one value or as a list of one."""
+    if isinstance(value, (list, tuple)):
+        return value[0] if value else ""
+    return value
+
+
+def _file_fill(dst, values):
+    dst[:] = list(values)
+    return None
+
+
+def _name_of(obj):
+    if isinstance(obj, str):
+        return obj
+    return _api("node.info", id=_check_node(obj))["path"]
+
+
+def _quote_groups(text):
+    """The quoted words of an edit line, unescaped."""
+    out = []
+    for piece in _re.findall(r'"((?:[^"\\]|\\.)*)"', str(text)):
+        out.append(_re.sub(r"\\(.)", r"\1", piece))
+    return out
+
+
+def _broken_plugs(lines):
+    src, dst = MPlugArray(), MPlugArray()
+    for line in lines:
+        names = _quote_groups(line)
+        if len(names) < 2:
+            continue
+        got = []
+        for name in names[:2]:
+            lst = MSelectionList()
+            try:
+                lst.add(name)
+                got.append(lst.getPlug(0))
+            except RuntimeError:
+                break
+        if len(got) == 2:
+            src.append(got[0])
+            dst.append(got[1])
+    return src, dst
+
+
+class MFileIO:
+    """The scene file: its name and type, reading and writing it, references, and the state around a file operation."""
+
+    kLoadDefault = 0
+    kLoadAllReferences = 1
+    kLoadNoReferences = 2
+
+    kRemoveNamespaceIfEmpty = 0
+    kMergeNamespaceWithRootNamespace = 1
+    kMergeNamespaceWithParentNamespace = 2
+    kForceDeleteNamespaceContent = 3
+
+    kExportTypeAll = 0
+    kExportTypeSelected = 1
+    kExportTypeAnim = 2
+    kExportTypeAnimFromReference = 3
+    kExportTypeAsReference = 4
+    kExportTypeEdits = 5
+    kExportTypePrefObjects = 6
+
+    kVersion4_0 = 0
+    kVersion4_5 = 1
+    kVersion5_0 = 2
+    kVersion6_0 = 3
+    kVersion6_5 = 4
+    kVersion7_0 = 5
+    kVersion8_0 = 6
+    kVersion8_5 = 7
+    kVersion2008 = 8
+    kVersion2009 = 9
+    kVersion2010 = 10
+    kVersion2011 = 11
+    kVersion2012 = 12
+    kVersion2013 = 13
+    kVersion2014 = 14
+    kVersion2015 = 15
+    kVersion2016 = 16
+    kVersion2016R2 = 17
+    kVersion2017 = 18
+    kVersion2017Update3 = 19
+    kVersion2017Update4 = 20
+    kVersion2018 = 21
+    kVersion2018Update2 = 22
+    kVersion2018Update3 = 23
+    kVersion2018Update4 = 24
+    kVersion2019 = 25
+    kVersion2020 = 26
+    kVersion2022 = 27
+    kVersion2023 = 28
+    kVersion2024 = 29
+    kVersion2025 = 30
+    kVersion2026 = 31
+
+    def __init__(self, fileName=None):
+        if fileName is not None:
+            MFileIO.setCurrentFile(fileName)
+
+    @staticmethod
+    def className():
+        return "MFileIO"
+
+    @staticmethod
+    def currentFile():
+        name = _file_asked(_cmds.file(q=True, sceneName=True))
+        if name:
+            return name
+        root = _file_asked(_cmds.workspace(q=True, rootDirectory=True))
+        return str(root) + "untitled"
+
+    @staticmethod
+    def setCurrentFile(fileName):
+        _cmds.file(rename=fileName)
+        return None
+
+    @staticmethod
+    def fileType():
+        return _file_asked(_cmds.file(q=True, type=True))
+
+    @staticmethod
+    def getFileTypes(types=None):
+        got = _cmds.translator(q=True, list=True) or []
+        if types is None:
+            return MStringArray(got)
+        return _file_fill(types, got)
+
+    @staticmethod
+    def newFile(force=False):
+        _file_stage("new", new=True, force=bool(force))
+        return None
+
+    @staticmethod
+    def open(fileName, fileType=None, force=False, refMode=0, ignoreVersion=False):
+        _FILE_STATE["opened"] = fileName
+        flags = {"open": True, "force": bool(force)}
+        if fileType:
+            flags["type"] = fileType
+        if ignoreVersion:
+            flags["ignoreVersion"] = True
+        if refMode == MFileIO.kLoadAllReferences:
+            flags["loadAllReferences"] = True
+        elif refMode == MFileIO.kLoadNoReferences:
+            flags["loadNoReferences"] = True
+        elif refMode != MFileIO.kLoadDefault:
+            raise RuntimeError("(kInvalidParameter): unknown reference mode %r" % (refMode,))
+        _file_stage("open", fileName, **flags)
+        return None
+
+    @staticmethod
+    def save(force=False):
+        _FILE_STATE["saved"] = MFileIO.currentFile()
+        _file_stage("save", save=True, force=bool(force))
+        return None
+
+    @staticmethod
+    def saveAs(fileName, fileType=None, force=False):
+        if not fileName:
+            raise RuntimeError("(kInvalidParameter): saveAs needs a file name")
+        _FILE_STATE["saved"] = fileName
+        _file_stage("save", fileName, save=True, type=fileType or "mayaAscii", force=bool(force))
+        return None
+
+    @staticmethod
+    def importFile(fileName, fileType=None, preserveReferences=False, nameSpace=None, ignoreVersion=False):
+        _FILE_STATE["imported"] = fileName
+        flags = {"import": True}
+        if fileType:
+            flags["type"] = fileType
+        if preserveReferences:
+            flags["preserveReferences"] = True
+        if nameSpace:
+            flags["namespace"] = nameSpace
+        if ignoreVersion:
+            flags["ignoreVersion"] = True
+        _file_stage("import", fileName, **flags)
+        return None
+
+    @staticmethod
+    def import_(fileName, fileType=None, preserveReferences=False, nameSpace=None):
+        return MFileIO.importFile(fileName, fileType, preserveReferences, nameSpace)
+
+    @staticmethod
+    def _export(fileName, flag, fileType, preserveReferences, kind, referenceNode=None):
+        _FILE_STATE["exported"] = fileName
+        _FILE_STATE["exportKind"] = kind
+        flags = {flag: True, "type": fileType or "mayaAscii"}
+        if preserveReferences:
+            flags["preserveReferences"] = True
+        if referenceNode:
+            flags["referenceNode"] = referenceNode
+        _file_stage(flag, fileName, **flags)
+        return None
+
+    @staticmethod
+    def exportSelected(fileName, fileType=None, preserveReferences=False):
+        return MFileIO._export(fileName, "exportSelected", fileType, preserveReferences, MFileIO.kExportTypeSelected)
+
+    @staticmethod
+    def exportAll(fileName, fileType=None, preserveReferences=False):
+        return MFileIO._export(fileName, "exportAll", fileType, preserveReferences, MFileIO.kExportTypeAll)
+
+    @staticmethod
+    def exportAnimFromReference(fileName, referenceNodeName=None, fileType=None):
+        return MFileIO._export(fileName, "exportAnimFromReference", fileType, False, MFileIO.kExportTypeAnimFromReference, referenceNodeName)
+
+    @staticmethod
+    def exportSelectedAnimFromReference(fileName, referenceNodeName=None, fileType=None):
+        return MFileIO._export(fileName, "exportSelectedAnimFromReference", fileType, False, MFileIO.kExportTypeAnimFromReference, referenceNodeName)
+
+    @staticmethod
+    def exportAnim(fileName, fileType=None):
+        return MFileIO._export(fileName, "exportAnim", fileType, False, MFileIO.kExportTypeAnim)
+
+    @staticmethod
+    def exportSelectedAnim(fileName, fileType=None):
+        return MFileIO._export(fileName, "exportSelectedAnim", fileType, False, MFileIO.kExportTypeAnim)
+
+    @staticmethod
+    def exportAsReference(fileName, fileType=None):
+        return MFileIO._export(fileName, "exportAsReference", fileType, False, MFileIO.kExportTypeAsReference)
+
+    @staticmethod
+    def getReferences(references=None, wantUnresolvedNames=False):
+        flags = {"query": True, "reference": True}
+        if wantUnresolvedNames:
+            flags["unresolvedName"] = True
+        got = _cmds.file(**flags) or []
+        if references is None:
+            return MStringArray(got)
+        return _file_fill(references, got)
+
+    @staticmethod
+    def getFiles(files=None, wantUnresolvedNames=False, wantReferencesOnly=False):
+        flags = {"query": True, "list": True}
+        if wantUnresolvedNames:
+            flags["unresolvedName"] = True
+        got = list(_cmds.file(**flags) or [])
+        if wantReferencesOnly:
+            refs = set(MFileIO.getReferences())
+            got = [f for f in got if f in refs]
+        if files is None:
+            return MStringArray(got)
+        return _file_fill(files, got)
+
+    @staticmethod
+    def getReferenceNodes(fileName, nodes=None, dagPath=False):
+        got = _cmds.referenceQuery(fileName, nodes=True, **({"dagPath": True} if dagPath else {})) or []
+        if isinstance(nodes, MSelectionList):
+            for name in got:
+                nodes.add(name)
+            return None
+        if nodes is None:
+            return MStringArray(got)
+        return _file_fill(nodes, got)
+
+    @staticmethod
+    def _connections(target, failed):
+        flags = {"editStrings": True}
+        flags["failedEdits" if failed else "successfulEdits"] = True
+        return _cmds.referenceQuery(target, **flags) or []
+
+    @staticmethod
+    def getReferenceConnectionsMade(fileName, connections=None):
+        got = MFileIO._connections(fileName, False)
+        if connections is None:
+            return MStringArray(got)
+        return _file_fill(connections, got)
+
+    @staticmethod
+    def getReferenceConnectionsBroken(target, connections=None, destPlugs=None, append=False, removeDuplicates=True):
+        name = _name_of(target) if isinstance(target, MObject) else target
+        got = MFileIO._connections(name, True)
+        if isinstance(connections, MPlugArray) and isinstance(destPlugs, MPlugArray):
+            src, dst = _broken_plugs(got)
+            if not append:
+                connections[:] = []
+                destPlugs[:] = []
+            for a, b in zip(src, dst):
+                if removeDuplicates and any(connections[i] == a and destPlugs[i] == b for i in range(len(connections))):
+                    continue
+                connections.append(a)
+                destPlugs.append(b)
+            return None
+        if connections is None:
+            return MStringArray(got)
+        kept = [] if not append else list(connections)
+        for line in got:
+            if removeDuplicates and line in kept:
+                continue
+            kept.append(line)
+        return _file_fill(connections, kept)
+
+    @staticmethod
+    def reference(fileName, deferReference=False, lockReference=False, nameSpace=""):
+        _FILE_STATE["referenced"] = fileName
+        flags = {"reference": True}
+        if deferReference:
+            flags["deferReference"] = True
+        if lockReference:
+            flags["lockReference"] = True
+        if nameSpace:
+            flags["namespace"] = nameSpace
+        _file_stage("reference", fileName, **flags)
+        return None
+
+    @staticmethod
+    def removeReference(fileName, namespaceMergeMethod=0):
+        flags = {"removeReference": True}
+        if namespaceMergeMethod == MFileIO.kMergeNamespaceWithRootNamespace:
+            flags["mergeNamespaceWithRoot"] = True
+        elif namespaceMergeMethod == MFileIO.kMergeNamespaceWithParentNamespace:
+            flags["mergeNamespaceWithParent"] = True
+        elif namespaceMergeMethod == MFileIO.kForceDeleteNamespaceContent:
+            raise RuntimeError("(kNotImplemented): force-deleting a namespace's content is not supported")
+        elif namespaceMergeMethod != MFileIO.kRemoveNamespaceIfEmpty:
+            raise RuntimeError("(kInvalidParameter): unknown namespace merge method %r" % (namespaceMergeMethod,))
+        _file_stage("removeReference", fileName, **flags)
+        return None
+
+    @staticmethod
+    def _busy(kinds):
+        return _FILE_STATE["stage"] in kinds
+
+    @staticmethod
+    def isReadingFile():
+        return MFileIO._busy(_FILE_READS)
+
+    @staticmethod
+    def isWritingFile():
+        stage = _FILE_STATE["stage"]
+        return bool(stage) and (stage.startswith("export") or stage in ("save", "saveReference"))
+
+    @staticmethod
+    def isOpeningFile():
+        return MFileIO._busy(("open",))
+
+    @staticmethod
+    def isNewingFile():
+        return MFileIO._busy(("new",))
+
+    @staticmethod
+    def isSavingReference():
+        return MFileIO._busy(("saveReference",))
+
+    @staticmethod
+    def isImportingFile():
+        return MFileIO._busy(("import",))
+
+    @staticmethod
+    def isReferencingFile():
+        return MFileIO._busy(("reference", "loadReference"))
+
+    @staticmethod
+    def mustRenameToSave():
+        return bool(_cmds.file(q=True, renameToSave=True))
+
+    @staticmethod
+    def setMustRenameToSave(on):
+        _cmds.file(renameToSave=bool(on))
+        return None
+
+    @staticmethod
+    def mustRenameToSaveMsg():
+        return _FILE_STATE["renameMessage"]
+
+    @staticmethod
+    def setMustRenameToSaveMsg(message):
+        _FILE_STATE["renameMessage"] = message
+        return None
+
+    @staticmethod
+    def beforeOpenFilename():
+        return _FILE_STATE["opened"]
+
+    @staticmethod
+    def beforeImportFilename():
+        return _FILE_STATE["imported"]
+
+    @staticmethod
+    def beforeSaveFilename():
+        return _FILE_STATE["saved"]
+
+    @staticmethod
+    def beforeExportFilename():
+        return _FILE_STATE["exported"]
+
+    @staticmethod
+    def beforeReferenceFilename():
+        return _FILE_STATE["referenced"]
+
+    @staticmethod
+    def beforeOpenUserFileTranslator():
+        return None
+
+    @staticmethod
+    def beforeImportUserFileTranslator():
+        return None
+
+    @staticmethod
+    def beforeSaveUserFileTranslator():
+        return None
+
+    @staticmethod
+    def beforeExportUserFileTranslator():
+        return None
+
+    @staticmethod
+    def beforeReferenceUserFileTranslator():
+        return None
+
+    @staticmethod
+    def exportType():
+        return _FILE_STATE["exportKind"]
+
+    @staticmethod
+    def getLastTempFile():
+        return _file_asked(_cmds.file(q=True, lastTempFile=True))
+
+    @staticmethod
+    def getErrorStatus():
+        return bool(_FILE_STATE["error"] or _cmds.file(q=True, errorStatus=True))
+
+    @staticmethod
+    def resetError():
+        _FILE_STATE["error"] = False
+        _cmds.file(resetError=True)
+        return None
+
+    @staticmethod
+    def setError():
+        _FILE_STATE["error"] = True
+        return None
+
+    @staticmethod
+    def loadReference(fileName):
+        _FILE_STATE["referenced"] = fileName
+        try:
+            _file_stage("loadReference", fileName, loadReference=True)
+        except RuntimeError:
+            return ""
+        return fileName
+
+    @staticmethod
+    def loadReferenceByNode(referenceNodeName):
+        name = _name_of(referenceNodeName)
+        _file_stage("loadReference", loadReference=True, referenceNode=name)
+        return name
+
+    @staticmethod
+    def unloadReference(fileName):
+        try:
+            _file_stage("unloadReference", fileName, unloadReference=True)
+        except RuntimeError:
+            return ""
+        return fileName
+
+    @staticmethod
+    def unloadReferenceByNode(referenceNodeName):
+        name = _name_of(referenceNodeName)
+        _file_stage("unloadReference", unloadReference=True, referenceNode=name)
+        return name
+
+    @staticmethod
+    def getReferenceFileByNode(referenceNode):
+        return _cmds.referenceQuery(_name_of(referenceNode), filename=True)
+
+    @staticmethod
+    def cleanReference(referenceNodeName, editCommand=None):
+        flags = {"cleanReference": True, "referenceNode": referenceNodeName}
+        if editCommand:
+            flags["editCommand"] = editCommand
+        _file_stage("cleanReference", **flags)
+        return None
+
+    @staticmethod
+    def saveReference(referenceNodeName):
+        _file_stage("saveReference", saveReference=True, referenceNode=referenceNodeName)
+        return None
+
+    @staticmethod
+    def fileCurrentlyLoading():
+        if not MFileIO.isReadingFile():
+            return ""
+        return _FILE_STATE["opened"]
+
+    @staticmethod
+    def currentlyReadingFileVersion():
+        return 2026 if MFileIO.fileCurrentlyLoading() else 0
+
+    @staticmethod
+    def latestMayaFileVersion():
+        return 2026
+
+    @staticmethod
+    def metadata():
+        return _FILE_STATE["metadata"]
+
+    @staticmethod
+    def setMetadata(associations):
+        _FILE_STATE["metadata"] = associations
+        return None
+
+    @staticmethod
+    def deleteMetadata():
+        _FILE_STATE["metadata"] = None
+        return None
+
+
+# It shares its name with the Python keyword, so it goes on after the class body.
+setattr(MFileIO, "import", staticmethod(MFileIO.import_))
+
+
 _EXT_ATTR_KINDS = {"float": "double", "int": "long", "bool": "bool", "enum": "enum", "vec3": "double3", "matrix": "matrix"}
 
 

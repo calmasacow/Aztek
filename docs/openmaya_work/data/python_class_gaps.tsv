@@ -55,7 +55,7 @@ MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoA
 MExternalContentInfoTable		missing class	7	0	7	(whole class)		
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
-MFileIO		missing class	66	0	66	(whole class)		
+MFileIO	maya.OpenMaya	present	66	66	0			
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
@@ -114,7 +114,7 @@ MFnNurbsSurfaceData		missing class	5	0	5	(whole class)
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
 MFnPhongShader		missing class	7	0	7	(whole class)		
-MFnPlugin	maya.OpenMaya	present	70	20	50	addMenuItem; deregisterAnimCurveInterpolator; deregisterAttributePatternFactory; deregisterCacheFormat; deregisterConstraintCommand; deregisterContextCommand; deregisterControlCommand; deregisterDevice; deregisterDisplayFilter; deregisterDragAndDropBehavior; deregisterEvaluator; deregisterIkSolver; deregisterImageFile; deregisterModelEditorCommand; deregisterRenderPassImpl; deregisterRenderer; deregisterTopologyEvaluator; deregisterURIFileResolver; findPlugin; getCallableInfo; isNodeRegistered; matrixTypeIdFromXformId; registerAnimCurveInterpolator; registerAttributePatternFactory; registerBakeEngine; registerCacheFormat; registerConstraintCommand; registerContextCommand; registerControlCommand; registerDevice; registerDisplayFilter; registerDragAndDropBehavior; registerEvaluator; registerIkSolver; registerImageFile; registerMaterialInfo; registerModelEditorCommand; registerRenderPassImpl; registerRenderer; registerTopologyEvaluator; registerTransform; registerUIStrings; registerURIFileResolver; registeringCallableScript; removeMenuItem; setCallableInfo; setRegisteringCallableScript; setVersion; unregisterBakeEngine; unregisterMaterialInfo		
+MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	7	1	constData		
 MFnPointArrayData		missing class	10	0	10	(whole class)		
 MFnPointLight		missing class	5	0	5	(whole class)		
@@ -124,7 +124,7 @@ MFnSet	maya.OpenMaya	present	19	52	5	getIntersection; getUnion; hasRestrictions;
 MFnSingleIndexedComponent	maya.OpenMaya	present	12	20	1	elementMax		
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight		missing class	21	0	21	(whole class)		
-MFnStandardSurfaceShader		missing class	83	0	83	(whole class)		
+MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
 MFnStringArrayData		missing class	10	0	10	(whole class)		
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd		missing class	80	0	80	(whole class)		
@@ -260,7 +260,7 @@ MTopologyClusterNode		missing class	4	0	4	(whole class)
 MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
 MTrimBoundaryArray		missing class	18	0	18	(whole class)		
 MTypeId	maya.OpenMaya	present	7	1	0			
-MURI		missing class	44	0	44	(whole class)		
+MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array		missing class	20	0	20	(whole class)		
 MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MUniqueString		missing class	12	0	12	(whole class)		

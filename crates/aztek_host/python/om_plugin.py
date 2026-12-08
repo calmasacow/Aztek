@@ -1117,7 +1117,48 @@ def _instance(type_name, node_id):
     return inst
 
 
+_registering_callable_script = False
+
+
+def _ui_named(name):
+    """Whether a control or menu of this name is in the window, so addMenuItem can tell its two forms apart."""
+    try:
+        if _cmds.control(str(name), exists=True):
+            return True
+    except Exception:
+        pass
+    for command in (_cmds.menu, _cmds.menuItem):
+        try:
+            command(str(name), q=True, label=True)
+            return True
+        except Exception:
+            pass
+    return False
+
+
+def _status_write(ptr, code):
+    """Writes a status through the out argument the 1.0 layer hands in, when it handed one."""
+    v = getattr(ptr, "v", None)
+    if isinstance(v, list):
+        if v:
+            v[0] = code
+        else:
+            v.append(code)
+    elif ptr is not None:
+        try:
+            ptr._code = code
+        except Exception:
+            pass
+
+
 class MFnPlugin(MFnBase):
+    kImageFilePriorityDefault = 10
+    kImageFilePriorityHighest = 0
+    kImageFilePriorityHigh = 10
+    kImageFilePriorityLow = 20
+    kImageFilePriorityLowest = 30
+    kDefaultDataLocation = "data"
+
     def __init__(self, obj=None, vendor="Unknown", version="Unknown", apiVersion="Any"):
         self._obj = obj if isinstance(obj, MObject) else MObject()
         if self._obj._kind != "plugin":
@@ -1276,6 +1317,273 @@ class MFnPlugin(MFnBase):
                     self._p["nodes"].remove(name)
                 return self
         _fail(status="kFailure", message="No plug-in node has that id")
+
+    # A plug-in's other registrations. The host keeps only commands, nodes, data and translators as working things;
+    # the rest are listed here so that a query and a deregistration see what was registered, and are documented as
+    # not driving the host in docs/SCRIPT_GAPS.md.
+
+    def _entries(self, kind):
+        return self._p.setdefault("registrations", {}).setdefault(kind, {})
+
+    def _add(self, kind, name, value=None):
+        e = self._entries(kind)
+        if name in e:
+            _fail(status="kFailure", message="%s is already registered" % (name,))
+        e[name] = value
+        return self
+
+    def _drop(self, kind, name):
+        e = self._entries(kind)
+        if name not in e:
+            _fail(status="kFailure", message="%s is not registered" % (name,))
+        del e[name]
+        return self
+
+    def setVersion(self, newVersion):
+        self._p["version"] = str(newVersion)
+        return self
+
+    def registerUIStrings(self, registerMStringResources, pluginStringsProc):
+        self._p["uiStrings"] = (registerMStringResources, str(pluginStringsProc))
+        return self
+
+    def _command(self, kind, name, creator, syntaxCreator=None, extra=None):
+        self.registerCommand(name, creator, syntaxCreator)
+        _command_classes[name]["kind"] = kind
+        if extra is not None:
+            _command_classes[name]["extra"] = extra
+        return self
+
+    def registerControlCommand(self, name, creator):
+        return self._command("control", name, creator)
+
+    def deregisterControlCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerModelEditorCommand(self, name, creator, paneCreator):
+        return self._command("modelEditor", name, creator, extra={"pane": paneCreator})
+
+    def deregisterModelEditorCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerConstraintCommand(self, name, creator):
+        return self._command("constraint", name, creator)
+
+    def deregisterConstraintCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerContextCommand(self, name, creator, toolCmdName=None, toolCmdCreator=None, toolCmdSyntax=None):
+        self._command("context", name, creator, extra={"tool": toolCmdName})
+        if toolCmdName is not None:
+            self.registerCommand(toolCmdName, toolCmdCreator, toolCmdSyntax)
+            _command_classes[toolCmdName]["kind"] = "contextTool"
+        return self
+
+    def deregisterContextCommand(self, name, toolCmdName=None):
+        entry = _command_classes.get(name)
+        tool = entry.get("extra", {}).get("tool") if entry else None
+        self.deregisterCommand(name)
+        other = toolCmdName if toolCmdName is not None else tool
+        if other is not None and other in _command_classes:
+            self.deregisterCommand(other)
+        return self
+
+    def registerEvaluator(self, name, priority, creator):
+        return self._add("evaluators", str(name), {"priority": int(priority), "creator": creator})
+
+    def deregisterEvaluator(self, name):
+        return self._drop("evaluators", str(name))
+
+    def registerTopologyEvaluator(self, name, priority, creator):
+        return self._add("topologyEvaluators", str(name), {"priority": int(priority), "creator": creator})
+
+    def deregisterTopologyEvaluator(self, name):
+        return self._drop("topologyEvaluators", str(name))
+
+    def registerTransform(self, name, typeId, creator, initialize, xformCreator, xformId, classification=None):
+        self._register(str(name), typeId, creator, initialize, _HOST_KINDS[MPxNode.kTransformNode], {"xform": xformCreator, "xformId": MTypeId(xformId)})
+        return self
+
+    def registerDevice(self, name, creator):
+        return self._add("devices", str(name), {"creator": creator})
+
+    def deregisterDevice(self, name):
+        return self._drop("devices", str(name))
+
+    def registerURIFileResolver(self, name, uriScheme, creator):
+        return self._add("uriResolvers", str(name), {"scheme": str(uriScheme), "creator": creator})
+
+    def deregisterURIFileResolver(self, name):
+        return self._drop("uriResolvers", str(name))
+
+    def registerIkSolver(self, name, creator):
+        return self._add("ikSolvers", str(name), {"creator": creator})
+
+    def deregisterIkSolver(self, name):
+        return self._drop("ikSolvers", str(name))
+
+    def registerCacheFormat(self, name, creator):
+        return self._add("cacheFormats", str(name), {"creator": creator})
+
+    def deregisterCacheFormat(self, name):
+        return self._drop("cacheFormats", str(name))
+
+    def registerDragAndDropBehavior(self, name, creator):
+        return self._add("dragAndDrop", str(name), {"creator": creator})
+
+    def deregisterDragAndDropBehavior(self, name):
+        return self._drop("dragAndDrop", str(name))
+
+    def registerImageFile(self, name, creator, extensions, priority=kImageFilePriorityDefault):
+        return self._add("imageFiles", str(name), {"creator": creator, "extensions": list(extensions), "priority": int(priority)})
+
+    def deregisterImageFile(self, name):
+        return self._drop("imageFiles", str(name))
+
+    def registerRenderPassImpl(self, passImplId, passDef, creator, overload=False):
+        return self._add("renderPassImpls", str(passImplId), {"definition": passDef, "creator": creator, "overload": bool(overload)})
+
+    def deregisterRenderPassImpl(self, passImplId):
+        return self._drop("renderPassImpls", str(passImplId))
+
+    def registerAttributePatternFactory(self, name, creator):
+        return self._add("attributePatterns", str(name), {"creator": creator})
+
+    def deregisterAttributePatternFactory(self, name):
+        return self._drop("attributePatterns", str(name))
+
+    def registerAnimCurveInterpolator(self, name, typeId, creator, flags=0):
+        return self._add("animCurveInterpolators", str(name), {"typeId": int(typeId), "creator": creator, "flags": int(flags)})
+
+    def deregisterAnimCurveInterpolator(self, name):
+        return self._drop("animCurveInterpolators", str(name))
+
+    def registerDisplayFilter(self, name, label, classification):
+        return self._add("displayFilters", str(name), {"label": str(label), "classification": str(classification)})
+
+    def deregisterDisplayFilter(self, name):
+        return self._drop("displayFilters", str(name))
+
+    def registerRenderer(self, name, creator):
+        return self._add("renderers", str(name), {"creator": creator})
+
+    def deregisterRenderer(self, name):
+        return self._drop("renderers", str(name))
+
+    def registerMaterialInfo(self, kind, factory):
+        return self._add("materialInfo", str(kind), {"factory": factory})
+
+    def unregisterMaterialInfo(self, name):
+        return self._drop("materialInfo", str(name))
+
+    def registerBakeEngine(self, name, factory):
+        return self._add("bakeEngines", str(name), {"factory": factory})
+
+    def unregisterBakeEngine(self, name):
+        return self._drop("bakeEngines", str(name))
+
+    def setCallableInfo(self, info):
+        self._callable_info = info
+        return self
+
+    def getCallableInfo(self):
+        return getattr(self, "_callable_info", None)
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        global _registering_callable_script
+        _registering_callable_script = True
+
+    @staticmethod
+    def registeringCallableScript():
+        return _registering_callable_script
+
+    @staticmethod
+    def findPlugin(pluginName):
+        p = _plugins.get(_plugin_key(str(pluginName)))
+        if p is None:
+            return MObject()
+        return p["object"]
+
+    @staticmethod
+    def isNodeRegistered(typeName):
+        name = str(typeName)
+        if name in _node_classes:
+            return True
+        try:
+            # The host's own node types count as registered, as the reference's do.
+            _cmds.nodeType(name, isTypeName=True)
+            return True
+        except Exception:
+            return False
+
+    def matrixTypeIdFromXformId(self, xformTypeId, status=None):
+        # The host has no matrix type alongside a transform type: the documented empty answer is a zero id.
+        _status_write(status, 0)
+        return MTypeId(0)
+
+    def addMenuItem(self, menuItemName, *args, **kwargs):
+        # Two documented forms. Four positional arguments or fewer are the one without a label; five or more, and
+        # any call naming menuItemLabel, are the one with it.
+        label = kwargs.pop("menuItemLabel", None)
+        parent = kwargs.pop("parentName", None)
+        command = kwargs.pop("commandName", None)
+        params = kwargs.pop("commandParams", "")
+        needBox = kwargs.pop("needOptionBox", False)
+        boxFn = kwargs.pop("optBoxFunction", None)
+        retStatus = kwargs.pop("retStatus", None)
+        extra = kwargs.pop("extraMenuItemParams", None)
+        args = list(args)
+        if parent is not None and command is not None:
+            pass
+        elif label is not None or len(args) >= 5:
+            label = str(args.pop(0)) if label is None else str(label)
+            parent, command = args[0], args[1]
+            params = args[2] if len(args) > 2 else ""
+            args = args[3:]
+        elif len(args) == 4 and _ui_named(args[1]) and not _ui_named(args[0]):
+            # Four arguments are the form without a label, unless the second names a menu and the first does not.
+            label, parent, command, params = str(args[0]), args[1], args[2], args[3]
+            args = []
+        else:
+            parent, command = args[0], args[1]
+            params = args[2] if len(args) > 2 else ""
+            label = str(menuItemName)
+            args = args[3:]
+        rest = args
+        for v in rest:
+            if isinstance(v, bool):
+                needBox = v
+            elif v is not None and not isinstance(v, str):
+                boxFn = v
+        text = str(command) if not params else "%s %s" % (command, params)
+        if extra:
+            text = "%s %s" % (text, extra)
+        made = MStringArray()
+        try:
+            name = _cmds.menuItem(str(menuItemName), label=label, command=text, parent=str(parent), optionBox=bool(needBox))
+            if name:
+                made.append(str(name))
+            if needBox and boxFn is not None:
+                boxName = _cmds.menuItem(str(menuItemName) + "Options", label="%s Options" % (label,), command=str(boxFn), parent=str(parent))
+                if boxName:
+                    made.append(str(boxName))
+        except Exception:
+            _status_write(retStatus, 1)
+            return made
+        _status_write(retStatus, 0)
+        return made
+
+    def removeMenuItem(self, menuItemNames):
+        for name in list(menuItemNames):
+            try:
+                _cmds.deleteUI(str(name))
+            except Exception:
+                pass
+        return self
 
 
 def _forget_cached_command(name):
