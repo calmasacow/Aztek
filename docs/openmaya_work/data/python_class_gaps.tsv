@@ -40,7 +40,7 @@ MDGModifier	maya.OpenMaya	present	36	33	0
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDagModifier	maya.OpenMaya	present	5	23	0			
 MDagPath	maya.OpenMaya	present	36	36	0			kInvalid
-MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
+MDagPathArray	maya.OpenMaya	present	19	22	0			
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
 MDataHandle	maya.OpenMaya	present	96	98	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
