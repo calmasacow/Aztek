@@ -6955,3 +6955,16 @@ getters. Option 1 makes every pair, 2 the neighbours in the selection order and 
 others, and the bolts can be wrapped in one group. The particle chain needs soft bodies, which the host lacks; the
 limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
 `crates/aztek_host/tests/batch/lightning.mel`.
+
+## Visualize metadata option box
+
+08/12/2026. `performVisualizeMetadataOptions` (13 procedures) is the option box behind Visualize Metadata. It keeps the
+current stream and member in an option variable, lists the scene's streams and their members, and offers the colour,
+string and ray methods with the colour remap type, custom lower and upper range, interpolation switch and ray scale.
+Each stream's choices are saved and restored when the stream changes, a string member forces the string method and dims
+the others, and the box builds the `showMetadata` command from the settings for action 2 or runs it for action 0.
+Action 1 builds the option box on the shared option box frame with Apply, Save and Reset wired to the callback and
+setup. The host has no `showMetadata`, so the stream list and activation come from option variables and the command is
+built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
+`crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.
