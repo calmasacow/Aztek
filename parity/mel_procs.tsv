@@ -5683,18 +5683,18 @@ contentBrowserRemoveCallback		string $panelName	contentBrowserPanel.mel	done	scr
 contentBrowserSaveStateCallback	string	string $panelName	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
 contentBrowserSetContext		string $contextName, string $defaultCategory, string $defaultLocation	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
 contentBrowserSetLocation		string $location	contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
-contextBezierAnchorPresetsMenu			contextNurbsCurveToolsMM.mel	missing	
-contextBezierCVToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextBezierCurveObjectToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextBezierCurvePointToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextBezierEPToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextBezierTangentOptionsMenu			contextNurbsCurveToolsMM.mel	missing	
-contextCreateBezierCurveToolMM			contextNurbsCurveToolsMM.mel	missing	
-contextNurbsCVToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextNurbsCurveObjectToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextNurbsCurvePointToolsMM			contextNurbsCurveToolsMM.mel	missing	
-contextNurbsCurveToolsMM	int	string $parent	contextNurbsCurveToolsMM.mel	missing	
-contextNurbsEPToolsMM			contextNurbsCurveToolsMM.mel	missing	
+contextBezierAnchorPresetsMenu			contextNurbsCurveToolsMM.mel	done	bundled script
+contextBezierCVToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextBezierCurveObjectToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextBezierCurvePointToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextBezierEPToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextBezierTangentOptionsMenu			contextNurbsCurveToolsMM.mel	done	bundled script
+contextCreateBezierCurveToolMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextNurbsCVToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextNurbsCurveObjectToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextNurbsCurvePointToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
+contextNurbsCurveToolsMM	int	string $parent	contextNurbsCurveToolsMM.mel	done	bundled script
+contextNurbsEPToolsMM			contextNurbsCurveToolsMM.mel	done	bundled script
 contextPolyToolsDefaultMM			contextPolyToolsDefaultMM.mel	missing	
 contextPolyToolsEdgeMM			contextPolyToolsEdgeMM.mel	missing	
 contextPolyToolsFaceMM			contextPolyToolsFaceMM.mel	missing	
@@ -13236,8 +13236,8 @@ setAttrNiceNameResource		string $nodeType, string $attrShortName, string $str	se
 setAttributeDimming		string $nodeName	AEpointEmitterTemplate.mel	missing	
 setAttributeEditorVisible		int $visible	setAttributeEditorVisible.mel	done	scripts/others/setAttributeEditorVisible.mel
 setBaseDistanceThreshold		int $maxThreshold, string $lodGroup	lodUtils.mel	missing	
-setBezierAnchorSmoothness		int $smooth	contextNurbsCurveToolsMM.mel	missing	
-setBezierAnchorWeighting		int $even	contextNurbsCurveToolsMM.mel	missing	
+setBezierAnchorSmoothness		int $smooth	contextNurbsCurveToolsMM.mel	done	bundled script
+setBezierAnchorWeighting		int $even	contextNurbsCurveToolsMM.mel	done	bundled script
 setBlendKeysDAA		string $attr, string $object	dynAddAttrWin.mel	done	scripts/others/dynAddAttrWin.mel; crates/aztek_host/tests/procs_dyn_add_attr_win.rs
 setBlendShapeDirectoryChildren		string $directoryIndex, string $childItems[]	blendShapeCreateBlendShapeGroup.mel	missing	
 setBreakdownCallback		string $parent, int $doIt, string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel

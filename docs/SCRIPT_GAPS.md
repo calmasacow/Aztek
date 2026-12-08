@@ -21,6 +21,8 @@ the script uses it.
 - performPolyDeleteElements: performPolyDeleteElements: needs runtime commands DeleteVertex, DeleteEdge (falls back to polyDelVertex, polyDelEdge -cv true)
 - PolySelectConvert: PolySelectConvert: needs subdListComponentConversion, querySubdiv, selectType -ocm (object component mode) and selectPref -selectTypeChangeAffectsActive (taken as on)
 - MTprocs: MTviewChange/MTselAll: needs selectType -ocm and the flags meshComponents, facet, edge, hull, latticePoint, particle, springComponent, surface*/subdiv*/curveKnot/isoparm/polymeshFreeEdge (treated as off)
+- contextNurbsCurveToolsMM: contextCreateBezierCurveToolMM: needs access to the unfinished curve's anchors (presets act on selected scene anchors only).
+- contextNurbsCurveToolsMM: setBezierAnchorSmoothness and setBezierAnchorWeighting: the host aligns or equalizes tangents immediately but does not retain a per-anchor constraint for later drags.
 - MTprocs: MTviewChange: needs camera -homeCommand (-hc), panel -q -tearOff
 - MTprocs: MTloadRecentFile: needs global openRecentFile or pv_performAction (falls back to file -f -o)
 - MTprocs: MTtglBackfaceCull: needs polyOptions -bc/-fb with the reference's meaning (-bc no culling, -fb full); Aztek's -bc is a culling on/off bool, used as such
