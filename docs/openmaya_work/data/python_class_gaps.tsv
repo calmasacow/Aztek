@@ -92,7 +92,7 @@ MFnFloatVectorArrayData		missing class	10	0	10	(whole class)
 MFnGenericAttribute	maya.OpenMaya	present	11	82	6	addAccept; addDataAccept; addNumericDataAccept; removeAccept; removeDataAccept; removeNumericDataAccept		kDelete; kNothing; kNothingChanged; kReset
 MFnGeometryData	maya.OpenMaya	present	32	7	25	addComponentTag; addObjectGroup; addObjectGroupComponent; changeObjectGroupId; componentTagCategory; componentTagContents; componentTagExpressionSubsetState; componentTagType; copyObjectGroups; getMatrix; hasObjectGroup; matrixIsIdentity; matrixIsNotIdentity; objectGroup; objectGroupComponent; objectGroupCount; objectGroupSubsetState; objectGroupType; removeComponentTag; removeObjectGroup; removeObjectGroupComponent; renameComponentTag; setComponentTagContents; setMatrix; setObjectGroupComponent		
 MFnIntArrayData		missing class	10	0	10	(whole class)		
-MFnLambertShader		missing class	27	0	27	(whole class)		
+MFnLambertShader	maya.OpenMaya	present	27	27	0			
 MFnLatticeData		missing class	6	0	6	(whole class)		
 MFnLayeredShader		missing class	17	0	17	(whole class)		
 MFnLight		missing class	25	0	25	(whole class)		
@@ -193,7 +193,7 @@ MPoint	maya.OpenMaya	present	21	12	0			kTolerance
 MPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MPointOnMesh		missing class	6	0	6	(whole class)		
 MPolyMessage		missing class	6	0	6	(whole class)		
-MProfiler		missing class	33	0	33	(whole class)		
+MProfiler	maya.OpenMaya	present	33	33	0			
 MProfilingScope		missing class	3	0	3	(whole class)		
 MPxAnimCurveInterpolator		missing class	4	0	4	(whole class)		
 MPxAssembly		missing class	52	0	52	(whole class)		
@@ -240,7 +240,7 @@ MSharedPtr< T >		missing class	7	0	7	(whole class)
 MSpinLock		missing class	5	0	5	(whole class)		
 MStatus	maya.OpenMaya	present	13	14	3	pAPIerror; set; setSuccess		
 MStreamUtils		missing class	12	0	12	(whole class)		
-MString	maya.OpenMaya	present	40	52	25	asDouble; asFloat; asInt; asShort; asUnsigned; asWChar; clear; expandEnvironmentVariablesAndTilde; expandFilePath; indexW; isDouble; isFloat; isInt; isShort; isUnsigned; rindexW; set; setUTF8; setWChar; substitute; substituteFirst; substring; substringW; toLowerCase; toUpperCase		
+MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	19	4	begin; cbegin; cend; end		
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
