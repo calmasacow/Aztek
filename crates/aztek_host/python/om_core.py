@@ -3185,6 +3185,25 @@ class MSelectionList:
     def toggle(self, path, component=None):
         return self.merge(path, component, MSelectionList.kXORWithList)
 
+    def intersect(self, other, strategy=kMergeNormal):
+        """Keeps the entries the other list also holds; components keep only the elements both name."""
+        kept = []
+        for item in self._items:
+            if any(o.same(item) for o in other._items):
+                kept.append(_Item(item.node, item.plug, item.comp))
+                continue
+            if item.comp is None:
+                continue
+            for o in other._items:
+                if o.node != item.node or o.comp is None or o.comp._fn != item.comp._fn:
+                    continue
+                common = sorted(set(item.comp._comp) & set(o.comp._comp))
+                if common:
+                    kept.append(_Item(item.node, comp=_component_object(item.comp._fn, common)))
+                break
+        self._items = kept
+        return self
+
     def hasItem(self, item):
         its = self._items_of(item)
         return all(any(e.same(i) for e in self._items) for i in its)
