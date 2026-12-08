@@ -162,6 +162,16 @@ class MStatus:
     def perror(self, msg=""):
         _om2.MGlobal.displayError(msg)
 
+    def pAPIerror(self, file="", line=0):
+        if self._code != MStatus.kSuccess:
+            _om2.MGlobal.displayError("%s(%d): API error" % (file, int(line)))
+
+    def set(self, status, statusCode, internalStatusCode=0):
+        self._code = MStatus.kSuccess if status else int(statusCode)
+
+    def setSuccess(self):
+        self._code = MStatus.kSuccess
+
     def errorString(self):
         return "" if self._code == 0 else "(kFailure)"
 
