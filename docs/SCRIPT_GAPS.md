@@ -665,6 +665,7 @@ the script uses it.
 - OpenMaya 1.0 MFnNonExtendedLight: `shadowRadius` is a dynamic double added to the light on first use because the host's non-ambient lights have no such attribute; the depth-map calls read and write the light's `dmap*` attributes, and size values are stored as the host's long attributes.
 - OpenMaya 1.0 MFnNumericData: the value holds its created type for `numericType`, and the typed `setDataN`/`getDataN` calls share one list of numbers, so a reader of another numeric width returns the stored values rather than failing on the width.
 - OpenMaya 1.0 MCurveAttribute: the host has no curve attribute type, so `createCurve` adds a dynamic double attribute to the node and keeps the indexed positions and values beside it in the process; a saved scene keeps the attribute but not its curve entries, and a curve made with `createCurveAttr` alone has no node to hold entries until `createCurve` runs.
+- OpenMaya 1.0 MFnArrayAttrsData: the value is an in-memory data object, not a scene node; the array calls hand back the stored arrays themselves, so appending through one function set is visible through another on the same object, but nothing is saved with the scene.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -808,7 +809,12 @@ the script uses it.
 - OpenMaya.MFnVolumeLight: colorRamp and penumbraRamp are compound attributes added to the shape the first time they are asked for; the host's own volume-light render path reads the ramp lines a scene file stores, so a live ramp is for scripts and round-trips through the node, not through the renderer
 - OpenMaya.MFnVolumeLight: shadowAngle and faceAxis are added as dynamic attributes on first use, because the host volume light carries neither
 - OpenMaya.MFnVolumeLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
+- OpenMaya.MFnNurbsCurve: cv and cvs return a null object: the host has no object that stands for a CV or a CV range
+- OpenMaya.MFnNurbsCurve: setKnot, setKnots and removeKnot report not implemented: the host cannot rewrite a curve's knot vector in place; rebuild, reverse and makeMultipleEndKnots go through the curve edit commands
+- OpenMaya.MFnNurbsCurve: createWithEditPoints accepts the edit points and form, while create2D, createRational and uniformParam have no host effect; the host builds a non-rational interpolating curve
+- OpenMaya.MFnNurbsCurve: area, normal, getDerivativesAtParm and isPlanar measure the curve from sampled points rather than from an exact analytic form
 - OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
 - OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
 - OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
+
