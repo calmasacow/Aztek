@@ -777,3 +777,8 @@ the script uses it.
 - OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
 - OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
 - OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
+- OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
+- OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
+- OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
+- OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
+- OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value

@@ -42,7 +42,7 @@ MDagModifier	maya.OpenMaya	present	5	23	0
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	51	44	acceptedTypeIds; asAddr; asDouble2; asDouble4; asFloat2; asGenericBool; asGenericChar; asGenericDouble; asGenericFloat; asGenericInt; asGenericInt64; asGenericShort; asInt2; asLong2; asLong3; asNurbsCurve; asNurbsCurveTransformed; asNurbsSurface; asNurbsSurfaceTransformed; asShort2; asSubdSurface; asSubdSurfaceTransformed; asUChar; attribute; copyWritable; datablock; geometryTransformMatrix; isGeneric; numericType; set; set2Double; set2Float; set2Int; set2Short; set4Double; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericInt; setGenericInt64; setGenericShort; type; typeId		
+MDataHandle	maya.OpenMaya	present	96	95	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		
