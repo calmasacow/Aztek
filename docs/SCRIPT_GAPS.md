@@ -788,3 +788,6 @@ the script uses it.
 - OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
 - OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value
 - OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation
+- OpenMaya.MItDependencyGraph: kEvaluationGraph walks the same node connections as kDependsOn, because the host has one dependency graph and no separate evaluation graph
+- OpenMaya.MItDependencyGraph: setTraversalOverWorldSpaceDependents keeps its flag, but there are no world-space dependent edges to walk
+- OpenMaya.MItDependencyGraph: plug-level traversal follows the plugs of each node's connections; pruning on filter applies to the node an item belongs to
