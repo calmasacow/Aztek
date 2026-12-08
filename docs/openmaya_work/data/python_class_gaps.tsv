@@ -171,7 +171,7 @@ MMatrixArray	maya.OpenMaya	present	19	22	0
 MMeshIntersector		missing class	6	0	6	(whole class)		
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	10	0			
-MModelMessage		missing class	6	0	6	(whole class)		
+MModelMessage	maya.OpenMaya	present	6	17	0			
 MMutexLock		missing class	5	0	5	(whole class)		
 MNamespace	maya.OpenMaya	present	18	18	0			
 MNodeClass	maya.OpenMaya	present	15	15	0			

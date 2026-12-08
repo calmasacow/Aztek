@@ -72,7 +72,7 @@ print("COUNT", len([n for n in dir(m) if not n.startswith("_")]))
             "bad node",
             "0",
             "True",
-            "COUNT 0",
+            "COUNT 17",
         ],
     );
 }
