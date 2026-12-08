@@ -3359,7 +3359,7 @@ addClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing
 addCloseButton		string $windowName, string $formLayout, string $tabLayout	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 addComponentEditorPanel		string $whichPanel	componentEditorPanel.mel	missing	
 addContextHelpProc		string $object, string $procName	ContextHelp.mel	done	scripts/startup/ContextHelp.mel
-addControlAttribute		string $node, string $attr, float $value, float $min, float $max	lightning.mel	missing	
+addControlAttribute		string $node, string $attr, float $value, float $min, float $max	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
 addCurvesToHairSystem			addCurvesToHairSystem.mel	missing	
 addCustomOutlinerFilter		string $nodeTypeName, string $filterName, string $menuItemLabel, string $insertBelow	filterUIUpdateDefaultFilters.mel	done	scripts/others/filterUIUpdateDefaultFilters.mel; crates/aztek_host/tests/procs_filter_ui_default_filters.rs
 addCustomOutlinerFilterWithScript		string $filterName, string $menuItemLabel, string $category, string $byScript, string $secondScript, string $insertBelow	filterUIUpdateDefaultFilters.mel	done	scripts/others/filterUIUpdateDefaultFilters.mel; crates/aztek_host/tests/procs_filter_ui_default_filters.rs
@@ -6208,7 +6208,7 @@ createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scrip
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
 createSetSetup		string $parent, int $forceFactorySettings	performCreateSet.mel	done	scripts/others/performCreateSet.mel
 createSets	string[]	string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-createShader	string	string $group	lightning.mel	missing	
+createShader	string	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
 createShapePanelMenu		string $panel	createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 createSharedOutlinerEditor	string	string $outliner	createSharedOutlinerEditor.mel	missing	
 createShatterLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
@@ -8045,15 +8045,15 @@ getLayerValuePlug	string	string $layer, string $scenePlug	renderLayerBuiltinPres
 getLeadSelectionItem	string		detachHistoryTable.mel	missing	
 getLibraryClips	string[]		addVisorFolders.mel	missing	
 getLibraryPoses	string[]		addVisorFolders.mel	missing	
-getLightningFromDirection	string[]	string $group	lightning.mel	missing	
-getLightningFromObject	string[]	string $group	lightning.mel	missing	
-getLightningFromPoint	string[]	string $group	lightning.mel	missing	
-getLightningParticle	string[]	string $group	lightning.mel	missing	
-getLightningShader	string[]	string $group	lightning.mel	missing	
-getLightningSurface	string[]	string $group	lightning.mel	missing	
-getLightningToDirection	string[]	string $group	lightning.mel	missing	
-getLightningToObject	string[]	string $group	lightning.mel	missing	
-getLightningToPoint	string[]	string $group	lightning.mel	missing	
+getLightningFromDirection	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningFromObject	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningFromPoint	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningParticle	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningShader	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningSurface	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningToDirection	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningToObject	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
+getLightningToPoint	string[]	string $group	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
 getLineIntersection	float	vector $split0, vector $split1, vector $edge0, vector $edge1	crackShatter.mel	done	scripts/others/crackShatter.mel; crates/aztek_host/tests/procs_crack_shatter.rs
 getLinearFromNonLinear	float	float $y, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
 getLinkedShot	string	string $audio	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
@@ -9513,7 +9513,7 @@ isLayersRaised	int		initLayers.mel	missing
 isLeafRollBone	int	string $name	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
-isLightningGroup	int	string $object	lightning.mel	missing	
+isLightningGroup	int	string $object	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
 isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missing	
 isMergeTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
@@ -9806,7 +9806,7 @@ libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	done	scripts/others
 lightLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 lightManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 lightPointsUpdateType		string $node	performLightPoints.mel	missing	
-lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	missing	
+lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	done	scripts/others/lightning.mel; crates/aztek_host/tests/procs_lightning.rs
 limitEnter		string $transformType, string $axis, string $nodeName, string $minMax, string $parent	AEtransformNoScroll.mel	done	scripts/AETemplates/AEtransformNoScroll.mel; crates/aztek_host/tests/procs_ae_transform_no_scroll.rs
 lineWidthReset		string $panel	createModelPanelMenu.mel	missing	
 linearUnits_uiToMel	string	string $ui	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs

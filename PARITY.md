@@ -6943,3 +6943,15 @@ states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnActi
 the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
 where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
+
+## Lightning
+
+08/12/2026. `lightning` (13 procedures) makes lightning bolts between selected transforms. Each bolt is a group with
+`thickness`, `maxSpread`, `lightningStart`, `lightningEnd`, `glowIntensity`, `lightIntensity` and `colorR`, `colorG`
+and `colorB`; hidden locators pinned to the two ends carry the positions and directions, a curve runs between them with
+a circle swept along it for the surface, and a point light and a lambert shader follow the group's colour and glow. The
+end objects, the end points, the directions, the surface and the shader are marked on the group and read back by the
+getters. Option 1 makes every pair, 2 the neighbours in the selection order and 3 the first object to each of the
+others, and the bolts can be wrapped in one group. The particle chain needs soft bodies, which the host lacks; the
+limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
+`crates/aztek_host/tests/batch/lightning.mel`.
