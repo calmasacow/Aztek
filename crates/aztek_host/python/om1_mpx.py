@@ -2392,3 +2392,41 @@ class MPxTopologyEvaluator:
 
     def postMakeTopology(self, graph):
         return None
+
+
+class MPxPolyTrg(MPxNode):
+    """A node that registers triangulation functions by name for polygon primitives.
+
+    The registry is real: a function is stored under its name and removed by unregisterTrgFunction. The host's
+    polygon primitives triangulate through their own tables, so a registered function is not called by a primitive.
+    """
+
+    _trg_functions = {}
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def postConstructor(self):
+        return None
+
+    def compute(self, plug, dataBlock):
+        return None
+
+    def isAbstractClass(self):
+        return False
+
+    def registerTrgFunction(self, name, f):
+        key = str(name)
+        if not callable(f):
+            _om2._fail(status="kInvalidParameter", message="registerTrgFunction needs a callable")
+        if key in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="A triangulation function is already registered as %s" % (key,))
+        MPxPolyTrg._trg_functions[key] = f
+        return None
+
+    def unregisterTrgFunction(self, name):
+        key = str(name)
+        if key not in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="No triangulation function is registered as %s" % (key,))
+        del MPxPolyTrg._trg_functions[key]
+        return None

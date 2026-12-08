@@ -220,7 +220,7 @@ MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0
 MPxMultiPolyTweakUVCommand		missing class	6	0	6	(whole class)		
 MPxNode	maya.OpenMayaMPx	present	49	84	0			kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
 MPxObjectSet		missing class	5	0	5	(whole class)		
-MPxPolyTrg		missing class	7	0	7	(whole class)		
+MPxPolyTrg	maya.OpenMayaMPx	present	7	5	0			
 MPxPolyTweakUVCommand		missing class	5	0	5	(whole class)		
 MPxRepresentation	maya.OpenMayaMPx	present	8	8	0			
 MPxSurfaceShape	maya.OpenMayaMPx	present	41	120	17	closestPoint; convertToTweakNodePlug; evalNodeAffectsDrawDb; geometryIteratorSetup; getComponentSelectionMask; getShapeSelectionMask; isRenderable; newControlPointComponent; pointAtParm; renderGroupComponentType; setRenderable; transformUsing; tweakUsing; type; vertexOffsetDirection; weightedTransformUsing; weightedTweakUsing		kAssembly; kBlendShape; kCameraSetNode; kClientDeviceNode; kConstraintNode; kDeformerNode; kDependNode; kEmitterNode; kEvaluatedDirectly; kEvaluatedIndirectly; kFieldNode; kFluidEmitterNode; kGeometryFilter; kHardwareShader; kHwShaderNode; kIkSolverNode; kImagePlaneNode; kLast; kLeaveDirty; kLocatorNode; kManipContainer; kManipulatorNode; kMotionPathNode; kObjectSet; kParticleAttributeMapperNode; kPostEvaluationTypeLast; kSkinCluster; kSpringNode; kSurfaceShape; kThreadedDeviceNode; kTransformNode
