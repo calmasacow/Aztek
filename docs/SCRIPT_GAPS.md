@@ -737,3 +737,7 @@ the script uses it.
 - colorSpaceProcedures: (file): needs per-node colour-management connections (the scene's cmEnabled setting stands in, and viewNameUsed/viewNameStr are kept in optionVar csViewUsed_<node> and csViewName_<node>)
 - colorSpaceProcedures: AEcolorSpaceNew/PPcolorSpaceControl/updateColorSpaceMenu: needs colorManagementPrefs -inputSpaceFamilies and -viewDisplayNames per colour space (a build that answers without the space gives one family group and its own view list)
 - colorSpaceProcedures: (file): needs the Attribute Editor display-string catalog (the controls carry plain English labels)
+- retargeter: (file): needs the CustomRigDefaultMappingNode type (each mapping is a transform carrying bodyPart, type, id, destinationRig and offsets, listed on the retargeter's mappingData attribute)
+- retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
+- retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
+- retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)

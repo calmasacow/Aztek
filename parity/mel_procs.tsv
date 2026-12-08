@@ -3117,32 +3117,32 @@ RenShadowingSelectLights			RenShadowingSelectLights.mel	done	scripts/startup/Ren
 RenShadowingSelectObjects			RenShadowingSelectObjects.mel	done	scripts/startup/RenShadowingSelectObjects.mel; crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs
 RenStereoMenu		string $parent	RenStereoMenu.mel	missing	
 RenTexturingMenu		string $parent	RenTexturingMenu.mel	missing	
-RetargeterAddMapping	int	string $retargeter, string $body, string $type, string $rig, string $id	retargeter.mel	missing	
-RetargeterAssignedElementIndices	int[]	string $retargeter	retargeter.mel	missing	
-RetargeterConnect	int	string $retargeter	retargeter.mel	missing	
-RetargeterCreate	string	string $dest	retargeter.mel	missing	
-RetargeterDelete		string $retargeter	retargeter.mel	missing	
-RetargeterDeleteAllMappings		string $retargeter	retargeter.mel	missing	
-RetargeterDeleteMapping		string $retargeter, string $body, string $type	retargeter.mel	missing	
-RetargeterDestinationAttributes	string[]	string $retargeter	retargeter.mel	missing	
-RetargeterDisconnect	int	string $retargeter	retargeter.mel	missing	
-RetargeterExists	int	string $retargeter	retargeter.mel	missing	
-RetargeterGetCharacter	string	string $retargeter	retargeter.mel	missing	
-RetargeterGetDestination	string	string $retargeter	retargeter.mel	missing	
-RetargeterGetDestinationsForMapping	string[]	string $retargeter, string $body	retargeter.mel	missing	
-RetargeterGetMappingOffsets	float[]	string $retargeter, string $body, string $type	retargeter.mel	missing	
-RetargeterGetMappings	string[]	string $retargeter	retargeter.mel	missing	
-RetargeterGetName	string	string $character	retargeter.mel	missing	
-RetargeterGetNumMappings	int	string $retargeter	retargeter.mel	missing	
-RetargeterGetSource	string	string $retargeter	retargeter.mel	missing	
-RetargeterHasMapping	int	string $retargeter, string $body	retargeter.mel	missing	
-RetargeterIsConnected	int	string $retargeter	retargeter.mel	missing	
-RetargeterReadFromFile	int	string $retargeter, string $filename	retargeter.mel	missing	
-RetargeterRemoveInvalidMappings		string $name, string $bodies[]	retargeter.mel	missing	
-RetargeterSetMappingOffsets		string $retargeter, string $body, string $type, string $x, string $y, string $z	retargeter.mel	missing	
-RetargeterTypeEnumToString	string	int $i	retargeter.mel	done	scripts/others/retargeter.mel
-RetargeterValidateMapping	int	string $name, string $body, string $type, string $dest	retargeter.mel	missing	
-RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	missing	
+RetargeterAddMapping	int	string $retargeter, string $body, string $type, string $rig, string $id	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterAssignedElementIndices	int[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterConnect	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterCreate	string	string $dest	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDelete		string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDeleteAllMappings		string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDeleteMapping		string $retargeter, string $body, string $type	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDestinationAttributes	string[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDisconnect	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterExists	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetCharacter	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetDestination	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetDestinationsForMapping	string[]	string $retargeter, string $body	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetMappingOffsets	float[]	string $retargeter, string $body, string $type	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetMappings	string[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetName	string	string $character	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetNumMappings	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetSource	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterHasMapping	int	string $retargeter, string $body	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterIsConnected	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterReadFromFile	int	string $retargeter, string $filename	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterRemoveInvalidMappings		string $name, string $bodies[]	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterSetMappingOffsets		string $retargeter, string $body, string $type, string $x, string $y, string $z	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterTypeEnumToString	string	int $i	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterValidateMapping	int	string $name, string $body, string $type, string $dest	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
 RoundCurrentTimeAndPlaybackAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 SMPAttrsFromCustomControlsUI		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPAttrsFromMapBordersUI		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs

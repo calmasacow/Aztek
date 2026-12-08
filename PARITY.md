@@ -6903,3 +6903,18 @@ view-name menu, and `onViewNameUsedAttrEnable`, `onViewNameUsedAttrChange`, `onI
 not stored here, so the scene setting and option variables stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_color_space_procedures.rs` and the batch script
 `crates/aztek_host/tests/batch/color_space_procedures.mel`.
+
+## Retargeter bookkeeping
+
+08/12/2026. `RetargeterCreate`, `RetargeterDelete`, `RetargeterGetName`, `RetargeterGetCharacter`,
+`RetargeterGetSource`, `RetargeterGetDestination`, `RetargeterExists` and `RetargeterIsConnected` make and identify the
+retargeter node and its character. `RetargeterAddMapping`, `RetargeterDeleteMapping`,
+`RetargeterDeleteAllMappings`, `RetargeterGetMappings`, `RetargeterGetNumMappings`, `RetargeterHasMapping`,
+`RetargeterValidateMapping`, `RetargeterGetDestinationsForMapping`, `RetargeterDestinationAttributes`,
+`RetargeterAssignedElementIndices`, `RetargeterSetMappingOffsets`, `RetargeterGetMappingOffsets` and
+`RetargeterRemoveInvalidMappings` keep the per-body translate and rotate mappings, their destination rigs, ids and
+offsets. `RetargeterConnect` and `RetargeterDisconnect` report the connection state, `RetargeterReadFromFile` and
+`RetargeterWriteToFile` round-trip the mappings, and `RetargeterTypeEnumToString` names the two types. Mappings are
+plain nodes with the channels the procedures use, and the file bridge is a plain line per mapping;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
+`crates/aztek_host/tests/batch/retargeter.mel`.
