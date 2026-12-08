@@ -496,6 +496,24 @@ pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
                 "values": flat,
             })
         }
+        "mesh.edge_state" => {
+            // The edge attributes the API reads back: hard (not smooth) edges and crease values.
+            let id = id_of(a)?;
+            let (_, m) = out_mesh(g, id)?;
+            let Some(m) = m else { return Ok(json!({"hard": [], "crease": []})) };
+            let attrs = m.edge_attrs();
+            let hard: Vec<usize> = if attrs.has(aztek_geo::names::HARD) {
+                attrs.get::<bool>(aztek_geo::names::HARD).iter().enumerate().filter(|(_, v)| **v).map(|(i, _)| i).collect()
+            } else {
+                Vec::new()
+            };
+            let crease: Vec<Value> = if attrs.has(aztek_geo::names::CREASE) {
+                attrs.get::<f32>(aztek_geo::names::CREASE).iter().enumerate().filter(|(_, v)| **v != 0.0).map(|(i, v)| json!([i, *v as f64])).collect()
+            } else {
+                Vec::new()
+            };
+            json!({"hard": hard, "crease": crease})
+        }
         "mesh.tangents" => {
             // MikkTSpace tangents for one UV set, per corner in face order (xyz and the bitangent sign).
             let id = id_of(a)?;

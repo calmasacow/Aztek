@@ -728,3 +728,9 @@ the script uses it.
 - hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- OpenMaya.MFnMesh: addHoles/getHoles: a hole's loops are recorded with the face for the session, but the kernel's faces have no interior loops, so the mesh keeps its solid face
+- OpenMaya.MFnMesh: metadata/setMetadata/validateMetadata: a mesh has no association store behind it, so metadata reads empty and a write is refused
+- OpenMaya.MFnMesh: getColorSetFamilyNames/getColorSetsInFamily/getUVSetFamilyNames/getUVSetsInFamily/getAssociatedUVSetTextures: colour and UV sets carry no family or texture-placement link, so these return empty lists
+- OpenMaya.MFnMesh: cachedIntersectionAcceleratorInfo: intersections use the kernel's own search, so there is no accelerator to describe and the info string is empty
+- OpenMaya.MFnMesh: createInPlace/copyInPlace: the kernel has no call to replace a node's topology; they replace the points, UVs and colours when the topology already matches
+- OpenMaya.MFnMesh: blind data text and binary values are held by the Python API for the session; the mesh stores numeric blind data only
