@@ -1,0 +1,57 @@
+// hyperUserInit through the bundled script, with no display: the callback registration, a broken connection, the
+// Connect window's two picks and the edge double clicks.
+
+source hyperUserInit;
+source connectWindow;
+
+polyCube -n hyBatchA;
+polyCube -n hyBatchB;
+connectAttr hyBatchA.translateX hyBatchB.translateX;
+global string $gHyperUserFromAttr;
+global string $gHyperUserToAttr;
+$gHyperUserFromAttr = "hyBatchA.translateX";
+$gHyperUserToAttr = "hyBatchB.translateX";
+
+hyperUserInit("hyperGraphPanel1");
+if (`optionVar -query hyperUserInitNodeDrop` != "nodeDropCallback")
+    error "The node drop callback was not registered.";
+
+connectWindow(0, "", "");
+connectWindowAddToRight("hyBatchA");
+textScrollList -edit -selectItem hyBatchA connectWindowRightList;
+connectWindowAttrRefresh("right");
+textScrollList -edit -selectItem translateZ connectWindowRightAttrList;
+outSelected;
+if (`isConnected hyBatchA.translateX hyBatchB.translateX`)
+    error "The old connection was not broken.";
+if (!`isConnected hyBatchA.translateZ hyBatchB.translateX`)
+    error "The picked output was not connected.";
+
+disconnectCallback("e", "hyBatchA.translateZ", "hyBatchB.translateX");
+if (`isConnected hyBatchA.translateZ hyBatchB.translateX`)
+    error "The disconnect callback left the connection.";
+
+nodeConnectCallback("e", "hyBatchA", "hyBatchB", "to", "");
+if (!`window -exists connectWindow`)
+    error "The Connect window did not open.";
+deleteUI -window connectWindow;
+
+nodeDropCallback("e", "hyBatchA", "hyBatchB", "shift");
+if (!`window -exists connectWindow`)
+    error "The Connect window did not open on a shift drop.";
+deleteUI -window connectWindow;
+
+edgeDblClickCallback("e", "edge1");
+if (!`window -exists connectWindow`)
+    error "The Connect window did not open on an edge double click.";
+deleteUI -window connectWindow;
+
+nodeDblClickCallback("e", "hyBatchA");
+nodePressCallback("e", "hyBatchA");
+nodeReleaseCallback("e", "hyBatchA", "");
+edgePressCallback("e", "edge1");
+edgeReleaseCallback("e", "edge1");
+edgeDropCallback("e", "edge1");
+edgeDimmedDblClickCallback("e", "edge1");
+if (`window -exists connectWindow`)
+    deleteUI -window connectWindow;

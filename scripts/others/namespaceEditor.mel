@@ -1,9 +1,207 @@
-// namespaceEditor: opens the Namespace Editor (Aztek's own window, the NamespaceEditor runtime command).
+// namespaceEditor: the Namespace Editor's tree selection, rename, refresh and option callbacks. The editor window
+// itself is Aztek's native Namespace Editor; these procedures keep the tree a script builds in step with it and let
+// other scripts drive the same selection state.
+
+global string $gEditorNamespaceTreeViewName;
+global string $gCurrentSelectedNamespaces;
+global int $gInManuallySelectStatusSetting;
+
+// Move a button's enabled state only when the editor built it.
+proc nseEnable(string $button, int $on)
+{
+    if (`button -exists $button`)
+        button -edit -enable $on $button;
+}
+
+// The names in one ":" separated path, with the empty pieces left out.
+proc string[] nseNamesFromPaths(string $paths)
+{
+    string $pieces[] = stringToStringArray($paths, "|");
+    string $out[];
+    for ($piece in $pieces) {
+        if ($piece != "")
+            $out[size($out)] = $piece;
+    }
+    return $out;
+}
+
+global proc beginManuallySetSelect()
+{
+    global int $gInManuallySelectStatusSetting;
+    $gInManuallySelectStatusSetting = 1;
+}
+
+global proc endManuallySetSelect()
+{
+    global int $gInManuallySelectStatusSetting;
+    $gInManuallySelectStatusSetting = 0;
+}
+
+global proc int inManuallySelectSetting()
+{
+    global int $gInManuallySelectStatusSetting;
+    return $gInManuallySelectStatusSetting;
+}
+
+global proc string getCurrentSelectedNamaespaces()
+{
+    global string $gCurrentSelectedNamespaces;
+    return $gCurrentSelectedNamespaces;
+}
+
+global proc setCurrentSelectedNamespaces(string $toSet)
+{
+    global string $gCurrentSelectedNamespaces;
+    $gCurrentSelectedNamespaces = $toSet;
+}
+
+// The selection as one string, each name introduced by a bar as the tree callbacks expect.
+global proc string getCurrentSelectedNamespacesFromArray(string $selected[])
+{
+    string $joined = "";
+    for ($name in $selected)
+        $joined += "|" + $name;
+    return $joined;
+}
+
+// Select items in a namespace tree without treating the change as a user click.
+global proc selectNamespaceTreeViewItem(string $control, string $items[])
+{
+    int $valid = 0;
+    for ($item in $items) {
+        if (!`treeView -query -itemExists $item $control`)
+            continue;
+        if (!$valid) {
+            treeView -edit -clearSelection $control;
+            setCurrentSelectedNamespaces("");
+            beginManuallySetSelect();
+            $valid = 1;
+        }
+        treeView -edit -selectItem $item 1 $control;
+    }
+    if ($valid) {
+        setCurrentSelectedNamespaces(getCurrentSelectedNamespacesFromArray($items));
+        endManuallySetSelect();
+    }
+}
+
+// Rebuild the tree from the scene, keep a selection if there is one, and refresh the editor's buttons.
+global proc updateNamespaceEditor()
+{
+    global string $gEditorNamespaceTreeViewName;
+    if ($gEditorNamespaceTreeViewName == "" || !`treeView -exists $gEditorNamespaceTreeViewName`)
+        return;
+
+    namespaceTreeView_update($gEditorNamespaceTreeViewName, "postUpdateTreeView");
+
+    string $selected[] = namespaceTreeView_getSelectedItems($gEditorNamespaceTreeViewName);
+    if (size($selected) == 0)
+        selectNamespaceTreeViewItem($gEditorNamespaceTreeViewName, { ":" });
+
+    treeViewChangeSelectCallback();
+}
+
+global proc buildNamespaceEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help on Namespace Editor"
+        -command "showHelp namespaceEditor"
+        -enableCommandRepeat false;
+}
+
+// The editor's Options menu: one checked item that makes the tree show names relative to the current namespace.
+global proc buildNamespaceEditorOptionsMenu(string $menu)
+{
+    setParent -menu $menu;
+    if (`menu -query -numberOfItems $menu` > 0)
+        menu -edit -deleteAllItems $menu;
+
+    int $relative = `namespace -query -relativeNames`;
+    string $item = `menuItem
+        -label "Show Relative Names"
+        -annotation "Show each namespace relative to the current one."
+        -checkBox $relative
+        -command "setRelativeNamespaceFromUI \"checkBoxRelativeNamespace\""
+        checkBoxRelativeNamespace`;
+    menuItem -edit -command ("setRelativeNamespaceFromUI \"" + $item + "\"") $item;
+}
 
 global proc namespaceEditor()
 {
-    if (`exists NamespaceEditor`)
+    if (`exists NamespaceEditor`) {
         eval "NamespaceEditor";
-    else
-        warning "namespaceEditor: the Namespace Editor is only there when Aztek runs with its interface.";
+        return;
+    }
+    warning "namespaceEditor: the Namespace Editor is only there when Aztek runs with its interface.";
+}
+
+// Make the first selected namespace in the tree the scene's current namespace.
+global proc setCurrentNamespace(string $control)
+{
+    string $selected[] = `treeView -query -selectItem $control`;
+    string $target = (size($selected) > 0) ? $selected[0] : ":";
+    namespace -set $target;
+    namespaceTreeView_update($control, "");
+    selectNamespaceTreeViewItem($control, { $target });
+}
+
+// A double-clicked label asks for a new name and renames the namespace through the tree helper.
+global proc editorRenameTreeViewItem(string $itemName)
+{
+    string $result = `promptDialog
+        -title "Rename Namespace"
+        -message "Renaming a namespace changes the names of everything in it."
+        -text $itemName
+        -button "Rename"
+        -button "Cancel"
+        -defaultButton "Rename"
+        -cancelButton "Cancel"
+        -dismissString "Cancel"`;
+    if ($result != "Rename")
+        return;
+
+    global string $gEditorNamespaceTreeViewName;
+    string $newName = `promptDialog -query -text`;
+    namespaceTreeView_rename($itemName, $newName, $gEditorNamespaceTreeViewName, "updateNamespaceEditor");
+}
+
+// Follow the checked state of the Options menu's relative-names item.
+global proc setRelativeNamespaceFromUI(string $item)
+{
+    if (!`window -exists namespaceEditor`)
+        return;
+    int $relative = `menuItem -query -checkBox $item`;
+    namespace -relativeNames $relative;
+}
+
+// Enable the editor's actions for the current tree selection.
+global proc treeViewChangeSelectCallback()
+{
+    global string $gEditorNamespaceTreeViewName;
+    if (!`treeView -exists $gEditorNamespaceTreeViewName`)
+        return;
+
+    string $selected[] = namespaceTreeView_getSelectedItems($gEditorNamespaceTreeViewName);
+    int $count = size($selected);
+    int $single = ($count == 1);
+    int $hasRoot = stringArrayContains(":", $selected);
+    string $objects[] = `ls -selection`;
+
+    nseEnable("setCurrentNamespaceButton", $single);
+    nseEnable("deleteButton", $count > 0 && !$hasRoot);
+    nseEnable("collapseButton", $single && !$hasRoot);
+    nseEnable("addButton", $single && size($objects) > 0);
+    nseEnable("selectButton", $single);
+    nseEnable("listButton", $single);
+
+    if ($count > 0 && !inManuallySelectSetting())
+        setCurrentSelectedNamespaces(getCurrentSelectedNamespacesFromArray($selected));
+}
+
+// The tree's refresh callback: put back the names the editor had selected.
+global proc postUpdateTreeView(string $control)
+{
+    string $stored = getCurrentSelectedNamaespaces();
+    string $names[] = nseNamesFromPaths($stored);
+    selectNamespaceTreeViewItem($control, $names);
 }

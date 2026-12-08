@@ -1,0 +1,87 @@
+// hikRigDisplayUtils through the bundled scripts: the rig looks, the skeleton, FK, IK and auxiliary visibility, and the
+// input-source switch.
+
+source hikGlobalUtils;
+source hikControlRigUtils;
+source hikCharacterControlsUtils;
+source hikSkeletonUtils;
+source hikRigCreationUtils;
+source hikRigDisplayUtils;
+
+hikCreateSkeleton -name Rig -character true;
+hikSetCurrentCharacter("Rig");
+hikCreateControlRig("Rig");
+
+float $red[] = getRigStyleColorRGB("red");
+if (size($red) != 3 || $red[0] != 1.0 || $red[1] != 0.25)
+    error "the red style colour should be 1, 0.25, 0.25.";
+if (`hikGetRigStyleName(0)` != "Wire" || `hikGetRigStyleName(1)` != "Stick" || `hikGetRigStyleName(2)` != "Box")
+    error "the style names should be Wire, Stick and Box.";
+hikSetLastSelectedRigStyle(2);
+if (`hikGetLastSelectedRigStyle()` != 2)
+    error "the last chosen style should be kept.";
+
+hikSetRigFkLookAndFeel("Rig", "Stick");
+hikSetRigIkLookAndFeel("Rig", "Stick");
+hikSetRigLookAndFeel("Rig", 1);
+if (`hikGetLastSelectedRigStyle()` != 1)
+    error "setting the whole rig should record the style.";
+
+if (!`hikIsRigFKVisible("Rig")`)
+    error "the FK controls should start visible.";
+hikShowHideRigFkNodes("Rig", 0);
+if (`hikIsRigFKVisible("Rig")`)
+    error "hiding the FK controls should make them invisible.";
+hikShowHideRigFkNodes("Rig", 1);
+if (!`hikIsRigFKVisible("Rig")`)
+    error "showing the FK controls should make them visible.";
+
+if (!`hikIsRigIKVisible("Rig")`)
+    error "the IK effectors should start visible.";
+hikShowHideRigIKNodes("Rig", 0);
+if (`hikIsRigIKVisible("Rig")`)
+    error "hiding the IK effectors should make them invisible.";
+hikShowHideRigIKNodes("Rig", 1);
+if (!`hikIsRigIKVisible("Rig")`)
+    error "showing the IK effectors should make them visible.";
+
+if (!`hikIsCharacterSkeletonVisible("Rig")`)
+    error "the skeleton should start visible.";
+hikShowHideSkeletonNodes("Rig", 0);
+if (`hikIsCharacterSkeletonVisible("Rig")`)
+    error "hiding the skeleton should make it invisible.";
+hikShowHideSkeletonNodes("Rig", 1);
+if (!`hikIsCharacterSkeletonVisible("Rig")`)
+    error "showing the skeleton should make it visible.";
+
+hikAddIkToControlRig("Rig_ControlRig", hikGetIKEffectorNode("Rig", 1), 1, 0);
+string $eff = hikGetIKEffectorNode("Rig", 1);
+string $made[] = `duplicate $eff`;
+string $aux = $made[0];
+if (!`attributeExists "auxEffector" $aux`)
+    addAttr -longName "auxEffector" -attributeType bool $aux;
+setAttr ($aux + ".auxEffector") 1;
+connectAttr -nextAvailable ($aux + ".ControlSet") ("Rig_ControlRig.LeftAnkleEffector");
+if (!`hikIsRigAuxiliaryNodesVisible("Rig", 0)`)
+    error "the auxiliary effector should start visible.";
+hikShowHideRigAuxiliaryNodes("Rig", 0, 0);
+if (`hikIsRigAuxiliaryNodesVisible("Rig", 0)`)
+    error "hiding the auxiliary effector should make it invisible.";
+hikShowHideRigAuxiliaryNodes("Rig", 1, 0);
+if (!`hikIsRigAuxiliaryNodesVisible("Rig", 0)`)
+    error "showing the auxiliary effector should make it visible.";
+
+optionVar -intValue hikInputType_Rig 1;
+hikShowHideSkOrRigOnSourceInput("Rig");
+if (`hikIsCharacterSkeletonVisible("Rig")`)
+    error "rig input should hide the skeleton.";
+if (!`hikIsRigFKVisible("Rig")` || !`hikIsRigIKVisible("Rig")`)
+    error "rig input should show the rig.";
+optionVar -intValue hikInputType_Rig 0;
+hikShowHideSkOrRigOnSourceInput("Rig");
+if (!`hikIsCharacterSkeletonVisible("Rig")`)
+    error "skeleton input should show the skeleton.";
+if (`hikIsRigFKVisible("Rig")` || `hikIsRigIKVisible("Rig")`)
+    error "skeleton input should hide the rig.";
+
+print "hikRigDisplayUtils batch check passed.\n";

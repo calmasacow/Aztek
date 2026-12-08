@@ -1,0 +1,88 @@
+// menuEditorWnd through the bundled script: the menu list, edits, cells, mapping settings and Hotkey Editor commands.
+
+source menuEditorWnd;
+global string $gHbuLastEditWindow;
+
+optionVar -remove markingMenuEditorFilenames;
+optionVar -remove markingMenuEditorAnnotations;
+optionVar -remove markingMenuEditorDisplayAsMMFlags;
+optionVar -remove markingMenuEditorIsNamedCommandFlags;
+
+if (`hotkeyEditor_doesMarkingMenuExist("BatchMenu")`)
+    error "the menu should not exist yet.";
+if (`hotkeyEditor_createMarkingMenu("BatchMenu", "print 1", "print 2")` != 1)
+    error "creating a marking menu should give its press and release commands.";
+if (!`hotkeyEditor_doesMarkingMenuExist("BatchMenu")` || !`runTimeCommand -exists BatchMenu_Press`)
+    error "the press and release commands should exist.";
+if (`hotkeyEditor_renameMarkingMenu("BatchMenu", "BatchMenu2", "print 3", "print 4")` != 1)
+    error "renaming should make the new pair.";
+if (`runTimeCommand -exists BatchMenu_Press` || !`runTimeCommand -exists BatchMenu2_Press`)
+    error "the old pair should be gone.";
+hotkeyEditor_deleteMarkingMenu("BatchMenu2");
+if (`hotkeyEditor_doesMarkingMenuExist("BatchMenu2")`)
+    error "deleting should remove both commands.";
+
+window -title "Menus" menuBatchWindow;
+columnLayout;
+textScrollList menuBatchList;
+optionMenu menuBatchUse;
+menuItem -label "Hotbox"; menuItem -label "Hotkey Editor"; menuItem -label "Not Set";
+setParent -menu ..;
+string $north = `radioButtonGrp -numberOfRadioButtons 1 -label1 "North"`;
+string $sides = `radioButtonGrp -numberOfRadioButtons 3 -label1 "West" -label2 "Center" -label3 "East"`;
+string $south = `radioButtonGrp -numberOfRadioButtons 1 -label1 "South"`;
+string $buttons = `checkBoxGrp -numberOfCheckBoxes 3 -label1 "Left" -label2 "Middle" -label3 "Right"`;
+tabLayout -tabsVisible false menuBatchTabs;
+formLayout; setParent ..;
+formLayout; setParent ..;
+formLayout; setParent ..;
+setParent ..;
+
+markingMenuEditorOpenEditWnd(0, "menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", "MMEditorWnd_");
+if (!`window -exists $gHbuLastEditWindow`)
+    error "the create window should be open.";
+textFieldGrp -edit -text "BatchUI" menuEditorAnnField;
+menuEditorCreateMenuItemEditDialog("BatchUI", "N", 0, "Cell");
+textFieldGrp -edit -text "First Item" menuEditorLabelField;
+scrollField -edit -text "print 5" menuEditorCommandField;
+menuEditorSaveEditInfo("menuEditorItem_BatchUI_N_0", "BatchUI", "N", 0, "menuEditorLabelField", "menuEditorIconField", "menuEditorCommandField", "menuEditorCheckRadio", "menuEditorOptionCheck", "menuEditorOptionCommand", "menuEditorLanguage", false);
+menuEditorCreateMenuItemEditDialog("BatchUI", "N", 0, "Cell");
+if (`textFieldGrp -query -text menuEditorLabelField` != "First Item")
+    error "the edited cell should keep its label.";
+deleteUI menuEditorItem_BatchUI_N_0;
+markingMenuEditorSaveChanges(0, "", "menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", $gHbuLastEditWindow, "", "menuEditorAnnField", "MMEditorWnd_");
+string $names[] = `optionVar -query markingMenuEditorAnnotations`;
+if (size($names) != 1 || $names[0] != "BatchUI")
+    error "the menu should be in the list.";
+
+textScrollList -edit -selectIndexedItem 1 menuBatchList;
+optionMenu -edit -select 1 menuBatchUse;
+radioButtonGrp -edit -select 1 $north;
+checkBoxGrp -edit -v1 true $buttons;
+markingMenuEditorApplySettings("menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", "MMEditorWnd_");
+if (`optionVar -query nameOfHotBoxN1MarkingMenu` != "BatchUI")
+    error "applying should map the menu to the Hotbox.";
+markingMenuEditorUpdateMappingInfo("menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs");
+if (`optionMenu -query -select menuBatchUse` != 1)
+    error "the settings should show the Hotbox choice.";
+markingMenuEditorUndoSettings("menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", "MMEditorWnd_");
+if (`optionVar -query nameOfHotBoxN1MarkingMenu` != "")
+    error "undoing should clear the mapping.";
+
+markingMenuEditorDeleteMM("menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", "MMEditorWnd_");
+if (`optionVar -arraySize markingMenuEditorAnnotations` != 0)
+    error "deleting should remove the menu from the list.";
+
+menuEditorCreateSubMenu("BatchUI", "N", 0);
+if (!`window -exists subMenuEditor_N_0`)
+    error "a submenu editor should open.";
+createMenuEditorCellMenu("BatchUI", "menuBatchList", "Cell", "N", 0);
+
+menuEditorWnd();
+if (!`window -exists markingMenuEditorWnd`)
+    error "the main editor window should open.";
+markingMenuEditorRestoreDefaultMenus("menuBatchList", "menuBatchUse", $north, $sides, $south, $buttons, "menuBatchTabs", "MMEditorWnd_");
+if (`optionVar -exists markingMenuEditorAnnotations`)
+    error "restoring defaults should clear the list.";
+
+print "menuEditorWnd batch check passed.\n";

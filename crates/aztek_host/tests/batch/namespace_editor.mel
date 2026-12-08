@@ -1,0 +1,65 @@
+// namespaceEditor through the bundled script, with no display: the namespace tree callbacks, the current namespace,
+// the selection state and the editor menus.
+
+source namespaceTreeView;
+source namespaceEditor;
+
+window -title "Namespaces" neBatchWin;
+columnLayout neBatchCol;
+button -label "Set Current" setCurrentNamespaceButton;
+button -label "Delete" deleteButton;
+button -label "Collapse" collapseButton;
+button -label "Add" addButton;
+button -label "Select" selectButton;
+button -label "List" listButton;
+global string $gEditorNamespaceTreeViewName;
+$gEditorNamespaceTreeViewName = namespaceTreeView(1, "editorRenameTreeViewItem", "treeViewChangeSelectCallback");
+menu neBatchOptionsMenu;
+menu neBatchHelpMenu;
+
+namespace -set ":";
+namespace -add alpha;
+namespace -set ":";
+namespace -add beta;
+namespace -set ":";
+updateNamespaceEditor;
+
+string $tree = $gEditorNamespaceTreeViewName;
+if (!`treeView -query -itemExists ":alpha" $tree`)
+    error "The namespace tree was not filled.";
+
+selectNamespaceTreeViewItem($tree, {":alpha"});
+if (getCurrentSelectedNamaespaces() != "|:alpha")
+    error "The selection was not stored.";
+treeViewChangeSelectCallback();
+if (!`button -query -enable setCurrentNamespaceButton`)
+    error "The set-current button was not enabled.";
+
+setCurrentNamespace($tree);
+if (`namespace -query` != ":alpha")
+    error "The current namespace was not set.";
+
+setCurrentSelectedNamespaces("|:beta");
+postUpdateTreeView($tree);
+string $selected[] = `treeView -query -selectItem $tree`;
+if (size($selected) != 1 || $selected[0] != ":beta")
+    error "The stored selection was not restored.";
+
+selectNamespaceTreeViewItem($tree, {":alpha", ":beta"});
+if (getCurrentSelectedNamaespaces() != "|:alpha|:beta")
+    error "The multi-selection was not stored.";
+
+buildNamespaceEditorContextHelpItems("namespaceEditor", "neBatchHelpMenu");
+buildNamespaceEditorOptionsMenu("neBatchOptionsMenu");
+if (`menu -query -numberOfItems neBatchOptionsMenu` != 1)
+    error "The options menu is empty.";
+setRelativeNamespaceFromUI("checkBoxRelativeNamespace");
+
+beginManuallySetSelect;
+if (!inManuallySelectSetting())
+    error "The manual-selection flag was not set.";
+endManuallySetSelect;
+if (inManuallySelectSetting())
+    error "The manual-selection flag was not cleared.";
+
+deleteUI -window neBatchWin;

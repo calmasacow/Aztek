@@ -1,0 +1,418 @@
+// editMetadataWindow: the window that edits a metadata stream's members on the selected components. It lists the
+// streams and members of the scene's shapes, makes a value field for the chosen member's type, validates booleans, and
+// applies the value through editMetadata. The host has no metadata display command, so the stream and member being
+// shown are kept in an option variable and the limitation is in docs/SCRIPT_GAPS.md.
+
+global string $gMetadataBoolValueTrue = "true";
+global string $gMetadataBoolValueFalse = "false";
+global string $gNoneString = "None";
+
+global string $gStreamListWidgetInEditMetadataWindow = "";
+global string $gMemberListWidgetInEditMetadataWindow = "";
+global string $gMainFrameLayout = "";
+global string $gMainColumnLayout = "";
+global string $gMetadataPlaceHolderValueWidget = "";
+global string $gMetadataValueLayout = "";
+global string $gMetadataValueWidgets[];
+
+proc string[] _emwTypeParts(string $memberType)
+{
+    string $parts[] = stringToStringArray($memberType, "[");
+    string $kind = (size($parts) > 0) ? $parts[0] : $memberType;
+    string $count = "1";
+    if (size($parts) > 1) {
+        $count = $parts[1];
+        if (`endsWith $count "]"`)
+            $count = `substring $count 1 (size($count) - 1)`;
+    }
+    return {$kind, $count};
+}
+
+proc string[] _emwShapes()
+{
+    string $shapes[] = `ls -shapes`;
+    return $shapes;
+}
+
+proc string[] _emwStreams()
+{
+    string $shapes[] = `_emwShapes`;
+    string $streams[];
+    if (size($shapes) > 0)
+        catchQuiet($streams = `getMetadata -listStreamNames $shapes`);
+    return stringArrayRemoveDuplicates($streams);
+}
+
+proc string[] _emwMembers(string $stream)
+{
+    global string $gNoneString;
+    string $shapes[] = `_emwShapes`;
+    string $members[];
+    if ($stream != "" && $stream != $gNoneString && size($shapes) > 0)
+        catchQuiet($members = `getMetadata -streamName $stream -listMemberNames $shapes`);
+    return stringArrayRemoveDuplicates($members);
+}
+
+proc string _emwMemberType(string $stream, string $member)
+{
+    global string $gNoneString;
+    string $shapes[] = `_emwShapes`;
+    string $kind = "";
+    if ($stream != "" && $stream != $gNoneString && $member != "" && size($shapes) > 0)
+        catchQuiet($kind = `getMetadata -streamName $stream -memberName $member -dataType $shapes`);
+    return ($kind == "") ? "string" : $kind;
+}
+
+proc string _emwMemberLabel(string $member, string $type)
+{
+    return $member + "." + $type;
+}
+
+proc string[] _emwSplitLabel(string $label)
+{
+    string $parts[] = stringToStringArray($label, ".");
+    return $parts;
+}
+
+// ---- Window pieces -------------------------------------------------------------------------------------------------
+
+global proc string getCurrentSelectedStream()
+{
+    global string $gNoneString;
+    global string $gStreamListWidgetInEditMetadataWindow;
+    if ($gStreamListWidgetInEditMetadataWindow == "" || !`optionMenuGrp -query -exists $gStreamListWidgetInEditMetadataWindow`)
+        return $gNoneString;
+    string $items[] = `optionMenuGrp -q -itemListLong $gStreamListWidgetInEditMetadataWindow`;
+    int $index = `optionMenuGrp -q -select $gStreamListWidgetInEditMetadataWindow`;
+    if ($index < 1 || $index > size($items))
+        return $gNoneString;
+    string $label = "";
+    catchQuiet($label = `menuItem -q -label $items[$index - 1]`);
+    return ($label == "") ? $gNoneString : $label;
+}
+
+global proc string[] getCurrentSelectedMemberAndType()
+{
+    global string $gMemberListWidgetInEditMetadataWindow;
+    global string $gNoneString;
+    string $answer[] = {$gNoneString, $gNoneString};
+    if ($gMemberListWidgetInEditMetadataWindow == "" || !`optionMenuGrp -query -exists $gMemberListWidgetInEditMetadataWindow`)
+        return $answer;
+    string $items[] = `optionMenuGrp -q -itemListLong $gMemberListWidgetInEditMetadataWindow`;
+    int $index = `optionMenuGrp -q -select $gMemberListWidgetInEditMetadataWindow`;
+    if ($index < 1 || $index > size($items))
+        return $answer;
+    string $label = "";
+    catchQuiet($label = `menuItem -q -label $items[$index - 1]`);
+    if ($label == "" || $label == $gNoneString)
+        return $answer;
+    string $parts[] = `_emwSplitLabel($label)`;
+    if (size($parts) >= 2)
+        $answer = {$parts[0], $parts[1]};
+    return $answer;
+}
+
+global proc switchMetadataVisualization(string $streamName, string $memberNameAndType[])
+{
+    global string $gNoneString;
+    if ($streamName == $gNoneString || size($memberNameAndType) < 2) {
+        optionVar -stringValue metadataVisualCurrentStreamMember "";
+        return;
+    }
+    optionVar -stringValue metadataVisualCurrentStreamMember ($streamName + "." + $memberNameAndType[0] + "." + $memberNameAndType[1]);
+}
+
+global proc switchStreamInEditMetadataWindow()
+{
+    global string $gStreamListWidgetInEditMetadataWindow;
+    global string $gMemberListWidgetInEditMetadataWindow;
+    global string $gNoneString;
+    if ($gStreamListWidgetInEditMetadataWindow == "" || $gMemberListWidgetInEditMetadataWindow == "")
+        return;
+    if (!`optionMenuGrp -query -exists $gStreamListWidgetInEditMetadataWindow` || !`optionMenuGrp -query -exists $gMemberListWidgetInEditMetadataWindow`)
+        return;
+    string $stream = `getCurrentSelectedStream`;
+    string $items[] = `optionMenuGrp -q -itemListLong $gMemberListWidgetInEditMetadataWindow`;
+    if (size($items) > 0)
+        catchQuiet(`deleteUI -menuItem $items`);
+    string $menu = $gMemberListWidgetInEditMetadataWindow + "|OptionMenu";
+    if ($stream == $gNoneString) {
+        catchQuiet(`menuItem -label $gNoneString -parent $menu`);
+    } else {
+        string $members[] = `_emwMembers($stream)`;
+        for ($member in $members) {
+            string $type = `_emwMemberType($stream, $member)`;
+            catchQuiet(`menuItem -label (`_emwMemberLabel($member, $type)`) -parent $menu`);
+        }
+    }
+    catchQuiet(`optionMenuGrp -edit -select 1 $gMemberListWidgetInEditMetadataWindow`);
+    string $memberType[] = `getCurrentSelectedMemberAndType`;
+    catchQuiet(`switchMetadataVisualization($stream, $memberType)`);
+    global string $gMainColumnLayout;
+    if ($gMainColumnLayout != "")
+        catchQuiet(`createValueWidget($gMainColumnLayout, ($stream == $gNoneString) ? $gNoneString : $memberType[1])`);
+}
+
+global proc switchMemberInEditMetadataWindow()
+{
+    global string $gNoneString;
+    global string $gStreamListWidgetInEditMetadataWindow;
+    global string $gMemberListWidgetInEditMetadataWindow;
+    if ($gStreamListWidgetInEditMetadataWindow == "" || $gMemberListWidgetInEditMetadataWindow == "")
+        return;
+    if (!`optionMenuGrp -query -exists $gStreamListWidgetInEditMetadataWindow` || !`optionMenuGrp -query -exists $gMemberListWidgetInEditMetadataWindow`)
+        return;
+    string $stream = `getCurrentSelectedStream`;
+    string $memberType[] = `getCurrentSelectedMemberAndType`;
+    switchMetadataVisualization($stream, $memberType);
+    global string $gMainColumnLayout;
+    if ($gMainColumnLayout != "")
+        createValueWidget($gMainColumnLayout, ($stream == $gNoneString) ? $gNoneString : $memberType[1]);
+}
+
+global proc editMetadataWindowLayout()
+{
+    global string $gStreamListWidgetInEditMetadataWindow;
+    global string $gMemberListWidgetInEditMetadataWindow;
+    global string $gMainFrameLayout;
+    global string $gMainColumnLayout;
+    global string $gNoneString;
+    $gNoneString = "None";
+
+    string $dataForm = `setParent -q`;
+    formLayout -edit -width 400 -height 220 $dataForm;
+    $gMainFrameLayout = `frameLayout -marginHeight 5 -marginWidth 5 -labelVisible false -collapse false`;
+    $gMainColumnLayout = `columnLayout -rowSpacing 2`;
+    $gStreamListWidgetInEditMetadataWindow = `optionMenuGrp -changeCommand "switchStreamInEditMetadataWindow;" -label "Current Stream"`;
+    $gMemberListWidgetInEditMetadataWindow = `optionMenuGrp -changeCommand "switchMemberInEditMetadataWindow;" -label "Current Member"`;
+    setParent ..;
+    setParent ..;
+
+    string $buttonForm = `formLayout`;
+    string $applyClose = `button -recomputeSize 0 -height 26 -label "Apply and Close" applyCloseButton`;
+    string $apply = `button -recomputeSize 0 -height 26 -label "Apply" applyButton`;
+    string $close = `button -recomputeSize 0 -height 26 -label "Close" -command "deleteUI -window editMetadataWindow" closeButton`;
+    setParent ..;
+    formLayout -edit
+        -numberOfDivisions 100
+        -attachForm $applyClose "top" 0
+        -attachForm $applyClose "left" 0
+        -attachForm $applyClose "bottom" 0
+        -attachPosition $applyClose "right" 2 33
+        -attachForm $apply "top" 0
+        -attachControl $apply "left" 5 $applyClose
+        -attachForm $apply "bottom" 0
+        -attachPosition $apply "right" 2 66
+        -attachForm $close "top" 0
+        -attachControl $close "left" 5 $apply
+        -attachForm $close "bottom" 0
+        -attachForm $close "right" 0
+        $buttonForm;
+
+    formLayout -edit
+        -attachForm $gMainFrameLayout "top" 5
+        -attachForm $gMainFrameLayout "left" 5
+        -attachControl $gMainFrameLayout "bottom" 5 $buttonForm
+        -attachForm $gMainFrameLayout "right" 5
+        -attachNone $buttonForm "top"
+        -attachForm $buttonForm "left" 5
+        -attachForm $buttonForm "bottom" 5
+        -attachForm $buttonForm "right" 5
+        $dataForm;
+}
+
+global proc validateBoolWidgetInEditWindow(string $boolWidget)
+{
+    global string $gMetadataBoolValueTrue;
+    global string $gMetadataBoolValueFalse;
+    if (!`textField -query -exists $boolWidget`)
+        return;
+    string $text = `textField -q -text $boolWidget`;
+    if ($text == $gMetadataBoolValueTrue || $text == "on" || $text == "yes") {
+        textField -edit -text $gMetadataBoolValueTrue $boolWidget;
+        return;
+    }
+    if ($text == $gMetadataBoolValueFalse || $text == "off" || $text == "no") {
+        textField -edit -text $gMetadataBoolValueFalse $boolWidget;
+        return;
+    }
+    string $digits = `match "[0-9]+[.]*[0-9]*" $text`;
+    if ($digits == $text) {
+        float $value = $text;
+        if ($value >= 0.5 && $value <= 1.0)
+            textField -edit -text $gMetadataBoolValueTrue $boolWidget;
+        else {
+            if ($value < 0.0 || $value > 1.0)
+                warning "A boolean metadata value is between 0 and 1.";
+            textField -edit -text $gMetadataBoolValueFalse $boolWidget;
+        }
+        return;
+    }
+    warning "A boolean metadata value is true or false.";
+    textField -edit -text $gMetadataBoolValueFalse $boolWidget;
+}
+
+global proc createValueWidget(string $mainColumnLayout, string $currentMemberType)
+{
+    global string $gNoneString;
+    global string $gMetadataBoolValueFalse;
+    global string $gMetadataPlaceHolderValueWidget;
+    global string $gMetadataValueLayout;
+    global string $gMetadataValueWidgets[];
+
+    if ($gMetadataPlaceHolderValueWidget != "" && `intFieldGrp -query -exists $gMetadataPlaceHolderValueWidget`)
+        catchQuiet(`deleteUI -layout $gMetadataPlaceHolderValueWidget`);
+    if ($gMetadataValueLayout != "" && `rowColumnLayout -query -exists $gMetadataValueLayout`)
+        catchQuiet(`deleteUI -layout $gMetadataValueLayout`);
+    $gMetadataPlaceHolderValueWidget = "";
+    $gMetadataValueLayout = "";
+    $gMetadataValueWidgets = {};
+
+    if ($currentMemberType == $gNoneString) {
+        $gMetadataPlaceHolderValueWidget = `intFieldGrp -parent $mainColumnLayout -numberOfFields 1 -enable false -label "New Value"`;
+        return;
+    }
+    string $parts[] = `_emwTypeParts($currentMemberType)`;
+    string $kind = $parts[0];
+    int $count = (int)$parts[1];
+    if ($count < 1)
+        $count = 1;
+    $gMetadataValueLayout = `rowColumnLayout -parent $mainColumnLayout -numberOfColumns 2`;
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        text -label (($i == 0) ? "New Value" : "");
+        if ($kind == "bool") {
+            string $field = `textField -width 80 -text $gMetadataBoolValueFalse`;
+            catchQuiet(`textField -edit -changeCommand ("validateBoolWidgetInEditWindow " + $field) $field`);
+            $gMetadataValueWidgets[size($gMetadataValueWidgets)] = $field;
+        } else if ($kind == "float" || $kind == "double") {
+            $gMetadataValueWidgets[size($gMetadataValueWidgets)] = `floatField -width 80`;
+        } else if ($kind == "int8" || $kind == "int16" || $kind == "int32" || $kind == "int64") {
+            $gMetadataValueWidgets[size($gMetadataValueWidgets)] = `intField -width 80`;
+        } else {
+            $gMetadataValueWidgets[size($gMetadataValueWidgets)] = `textField -width 80`;
+        }
+    }
+}
+
+global proc updateEditMetadataWindow()
+{
+    global string $gStreamListWidgetInEditMetadataWindow;
+    global string $gMemberListWidgetInEditMetadataWindow;
+    global string $gNoneString;
+    global string $gMainColumnLayout;
+    if ($gStreamListWidgetInEditMetadataWindow == "" || $gMemberListWidgetInEditMetadataWindow == "")
+        return;
+    if (!`optionMenuGrp -query -exists $gStreamListWidgetInEditMetadataWindow` || !`optionMenuGrp -query -exists $gMemberListWidgetInEditMetadataWindow`)
+        return;
+
+    string $items[] = `optionMenuGrp -q -itemListLong $gStreamListWidgetInEditMetadataWindow`;
+    if (size($items) > 0)
+        catchQuiet(`deleteUI -menuItem $items`);
+    $items = `optionMenuGrp -q -itemListLong $gMemberListWidgetInEditMetadataWindow`;
+    if (size($items) > 0)
+        catchQuiet(`deleteUI -menuItem $items`);
+
+    string $streamMenu = $gStreamListWidgetInEditMetadataWindow + "|OptionMenu";
+    catchQuiet(`menuItem -label $gNoneString -parent $streamMenu`);
+    string $streams[] = `_emwStreams`;
+    for ($stream in $streams)
+        catchQuiet(`menuItem -label $stream -parent $streamMenu`);
+
+    string $visual = "";
+    catchQuiet($visual = `optionVar -q metadataVisualCurrentStreamMember`);
+    string $tokens[] = stringToStringArray($visual, ".");
+    string $wantedStream = (size($tokens) > 0) ? $tokens[0] : $gNoneString;
+    int $select = 1;
+    int $i;
+    for ($i = 0; $i < size($streams); $i++) {
+        if ($streams[$i] == $wantedStream)
+            $select = $i + 2;
+    }
+    catchQuiet(`optionMenuGrp -edit -select $select $gStreamListWidgetInEditMetadataWindow`);
+    switchStreamInEditMetadataWindow();
+    if (size($tokens) > 2 && $tokens[0] == `getCurrentSelectedStream`) {
+        string $members[] = `_emwMembers($tokens[0])`;
+        int $at = 1;
+        for ($i = 0; $i < size($members); $i++) {
+            if ($members[$i] == $tokens[1] && `_emwMemberType($tokens[0], $members[$i])` == $tokens[2])
+                $at = $i + 1;
+        }
+        catchQuiet(`optionMenuGrp -edit -select $at $gMemberListWidgetInEditMetadataWindow`);
+        string $memberType[] = `getCurrentSelectedMemberAndType`;
+        switchMetadataVisualization($tokens[0], $memberType);
+        createValueWidget($gMainColumnLayout, $memberType[1]);
+    }
+}
+
+global proc updateApplyCommand()
+{
+    string $selected[] = `ls -selection -shortNames`;
+    string $arguments = "";
+    if (size($selected) > 0)
+        $arguments = stringArrayToString($selected, " ");
+    catchQuiet(`button -edit -command ("applyAndCloseMetadataEditWindow(\"" + $arguments + "\")") applyCloseButton`);
+    catchQuiet(`button -edit -command ("applyMetadataInEditWindow(\"" + $arguments + "\")") applyButton`);
+}
+
+global proc applyMetadataInEditWindow(string $componentArguments)
+{
+    global string $gMetadataValueWidgets[];
+    global string $gMetadataBoolValueTrue;
+    string $visual = "";
+    catchQuiet($visual = `optionVar -q metadataVisualCurrentStreamMember`);
+    if ($visual == "")
+        return;
+    string $tokens[] = stringToStringArray($visual, ".");
+    if (size($tokens) < 3)
+        return;
+    string $stream = $tokens[0];
+    string $member = $tokens[1];
+    string $parts[] = `_emwTypeParts($tokens[2])`;
+    string $kind = $parts[0];
+
+    string $command = "editMetadata -streamName \"" + $stream + "\" -memberName \"" + $member + "\"";
+    int $i;
+    for ($i = 0; $i < size($gMetadataValueWidgets); $i++) {
+        string $widget = $gMetadataValueWidgets[$i];
+        if ($kind == "bool") {
+            validateBoolWidgetInEditWindow($widget);
+            string $text = `textField -q -text $widget`;
+            $command += ($text == $gMetadataBoolValueTrue) ? " -value 1" : " -value 0";
+        } else if ($kind == "float" || $kind == "double") {
+            $command += " -value " + `floatField -q -value $widget`;
+        } else if ($kind == "int8" || $kind == "int16" || $kind == "int32" || $kind == "int64") {
+            $command += " -value " + `intField -q -value $widget`;
+        } else {
+            string $raw = `textField -q -text $widget`;
+            $command += " -stringValue \"" + `encodeString $raw` + "\"";
+        }
+    }
+    $command += " " + $componentArguments;
+    catchQuiet(`eval $command`);
+}
+
+global proc applyAndCloseMetadataEditWindow(string $componentArguments)
+{
+    applyMetadataInEditWindow($componentArguments);
+    catchQuiet(`deleteUI -window editMetadataWindow`);
+}
+
+global proc resetEditMetadataWindow()
+{
+    optionVar -stringValue metadataVisualCurrentStreamMember "";
+    updateEditMetadataWindow();
+}
+
+global proc createEditMetadataWindow(string $item)
+{
+    if (`window -exists editMetadataWindow`)
+        catchQuiet(`deleteUI -window editMetadataWindow`);
+    window -title "Edit Metadata" -widthHeight 400 300 -sizeable true editMetadataWindow;
+    formLayout metadataEditorForm;
+    editMetadataWindowLayout();
+    updateEditMetadataWindow();
+    updateApplyCommand();
+    catchQuiet(`scriptJob -parent "editMetadataWindow" -event "SelectionChanged" "updateApplyCommand"`);
+    showWindow editMetadataWindow;
+}

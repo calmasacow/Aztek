@@ -1,0 +1,433 @@
+// hikInputSourceUtils: what drives a Humanoid IK character. A definition is driven by its stance, by the control rig,
+// by another character directly, by a retargeting layer, or by a live client. The procedures here read and set that
+// input and answer the type questions the character controls and the character tool ask. The scene's own solver,
+// retargeter, state and client nodes are the source of truth; state that has no node is kept in option variables and
+// the limitations are in docs/SCRIPT_GAPS.md.
+
+// ---- Scene lookups -------------------------------------------------------------------------------------------------
+
+proc string _hisStateToSkeleton(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source false -destination true -type HIKState2SK ($character + ".OutputCharacterDefinition")`;
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc string[] _hisStateWriters(string $character)
+{
+    string $found[];
+    if (!`objExists $character`)
+        return $found;
+    string $plain[] = `listConnections -source false -destination true -type HIKState2SK ($character + ".OutputCharacterDefinition")`;
+    string $world[] = `listConnections -source false -destination true -type HIKState2GlobalSK ($character + ".OutputCharacterDefinition")`;
+    return stringArrayCatenate($plain, $world);
+}
+
+proc string _hisSolver(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source false -destination true -type HIKSolverNode ($character + ".OutputCharacterDefinition")`;
+    if (size($found) == 0)
+        $found = `listConnections -source false -destination true -type HIKSolverNode $character`;
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc string _hisControlRig(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $sets[] = `listConnections -source false -destination true -type HIKControlSetNode ($character + ".OutputCharacterDefinition")`;
+    if (size($sets) > 0)
+        return $sets[0];
+    string $root = $character + "_Ctrl_Reference";
+    return (`objExists $root`) ? $root : "";
+}
+
+proc string _hisPropertyState(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source true -destination false -type HIKProperty2State ($character + ".propertyState")`;
+    if (size($found) == 0) {
+        string $solver = `_hisSolver($character)`;
+        if ($solver != "")
+            $found = `listConnections -source true -destination false -type HIKProperty2State ($solver + ".InputPropertySetState")`;
+    }
+    if (size($found) > 0)
+        return $found[0];
+    string $made = "";
+    catchQuiet($made = `createNode HIKProperty2State`);
+    if ($made != "")
+        catchQuiet(`connectAttr ($made + ".message") ($character + ".propertyState")`);
+    return $made;
+}
+
+proc string _hisGlobalState(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source false -destination true -type HIKState2GlobalSK ($character + ".OutputCharacterDefinition")`;
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc string _hisLiveClient(string $character, int $create)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source false -destination true -type HIKCharacterStateClient ($character + ".OutputCharacterDefinition")`;
+    if (size($found) > 0)
+        return $found[0];
+    if (!$create)
+        return "";
+    string $made = "";
+    catchQuiet($made = `createNode HIKCharacterStateClient`);
+    if ($made == "")
+        return "";
+    catchQuiet(`connectAttr -force ($character + ".OutputCharacterDefinition") ($made + ".InputCharacterDefinition")`);
+    return $made;
+}
+
+proc int _hisIsLive(string $character)
+{
+    string $key = "hikInputLive_" + $character;
+    return (`optionVar -exists $key` && `optionVar -q $key` != 0);
+}
+
+// The node that feeds a character's joints: the solver is walked through, because the host puts the retargeter or the
+// rig reader before it.
+proc string _hisInputNode(string $character)
+{
+    string $writers[] = `_hisStateWriters($character)`;
+    for ($writer in $writers) {
+        string $drivers[] = `listConnections -source true -destination false ($writer + ".InputCharacterState")`;
+        if (size($drivers) == 0)
+            continue;
+        string $node = $drivers[0];
+        int $steps = 0;
+        while (`objExists $node` && `nodeType $node` == "HIKSolverNode" && $steps < 8) {
+            if (`getAttr ($node + ".InputStance")`)
+                return $node;
+            string $next[] = `listConnections -source true -destination false ($node + ".InputCharacterState")`;
+            if (size($next) == 0)
+                return $node;
+            string $kind = `nodeType $next[0]`;
+            // A retargeter or a live client is the source; the rig reader is what a rig input looks like, and then the
+            // solver is the input.
+            if ($kind == "HIKRetargeterNode" || $kind == "HIKCharacterStateClient")
+                return $next[0];
+            return $node;
+        }
+        return $node;
+    }
+    return "";
+}
+
+// Makes a solver drive the joints, or another node drive them instead.
+proc _hisActivate(string $character, string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $writers[] = `_hisStateWriters($character)`;
+    for ($writer in $writers)
+        catchQuiet(`connectAttr -force ($node + ".OutputCharacterState") ($writer + ".InputCharacterState")`);
+}
+
+// ---- Retargeting layers --------------------------------------------------------------------------------------------
+
+proc string _hisLayerOption(string $retargeter)
+{
+    return "hikInputLayer_" + $retargeter;
+}
+
+proc string _hisRetargetLayer(string $retargeter)
+{
+    if ($retargeter == "")
+        return "";
+    string $key = `_hisLayerOption($retargeter)`;
+    if (!`optionVar -exists $key`)
+        return "";
+    string $layer = `optionVar -q $key`;
+    if ($layer != "" && `objExists $layer`)
+        return $layer;
+    // A layer may still be readable through the layer command.
+    if ($layer != "") {
+        int $weight = -1;
+        catchQuiet($weight = `animLayer -q -weight $layer`);
+        if ($weight >= 0)
+            return $layer;
+    }
+    return "";
+}
+
+proc _hisRememberLayer(string $retargeter, string $layer)
+{
+    if ($retargeter != "")
+        optionVar -stringValue `_hisLayerOption($retargeter)` $layer;
+}
+
+proc string[] _hisRetargetersOf(string $character)
+{
+    string $found[];
+    if (!`objExists $character`)
+        return $found;
+    string $all[] = `listConnections -source false -destination true -type HIKRetargeterNode ($character + ".OutputCharacterDefinition")`;
+    for ($node in $all) {
+        if (`isConnected ($character + ".OutputCharacterDefinition") ($node + ".InputCharacterDefinitionDst")`)
+            $found[size($found)] = $node;
+    }
+    return $found;
+}
+
+proc _hisCleanLayers(string $character)
+{
+    optionVar -init false -category "HumanIK" -iv hikCleanRetargetingAnimLayers 1;
+    if (!`optionVar -q hikCleanRetargetingAnimLayers`)
+        return;
+    string $pairs[] = `hikGetRetargetCharacters($character, 1)`;
+    string $doomed[];
+    int $i;
+    for ($i = 1; $i < size($pairs); $i += 2) {
+        if ($pairs[$i] != "")
+            $doomed[size($doomed)] = $pairs[$i];
+    }
+    if (size($doomed) > 0 && `exists layerEditorDeleteAnimLayer`)
+        catchQuiet(`layerEditorDeleteAnimLayer $doomed`);
+}
+
+proc _hisMuteLayers(string $character, string $keep)
+{
+    string $pairs[] = `hikGetRetargetCharacters($character, 1)`;
+    int $i;
+    for ($i = 0; $i < size($pairs); $i += 2) {
+        string $layer = $pairs[$i + 1];
+        if ($layer == "")
+            continue;
+        if ($layer == $keep)
+            catchQuiet(`animLayer -edit -mute false -lock false -weight 1 $layer`);
+        else
+            catchQuiet(`animLayer -edit -mute true -lock true -weight 0 $layer`);
+    }
+}
+
+// ---- Input switching -----------------------------------------------------------------------------------------------
+
+proc _hisSetDirectInput(string $character, string $source)
+{
+    if ($source == "")
+        return;
+    catchQuiet(`mayaHIKsetCharacterInput $character $source`);
+    catchQuiet(`hikEnableCharacter $character true`);
+    string $key = "hikInputLive_" + $character;
+    optionVar -intValue $key 0;
+}
+
+proc _hisSetLayeredInput(string $character, string $source)
+{
+    if (`_hisControlRig($character)` == "") {
+        catchQuiet(`hikCreateControlRig $character`);
+    }
+    string $solver = `_hisSolver($character)`;
+    if ($solver != "")
+        catchQuiet(`setAttr ($solver + ".InputStance") 0`);
+
+    optionVar -init false -category "HumanIK" -iv hikCleanRetargetingAnimLayers 1;
+    string $already = "";
+    if (`optionVar -q hikCleanRetargetingAnimLayers`)
+        _hisCleanLayers($character);
+    else {
+        string $pairs[] = `hikGetRetargetCharacters($character, 1)`;
+        int $i;
+        for ($i = 0; $i < size($pairs); $i += 2) {
+            if ($pairs[$i + 1] == "")
+                continue;
+            if (`isSameObject $source $pairs[$i]`)
+                $already = $pairs[$i + 1];
+        }
+        _hisMuteLayers($character, $already);
+    }
+
+    if ($already == "") {
+        string $layer = "";
+        catchQuiet($layer = `animLayer -override 1 -passthrough 1 "RetargetLayer"`);
+        catchQuiet(`mayaHIKsetCharacterInput $character $source`);
+        string $retargeter = `_hisInputNode($character)`;
+        if ($retargeter != "" && `nodeType $retargeter` != "HIKRetargeterNode") {
+            string $driven[] = `listConnections -source false -destination true -type HIKRetargeterNode ($character + ".OutputCharacterDefinition")`;
+            $retargeter = (size($driven) > 0) ? $driven[0] : "";
+        }
+        if ($retargeter != "" && `nodeType $retargeter` == "HIKRetargeterNode") {
+            _hisRememberLayer($retargeter, $layer);
+            if ($layer != "")
+                catchQuiet(`animLayer -edit -override 1 $layer`);
+        }
+    } else {
+        _hisMuteLayers($character, $already);
+    }
+
+    _hisActivate($character, $solver);
+    catchQuiet(`hikEnableCharacter $character true`);
+    optionVar -intValue ("hikInputLive_" + $character) 0;
+}
+
+// ---- Global procedures ---------------------------------------------------------------------------------------------
+
+global proc hikSetCharacterInput(string $pCharacter, string $pNewCharacterSrc)
+{
+    if (`_hisGlobalState($pCharacter)` != "") {
+        _hisSetDirectInput($pCharacter, $pNewCharacterSrc);
+        return;
+    }
+    if (`optionVar -exists hikRetargetUsingRig` && `optionVar -q hikRetargetUsingRig` != 0)
+        _hisSetLayeredInput($pCharacter, $pNewCharacterSrc);
+    else
+        _hisSetDirectInput($pCharacter, $pNewCharacterSrc);
+}
+
+global proc hikSetDirectCharacterInputNoRetarget(string $pCharacter, string $pNewCharacterSrc)
+{
+    _hisSetDirectInput($pCharacter, $pNewCharacterSrc);
+}
+
+global proc string[] hikGetRetargetCharacters(string $pCharacter, int $pGetLayers)
+{
+    string $result[];
+    if (!`objExists $pCharacter`)
+        return $result;
+    string $retargeters[] = `_hisRetargetersOf($pCharacter)`;
+    for ($retargeter in $retargeters) {
+        string $sources[] = `listConnections -source true -destination false -type HIKCharacterNode ($retargeter + ".InputCharacterDefinitionSrc")`;
+        if (size($sources) == 0)
+            continue;
+        $result[size($result)] = $sources[0];
+        if ($pGetLayers)
+            $result[size($result)] = `_hisRetargetLayer($retargeter)`;
+    }
+    return $result;
+}
+
+global proc int hikGetInputType(string $pCharacter)
+{
+    if (`_hisIsLive($pCharacter)`)
+        return 4;
+    string $input = `_hisInputNode($pCharacter)`;
+    if ($input == "")
+        return -1;
+    string $kind = `nodeType $input`;
+    if ($kind == "HIKRetargeterNode") {
+        string $layers[] = `hikGetRetargetCharacters($pCharacter, 1)`;
+        int $j;
+        for ($j = 1; $j < size($layers); $j += 2) {
+            if ($layers[$j] != "" && `getAttr ($layers[$j] + ".weight")` > 0.5)
+                return 2;
+        }
+        return 3;
+    }
+    if ($kind == "HIKCharacterStateClient")
+        return 4;
+    if ($kind != "HIKSolverNode")
+        return -1;
+    if (`getAttr ($input + ".InputStance")`)
+        return 0;
+    int $answer = 1;
+    string $pairs[] = `hikGetRetargetCharacters($pCharacter, 1)`;
+    int $i;
+    for ($i = 1; $i < size($pairs); $i += 2) {
+        string $layer = $pairs[$i];
+        if ($layer != "" && `getAttr ($layer + ".weight")` > 0.5) {
+            $answer = 2;
+            break;
+        }
+    }
+    return $answer;
+}
+
+global proc string hikGetRetargetCharacterInput(string $pCharacter)
+{
+    string $pairs[] = `hikGetRetargetCharacters($pCharacter, 1)`;
+    int $i;
+    for ($i = 0; $i < size($pairs); $i += 2) {
+        string $layer = $pairs[$i + 1];
+        if ($layer == "" || `getAttr ($layer + ".weight")` > 0.5)
+            return $pairs[$i];
+    }
+    return "";
+}
+
+global proc hikSetRigInput(string $pCharacter)
+{
+    if (`_hisControlRig($pCharacter)` == "") {
+        catchQuiet(`hikCreateControlRig $pCharacter`);
+    }
+    string $solver = `_hisSolver($pCharacter)`;
+    if ($solver != "")
+        catchQuiet(`setAttr ($solver + ".InputStance") 0`);
+    _hisMuteLayers($pCharacter, "");
+    _hisActivate($pCharacter, $solver);
+    catchQuiet(`hikEnableCharacter $pCharacter true`);
+    optionVar -intValue ("hikInputLive_" + $pCharacter) 0;
+    _hisCleanLayers($pCharacter);
+}
+
+global proc hikSetInactiveStanceInput(string $pCharacter)
+{
+    string $solver = `_hisSolver($pCharacter)`;
+    if ($solver != "")
+        catchQuiet(`setAttr ($solver + ".InputStance") 1`);
+    _hisActivate($pCharacter, $solver);
+    catchQuiet(`hikEnableCharacter $pCharacter true`);
+    optionVar -intValue ("hikInputLive_" + $pCharacter) 0;
+    _hisCleanLayers($pCharacter);
+}
+
+global proc hikSetStanceInput(string $pCharacter)
+{
+    string $solver = `_hisSolver($pCharacter)`;
+    if ($solver != "")
+        catchQuiet(`setAttr ($solver + ".InputStance") 1`);
+    _hisActivate($pCharacter, $solver);
+    catchQuiet(`hikEnableCharacter $pCharacter true`);
+    optionVar -intValue ("hikInputLive_" + $pCharacter) 0;
+    _hisCleanLayers($pCharacter);
+}
+
+global proc hikSetLiveCharacterInput(string $pCharacter)
+{
+    string $client = `_hisLiveClient($pCharacter, 1)`;
+    optionVar -intValue ("hikInputLive_" + $pCharacter) 1;
+    if ($client != "") {
+        _hisActivate($pCharacter, $client);
+        catchQuiet(`hikEnableCharacter $pCharacter true`);
+    }
+}
+
+global proc int hikIsCharacterInputTypeStance(string $character)
+{
+    return (`hikGetInputType($character)` == 0);
+}
+
+global proc int hikIsCharacterInputTypeRig(string $character)
+{
+    return (`hikGetInputType($character)` == 1);
+}
+
+global proc int hikIsCharacterInputTypeLayered(string $character)
+{
+    return (`hikGetInputType($character)` == 2);
+}
+
+global proc int hikIsCharacterInputTypeDirect(string $character)
+{
+    return (`hikGetInputType($character)` == 3);
+}
+
+global proc int hikIsCharacterInputTypeLive(string $character)
+{
+    return (`hikGetInputType($character)` == 4);
+}
+
+global proc int hikIsCharacterInputTypeNone(string $character)
+{
+    return (`hikGetInputType($character)` == -1);
+}
