@@ -21,7 +21,7 @@ MCacheFormatDescription	maya.OpenMaya	present	18	18	0
 MCallbackIdArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MCameraMessage		missing class	3	0	3	(whole class)		
 MCameraSetMessage		missing class	3	0	3	(whole class)		
-MColor	maya.OpenMaya	present	16	15	1	set		kByte; kFloat; kShort
+MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
 MColorArray	maya.OpenMaya	present	20	22	0			
 MCommandMessage		missing class	5	0	5	(whole class)		
 MCommandResult	maya.OpenMaya	present	6	14	0		kInt64; kInt64Array	

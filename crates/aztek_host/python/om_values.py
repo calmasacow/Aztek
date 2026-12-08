@@ -398,10 +398,10 @@ MFloatPoint.kTolerance = 1e-5
 
 
 class MColor:
-    kRGB = 1
-    kHSV = 2
-    kCMY = 3
-    kCMYK = 4
+    kRGB = 0
+    kHSV = 1
+    kCMY = 2
+    kCMYK = 3
     kFloat = 1
     kShort = 2
     kByte = 3
@@ -459,6 +459,40 @@ class MColor:
 
     def __truediv__(self, o):
         return MColor(self.r / o, self.g / o, self.b / o, self.a / o)
+
+    def set(self, colorModel, c1, c2, c3, alpha=1.0):
+        """Fills the colour from one model: red-green-blue, hue in degrees-saturation-value, CMY or CMYK."""
+        model = int(colorModel)
+        if model == MColor.kRGB:
+            r, g, b, a = float(c1), float(c2), float(c3), float(alpha)
+        elif model == MColor.kHSV:
+            hue = float(c1) % 360.0
+            sat, val = float(c2), float(c3)
+            sector = hue / 60.0
+            i = int(sector) % 6
+            f = sector - int(sector)
+            low = val * (1.0 - sat)
+            falling = val * (1.0 - f * sat)
+            rising = val * (1.0 - (1.0 - f) * sat)
+            r, g, b = (
+                (val, rising, low),
+                (falling, val, low),
+                (low, val, rising),
+                (low, falling, val),
+                (rising, low, val),
+                (val, low, falling),
+            )[i]
+            a = float(alpha)
+        elif model == MColor.kCMY:
+            r, g, b, a = 1.0 - float(c1), 1.0 - float(c2), 1.0 - float(c3), float(alpha)
+        elif model == MColor.kCMYK:
+            black = float(alpha)
+            r, g, b = (1.0 - float(c1)) * (1.0 - black), (1.0 - float(c2)) * (1.0 - black), (1.0 - float(c3)) * (1.0 - black)
+            a = 0.0
+        else:
+            return True
+        self.r, self.g, self.b, self.a = _f32(r), _f32(g), _f32(b), _f32(a)
+        return True
 
     def getColor(self, model=1):
         return (self.r, self.g, self.b, self.a)
