@@ -816,4 +816,5 @@ the script uses it.
 - OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
 - OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+- OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
 
