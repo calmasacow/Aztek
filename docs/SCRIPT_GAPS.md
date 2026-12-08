@@ -794,3 +794,4 @@ the script uses it.
 - OpenMaya.MItDependencyGraph: plug-level traversal follows the plugs of each node's connections; pruning on filter applies to the node an item belongs to
 - OpenMaya.MString: wide characters are Python text, so asWChar/setWChar/substringW/indexW/rindexW are the narrow calls on the same text
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
+- OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
