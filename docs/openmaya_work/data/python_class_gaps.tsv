@@ -264,7 +264,7 @@ MURI	maya.OpenMaya	present	44	44	0
 MUint64Array	maya.OpenMaya	present	20	20	0			
 MUintArray	maya.OpenMaya	present	20	22	0			
 MUniqueString		missing class	12	0	12	(whole class)		
-MUserEventMessage		missing class	6	0	6	(whole class)		
+MUserEventMessage	maya.OpenMaya	present	6	12	0			kDefaultAction; kDoAction; kDoNotDoAction
 MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
 MVectorArray	maya.OpenMaya	present	20	22	0			
