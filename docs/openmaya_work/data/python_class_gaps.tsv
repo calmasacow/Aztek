@@ -60,7 +60,7 @@ MFileObject	maya.OpenMaya	present	31	35	0
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
 MFloatPoint	maya.OpenMaya	present	22	13	0			kTolerance
-MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MFloatPointArray	maya.OpenMaya	present	20	22	0			
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
 MFloatVectorArray	maya.OpenMaya	present	20	22	0			
 MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute; kAimMatrix; kAnd; kAngleToDoubleNode; kArubaTesselate; kAverage; kAxisFromMatrix; kBlendFalloff; kBlendMatrix; kCeil; kClampRange; kColumnFromMatrix; kComponentFalloff; kComponentMatch; kComposeMatrix; kCos; kCreaseSet; kCrossProduct; kDecomposeMatrix; kDeterminant; kDivide; kDotProduct; kDoubleToAngleNode; kEqual; kFalloffEval; kFloor; kGreaterThan; kInverseLinearInterpolation; kKeyingGroup; kLength; kLessThan; kLinearInterpolation; kLog; kMax; kMentalRayTexture; kMin; kModulo; kMultiply; kMultiplyPointByMatrix; kMultiplyVectorByMatrix; kNegate; kNormalize; kNot; kOpaqueAttribute; kOpenPBRSurface; kOr; kPIConstant; kParentMatrix; kPickMatrix; kPolyAxis; kPolyBevelCutback; kPolyCBoolOp; kPolyPassThru; kPolyReFormManip; kPolyReFormManipContainer; kPolySmartExtrude; kPolySmartExtrudeManip; kPolyUnsmooth; kPower; kPrimitiveFalloff; kProximityFalloff; kReForm; kReorderUVSet; kRotateVector; kRotationFromMatrix; kRound; kRowFromMatrix; kScaleFromMatrix; kSequenceManager; kSequencer; kShot; kShotLabel; kSin; kSmoothStep; kSubsetFalloff; kSubtract; kSum; kTan; kTransferFalloff; kTranslationFromMatrix; kTruncate; kUfeProxyTransform; kUniformFalloff; kWeightFunctionData
