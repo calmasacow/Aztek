@@ -965,6 +965,9 @@ MFnDagNode = _v1(
 )
 
 
+MFnLambertShader = _v1(_om2.MFnLambertShader)
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))

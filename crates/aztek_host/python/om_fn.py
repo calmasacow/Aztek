@@ -822,6 +822,119 @@ def _set_vec_attr(name, v):
     _cmds.setAttr(name, float(v[0]), float(v[1]), float(v[2]))
 
 
+def _shader_colour(fn, attr, index=None):
+    """A shader's colour attribute as an MColor; arrays take the element index."""
+    name = fn._nm() + "." + attr
+    if index is not None:
+        name = "%s[%d]" % (name, index)
+    got = _cmds.getAttr(name)
+    if isinstance(got, (list, tuple)) and got and isinstance(got[0], (list, tuple)):
+        got = got[0]
+    return MColor(got if isinstance(got, (list, tuple)) else [got, got, got])
+
+
+def _shader_set_colour(fn, attr, colour, index=None):
+    name = fn._nm() + "." + attr
+    if index is not None:
+        name = "%s[%d]" % (name, index)
+    c = MColor(colour)
+    _cmds.setAttr(name, c.r, c.g, c.b, type="double3")
+
+
+def _shader_number(fn, attr):
+    return _cmds.getAttr(fn._nm() + "." + attr)
+
+
+def _shader_set_number(fn, attr, value):
+    _cmds.setAttr(fn._nm() + "." + attr, value)
+
+
+def _shader_flag(fn, attr):
+    return bool(_cmds.getAttr(fn._nm() + "." + attr))
+
+
+class MFnLambertShader(MFnDependencyNode):
+    """The lambert material: its colour, transparency, ambient and incandescent colours, refraction and glow."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kLambert):
+            _fail(message="The object is not a lambert shader")
+
+    def type(self):
+        return MFn.kLambert
+
+    def create(self, UIvisible=True):
+        self._obj = _node_object(_node_id_named(_cmds.shadingNode("lambert", asShader=True)))
+        return self.object()
+
+    def refractedRayDepthLimit(self, status=None):
+        return int(_shader_number(self, "refractionLimit"))
+
+    def setRefractedRayDepthLimit(self, limit):
+        _shader_set_number(self, "refractionLimit", int(limit))
+
+    def refractiveIndex(self, status=None):
+        return float(_shader_number(self, "refractiveIndex"))
+
+    def setRefractiveIndex(self, index):
+        _shader_set_number(self, "refractiveIndex", float(index))
+
+    def rtRefractedColor(self, status=None):
+        return _shader_flag(self, "refractions")
+
+    def setRtRefractedColor(self, on):
+        _shader_set_number(self, "refractions", bool(on))
+
+    def diffuseCoeff(self, status=None):
+        return float(_shader_number(self, "diffuse"))
+
+    def setDiffuseCoeff(self, coefficient):
+        _shader_set_number(self, "diffuse", float(coefficient))
+
+    def color(self, status=None):
+        return _shader_colour(self, "color")
+
+    def setColor(self, colour):
+        _shader_set_colour(self, "color", colour)
+
+    def transparency(self, status=None):
+        return _shader_colour(self, "transparency")
+
+    def setTransparency(self, colour):
+        _shader_set_colour(self, "transparency", colour)
+
+    def ambientColor(self, status=None):
+        return _shader_colour(self, "ambientColor")
+
+    def setAmbientColor(self, colour):
+        _shader_set_colour(self, "ambientColor", colour)
+
+    def incandescence(self, status=None):
+        return _shader_colour(self, "incandescence")
+
+    def setIncandescence(self, colour):
+        _shader_set_colour(self, "incandescence", colour)
+
+    def translucenceCoeff(self, status=None):
+        return float(_shader_number(self, "translucence"))
+
+    def setTranslucenceCoeff(self, coefficient):
+        _shader_set_number(self, "translucence", float(coefficient))
+
+    def glowIntensity(self, status=None):
+        return float(_shader_number(self, "glowIntensity"))
+
+    def setGlowIntensity(self, intensity):
+        _shader_set_number(self, "glowIntensity", float(intensity))
+
+    def hideSource(self, status=None):
+        return _shader_flag(self, "hideSource")
+
+    def setHideSource(self, on):
+        _shader_set_number(self, "hideSource", bool(on))
+
+
 class MFnTransform(MFnDagNode):
     kScaleMinLimit = 0
     kScaleMinX = 0
