@@ -5182,6 +5182,18 @@ def _icv_get_index(self, u_out=None, v_out=None):
 MItSurfaceCV = _v1(_om2.MItSurfaceCV, {"getIndex": _icv_get_index})
 
 
+MItCurveCV = _v1(
+    _om2.MItCurveCV,
+    {
+        "next": _status_of(_om2.MItCurveCV.next),
+        "reset": _status_of(_om2.MItCurveCV.reset),
+        "setPosition": _status_of(_om2.MItCurveCV.setPosition),
+        "translateBy": _status_of(_om2.MItCurveCV.translateBy),
+        "updateCurve": _status_of(_om2.MItCurveCV.updateCurve),
+    },
+)
+
+
 def _isl_dag_path(self, path=None, comp=None):
     p = _om2.MItSelectionList.getDagPath(self)
     if path is None:
