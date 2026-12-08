@@ -258,7 +258,7 @@ MTimer		missing class	9	0	9	(whole class)
 MTimerMessage		missing class	4	0	4	(whole class)		
 MTopologyClusterNode		missing class	4	0	4	(whole class)		
 MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
-MTrimBoundaryArray		missing class	18	0	18	(whole class)		
+MTrimBoundaryArray	maya.OpenMaya	present	18	18	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
 MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array		missing class	20	0	20	(whole class)		

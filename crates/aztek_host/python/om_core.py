@@ -2145,6 +2145,96 @@ class MObjectArray(_Array):
     _blank = staticmethod(MObject)
 
 
+class MTrimBoundaryArray:
+    """An array of trim boundaries: each boundary is its own array of curve objects."""
+
+    def __init__(self, other=None):
+        self._boundaries = []
+        self._capacity = 0
+        if isinstance(other, MTrimBoundaryArray):
+            self.copy(other)
+        elif other is not None:
+            for boundary in other:
+                self.append(boundary)
+
+    @staticmethod
+    def _boundary(value):
+        if not isinstance(value, MObjectArray):
+            _fail(message="A trim boundary is an MObjectArray")
+        return MObjectArray(value)
+
+    def reserve(self, length):
+        self._capacity = max(self._capacity, int(length))
+        return None
+
+    def length(self):
+        return len(self._boundaries)
+
+    def size(self):
+        return len(self._boundaries)
+
+    def __len__(self):
+        return len(self._boundaries)
+
+    def __getitem__(self, index):
+        return self._boundaries[int(index)]
+
+    def get(self, index):
+        try:
+            return self._boundaries[int(index)]
+        except IndexError:
+            _fail(message="No element at given index")
+
+    def set(self, boundary, index):
+        i = int(index)
+        if not 0 <= i < len(self._boundaries):
+            _fail(message="No element at given index")
+        self._boundaries[i] = self._boundary(boundary)
+        return None
+
+    def insert(self, boundary, index):
+        i = int(index)
+        if not 0 <= i <= len(self._boundaries):
+            _fail(message="No element at given index")
+        self._boundaries.insert(i, self._boundary(boundary))
+        return None
+
+    def append(self, boundary):
+        self._boundaries.append(self._boundary(boundary))
+        return None
+
+    def remove(self, index):
+        try:
+            del self._boundaries[int(index)]
+        except IndexError:
+            _fail(message="No element at given index")
+        return None
+
+    def clear(self):
+        self._boundaries.clear()
+        return None
+
+    def copy(self, source):
+        self._boundaries = [self._boundary(b) for b in source._boundaries]
+        return None
+
+    def assign(self, source):
+        return self.copy(source)
+
+    def getMergedBoundary(self, index):
+        boundary = self.get(index)
+        if not len(boundary):
+            _fail(message="Argument is a NULL pointer")
+        if len(boundary) == 1:
+            return MObject(boundary[0])
+        # The host has no curve-merge call, so more than one curve has no single merged boundary to hand back.
+        return MObject()
+
+    @staticmethod
+    def className():
+        return "MTrimBoundaryArray"
+
+
 def _attr_fn(type_name, long=""):
     # rotate is a compound of three angles: the compound is three doubles, its children unit attributes.
     if long in _ANGLE_ATTRS and type_name != "vec3":
