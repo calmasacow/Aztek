@@ -124,7 +124,7 @@ MFnSet	maya.OpenMaya	present	19	52	5	getIntersection; getUnion; hasRestrictions;
 MFnSingleIndexedComponent	maya.OpenMaya	present	12	20	1	elementMax		
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight		missing class	21	0	21	(whole class)		
-MFnStandardSurfaceShader		missing class	83	0	83	(whole class)		
+MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
 MFnStringArrayData		missing class	10	0	10	(whole class)		
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd		missing class	80	0	80	(whole class)		
