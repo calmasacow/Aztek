@@ -154,7 +154,7 @@ MItDependencyGraph	maya.OpenMaya	present	38	43	0
 MItDependencyNodes	maya.OpenMaya	present	8	5	0			
 MItEdits	maya.OpenMaya	present	16	16	0			
 MItGeometry	maya.OpenMaya	present	18	15	0			
-MItInstancer		missing class	15	0	15	(whole class)		
+MItInstancer	maya.OpenMaya	present	15	15	0			
 MItMeshEdge	maya.OpenMaya	present	27	28	0			
 MItMeshFaceVertex	maya.OpenMaya	present	26	27	0			
 MItMeshPolygon	maya.OpenMaya	present	65	65	0			
