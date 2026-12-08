@@ -3160,6 +3160,86 @@ def _ip_connected_to_vertex(self, index):
     return index in _om2.MItMeshPolygon.connectedVertices(self)
 
 
+def _ip_color(self, *args):
+    if args and isinstance(args[0], _om2.MColor):
+        _copy(args[0], _om2.MItMeshPolygon.getColor(self, *args[1:]))
+        return None
+    return _to1(_om2.MItMeshPolygon.getColor(self, *args))
+
+
+def _ip_colors(self, colors=None, colorSetName=None):
+    if isinstance(colors, str) and colorSetName is None:
+        colors, colorSetName = None, colors
+    return _out(colors, _om2.MItMeshPolygon.getColors(self, colorSetName))
+
+
+def _ip_num_colors(self, ptr=None, colorSetName=None):
+    if isinstance(ptr, str) and colorSetName is None:
+        ptr, colorSetName = None, ptr
+    n = _om2.MItMeshPolygon.numColors(self, colorSetName)
+    if ptr is None:
+        return n
+    _put(ptr, n)
+
+
+def _ip_color_index(self, vertexIndex, ptr=None, colorSetName=None):
+    n = _om2.MItMeshPolygon.getColorIndex(self, vertexIndex, colorSetName)
+    if ptr is None:
+        return n
+    _put(ptr, n)
+
+
+def _ip_color_indices(self, colors=None, colorSetName=None):
+    if isinstance(colors, str) and colorSetName is None:
+        colors, colorSetName = None, colors
+    return _out(colors, _om2.MItMeshPolygon.getColorIndices(self, colorSetName))
+
+
+def _ip_uv_set_names(self, names=None):
+    return _out(names, _om2.MItMeshPolygon.getUVSetNames(self))
+
+
+def _ip_uv_area(self, ptr=None, uvSet=None):
+    if isinstance(ptr, str) and uvSet is None:
+        ptr, uvSet = None, ptr
+    a = _om2.MItMeshPolygon.getUVArea(self, uvSet)
+    if ptr is None:
+        return a
+    _put(ptr, a)
+
+
+def _ip_uv_at_point(self, point, *args):
+    if args and isinstance(args[0], _Ptr):
+        space = _space_of(*args[1:])
+        uv_set = next((a for a in args[1:] if isinstance(a, str)), None)
+        u, v = _om2.MItMeshPolygon.getUVAtPoint(self, point, space, uv_set)
+        _put(args[0], u, v)
+        return None
+    return _to1(_om2.MItMeshPolygon.getUVAtPoint(self, point, *args))
+
+
+def _ip_point_at_uv(self, point, *args):
+    if args and isinstance(args[0], _Ptr):
+        rest = args[1:]
+        space = _space_of(*rest)
+        uv_set = next((a for a in rest if isinstance(a, str)), None)
+        tolerance = next((a for a in rest if isinstance(a, float)), 0.0)
+        _copy(point, _om2.MItMeshPolygon.getPointAtUV(self, args[0], space, uv_set, tolerance))
+        return None
+    return _to1(_om2.MItMeshPolygon.getPointAtUV(self, *args))
+
+
+def _ip_axis_at_uv(self, normal, u_tangent, v_tangent, uv, *args):
+    space = _space_of(*args)
+    uv_set = next((a for a in args if isinstance(a, str)), None)
+    tolerance = next((a for a in args if isinstance(a, float)), 0.0)
+    n, u, v = _om2.MItMeshPolygon.getAxisAtUV(self, uv, space, uv_set, tolerance)
+    _copy(normal, n)
+    _copy(u_tangent, u)
+    _copy(v_tangent, v)
+    return None
+
+
 MItMeshPolygon = _v1(
     _om2.MItMeshPolygon,
     {
@@ -3184,6 +3264,16 @@ MItMeshPolygon = _v1(
         "isConnectedToEdge": _ip_connected_to_edge,
         "isConnectedToFace": _ip_connected_to_face,
         "isConnectedToVertex": _ip_connected_to_vertex,
+        "getColor": _ip_color,
+        "getColors": _ip_colors,
+        "numColors": _ip_num_colors,
+        "getColorIndex": _ip_color_index,
+        "getColorIndices": _ip_color_indices,
+        "getUVSetNames": _ip_uv_set_names,
+        "getUVArea": _ip_uv_area,
+        "getUVAtPoint": _ip_uv_at_point,
+        "getPointAtUV": _ip_point_at_uv,
+        "getAxisAtUV": _ip_axis_at_uv,
     },
 )
 
