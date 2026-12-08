@@ -2,7 +2,7 @@
 
 ## What it is
 
-Aztek is a modelling, UV, rigging and animation application that behaves like the reference application (Maya; everywhere else it is called "the reference"),
+Aztek is a modelling, UV, rigging and animation application that behaves like the reference application,
 released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the target and status.
 
 ## Rules

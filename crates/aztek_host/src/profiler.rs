@@ -17,7 +17,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("Dirty Propagation", "Dirty propagation through the dependency graph"),
     ("Evaluation", "Node evaluation"),
     ("File IO", "Reading and writing files"),
-    ("Maya Qt", "Interface events"),
+    ("Aztek Qt", "Interface events"),
     ("MEL", "MEL procedures and commands"),
     ("Python", "Python scripts"),
     ("Rendering", "Rendering"),

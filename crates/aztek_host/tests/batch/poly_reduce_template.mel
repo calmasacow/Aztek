@@ -21,7 +21,7 @@ AEpolyReduceHistoryNew(
 showWindow batchReduceWin;
 
 if (!`control -exists "batchReduceWin|batchReduceCol|AEpolyReduceMayaLayout"`)
-    error "the Maya history should be there.";
+    error "the history should be there.";
 if (!`control -exists "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout"`)
     error "the Softimage history should be there.";
 AEpolyReduceTemplate($node);
@@ -31,7 +31,7 @@ AEpolyReduceVersionChanged("batchReduceWin|batchReduceCol");
 if (!`control -query -visible "batchReduceWin|batchReduceCol|AEpolyReduceSoftimageLayout"`)
     error "version 1 should show the Softimage history.";
 if (`control -query -visible "batchReduceWin|batchReduceCol|AEpolyReduceMayaLayout"`)
-    error "version 1 should hide the Maya history.";
+    error "version 1 should hide the history.";
 
 setAttr ($node + ".percentage") 37;
 setAttr ($node + ".vertexCount") 37;
