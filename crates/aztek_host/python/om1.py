@@ -4779,6 +4779,18 @@ def _ig_all(self, arr=None, space=MSpace.kObject):
 MItGeometry = _v1(_om2.MItGeometry, {"allPositions": _ig_all})
 
 
+def _icv_get_index(self, u_out=None, v_out=None):
+    u, v = _om2.MItSurfaceCV.getIndex(self)
+    if u_out is None and v_out is None:
+        return (u, v)
+    _put(u_out, u)
+    _put(v_out, v)
+    return None
+
+
+MItSurfaceCV = _v1(_om2.MItSurfaceCV, {"getIndex": _icv_get_index})
+
+
 def _isl_dag_path(self, path=None, comp=None):
     p = _om2.MItSelectionList.getDagPath(self)
     if path is None:
