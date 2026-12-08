@@ -49,6 +49,13 @@ s2.addFlag("-x", "-xx", om.MSyntax.kLong)
 s2.enableEdit()
 p = om.MArgParser(s2, om.MArgList(["-x", "5"]))
 print(p.isFlagSet("-x"), p.flagArgumentInt("-x", 0), p.isQuery(), p.isEdit())
+
+s3 = om.MSyntax()
+s3.enableQuery = True
+s3.enableEdit = False
+print(s3.canQuery(), s3.canEdit())
+s3.enableQuery(False); s3.enableEdit(True)
+print(s3.canQuery(), s3.canEdit())
 "#,
         &[
             "False False",
@@ -61,6 +68,8 @@ print(p.isFlagSet("-x"), p.flagArgumentInt("-x", 0), p.isQuery(), p.isEdit())
             "True False",
             "False False -e",
             "True 5 False False",
+            "True False",
+            "False True",
         ],
     );
 }

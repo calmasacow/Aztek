@@ -5026,7 +5026,7 @@ MItDependencyGraph = _v1(_om2.MItDependencyGraph, {"getNodesVisited": _idg_nodes
 # Commands and plug-in data (the classes MPx classes in OpenMayaMPx work with)
 
 MArgList = _v1(_om2.MArgList)
-MSyntax = _v1(_om2.MSyntax)
+MSyntax = _v1(_om2.MSyntax, {"enableQuery": _om2._SyntaxSwitch("_query"), "enableEdit": _om2._SyntaxSwitch("_edit")})
 def _ap_argument_out(out, value):
     """The 1.0 out argument: a pointer (int or double), a one-slot list, or an object to copy into."""
     if out is None:
