@@ -751,6 +751,9 @@ the script uses it.
 - panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
 - panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
 - panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- SpreadSheetWindow: SpreadSheetWindow_showSelCol/SSERemember: needs spreadSheetEditor -query -allAttr and a settable column selection (the keyable channels of the selection are saved, and showing columns needs a selected column)
+- SpreadSheetWindow: SSEswitch: needs spreadSheetEditor -fixedAttrList to be read back (the chosen tab and the editor connection are what the window keeps)
+
 - AEpolyReduceTemplate: (file): needs polyReduce symmetryPlane (the symmetry plane is bound to the node's sx, sy, sz and sw channels)
 - AEpolyReduceTemplate: AEpolyReduceRecordTermResults/AEpolyReduceTermField: needs percentageAchieved, vertexCountAchieved and triangleCountAchieved (the last target values are cached in optionVar pe_<achieved>_<node>)
 - AEpolyReduceTemplate: AEpolyReduceHistoryNew/AEpolyReduceHistoryReplace: needs the legacy border, line and detail attributes (their sliders are left out when the node has no such channels)

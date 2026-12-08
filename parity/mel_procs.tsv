@@ -3161,16 +3161,16 @@ SMPSmoothDrawTypeWarningReplace		string $errorAttr	AEmeshTemplate.mel	done	scrip
 SMPUseGlobalCustomControlsUI		string $useGlobalSmoothDrawType	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPcheckUsePreviewForRender		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPuseGlobalSmoothDrawType		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no useGlobalSmoothDrawType attribute; the state is kept in optionVars
-SSEFilterFieldCB		string $edName, string $filterField	SpreadSheetWindow.mel	missing	
-SSELockUpdates			SpreadSheetWindow.mel	missing	
-SSERemember		string $spreadSheetName, string $tabName, string $itemName	SpreadSheetWindow.mel	missing	
-SSERememberWindow		string $spreadSheetName, string $tabName	SpreadSheetWindow.mel	missing	
-SSERemove		string $tabName	SpreadSheetWindow.mel	missing	
-SSESetInputConnection		string $selectionConnection	SpreadSheetWindow.mel	missing	
-SSEUnlockUpdates			SpreadSheetWindow.mel	missing	
-SSEUpdateContents			SpreadSheetWindow.mel	missing	
-SSEWatchActiveList			SpreadSheetWindow.mel	missing	
-SSEswitch			SpreadSheetWindow.mel	missing	
+SSEFilterFieldCB		string $edName, string $filterField	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSELockUpdates			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSERemember		string $spreadSheetName, string $tabName, string $itemName	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSERememberWindow		string $spreadSheetName, string $tabName	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSERemove		string $tabName	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSESetInputConnection		string $selectionConnection	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSEUnlockUpdates			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSEUpdateContents			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSEWatchActiveList			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SSEswitch			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 SelectMenu		string $parent	SelectMenu.mel	missing	
 SequenceEdMenu		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 SetEvaluationManagerHUDVisibility		int $newVisibleState	initHUDScriptsEvaluationManager.mel	done	procs_evaluation_hud
@@ -3185,8 +3185,8 @@ ShaderFXOpenReplace		string $attrName	AEShaderfxShaderTemplate.mel	n/a	out of sc
 ShiftClickSmartDupe		int $dupType	ShiftClickSmartDupe.mel	missing	
 SmoothDrawTypeCallback		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no smoothDrawType attribute; the callback keeps the value in optionVars
 SoftPolyEdgeElements		int $option	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel
-SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	missing	
+SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
+SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 StackSimilarShellsCallback		string $parent, int $doIt	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 StackSimilarShellsSetup		string $parent, int $forceFactorySettings	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 StartProgress		string $statusMessage	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -4720,7 +4720,7 @@ buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	do
 buildShowSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildSolverPriorityList			AEikSystemTemplate.mel	missing	
 buildSoundPopupMenu		string $parent	initMainMenuBar.mel	missing	
-buildSpreadsheetContextHelpItems		string $nameRoot, string $menuParent	SpreadSheetWindow.mel	missing	
+buildSpreadsheetContextHelpItems		string $nameRoot, string $menuParent	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 buildStereoCameraSetLookthruMenu		string $parent, string $panel	buildStereoCameraSetLookthruMenu.mel	missing	
 buildStereoLookthruMenu		string $parent, string $panel	buildStereoLookthruMenu.mel	missing	
 buildStreamMemberName	string	string $streamName, string $memberName	performVisualizeMetadataOptions.mel	done	scripts/startup/performVisualizeMetadataOptions.mel; crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs
@@ -6228,7 +6228,7 @@ createSoftLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCrea
 createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSoundPopupMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others/performSpotLight.mel
-createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	missing	
+createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 createSpringLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createSpriteExpressions	string[]	string $particleShape, string $fileTexture	applySpriteWizard.mel	missing	
 createStreamList		string $parent, string $item	dagMenuProc.mel	missing	
@@ -9366,7 +9366,7 @@ initSculptScriptJobs		string $sculpt, string $visualizer	AEsculptTemplate.mel	do
 initShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 initSphereArrayPaint	string	string $name	sphereArrayPaint.mel	missing	
 initSpherePaint	string	string $name	spherePaint.mel	missing	
-initSpreadSheetWindow			SpreadSheetWindow.mel	missing	
+initSpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 initSymmetrizeUVContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 initUVSculptTool			setUVSculptTool.mel	missing	
 initUnfold3DContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
