@@ -1420,6 +1420,7 @@ MDagPath = _v1(
 )
 MDagPathArray = _v1(_om2.MDagPathArray, dict(_array_body(), _item=staticmethod(lambda x: MDagPath(x)), _blank=staticmethod(MDagPath)))
 MObjectArray = _v1(_om2.MObjectArray, dict(_array_body(), _item=staticmethod(lambda x: MObject(x)), _blank=staticmethod(MObject)))
+MTrimBoundaryArray = _v1(_om2.MTrimBoundaryArray)
 
 
 def _plug_connected_to(self, *args):
