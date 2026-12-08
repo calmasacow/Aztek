@@ -774,7 +774,15 @@ the script uses it.
 - OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
 - OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
 - OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
+- OpenMaya.MFileIO: isReadingFile, isWritingFile, isOpeningFile, isNewingFile, isSavingReference, isImportingFile and isReferencingFile describe an operation started through MFileIO or the file class; a direct `file` command runs outside the class's view of the current stage
+- OpenMaya.MFileIO: beforeOpenUserFileTranslator and its four siblings have no Python translator object to hand back, so they return None; the before*Filename getters are filled
+- OpenMaya.MFileIO: metadata/setMetadata keep the Python object last given, because the scene has no adsk::Data association store behind the file
 - OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
 - OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
 - OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
 - OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
+- OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
+- OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
+- OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
+- OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value

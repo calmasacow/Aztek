@@ -504,6 +504,7 @@ MFloatVectorArray = _v1(_om2.MFloatVectorArray, dict(_array_body(), _item=static
 MMatrixArray = _v1(_om2.MMatrixArray, dict(_array_body(), _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)))
 MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
 MAngle = _v1(_om2.MAngle)
+MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
@@ -1878,6 +1879,7 @@ MDGContext = _v1(_om2.MDGContext)
 MFnPlugin = _v1(_om2.MFnPlugin)
 
 # Messages, files, UUIDs, plug-in data and NURBS surfaces.
+MFileIO = _v1(_om2.MFileIO)
 MFileObject = _v1(_om2.MFileObject)
 MUuid = _v1(_om2.MUuid)
 MCallbackIdArray = _v1(_om2.MCallbackIdArray, _array_body())

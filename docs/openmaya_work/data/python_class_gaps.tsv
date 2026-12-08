@@ -42,7 +42,7 @@ MDagModifier	maya.OpenMaya	present	5	23	0
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	51	44	acceptedTypeIds; asAddr; asDouble2; asDouble4; asFloat2; asGenericBool; asGenericChar; asGenericDouble; asGenericFloat; asGenericInt; asGenericInt64; asGenericShort; asInt2; asLong2; asLong3; asNurbsCurve; asNurbsCurveTransformed; asNurbsSurface; asNurbsSurfaceTransformed; asShort2; asSubdSurface; asSubdSurfaceTransformed; asUChar; attribute; copyWritable; datablock; geometryTransformMatrix; isGeneric; numericType; set; set2Double; set2Float; set2Int; set2Short; set4Double; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericInt; setGenericInt64; setGenericShort; type; typeId		
+MDataHandle	maya.OpenMaya	present	96	95	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		
@@ -55,7 +55,7 @@ MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoA
 MExternalContentInfoTable		missing class	7	0	7	(whole class)		
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
-MFileIO		missing class	66	0	66	(whole class)		
+MFileIO	maya.OpenMaya	present	66	66	0			
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
@@ -260,7 +260,7 @@ MTopologyClusterNode		missing class	4	0	4	(whole class)
 MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
 MTrimBoundaryArray		missing class	18	0	18	(whole class)		
 MTypeId	maya.OpenMaya	present	7	1	0			
-MURI		missing class	44	0	44	(whole class)		
+MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array		missing class	20	0	20	(whole class)		
 MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MUniqueString		missing class	12	0	12	(whole class)		
