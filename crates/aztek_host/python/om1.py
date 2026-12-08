@@ -6561,6 +6561,168 @@ class MImage:
         return None
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Lights
+
+_LIGHT_VALUES = {}
+
+
+def _light_attr(self, name, default=0.0):
+    try:
+        value = _om2._cmds.getAttr(self._nm() + "." + name)
+    except Exception:
+        return default
+    if isinstance(value, (list, tuple)):
+        if value and isinstance(value[0], (list, tuple)):
+            value = value[0]
+        if name in ("color", "shadowColor", "opticalFXvisibility", "lightIntensity") and len(value) >= 3:
+            return (float(value[0]), float(value[1]), float(value[2]))
+        if len(value) == 1:
+            return value[0]
+    return value
+
+
+def _light_color_attr(self, name):
+    value = _LIGHT_VALUES.get((self._id(), name)) or _light_attr(self, name, (0.0, 0.0, 0.0))
+    if isinstance(value, (int, float)):
+        return MColor(float(value), float(value), float(value), 1.0)
+    return MColor(value[0], value[1], value[2], 1.0)
+
+
+def _light_set_attr(self, name, value):
+    if isinstance(value, (list, tuple)):
+        _om2._cmds.setAttr(self._nm() + "." + name, float(value[0]), float(value[1]), float(value[2]))
+    else:
+        _om2._cmds.setAttr(self._nm() + "." + name, value)
+    return None
+
+
+def _light_set_color_attr(self, name, value):
+    return _light_set_attr(self, name, (value.r, value.g, value.b))
+
+
+def _light_direction(self, instance=0, space=MSpace.kWorld, status=None):
+    _ns_status(status)
+    if space == MSpace.kObject:
+        return MFloatVector(0.0, 0.0, -1.0)
+    m = _om2._api("dag.matrices", id=self._id())["world"]
+    if "directional" in _om2.MFnDependencyNode.typeName.fget(self):
+        d = (-m[8], -m[9], -m[10])
+    else:
+        d = (-m[12], -m[13], -m[14])
+    length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ** 0.5
+    if length == 0.0:
+        return MFloatVector(0.0, 0.0, 0.0)
+    return MFloatVector(d[0] / length, d[1] / length, d[2] / length)
+
+
+class MFnLight(MFnDagNode):
+    """A light shape's colour, intensity, shadows and output values."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                try:
+                    path.extendToShape()
+                except RuntimeError:
+                    _om2._fail()
+            self._path = path
+            self._obj = path.node()
+            return self
+        return MFnDagNode.setObject(self, obj)
+
+    def _check(self, obj):
+        MFnDagNode._check(self, obj)
+        if not obj.hasFn(MFn.kLight):
+            _om2._fail()
+
+    def color(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "color")
+
+    def setColor(self, col):
+        return _light_set_color_attr(self, "color", col)
+
+    def intensity(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "intensity", 1.0))
+
+    def setIntensity(self, intens):
+        return _light_set_attr(self, "intensity", float(intens))
+
+    def useRayTraceShadows(self, status=None):
+        _ns_status(status)
+        return bool(_light_attr(self, "useRayTraceShadows", True))
+
+    def setUseRayTraceShadows(self, value):
+        return _light_set_attr(self, "useRayTraceShadows", bool(value))
+
+    def shadowColor(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "shadowColor")
+
+    def setShadowColor(self, col):
+        return _light_set_color_attr(self, "shadowColor", col)
+
+    def centerOfIllumination(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "centerOfIllumination", 5.0))
+
+    def setCenterOfIllumination(self, dist):
+        return _light_set_attr(self, "centerOfIllumination", float(dist))
+
+    def numShadowSamples(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "shadowRays", 1))
+
+    def setNumShadowSamples(self, count):
+        return _light_set_attr(self, "shadowRays", int(count))
+
+    def rayDepthLimit(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "rayDepthLimit", 3))
+
+    def setRayDepthLimit(self, limit):
+        return _light_set_attr(self, "rayDepthLimit", int(limit))
+
+    def opticalFXvisibility(self, status=None):
+        _ns_status(status)
+        return _light_color_attr(self, "opticalFXvisibility")
+
+    def setOpticalFXvisibility(self, visibility):
+        _LIGHT_VALUES[(self._id(), "opticalFXvisibility")] = (visibility.r, visibility.g, visibility.b)
+        return None
+
+    def lightIntensity(self, status=None):
+        _ns_status(status)
+        if self.typeName() == "ambientLight":
+            return MColor(0.0, 0.0, 0.0, 1.0)
+        c = self.color()
+        return MColor(c.r * self.intensity(), c.g * self.intensity(), c.b * self.intensity(), 1.0)
+
+    def lightDirection(self, instance=0, space=MSpace.kWorld, status=None):
+        return _light_direction(self, instance, space, status)
+
+    def lightAmbient(self, status=None):
+        _ns_status(status)
+        return self.typeName() == "ambientLight"
+
+    def lightDiffuse(self, status=None):
+        _ns_status(status)
+        return self.typeName() != "ambientLight"
+
+    def lightSpecular(self, status=None):
+        _ns_status(status)
+        return self.typeName() != "ambientLight"
+
+    @staticmethod
+    def className():
+        return "MFnLight"
+
+
 def _all_names():
     return [n for n in globals() if n.startswith("M") or n == "kUnknownParameter"]
 
