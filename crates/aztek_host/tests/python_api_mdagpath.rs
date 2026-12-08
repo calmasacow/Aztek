@@ -43,7 +43,9 @@ cmds.parent("box", b)
 
 sel = om.MSelectionList(); sel.add("root")
 root_path = om.MDagPath(); sel.getDagPath(0, root_path)
-print(root_path.pathCount())
+print(root_path.pathCount(), om.MDagPath.className())
+copied = om.MDagPath()
+print(copied.assign(root_path), copied.pathCount(), copied.fullPathName())
 below = om.MDagPathArray()
 print(root_path.getAllPathsBelow(below), below.length())
 print([p.partialPathName() for p in below])
@@ -52,7 +54,8 @@ print(root_path.getAllPathsBelow().length())
 sel.add("boxShape"); shape_path = om.MDagPath(); sel.getDagPath(1, shape_path)
 print(shape_path.pathCount(), shape_path.isTemplated())
 cmds.setAttr("boxShape.template", True)
-print(shape_path.isTemplated(), root_path.isTemplated())
+print(shape_path.isTemplated(), root_path.isTemplated(), shape_path.getDisplayStatus())
+print(round(shape_path.matchLocalMatrix(om.MMatrix()).getElement(0, 0), 4))
 st = om.MScriptUtil(); st.createFromInt(1); sp = st.asIntPtr()
 print(shape_path.isTemplated(sp), om.MScriptUtil.getInt(sp))
 print(root_path.getDrawOverrideInfo())
@@ -72,12 +75,15 @@ v = tm.getTranslation(om.MSpace.kTransform)
 print(round(v.x, 4), round(v.y, 4), round(v.z, 4))
 "#,
         &[
-            "1",
+            "True []",
+            "1 MDagPath",
+            "None 1 |root",
             "None 4",
             "['a', 'b', 'box', 'boxShape']",
             "4",
             "1 False",
-            "True False",
+            "True False 2",
+            "1.0",
             "True 0",
             "None",
             "None",

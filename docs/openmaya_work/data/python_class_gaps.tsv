@@ -39,10 +39,10 @@ MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAct
 MDGModifier	maya.OpenMaya	present	36	33	0			
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDagModifier	maya.OpenMaya	present	5	23	0			
-MDagPath	maya.OpenMaya	present	36	32	0			kInvalid
+MDagPath	maya.OpenMaya	present	36	36	0			kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	95	0			
+MDataHandle	maya.OpenMaya	present	96	98	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		
@@ -248,7 +248,7 @@ MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
-MTesselationParams	maya.OpenMaya	present	30	28	0			
+MTesselationParams	maya.OpenMaya	present	30	30	0			
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		

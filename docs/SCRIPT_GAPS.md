@@ -823,3 +823,6 @@ the script uses it.
 - OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
 - OpenMaya.MDagPath: matchTransform combines the three paths' world matrices; the offset parent matrix and pivot flags are accepted but the host matrix has no separate offset or pivot fields to preserve
 - OpenMaya.MDagPath: pathCount and getAllPathsBelow follow the host's paths, which do not yet represent instanced shapes more than once
+- OpenMaya.MDataHandle: asFalloffFunction returns 0; the host's generic attributes carry no falloff function, so the first value is the empty answer
+- OpenMaya.MDagPath: getDisplayStatus answers 0 invisible, 1 visible or 2 template from the path's own visibility and template flags; the other display states have no host equivalent
+- OpenMaya.MDagPath: matchLocalMatrix takes the requested world matrix and the path's parent matrix; the offset parent matrix flag is accepted but the host matrix has no separate offset field
