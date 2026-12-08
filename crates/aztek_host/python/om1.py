@@ -3698,6 +3698,61 @@ class MFnSubd(MFnDagNode):
         return MStatus.kSuccess
 
 
+class MItSubdFace:
+    """Walks the faces of a subdivision surface at one level, in that level's face order."""
+
+    def __init__(self, subdObject, ret=None):
+        if isinstance(subdObject, MFnSubd):
+            self._fn = subdObject
+        else:
+            self._fn = MFnSubd(subdObject)
+        self._level = 0
+        self._index = 0
+
+    @staticmethod
+    def className():
+        return "MItSubdFace"
+
+    def _state(self):
+        return self._fn._level(self._level)
+
+    def reset(self):
+        self._index = 0
+        return self
+
+    def next(self):
+        self._index += 1
+        return self
+
+    def isDone(self, ret=None):
+        st = self._state()
+        return self._index >= len(st["levels"][self._level]["faces"])
+
+    def isValid(self, ret=None):
+        if not 0 <= self._level <= _SUBD_MAX_LEVEL:
+            return False
+        try:
+            self._state()
+        except RuntimeError:
+            return False
+        return True
+
+    def level(self, ret=None):
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        self._level = int(level)
+        self._index = 0
+        self._state()
+        return self
+
+    def index(self, ret=None):
+        if self.isDone():
+            _fail(message="The iterator is past the last face")
+        st = self._state()
+        return st["poly_offsets"][self._level] + self._index
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))
