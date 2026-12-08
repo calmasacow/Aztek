@@ -1293,6 +1293,10 @@ MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
 MTime = _v1(_om2.MTime)
+# 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
+# same field, and so assigning to it still sets it.
+MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
+MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
 MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
 def _bb_corner(which):
     def call(self):
