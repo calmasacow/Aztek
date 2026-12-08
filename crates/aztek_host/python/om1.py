@@ -8,6 +8,7 @@ import math as _math
 import os as _os
 import struct as _struct
 import sys as _sys
+import threading as _threading
 import time as _time
 
 import aztek.api.OpenAztek as _om2
@@ -1092,6 +1093,30 @@ class MStringResourceId:
         return "MStringResourceId"
 
 
+class MMutexLock:
+    """A lock two threads share. The host's Python calls run under one interpreter, so it is a Python lock; it is the
+    same lock the module exposes, not the scene's own."
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._lock = _threading.Lock()
+
+    def lock(self):
+        self._lock.acquire()
+        return None
+
+    def unlock(self):
+        self._lock.release()
+        return None
+
+    def tryLock(self):
+        return bool(self._lock.acquire(False))
+
+    @staticmethod
+    def className():
+        return "MMutexLock"
 
 
 class _Ptr:

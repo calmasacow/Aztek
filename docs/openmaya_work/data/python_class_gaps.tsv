@@ -172,7 +172,7 @@ MMeshIntersector		missing class	6	0	6	(whole class)
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		
-MMutexLock		missing class	5	0	5	(whole class)		
+MMutexLock	maya.OpenMaya	present	5	4	0			
 MNamespace	maya.OpenMaya	present	18	18	0			
 MNodeClass	maya.OpenMaya	present	15	15	0			
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction

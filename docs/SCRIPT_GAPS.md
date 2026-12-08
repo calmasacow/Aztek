@@ -915,3 +915,4 @@ the script uses it.
 - OpenMaya.MEvaluationGraph: the host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value with a false partialEvaluation and a fresh graph from ownerGraph.
 - OpenMaya.MStringResourceId: the host has no string-resource catalogue, so the id, key and default text are only the name a script passes on; equality compares all three fields.
 - OpenMayaMPx.MPxObjectSet: the set node base reports kObjectSet and allows deletion; its static attributes are the attribute values of the same names, and the host does not schedule a set node of its own.
+- OpenMaya.MMutexLock: the lock is a Python lock over the host's single interpreter, not the scene's own; tryLock takes it when free and answers false while it is held.
