@@ -1415,6 +1415,12 @@ class MItGeometry:
         fn = MFn.kMeshVertComponent if self._mesh else MFn.kCurveCVComponent
         return _component_object(fn, [self.index()])
 
+    def component(self):
+        return self.currentItem()
+
+    def positionIndex(self):
+        return self.index()
+
     def position(self, space=MSpace.kObject):
         if self._mesh:
             return _mesh_data(self._shape).point(self.index(), space)
