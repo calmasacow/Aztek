@@ -1308,16 +1308,39 @@ class MAngle:
     kAngSeconds = 4
     kLast = 5
     _ui = 2
+    _internal = 1
     _to_rad = {1: 1.0, 2: _math.pi / 180.0, 3: _math.pi / 10800.0, 4: _math.pi / 648000.0}
 
     def __init__(self, value=0.0, unit=1):
         if isinstance(value, MAngle):
-            self.value, self.unit = value.value, value.unit
+            self._value, self._unit = value._value, value._unit
         else:
-            self.value, self.unit = float(value), unit
+            self._value, self._unit = float(value), unit
+
+    def value(self):
+        return self._value
+
+    def unit(self):
+        return self._unit
+
+    def setValue(self, value):
+        self._value = float(value)
+        return None
+
+    def setUnit(self, unit):
+        if unit not in (MAngle.kRadians, MAngle.kDegrees, MAngle.kAngMinutes, MAngle.kAngSeconds):
+            _fail(message="Unknown angle unit")
+        self._unit = unit
+        return None
+
+    def assign(self, other):
+        if not isinstance(other, MAngle):
+            _fail(message="assign needs an MAngle")
+        self._value, self._unit = other._value, other._unit
+        return None
 
     def asUnits(self, unit):
-        return self.value * self._to_rad[self.unit] / self._to_rad[unit]
+        return self._value * self._to_rad[self._unit] / self._to_rad[unit]
 
     def asRadians(self):
         return self.asUnits(1)
@@ -1347,18 +1370,33 @@ class MAngle:
 
     @staticmethod
     def internalUnit():
-        return MAngle.kRadians
+        return MAngle._internal
+
+    @staticmethod
+    def setInternalUnit(unit):
+        if unit not in (MAngle.kRadians, MAngle.kDegrees, MAngle.kAngMinutes, MAngle.kAngSeconds):
+            _fail(message="Unknown angle unit")
+        MAngle._internal = unit
+        return None
 
     @staticmethod
     def internalToUI(v):
-        return v / MAngle._to_rad[MAngle.uiUnit()]
+        return v * MAngle._to_rad[MAngle._internal] / MAngle._to_rad[MAngle.uiUnit()]
 
     @staticmethod
     def uiToInternal(v):
-        return v * MAngle._to_rad[MAngle.uiUnit()]
+        return v * MAngle._to_rad[MAngle.uiUnit()] / MAngle._to_rad[MAngle._internal]
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MAngle(%s, %d)" % (_num(self.value), self.unit)
+        return "aztek.api.OpenAztek.MAngle(%s, %d)" % (_num(self._value), self._unit)
+
+
+def _angle_as(self, otherUnit, status=None):
+    """The reference's `as`, which is not a Python identifier; it goes on the class under its own name."""
+    return self.asUnits(otherUnit)
+
+
+setattr(MAngle, "as", _angle_as)
 
 
 class MDistance:
