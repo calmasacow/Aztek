@@ -6640,6 +6640,27 @@ class MProfiler:
         return os.cpu_count() or 1
 
 
+class MProfilingScope:
+    """Record a profiling event for the lifetime of this object."""
+
+    def __init__(self, categoryId, colorIndex, eventName, description=None, associatedNode=None):
+        self._event_id = MProfiler.eventBegin(categoryId, colorIndex, eventName, description)
+        self._event = MProfiler._event(self._event_id)
+
+    def __del__(self):
+        event = getattr(self, "_event", None)
+        if (
+            event is not None
+            and self._event_id in MProfiler._open
+            and MProfiler._event(self._event_id) is event
+        ):
+            MProfiler.eventEnd(self._event_id)
+
+    @staticmethod
+    def className():
+        return "MProfilingScope"
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
