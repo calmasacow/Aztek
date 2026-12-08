@@ -1,0 +1,101 @@
+// componentEditorWindow through the bundled scripts, with no display: the window, its tabs, the options menu, the
+// slider range, auto normalization and remembered layouts.
+
+source componentEditorWindow;
+
+string $editor = componentEditorWindow();
+if ($editor == "")
+    error "componentEditorWindow returned no editor.";
+if (!`window -exists componentEditorWin`)
+    error "componentEditorWindow did not build the window.";
+if (!`formLayout -exists compEdForm` || !`tabLayout -exists compEdTab`)
+    error "componentEditorWindow did not build the form and tabs.";
+string $labels[] = `tabLayout -q -tabLabel compEdTab`;
+if (size($labels) != 7)
+    error "componentEditorWindow did not build the seven default tabs.";
+for ($item in {"CEMIAutoUpdate", "CEMIShowAllCols", "CEJustifyHeaders", "CEMIShowNamespaces", "CEMISortAlpha",
+    "CEMIShowPathName", "CEMIRememberWindow", "CEMIDeleteTab", "CEMILoad", "CEMIShowSelectedColumns",
+    "CEMIShowSelectedObjects", "CEMIShowAll"}) {
+    if (!`menuItem -exists $item`)
+        error ("The options menu misses " + $item + ".");
+}
+
+menuItem -e -checkBox false CEMIAutoUpdate;
+compEdMenuCmd("CEMIAutoUpdate", $editor);
+if (`optionVar -q CEAutoUpdate` != 0)
+    error "compEdMenuCmd did not store the auto update choice.";
+menuItem -e -checkBox false CEMIShowAllCols;
+compEdMenuCmd("CEMIShowAllCols", $editor);
+if (`optionVar -q CEShowAllCols` != 0)
+    error "compEdMenuCmd did not store the column choice.";
+compEdForceLoad($editor);
+
+string $slider = `floatSlider`;
+string $min = `floatField -value 2`;
+string $max = `floatField -value 6`;
+updateComponentEditorSliderRange($slider, $min, $max);
+if (`optionVar -q componentEditorSliderMin` != 2 || `optionVar -q componentEditorSliderMax` != 6)
+    error "updateComponentEditorSliderRange did not store the range.";
+updateComponentEditorSliderRange($slider, $max, $min);
+
+optionVar -intValue CEPrecision 4;
+compEdPrecisionPrompt($editor);
+if (`optionVar -q CEPrecision` != 4)
+    error "compEdPrecisionPrompt changed the precision without a prompt.";
+
+string $a[] = `polyCube -name CeA`;
+string $ja[] = `joint -position 0 1 0 -name CeJA`;
+select -r CeA CeJA;
+catchQuiet(`bindSkin -toSelectedBones`);
+select -r CeA;
+if ((`GetNormalizationValue()`) != 1)
+    error "GetNormalizationValue did not read the skin cluster.";
+string $b[] = `polyCube -name CeB`;
+string $jb[] = `joint -position 2 1 0 -name CeJB`;
+select -r CeB CeJB;
+catchQuiet(`bindSkin -toSelectedBones`);
+string $hist[] = `listHistory -pdo true CeB`;
+for ($n in $hist)
+    if (`nodeType $n` == "skinCluster")
+        setAttr ($n + ".normalizeWeights") 0;
+select -r CeA CeB;
+if ((`GetNormalizationValue()`) != -1)
+    error "GetNormalizationValue did not report a mixed value.";
+
+select -r CeA.vtx[0] CeA.vtx[1];
+componentEditorRemember($editor, "compEdTab", "Mine");
+if (!`objExists CompEdTabSet_Mine` || !`optionVar -exists CEcustomTab_Mine`)
+    error "componentEditorRemember did not keep the layout.";
+string $tabLabels[] = `tabLayout -q -tabLabel compEdTab`;
+if (size($tabLabels) != 8)
+    error "componentEditorRemember did not add a tab.";
+optionVar -remove CEcustomTabOrder;
+componentEditorSceneCB($editor, "compEdTab");
+$tabLabels = `tabLayout -q -tabLabel compEdTab`;
+if (size($tabLabels) != 8)
+    error "componentEditorSceneCB did not restore the custom tab.";
+componentEditorRemoveTab($editor, "compEdTab");
+if (`objExists CompEdTabSet_Mine` || `optionVar -exists CEcustomTab_Mine`)
+    error "componentEditorRemoveTab did not remove the layout.";
+
+setTabOpType("compEdTab", $editor, 3);
+if (`optionVar -q CEoperationType` != 3)
+    error "setTabOpType did not store the operation type.";
+setTabOpType("compEdTab", $editor, -1);
+
+string $menu = `optionMenuGrp -label "Auto Normalization"`;
+menuItem -label "Mixed";
+menuItem -label "None";
+menuItem -label "Interactive";
+menuItem -label "Post";
+optionMenuGrp -e -select 4 $menu;
+OptionMenuSelectionChangeCB($menu, $editor);
+if (`optionVar -q CEAutoNormalization` != 2)
+    error "OptionMenuSelectionChangeCB did not store the mode.";
+componentEditorSelectionCB($menu);
+
+buildComponentEditorTab("compEdTab", 42, "Extra");
+if (!`formLayout -exists compEdTabChild42`)
+    error "buildComponentEditorTab did not build a tab.";
+buildCompEdContextHelpItems("root", "menu");
+componentEditorRememberWindow($editor, "compEdTab");

@@ -1,0 +1,60 @@
+// hikDefinitionOperations through the bundled scripts, with no display: locking, mapping, renaming, deleting, the
+// property state and the character list.
+
+source hikGlobalUtils;
+source hikControlRigUtils;
+source hikCharacterControlsUtils;
+source hikDefinitionOperations;
+
+hikCreateSkeleton -name HdoBatch -character true;
+hikSetCurrentCharacter("HdoBatch");
+if (`hikGetCurrentCharacter()` != "HdoBatch")
+    error "hikCreateSkeleton did not make the current character.";
+if (`getAttr "HdoBatch.InputCharacterizationLock"`)
+    error "The definition started locked.";
+if (!`hikCheckDefinitionLocked("HdoBatch")`)
+    error "hikCheckDefinitionLocked did not lock the definition.";
+if (!`getAttr "HdoBatch.InputCharacterizationLock"`)
+    error "hikCheckDefinitionLocked did not keep the definition locked.";
+
+hikPostCharacterisationStep("HdoBatch");
+if (`size(`listConnections -source true -destination false -type HIKProperty2State "HdoBatch.propertyState"`)` == 0)
+    error "hikPostCharacterisationStep did not make the property state.";
+if (`size(`ls -type HIKSolverNode`)` == 0)
+    error "hikPostCharacterisationStep did not make the solver.";
+
+hikEditDefinition();
+string $selected[] = `ls -sl`;
+if (size($selected) == 0 || `nodeType $selected[0]` != "HIKProperty2State")
+    error "hikEditDefinition did not select the property state.";
+hikResetDefinition();
+hikHIKDefinition();
+if (!`stringArrayContains("HdoBatch", `ls -sl`)`)
+    error "hikHIKDefinition did not select the character.";
+
+optionVar -stringValue hikDefinitionRenameTo HdoBatchRenamed;
+hikRenameDefinition();
+if (!`objExists "HdoBatchRenamed"`)
+    error "hikRenameDefinition did not rename the character.";
+if (`hikGetCurrentCharacter()` != "HdoBatchRenamed")
+    error "hikRenameDefinition did not make the renamed character current.";
+
+hikCreateSkeleton -name HdoBatchRig;
+hikCreateCharacter("HdoBatchMapped");
+hikMapBones();
+if (`hikGetSkNode("HdoBatchMapped", "Hips")` == "")
+    error "hikMapBones did not map the hips.";
+hikDefinitionUpdateBones();
+hikDefinitionUpdateCharacterLists();
+if (`optionVar -q hikDefinitionCurrentCharacter` != "HdoBatchMapped")
+    error "hikDefinitionUpdateCharacterLists missed the current character.";
+if (!`stringArrayContains("HdoBatchMapped", `ls -type HIKCharacterNode`)`)
+    error "The mapped character is not in the scene.";
+
+hikCreateSkeleton -name HdoBatchGone -character true;
+hikSetCurrentCharacter("HdoBatchGone");
+hikDeleteDefinition();
+if (`objExists "HdoBatchGone"`)
+    error "hikDeleteDefinition left the character behind.";
+
+print "hikDefinitionOperations ok\n";

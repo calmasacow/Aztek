@@ -1790,6 +1790,31 @@ MItDependencyGraph = _v1(_om2.MItDependencyGraph, {"getNodesVisited": _idg_nodes
 
 MArgList = _v1(_om2.MArgList)
 MSyntax = _v1(_om2.MSyntax)
+def _ap_argument_out(out, value):
+    """The 1.0 out argument: a pointer (int or double), a one-slot list, or an object to copy into."""
+    if out is None:
+        return _to1(value)
+    if isinstance(out, _Ptr):
+        _put(out, out.cast(value) if not isinstance(value, str) else value)
+    elif isinstance(out, list):
+        out[:] = [value]
+    else:
+        _copy(out, value)
+    return None
+
+
+def _ap_flag_argument(self, name, index, out=None):
+    return _ap_argument_out(out, _om2.MArgParser.getFlagArgument(self, name, index))
+
+
+def _ap_command_argument(self, index, out=None):
+    return _ap_argument_out(out, _om2.MArgParser.getCommandArgument(self, index))
+
+
+def _ap_objects(self, arr=None):
+    return _out(arr, _om2.MArgParser.getObjects(self))
+
+
 MArgParser = _v1(
     _om2.MArgParser,
     {
@@ -1799,6 +1824,9 @@ MArgParser = _v1(
         "flagArgumentMAngle": _wrapped(_om2.MArgParser.flagArgumentAngle),
         "flagArgumentMDistance": _wrapped(_om2.MArgParser.flagArgumentDistance),
         "flagArgumentMTime": _wrapped(_om2.MArgParser.flagArgumentTime),
+        "getFlagArgument": _ap_flag_argument,
+        "getCommandArgument": _ap_command_argument,
+        "getObjects": _ap_objects,
     },
 )
 
@@ -1839,6 +1867,7 @@ MArgDatabase = _v1(
 )
 MDataHandle = _v1(_om2.MDataHandle)
 MArrayDataHandle = _v1(_om2.MArrayDataHandle)
+MArrayDataBuilder = _v1(_om2.MArrayDataBuilder)
 MDataBlock = _v1(_om2.MDataBlock)
 MDGContext = _v1(_om2.MDGContext)
 MFnPlugin = _v1(_om2.MFnPlugin)
