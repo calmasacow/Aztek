@@ -3784,6 +3784,16 @@ class _MItSubdBase:
         return self._global_index(st)
 
 
+class MItSubdVertex(_MItSubdBase):
+    """Walk the vertices of a subdivision surface, by their MUint64 ids."""
+
+    def _items_at(self, level):
+        return self._fn.vertexCount(level)
+
+    def _global_index(self, st):
+        return _subd_vertex_id(st, self._level, self._at)
+
+
 class MItSubdEdge(_MItSubdBase):
     """Walk the edges of a subdivision surface, and read or set their sharpness."""
 
