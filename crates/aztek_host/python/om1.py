@@ -8109,13 +8109,14 @@ class MAttributePattern:
     __module__ = "aztek.OpenAztek"
 
     def __init__(self, name=None):
-        if isinstance(name, MAttributePattern):
+        copying = isinstance(name, MAttributePattern)
+        if copying:
             self._name = name._name
             self._roots = [MObject(a) for a in name._roots]
         else:
             self._name = "" if name is None else str(name)
             self._roots = []
-        if self._name:
+        if self._name and not copying:
             _ATTRIBUTE_PATTERN_OBJECTS[self._name] = self
 
     def __eq__(self, other):
