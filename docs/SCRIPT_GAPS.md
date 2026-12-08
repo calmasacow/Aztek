@@ -833,3 +833,4 @@ the script uses it.
 - OpenMaya.MDataHandle: asFalloffFunction returns 0; the host's generic attributes carry no falloff function, so the first value is the empty answer
 - OpenMaya.MDagPath: getDisplayStatus answers 0 invisible, 1 visible or 2 template from the path's own visibility and template flags; the other display states have no host equivalent
 - OpenMaya.MDagPath: matchLocalMatrix takes the requested world matrix and the path's parent matrix; the offset parent matrix flag is accepted but the host matrix has no separate offset field
+- OpenMaya.MImage: file reads and writes go through the image codecs Qt provides (PNG, JPEG, BMP, TGA, TIFF); the default IFF format has no writer, so a path that asks for it reports failure. A depth map written with writeToFileWithDepth is a sidecar `<name>_depth.png` rather than a channel in the same file. `filter` implements the height-field to normal-map pair; the other filter pairs report failure.
