@@ -1160,6 +1160,14 @@ def _array_status(f):
     return call
 
 
+def _array_begin(self):
+    return iter(self)
+
+
+def _array_end(self):
+    return iter(())
+
+
 def _array_body():
     def length(self):
         return len(self)
@@ -1264,7 +1272,10 @@ MScriptUtil.getFloatArrayItem = staticmethod(_array_item)
 MPointArray = _v1(_om2.MPointArray, dict(_array_body(), _item=staticmethod(lambda x: MPoint(x)), _blank=staticmethod(MPoint)))
 MFloatPointArray = _v1(_om2.MFloatPointArray, dict(_array_body(), _item=staticmethod(lambda x: MFloatPoint(x)), _blank=staticmethod(MFloatPoint)))
 MVectorArray = _v1(_om2.MVectorArray, dict(_array_body(), _item=staticmethod(lambda x: MVector(x)), _blank=staticmethod(MVector)))
-MFloatVectorArray = _v1(_om2.MFloatVectorArray, dict(_array_body(), _item=staticmethod(lambda x: MFloatVector(x)), _blank=staticmethod(MFloatVector)))
+MFloatVectorArray = _v1(
+    _om2.MFloatVectorArray,
+    dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MFloatVector(x)), _blank=staticmethod(MFloatVector)),
+)
 MMatrixArray = _v1(_om2.MMatrixArray, dict(_array_body(), _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)))
 MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
 MAngle = _v1(_om2.MAngle)
