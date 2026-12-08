@@ -1434,6 +1434,61 @@ class MStreamUtils:
         return MStatus()
 
 
+class MOpenCLInfo:
+    """The OpenCL entry points. The host creates no OpenCL context, so the context, queue, device and kernel calls
+    answer their empty forms; the message and error helpers work on their arguments."""
+
+    @staticmethod
+    def getOpenCLContext():
+        return None
+
+    @staticmethod
+    def getMayaDefaultOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def createOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def getOpenCLDeviceId():
+        return None
+
+    @staticmethod
+    def getOpenCLKernel(sourceFilePath, kernelName):
+        return None
+
+    @staticmethod
+    def getOpenCLKernelFromString(programSource, programName, kernelName):
+        return None
+
+    @staticmethod
+    def releaseOpenCLKernel(kernel):
+        return False
+
+    @staticmethod
+    def checkCLErrorStatus(err):
+        if int(err) != 0:
+            raise RuntimeError("(kFailure): OpenCL error %d" % int(err))
+        return None
+
+    @staticmethod
+    def appendMessage(messages, format, *args):
+        text = str(format)
+        if args:
+            try:
+                text = text % args
+            except Exception:
+                text = " ".join([text] + [str(value) for value in args])
+        if messages is not None:
+            messages.append(text)
+        return None
+
+    @staticmethod
+    def supportsDoublePrecision():
+        return False
+
+
 def _fill_rotation(out, rot):
     """An MEulerRotation or MQuaternion out argument, or a double[3]/[4] pointer, takes `rot` in its own kind."""
     if isinstance(out, _om2.MQuaternion):
