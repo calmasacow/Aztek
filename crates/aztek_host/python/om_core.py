@@ -1929,13 +1929,22 @@ class MObjectHandle:
     def object(self):
         return self._o
 
+    def objectRef(self):
+        # The reference hands back a reference; a fresh handle on the same object reads the same.
+        return MObject(self._o)
+
     def isAlive(self):
         return self._o._kind is not None and (self._o._kind != "node" or _api("node.exists", id=self._o._id))
 
     isValid = isAlive
 
+    @staticmethod
+    def objectHashCode(obj):
+        o = MObject(obj)
+        return 0 if o.isNull() else hash(o) & 0xFFFFFFFF
+
     def hashCode(self):
-        return hash(self._o) & 0xFFFFFFFF
+        return MObjectHandle.objectHashCode(self._o)
 
     def __eq__(self, o):
         return isinstance(o, MObjectHandle) and self._o == o._o
