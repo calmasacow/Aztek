@@ -8657,6 +8657,36 @@ class MFnNonAmbientLight(MFnLight):
         return "MFnNonAmbientLight"
 
 
+class MFnPointLight(MFnNonExtendedLight):
+    """A point light: the non-extended light settings on a pointLight shape."""
+
+    def type(self):
+        return MFn.kPointLight
+
+    def create(self, *args):
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = args[1]
+                if len(args) > 2:
+                    wantTransform = args[2]
+        import maya.cmds as cmds
+
+        shape = _om2._light_shape(cmds.pointLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        return _to1(self.object())
+
+    @staticmethod
+    def className():
+        return "MFnPointLight"
+
+
 class MFnCameraSet(MFnDependencyNode):
     """A camera set: its ordered camera layers and each layer's active and depth state."""
 
