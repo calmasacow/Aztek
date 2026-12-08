@@ -913,6 +913,23 @@ class MDataHandle:
     def isNumeric(self):
         return isinstance(self._v, (int, float))
 
+    def assign(self, other):
+        """The reference's operator=: this handle takes the other's value and attribute."""
+        if not isinstance(other, MDataHandle):
+            _fail()
+        self._v = other._v
+        self._attr = other._attr
+        self._element = other._element
+        return None
+
+    def asFalloffFunction(self):
+        # The host's generic attributes carry no falloff function; the empty answer is its first value.
+        return 0
+
+    @staticmethod
+    def className():
+        return "MDataHandle"
+
 
 class MArrayDataHandle:
     def __init__(self, block, attr, elements):

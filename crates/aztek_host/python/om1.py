@@ -568,6 +568,18 @@ class MAttributeSpecArray(list):
         self._increment = int(value)
         return None
 
+    def begin(self):
+        return _om2._PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _om2._PositionIterator(self, len(self))
+
+    def cend(self):
+        return self.end()
+
     @staticmethod
     def className():
         return "MAttributeSpecArray"
