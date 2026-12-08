@@ -6886,3 +6886,20 @@ plug-in load or unload refreshes every open panel. The host has no node tree lis
 by the render bar's tree content and keeps its library in an option variable; the limitation is in
 `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_create_node_panel.rs` and the batch script
 `crates/aztek_host/tests/batch/create_node_panel.mel`.
+
+## Colour-space Attribute Editor controls
+
+08/12/2026. `AEcolorSpaceNew`, `PPcolorSpaceControl` and `AEcolorSpaceReplace` build and refresh the input colour-space
+menu from `getInputColorSpaceNames()`, group its entries by space family, show the description, mark a missing or
+inactive space, and keep the menu in step with the configuration and the scene's colour management through
+`onColorSpaceProceduresConfigChange`, `onColorSpaceProceduresAttributeChange`,
+`onColorSpaceProceduresEnableChange` and `setColorSpaceAttrCB`. `AEinvertViewNameUsedNew` and
+`AEinvertViewNameStrNew` (with their `Imp` and `PP` entry points and `Replace` refreshes) add the use switch and the
+view-name menu, and `onViewNameUsedAttrEnable`, `onViewNameUsedAttrChange`, `onInvertViewNameUsedWhenColorSpaceAttrChange`,
+`onViewNameStrAttrEnable`, `onViewNameStrAttrChange`, `updateInvertViewNameStrMenu`, `setViewNameUsedAttrCB` and
+`setViewNameStrAttrCB` keep them consistent. `AEignoreColorSpaceNew`, `PPignoreColorSpaceControl`,
+`AEignoreColorSpaceReplace`, `onIgnoreColorSpaceAttrEnable`, `onIgnoreColorSpaceAttrChange` and
+`setIgnoreColorSpaceAttrCB` cover the file-rule switch. The per-node switches and the per-space family/view queries are
+not stored here, so the scene setting and option variables stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_color_space_procedures.rs` and the batch script
+`crates/aztek_host/tests/batch/color_space_procedures.mel`.
