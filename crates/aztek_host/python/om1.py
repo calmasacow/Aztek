@@ -10189,3 +10189,36 @@ class MThreadPool:
     @staticmethod
     def className():
         return "MThreadPool"
+
+
+class MPointOnMesh:
+    """A point on a mesh: its position, normal, face and triangle, and its barycentric weights."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._point = MFloatPoint()
+        self._normal = MFloatVector()
+        self._u = 0.0
+        self._v = 0.0
+        self._face = -1
+        self._triangle = -1
+
+    def getPoint(self):
+        return MFloatPoint(self._point)
+
+    def getNormal(self):
+        return MFloatVector(self._normal)
+
+    def getBarycentricCoords(self, u=None, v=None):
+        if u is None and v is None:
+            return (float(self._u), float(self._v))
+        _put(u, self._u)
+        _put(v, self._v)
+        return None
+
+    def faceIndex(self):
+        return int(self._face)
+
+    def triangleIndex(self):
+        return int(self._triangle)
