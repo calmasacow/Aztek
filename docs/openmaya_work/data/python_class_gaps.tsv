@@ -253,7 +253,7 @@ MThreadAsync		missing class	4	0	4	(whole class)
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		
 MTime	maya.OpenMaya	present	29	72	0			
-MTimeArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MTimeArray	maya.OpenMaya	present	20	22	0			
 MTimer		missing class	9	0	9	(whole class)		
 MTimerMessage		missing class	4	0	4	(whole class)		
 MTopologyClusterNode		missing class	4	0	4	(whole class)		
