@@ -1,5 +1,5 @@
 class	module	status	ref_methods	python_members	missing_count	missing_methods	missing_constants	extra_constants
-MAddRemoveAttrEdit		missing class	6	0	6	(whole class)		
+MAddRemoveAttrEdit	maya.OpenMaya	present	6	20	0			
 MAngle	maya.OpenMaya	present	20	22	0			
 MArgDatabase	maya.OpenMaya	present	6	30	0			
 MArgList	maya.OpenMaya	present	21	18	0			

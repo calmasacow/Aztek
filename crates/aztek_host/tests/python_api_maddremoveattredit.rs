@@ -54,10 +54,10 @@ print("COUNT", len([n for n in dir(om.MAddRemoveAttrEdit) if not n.startswith("_
             "True extra ball True",
             "True False True",
             "True",
-            "True  False 3",
+            "True   False 3",
             "MAddRemoveAttrEdit MAddRemoveAttrEdit",
             "True",
-            "COUNT 0",
+            "COUNT 20",
         ],
     );
 }
