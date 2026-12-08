@@ -157,7 +157,7 @@ MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
 MItMeshFaceVertex	maya.OpenMaya	present	26	27	0			
-MItMeshPolygon	maya.OpenMaya	present	65	45	22	geomChanged; getAxisAtUV; getColor; getColorIndex; getColorIndices; getColors; getPointAtUV; getUVArea; getUVAtPoint; getUVSetNames; hasColor; hasValidTriangulation; isHoled; isLamina; isStarlike; isUVReversed; numColors; polygon; setUV; setUVs; tangentIndex; zeroUVArea		
+MItMeshPolygon	maya.OpenMaya	present	65	65	0			
 MItMeshVertex	maya.OpenMaya	present	38	39	0			
 MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem
 MItSubdEdge		missing class	13	0	13	(whole class)		
