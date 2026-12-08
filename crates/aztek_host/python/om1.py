@@ -5712,6 +5712,61 @@ def _icv_get_index(self, u_out=None, v_out=None):
 MItSurfaceCV = _v1(_om2.MItSurfaceCV, {"getIndex": _icv_get_index})
 
 
+class MIteratorType:
+    """What an iterator admits: one MFn type or a filter list, and the kind of object it hands back."""
+
+    kMObject = 0
+    kMDagPathObject = 1
+    kMPlugObject = 2
+
+    def __init__(self, other=None, status=None):
+        self._filter_type = MFn.kInvalid
+        self._filter_list = []
+        self._list_enabled = False
+        self._object_type = MIteratorType.kMObject
+        if isinstance(other, MIteratorType):
+            self._filter_type = other._filter_type
+            self._filter_list = list(other._filter_list)
+            self._list_enabled = other._list_enabled
+            self._object_type = other._object_type
+        elif isinstance(other, MStatus):
+            status = other
+        _st(status)
+
+    def setFilterType(self, filterType, status=None):
+        self._filter_type = int(filterType)
+        self._list_enabled = False
+        _st(status)
+        return None
+
+    def setFilterList(self, listOfFilters, status=None):
+        self._filter_list = [int(value) for value in listOfFilters]
+        self._list_enabled = True
+        _st(status)
+        return None
+
+    def setObjectType(self, objectType, status=None):
+        self._object_type = int(objectType)
+        _st(status)
+        return None
+
+    def getFilterType(self, status=None):
+        _st(status)
+        return self._filter_type
+
+    def getFilterList(self, listOfFilters, status=None):
+        listOfFilters[:] = list(self._filter_list)
+        _st(status)
+        return MStatus()
+
+    def getObjectType(self, status=None):
+        _st(status)
+        return self._object_type
+
+    def filterListEnabled(self):
+        return self._list_enabled
+
+
 def _isl_dag_path(self, path=None, comp=None):
     p = _om2.MItSelectionList.getDagPath(self)
     if path is None:
