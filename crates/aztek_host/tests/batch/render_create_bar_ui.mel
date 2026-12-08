@@ -20,14 +20,18 @@ if (`renderCreateBarUIIsManaged($bar)` != 0)
     error "The bar was not hidden.";
 
 string $lister = createRenderNodeTreeLister("", "shader/surface");
-if (!`treeView -query -itemExists "Aztek/Surface" $lister`)
+if (!`treeView -query -itemExists "Maya/Surface" $lister`)
     error "The surface category was not listed.";
-string $shaderTypes[] = `treeView -query -children "Aztek/Surface" $lister`;
+if (`treeView -query -displayLabel "Maya" $lister` != "Aztek")
+    error "The tree shows the product label.";
+if (`treeView -query -displayLabel "Maya/Surface" $lister` != "Aztek/Surface")
+    error "The category shows the product label.";
+string $shaderTypes[] = `treeView -query -children "Maya/Surface" $lister`;
 if (size($shaderTypes) == 0)
     error "No shader type was listed.";
 
 refreshRenderNodeTreeLister($lister, "", "");
-if (!`treeView -query -itemExists "Aztek/2D Textures" $lister`)
+if (!`treeView -query -itemExists "Maya/2D Textures" $lister`)
     error "The refresh did not list every category.";
 
 string $favourites[] = `renderCreateBarFavorites()`;
@@ -35,7 +39,7 @@ if (size($favourites) != 18)
     error "The default favourites are wrong.";
 
 string $textureLister = createRenderNodeTreeLister("", "texture/2d");
-string $textureTypes[] = `treeView -query -children "Aztek/2D Textures" $textureLister`;
+string $textureTypes[] = `treeView -query -children "Maya/2D Textures" $textureLister`;
 if (size($textureTypes) == 0)
     error "No 2D texture type was listed.";
 treeView -edit -selectItem $textureTypes[0] 1 $textureLister;

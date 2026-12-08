@@ -10,15 +10,21 @@ proc _viewMenuClear(string $menu)
     setParent -menu $menu;
 }
 
-proc string[] _viewWorkspaces()
+global proc string[] _viewWorkspaces()
 {
     string $names = "";
     catchQuiet($names = `optionVar -query viewWorkspaceNames`);
     if ($names == "")
-        $names = "Aztek Classic";
+        $names = "Maya Classic";
     string $parts[];
     tokenize $names "|" $parts;
     return $parts;
+}
+
+// The stored layout keeps the reference's name; the menu shows the product's.
+global proc string _viewWorkspaceLabel(string $name)
+{
+    return ($name == "Maya Classic") ? "Aztek Classic" : $name;
 }
 
 global proc buildWorkspaceMenuItems(string $layouts[], string $currentLayout, int $index)
@@ -27,7 +33,7 @@ global proc buildWorkspaceMenuItems(string $layouts[], string $currentLayout, in
     if ($menu == "") $menu = "viewWorkspaceItems";
     _viewMenuClear($menu);
     for ($layout in $layouts)
-        menuItem -label $layout -command ("setNamedPanelLayout \"" + $layout + "\";");
+        menuItem -label (_viewWorkspaceLabel($layout)) -command ("setNamedPanelLayout \"" + $layout + "\";");
     optionVar -stringValue viewWorkspaceCurrent $currentLayout;
     return size($layouts);
 }
