@@ -1232,7 +1232,7 @@ MUint64Array = _v1(
         copy=_array_status(_om2.MUint64Array.copy),
     ),
 )
-MFloatArray = _v1(_om2.MFloatArray, _array_body())
+MFloatArray = _v1(_om2.MFloatArray, dict(_array_body(), **_array_iter_body()))
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
 
 
