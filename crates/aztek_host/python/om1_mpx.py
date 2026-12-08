@@ -143,6 +143,7 @@ class MPxComponentShape(_om2.MPxSurfaceShape):
 MPxLocatorNode = _omui2.MPxLocatorNode
 MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
+MPxMayaAsciiFilter = _om2.MPxMayaAsciiFilter
 MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
 

@@ -3077,6 +3077,104 @@ class MPxFileTranslator:
         return MPxFileTranslator._mode
 
 
+class MPxMayaAsciiFilter(MPxFileTranslator):
+    """A filter around the host's Maya ASCII reader and writer: a plug-in subclasses it to add text or skip lines, and
+    the default calls read and write the file the usual way."""
+
+    def __init__(self, *args):
+        self._file = MFileObject(args[0]) if args and isinstance(args[0], MFileObject) else MFileObject()
+
+    @staticmethod
+    def className():
+        return "MPxMayaAsciiFilter"
+
+    def haveReadMethod(self):
+        return True
+
+    def haveWriteMethod(self):
+        return True
+
+    def file(self):
+        return self._file
+
+    def reader(self, file, optionsString, mode):
+        self._file = MFileObject(file)
+        path = self._file.resolvedFullName() or self._file.rawFullName()
+        if int(mode) == MPxFileTranslator.kImportAccessMode:
+            _cmds.file(path, i=True, type="mayaAscii")
+        elif int(mode) == MPxFileTranslator.kReferenceAccessMode:
+            _cmds.file(path, r=True, type="mayaAscii")
+        else:
+            _cmds.file(path, o=True, type="mayaAscii")
+        return None
+
+    def writer(self, file, optionsString, mode):
+        self._file = MFileObject(file)
+        path = self._file.resolvedFullName() or self._file.rawFullName()
+        if int(mode) == MPxFileTranslator.kSaveAccessMode:
+            _cmds.file(rename=path)
+            _cmds.file(save=True, type="mayaAscii")
+        elif int(mode) in (MPxFileTranslator.kExportAccessMode, MPxFileTranslator.kExportActiveAccessMode):
+            _cmds.file(path, es=True, type="mayaAscii")
+        else:
+            _cmds.file(path, ea=True, type="mayaAscii")
+        return None
+
+    def processReadOptions(self, optionsString):
+        return None
+
+    def processWriteOptions(self, optionsString):
+        return None
+
+    def writesRequirements(self):
+        return True
+
+    def writesMetadata(self):
+        return True
+
+    def writesCreateNode(self, node):
+        return True
+
+    def writesSetAttr(self, srcPlug):
+        return True
+
+    def writesConnectAttr(self, srcPlug, destPlug):
+        return True
+
+    def writesDisconnectAttr(self, srcPlug, destPlug):
+        return True
+
+    def writesParentNode(self, parent, child):
+        return True
+
+    def writesSelectNode(self, node):
+        return True
+
+    def writesFileReference(self, referenceFile):
+        return True
+
+    def writePostHeader(self, fileIO):
+        return None
+
+    def writePostRequires(self, fileIO):
+        return None
+
+    def writePreCreateNodesBlock(self, fileIO):
+        return None
+
+    def writePostCreateNodesBlock(self, fileIO):
+        return None
+
+    def writePreConnectAttrsBlock(self, fileIO):
+        return None
+
+    def writePostConnectAttrsBlock(self, fileIO):
+        return None
+
+    def writePreTrailer(self, fileIO):
+        return None
+
+
 class MUserData:
     """Data a plug-in hangs on a draw or a cache for itself: whether it is dropped once used."""
 
