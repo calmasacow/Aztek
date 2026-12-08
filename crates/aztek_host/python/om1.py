@@ -4862,6 +4862,115 @@ MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
+
+
+class _FnArrayData:
+    """A data object holding an integer array: created empty or from an array, read and written in place."""
+
+    _fn = MFn.kData
+    _array_type = MIntArray
+
+    def __init__(self, obj=None, status=None):
+        self._obj = _om2.MObject()
+        if obj is not None:
+            self.setObject(obj)
+        _st(status)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def setObject(self, obj):
+        if isinstance(obj, _om2.MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, _om2.MObject) or not obj.hasFn(self._fn):
+            _om2._fail()
+        self._obj = _om2.MObject(obj)
+        return self
+
+    def object(self):
+        return _to1(_om2.MObject(self._obj))
+
+    def hasObj(self, obj):
+        return True
+
+    def type(self):
+        return self._fn if not self._obj.isNull() else MFn.kInvalid
+
+    def _items(self):
+        if self._obj.isNull():
+            return []
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def _cast(self, value):
+        return int(value)
+
+    def length(self, status=None):
+        count = len(self._items())
+        _st(status, MStatus.kFailure if self._obj.isNull() else MStatus.kSuccess)
+        return count
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        return self._items()[index]
+
+    def __setitem__(self, index, value):
+        self._items()[index] = self._cast(value)
+
+    def array(self, status=None):
+        got = self._array_type([self._cast(value) for value in self._items()])
+        _st(status, MStatus.kFailure if self._obj.isNull() else MStatus.kSuccess)
+        return got
+
+    def copyTo(self, out, status=None):
+        out[:] = [self._cast(value) for value in self._items()]
+        failed = self._obj.isNull()
+        _st(status, MStatus.kFailure if failed else MStatus.kSuccess)
+        return MStatus(MStatus.kFailure if failed else MStatus.kSuccess)
+
+    def set(self, first, second=None, status=None):
+        if self._obj.isNull():
+            _st(status, MStatus.kFailure)
+            return MStatus(MStatus.kFailure)
+        if second is None:
+            self._items()[:] = [self._cast(value) for value in first]
+            _st(status)
+            return MStatus()
+        items = self._items()
+        index = int(second)
+        if index < 0 or index >= len(items):
+            _st(status, MStatus.kFailure)
+            return MStatus(MStatus.kFailure)
+        items[index] = self._cast(first)
+        _st(status)
+        return MStatus()
+
+    def create(self, data=None, status=None):
+        values = [] if data is None else [self._cast(value) for value in data]
+        made = _om2.MObject()
+        made._kind = "data"
+        made._fn = self._fn
+        made._data = values
+        made._state = {}
+        self._obj = made
+        _st(status)
+        return _to1(made)
+
+
+class MFnUintArrayData(_FnArrayData):
+    """The unsigned int array data function set: 32-bit elements, an MUintArray and kUintArrayData."""
+
+    _fn = MFn.kUintArrayData
+    _array_type = MUintArray
+
+    def _cast(self, value):
+        return int(value) & 0xFFFFFFFF
+
+
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData)
 MUserData = _v1(_om2.MUserData)
