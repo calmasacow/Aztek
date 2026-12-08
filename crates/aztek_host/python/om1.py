@@ -427,6 +427,163 @@ class MAttributeIndex:
         return "MAttributeIndex"
 
 
+class MAttributeSpec:
+    """A named attribute and its per-dimension indices."""
+
+    def __init__(self, name=""):
+        self._name = ""
+        self._dimensions = []
+        if isinstance(name, MAttributeSpec):
+            self.assign(name)
+        elif isinstance(name, str):
+            self._name = name
+
+    def assign(self, other):
+        self._name = other._name
+        self._dimensions = [MAttributeIndex(i) for i in other._dimensions]
+        return None
+
+    def name(self):
+        return self._name
+
+    def setName(self, name):
+        self._name = str(name)
+        return None
+
+    def dimensions(self):
+        return len(self._dimensions)
+
+    def setDimensions(self, count):
+        n = int(count)
+        now = len(self._dimensions)
+        if n < now:
+            del self._dimensions[n:]
+        else:
+            self._dimensions.extend(MAttributeIndex() for _ in range(n - now))
+        return None
+
+    def __getitem__(self, index):
+        i = int(index)
+        return self._dimensions[i] if 0 <= i < len(self._dimensions) else MAttributeIndex()
+
+    def __eq__(self, other):
+        if not isinstance(other, MAttributeSpec):
+            return NotImplemented
+        if self._name != other._name or len(self._dimensions) != len(other._dimensions):
+            return False
+        return all(
+            (a._type, a._value, a._lower, a._upper) == (b._type, b._value, b._lower, b._upper)
+            for a, b in zip(self._dimensions, other._dimensions)
+        )
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    __hash__ = None
+
+    @staticmethod
+    def className():
+        return "MAttributeSpec"
+
+
+class MAttributeSpecArray(list):
+    """An array of attribute specs: the reference's order for insert is (element, index)."""
+
+    def __init__(self, *args):
+        list.__init__(self)
+        self._increment = 8
+        if not args:
+            return
+        if len(args) == 2 and isinstance(args[0], int):
+            list.extend(self, [MAttributeSpec(args[1]) for _ in range(args[0])])
+        elif isinstance(args[0], MAttributeSpecArray):
+            list.extend(self, [MAttributeSpec(x) for x in args[0]])
+        else:
+            list.extend(self, [self._spec(x) for x in args[0]])
+
+    @staticmethod
+    def _spec(value):
+        if not isinstance(value, MAttributeSpec):
+            raise TypeError("MAttributeSpecArray holds MAttributeSpec values")
+        return value
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            out = MAttributeSpecArray()
+            list.extend(out, list.__getitem__(self, index))
+            return out
+        return list.__getitem__(self, index)
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [self._spec(x) for x in value])
+        else:
+            list.__setitem__(self, index, self._spec(value))
+
+    def length(self):
+        return len(self)
+
+    def assign(self, other):
+        self[:] = [MAttributeSpec(x) for x in other]
+        return self
+
+    def set(self, element, index):
+        list.__setitem__(self, int(index), self._spec(element))
+        return None
+
+    def setLength(self, length):
+        n = int(length)
+        now = len(self)
+        if n < now:
+            del self[n:]
+        else:
+            list.extend(self, [MAttributeSpec() for _ in range(n - now)])
+        return None
+
+    def remove(self, index):
+        del self[int(index)]
+        return None
+
+    def insert(self, element, index):
+        list.insert(self, int(index), self._spec(element))
+        return None
+
+    def append(self, element):
+        list.append(self, self._spec(element))
+        return None
+
+    def copy(self, source):
+        self[:] = [MAttributeSpec(x) for x in source]
+        return None
+
+    def clear(self):
+        list.clear(self)
+        return None
+
+    def sizeIncrement(self):
+        return self._increment
+
+    def setSizeIncrement(self, value):
+        self._increment = int(value)
+        return None
+
+    def begin(self):
+        return _om2._PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _om2._PositionIterator(self, len(self))
+
+    def cend(self):
+        return self.end()
+
+    @staticmethod
+    def className():
+        return "MAttributeSpecArray"
+
 def _put_time(dst, value):
     """Fills an MTime given as an out argument."""
     if isinstance(dst, _om2.MTime):
@@ -1238,6 +1395,33 @@ def _dp_get_path(self, path=None):
     _copy(path, self)
 
 
+def _dp_paths_below(self, out=None):
+    got = _om2.MDagPath.getAllPathsBelow(self)
+    if out is None:
+        return _to1(got)
+    _arr_fill(out, [_to1(x) for x in got])
+    return None
+
+
+def _dp_is_templated(self, status=None):
+    _put(status, 0)
+    return _om2.MDagPath.isTemplated(self)
+
+
+def _dp_path_count(self, status=None):
+    _put(status, 0)
+    return _om2.MDagPath.pathCount(self)
+
+
+def _dp_match_transform(source, target, relative, out, *args, **kwargs):
+    flags = [kwargs.get("preserveOffsetParentMatrix", True), kwargs.get("preservePivot", True), kwargs.get("preservePivotOffset", False)]
+    if len(args) >= 3:
+        flags = list(args[:3])
+    result = _om2.MDagPath.matchTransform(source, target, relative, *flags)
+    _copy(out, result)
+    return None
+
+
 MDagPath = _v1(
     _om2.MDagPath,
     {
@@ -1245,10 +1429,15 @@ MDagPath = _v1(
         "getAllPathsTo": staticmethod(_dp_get_all_paths_to),
         "numberOfShapesDirectlyBelow": _dp_shapes_below,
         "getPath": _dp_get_path,
+        "getAllPathsBelow": _dp_paths_below,
+        "isTemplated": _dp_is_templated,
+        "pathCount": _dp_path_count,
+        "matchTransform": staticmethod(_dp_match_transform),
     },
 )
 MDagPathArray = _v1(_om2.MDagPathArray, dict(_array_body(), _item=staticmethod(lambda x: MDagPath(x)), _blank=staticmethod(MDagPath)))
 MObjectArray = _v1(_om2.MObjectArray, dict(_array_body(), _item=staticmethod(lambda x: MObject(x)), _blank=staticmethod(MObject)))
+MTrimBoundaryArray = _v1(_om2.MTrimBoundaryArray)
 
 
 def _plug_connected_to(self, *args):
@@ -1468,7 +1657,38 @@ MGlobal = _v1(
 )
 
 MSelectionMask = _v1(_om2.MSelectionMask)
-MRichSelection = _v1(_om2.MRichSelection)
+def _rich_symmetry(self, dest=None):
+    if dest is None:
+        return MSelectionList(self._head)
+    dest.copy(self._head)
+    return MStatus(MStatus.kSuccess)
+
+
+def _rich_symmetry_matrix(self, *args):
+    # The reference's two forms: (matrix, space*) and (path, space, matrix).
+    mat = args[2] if len(args) > 2 else args[0]
+    space = args[1] if len(args) > 2 else (args[1] if len(args) > 1 else None)
+    _copy(mat, MMatrix([-1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]))
+    if isinstance(space, _Ptr):
+        _put(space, MSpace.kObject)
+    return MStatus(MStatus.kSuccess)
+
+
+def _rich_symmetry_plane(self, path, space, plane):
+    plane.setPlane(1.0, 0.0, 0.0, 0.0)
+    return MStatus(MStatus.kSuccess)
+
+
+MRichSelection = _v1(
+    _om2.MRichSelection,
+    {
+        "className": staticmethod(lambda: "MRichSelection"),
+        "clear": lambda self: (self._selection.clear(), self._head.clear(), MStatus(MStatus.kSuccess))[2],
+        "getSymmetry": _rich_symmetry,
+        "getSymmetryMatrix": _rich_symmetry_matrix,
+        "getSymmetryPlane": _rich_symmetry_plane,
+    },
+)
 
 MDGModifier = _v1(_om2.MDGModifier)
 MDagModifier = _v1(_om2.MDagModifier)
@@ -3756,8 +3976,134 @@ def _dic_element(self, i, a=None, b=None):
 MFnSingleIndexedComponent = _v1(_om2.MFnSingleIndexedComponent, {"getElements": _sic_elements})
 MFnDoubleIndexedComponent = _v1(_om2.MFnDoubleIndexedComponent, {"getElements": _dic_elements, "getElement": _dic_element})
 MFnAttribute = _v1(_om2.MFnAttribute)
-MFnNumericAttribute = _v1(_om2.MFnNumericAttribute)
-MFnUnitAttribute = _v1(_om2.MFnUnitAttribute)
+def _na_child(self, index, ret=None):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    kids = spec.get("children") or []
+    i = int(index)
+    if i < 0 or i >= len(kids):
+        _fail(message="No numeric child at index %d" % i)
+    child = dict(kids[i]) if isinstance(kids[i], dict) else {"name": str(kids[i]), "short": "", "type": "float"}
+    o = MObject()
+    o._kind, o._fn, o._attr = "attr", MFn.kNumericAttribute, child
+    return o
+
+
+def _na_create_addr(self, longName, shortName, defaultValue=None, ret=None):
+    o = MObject()
+    o._kind = "attr"
+    o._fn = MFn.kNumericAttribute
+    o._attr = {
+        "name": str(longName), "short": str(shortName), "type": "double", "default": 0.0,
+        "numeric": _om2.MFnNumericData.kAddr,
+    }
+    self._obj = o
+    return MObject(o)
+
+
+def _na_unit_type(self, ret=None):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    if "numeric" in spec:
+        return spec["numeric"]
+    t = spec.get("type")
+    if t == "vec3":
+        return _om2.MFnNumericData.k3Float
+    if t == "bool":
+        return _om2.MFnNumericData.kBoolean
+    if t == "int":
+        return _om2.MFnNumericData.kLong
+    return _om2.MFnNumericData.kDouble
+
+
+def _na_default(self, *ptrs):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    d = spec.get("default", 0)
+    vals = list(d) if isinstance(d, (list, tuple)) else [d]
+    for i, p in enumerate(ptrs):
+        _put(p, vals[i] if i < len(vals) else 0)
+    return MStatus(MStatus.kSuccess)
+
+
+def _na_get_soft(self, key, ptr):
+    _put(ptr, float(_om2.MFnNumericAttribute._spec(self).get(key, 0.0)))
+    return MStatus(MStatus.kSuccess)
+
+
+def _na_create(self, longName, shortName, *args):
+    if args and isinstance(args[0], MObject):
+        kids = []
+        for child in args:
+            if child is None or child.isNull():
+                continue
+            kids.append(dict(child._attr) if isinstance(child._attr, dict) else {"name": str(child._attr), "short": "", "type": "float"})
+        o = MObject()
+        o._kind, o._fn = "attr", MFn.kCompoundAttribute
+        o._attr = {"name": str(longName), "short": str(shortName), "type": "compound", "default": None, "children": kids}
+        self._obj = o
+        return MObject(o)
+    return _to1(_om2.MFnNumericAttribute.create(self, longName, shortName, *args))
+
+
+MFnNumericAttribute = _v1(
+    _om2.MFnNumericAttribute,
+    {
+        "create": _na_create,
+        "createAddr": _na_create_addr,
+        "child": _na_child,
+        "unitType": _na_unit_type,
+        "getDefault": _na_default,
+        "getSoftMin": lambda self, ptr, ret=None: _na_get_soft(self, "softMin", ptr),
+        "getSoftMax": lambda self, ptr, ret=None: _na_get_soft(self, "softMax", ptr),
+        "hasSoftMin": lambda self, ret=None: "softMin" in _om2.MFnNumericAttribute._spec(self),
+        "hasSoftMax": lambda self, ret=None: "softMax" in _om2.MFnNumericAttribute._spec(self),
+    },
+)
+def _ua_out_value(self, value, out):
+    """Puts a unit attribute's value into a pointer or the unit value the reference's overloads take."""
+    kind = _om2.MFnUnitAttribute.unitType(self)
+    if isinstance(out, _Ptr):
+        _put(out, value)
+        return
+    if isinstance(out, _om2.MAngle):
+        if kind != _om2.MFnUnitAttribute.kAngle:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out._value = float(value)
+        out._unit = _om2.MAngle._internal
+        return
+    if isinstance(out, _om2.MDistance):
+        if kind != _om2.MFnUnitAttribute.kDistance:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        out.value = float(value)
+        out.unit = _om2.MDistance.internalUnit()
+        return
+    if isinstance(out, _om2.MTime):
+        if kind != _om2.MFnUnitAttribute.kTime:
+            _om2._fail(status="kInvalidParameter", message="Unknown type")
+        _put_time(out, value)
+
+
+def _ua_default(self, *outs):
+    value = _om2.MFnUnitAttribute.getDefault(self)
+    for out in outs:
+        _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+def _ua_soft(self, name, out, ret=None):
+    value = getattr(_om2.MFnUnitAttribute, name)(self)
+    _ua_out_value(self, value, out)
+    return MStatus(MStatus.kSuccess)
+
+
+MFnUnitAttribute = _v1(
+    _om2.MFnUnitAttribute,
+    {
+        "getDefault": _ua_default,
+        "getSoftMin": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMin", ptr),
+        "getSoftMax": lambda self, ptr, ret=None: _ua_soft(self, "getSoftMax", ptr),
+        "hasSoftMin": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMin(self),
+        "hasSoftMax": lambda self, ret=None: _om2.MFnUnitAttribute.hasSoftMax(self),
+    },
+)
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
 MFnCompoundAttribute = _v1(_om2.MFnCompoundAttribute)

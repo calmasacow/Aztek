@@ -2079,6 +2079,60 @@ class MDagPath:
                 return False
         return True
 
+    def isTemplated(self):
+        for id in self._nodes:
+            n = _api("node.info", id=id)["path"]
+            try:
+                if _cmds.getAttr(n + ".template"):
+                    return True
+            except RuntimeError:
+                pass
+        return False
+
+    def getAllPathsBelow(self):
+        out = MDagPathArray()
+        stack = list(_api("node.info", id=self._leaf())["children"])
+        while stack:
+            id = stack.pop(0)
+            out.append(MDagPath._of(id))
+            stack[:0] = list(_api("node.info", id=id)["children"])
+        return out
+
+    def pathCount(self):
+        return 1 if self.isValid() else 0
+
+    def getDrawOverrideInfo(self):
+        # The host's draw overrides belong to the viewport, not to a scene path.
+        return None
+
+    @staticmethod
+    def matchTransform(source, target, relative, preserveOffsetParentMatrix=True, preservePivot=True, preservePivotOffset=False):
+        """The local transform for `relative` that carries `source` onto `target`."""
+        delta = source.inclusiveMatrix().inverse() * target.inclusiveMatrix()
+        new_world = relative.inclusiveMatrix() * delta
+        return MTransformationMatrix(new_world * relative.exclusiveMatrix().inverse())
+
+    def matchLocalMatrix(self, matrix, preserveOffsetParentMatrix=True):
+        """This path's local matrix once its world matrix is the one given."""
+        return MMatrix(MMatrix(matrix) * self.exclusiveMatrix().inverse())
+
+    def getDisplayStatus(self):
+        """0 invisible, 1 visible, 2 template: the three states a path's node can show."""
+        if not self.isValid():
+            return 0
+        if self.isTemplated():
+            return 2
+        return 1 if self.isVisible() else 0
+
+    def assign(self, other):
+        """The reference's operator=: this path takes the other's nodes."""
+        self._nodes = list(other._nodes)
+        return None
+
+    @staticmethod
+    def className():
+        return "MDagPath"
+
     def __eq__(self, o):
         # By where the paths lead now: a path follows its node through renames and reparenting.
         if not isinstance(o, MDagPath):
@@ -2110,6 +2164,142 @@ class MDagPathArray(_Array):
 class MObjectArray(_Array):
     _item = staticmethod(lambda x: MObject(x))
     _blank = staticmethod(MObject)
+
+
+class _PositionIterator:
+    """A position in an array: what begin/end and cbegin/cend hand back."""
+
+    __slots__ = ("owner", "at")
+
+    def __init__(self, owner, at):
+        self.owner = owner
+        self.at = int(at)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.at >= len(self.owner):
+            raise StopIteration
+        value = self.owner[self.at]
+        self.at += 1
+        return value
+
+    def __eq__(self, other):
+        if not isinstance(other, _PositionIterator):
+            return NotImplemented
+        return self.owner is other.owner and self.at == other.at
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    __hash__ = None
+
+    def __repr__(self):
+        return "aztek.api.OpenAztek._PositionIterator(%d)" % (self.at,)
+
+
+class MTrimBoundaryArray:
+    """An array of trim boundaries: each boundary is its own array of curve objects."""
+
+    def __init__(self, other=None):
+        self._boundaries = []
+        self._capacity = 0
+        if isinstance(other, MTrimBoundaryArray):
+            self.copy(other)
+        elif other is not None:
+            for boundary in other:
+                self.append(boundary)
+
+    @staticmethod
+    def _boundary(value):
+        if not isinstance(value, MObjectArray):
+            _fail(message="A trim boundary is an MObjectArray")
+        return MObjectArray(value)
+
+    def reserve(self, length):
+        self._capacity = max(self._capacity, int(length))
+        return None
+
+    def length(self):
+        return len(self._boundaries)
+
+    def size(self):
+        return len(self._boundaries)
+
+    def __len__(self):
+        return len(self._boundaries)
+
+    def __getitem__(self, index):
+        return self._boundaries[int(index)]
+
+    def get(self, index):
+        try:
+            return self._boundaries[int(index)]
+        except IndexError:
+            _fail(message="No element at given index")
+
+    def set(self, boundary, index):
+        i = int(index)
+        if not 0 <= i < len(self._boundaries):
+            _fail(message="No element at given index")
+        self._boundaries[i] = self._boundary(boundary)
+        return None
+
+    def insert(self, boundary, index):
+        i = int(index)
+        if not 0 <= i <= len(self._boundaries):
+            _fail(message="No element at given index")
+        self._boundaries.insert(i, self._boundary(boundary))
+        return None
+
+    def append(self, boundary):
+        self._boundaries.append(self._boundary(boundary))
+        return None
+
+    def remove(self, index):
+        try:
+            del self._boundaries[int(index)]
+        except IndexError:
+            _fail(message="No element at given index")
+        return None
+
+    def clear(self):
+        self._boundaries.clear()
+        return None
+
+    def copy(self, source):
+        self._boundaries = [self._boundary(b) for b in source._boundaries]
+        return None
+
+    def assign(self, source):
+        return self.copy(source)
+
+    def getMergedBoundary(self, index):
+        boundary = self.get(index)
+        if not len(boundary):
+            _fail(message="Argument is a NULL pointer")
+        if len(boundary) == 1:
+            return MObject(boundary[0])
+        # The host has no curve-merge call, so more than one curve has no single merged boundary to hand back.
+        return MObject()
+
+    def begin(self):
+        return _PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _PositionIterator(self, len(self._boundaries))
+
+    def cend(self):
+        return self.end()
+
+    @staticmethod
+    def className():
+        return "MTrimBoundaryArray"
 
 
 def _attr_fn(type_name, long=""):

@@ -71,6 +71,10 @@ class Probe(mpx.MPxNode):
         w = om.MScriptUtil(); w.createFromInt(1); q = w.asBoolPtr()
         print("generic", h.isGeneric(p, q), om.MScriptUtil.getBool(p), om.MScriptUtil.getBool(q))
         print("genericValues", h.asGenericDouble(), h.asGenericFloat(), h.asGenericInt(), h.asGenericInt64(), h.asGenericShort(), h.asGenericChar())
+        print("className", om.MDataHandle.className(), h.asFalloffFunction())
+        assigned = data.outputValue(Probe.outFloat)
+        assigned.assign(h)
+        print("assign", assigned.asDouble())
 
         out = data.outputValue(Probe.outFloat)
         out.setGenericDouble(2.5, True)
@@ -149,6 +153,8 @@ def uninitializePlugin(mobject):
             r#"
 import os
 os.environ["AZTEK_PLUG_IN_PATH"] = "{dirs}"
+doc = "isNumeric isGeneric numericType type typeId acceptedTypeIds data copy copyWritable attribute setClean asBool asChar asUChar asShort asLong asInt asInt64 asAddr asFloat asDouble asDistance asAngle asTime asShort2 asLong2 asInt2 asFloat2 asDouble2 asShort3 asLong3 asInt3 asFloat3 asDouble3 asDouble4 asVector asFloatVector asMatrix asFloatMatrix asString asNurbsCurve asNurbsSurface asMesh asSubdSurface asNurbsCurveTransformed asNurbsSurfaceTransformed asMeshTransformed asSubdSurfaceTransformed geometryTransformMatrix asPluginData set setBool setChar setShort setInt setInt64 setFloat setDouble setMMatrix setMFloatMatrix setMVector setMFloatVector setMDistance setMAngle setMTime set2Short set2Int set2Float set2Double set3Short set3Int set3Float set3Double set4Double setString setMObject setMPxData asGenericBool asGenericChar asGenericDouble asGenericFloat asGenericShort asGenericInt asGenericInt64 setGenericBool setGenericChar setGenericDouble setGenericFloat setGenericShort setGenericInt setGenericInt64 child datablock className".split()
+print(all(hasattr(om.MDataHandle, n) for n in doc), [n for n in doc if not hasattr(om.MDataHandle, n)])
 print(cmds.loadPlugin("handleProbeV1"))
 n = cmds.createNode("handleProbe")
 cmds.setAttr(n + ".inFloat", 8.0)
@@ -161,6 +167,7 @@ cmds.delete(n)
 "#
         ),
         &[
+            "True []",
             "['handleProbeV1']",
             "kind True True 0",
             "addr 0 []",
@@ -174,6 +181,8 @@ cmds.delete(n)
             "text hello True",
             "generic False False False",
             "genericValues 8.0 8.0 8 8 8 8",
+            "className MDataHandle 0",
+            "assign 8.0",
             "setGeneric 2.5 2.5",
             "setGenericFloat 3.5",
             "setGenericBool True",

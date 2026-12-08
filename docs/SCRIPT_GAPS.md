@@ -666,6 +666,9 @@ the script uses it.
 - OpenMaya 1.0 MFnNumericData: the value holds its created type for `numericType`, and the typed `setDataN`/`getDataN` calls share one list of numbers, so a reader of another numeric width returns the stored values rather than failing on the width.
 - OpenMaya 1.0 MCurveAttribute: the host has no curve attribute type, so `createCurve` adds a dynamic double attribute to the node and keeps the indexed positions and values beside it in the process; a saved scene keeps the attribute but not its curve entries, and a curve made with `createCurveAttr` alone has no node to hold entries until `createCurve` runs.
 - OpenMaya 1.0 MFnArrayAttrsData: the value is an in-memory data object, not a scene node; the array calls hand back the stored arrays themselves, so appending through one function set is visible through another on the same object, but nothing is saved with the scene.
+- OpenMaya 1.0 MFnNumericAttribute: `createAddr` makes a numeric attribute of the address type with a numeric placeholder rather than a live C pointer; the compound `create` with child attributes keeps the children as attribute descriptions, so `child` and their defaults can be read back.
+- OpenMaya 1.0 MArrayDataBuilder: a builder made straight from an attribute and an element count has no data block behind it, so it tracks its elements but its add calls return no data handle; builders from `MArrayDataHandle.builder()` keep the block and hand handles back.
+- OpenMaya 1.0 MRichSelection: the symmetry list is the rich selection's head list, and the symmetry matrix and plane are the object-space reflection across the YZ plane; the host does not compute a per-node symmetry counterpart for the current selection.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -792,6 +795,8 @@ the script uses it.
 - OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
 - OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
 - OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
+- OpenMaya.MTrimBoundaryArray: getMergedBoundary hands back the one curve a boundary holds; several curves have no merged curve in the host, so the result is a null object
+- OpenMaya.MFnDagNode: isInstancedAttribute reports false: every attribute of a node is shared by its instances here; model reports failure because the scene has no model node above the DAG
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
@@ -820,3 +825,10 @@ the script uses it.
 - OpenMaya.MFnDependencyNode: metadata and external content have no store behind the node; the calls keep their empty form and a metadata write is a no-op.
 - OpenMaya.MFnDependencyNode: the DG timer calls record on/off/reset for the session and report a zero duration; the host has no per-node timer counters. `classification` covers the host's common node types and returns an empty string for the rest.
 - OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
+
+- OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
+- OpenMaya.MDagPath: matchTransform combines the three paths' world matrices; the offset parent matrix and pivot flags are accepted but the host matrix has no separate offset or pivot fields to preserve
+- OpenMaya.MDagPath: pathCount and getAllPathsBelow follow the host's paths, which do not yet represent instanced shapes more than once
+- OpenMaya.MDataHandle: asFalloffFunction returns 0; the host's generic attributes carry no falloff function, so the first value is the empty answer
+- OpenMaya.MDagPath: getDisplayStatus answers 0 invisible, 1 visible or 2 template from the path's own visibility and template flags; the other display states have no host equivalent
+- OpenMaya.MDagPath: matchLocalMatrix takes the requested world matrix and the path's parent matrix; the offset parent matrix flag is accepted but the host matrix has no separate offset field
