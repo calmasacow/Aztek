@@ -5,6 +5,7 @@
 # 1.0 class, so `arr.length()` and the other 1.0 spellings work on everything a script gets.
 
 import os as _os
+import struct as _struct
 
 import aztek.api.OpenAztek as _om2
 
@@ -7269,6 +7270,188 @@ class MAttributePatternArray(_om2._Array):
     @staticmethod
     def className():
         return "MAttributePatternArray"
+
+
+def _iff_tag_bytes(tag):
+    """A four-byte chunk id from an int, a four-character string or a tag object."""
+    if isinstance(tag, bytes):
+        return tag[:4].ljust(4, b" ")
+    if isinstance(tag, str):
+        return tag.encode("latin-1", "replace")[:4].ljust(4, b" ")
+    if isinstance(tag, int):
+        return tag.to_bytes(4, "big", signed=False)
+    for name in ("_tag", "tag", "_value", "value"):
+        if hasattr(tag, name):
+            return _iff_tag_bytes(getattr(tag, name))
+    raise TypeError("A chunk tag is a four-byte value")
+
+
+def _iff_tag_text(raw):
+    return raw.decode("latin-1")
+
+
+def _iff_write_tag(dst, raw):
+    """Fills a passed tag holder with the four-character id, or gives the id back when there is none."""
+    text = _iff_tag_text(raw)
+    if dst is None:
+        return text
+    try:
+        if isinstance(dst, list):
+            dst[:] = [text]
+        elif isinstance(dst, bytearray):
+            dst[:] = raw
+        else:
+            for name in ("_tag", "tag", "_value", "value"):
+                if hasattr(dst, name):
+                    setattr(dst, name, text)
+                    break
+    except Exception:
+        pass
+    return None
+
+
+class MIffFile:
+    """A read-only IFF file: its groups, chunks and the numbers inside them, all big-endian."""
+
+    def __init__(self, fileName=None):
+        self._data = None
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        if fileName is not None:
+            self.open(fileName)
+
+    @staticmethod
+    def className():
+        return "MIffFile"
+
+    def open(self, fileName):
+        try:
+            with open(fileName, "rb") as fh:
+                self._data = fh.read()
+        except OSError as e:
+            raise RuntimeError("(kFailure): " + str(e))
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def close(self):
+        self._data = None
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def isActive(self):
+        return self._data is not None
+
+    def _end(self):
+        return self._groups[-1] if self._groups else len(self._data or b"")
+
+    def _header(self, at):
+        if self._data is None or at + 8 > len(self._data):
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        raw = self._data[at : at + 4]
+        size = int.from_bytes(self._data[at + 4 : at + 8], "big")
+        return raw, size
+
+    def beginReadGroup(self, tag=None, type=None):
+        raw, size = self._header(self._at)
+        if self._at + 8 + size > len(self._data):
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        kind = self._data[self._at + 8 : self._at + 12]
+        end = self._at + 8 + size
+        self._groups.append(end)
+        self._at = self._at + 12
+        self._chunk = None
+        got = (_iff_tag_text(raw), _iff_tag_text(kind))
+        if tag is None and type is None:
+            return got
+        _iff_write_tag(tag, raw)
+        _iff_write_tag(type, kind)
+        return None
+
+    def endReadGroup(self):
+        if self._groups:
+            self._at = self._groups.pop()
+        self._chunk = None
+        return None
+
+    def getChunk(self, tag=None, byteCount=None):
+        want = None if tag is None else _iff_tag_bytes(tag)
+        limit = self._end()
+        while self._at + 8 <= limit:
+            raw, size = self._header(self._at)
+            data_at = self._at + 8
+            end = data_at + size
+            if end > len(self._data):
+                break
+            if want is None or raw == want:
+                body = self._data[data_at:end]
+                self._chunk = body
+                self._chunk_at = 0
+                self._at = end + (size & 1)
+                if byteCount is not None:
+                    _put(byteCount, size)
+                return body
+            self._at = end + (size & 1)
+        _om2._fail(status="kFailure", message="Chunk not found")
+
+    def beginGet(self, tag=None, byteCount=None):
+        self.getChunk(tag, byteCount)
+        return None
+
+    def endGet(self):
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def _take(self, count):
+        if self._chunk is not None:
+            body = self._chunk[self._chunk_at : self._chunk_at + count]
+            self._chunk_at += len(body)
+            return body
+        if self._data is None:
+            _om2._fail(status="kFailure", message="Invalid object")
+        body = self._data[self._at : self._at + count]
+        self._at += len(body)
+        return body
+
+    def get(self, buf, byteCount, stat=None):
+        body = self._take(int(byteCount))
+        try:
+            if isinstance(buf, bytearray):
+                buf[:] = body
+            elif isinstance(buf, list):
+                buf[:] = list(body)
+            else:
+                buf[: len(body)] = body
+        except Exception:
+            pass
+        return len(body)
+
+    def _number(self, width, decode, out):
+        body = self._take(width)
+        if len(body) < width:
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        value = decode(body)
+        if out is None:
+            return value
+        _put(out, value)
+        return None
+
+    def iffGetShort(self, result=None):
+        return self._number(2, lambda b: int.from_bytes(b, "big", signed=True), result)
+
+    def iffGetInt(self, result=None):
+        return self._number(4, lambda b: int.from_bytes(b, "big", signed=True), result)
+
+    def iffGetFloat(self, result=None):
+        return self._number(4, lambda b: _struct.unpack(">f", b)[0], result)
 
 
 def _all_names():

@@ -142,7 +142,7 @@ MFnVectorArrayData		missing class	10	0	10	(whole class)
 MFnVolumeLight	maya.OpenMaya	present	19	19	0			
 MGlobal	maya.OpenMaya	present	92	92	0			
 MGraphNodeIterator		missing class	6	0	6	(whole class)		
-MIffFile		missing class	15	0	15	(whole class)		
+MIffFile	maya.OpenMaya	present	15	15	0			
 MIffTag		missing class	3	0	3	(whole class)		
 MImage	maya.OpenMaya	present	29	29	0			
 MImageFileInfo		missing class	10	0	10	(whole class)		
