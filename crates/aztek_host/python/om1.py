@@ -8516,8 +8516,8 @@ class MFnAmbientLight(MFnLight):
                     UIvisible = bool(args[1])
                 if len(args) > 2:
                     wantTransform = bool(args[2])
-        shape = _light_shape(_om2._cmds.ambientLight())
-        _light_parent(shape, parent, wantTransform)
+        shape = _om2._light_shape(_om2._cmds.ambientLight())
+        _om2._light_parent(shape, parent, wantTransform)
         self._obj = _om2._node_object(shape)
         self._path = None
         _put(status, 0)
