@@ -5364,6 +5364,14 @@ class MFnSet(MFnDependencyNode):
         made = _cmds.createSet(names, empty=True) if not names else _cmds.createSet(names)
         made = made[0] if isinstance(made, list) else made
         self._obj = _node_object(_node_id_named(made))
+        flag = {
+            self.kVerticesOnly: "verticesOnlySet",
+            self.kEdgesOnly: "edgesOnlySet",
+            self.kFacetsOnly: "facetsOnlySet",
+            self.kEditPointsOnly: "editPointsOnlySet",
+        }.get(restriction)
+        if flag:
+            _cmds.setAttr(self._nm() + "." + flag, True)
         return self.object()
 
     def getMembers(self, flatten=False):
@@ -5403,12 +5411,72 @@ class MFnSet(MFnDependencyNode):
         s.add(args[0] if len(args) == 1 else (args[0], args[1]))
         return self.getMembers().hasItem(args[0] if len(args) == 1 else (args[0], args[1]))
 
+    def _member_names(self):
+        return list(_cmds.setMembers(self._nm()) or [])
+
+    def _other_sets(self, other):
+        if isinstance(other, MObjectArray):
+            objs = list(other)
+        elif isinstance(other, (list, tuple)):
+            objs = list(other)
+        else:
+            objs = [other]
+        out = []
+        for o in objs:
+            if isinstance(o, MSelectionList):
+                out.append(set(o.getSelectionStrings()))
+            else:
+                out.append(set(_cmds.setMembers(_api("node.info", id=_check_node(o))["path"]) or []))
+        return out
+
+    def getUnion(self, withSet, result):
+        names = self._member_names()
+        for group in self._other_sets(withSet):
+            for n in group:
+                if n not in names:
+                    names.append(n)
+        for n in names:
+            result.add(n)
+        return self
+
+    def getIntersection(self, withSet, result):
+        common = set(self._member_names())
+        for group in self._other_sets(withSet):
+            common &= group
+        for n in self._member_names():
+            if n in common:
+                result.add(n)
+        return self
+
+    def hasRestrictions(self):
+        return self.restriction() != self.kNone
+
+    def intersectsWith(self, otherSet):
+        groups = self._other_sets(otherSet)
+        return any(any(n in group for n in self._member_names()) for group in groups)
+
     def restriction(self):
-        return MFnSet.kNone
+        for flag, kind in (
+            ("verticesOnlySet", self.kVerticesOnly), ("edgesOnlySet", self.kEdgesOnly),
+            ("facetsOnlySet", self.kFacetsOnly), ("editPointsOnlySet", self.kEditPointsOnly),
+        ):
+            try:
+                if _cmds.getAttr(self._nm() + "." + flag):
+                    return kind
+            except RuntimeError:
+                pass
+        return self.kNone
 
     @property
     def annotation(self):
-        return ""
+        try:
+            return _cmds.getAttr(self._nm() + ".annotation") or ""
+        except RuntimeError:
+            return ""
+
+    def setAnnotation(self, annotation):
+        _cmds.setAttr(self._nm() + ".annotation", str(annotation), type="string")
+        return self
 
 
 # ---------------------------------------------------------------------------------------------------------------------

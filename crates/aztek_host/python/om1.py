@@ -4295,7 +4295,15 @@ def _set_members(self, sel, flatten=False):
     return _to1(_om2.MFnSet.getMembers(self, sel))
 
 
-MFnSet = _v1(_om2.MFnSet, {"getMembers": _set_members})
+MFnSet = _v1(
+    _om2.MFnSet,
+    {
+        "getMembers": _set_members,
+        "getUnion": _status_of(_om2.MFnSet.getUnion),
+        "getIntersection": _status_of(_om2.MFnSet.getIntersection),
+        "setAnnotation": _status_of(_om2.MFnSet.setAnnotation),
+    },
+)
 MFnComponent = _v1(_om2.MFnComponent)
 
 
