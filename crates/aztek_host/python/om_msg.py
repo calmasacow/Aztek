@@ -228,6 +228,21 @@ class MUuid:
     def valid(self):
         return self._b is not None
 
+    def get(self, uuid):
+        """Writes the sixteen bytes, zeroes for a uuid that was never made or generated."""
+        data = self._b if self._b is not None else bytes(16)
+        slot = getattr(uuid, "v", None)
+        if isinstance(slot, list):
+            while len(slot) < 16:
+                slot.append(0)
+            for i, byte in enumerate(data):
+                slot[i] = int(byte)
+            return None
+        if hasattr(uuid, "__setitem__"):
+            for i, byte in enumerate(data):
+                uuid[i] = int(byte)
+        return None
+
     def copy(self, src):
         self._b = src._b
         return self
