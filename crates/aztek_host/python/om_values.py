@@ -2164,6 +2164,47 @@ class MIntArray(_Array):
     _blank = staticmethod(lambda: 0)
 
 
+def _i64(x):
+    """A Python number as a signed 64-bit value, the range an MInt64 holds."""
+    n = int(x) & ((1 << 64) - 1)
+    return n - (1 << 64) if n >= (1 << 63) else n
+
+
+class MInt64Array(_Array):
+    _item = staticmethod(_i64)
+    _blank = staticmethod(lambda: 0)
+
+    def __init__(self, *args):
+        list.__init__(self)
+        self._increment = 8
+        if not args:
+            return
+        if len(args) == 2 and isinstance(args[0], int):
+            list.extend(self, [self._item(args[1]) for _ in range(args[0])])
+        elif len(args) == 2:
+            list.extend(self, [self._item(x) for x in list(args[0])[: int(args[1])]])
+        elif isinstance(args[0], int):
+            list.extend(self, [self._blank() for _ in range(args[0])])
+        else:
+            list.extend(self, [self._item(x) for x in args[0]])
+
+    @property
+    def sizeIncrement(self):
+        return getattr(self, "_increment", 8)
+
+    @sizeIncrement.setter
+    def sizeIncrement(self, value):
+        self._increment = int(value)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def assign(self, other):
+        self[:] = list(other)
+        return self
+
+
 class MFloatArray(_Array):
     _item = staticmethod(_f32)
     _blank = staticmethod(lambda: 0.0)
