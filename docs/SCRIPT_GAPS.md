@@ -843,3 +843,4 @@ the script uses it.
 - OpenMaya.MPlug: isCachingFlagSet reports false and setCaching changes nothing; the host has no caching flag on a plug.
 - OpenMaya.MFnCameraSet: the host has no camera-set node type; create() makes a transform as the set's handle and the camera layers, order, active state, scene data and clear-depth flag live in the Python API for the session. The set is not saved with the scene and is not a renderable camera set.
 - OpenMaya.MAttributePatternArray: the array stores the pattern objects a caller supplies; the host has no MAttributePattern class yet, so the array itself is complete but a script must bring its own pattern values.
+- OpenMaya.MItEdits: the host keeps no edit records for an object, so the iterator starts done, its edit string is empty, its edit type is kNullEdit, the typed edit getters return None and removeCurrentEdit reports false.

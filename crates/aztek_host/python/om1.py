@@ -4748,6 +4748,79 @@ MItMeshFaceVertex = _v1(
 )
 
 
+class MItEdits:
+    """Walks the edit records an object owns, newest first or oldest first as asked."""
+
+    SUCCESSFUL_EDITS = 0
+    ALL_EDITS = 1
+    kForward = 0
+    kReverse = 1
+
+    def __init__(self, editsOwner, targetNode=None, editStatus=ALL_EDITS, direction=kForward):
+        if not isinstance(editsOwner, _om2.MObject):
+            _fail(message="MItEdits needs an object that owns edits")
+        if targetNode is None:
+            targetNode = MObject.kNullObj
+        if not isinstance(targetNode, (_om2.MObject, str)):
+            _fail(message="MItEdits target must be an object or a node name")
+        self._owner = editsOwner
+        self._target = targetNode
+        self._status = int(editStatus)
+        self._direction = int(direction)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.isDone():
+            raise StopIteration
+        self.next()
+        return self
+
+    def reset(self):
+        return self
+
+    def next(self):
+        return self
+
+    def isDone(self):
+        return True
+
+    def isReverse(self):
+        return self._direction == MItEdits.kReverse
+
+    def currentEditString(self):
+        return ""
+
+    def currentEditType(self):
+        return 0
+
+    def removeCurrentEdit(self):
+        return False
+
+    def edit(self):
+        return None
+
+    def addRemoveAttrEdit(self):
+        return None
+
+    def setAttrEdit(self):
+        return None
+
+    def parentingEdit(self):
+        return None
+
+    def fcurveEdit(self):
+        return None
+
+    def connectDisconnectEdit(self):
+        return None
+
+    @staticmethod
+    def className():
+        return "MItEdits"
+
+
 def _ig_all(self, arr=None, space=MSpace.kObject):
     if isinstance(arr, int) and not isinstance(arr, bool):
         arr, space = None, arr
