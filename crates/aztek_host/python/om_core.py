@@ -2163,7 +2163,7 @@ class MDagPathArray(_Array):
     _blank = staticmethod(MDagPath)
 
 
-class MObjectArray(_Array):
+class MObjectArray(_Iterated, _Array):
     _item = staticmethod(lambda x: MObject(x))
     _blank = staticmethod(MObject)
 
