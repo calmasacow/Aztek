@@ -13,7 +13,7 @@ MAttributePatternArray	maya.OpenMaya	present	19	19	0
 MAttributeSpec	maya.OpenMaya	present	10	6	0			
 MAttributeSpecArray	maya.OpenMaya	present	19	16	0			
 MAutoCLEvent		missing class	14	0	14	(whole class)		
-MAutoCLKernel		missing class	14	0	14	(whole class)		
+MAutoCLKernel	maya.OpenMaya	present	14	14	0			
 MAutoCLMem		missing class	14	0	14	(whole class)		
 MBoundingBox	maya.OpenMaya	present	14	11	0			
 MCacheConfigRuleRegistry		missing class	5	0	5	(whole class)		
