@@ -4462,6 +4462,38 @@ MFnDoubleIndexedComponent = _v1(
     _om2.MFnDoubleIndexedComponent,
     {"getElements": _dic_elements, "getElement": _dic_element, "getCompleteData": _dic_complete},
 )
+def _tic_elements(self, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElements(self)
+    if s_out is None:
+        return _to1(got)
+    _arr_fill(s_out, got[0])
+    _arr_fill(t_out, got[1])
+    _arr_fill(u_out, got[2])
+
+
+def _tic_element(self, i, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElement(self, i)
+    if s_out is None:
+        return got
+    _put(s_out, got[0])
+    _put(t_out, got[1])
+    _put(u_out, got[2])
+
+
+def _tic_complete(self, s_out=None, t_out=None, u_out=None):
+    s, t, u = _om2.MFnTripleIndexedComponent.getCompleteData(self)
+    if s_out is None and t_out is None and u_out is None:
+        return (s, t, u)
+    _put(s_out, s)
+    _put(t_out, t)
+    _put(u_out, u)
+    return None
+
+
+MFnTripleIndexedComponent = _v1(
+    _om2.MFnTripleIndexedComponent,
+    {"getElements": _tic_elements, "getElement": _tic_element, "getCompleteData": _tic_complete},
+)
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)

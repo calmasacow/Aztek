@@ -6939,6 +6939,39 @@ class MFnDoubleIndexedComponent(MFnComponent):
         return self._obj._state.get("complete", (0, 0))
 
 
+class MFnTripleIndexedComponent(MFnComponent):
+    def create(self, fn):
+        self._obj = _component_object(fn, [])
+        return self._obj
+
+    def addElement(self, s, t, u):
+        self._obj._comp.append((int(s), int(t), int(u)))
+        return self
+
+    def addElements(self, s, t, u):
+        self._obj._comp.extend((int(a), int(b), int(c)) for a, b, c in zip(s, t, u))
+        return self
+
+    def getElement(self, i):
+        return self._obj._comp[i]
+
+    def getElements(self):
+        return (
+            MIntArray([a for a, _, _ in self._obj._comp]),
+            MIntArray([b for _, b, _ in self._obj._comp]),
+            MIntArray([c for _, _, c in self._obj._comp]),
+        )
+
+    def setCompleteData(self, maxS, maxT, maxU):
+        s, t, u = int(maxS), int(maxT), int(maxU)
+        self._obj._comp = [(a, b, c) for a in range(s) for b in range(t) for c in range(u)]
+        self._obj._state["complete"] = (s, t, u)
+        return self
+
+    def getCompleteData(self):
+        return self._obj._state.get("complete", (0, 0, 0))
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # The standard surface shader
 
