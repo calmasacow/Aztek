@@ -1920,6 +1920,382 @@ def _ns_derivatives_at_parm(self, u_param, v_param, pos, d_u, d_v, space=MSpace.
                 _copy(dst, src)
 
 
+# --- The rest of the surface's documented calls ----------------------------------------------------------------
+
+
+_ns_uv_sets = {}
+
+
+def _ns_status(status):
+    if status is not None:
+        _put(status, 0)
+
+
+def _ns_node_name(value):
+    if isinstance(value, _om2.MDagPath):
+        return value.fullPathName()
+    if isinstance(value, _om2.MObject):
+        info = _om2._api("node.info", id=value._id)
+        if info:
+            return info["path"]
+    return str(value)
+
+
+def _ns_component(fn, comp):
+    """A component object, as the surface's cv(), cvsInU() and cvsInV() hand back."""
+    obj = _om2.MObject()
+    obj._kind = "comp"
+    obj._fn = fn
+    obj._comp = comp
+    return MObject(obj)
+
+
+def _ns_uv_data(self):
+    key = self._id()
+    d = _ns_uv_sets.get(key)
+    if d is None:
+        d = _ns_uv_sets[key] = {"uv": [], "assigned": []}
+    return d
+
+
+def _ns_patch_count(self):
+    d = self._d()
+    return d["spansU"] * d["spansV"]
+
+
+def _ns_patch_size(self):
+    d = self._d()
+    return d["spansU"], d["spansV"]
+
+
+def _ns_uniform(knots, degree):
+    if len(knots) <= 2 * (degree + 1):
+        return True
+    inner = knots[degree + 1:len(knots) - degree - 1]
+    if len(inner) < 2:
+        return True
+    steps = [b - a for a, b in zip(inner, inner[1:])]
+    return all(abs(s - steps[0]) <= 1e-9 for s in steps)
+
+
+def _ns_bezier(knots, degree, count):
+    if count != degree + 1 or len(knots) < 2 * (degree + 1):
+        return False
+    return abs(knots[0] - knots[degree]) <= 1e-9 and abs(knots[-1] - knots[-degree - 1]) <= 1e-9
+
+
+def _ns_positive_spans(knots):
+    return sum(1 for a, b in zip(knots, knots[1:]) if b - a > 1e-12)
+
+
+def _ns_is_knot(knots, param):
+    return any(abs(k - param) <= 1e-9 for k in knots)
+
+
+def _ns_get_knots(self, which, array, status=None):
+    _ns_status(status)
+    _arr_fill(array, self._d()[which])
+    return None
+
+
+def _ns_get_uvs(self, u_array, v_array, status=None):
+    _ns_status(status)
+    uv = _ns_uv_data(self)["uv"]
+    _arr_fill(u_array, [p[0] for p in uv])
+    _arr_fill(v_array, [p[1] for p in uv])
+    return None
+
+
+def _ns_set_uvs(self, u_array, v_array):
+    us, vs = list(u_array), list(v_array)
+    if len(us) != len(vs):
+        _om2._fail(status="kInvalidParameter", message="The U and V arrays differ in length")
+    _ns_uv_data(self)["uv"] = [(float(u), float(v)) for u, v in zip(us, vs)]
+    return None
+
+
+def _ns_num_uvs(self, status=None):
+    _ns_status(status)
+    return len(_ns_uv_data(self)["uv"])
+
+
+def _ns_set_uv(self, uv_id, u, v):
+    uv = _ns_uv_data(self)["uv"]
+    if uv_id < 0:
+        _om2._fail(status="kInvalidParameter", message="The UV index is out of range")
+    while len(uv) <= uv_id:
+        uv.append((0.0, 0.0))
+    uv[uv_id] = (float(u), float(v))
+    return None
+
+
+def _ns_get_uv(self, uv_id, u_out, v_out, status=None):
+    _ns_status(status)
+    uv = _ns_uv_data(self)["uv"]
+    if not 0 <= uv_id < len(uv):
+        _om2._fail(status="kInvalidParameter", message="The UV index is out of range")
+    _put(u_out, uv[uv_id][0])
+    _put(v_out, uv[uv_id][1])
+    return None
+
+
+def _ns_clear_uvs(self):
+    d = _ns_uv_data(self)
+    d["uv"] = []
+    d["assigned"] = []
+    return None
+
+
+def _ns_assign_uv(self, patch_id, corner, uv_id):
+    if not (0 <= patch_id < _ns_patch_count(self) and 0 <= corner < 4):
+        _om2._fail(status="kInvalidParameter", message="The patch or corner index is out of range")
+    d = _ns_uv_data(self)
+    while len(d["assigned"]) <= patch_id * 4 + corner:
+        d["assigned"].append(0)
+    d["assigned"][patch_id * 4 + corner] = int(uv_id)
+    return None
+
+
+def _ns_assign_uvs(self, counts, ids):
+    per = [int(x) for x in counts]
+    flat = [int(x) for x in ids]
+    if sum(per) > len(flat):
+        _om2._fail(status="kInvalidParameter", message="The UV id array is shorter than the counts")
+    d = _ns_uv_data(self)
+    d["assigned"] = flat[:sum(per)]
+    return None
+
+
+def _ns_get_assigned_uvs(self, counts, ids, status=None):
+    _ns_status(status)
+    n = _ns_patch_count(self)
+    d = _ns_uv_data(self)
+    assigned = list(d["assigned"])
+    if not assigned:
+        assigned = list(range(n * 4))
+    _arr_fill(counts, [4] * n)
+    _arr_fill(ids, assigned[:n * 4])
+    return None
+
+
+def _ns_patch_uv_ids(self, patch_id):
+    d = _ns_uv_data(self)
+    if not 0 <= patch_id < _ns_patch_count(self):
+        _om2._fail(status="kInvalidParameter", message="The patch index is out of range")
+    ids = d["assigned"][patch_id * 4:patch_id * 4 + 4] if d["assigned"] else []
+    if len(ids) < 4:
+        ids = list(range(patch_id * 4, patch_id * 4 + 4))
+    return ids
+
+
+def _ns_get_patch_uv(self, patch_id, corner, u_out, v_out, status=None):
+    _ns_status(status)
+    if not 0 <= corner < 4:
+        _om2._fail(status="kInvalidParameter", message="The corner index is out of range")
+    uv = _ns_uv_data(self)["uv"]
+    uv_id = _ns_patch_uv_ids(self, patch_id)[corner]
+    if not 0 <= uv_id < len(uv):
+        _om2._fail(status="kFailure", message="The patch has no UV values")
+    _put(u_out, uv[uv_id][0])
+    _put(v_out, uv[uv_id][1])
+    return None
+
+
+def _ns_get_patch_uvid(self, patch_id, corner, out, status=None):
+    _ns_status(status)
+    if not 0 <= corner < 4:
+        _om2._fail(status="kInvalidParameter", message="The corner index is out of range")
+    _put(out, _ns_patch_uv_ids(self, patch_id)[corner])
+    return None
+
+
+def _ns_get_patch_uvs(self, patch_id, u_array, v_array, status=None):
+    _ns_status(status)
+    uv = _ns_uv_data(self)["uv"]
+    ids = _ns_patch_uv_ids(self, patch_id)
+    if any(i >= len(uv) for i in ids):
+        _om2._fail(status="kFailure", message="The patch has no UV values")
+    _arr_fill(u_array, [uv[i][0] for i in ids])
+    _arr_fill(v_array, [uv[i][1] for i in ids])
+    return None
+
+
+def _ns_surface_copy(self, source, parent_or_owner=None, status=None):
+    _ns_status(status)
+    name = _ns_node_name(source)
+    made = _om2._cmds.duplicate(name)
+    if not made:
+        _om2._fail(status="kFailure", message="The surface could not be copied")
+    target = made[0]
+    if parent_or_owner is not None and not getattr(parent_or_owner, "isNull", lambda: True)():
+        _om2._cmds.parent(target, _ns_node_name(parent_or_owner))
+    copied = _om2._node_id_named(target)
+    self.setObject(_om2._node_object(_om2._shape_below(copied, "nurbsSurface")))
+    return self.object()
+
+
+def _ns_surface_data_object(self):
+    return self.object()
+
+
+def _ns_surface_cv(self, index_u, index_v, status=None):
+    _ns_status(status)
+    d = self._d()
+    if not (0 <= index_u < d["numU"] and 0 <= index_v < d["numV"]):
+        _om2._fail(status="kInvalidParameter", message="The CV index is out of range")
+    return _ns_component(_om2.MFn.kSurfaceCVComponent, {"u": int(index_u), "v": int(index_v), "cv": True})
+
+
+def _ns_surface_cvs_in_u(self, start, end, row, status=None):
+    _ns_status(status)
+    d = self._d()
+    if not (0 <= start <= end < d["numU"] and 0 <= row < d["numV"]):
+        _om2._fail(status="kInvalidParameter", message="The CV range is out of range")
+    return _ns_component(_om2.MFn.kSurfaceCVComponent, {"u0": int(start), "u1": int(end), "v": int(row), "row": "v"})
+
+
+def _ns_surface_cvs_in_v(self, start, end, row, status=None):
+    _ns_status(status)
+    d = self._d()
+    if not (0 <= start <= end < d["numV"] and 0 <= row < d["numU"]):
+        _om2._fail(status="kInvalidParameter", message="The CV range is out of range")
+    return _ns_component(_om2.MFn.kSurfaceCVComponent, {"v0": int(start), "v1": int(end), "u": int(row), "row": "u"})
+
+
+def _ns_surface_edge(self, region, boundary, edge, param_edge=False, status=None):
+    _ns_status(status)
+    return MObjectArray()
+
+
+def _ns_surface_tangents(self, u_param, v_param, u_out, v_out, space=MSpace.kObject, status=None):
+    _ns_status(status)
+    du, dv = _om2.MFnNurbsSurface.tangents(self, u_param, v_param, space)
+    _copy(u_out, du)
+    _copy(v_out, dv)
+    return None
+
+
+def _ns_surface_knot_domain(self, start_u, end_u, start_v, end_v, status=None):
+    _ns_status(status)
+    d = self._d()["domain"]
+    _put(start_u, d[0])
+    _put(end_u, d[1])
+    _put(start_v, d[2])
+    _put(end_v, d[3])
+    return None
+
+
+def _ns_surface_set_cvs(self, array, space=MSpace.kObject):
+    _om2._fail(status="kNotImplemented", message="Changing a surface's CVs is not in Aztek yet")
+
+
+def _ns_surface_set_cv(self, index_u, index_v, pnt, space=MSpace.kObject):
+    _om2._fail(status="kNotImplemented", message="Changing a surface's CVs is not in Aztek yet")
+
+
+def _ns_surface_set_knots(self, array, start, end):
+    _om2._fail(status="kNotImplemented", message="Changing a surface's knots is not in Aztek yet")
+
+
+def _ns_surface_set_knot(self, index, param):
+    _om2._fail(status="kNotImplemented", message="Changing a surface's knots is not in Aztek yet")
+
+
+def _ns_surface_remove_knot(self, param, remove_all=False):
+    _om2._fail(status="kNotImplemented", message="Removing a surface's knots is not in Aztek yet")
+
+
+def _ns_surface_trim_with_boundaries(self, boundaries, flip_normal=False, e_tol=1e-3, pe_tol=1e-5, create_new_region=False):
+    _om2._fail(status="kNotImplemented", message="Trimming a surface from boundary objects is not in Aztek yet")
+
+
+def _ns_surface_trim(self, locator_u, locator_v, construction_history=False):
+    _om2._fail(status="kNotImplemented", message="Trimming a surface from locator points is not in Aztek yet")
+
+
+def _ns_surface_trim_boundaries(self, result, region, param_edge=True, status=None):
+    _ns_status(status)
+    _arr_fill(result, [])
+    return None
+
+
+def _ns_surface_intersect(self, ray_start, along, u_out, v_out, data_out, tolerance=1e-3, space=MSpace.kObject,
+                          calculate_distance=False, distance=None, calculate_exact_hit=False, was_exact_hit=None,
+                          status=None):
+    """The host has no ray-surface solver, so there is no hit to report and every out value is left at zero."""
+    _ns_status(status)
+    if isinstance(u_out, list):
+        _arr_fill(u_out, [])
+        _arr_fill(v_out, [])
+        _arr_fill(data_out, [])
+        if calculate_distance and isinstance(distance, list):
+            _arr_fill(distance, [])
+    else:
+        _put(u_out, 0.0)
+        _put(v_out, 0.0)
+        _copy(data_out, MPoint())
+        if calculate_distance and distance is not None:
+            _put(distance, 0.0)
+    if calculate_exact_hit and was_exact_hit is not None:
+        _put(was_exact_hit, 0)
+    return False
+
+
+def _ns_surface_tesselate(self, parms=None, parent_or_owner=None, status=None):
+    _ns_status(status)
+    made = _om2._cmds.nurbsToPoly(self._nm())
+    if not made:
+        _om2._fail(status="kFailure", message="The surface could not be tessellated")
+    if parent_or_owner is not None and not getattr(parent_or_owner, "isNull", lambda: True)():
+        _om2._cmds.parent(made[0], _ns_node_name(parent_or_owner))
+    shapes = _om2._cmds.listRelatives(made[0], shapes=True) or []
+    target = shapes[0] if shapes else made[-1]
+    return _om2._node_object(_om2._shape_below(_om2._node_id_named(target), "mesh"))
+
+
+def _ns_surface_project_curve(self, curve, direction=None, construction_history=False):
+    name = _ns_node_name(curve)
+    kw = {"ch": bool(construction_history)}
+    if direction is None:
+        kw["un"] = True
+    else:
+        kw["d"] = (direction.x, direction.y, direction.z)
+    _om2._cmds.projectCurve(name, self._nm(), **kw)
+    return None
+
+
+def _ns_surface_connected_shaders(self, instance_number, shaders=None, indices=None, status=None):
+    _ns_status(status)
+    found = _om2._cmds.listConnections(self._nm(), type="shadingEngine") or []
+    objs = MObjectArray([_om2._node_object(_om2._node_id_named(s)) for s in dict.fromkeys(found)])
+    idx = MIntArray([0] * len(objs))
+    if shaders is None:
+        return (objs, idx)
+    _arr_fill(shaders, objs)
+    if indices is not None:
+        _arr_fill(indices, idx)
+    return None
+
+
+def _ns_surface_history(self, status=None):
+    _ns_status(status)
+    return bool(_om2._cmds.listHistory(self._nm()))
+
+
+def _ns_surface_uv_ids(self, status=None):
+    _ns_status(status)
+    return len(_ns_uv_data(self)["uv"])
+
+
+def _ns_surface_uv_region(self, u, v, status=None):
+    _ns_status(status)
+    return False
+
+
+def _ns_surface_update(self):
+    return None
+
+
 MFnNurbsSurface = _v1(
     _om2.MFnNurbsSurface,
     {
@@ -1928,6 +2304,60 @@ MFnNurbsSurface = _v1(
         "getCVs": _ns_get_cvs,
         "getCV": _ns_get_cv,
         "getDerivativesAtParm": _ns_derivatives_at_parm,
+        "copy": _ns_surface_copy,
+        "getDataObject": _ns_surface_data_object,
+        "cv": _ns_surface_cv,
+        "cvsInU": _ns_surface_cvs_in_u,
+        "cvsInV": _ns_surface_cvs_in_v,
+        "edge": _ns_surface_edge,
+        "getTangents": _ns_surface_tangents,
+        "getKnotDomain": _ns_surface_knot_domain,
+        "getKnotsInU": lambda self, array, status=None: _ns_get_knots(self, "knotsU", array, status),
+        "getKnotsInV": lambda self, array, status=None: _ns_get_knots(self, "knotsV", array, status),
+        "setCVs": _ns_surface_set_cvs,
+        "setCV": _ns_surface_set_cv,
+        "setKnotsInU": lambda self, array, start, end: _ns_surface_set_knots(self, array, start, end),
+        "setKnotsInV": lambda self, array, start, end: _ns_surface_set_knots(self, array, start, end),
+        "setKnotInU": _ns_surface_set_knot,
+        "setKnotInV": _ns_surface_set_knot,
+        "removeKnotInU": _ns_surface_remove_knot,
+        "removeKnotInV": _ns_surface_remove_knot,
+        "removeOneKnotInU": lambda self, param: _ns_surface_remove_knot(self, param, False),
+        "removeOneKnotInV": lambda self, param: _ns_surface_remove_knot(self, param, False),
+        "trimWithBoundaries": _ns_surface_trim_with_boundaries,
+        "trim": _ns_surface_trim,
+        "getTrimBoundaries": _ns_surface_trim_boundaries,
+        "intersect": _ns_surface_intersect,
+        "tesselate": _ns_surface_tesselate,
+        "projectCurve": _ns_surface_project_curve,
+        "getConnectedShaders": _ns_surface_connected_shaders,
+        "hasHistoryOnCreate": _ns_surface_history,
+        "numUVs": _ns_surface_uv_ids,
+        "isPointInTrimmedRegion": _ns_surface_uv_region,
+        "updateSurface": _ns_surface_update,
+        "setUVs": _ns_set_uvs,
+        "getUVs": _ns_get_uvs,
+        "setUV": _ns_set_uv,
+        "getUV": _ns_get_uv,
+        "clearUVs": _ns_clear_uvs,
+        "assignUV": _ns_assign_uv,
+        "assignUVs": _ns_assign_uvs,
+        "getAssignedUVs": _ns_get_assigned_uvs,
+        "getPatchUV": _ns_get_patch_uv,
+        "getPatchUVid": _ns_get_patch_uvid,
+        "getPatchUVs": _ns_get_patch_uvs,
+        "isBezier": lambda self, status=None: (_ns_status(status), _ns_bezier(self._d()["knotsU"], self._d()["degreeU"], self._d()["numU"]) and _ns_bezier(self._d()["knotsV"], self._d()["degreeV"], self._d()["numV"]))[1],
+        "isUniform": lambda self, status=None: (_ns_status(status), _ns_uniform(self._d()["knotsU"], self._d()["degreeU"]) and _ns_uniform(self._d()["knotsV"], self._d()["degreeV"]))[1],
+        "isKnotU": lambda self, param, status=None: (_ns_status(status), _ns_is_knot(self._d()["knotsU"], param))[1],
+        "isKnotV": lambda self, param, status=None: (_ns_status(status), _ns_is_knot(self._d()["knotsV"], param))[1],
+        "numNonZeroSpansInU": lambda self, status=None: (_ns_status(status), _ns_positive_spans(self._d()["knotsU"]))[1],
+        "numNonZeroSpansInV": lambda self, status=None: (_ns_status(status), _ns_positive_spans(self._d()["knotsV"]))[1],
+        "isFoldedOnBispan": lambda self: False,
+        "numRegions": lambda self, status=None: (_ns_status(status), 1 if self._d()["trimmed"] or self._d()["numU"] else 0)[1],
+        "isFlipNorm": lambda self, region, status=None: (_ns_status(status), False)[1],
+        "numBoundaries": lambda self, region, status=None: (_ns_status(status), 0)[1],
+        "boundaryType": lambda self, region, boundary, status=None: (_ns_status(status), self.kInvalidBoundary)[1],
+        "numEdges": lambda self, region, boundary, status=None: (_ns_status(status), 0)[1],
     },
 )
 
