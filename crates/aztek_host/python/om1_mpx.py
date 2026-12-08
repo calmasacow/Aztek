@@ -1266,4 +1266,41 @@ class MPxGeometryData(MPxData):
         _om1._copy(out, self._matrix)
         return True
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Topology evaluation
 
+
+class MPxTopologyEvaluator:
+    """A topology evaluator's active flag and its evaluation hooks.
+
+    The host builds no evaluation graph of its own, so the hooks take the graph and cluster the caller passes and do
+    nothing; a subclass replaces them with the work it wants done.
+    """
+
+    def __init__(self):
+        self._active = False
+
+    @staticmethod
+    def className():
+        return "MPxTopologyEvaluator"
+
+    def active(self, ret=None):
+        _om1._put(ret, _om1.MStatus.kSuccess)
+        return self._active
+
+    def setActive(self, isNowActive, ret=None):
+        self._active = bool(isNowActive)
+        _om1._put(ret, _om1.MStatus.kSuccess)
+        return None
+
+    def markIfSupported(self, node):
+        return node is None or isinstance(node, _om2.MEvaluationNode)
+
+    def preMakeTopology(self, graph):
+        return None
+
+    def makeTopology(self, cluster):
+        return False
+
+    def postMakeTopology(self, graph):
+        return None

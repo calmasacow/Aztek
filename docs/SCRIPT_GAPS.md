@@ -864,3 +864,4 @@ the script uses it.
 - OpenMaya.MItSubdVertex: the iterator walks the levels the host computes from the polygon cage, up to level 10; a level beyond the cage's computed levels is built on demand, and an object that is not a subdivision surface leaves the iterator invalid and done
 - OpenMaya.MFnUInt64ArrayData: the unsigned 64-bit array is a data object held by the Python API for the session, and values wrap to the 64-bit unsigned range as MUint64Array does
 - OpenMaya.MFnFloatVectorArrayData: the float-vector array is a data object held by the Python API for the session, so a scene plug written from it keeps only a plain value; the element form of set is (element, index) as the reference has it
+- OpenMayaMPx.MPxTopologyEvaluator: the active flag is kept on the instance; the host builds no evaluation graph of its own, so markIfSupported answers for the node it is given and the pre-make, make and post-make hooks do nothing unless a subclass replaces them
