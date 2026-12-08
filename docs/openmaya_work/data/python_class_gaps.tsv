@@ -108,7 +108,7 @@ MFnNonExtendedLight	maya.OpenMaya	present	22	22	0
 MFnNumericAttribute	maya.OpenMaya	present	24	92	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNumericData	maya.OpenMaya	present	26	30	0			
 MFnNurbsCurve	maya.OpenMaya	present	43	124	0			kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
-MFnNurbsCurveData		missing class	5	0	5	(whole class)		
+MFnNurbsCurveData	maya.OpenMaya	present	5	33	0			
 MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
 MFnPartition	maya.OpenMaya	present	8	8	0			
