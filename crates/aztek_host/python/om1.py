@@ -1630,7 +1630,7 @@ MPlug = _v1(
         "setChannelBox": _array_status(_om2.MPlug.setChannelBox),
     },
 )
-MPlugArray = _v1(_om2.MPlugArray, dict(_array_body(), _item=staticmethod(lambda x: MPlug(x)), _blank=staticmethod(MPlug)))
+MPlugArray = _v1(_om2.MPlugArray, dict(_array_body(), _item=staticmethod(lambda x: MPlug(x)), _blank=staticmethod(MPlug), **_array_iter_body()))
 
 
 def _sl_get_dag_path(self, i, path=None, comp=None):
