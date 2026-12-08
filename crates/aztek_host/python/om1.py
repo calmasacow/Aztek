@@ -962,6 +962,1081 @@ MFnDagNode = _v1(
 )
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Subdivision surfaces
+#
+# A subdivision surface here is a polygon cage kept on a real mesh node. The base cage's points and faces are the node's
+# own; the finer levels are worked out from that cage when they are needed. Per-vertex edits, creases and per-polygon UVs
+# live beside the cage in this module, keyed by the shape's id.
+
+_SUBD = {}
+_SUBD_MAX_LEVEL = 10
+
+
+def _subd_node(node_id):
+    o = MObject()
+    o._kind, o._id = "node", node_id
+    return o
+
+
+def _subd_path(node_id):
+    return _om2.MDagPath.getAPathTo(_subd_node(node_id))
+
+
+def _subd_matrix(node_id):
+    m = _subd_path(node_id).inclusiveMatrix()
+    return [m.getElement(r, c) for r in range(4) for c in range(4)]
+
+
+def _subd_parent_id(node_id):
+    p = _om2.MFnDagNode(_subd_node(node_id)).parent(0)
+    return p._id if getattr(p, "_kind", None) == "node" else None
+
+
+def _subd_face_normal(pts, face):
+    n = [0.0, 0.0, 0.0]
+    for k in range(len(face)):
+        a, b = pts[face[k]], pts[face[(k + 1) % len(face)]]
+        n[0] += (a[1] - b[1]) * (a[2] + b[2])
+        n[1] += (a[2] - b[2]) * (a[0] + b[0])
+        n[2] += (a[0] - b[0]) * (a[1] + b[1])
+    d = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) ** 0.5
+    return [n[0] / d, n[1] / d, n[2] / d] if d > 1e-12 else [0.0, 0.0, 0.0]
+
+
+def _subd_add(a, b, s=1.0):
+    return [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
+
+
+def _subd_scale(a, s):
+    return [a[0] * s, a[1] * s, a[2] * s]
+
+
+def _subd_level(prev, creases, boundary_creases):
+    """One Catmull-Clark step: vertex points, then edge points, then face points, and a quad per corner."""
+    verts, faces = prev["verts"], prev["faces"]
+    # Faces round each edge, and the corners that meet at each vertex.
+    edge_faces, edge_key = {}, {}
+    edges = []
+    for f, face in enumerate(faces):
+        for k in range(len(face)):
+            a, b = face[k], face[(k + 1) % len(face)]
+            key = (a, b) if a < b else (b, a)
+            if key not in edge_faces:
+                edge_key[key] = len(edges)
+                edges.append(key)
+                edge_faces[key] = []
+            edge_faces[key].append(f)
+    face_pts = []
+    for face in faces:
+        p = [0.0, 0.0, 0.0]
+        for v in face:
+            p = _subd_add(p, verts[v])
+        face_pts.append(_subd_scale(p, 1.0 / len(face)))
+    edge_pts = []
+    for key in edges:
+        a, b = key
+        around = edge_faces[key]
+        sharp = len(around) != 2 or key in boundary_creases
+        if sharp:
+            edge_pts.append(_subd_scale(_subd_add(verts[a], verts[b]), 0.5))
+        else:
+            p = _subd_add(_subd_add(verts[a], verts[b]), face_pts[around[0]])
+            p = _subd_add(p, face_pts[around[1]])
+            edge_pts.append(_subd_scale(p, 0.25))
+    vertex_pts = []
+    for v, p in enumerate(verts):
+        around = [edge_key[key] for key in edges if v in key]
+        sharp = v in creases
+        face_ring = [f for f in range(len(faces)) if v in faces[f]]
+        boundary = [e for e in around if len(edge_faces[edges[e]]) == 1]
+        crease_ends = []
+        for e in around:
+            a, b = edges[e]
+            if (a, b) in boundary_creases or (b, a) in boundary_creases:
+                crease_ends.append(b if a == v else a)
+        ends = []
+        for e in boundary:
+            a, b = edges[e]
+            ends.append(b if a == v else a)
+        ends = list(dict.fromkeys(ends + crease_ends))
+        if ends or sharp:
+            if len(ends) >= 2:
+                vertex_pts.append(_subd_scale(_subd_add(_subd_add(_subd_scale(p, 6.0), verts[ends[0]]), verts[ends[-1]]), 1.0 / 8.0))
+            elif ends:
+                vertex_pts.append(_subd_add(_subd_scale(p, 0.75), verts[ends[0]], 0.25))
+            else:
+                vertex_pts.append(p)
+        else:
+            n = float(len(around))
+            q = [0.0, 0.0, 0.0]
+            for e in around:
+                a, b = edges[e]
+                q = _subd_add(q, verts[a] if b == v else verts[b])
+            q = _subd_scale(q, 1.0 / n)
+            r = [0.0, 0.0, 0.0]
+            for f in face_ring:
+                r = _subd_add(r, face_pts[f])
+            r = _subd_scale(r, 1.0 / len(face_ring))
+            vertex_pts.append(_subd_add(_subd_add(_subd_scale(q, 1.0), _subd_scale(r, 2.0)), p, (n - 3.0) / n))
+    new_verts = vertex_pts + edge_pts + face_pts
+    ev = len(vertex_pts)
+    fp = len(vertex_pts) + len(edge_pts)
+    new_faces, face_parent, corner_face = [], [], []
+    for f, face in enumerate(faces):
+        for k in range(len(face)):
+            a, b = face[k], face[(k + 1) % len(face)]
+            prev_v = face[k - 1]
+            eb = face[(k + 1) % len(face)]
+            key = (a, b) if a < b else (b, a)
+            keyp = (prev_v, a) if prev_v < a else (a, prev_v)
+            new_faces.append([a, ev + edge_key[key], fp + f, ev + edge_key[keyp]])
+            face_parent.append(("f", f))
+            corner_face.append(f)
+    parent_v = [("v", i) for i in range(len(vertex_pts))]
+    parent_v += [("e", i) for i in range(len(edge_pts))]
+    parent_v += [("f", i) for i in range(len(face_pts))]
+    return {
+        "verts": new_verts,
+        "faces": new_faces,
+        "edges": None,
+        "parent_v": parent_v,
+        "face_parent": face_parent,
+        "corner_face": corner_face,
+        "edge_faces": edge_faces,
+    }
+
+
+def _subd_edges(level):
+    if level.get("edges") is not None:
+        if level.get("edge_key") is None:
+            level["edge_key"] = {(a, b) if a < b else (b, a): e for e, (a, b) in enumerate(level["edges"])}
+        return level["edges"]
+    seen, edges, around = {}, [], []
+    for f, face in enumerate(level["faces"]):
+        for k in range(len(face)):
+            a, b = face[k], face[(k + 1) % len(face)]
+            key = (a, b) if a < b else (b, a)
+            if key not in seen:
+                seen[key] = len(edges)
+                edges.append(key)
+                around.append([f])
+            else:
+                around[seen[key]].append(f)
+    level["edges"] = edges
+    level["edge_faces"] = around
+    level["edge_key"] = seen
+    return edges
+
+
+def _subd_state(shape_id):
+    st = _SUBD.get(shape_id)
+    if st is None:
+        st = _SUBD[shape_id] = {
+            "sig": None,
+            "levels": [],
+            "edits": {},
+            "creased_v": set(),
+            "creased_e": set(),
+            "uv": {},
+            "use_uv": set(),
+            "max_level": 0,
+        }
+    return st
+
+
+def _subd_layout(st):
+    """The id ranges of the levels: vertices, edges and polygons each in their own space."""
+    vo, eo, po = [0], [0], [0]
+    for lv in st["levels"]:
+        vo.append(vo[-1] + len(lv["verts"]))
+        eo.append(eo[-1] + len(_subd_edges(lv)))
+        po.append(po[-1] + len(lv["faces"]))
+    st["offsets"], st["edge_offsets"], st["poly_offsets"] = vo, eo, po
+
+
+def _subd_offsets(st, level):
+    if len(st["offsets"]) <= level:
+        _subd_ensure(st, level)
+    return st["offsets"]
+
+
+def _subd_ensure(st, level):
+    if level < 0 or level > _SUBD_MAX_LEVEL:
+        return False
+    while len(st["levels"]) <= level:
+        if not st["levels"]:
+            base = st["base"]
+            st["levels"].append(base)
+        else:
+            at = len(st["levels"]) - 1
+            lo = st["offsets"][at]
+            hi = st["offsets"][at + 1]
+            local_creases = {g - lo for g in st["creased_v"] if lo <= g < hi}
+            local_edges = set()
+            prev = st["levels"][at]
+            edges = _subd_edges(prev)
+            for g in st["creased_e"]:
+                if st["edge_offsets"][at] <= g < st["edge_offsets"][at + 1]:
+                    local_edges.add(edges[g - st["edge_offsets"][at]])
+            st["levels"].append(_subd_level(prev, local_creases, local_edges))
+        _subd_layout(st)
+    st["max_level"] = max(st["max_level"], level)
+    return True
+
+
+def _subd_find_level(st, gid, kind="v"):
+    offs = _subd_offsets(st, 0)
+    for level in range(len(offs) - 1):
+        if offs[level] <= gid < offs[level + 1]:
+            return level, gid - offs[level]
+    return None, None
+
+
+def _subd_vertex_id(st, level, index):
+    _subd_ensure(st, level)
+    return _subd_offsets(st, level)[level] + index
+
+
+def _subd_global_poly(st, level, index):
+    _subd_ensure(st, level)
+    return st["poly_offsets"][level] + index
+
+
+class MFnSubd(MFnDagNode):
+    """A subdivision surface function set over a polygon cage on a mesh node."""
+
+    def __init__(self, obj=None, ret=None):
+        MFnDagNode.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+
+    @staticmethod
+    def className():
+        return "MFnSubd"
+
+    def type(self):
+        return MFn.kSubdiv
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                try:
+                    path.extendToShape()
+                except RuntimeError:
+                    _fail()
+            if not path.hasFn(MFn.kMesh):
+                _fail()
+            self._path = path
+            self._obj = path.node()
+            return self
+        if isinstance(obj, MObject) and obj.hasFn(MFn.kMesh):
+            self._obj = MObject(obj)
+            self._path = None
+            return self
+        _fail()
+
+    # The cage
+
+    def _sid(self):
+        if self._obj is not None and self._obj._kind == "node":
+            return self._obj._id
+        _fail(message="The subdivision surface has no object")
+
+    def _mesh(self):
+        return _om2.MFnMesh(_subd_node(self._sid()))
+
+    def _read_base(self):
+        m = self._mesh()
+        pts = m.getPoints()
+        counts, conn = m.getVertices()
+        verts = [[float(p.x), float(p.y), float(p.z)] for p in pts]
+        faces, at = [], 0
+        for c in counts:
+            c = int(c)
+            faces.append([int(i) for i in conn[at : at + c]])
+            at += c
+        return verts, faces
+
+    def _state(self):
+        sid = self._sid()
+        st = _subd_state(sid)
+        verts, faces = self._read_base()
+        sig = (len(verts), len(faces), tuple(len(f) for f in faces))
+        if st["sig"] != sig:
+            base = {
+                "verts": verts,
+                "faces": faces,
+                "parent_v": [("v", i) for i in range(len(verts))],
+                "face_parent": [("f", i) for i in range(len(faces))],
+                "corner_face": [f for f, face in enumerate(faces) for _ in face],
+                "edges": None,
+            }
+            st.update({"sig": sig, "base": base, "levels": [base], "max_level": 0})
+        else:
+            st["levels"][0]["verts"] = verts
+            st["levels"][0]["faces"] = faces
+            st["levels"][0]["edges"] = None
+            st["levels"][0]["edge_key"] = None
+        _subd_layout(st)
+        return st
+
+    def _level(self, level):
+        st = self._state()
+        if not _subd_ensure(st, int(level)):
+            _fail(message="Subdivision level %d is outside 0..%d" % (level, _SUBD_MAX_LEVEL))
+        return st
+
+    def _verts_of_level(self, level):
+        st = self._level(level)
+        return st, st["levels"][int(level)]["verts"]
+
+    def _to_space(self, p, space):
+        if space == MSpace.kWorld:
+            a = _subd_matrix(self._sid())
+            return MPoint(p[0] * a[0] + p[1] * a[4] + p[2] * a[8] + a[12], p[0] * a[1] + p[1] * a[5] + p[2] * a[9] + a[13], p[0] * a[2] + p[1] * a[6] + p[2] * a[10] + a[14], 1.0)
+        return MPoint(p[0], p[1], p[2], 1.0)
+
+    def _vector_space(self, v, space):
+        if space == MSpace.kWorld:
+            a = _subd_matrix(self._sid())
+            return MVector(v[0] * a[0] + v[1] * a[4] + v[2] * a[8], v[0] * a[1] + v[1] * a[5] + v[2] * a[9], v[0] * a[2] + v[1] * a[6] + v[2] * a[10])
+        return MVector(v[0], v[1], v[2])
+
+    def _from_space(self, point, space):
+        if isinstance(point, _Ptr):
+            p = list(point.v[:3])
+        elif isinstance(point, (list, tuple)):
+            p = [float(point[0]), float(point[1]), float(point[2])]
+        else:
+            p = [float(point.x), float(point.y), float(point.z)]
+        if space == MSpace.kWorld:
+            a = _subd_matrix(self._sid())
+            m = _om2.MMatrix(a).inverse()
+            return [p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12], p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13], p[0] * m[2] + p[1] * m[6] + p[2] * m[10] + m[14]]
+        return p
+
+    def _position(self, gid, edit=True):
+        st = self._state()
+        level, index = _subd_find_level(st, int(gid))
+        if level is None:
+            _fail(message="%d is not a vertex id" % gid)
+        p = st["levels"][level]["verts"][index]
+        if edit and gid in st["edits"]:
+            p = _subd_add(p, st["edits"][gid])
+        return p
+
+    # Making one
+
+    def createBaseMesh(self, reverseNormal, numVertices, numPolygons, vertexArray, polygonCounts, polygonConnects, parentOrOwner=None, ret=None):
+        pts = [[float(p[0]), float(p[1]), float(p[2])] for p in vertexArray]
+        counts = [int(c) for c in polygonCounts]
+        conn = [int(i) for i in polygonConnects]
+        faces, at = [], 0
+        for c in counts:
+            face = conn[at : at + c]
+            if reverseNormal:
+                face.reverse()
+            faces.append(face)
+            at += c
+        if at != len(conn):
+            _fail(message="polygonCounts and polygonConnects don't agree")
+        mesh = _om2.MFnMesh()
+        made = mesh.create([(p[0], p[1], p[2]) for p in pts], counts, conn if not reverseNormal else [i for f in faces for i in f])
+        path = _om2.MFnDagNode(made).getPath()
+        if path.hasFn(MFn.kTransform):
+            path.extendToShape()
+        shape = path.node()
+        if parentOrOwner is not None and isinstance(parentOrOwner, MObject) and not parentOrOwner.isNull() and parentOrOwner._kind == "node":
+            import maya.cmds as cmds
+
+            cmds.parent(path.fullPathName(), _subd_path(parentOrOwner._id).fullPathName(), relative=True)
+        self._obj, self._path = shape, None
+        self._state()
+        return MObject(shape)
+
+    def copy(self, source, parentOrOwner=None, ret=None):
+        src = source
+        if isinstance(src, MFnSubd):
+            src = src._obj
+        if not isinstance(src, MObject):
+            _fail()
+        m = _om2.MFnMesh(MObject(src))
+        pts = m.getPoints()
+        counts, conn = m.getVertices()
+        made = _om2.MFnMesh().create([(p.x, p.y, p.z) for p in pts], list(counts), list(conn))
+        path = _om2.MFnDagNode(made).getPath()
+        if path.hasFn(MFn.kTransform):
+            path.extendToShape()
+        if parentOrOwner is not None and isinstance(parentOrOwner, MObject) and not parentOrOwner.isNull():
+            import maya.cmds as cmds
+
+            cmds.parent(path.fullPathName(), _subd_path(parentOrOwner._id).fullPathName(), relative=True)
+        return MObject(path.node())
+
+    def collapse(self, level, makeNewNodeInvisible, ret=None):
+        made = self.tesselate(True, int(level), 1, None, ret)
+        if makeNewNodeInvisible:
+            import maya.cmds as cmds
+
+            cmds.setAttr(_subd_path(made._id).fullPathName() + ".visibility", False)
+        return made
+
+    def _rebuild(self, verts, faces):
+        """Puts a new cage under this shape's transform, keeping the name where it can."""
+        import maya.cmds as cmds
+
+        sid = self._sid()
+        info = {"path": _subd_path(sid).fullPathName(), "parent": _subd_parent_id(sid)}
+        old_path, parent = info["path"], info["parent"]
+        counts = [len(f) for f in faces]
+        conn = [i for f in faces for i in f]
+        made = _om2.MFnMesh().create([(p[0], p[1], p[2]) for p in verts], counts, conn)
+        path = _om2.MFnDagNode(made).getPath()
+        if path.hasFn(MFn.kTransform):
+            path.extendToShape()
+        new_shape = path.node()
+        leaf = old_path.rsplit("|", 1)[-1]
+        if parent:
+            cmds.parent(path.fullPathName(), _subd_path(parent).fullPathName(), shape=True, relative=True)
+        try:
+            cmds.delete(old_path)
+        except Exception:
+            pass
+        try:
+            cmds.rename(_subd_path(new_shape._id).fullPathName(), leaf)
+        except Exception:
+            pass
+        self._obj, self._path = new_shape, None
+        _SUBD.pop(sid, None)
+        return MObject(new_shape)
+
+    def vertexBaseMeshAdd(self, x, y, z, ret=None):
+        verts, faces = self._read_base()
+        verts.append([float(x), float(y), float(z)])
+        self._rebuild(verts, faces)
+        return len(verts) - 1
+
+    def vertexBaseMeshAddWithIndex(self, x, y, z, index):
+        verts, faces = self._read_base()
+        i = int(index)
+        if i < 0:
+            _fail()
+        while len(verts) <= i:
+            verts.append([0.0, 0.0, 0.0])
+        verts[i] = [float(x), float(y), float(z)]
+        self._rebuild(verts, faces)
+        return MStatus.kSuccess
+
+    def polygonBaseMeshAdd(self, vertexCount, vertexIds, ret=None):
+        verts, faces = self._read_base()
+        ids = [int(i) for i in vertexIds]
+        if len(ids) != int(vertexCount) or any(i < 0 or i >= len(verts) for i in ids):
+            _fail()
+        faces.append(ids)
+        self._rebuild(verts, faces)
+        return len(faces) - 1
+
+    def polygonBaseMeshAddWithUVs(self, vertexCount, vertexIds, uValues, vValues, ret=None):
+        pid = self.polygonBaseMeshAdd(vertexCount, vertexIds)
+        st = self._state()
+        st["uv"][pid] = ([float(v) for v in uValues], [float(v) for v in vValues])
+        st["use_uv"].add(pid)
+        return pid
+
+    def editsPending(self, ret=None):
+        return len(self._state()["edits"])
+
+    def editsUpdateAll(self, ret=None):
+        st = self._state()
+        for gid, off in st["edits"].items():
+            level, index = _subd_find_level(st, gid)
+            if level == 0:
+                st["levels"][0]["verts"][index] = _subd_add(st["levels"][0]["verts"][index], off)
+        st["edits"].clear()
+        self._mesh().setPoints([_om2.MPoint(p[0], p[1], p[2]) for p in st["levels"][0]["verts"]])
+
+    def levelMaxCurrent(self, ret=None):
+        return self._state()["max_level"]
+
+    def levelMaxAllowed(self, ret=None):
+        return _SUBD_MAX_LEVEL
+
+    def levelFullySubdivideTo(self, level, ret=None):
+        self._level(int(level))
+
+    def vertexCount(self, level=0, ret=None):
+        st = self._level(int(level))
+        return len(st["levels"][int(level)]["verts"])
+
+    def vertexIdFromBaseVertexIndex(self, baseVertexIndex, ret=None):
+        st = self._state()
+        i = int(baseVertexIndex)
+        if i < 0 or i >= len(st["levels"][0]["verts"]):
+            _fail()
+        return i
+
+    def vertexBaseIndexFromVertexId(self, vertexId, ret=None):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertexId))
+        return index if level == 0 else -1
+
+    def vertexEditsGetAllNonBase(self, vertexIds, edits, space=MSpace.kObject):
+        st = self._state()
+        ids = [gid for gid in sorted(st["edits"]) if (_subd_find_level(st, gid)[0] or 0) > 0]
+        _arr_fill(vertexIds, ids)
+        _arr_fill(edits, [self._vector_space(st["edits"][gid], space) for gid in ids])
+        return MStatus.kSuccess
+
+    def vertexEditsSetAllNonBase(self, vertexIds, edits, space=MSpace.kObject):
+        st = self._state()
+        for gid, e in zip(vertexIds, edits):
+            st["edits"][int(gid)] = self._from_space(e, space)
+        return MStatus.kSuccess
+
+    def vertexEditsClearAllNonBase(self):
+        st = self._state()
+        for gid in [g for g in st["edits"] if (_subd_find_level(st, g)[0] or 0) > 0]:
+            del st["edits"][gid]
+        return MStatus.kSuccess
+
+    def vertexPositionGet(self, vertId, position, space=MSpace.kObject):
+        _copy(position, self._to_space(self._position(vertId, True), space))
+        return MStatus.kSuccess
+
+    def vertexEditGet(self, vertId, edit, space=MSpace.kObject):
+        st = self._state()
+        off = st["edits"].get(int(vertId), [0.0, 0.0, 0.0])
+        _copy(edit, self._vector_space(off, space))
+        return MStatus.kSuccess
+
+    def vertexPositionGetNoEdit(self, vertId, position, space=MSpace.kObject):
+        _copy(position, self._to_space(self._position(vertId, False), space))
+        return MStatus.kSuccess
+
+    def vertexPositionSet(self, vertId, position, updateEdits, space=MSpace.kObject):
+        st = self._state()
+        gid = int(vertId)
+        level, index = _subd_find_level(st, gid)
+        if level is None:
+            _fail()
+        p = self._from_space(position, space)
+        base = st["levels"][level]["verts"][index]
+        if updateEdits:
+            off = [p[0] - base[0], p[1] - base[1], p[2] - base[2]]
+            if abs(off[0]) + abs(off[1]) + abs(off[2]) < 1e-15:
+                st["edits"].pop(gid, None)
+            else:
+                st["edits"][gid] = off
+            if level == 0:
+                _write = self._mesh()
+                _write.setPoint(index, _om2.MPoint(p[0], p[1], p[2]), MSpace.kObject)
+                st["edits"].pop(gid, None)
+                st["levels"][0]["verts"][index] = p
+        else:
+            if level != 0:
+                _fail(message="Only base vertices have a base position")
+            st["edits"].pop(gid, None)
+            st["levels"][0]["verts"][index] = p
+            self._mesh().setPoint(index, _om2.MPoint(p[0], p[1], p[2]), MSpace.kObject)
+        return MStatus.kSuccess
+
+    def vertexEditSet(self, vertId, edit, updateEdits, space=MSpace.kObject):
+        st = self._state()
+        gid = int(vertId)
+        level, index = _subd_find_level(st, gid)
+        if level is None or level == 0:
+            _fail(message="A base vertex has no separate edit")
+        st["edits"][gid] = self._from_space(edit, space)
+        return MStatus.kSuccess
+
+    def vertexBaseMeshGet(self, positions, space=MSpace.kObject):
+        verts, _ = self._read_base()
+        _arr_fill(positions, [self._to_space(p, space) for p in verts])
+        return MStatus.kSuccess
+
+    def vertexBaseMeshSet(self, positions, space=MSpace.kObject):
+        st = self._state()
+        verts = [self._from_space(p, space) for p in positions]
+        if len(verts) != len(st["levels"][0]["verts"]):
+            _fail(message="The base mesh has %d vertices" % len(st["levels"][0]["verts"]))
+        self._mesh().setPoints([_om2.MPoint(p[0], p[1], p[2]) for p in verts])
+        st["levels"][0]["verts"] = verts
+        return MStatus.kSuccess
+
+    def vertexBaseMeshGetWithId(self, positions, vertexIds, space=MSpace.kObject):
+        self.vertexBaseMeshGet(positions, space)
+        st = self._state()
+        _arr_fill(vertexIds, list(range(len(st["levels"][0]["verts"]))))
+        return MStatus.kSuccess
+
+    def vertexBaseMeshSetWithId(self, positions, vertexIds, space=MSpace.kObject):
+        ids = [int(i) for i in vertexIds]
+        pts = [self._from_space(p, space) for p in positions]
+        if len(ids) != len(pts):
+            _fail()
+        self.vertexBaseMeshSet(pts, MSpace.kObject)
+        return MStatus.kSuccess
+
+    # Vertices
+
+    def _incident(self, level, index, want):
+        faces = []
+        for f, face in enumerate(level["faces"]):
+            if index in face:
+                faces.append(f)
+        if want == "faces":
+            return faces
+        edges = _subd_edges(level)
+        return [e for e, (a, b) in enumerate(edges) if a == index or b == index]
+
+    def vertexValence(self, vertId, ret=None):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            _fail()
+        return len(self._incident(st["levels"][level], index, "edges"))
+
+    def vertexNormal(self, vertId, normal):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            _fail()
+        lv = st["levels"][level]
+        n = [0.0, 0.0, 0.0]
+        for f in self._incident(lv, index, "faces"):
+            n = _subd_add(n, _subd_face_normal(lv["verts"], lv["faces"][f]))
+        d = (n[0] ** 2 + n[1] ** 2 + n[2] ** 2) ** 0.5
+        _copy(normal, MVector(n[0] / d, n[1] / d, n[2] / d) if d > 1e-12 else MVector(0, 0, 0))
+        return MStatus.kSuccess
+
+    def vertexAdjacentVertices(self, vertId, vertList):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            _fail()
+        lv = st["levels"][level]
+        edges = _subd_edges(lv)
+        out = []
+        for e in self._incident(lv, index, "edges"):
+            a, b = edges[e]
+            other = b if a == index else a
+            if other not in out:
+                out.append(other)
+        _arr_fill(vertList, [_subd_vertex_id(st, level, i) for i in out])
+        return MStatus.kSuccess
+
+    def vertexIncidentEdges(self, vertId, edgeList):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            _fail()
+        lv = st["levels"][level]
+        _arr_fill(edgeList, [self._global_edge(st, level, e) for e in self._incident(lv, index, "edges")])
+        return MStatus.kSuccess
+
+    def _global_edge(self, st, level, index):
+        _subd_ensure(st, level)
+        return st["edge_offsets"][level] + index
+
+    def _edge_at(self, st, gid):
+        for level in range(len(st["edge_offsets"]) - 1):
+            if st["edge_offsets"][level] <= gid < st["edge_offsets"][level + 1]:
+                return level, gid - st["edge_offsets"][level]
+        return None, None
+
+    def _poly_at(self, st, gid):
+        for level in range(len(st["poly_offsets"]) - 1):
+            if st["poly_offsets"][level] <= gid < st["poly_offsets"][level + 1]:
+                return level, gid - st["poly_offsets"][level]
+        return None, None
+
+    def vertexIncidentPolygons(self, vertId, polyList):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            _fail()
+        out = [_subd_global_poly(st, level, f) for f in self._incident(st["levels"][level], index, "faces")]
+        _arr_fill(polyList, out)
+        return MStatus.kSuccess
+
+    def vertexIsBoundary(self, vertId, ret=None):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            return False
+        lv = st["levels"][level]
+        edges = _subd_edges(lv)
+        around = lv["edge_faces"]
+        return any(len(around[e]) == 1 for e in self._incident(lv, index, "edges"))
+
+    def vertexIsValid(self, vertId, ret=None):
+        st = self._state()
+        level, _ = _subd_find_level(st, int(vertId))
+        if level is None:
+            return False
+        return 0 <= _subd_find_level(st, int(vertId))[1] < len(st["levels"][level]["verts"])
+
+    def vertexIsCreased(self, vertId, ret=None):
+        return int(vertId) in self._state()["creased_v"]
+
+    def vertexCreaseRelevant(self, vertId, ret=None):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None:
+            return False
+        return self.vertexIsBoundary(vertId) or any(self._edge_creases_vertex(st, level, index))
+
+    def _edge_creases_vertex(self, st, level, index):
+        lv = st["levels"][level]
+        edges = _subd_edges(lv)
+        for g in st["creased_e"]:
+            l2, e = self._edge_at(st, g)
+            if l2 == level and index in edges[e]:
+                return [True]
+        return []
+
+    def vertexSetCrease(self, vertId, creased):
+        st = self._state()
+        if creased:
+            st["creased_v"].add(int(vertId))
+        else:
+            st["creased_v"].discard(int(vertId))
+        return MStatus.kSuccess
+
+    def vertexChildren(self, vertId, children):
+        st = self._state()
+        level, index = _subd_find_level(st, int(vertId))
+        if level is None or level + 1 > _SUBD_MAX_LEVEL:
+            _arr_fill(children, [])
+            return MStatus.kSuccess
+        _subd_ensure(st, level + 1)
+        nxt = st["levels"][level + 1]
+        lv = st["levels"][level]
+        edges = _subd_edges(lv)
+        out = [i for i, (kind, p) in enumerate(nxt["parent_v"]) if kind == "v" and p == index]
+        for e in self._incident(lv, index, "edges"):
+            out += [i for i, (kind, p) in enumerate(nxt["parent_v"]) if kind == "e" and p == e]
+        for f in self._incident(lv, index, "faces"):
+            out += [i for i, (kind, p) in enumerate(nxt["parent_v"]) if kind == "f" and p == f]
+        _arr_fill(children, [_subd_vertex_id(st, level + 1, i) for i in out])
+        return MStatus.kSuccess
+
+    def creasesGetAll(self, vertexIds, edgeIds):
+        st = self._state()
+        _arr_fill(vertexIds, sorted(st["creased_v"]))
+        _arr_fill(edgeIds, sorted(st["creased_e"]))
+        return MStatus.kSuccess
+
+    def creasesSetAll(self, vertexIds, edgeIds):
+        st = self._state()
+        st["creased_v"] = {int(v) for v in vertexIds}
+        st["creased_e"] = {int(e) for e in edgeIds}
+        return MStatus.kSuccess
+
+    def creasesClearAll(self):
+        st = self._state()
+        st["creased_v"].clear()
+        st["creased_e"].clear()
+        return MStatus.kSuccess
+
+    def updateAllEditsAndCreases(self):
+        self.editsUpdateAll()
+        return MStatus.kSuccess
+
+    # Edges
+
+    def edgeCount(self, level=0, ret=None):
+        st = self._level(int(level))
+        return len(_subd_edges(st["levels"][int(level)]))
+
+    def edgeBetween(self, vertex1, vertex2, ret=None):
+        st = self._state()
+        l1, i1 = _subd_find_level(st, int(vertex1))
+        l2, i2 = _subd_find_level(st, int(vertex2))
+        if l1 is None or l1 != l2:
+            _fail()
+        edges = _subd_edges(st["levels"][l1])
+        key = (i1, i2) if i1 < i2 else (i2, i1)
+        for e, pair in enumerate(edges):
+            if pair == key:
+                return self._global_edge(st, l1, e)
+        _fail(message="The vertices share no edge")
+
+    def edgeVertices(self, edge, v1, v2):
+        st = self._state()
+        level, index = self._edge_at(st, int(edge))
+        if level is None:
+            _fail()
+        a, b = _subd_edges(st["levels"][level])[index]
+        _put(v1, _subd_vertex_id(st, level, a))
+        _put(v2, _subd_vertex_id(st, level, b))
+        return MStatus.kSuccess
+
+    def edgeAdjacentPolygon(self, edge, polys):
+        st = self._state()
+        level, index = self._edge_at(st, int(edge))
+        if level is None:
+            _fail()
+        _arr_fill(polys, [_subd_global_poly(st, level, f) for f in st["levels"][level]["edge_faces"][index]])
+        return MStatus.kSuccess
+
+    def edgeIsBoundary(self, edge, ret=None):
+        st = self._state()
+        level, index = self._edge_at(st, int(edge))
+        if level is None:
+            return False
+        return len(st["levels"][level]["edge_faces"][index]) == 1
+
+    def edgeIsValid(self, edgeId, ret=None):
+        st = self._state()
+        level, _ = self._edge_at(st, int(edgeId))
+        return level is not None
+
+    def edgeIsCreased(self, edgeId, ret=None):
+        return int(edgeId) in self._state()["creased_e"]
+
+    def edgeCreaseRelevant(self, edgeId, ret=None):
+        return self.edgeIsBoundary(edgeId)
+
+    def edgeSetCrease(self, edgeId, creased):
+        st = self._state()
+        if creased:
+            st["creased_e"].add(int(edgeId))
+        else:
+            st["creased_e"].discard(int(edgeId))
+        return MStatus.kSuccess
+
+    def edgeChildren(self, edgeId, children):
+        st = self._state()
+        level, index = self._edge_at(st, int(edgeId))
+        if level is None or level + 1 > _SUBD_MAX_LEVEL:
+            _arr_fill(children, [])
+            return MStatus.kSuccess
+        _subd_ensure(st, level + 1)
+        nxt = st["levels"][level + 1]
+        edges = _subd_edges(nxt)
+        # The edge's point at the next level is its vertex at that edge's index.
+        a, b = _subd_edges(st["levels"][level])[index]
+        point = len(st["levels"][level]["verts"]) + index
+        out = [e for e, pair in enumerate(edges) if point in pair]
+        _arr_fill(children, [self._global_edge(st, level + 1, e) for e in out])
+        return MStatus.kSuccess
+
+    # Polygons
+
+    def polygonCount(self, level=0, ret=None):
+        st = self._level(int(level))
+        return len(st["levels"][int(level)]["faces"])
+
+    def polygonCountMaxWithGivenBaseMesh(self, level=1, ret=None):
+        st = self._state()
+        return len(st["levels"][0]["faces"]) * (4 ** int(level))
+
+    def polygonVertexCount(self, polyId, ret=None):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None:
+            _fail()
+        return len(st["levels"][level]["faces"][index])
+
+    def polygonVertices(self, polyId, vertIds):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None:
+            _fail()
+        _arr_fill(vertIds, [_subd_vertex_id(st, level, v) for v in st["levels"][level]["faces"][index]])
+        return MStatus.kSuccess
+
+    def polygonEdgeCount(self, polyId, ret=None):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None:
+            _fail()
+        return len(st["levels"][level]["faces"][index])
+
+    def polygonEdges(self, polyId, edgeIds):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None:
+            _fail()
+        lv = st["levels"][level]
+        key = lv["edge_key"]
+        face = lv["faces"][index]
+        _arr_fill(edgeIds, [self._global_edge(st, level, key[(face[k], face[(k + 1) % len(face)]) if face[k] < face[(k + 1) % len(face)] else (face[(k + 1) % len(face)], face[k])]) for k in range(len(face))])
+        return MStatus.kSuccess
+
+    def polygonIsValid(self, polyId, ret=None):
+        st = self._state()
+        level, _ = self._poly_at(st, int(polyId))
+        return level is not None
+
+    def polygonHasChildren(self, polyId, ret=None):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        return level is not None and level < _SUBD_MAX_LEVEL
+
+    def polygonChildren(self, polyId, children):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None or level + 1 > _SUBD_MAX_LEVEL:
+            _arr_fill(children, [])
+            return MStatus.kSuccess
+        _subd_ensure(st, level + 1)
+        out = [f for f, (kind, p) in enumerate(st["levels"][level + 1]["face_parent"]) if kind == "f" and p == index]
+        _arr_fill(children, [_subd_global_poly(st, level + 1, f) for f in out])
+        return MStatus.kSuccess
+
+    def polygonSubdivide(self, polyId):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None or level + 1 > _SUBD_MAX_LEVEL:
+            _fail()
+        _subd_ensure(st, level + 1)
+        st["max_level"] = max(st["max_level"], level + 1)
+        return MStatus.kSuccess
+
+    def polygonSetUseUVs(self, polyId, useThem):
+        st = self._state()
+        if useThem:
+            st["use_uv"].add(int(polyId))
+        else:
+            st["use_uv"].discard(int(polyId))
+        return MStatus.kSuccess
+
+    def polygonHasVertexUVs(self, polyId, ret=None):
+        return int(polyId) in self._state()["use_uv"]
+
+    def polygonGetVertexUVs(self, polyId, uValues, vValues):
+        st = self._state()
+        u, v = st["uv"].get(int(polyId), ([], []))
+        _arr_fill(uValues, u)
+        _arr_fill(vValues, v)
+        return MStatus.kSuccess
+
+    def polygonSetVertexUVs(self, polyId, uValues, vValues):
+        st = self._state()
+        if len(uValues) != len(vValues):
+            _fail()
+        st["uv"][int(polyId)] = ([float(u) for u in uValues], [float(v) for v in vValues])
+        st["use_uv"].add(int(polyId))
+        return MStatus.kSuccess
+
+    def polygonGetCenterUV(self, polyId, u, v):
+        st = self._state()
+        us, vs = st["uv"].get(int(polyId), ([], []))
+        if not us:
+            _put(u, 0.0)
+            _put(v, 0.0)
+        else:
+            _put(u, sum(us) / len(us))
+            _put(v, sum(vs) / len(vs))
+        return MStatus.kSuccess
+
+    def _poly_frame(self, polyId):
+        st = self._state()
+        level, index = self._poly_at(st, int(polyId))
+        if level is None:
+            _fail()
+        lv = st["levels"][level]
+        face = lv["faces"][index]
+        return lv, [lv["verts"][v] for v in face], face
+
+    def _surface_point(self, verts, u, v, normalized):
+        n = len(verts)
+        if n == 0:
+            return [0.0, 0.0, 0.0]
+        uu, vv = (u, v) if normalized else (min(max(u, 0.0), 1.0), min(max(v, 0.0), 1.0))
+        uu = min(max(uu, 0.0), 1.0)
+        vv = min(max(vv, 0.0), 1.0)
+        if n == 4:
+            top = _subd_add(verts[0], _subd_add(verts[1], verts[0], -1.0), uu)
+            bot = _subd_add(verts[3], _subd_add(verts[2], verts[3], -1.0), uu)
+            return _subd_add(top, _subd_add(bot, top, -1.0), vv)
+        t = (uu + vv) * 0.5 * (n - 2)
+        i = min(int(t), n - 3)
+        f = t - i
+        a, b, c = verts[0], verts[i + 1], verts[i + 2]
+        return _subd_add(_subd_add(a, _subd_add(b, a, -1.0), f), _subd_add(c, a, -1.0), vv)
+
+    def evaluatePosition(self, polyId, u, v, uvNormalized, pos):
+        lv, verts, face = self._poly_frame(polyId)
+        _copy(pos, MPoint(*self._surface_point(verts, u, v, uvNormalized), 1.0))
+        return MStatus.kSuccess
+
+    def evaluateNormal(self, polyId, u, v, uvNormalized, nrml):
+        lv, verts, face = self._poly_frame(polyId)
+        _copy(nrml, MVector(*_subd_face_normal(verts, list(range(len(verts))))))
+        return MStatus.kSuccess
+
+    def evaluatePositionAndNormal(self, polyId, u, v, uvNormalized, pos, nrml):
+        self.evaluatePosition(polyId, u, v, uvNormalized, pos)
+        self.evaluateNormal(polyId, u, v, uvNormalized, nrml)
+        return MStatus.kSuccess
+
+    def getCubicSpline(self, polyId, vertices, ret=None):
+        lv, verts, face = self._poly_frame(polyId)
+        if len(verts) != 4:
+            return False
+        out = []
+        for row in range(4):
+            for col in range(4):
+                out.append(MPoint(*self._surface_point(verts, col / 3.0, row / 3.0, True), 1.0))
+        if isinstance(vertices, list):
+            vertices[:] = out
+        else:
+            list.clear(vertices)
+            list.extend(vertices, out)
+        return True
+
+    def getConnectedShaders(self, instanceNumber, shaders, faces, indices):
+        import maya.cmds as cmds
+
+        name = _subd_path(self._sid()).fullPathName()
+        found = cmds.listConnections(name, type="shadingEngine") or []
+        objs = []
+        for s in found:
+            sel = _om2.MSelectionList()
+            sel.add(s)
+            objs.append(_to1(sel.getDependNode(0)))
+        _arr_fill(shaders, objs)
+        st = self._state()
+        _arr_fill(faces, [0] * len(found))
+        _arr_fill(indices, list(range(len(found))))
+        return MStatus.kSuccess
+
+    def _new_mesh(self, level, parentOrOwner=None):
+        st = self._state()
+        if not _subd_ensure(st, int(level)):
+            _fail()
+        lv = st["levels"][int(level)]
+        counts = [len(f) for f in lv["faces"]]
+        conn = [i for f in lv["faces"] for i in f]
+        made = _om2.MFnMesh().create([(p[0], p[1], p[2]) for p in lv["verts"]], counts, conn)
+        path = _om2.MFnDagNode(made).getPath()
+        if path.hasFn(MFn.kTransform):
+            if parentOrOwner is not None and isinstance(parentOrOwner, MObject) and not parentOrOwner.isNull():
+                import maya.cmds as cmds
+
+                cmds.parent(path.fullPathName(), _subd_path(parentOrOwner._id).fullPathName(), relative=True)
+            path.extendToShape()
+        return MObject(path.node())
+
+    def tesselate(self, uniform, depth, sample, parentOrOwner=None, ret=None):
+        return self._new_mesh(int(depth), parentOrOwner)
+
+    def tessellateViaNurbs(self, parentOrOwner=None, ret=None):
+        return self._new_mesh(0, parentOrOwner)
+
+    def convertToNurbs(self, newNurbsSurfaces):
+        _arr_fill(newNurbsSurfaces, [])
+        return MStatus.kFailure
+
+    def updateSubdSurface(self):
+        return MStatus.kSuccess
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))

@@ -127,7 +127,7 @@ MFnSpotLight		missing class	21	0	21	(whole class)
 MFnStandardSurfaceShader		missing class	83	0	83	(whole class)		
 MFnStringArrayData		missing class	10	0	10	(whole class)		
 MFnStringData	maya.OpenMaya	present	7	7	0			
-MFnSubd		missing class	80	0	80	(whole class)		
+MFnSubd	maya.OpenMaya	present	80	80	0			
 MFnSubdData		missing class	5	0	5	(whole class)		
 MFnSubdNames		missing class	25	0	25	(whole class)		
 MFnToolContext		missing class	6	0	6	(whole class)		
