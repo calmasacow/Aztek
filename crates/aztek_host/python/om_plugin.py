@@ -476,6 +476,21 @@ class MPxCommand:
 # Nodes
 
 
+def _value_write(ptr, value):
+    """Puts a value through an out argument: an MScriptUtil pointer, an MStatus or a plain mutable slot."""
+    v = getattr(ptr, "v", None)
+    if isinstance(v, list):
+        if v:
+            v[0] = value
+        else:
+            v.append(value)
+    elif ptr is not None:
+        try:
+            ptr._code = value
+        except Exception:
+            pass
+
+
 class MDataHandle:
     def __init__(self, block, attr, value, element=None):
         self._block = block
@@ -485,6 +500,9 @@ class MDataHandle:
 
     def _unit(self):
         return self._block._units.get(self._attr)
+
+    def _spec(self):
+        return self._block._spec(self._attr)
 
     def _num(self):
         v = self._v
@@ -498,10 +516,41 @@ class MDataHandle:
     def asChar(self):
         return int(self._num())
 
+    def asUChar(self):
+        return int(self._num()) & 0xFF
+
     asShort = asChar
     asInt = asChar
     asLong = asChar
     asInt64 = asChar
+
+    def _axis(self, n):
+        v = self._v
+        if isinstance(v, (list, tuple)):
+            v = list(v)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            v = [v]
+        else:
+            v = []
+        return [v[i] if i < len(v) else (0.0 if any(isinstance(x, float) for x in v) else 0) for i in range(n)]
+
+    def asShort2(self):
+        return tuple(int(x) for x in self._axis(2))
+
+    asLong2 = asShort2
+    asInt2 = asShort2
+
+    def asFloat2(self):
+        return tuple(_f32(float(x)) for x in self._axis(2))
+
+    def asDouble2(self):
+        return tuple(float(x) for x in self._axis(2))
+
+    def asLong3(self):
+        return tuple(int(x) for x in self._axis(3))
+
+    def asDouble4(self):
+        return tuple(float(x) for x in self._axis(4))
 
     def asDouble(self):
         v = float(self._num())
@@ -546,6 +595,87 @@ class MDataHandle:
 
     def asFloatMatrix(self):
         return MFloatMatrix(self.asMatrix())
+
+    def numericType(self):
+        spec = self._spec()
+        if spec and spec.get("numeric") is not None:
+            return spec["numeric"]
+        v = self._v
+        if isinstance(v, bool):
+            return MFnNumericData.kBoolean
+        if isinstance(v, int):
+            return MFnNumericData.kLong
+        if isinstance(v, float):
+            return MFnNumericData.kDouble
+        if isinstance(v, (list, tuple)):
+            return {1: MFnNumericData.kDouble, 2: MFnNumericData.k2Double, 3: MFnNumericData.k3Double, 4: MFnNumericData.k4Double}.get(len(v), MFnNumericData.kInvalid)
+        return MFnNumericData.kInvalid
+
+    def type(self):
+        spec = self._spec()
+        kind = spec.get("type") if spec else None
+        if kind == "string":
+            return MFnData.kString
+        if kind == "matrix":
+            return MFnData.kMatrix
+        if kind == "mesh":
+            return MFnData.kMesh
+        if kind == "data":
+            return MFnData.kPlugin
+        if kind in ("compound", "message"):
+            return MFnData.kInvalid
+        if kind in ("bool", "int", "float", "vec3", "short", "long", "angle", "distance", "time"):
+            return MFnData.kNumeric
+        v = self._v
+        if isinstance(v, bool) or isinstance(v, (int, float)):
+            return MFnData.kNumeric
+        if isinstance(v, str):
+            return MFnData.kString
+        if isinstance(v, MPxData):
+            return MFnData.kPlugin
+        if isinstance(v, dict) and "$mesh" in v:
+            return MFnData.kMesh
+        if isinstance(v, (list, tuple)):
+            return MFnData.kMatrix if len(v) == 16 else MFnData.kNumeric
+        if isinstance(v, MObject):
+            return MFnData.kPlugin if v._fn == MFn.kPluginData else MFnData.kInvalid
+        return MFnData.kInvalid
+
+    def typeId(self):
+        spec = self._spec()
+        if spec and spec.get("dataType") in _data_classes:
+            return MTypeId(_data_classes[spec["dataType"]]["id"])
+        return MTypeId(0)
+
+    def acceptedTypeIds(self, out=None):
+        # The host's handles carry no list of accepted type ids; the array comes back empty.
+        if out is not None:
+            try:
+                out.clear()
+            except Exception:
+                out[:] = []
+        return out
+
+    def isGeneric(self, isNumeric=None, isNull=None):
+        # Generic attributes are not a host concept: every handle is concrete.
+        _value_write(isNumeric, False)
+        _value_write(isNull, False)
+        return False
+
+    def attribute(self):
+        node = getattr(self._block, "_node_id", None)
+        spec = self._spec()
+        if node is None or spec is None:
+            return MObject()
+        return _attr_object(node, spec.get("name", self._attr), spec.get("type", "float"))
+
+    def datablock(self, status=None):
+        _status_write(status, 0)
+        return self._block
+
+    def geometryTransformMatrix(self):
+        # Geometry handed to a compute is already in object space here.
+        return MMatrix()
 
     def child(self, attr):
         name = _attr_name(attr)
@@ -605,13 +735,105 @@ class MDataHandle:
 
     setMFloatVector = setMVector
 
+    def set2Short(self, x, y):
+        return self._write([int(x), int(y)])
+
+    set2Int = set2Short
+    set2Float = set2Short
+    set2Double = set2Short
+
+    def set4Double(self, x, y, z, w):
+        return self._write([float(x), float(y), float(z), float(w)])
+
     def setMMatrix(self, m):
         return self._write(list(m))
 
     setMFloatMatrix = setMMatrix
     setMatrix = setMMatrix
 
+    def set(self, *args):
+        if len(args) == 1:
+            v = args[0]
+            if isinstance(v, MObject):
+                return self.setMObject(v)
+            if isinstance(v, MPxData):
+                return self.setMPxData(v)
+            if isinstance(v, str):
+                return self.setString(v)
+            if isinstance(v, bool):
+                return self.setBool(v)
+            if isinstance(v, int):
+                return self.setInt(v)
+            if isinstance(v, float):
+                return self.setDouble(v)
+            if isinstance(v, MMatrix):
+                return self.setMMatrix(v)
+            if isinstance(v, MVector):
+                return self.setMVector(v)
+            if isinstance(v, MFloatVector):
+                return self.setMFloatVector(v)
+            if isinstance(v, MTime):
+                return self.setMTime(v)
+            if isinstance(v, MAngle):
+                return self.setMAngle(v)
+            if isinstance(v, MDistance):
+                return self.setMDistance(v)
+            if isinstance(v, (list, tuple)):
+                args = tuple(v)
+            else:
+                _fail(message="The value cannot be set on this handle")
+        if len(args) == 2:
+            return self.set2Double(*args)
+        if len(args) == 3:
+            return self.set3Double(*args)
+        if len(args) == 4:
+            return self.set4Double(*args)
+        _fail(message="set takes a value, a pair, a triple or a quadruple")
+
+    def asAddr(self):
+        # A handle here holds a value, not an address the caller can use.
+        return 0
+
+    def asGenericBool(self):
+        return bool(self._num())
+
+    def asGenericChar(self):
+        return int(self._num()) & 0xFF
+
+    def asGenericShort(self):
+        return int(self._num())
+
+    asGenericInt = asGenericShort
+    asGenericInt64 = asGenericShort
+
+    def asGenericFloat(self):
+        return _f32(float(self._num()))
+
+    def asGenericDouble(self):
+        return float(self._num())
+
+    def setGenericBool(self, value, force=False):
+        return self._write(bool(value))
+
+    def setGenericChar(self, value, force=False):
+        return self._write(int(value) & 0xFF)
+
+    def setGenericShort(self, value, force=False):
+        return self._write(int(value))
+
+    setGenericInt = setGenericShort
+    setGenericInt64 = setGenericShort
+
+    def setGenericFloat(self, value, force=False):
+        return self._write(_f32(float(value)))
+
+    def setGenericDouble(self, value, force=False):
+        return self._write(float(value))
+
     def copy(self, other):
+        return self._write(other._v)
+
+    def copyWritable(self, other):
         return self._write(other._v)
 
     # A plug-in's data (MPxData): the object itself, handed across by the host.
@@ -649,6 +871,26 @@ class MDataHandle:
         return MObject()
 
     asMeshTransformed = asMesh
+
+    def _data_object(self):
+        if isinstance(self._v, MObject):
+            return self._v
+        return MObject()
+
+    def asNurbsCurve(self):
+        return self._data_object()
+
+    asNurbsCurveTransformed = asNurbsCurve
+
+    def asNurbsSurface(self):
+        return self._data_object()
+
+    asNurbsSurfaceTransformed = asNurbsSurface
+
+    def asSubdSurface(self):
+        return self._data_object()
+
+    asSubdSurfaceTransformed = asSubdSurface
 
     def setMObject(self, obj):
         if isinstance(obj, MObject) and obj._kind == "data" and obj._fn == MFn.kMeshData:
@@ -839,15 +1081,25 @@ class MArrayDataBuilder:
 
 
 class MDataBlock:
-    def __init__(self, values, units, children, time):
+    def __init__(self, values, units, children, time, attrs=None, node_id=None):
         self._values = values
         self._units = units
         self._children = children
         self._out = {}
         self._time = time
         self._clean = set()
+        self._attrs = attrs or []
+        self._node_id = node_id
         # Arrays of compounds: group -> {child: (the host's name for it, its default)}.
         self._groups = {}
+
+    def _spec(self, attr):
+        for d in self._attrs:
+            if attr in (d.get("name"), d.get("short")):
+                return d
+            if attr in (d.get("children") or []) or attr in (d.get("childShort") or []):
+                return {"name": attr, "short": attr, "type": "float"}
+        return None
 
     def _name(self, a):
         if isinstance(a, MPlug):
@@ -1762,7 +2014,7 @@ class _Hooks:
         _compute_local.ctx = ctx
         try:
             inst = _instance(type_name, node_id)
-            block = MDataBlock(vals, e["units"], e["children"], time)
+            block = MDataBlock(vals, e["units"], e["children"], time, e["attrs"], node_id)
             block._groups = e.get("groups", {})
             for out in e["outputs"]:
                 inst.compute(MPlug._of(node_id, out), block)
@@ -1798,7 +2050,7 @@ class _Hooks:
         _compute_local.ctx = ctx
         try:
             inst = _instance(type_name, node_id)
-            block = MDataBlock(vals, e["units"], e["children"], time)
+            block = MDataBlock(vals, e["units"], e["children"], time, e["attrs"], node_id)
             block._groups = e.get("groups", {})
             block._az_weights = weights
             it = _DeformIterator([MPoint(pts[i], pts[i + 1], pts[i + 2]) for i in range(0, len(pts), 3)])

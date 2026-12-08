@@ -659,6 +659,7 @@ the script uses it.
 - createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
 - createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+- OpenMaya 1.0 MFnSubd: the host has no subdivision surface node, so a surface is a polygon cage on a mesh node and its finer levels are worked out from that cage; edits and creases are kept beside the cage, base-level position writes land on the mesh, `convertToNurbs` returns kFailure with an empty array, and `tessellateViaNurbs` hands back the cage mesh.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -780,3 +781,10 @@ the script uses it.
 - OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
 - OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
 - OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
+- OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
+- OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
+- OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
+- OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
+- OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value
+- OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation

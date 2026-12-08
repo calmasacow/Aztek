@@ -42,7 +42,7 @@ MDagModifier	maya.OpenMaya	present	5	23	0
 MDagPath	maya.OpenMaya	present	36	27	5	getAllPathsBelow; getDrawOverrideInfo; isTemplated; matchTransform; pathCount		kInvalid
 MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
-MDataHandle	maya.OpenMaya	present	96	51	44	acceptedTypeIds; asAddr; asDouble2; asDouble4; asFloat2; asGenericBool; asGenericChar; asGenericDouble; asGenericFloat; asGenericInt; asGenericInt64; asGenericShort; asInt2; asLong2; asLong3; asNurbsCurve; asNurbsCurveTransformed; asNurbsSurface; asNurbsSurfaceTransformed; asShort2; asSubdSurface; asSubdSurfaceTransformed; asUChar; attribute; copyWritable; datablock; geometryTransformMatrix; isGeneric; numericType; set; set2Double; set2Float; set2Int; set2Short; set4Double; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericInt; setGenericInt64; setGenericShort; type; typeId		
+MDataHandle	maya.OpenMaya	present	96	95	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MEdit		missing class	10	0	10	(whole class)		
@@ -68,7 +68,7 @@ MFnAmbientLight		missing class	11	0	11	(whole class)
 MFnAnisotropyShader		missing class	21	0	21	(whole class)		
 MFnAreaLight		missing class	5	0	5	(whole class)		
 MFnArrayAttrsData		missing class	17	0	17	(whole class)		
-MFnAssembly		missing class	31	0	31	(whole class)		
+MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
 MFnBlinnShader		missing class	9	0	9	(whole class)		
@@ -127,7 +127,7 @@ MFnSpotLight		missing class	21	0	21	(whole class)
 MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
 MFnStringArrayData		missing class	10	0	10	(whole class)		
 MFnStringData	maya.OpenMaya	present	7	7	0			
-MFnSubd		missing class	80	0	80	(whole class)		
+MFnSubd	maya.OpenMaya	present	80	80	0			
 MFnSubdData		missing class	5	0	5	(whole class)		
 MFnSubdNames		missing class	25	0	25	(whole class)		
 MFnToolContext		missing class	6	0	6	(whole class)		
@@ -248,7 +248,7 @@ MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
-MTesselationParams		missing class	30	0	30	(whole class)		
+MTesselationParams	maya.OpenMaya	present	30	28	0			
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		
@@ -260,7 +260,7 @@ MTopologyClusterNode		missing class	4	0	4	(whole class)
 MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
 MTrimBoundaryArray		missing class	18	0	18	(whole class)		
 MTypeId	maya.OpenMaya	present	7	1	0			
-MURI		missing class	44	0	44	(whole class)		
+MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array		missing class	20	0	20	(whole class)		
 MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MUniqueString		missing class	12	0	12	(whole class)		
