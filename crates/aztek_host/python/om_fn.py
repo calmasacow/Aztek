@@ -6551,6 +6551,12 @@ class MFnMeshData(MFnBase):
         return MObject(o)
 
 
+class _TransformMatrix(MMatrix):
+    """A matrix value that remembers it came from a transformation."""
+
+    __slots__ = ()
+
+
 class MFnMatrixData(MFnBase):
     def _check(self, obj):
         if obj._kind != "data" or obj._fn != MFn.kMatrixData:
@@ -6558,7 +6564,11 @@ class MFnMatrixData(MFnBase):
 
     def create(self, m=None):
         o = MObject()
-        o._kind, o._fn, o._data = "data", MFn.kMatrixData, MMatrix(m) if m is not None else MMatrix()
+        o._kind, o._fn = "data", MFn.kMatrixData
+        if isinstance(m, MTransformationMatrix):
+            o._data = _TransformMatrix(m.asMatrix())
+        else:
+            o._data = MMatrix(m) if m is not None else MMatrix()
         self._obj = o
         return MObject(o)
 
@@ -6569,9 +6579,15 @@ class MFnMatrixData(MFnBase):
     def transformation(self):
         return MTransformationMatrix(self.matrix())
 
+    def isTransformation(self):
+        return isinstance(self._obj._data, _TransformMatrix)
+
     def set(self, m):
         self._check(self._obj)
-        self._obj._data = MMatrix(m._m if isinstance(m, _MatrixBase) else m.asMatrix())
+        if isinstance(m, MTransformationMatrix):
+            self._obj._data = _TransformMatrix(m.asMatrix())
+        else:
+            self._obj._data = MMatrix(m._m if isinstance(m, _MatrixBase) else m.asMatrix())
         return self
 
 

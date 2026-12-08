@@ -798,6 +798,7 @@ the script uses it.
 - OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
 - OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
 - OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
+- OpenMaya.MFnMatrixData: isTransformation answers for a value this class created from a transformation; a matrix read back from a scene attribute reports false because the scene stores the matrix without its origin
 - OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
 - OpenMaya.MTrimBoundaryArray: getMergedBoundary hands back the one curve a boundary holds; several curves have no merged curve in the host, so the result is a null object
 - OpenMaya.MFnDagNode: isInstancedAttribute reports false: every attribute of a node is shared by its instances here; model reports failure because the scene has no model node above the DAG
