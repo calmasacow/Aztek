@@ -213,7 +213,7 @@ MPxGeometryData	maya.OpenMayaMPx	present	12	17	0
 MPxGeometryIterator	maya.OpenMayaMPx	present	21	19	0			
 MPxImageFile		missing class	6	0	6	(whole class)		
 MPxImagePlane	maya.OpenMayaMPx	present	9	9	0			
-MPxMaterialInformation		missing class	7	0	7	(whole class)		
+MPxMaterialInformation	maya.OpenMayaMPx	present	7	9	0			
 MPxMayaAsciiFilter		missing class	6	0	6	(whole class)		
 MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)		
 MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			

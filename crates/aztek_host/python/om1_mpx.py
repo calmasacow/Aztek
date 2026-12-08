@@ -123,6 +123,47 @@ class MPxRepresentation:
 
     def getAssembly(self):
         return self._assembly
+class MPxMaterialInformation:
+    """What a viewport asks a material for: its channels as textures, and whether it changed.
+
+    A plug-in subclasses this and answers materialInfoIsDirty, connectAsTexture, textureDisconnected and
+    computeMaterial. The base keeps the material node and its kind. The host has no viewport material-information
+    consumer, so those four calls are the plug-in's to supply and report not implemented here.
+    """
+
+    kSimpleMaterial = 0
+    kTexture = 1
+    kOverrideDraw = 2
+
+    def __init__(self, materialNode=None):
+        if materialNode is None:
+            self.fMaterialNode = _om1.MObject.kNullObj
+        elif isinstance(materialNode, _om1.MObject) and not materialNode.isNull():
+            self.fMaterialNode = materialNode
+        else:
+            _om2._fail(message="MPxMaterialInformation needs the material node")
+        self.fMaterialType = MPxMaterialInformation.kSimpleMaterial
+
+    def useMaterialAsTexture(self):
+        return self.fMaterialType == MPxMaterialInformation.kTexture
+
+    def materialInfoIsDirty(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.materialInfoIsDirty must be implemented by the material")
+
+    def connectAsTexture(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.connectAsTexture must be implemented by the material")
+
+    def textureDisconnected(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.textureDisconnected must be implemented by the material")
+
+    def computeMaterial(self, data):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.computeMaterial must be implemented by the material")
+
+    @staticmethod
+    def className():
+        return "MPxMaterialInformation"
+
+
 
 
 class MPxAssembly(MPxNode):
