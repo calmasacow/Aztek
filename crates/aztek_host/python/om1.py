@@ -10391,3 +10391,53 @@ class MMeshIntersector:
         meshPoint._u = float(best_w[0])
         meshPoint._v = float(best_w[1])
         return None
+
+
+def _string_out(dst, value):
+    """Fills an MString or a one-slot sequence given as an out argument."""
+    text = str(value)
+    if dst is None:
+        return
+    if isinstance(dst, MString):
+        dst.set(text)
+    elif isinstance(dst, list):
+        dst[:] = [MString(text)]
+    else:
+        _put(dst, text)
+
+
+class MExternalContentLocationTable:
+    """Where the files an external-content entry names are kept: keyed locations, in the order they were added."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, data=None):
+        self._entries = []
+        if isinstance(data, MExternalContentLocationTable):
+            self._entries = [(k, v) for k, v in data._entries]
+        elif isinstance(data, dict):
+            self._entries = [(str(k), str(v)) for k, v in data.items()]
+
+    def addEntry(self, key, location):
+        self._entries.append((str(key), str(location)))
+        return None
+
+    def getEntry(self, index, key, location):
+        i = int(index)
+        if not 0 <= i < len(self._entries):
+            _om2._fail(status="kInvalidParameter", message="The entry index is outside the table")
+        k, v = self._entries[i]
+        _string_out(key, k)
+        _string_out(location, v)
+        return None
+
+    def getLocation(self, key, location):
+        name = str(key)
+        for k, v in self._entries:
+            if k == name:
+                _string_out(location, v)
+                return None
+        _om2._fail(status="kFailure", message="The table has no entry for %s" % (name,))
+
+    def length(self):
+        return len(self._entries)

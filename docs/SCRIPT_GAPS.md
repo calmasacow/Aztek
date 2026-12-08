@@ -691,6 +691,7 @@ the script uses it.
 - OpenMaya 1.0 MPointOnMesh: a value holder for the point, normal, face, triangle and barycentric weights an `MMeshIntersector` fills; it has no mesh of its own.
 - OpenMaya 1.0 MMeshIntersector: closest points are found by trying every triangle of the mesh through `MFnMesh`, not through an acceleration structure; the face list limits the triangles and a point farther than the maximum distance fails.
 - OpenMaya 1.0 MFnNonAmbientLight: `decayRate` reads and writes the light's `decayRate` attribute; the host's light shaders keep the value but need not use it for distance falloff.
+- OpenMaya 1.0 MExternalContentLocationTable: the table keeps its key/location entries in memory; the host has no external-content archive that reads or writes it with a file.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
