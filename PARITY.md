@@ -7022,3 +7022,13 @@ setup. The host has no `showMetadata`, so the stream list and activation come fr
 built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
 `crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.
+
+## Rendering relationship panel
+
+08/12/2026. `rendRelPanel` (13 procedures) is the panel that pairs an outliner with a rendering list, with Mode, Edit and
+List menus, a right-click copy of those menus, a menu bar switch, and a state string for the panel's save. The panel
+declares its `scriptedPanelType`, makes the two editors, lays them out in a vertical pane and tears them down again.
+The Mode menu switches between the light and shading-group lists, the List menu chooses single or multiple selection
+and all shading groups, and Edit adds or removes items and makes a shading group. The host has no `lightListEditor`, so
+the panel keeps a text list and the choices in option variables; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_rend_rel_panel.rs` and the batch script `crates/aztek_host/tests/batch/rend_rel_panel.mel`.
