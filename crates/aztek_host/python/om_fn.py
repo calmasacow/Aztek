@@ -6031,6 +6031,14 @@ class MFnPointArrayData(_MFnArrayData):
         return MPoint(v)
 
 
+class MFnUInt64ArrayData(_MFnArrayData):
+    _fn = MFn.kUInt64ArrayData
+    _array = MUint64Array
+
+    def _item(self, v):
+        return int(v) & 0xFFFFFFFFFFFFFFFF
+
+
 # The array data types plugs hold, by their data type names.
 _ARRAY_DATA_FN = {"doubleArray": MFn.kDoubleArrayData, "Int32Array": MFn.kIntArrayData, "pointArray": MFn.kPointArrayData}
 _ARRAY_DATA_NAME = {v: k for k, v in _ARRAY_DATA_FN.items()}

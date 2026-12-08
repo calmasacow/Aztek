@@ -4654,6 +4654,62 @@ MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData)
+
+
+def _adata_set(self, element, index=None):
+    """1.0's set: a whole array, or one element at an index."""
+    if index is None:
+        _om2._MFnArrayData.set(self, element)
+    else:
+        items = _om2._MFnArrayData._items(self)
+        i = int(index)
+        if i < 0 or i >= len(items):
+            _fail(message="(kInvalidParameter): index is outside the array")
+        items[i] = _om2._MFnArrayData._item(self, element)
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_length(self, ret=None):
+    return _om2._MFnArrayData.length(self)
+
+
+def _adata_array(self, ret=None):
+    return _to1(_om2._MFnArrayData.array(self))
+
+
+def _adata_copy_to(self, out, ret=None):
+    _arr_fill(out, _om2._MFnArrayData._items(self))
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_create(self, array=None, ret=None):
+    if isinstance(array, _Ptr) and ret is None:
+        ret, array = array, None
+    made = _om2._MFnArrayData.create(self, array)
+    _put(ret, 0)
+    return _to1(made)
+
+
+def _adata_getitem(self, i):
+    return _to1(_om2._MFnArrayData._items(self)[i])
+
+
+def _adata_setitem(self, i, value):
+    _om2._MFnArrayData._items(self)[i] = _om2._MFnArrayData._item(self, value)
+
+
+_ADATA_1 = {
+    "set": _adata_set,
+    "length": _adata_length,
+    "array": _adata_array,
+    "copyTo": _adata_copy_to,
+    "create": _adata_create,
+    "__getitem__": _adata_getitem,
+    "__setitem__": _adata_setitem,
+}
+
+
+MFnUInt64ArrayData = _v1(_om2.MFnUInt64ArrayData, _ADATA_1)
 MUserData = _v1(_om2.MUserData)
 
 
