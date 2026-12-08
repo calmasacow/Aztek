@@ -506,6 +506,7 @@ MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambd
 MAngle = _v1(_om2.MAngle)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
+MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MTime = _v1(_om2.MTime)
 MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
