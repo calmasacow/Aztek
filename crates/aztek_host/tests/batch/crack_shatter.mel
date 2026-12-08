@@ -1,0 +1,52 @@
+// crackShatter through the bundled scripts, with no display: a crack walk, the shard regions it makes and the shatter
+// itself.
+
+source crackShatter;
+
+string $plane[] = `polyPlane -w 4 -h 4 -sx 4 -sy 4 -name CSBatchPlane`;
+
+select -r CSBatchPlane.vtx[0];
+string $cracks[] = createCracks("CSBatchPlane", 2, 5, 0.0, 0);
+if (size($cracks) != 2)
+    error "createCracks did not return one entry per crack.";
+for ($crack in $cracks) {
+    if ($crack == "")
+        error "A crack has no edges.";
+}
+
+string $first[] = createFirstSplit("CSBatchPlane.vtx[0]", `polyEvaluate -edge CSBatchPlane`);
+if (size($first) != 2 || `match "polySplit *" $first[0]` == "")
+    error "createFirstSplit did not describe a split.";
+
+if (`edgeInCrack("CSBatchPlane.e[0]", $cracks)`)
+    error "A crack took an edge it does not hold.";
+
+select -r CSBatchPlane.vtx[0];
+string $made[] = `crackShatter("", 2, 8, 0, 0.0, 0.0, 11, 1, "", 0, 0)`;
+if (size($made) != 1 || !`objExists $made[0]`)
+    error "crackShatter did not make its object.";
+string $shards[] = `ls -flatten -type transform "*shard*"`;
+if (size($shards) < 2)
+    error "crackShatter did not break the surface into shards.";
+for ($shard in $shards) {
+    int $faceCount[] = `polyEvaluate -face $shard`;
+    if ($faceCount[0] < 1)
+        error ($shard + " is empty.");
+}
+
+// A marked face range fills its shard marks once.
+int $marks[] = {0, 0, 0, 0};
+string $expanded[] = expandUniqueList({"pShape.f[1:2]"}, 4, $marks);
+if (size($expanded) != 2 || $marks[1] != 4 || $marks[3] != 0)
+    error "expandUniqueList did not mark the range once.";
+
+// Two lines meeting at their middles.
+float $meet = getLineIntersection(<<0,0,0>>, <<2,0,0>>, <<1,-1,0>>, <<1,1,0>>);
+if (abs($meet - 0.5) > 0.0001)
+    error "getLineIntersection missed the crossing.";
+
+if (findClosestVertex("CSBatchPlane", <<-2,0,2>>) < 0)
+    error "findClosestVertex found nothing.";
+
+if (`nodeType $made[0]` == "")
+    error "The shattered object has no type.";

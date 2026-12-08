@@ -1,0 +1,95 @@
+// Panel Editor through the bundled startup script: the window, panel list, saved layouts, layout
+// contents and the panel history controls.
+
+source panelEditor;
+
+panelEditor("Layouts");
+if (!`window -exists panelArrangementWin`)
+    error "panelEditor should open its window.";
+if (`textScrollList -query -numberOfItems PanelEditorNewPanelScrollList` == 0)
+    error "the new panel list should be filled.";
+if (`textScrollList -query -numberOfItems PanelEditorLayoutsScrollList` == 0)
+    error "the layouts list should hold the current layout.";
+
+string $layouts[] = `textScrollList -query -allItems PanelEditorLayoutsScrollList`;
+if ($layouts[0] != "Current Layout")
+    error "the current layout should come first.";
+
+saveCurrentAsNamedLayout;
+int $saved = `textScrollList -query -numberOfItems PanelEditorLayoutsScrollList`;
+if ($saved != size($layouts) + 1)
+    error "saving should add one layout.";
+textFieldGrp -edit -text "Batch Layout" PanelEditorLayoutsTextFieldGrp;
+panelEd_LayoutNameChanged;
+string $renamed[] = `textScrollList -query -allItems PanelEditorLayoutsScrollList`;
+if (!`stringArrayContains "Batch Layout" $renamed`)
+    error "the layout should be renamed.";
+
+applyNamedPanelLayout;
+panelEd_LayoutSelectionChanged;
+optionMenu -edit -value "Single Pane" PanelEditorConfigurationOptionMenu;
+panelEd_ConfigChange;
+if (`optionMenu -query -value PanelEditorConfigurationOptionMenu` != "Single Pane")
+    error "the configuration menu should show the chosen layout.";
+
+panelEd_LayoutDependenceChange(0);
+string $config = `getPanel -cwl "Batch Layout"`;
+if (`panelConfiguration -query -sceneConfig $config`)
+    error "the layout should be scene independent.";
+panelEd_LayoutDependenceChange(1);
+if (!`panelConfiguration -query -sceneConfig $config`)
+    error "the layout should be scene dependent.";
+
+checkBox -edit -value true PanelEditorContentsStateCheckBox0;
+panelEd_LayoutEditFixedChange(0);
+int $fixed[] = `panelConfiguration -query -isFixedState $config`;
+if (size($fixed) > 0 && !$fixed[0])
+    error "the first pane should be fixed.";
+panelEd_LayoutEditUpdateBtnAction(0);
+panelEd_UpdateLayoutEditTab;
+panelEd_LayoutDependenceUpdate($config, 1);
+panelEd_PaneSeparatorChanged;
+
+string $panels[] = `textScrollList -query -allItems PanelEditorPanelsScrollList`;
+if (size($panels) == 0)
+    error "the panel list should not be empty.";
+string $victim = $panels[size($panels) - 1];
+textScrollList -edit -selectItem $victim PanelEditorPanelsScrollList;
+panelEd_PanelSelectionChanged;
+textFieldGrp -edit -text "Batch Panel" PanelEditorPanelsTextFieldGrp;
+panelEd_RenamePanel;
+string $after[] = `textScrollList -query -allItems PanelEditorPanelsScrollList`;
+if (!`stringArrayContains "Batch Panel" $after`)
+    error "the panel should be renamed.";
+
+optionMenu -edit -value "Batch Panel" PanelEditorContentsOptionMenu0;
+panelEd_PanelOptMenuChanged(0);
+
+intFieldGrp -edit -value1 6 PanelEditorHistoryDepthField;
+panelEd_HistoryDepth;
+if (`optionVar -query peHistoryDepth` != 6)
+    error "the history depth should be kept.";
+checkBoxGrp -edit -value1 false PanelEditorHistoryWrapGrp;
+panelEd_HistoryWrap;
+if (`optionVar -query peHistoryWrap` != 0)
+    error "the history wrap should be kept.";
+panelEd_HistoryClear;
+panelEd_HistoryBack;
+panelEd_HistoryForward;
+
+putCurrentNamedLayoutOnShelf;
+textScrollList -edit -selectItem "Batch Layout" PanelEditorLayoutsScrollList;
+putCurrentNamedLayoutOnShelf;
+
+deleteNamedPanelLayout;
+string $left[] = `textScrollList -query -allItems PanelEditorLayoutsScrollList`;
+if (`stringArrayContains "Batch Layout" $left`)
+    error "the layout should be deleted.";
+
+panelEd_GenerateLayoutTypes;
+textScrollList -edit -selectIndexedItem 1 PanelEditorNewPanelScrollList;
+panelEd_NewPanel;
+panelEd_UpdatePanelTab;
+panelEd_UpdateOptMenuPanelItems;
+
+print "panelEditor batch check passed.\n";

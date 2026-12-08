@@ -200,30 +200,48 @@ class MItDependencyGraph:
     kBreadthFirst = 1
     kNodeLevel = 0
     kPlugLevel = 1
+    kDependsOn = 0
+    kConnectedTo = 1
+    kEvaluationGraph = 2
 
-    def __init__(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=kNodeLevel):
+    def __init__(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=None, relationship=kDependsOn):
         if isinstance(root, MPlug):
             self._root_id = root._info()["node"]
             self._root_plug = MPlug(root)
         else:
             self._root_id = _check_node(root)
             self._root_plug = None
-        self._filter, self._dir, self._trav, self._level = filter, direction, traversal, level
+        if level is None:
+            level = MItDependencyGraph.kPlugLevel if self._root_plug is not None else MItDependencyGraph.kNodeLevel
+        self._filter = self._initial_filter = filter
+        self._dir, self._trav, self._level = direction, traversal, level
+        self._relationship = relationship
+        self._prune_filter = False
+        self._world_space = False
         self.reset()
 
     def reset(self):
-        self._stack = [(self._root_id, self._root_plug)]
+        root_plug = self._root_plug
+        self._stack = [(self._root_id, root_plug, (self._root_id,), (root_plug,))]
         self._seen = set()
         self._visited = []
         self._cur = None
+        self._prev = None
         self._advance()
         return self
 
-    def resetTo(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=kNodeLevel):
-        self.__init__(root, filter, direction, traversal, level)
+    def resetTo(self, root, filter=MFn.kInvalid, direction=kDownstream, traversal=kDepthFirst, level=None, relationship=kDependsOn):
+        self.__init__(root, filter, direction, traversal, level, relationship)
         return self
 
-    def _neighbours(self, id):
+    # -- what the iterator walks
+
+    def _item_key(self, id, plug):
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            return ("plug", plug.name())
+        return ("node", id)
+
+    def _node_neighbours(self, id):
         out = []
         for s, d in _api("node.connections", id=id):
             sid, _ = _split_plug(s)
@@ -234,18 +252,44 @@ class MItDependencyGraph:
                 out.append((sid, MPlug._named(s)))
         return out
 
+    def _plug_neighbours(self, plug):
+        out = []
+        name = plug.name()
+        id = plug._info()["node"]
+        for s, d in _api("node.connections", id=id):
+            if self._dir == MItDependencyGraph.kDownstream and s == name and d != name:
+                out.append((_split_plug(d)[0], MPlug._named(d)))
+            elif self._dir == MItDependencyGraph.kUpstream and d == name and s != name:
+                out.append((_split_plug(s)[0], MPlug._named(s)))
+        return out
+
+    def _neighbours(self, id, plug, node_path, plug_path):
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            pairs = self._plug_neighbours(plug)
+        else:
+            pairs = self._node_neighbours(id)
+        return [(nid, p, node_path + (nid,), plug_path + (p,)) for nid, p in pairs]
+
     def _advance(self):
         while self._stack:
-            id, plug = self._stack.pop() if self._trav == MItDependencyGraph.kDepthFirst else self._stack.pop(0)
-            if id in self._seen:
+            entry = self._stack.pop() if self._trav == MItDependencyGraph.kDepthFirst else self._stack.pop(0)
+            id, plug, node_path, plug_path = entry
+            key = self._item_key(id, plug)
+            if key in self._seen:
                 continue
-            self._seen.add(id)
-            nexts = self._neighbours(id)
-            self._stack.extend(reversed(nexts) if self._trav == MItDependencyGraph.kDepthFirst else nexts)
-            if self._filter == MFn.kInvalid or _node_object(id).hasFn(self._filter):
-                self._cur = (id, plug)
+            self._seen.add(key)
+            matches = self._filter == MFn.kInvalid or _node_object(id).hasFn(self._filter)
+            if not (self._prune_filter and not matches):
+                nxt = self._neighbours(id, plug, node_path, plug_path)
+                self._stack.extend(reversed(nxt) if self._trav == MItDependencyGraph.kDepthFirst else nxt)
+            if matches:
+                if self._cur is not None:
+                    self._prev = self._cur
+                self._cur = entry
                 self._visited.append((id, plug))
                 return
+        if self._cur is not None:
+            self._prev = self._cur
         self._cur = None
 
     def isDone(self):
@@ -256,11 +300,19 @@ class MItDependencyGraph:
         return self
 
     def prune(self):
-        """Don't go beyond the current node."""
-        if self._cur:
-            away = {n for n, _ in self._neighbours(self._cur[0])}
+        """Don't go beyond the current item."""
+        if self._cur is None:
+            return self
+        id, plug, _, _ = self._cur
+        if self._level == MItDependencyGraph.kPlugLevel and plug is not None:
+            away = {p.name() for _, p in self._plug_neighbours(plug)}
+            self._stack = [e for e in self._stack if e[1] is None or e[1].name() not in away]
+        else:
+            away = {n for n, _ in self._node_neighbours(id)}
             self._stack = [e for e in self._stack if e[0] not in away]
         return self
+
+    # -- the current item
 
     def currentNode(self):
         if self._cur is None:
@@ -269,6 +321,9 @@ class MItDependencyGraph:
 
     currentItem = currentNode
 
+    def thisNode(self):
+        return self.currentNode()
+
     def currentPlug(self):
         if self._cur is None or self._cur[1] is None:
             return MPlug()
@@ -276,20 +331,129 @@ class MItDependencyGraph:
 
     thisPlug = currentPlug
 
+    def previousPlug(self):
+        if self._prev is None or self._prev[1] is None:
+            return MPlug()
+        return MPlug(self._prev[1])
+
+    def thisNodeHasUnknownType(self):
+        return False
+
+    def nodeDepth(self):
+        return len(self._cur[2]) - 1 if self._cur is not None else 0
+
     def rootNode(self):
         return _node_object(self._root_id)
 
     def rootPlug(self):
         return MPlug(self._root_plug) if self._root_plug else MPlug()
 
-    def getNodesVisited(self):
-        return MObjectArray([_node_object(i) for i, _ in self._visited])
+    def getNodesVisited(self, arr=None):
+        got = MObjectArray([_node_object(i) for i, _ in self._visited])
+        if arr is None:
+            return got
+        arr[:] = list(got)
+        return None
 
-    def getPlugsVisited(self):
-        return MPlugArray([p for _, p in self._visited if p is not None])
+    def getPlugsVisited(self, arr=None):
+        got = MPlugArray([p for _, p in self._visited if p is not None])
+        if arr is None:
+            return got
+        arr[:] = list(got)
+        return None
+
+    def getNodePath(self, path=None):
+        if self._cur is None:
+            _fail(status="kFailure", message="Iterator is done")
+        got = MObjectArray([_node_object(i) for i in self._cur[2]])
+        if path is None:
+            return got
+        path[:] = list(got)
+        return None
+
+    def getPlugPath(self, path=None):
+        if self._cur is None:
+            _fail(status="kFailure", message="Iterator is done")
+        got = MPlugArray([p for p in self._cur[3] if p is not None])
+        if path is None:
+            return got
+        path[:] = list(got)
+        return None
+
+    # -- the settings
 
     def currentFilter(self):
         return self._filter
+
+    def setCurrentFilter(self, filter=MFn.kInvalid):
+        self._filter = filter
+        return None
+
+    def resetFilter(self):
+        self._filter = self._initial_filter
+        return None
+
+    def isPruningOnFilter(self):
+        return self._prune_filter
+
+    def enablePruningOnFilter(self):
+        self._prune_filter = True
+        return None
+
+    def disablePruningOnFilter(self):
+        self._prune_filter = False
+        return None
+
+    def isDirectionDownStream(self):
+        return self._dir == MItDependencyGraph.kDownstream
+
+    def currentDirection(self):
+        return self._dir
+
+    def toggleDirection(self):
+        self._dir = MItDependencyGraph.kUpstream if self._dir == MItDependencyGraph.kDownstream else MItDependencyGraph.kDownstream
+        self.reset()
+        return None
+
+    def isTraversalDepthFirst(self):
+        return self._trav == MItDependencyGraph.kDepthFirst
+
+    def currentTraversal(self):
+        return self._trav
+
+    def toggleTraversal(self):
+        self._trav = MItDependencyGraph.kBreadthFirst if self._trav == MItDependencyGraph.kDepthFirst else MItDependencyGraph.kDepthFirst
+        self.reset()
+        return None
+
+    def atNodeLevel(self):
+        return self._level == MItDependencyGraph.kNodeLevel
+
+    def currentLevel(self):
+        return self._level
+
+    def toggleLevel(self):
+        self._level = MItDependencyGraph.kPlugLevel if self._level == MItDependencyGraph.kNodeLevel else MItDependencyGraph.kNodeLevel
+        self.reset()
+        return None
+
+    def currentRelationship(self):
+        return self._relationship
+
+    def setCurrentRelationship(self, relationship):
+        if relationship not in (MItDependencyGraph.kDependsOn, MItDependencyGraph.kConnectedTo, MItDependencyGraph.kEvaluationGraph):
+            _fail(message="Unknown relationship")
+        self._relationship = relationship
+        self.reset()
+        return None
+
+    def setTraversalOverWorldSpaceDependents(self, on):
+        # The host keeps no world-space dependency graph, so the flag is kept and the walk stays in the local graph.
+        self._world_space = bool(on)
+        return None
+
+    def isTraversingOverWorldSpaceDependents(self):
+        return self._world_space
 
 
 class _MeshIter:
@@ -825,6 +989,278 @@ class MItMeshPolygon(_MeshIter):
 
     def zeroArea(self):
         return self.getArea() < 1e-12
+
+    # The remaining polygon members: colours, UV-space work and the face's shape.
+
+    def _corners(self):
+        a, b = self._m().face(self._index())
+        return list(range(a, b))
+
+    def polygon(self):
+        return self.currentItem()
+
+    def geomChanged(self):
+        _flush_points()
+        self._n = None
+        self._m()
+        return self
+
+    def hasColor(self, localVertexIndex=None):
+        m = self._m()
+        if not m.colors()["values"]:
+            return False
+        corners = self._corners()
+        if localVertexIndex is None:
+            return any(m.color_at(c) is not None for c in corners)
+        if not 0 <= localVertexIndex < len(corners):
+            _fail(message="Index out of range")
+        return m.color_at(corners[localVertexIndex]) is not None
+
+    def getColor(self, *args):
+        """The polygon's first colour, a corner's colour or a named colour set's first colour."""
+        index, color_set = None, None
+        for a in args:
+            if isinstance(a, bool):
+                continue
+            if isinstance(a, int):
+                index = int(a)
+            elif isinstance(a, str):
+                color_set = a
+        m = self._m()
+        corners = self._corners()
+        if index is not None:
+            if not 0 <= index < len(corners):
+                _fail(message="Index out of range")
+            c = m.color_at(corners[index], color_set)
+        else:
+            c = m.color_at(corners[0], color_set) if corners else None
+        return MColor(*c) if c is not None else MColor()
+
+    def getColors(self, colorSetName=None):
+        m = self._m()
+        if not m.colors(colorSetName)["values"]:
+            return MColorArray()
+        out = MColorArray()
+        for c in self._corners():
+            v = m.color_at(c, colorSetName)
+            out.append(MColor(*v) if v is not None else MColor())
+        return out
+
+    def numColors(self, colorSetName=None):
+        if not self._m().colors(colorSetName)["values"]:
+            return 0
+        return self.polygonVertexCount()
+
+    def getColorIndex(self, vertexIndex, colorSetName=None):
+        if not 0 <= vertexIndex < self.polygonVertexCount():
+            _fail(message="Index out of range")
+        return self._color_index(self._corners()[vertexIndex], colorSetName)
+
+    def getColorIndices(self, colorSetName=None):
+        m = self._m()
+        if not m.colors(colorSetName)["values"]:
+            return MIntArray()
+        return MIntArray([self._color_index(c, colorSetName) for c in self._corners()])
+
+    def _color_index(self, corner, color_set=None):
+        """The index a corner's colour has among the polygon's distinct colours, first seen first."""
+        mine = self._m().color_at(corner, color_set)
+        key = tuple(round(float(x), 5) for x in mine) if mine is not None else None
+        seen = {}
+        for c in self._corners():
+            v = self._m().color_at(c, color_set)
+            k = tuple(round(float(x), 5) for x in v) if v is not None else None
+            if k not in seen:
+                seen[k] = len(seen)
+            if k == key:
+                return seen[k]
+        return 0
+
+    def getUVSetNames(self):
+        try:
+            names = _cmds.polyUVSet(_api("node.info", id=self._shape)["path"], q=True, allUVSets=True)
+            return MStringArray(names or [])
+        except RuntimeError:
+            return MStringArray()
+
+    def _uv_triangles(self):
+        """Each fan triangle of the polygon as (points, UV pairs)."""
+        m = self._m()
+        corners = self._corners()
+        pts = [m.point(m.connects[c]) for c in corners]
+        uvs = [m.uv_of_corner(c) if m.has_uvs else (0.0, 0.0) for c in corners]
+        out = []
+        for k in range(1, len(corners) - 1):
+            out.append(((pts[0], pts[k], pts[k + 1]), (uvs[0], uvs[k], uvs[k + 1])))
+        return out
+
+    @staticmethod
+    def _barycentric(p, a, b, c):
+        v0, v1, v2 = b - a, c - a, p - a
+        d00, d01, d11 = v0 * v0, v0 * v1, v1 * v1
+        d20, d21 = v2 * v0, v2 * v1
+        den = d00 * d11 - d01 * d01
+        if abs(den) < 1e-20:
+            return (0.0, 0.0, 0.0)
+        w1 = (d11 * d20 - d01 * d21) / den
+        w2 = (d00 * d21 - d01 * d20) / den
+        return (1.0 - w1 - w2, w1, w2)
+
+    def getUVAtPoint(self, point, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        if not m.has_uvs:
+            _fail(status="kFailure", message="Mesh has no UVs")
+        p = MPoint(point)
+        if space == MSpace.kWorld:
+            p = m.to_object(p, space)
+        best = None
+        for pts, uvs in self._uv_triangles():
+            u, v, w = self._barycentric(p, *pts)
+            if u >= -1e-5 and v >= -1e-5 and w >= -1e-5:
+                return (u * uvs[0][0] + v * uvs[1][0] + w * uvs[2][0], u * uvs[0][1] + v * uvs[1][1] + w * uvs[2][1])
+            d = abs(min(u, v, w))
+            if best is None or d < best[0]:
+                best = (d, (u, v, w), uvs)
+        u, v, w = best[1]
+        return (u * best[2][0][0] + v * best[2][1][0] + w * best[2][2][0], u * best[2][0][1] + v * best[2][1][1] + w * best[2][2][1])
+
+    def getPointAtUV(self, uv, space=MSpace.kObject, uvSet=None, tolerance=0.0):
+        m = self._m()
+        if not m.has_uvs:
+            _fail(status="kFailure", message="Mesh has no UVs")
+        u0, v0 = (uv.v[0], uv.v[1]) if hasattr(uv, "v") else (uv[0], uv[1])
+        target = MPoint(float(u0), float(v0), 0.0)
+        best = None
+        for pts, uvs in self._uv_triangles():
+            a = MPoint(uvs[0][0], uvs[0][1], 0.0)
+            b = MPoint(uvs[1][0], uvs[1][1], 0.0)
+            c = MPoint(uvs[2][0], uvs[2][1], 0.0)
+            u, v, w = self._barycentric(target, a, b, c)
+            p = MPoint(u * pts[0].x + v * pts[1].x + w * pts[2].x, u * pts[0].y + v * pts[1].y + w * pts[2].y, u * pts[0].z + v * pts[1].z + w * pts[2].z)
+            d = abs(min(u, v, w))
+            if best is None or d < best[0]:
+                best = (d, p, (u, v, w), (pts, uvs))
+        d, p, (u, v, w), (pts, uvs) = best
+        if space == MSpace.kWorld:
+            p = p * m.world()
+        return p
+
+    def getAxisAtUV(self, uv, space=MSpace.kObject, uvSet=None, tolerance=0.0):
+        m = self._m()
+        p = MItMeshPolygon.getPointAtUV(self, uv, space, uvSet, tolerance)
+        normal = m.face_normal(self._index(), space)
+        # The tangent along U and along V of the triangle the UV falls in, from the UV derivatives.
+        u0, v0 = (uv.v[0], uv.v[1]) if hasattr(uv, "v") else (uv[0], uv[1])
+        target = MPoint(float(u0), float(v0), 0.0)
+        best = None
+        for pts, uvs in self._uv_triangles():
+            a = MPoint(uvs[0][0], uvs[0][1], 0.0)
+            b = MPoint(uvs[1][0], uvs[1][1], 0.0)
+            c = MPoint(uvs[2][0], uvs[2][1], 0.0)
+            u, v, w = self._barycentric(target, a, b, c)
+            d = abs(min(u, v, w))
+            if best is None or d < best[0]:
+                best = (d, pts, uvs)
+        _, pts, uvs = best
+        du = MPoint(uvs[1][0] - uvs[0][0], uvs[1][1] - uvs[0][1], 0.0)
+        dv = MPoint(uvs[2][0] - uvs[0][0], uvs[2][1] - uvs[0][1], 0.0)
+        det = du.x * dv.y - du.y * dv.x
+        if abs(det) < 1e-20:
+            return (normal, MVector(1, 0, 0), MVector(0, 1, 0))
+        e1 = MVector(pts[1] - pts[0])
+        e2 = MVector(pts[2] - pts[0])
+        u_t = (e1 * (dv.y / det) + e2 * (-du.y / det))
+        v_t = (e1 * (-dv.x / det) + e2 * (du.x / det))
+        if space == MSpace.kWorld:
+            u_t = u_t.transformAsNormal(m.world())
+            v_t = v_t.transformAsNormal(m.world())
+        return (normal, u_t.normal(), v_t.normal())
+
+    def _uv_signed_area(self):
+        pairs = []
+        for c in self._corners():
+            pairs.append(self._m().uv_of_corner(c) if self._m().has_uvs else (0.0, 0.0))
+        area = 0.0
+        for i in range(len(pairs)):
+            x1, y1 = pairs[i]
+            x2, y2 = pairs[(i + 1) % len(pairs)]
+            area += x1 * y2 - x2 * y1
+        return area * 0.5
+
+    def getUVArea(self, uvSet=None):
+        if not self._m().has_uvs:
+            return 0.0
+        return abs(self._uv_signed_area())
+
+    def zeroUVArea(self, uvSet=""):
+        return self.getUVArea(uvSet) < 1e-12
+
+    def isUVReversed(self, uvSet=None):
+        if not self._m().has_uvs:
+            return False
+        return self._uv_signed_area() < 0.0
+
+    def hasValidTriangulation(self):
+        return self.polygonVertexCount() >= 3
+
+    def isHoled(self):
+        # The kernel's polygons have a single loop: no face carries an interior hole.
+        return False
+
+    def isLamina(self):
+        m = self._m()
+        ef = m.edge_faces()
+        return any(len(ef[e]) > 2 for e in m.face_edges(self._index()))
+
+    def isStarlike(self):
+        m = self._m()
+        f = self._index()
+        n = m.face_normal(f)
+        vs = [m.point(v) for v in m.face_vertices(f)]
+        if len(vs) < 3:
+            return False
+        center = m.face_center(f)
+        for i in range(len(vs)):
+            a, b = vs[i], vs[(i + 1) % len(vs)]
+            if ((b - a) ^ (center - a)) * n <= 0:
+                return False
+        return True
+
+    def tangentIndex(self, vertex, uvSet=None):
+        m = self._m()
+        if not 0 <= vertex < self.polygonVertexCount():
+            _fail(message="Index out of range")
+        i = m.tangent_ids(uvSet)[m.offsets[self._index()] + vertex]
+        return 0 if i < 0 else i
+
+    def setUV(self, vertexId, uvPoint, uvSet=None):
+        m = self._m()
+        if not 0 <= vertexId < self.polygonVertexCount():
+            _fail(message="Index out of range")
+        u, v = (uvPoint.v[0], uvPoint.v[1]) if hasattr(uvPoint, "v") else (uvPoint[0], uvPoint[1])
+        self._put_uvs({m.offsets[self._index()] + vertexId: (u, v)})
+        return self
+
+    def setUVs(self, uArray, vArray, uvSet=None):
+        if not len(uArray) == len(vArray) == self.polygonVertexCount():
+            _fail(message="The arrays differ in length")
+        m = self._m()
+        self._put_uvs({c: (uArray[k], vArray[k]) for k, c in enumerate(self._corners())})
+        return self
+
+    def _put_uvs(self, updates):
+        m = self._m()
+        us, vs = [], []
+        for c in range(m.num_corners):
+            if c in updates:
+                u, v = updates[c]
+            elif m.has_uvs:
+                u, v = m.uv_of_corner(c)
+            else:
+                u = v = 0.0
+            us.append(float(u))
+            vs.append(float(v))
+        _cmds.setMeshUVs(_api("node.info", id=m.shape)["path"], u=us, v=vs)
 
 
 class MItMeshFaceVertex(_MeshIter):

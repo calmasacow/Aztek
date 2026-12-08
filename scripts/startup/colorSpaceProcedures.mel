@@ -1,4 +1,800 @@
+// Colour-space controls for the Attribute Editor.  The procedures read the scene's colour
+// management through colorManagementPrefs and keep the small per-node state that this build
+// does not store on the node in option variables (see docs/SCRIPT_GAPS.md).
+
 global proc string[] getInputColorSpaceNames()
 {
     return `colorManagementPrefs -query -inputSpaceNames`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------------------------
+
+proc string csNodeOf(string $plug)
+{
+    string $bits[];
+    tokenize $plug "." $bits;
+    return size($bits) > 0 ? $bits[0] : "";
+}
+
+proc int csAttrThere(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    return `attributeExists $attr $node`;
+}
+
+// A node counts as colour managed when the scene has colour management on and the node either
+// carries the enabled attribute or has no opinion of its own.
+proc int csNodeManaged(string $node)
+{
+    if (!`colorManagementPrefs -query -cmEnabled`)
+        return 0;
+    if (csAttrThere($node, "colorManagementEnabled")) {
+        if (`isConnected "defaultColorMgtGlobals.cmEnabled" ($node + ".colorManagementEnabled")`)
+            return 1;
+        // This build does not wire the per-node switch, so the scene setting stands in for it.
+        return 1;
+    }
+    return 1;
+}
+
+proc int csViewUsed(string $node)
+{
+    if (csAttrThere($node, "viewNameUsed"))
+        return `getAttr ($node + ".viewNameUsed")`;
+    int $stored = 0;
+    catchQuiet($stored = `optionVar -query ("csViewUsed_" + $node)`);
+    return $stored;
+}
+
+proc csSetViewUsed(string $node, int $value)
+{
+    if (csAttrThere($node, "viewNameUsed"))
+        setAttr ($node + ".viewNameUsed") $value;
+    optionVar -intValue ("csViewUsed_" + $node) $value;
+}
+
+proc string csViewName(string $node)
+{
+    if (csAttrThere($node, "viewNameStr"))
+        return `getAttr ($node + ".viewNameStr")`;
+    string $stored = "";
+    int $missed = catchQuiet($stored = `optionVar -query ("csViewName_" + $node)`);
+    if ($missed || $stored == "" || $stored == "0")
+        return "<N/A>";
+    return $stored;
+}
+
+proc csSetViewName(string $node, string $value)
+{
+    if (csAttrThere($node, "viewNameStr"))
+        setAttr ($node + ".viewNameStr") -type "string" $value;
+    optionVar -stringValue ("csViewName_" + $node) $value;
+}
+
+// The views a colour space offers.  A build that does not take the space as an argument answers
+// with the views it knows, which is the closest it can get.
+proc string[] csViewsOf(string $space)
+{
+    string $views[];
+    if (catchQuiet($views = `colorManagementPrefs -query -viewDisplayNames $space`))
+        $views = `colorManagementPrefs -query -viewDisplayNames`;
+    return $views;
+}
+
+// Families belonging to one space.  The fallback keeps a single named group so the menu stays
+// hierarchical when the build cannot answer per space.
+proc string[] csFamiliesOf(string $space)
+{
+    string $families[];
+    if (catchQuiet($families = `colorManagementPrefs -query -inputSpaceFamilies $space`) || size($families) == 0)
+        $families = {"Colour Spaces"};
+    return $families;
+}
+
+proc int csHasSubmenu(string $item)
+{
+    string $kids[];
+    if (catchQuiet($kids = `menu -query -itemArray $item`))
+        return 0;
+    return size($kids) > 0;
+}
+
+proc string csSpaceOf(string $node)
+{
+    if (csAttrThere($node, "colorSpace"))
+        return `getAttr ($node + ".colorSpace")`;
+    return "";
+}
+
+proc csWriteSpace(string $plug, string $space)
+{
+    setAttr $plug -type "string" $space;
+}
+
+// ---------------------------------------------------------------------------------------------
+// File-rule note under the control
+// ---------------------------------------------------------------------------------------------
+
+proc csFileRulesNote(string $node)
+{
+    string $path = "";
+    int $found = 0;
+    if (!catchQuiet($path = `getAttr ($node + ".fileTextureName")`))
+        $found = 1;
+    else if (!catchQuiet($path = `getAttr ($node + ".imageName")`))
+        $found = 1;
+    else if (!catchQuiet($path = `getAttr ($node + ".filename")`))
+        $found = 1;
+    if (!$found)
+        return;
+
+    if ($path == "" || (csAttrThere($node, "ignoreColorSpaceFileRules") && `getAttr ($node + ".ignoreColorSpaceFileRules")`))
+        return;
+
+    string $wanted = "";
+    if (catchQuiet($wanted = `colorManagementFileRules -evaluate $path`))
+        return;
+    string $current = csSpaceOf($node);
+    if ($wanted != $current)
+        warning ("The file rules expect colour space " + $wanted + " for " + $path + ".");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Menu construction
+// ---------------------------------------------------------------------------------------------
+
+// Paint the warning line and the menu's background from the current selection.
+proc csMarkWarning(string $menu, string $text, string $selection, string $valid[], string $node)
+{
+    int $known = `stringArrayContains $selection $valid`;
+    if (!$known) {
+        if (`colorManagementPrefs -query -ociov2Enabled`) {
+            string $missing[] = `colorManagementPrefs -query -missingColorSpaceNodes`;
+            if (size($missing) == 0) {
+                text -edit -visible true -label ("The colour space " + $selection + " is not active in this configuration.") $text;
+            } else {
+                button -edit -backgroundColor 1.0 0.0 0.0 $menu;
+                string $arrow = $menu + "Button";
+                iconTextButton -edit -backgroundColor 1.0 0.0 0.0 $arrow;
+                text -edit -visible true -label ("The colour space " + $selection + " was not found.") $text;
+            }
+        } else {
+            optionMenu -edit -backgroundColor 1.0 0.0 0.0 $menu;
+            text -edit -visible true -label ("The colour space " + $selection + " was not found.") $text;
+        }
+    } else {
+        if (`colorManagementPrefs -query -ociov2Enabled`) {
+            button -edit -backgroundColor 0.37109375 0.37109375 0.37109375 $menu;
+            iconTextButton -edit -backgroundColor 0.37109375 0.37109375 0.37109375 ($menu + "Button");
+        } else {
+            optionMenu -edit -backgroundColor 0.37109375 0.37109375 0.37109375 $menu;
+        }
+        text -edit -visible false $text;
+    }
+    csFileRulesNote($node);
+}
+
+// Attach the choosing command to each item of a built hierarchy.
+proc csWireItems(string $item, string $button, string $warning, string $plug)
+{
+    if (csHasSubmenu($item)) {
+        string $kids[] = `menu -query -itemArray $item`;
+        for ($kid in $kids)
+            csWireItems($kid, $button, $warning, $plug);
+        return;
+    }
+    string $label = `menuItem -query -label $item`;
+    menuItem -edit -command ("updateColorSpaceFromMenuPopup \"" + $button + "\" \"" + $warning + "\" \"" + $label + "\" \"" + $plug + "\"") $item;
+}
+
+proc csFillMenu(string $button, string $popup, string $warning, string $selection, string $plug, string $spaces[], int $rebuild)
+{
+    string $was = `setParent -query`;
+    setParent -menu $popup;
+
+    if ($rebuild) {
+        popupMenu -edit -deleteAllItems $popup;
+        string $groups[];
+        for ($space in $spaces) {
+            string $parent = $popup;
+            string $family[];
+            $family = csFamiliesOf($space);
+            for ($f in $family) {
+                int $seen = 0;
+                for ($g in $groups) {
+                    if (`menuItem -query -exists $g` && `menuItem -query -label $g` == $f) {
+                        $parent = $g;
+                        $seen = 1;
+                    }
+                }
+                if (!$seen) {
+                    $parent = `menuItem -subMenu true -label $f -parent $parent`;
+                    $groups[size($groups)] = $parent;
+                }
+            }
+            menuItem -label $space -parent $parent
+                -command ("updateColorSpaceFromMenuPopup \"" + $button + "\" \"" + $warning + "\" \"" + $space + "\" \"" + $plug + "\"");
+            setParent -menu $popup;
+        }
+    } else {
+        string $items[] = `popupMenu -query -itemArray $popup`;
+        for ($item in $items)
+            csWireItems($item, $button, $warning, $plug);
+    }
+    setParent $was;
+}
+
+proc csRefreshMenu(string $menu, string $warning, string $selection, string $plug, int $rebuild)
+{
+    if (`colorManagementPrefs -query -ociov2Enabled`) {
+        if (!`button -query -exists $menu`)
+            return;
+
+        string $node = csNodeOf($plug);
+        if ($node == "" || !`objExists $node`)
+            return;
+
+        string $was = `setParent -query`;
+        if (csNodeManaged($node)) {
+            string $spaces[] = getInputColorSpaceNames();
+            string $shown[] = $spaces;
+            if (!`stringArrayContains $selection $spaces`)
+                $shown[size($shown)] = $selection;
+
+            csFillMenu($menu, ($menu + "|colorSpaceMenuPopupLabel"), $warning, $selection, $plug, $shown, $rebuild);
+            csFillMenu($menu, ($menu + "Button|colorSpaceMenuPopupButton"), $warning, $selection, $plug, $shown, $rebuild);
+
+            button -edit -label $selection $menu;
+            csMarkWarning($menu, $warning, $selection, $spaces, $node);
+
+            string $desc = "";
+            catchQuiet($desc = `colorManagementPrefs -query -inputSpaceDescription $selection`);
+            button -edit -annotation $desc $menu;
+            button -edit -enable `colorManagementPrefs -query -cmEnabled` $menu;
+            iconTextButton -edit -enable `colorManagementPrefs -query -cmEnabled` ($menu + "Button");
+        } else {
+            string $labelPopup = $menu + "|colorSpaceMenuPopupLabel";
+            string $old[];
+            if (!catchQuiet($old = `popupMenu -query -itemArray $labelPopup`)) {
+                setParent -menu $labelPopup;
+                for ($one in $old)
+                    deleteUI -mi $one;
+            }
+            string $buttonPopup = $menu + "Button|colorSpaceMenuPopupButton";
+            if (!catchQuiet($old = `popupMenu -query -itemArray $buttonPopup`)) {
+                setParent -menu $buttonPopup;
+                for ($one in $old)
+                    deleteUI -mi $one;
+            }
+            button -edit -label "Colour management is off" $menu;
+            button -edit -enable false $menu;
+            iconTextButton -edit -enable false ($menu + "Button");
+        }
+        setParent $was;
+    } else {
+        if (!`optionMenu -query -exists $menu`)
+            return;
+
+        setParent -menu $menu;
+        string $old[] = `optionMenu -query -itemListLong $menu`;
+        for ($one in $old)
+            deleteUI -mi $one;
+
+        string $node = csNodeOf($plug);
+        if (csNodeManaged($node)) {
+            string $spaces[] = getInputColorSpaceNames();
+            string $shown[] = $spaces;
+            if (!`stringArrayContains $selection $spaces`) {
+                $shown[size($shown)] = $selection;
+                $shown = `sort $shown`;
+            }
+            for ($one in $shown)
+                menuItem -label $one;
+            optionMenu -edit -value $selection $menu;
+            csMarkWarning($menu, $warning, $selection, $spaces, $node);
+            optionMenu -edit -enable `colorManagementPrefs -query -cmEnabled` $menu;
+        } else {
+            menuItem -label "Colour management is off";
+            optionMenu -edit -enable false $menu;
+        }
+        setParent -menu "..";
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Menu selection and callbacks
+// ---------------------------------------------------------------------------------------------
+
+global proc updateColorSpaceFromMenuPopup(string $menu, string $warningText, string $selection, string $colorSpaceAttr)
+{
+    button -edit -label $selection $menu;
+    string $desc = "";
+    catchQuiet($desc = `colorManagementPrefs -query -inputSpaceDescription $selection`);
+    button -edit -annotation $desc $menu;
+    setColorSpaceAttrCB($menu, $colorSpaceAttr);
+}
+
+global proc setColorSpaceAttrCB(string $menu, string $colorSpaceAttr)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($colorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    if (`colorManagementPrefs -query -ociov2Enabled`) {
+        csSetViewUsed($node, 0);
+        csSetViewName($node, "<N/A>");
+        csWriteSpace($colorSpaceAttr, `button -query -label $menu`);
+    } else {
+        csWriteSpace($colorSpaceAttr, `optionMenu -query -value $menu`);
+    }
+}
+
+global proc onColorSpaceProceduresEnableChange(string $colorSpaceAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($colorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    int $on = csNodeManaged($node);
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    control -edit -enable $on $column;
+}
+
+global proc onColorSpaceProceduresConfigChange(string $colorSpaceAttr, string $menu)
+{
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    string $warning = $column + "|colorSpaceWarningText";
+    if (`colorManagementPrefs -query -ociov2Enabled`)
+        csRefreshMenu($menu, $warning, `button -query -label $menu`, $colorSpaceAttr, 1);
+    else
+        csRefreshMenu($menu, $warning, `optionMenu -query -value $menu`, $colorSpaceAttr, 1);
+}
+
+global proc onColorSpaceProceduresAttributeChange(string $menu, string $warningText, string $colorSpaceAttr)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($colorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    if (`colorManagementPrefs -query -ociov2Enabled`) {
+        csSetViewUsed($node, 0);
+        csSetViewName($node, "<N/A>");
+    }
+    csRefreshMenu($menu, $warningText, csSpaceOf($node), $colorSpaceAttr, 1);
+}
+
+proc csWatchSpace(string $colorSpaceAttr, string $menu, string $warning)
+{
+    string $node = csNodeOf($colorSpaceAttr);
+    scriptJob -replacePrevious -parent $menu -event "colorMgtConfigChanged"
+        ("onColorSpaceProceduresConfigChange \"" + $colorSpaceAttr + "\" \"" + $menu + "\"");
+    if (csAttrThere($node, "colorSpace"))
+        scriptJob -parent $menu -attributeChange $colorSpaceAttr
+            ("onColorSpaceProceduresAttributeChange \"" + $menu + "\" \"" + $warning + "\" \"" + $colorSpaceAttr + "\"");
+    scriptJob -parent $menu -event "colorMgtEnabledChanged"
+        ("onColorSpaceProceduresEnableChange \"" + $colorSpaceAttr + "\" \"" + $menu + "\"");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Colour-space control
+// ---------------------------------------------------------------------------------------------
+
+proc csBuildSpaceControl(string $plug, string $label)
+{
+    if (`colorManagementPrefs -query -ociov2Enabled`) {
+        columnLayout -adjustableColumn true colorSpaceColumnLayout;
+            rowLayout -numberOfColumns 3 colorSpaceRowLayout;
+                text -label $label colorSpaceMenuText;
+                string $menu = `button -label "" -height 18 colorSpaceMenu`;
+                string $arrow = `iconTextButton -image "popupMenuIcon.png" -width 18 -height 18 colorSpaceMenuButton`;
+                iconTextButton -edit -backgroundColor 0.37109375 0.37109375 0.37109375 $arrow;
+                popupMenu -button 1 -parent $menu colorSpaceMenuPopupLabel;
+                popupMenu -button 1 -parent $arrow colorSpaceMenuPopupButton;
+                setParent ..;
+            string $warning = `text -font "boldLabelFont" -align "center" -label "" colorSpaceWarningText`;
+            setParent -menu ..;
+        setParent ..;
+
+        csRefreshMenu($menu, $warning, csSpaceOf(csNodeOf($plug)), $plug, 1);
+        csWatchSpace($plug, $menu, $warning);
+    } else {
+        columnLayout -adjustableColumn true colorSpaceColumnLayout;
+            rowLayout -numberOfColumns 2 colorSpaceRowLayout;
+                text -label $label colorSpaceMenuText;
+                string $menu = `optionMenu -label "" colorSpaceMenu`;
+                setParent ..;
+            string $warning = `text -font "boldLabelFont" -align "center" -label "" colorSpaceWarningText`;
+            setParent -menu ..;
+        setParent ..;
+
+        optionMenu -edit -changeCommand ("setColorSpaceAttrCB \"" + $menu + "\" \"" + $plug + "\"") $menu;
+        csRefreshMenu($menu, $warning, csSpaceOf(csNodeOf($plug)), $plug, 1);
+        csWatchSpace($plug, $menu, $warning);
+    }
+}
+
+global proc AEcolorSpaceNew(string $colorSpaceAttr)
+{
+    csBuildSpaceControl($colorSpaceAttr, "Color Space");
+}
+
+global proc PPcolorSpaceControl(string $plug, string $label, string $annot)
+{
+    csBuildSpaceControl($plug, $label);
+}
+
+global proc AEcolorSpaceReplace(string $colorSpaceAttr)
+{
+    string $here = `setParent -query`;
+    string $menu = $here + "|colorSpaceColumnLayout|colorSpaceRowLayout|colorSpaceMenu";
+    string $warning = $here + "|colorSpaceColumnLayout|colorSpaceWarningText";
+
+    if (!`control -exists $menu`)
+        return;
+    if (!`colorManagementPrefs -query -ociov2Enabled`)
+        optionMenu -edit -changeCommand ("setColorSpaceAttrCB \"" + $menu + "\" \"" + $colorSpaceAttr + "\"") $menu;
+
+    csRefreshMenu($menu, $warning, csSpaceOf(csNodeOf($colorSpaceAttr)), $colorSpaceAttr, 0);
+    csWatchSpace($colorSpaceAttr, $menu, $warning);
+}
+
+// ---------------------------------------------------------------------------------------------
+// View-name-used control
+// ---------------------------------------------------------------------------------------------
+
+global proc onViewNameUsedAttrEnable(string $viewNameUsedAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($viewNameUsedAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    int $hasViews = size(csViewsOf(csSpaceOf($node))) > 0;
+    int $on = csNodeManaged($node) && $hasViews;
+
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    control -edit -enable $on $column;
+}
+
+global proc onViewNameUsedAttrChange(string $viewNameUsedAttr, string $menu)
+{
+    string $node = csNodeOf($viewNameUsedAttr);
+    if (`control -exists $menu`)
+        checkBox -edit -value (csViewUsed($node)) $menu;
+
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    if (csViewUsed($node)) {
+        string $views[] = csViewsOf(csSpaceOf($node));
+        if (size($views) > 0)
+            csSetViewName($node, $views[0]);
+    } else {
+        csSetViewName($node, "<N/A>");
+    }
+}
+
+global proc onInvertViewNameUsedWhenColorSpaceAttrChange(string $colorSpaceAttr, string $viewNameUsedAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($colorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    int $hasViews = size(csViewsOf(csSpaceOf($node))) > 0;
+    int $on = csNodeManaged($node) && $hasViews;
+
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    control -edit -enable $on $column;
+}
+
+proc csWatchViewUsed(string $viewNameUsedAttr, string $menu)
+{
+    string $node = csNodeOf($viewNameUsedAttr);
+    scriptJob -replacePrevious -parent $menu -event "colorMgtConfigChanged"
+        ("onViewNameUsedAttrEnable \"" + $viewNameUsedAttr + "\" \"" + $menu + "\"");
+    if (csAttrThere($node, "viewNameUsed"))
+        scriptJob -parent $menu -attributeChange $viewNameUsedAttr
+            ("onViewNameUsedAttrChange \"" + $viewNameUsedAttr + "\" \"" + $menu + "\"");
+    scriptJob -parent $menu -event "colorMgtEnabledChanged"
+        ("onViewNameUsedAttrEnable \"" + $viewNameUsedAttr + "\" \"" + $menu + "\"");
+
+    if (csAttrThere($node, "colorSpace"))
+        scriptJob -parent $menu -attributeChange ($node + ".colorSpace")
+            ("onInvertViewNameUsedWhenColorSpaceAttrChange \"" + $node + ".colorSpace\" \"" + $viewNameUsedAttr + "\" \"" + $menu + "\"");
+}
+
+global proc AEinvertViewNameUsedNewImp(string $viewNameUsedAttr, string $label)
+{
+    if (!`colorManagementPrefs -query -ociov2Enabled`)
+        return;
+
+    string $here = `setParent -query`;
+    string $menu = $here + "|invertViewNameUsedColumnLayout|invertViewNameUsedRowLayout|invertViewNameUsedCheckBox";
+
+    columnLayout -adjustableColumn true -enable (csViewUsed(csNodeOf($viewNameUsedAttr))) invertViewNameUsedColumnLayout;
+        rowLayout -numberOfColumns 1 invertViewNameUsedRowLayout;
+            checkBox -label $label invertViewNameUsedCheckBox;
+            checkBox -edit -value (csViewUsed(csNodeOf($viewNameUsedAttr))) invertViewNameUsedCheckBox;
+            checkBox -edit -changeCommand ("setViewNameUsedAttrCB \"" + $menu + "\" \"" + $viewNameUsedAttr + "\"") invertViewNameUsedCheckBox;
+        setParent ..;
+        string $note = "";
+        catchQuiet($note = `rowLayout -edit -annotation "Use the named view instead of the default one." invertViewNameUsedRowLayout`);
+    setParent ..;
+
+    csWatchViewUsed($viewNameUsedAttr, $menu);
+    onViewNameUsedAttrEnable($viewNameUsedAttr, $menu);
+}
+
+global proc AEinvertViewNameUsedNew(string $viewNameUsedAttr)
+{
+    AEinvertViewNameUsedNewImp($viewNameUsedAttr, "Use View Name");
+}
+
+global proc setViewNameUsedAttrCB(string $menu, string $viewNameUsedAttr)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($viewNameUsedAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    int $chosen = `checkBox -query -value $menu`;
+    if (!$chosen) {
+        csSetViewUsed($node, 0);
+        csSetViewName($node, "<N/A>");
+    } else {
+        string $views[] = csViewsOf(csSpaceOf($node));
+        csSetViewName($node, size($views) > 0 ? $views[0] : "<N/A>");
+        csSetViewUsed($node, 1);
+    }
+}
+
+global proc AEinvertViewNameUsedReplace(string $viewNameUsedAttr)
+{
+    if (!`colorManagementPrefs -query -ociov2Enabled`)
+        return;
+
+    string $here = `setParent -query`;
+    string $menu = $here + "|invertViewNameUsedColumnLayout|invertViewNameUsedRowLayout|invertViewNameUsedCheckBox";
+    if (!`control -exists $menu`)
+        return;
+
+    checkBox -edit -value (csViewUsed(csNodeOf($viewNameUsedAttr))) $menu;
+    checkBox -edit -changeCommand ("setViewNameUsedAttrCB \"" + $menu + "\" \"" + $viewNameUsedAttr + "\"") $menu;
+    csWatchViewUsed($viewNameUsedAttr, $menu);
+    onViewNameUsedAttrEnable($viewNameUsedAttr, $menu);
+}
+
+global proc PPinvertViewNameUsedControl(string $plug, string $label, string $annot)
+{
+    AEinvertViewNameUsedNewImp($plug, $label);
+}
+
+// ---------------------------------------------------------------------------------------------
+// View-name control
+// ---------------------------------------------------------------------------------------------
+
+global proc onViewNameStrAttrEnable(string $viewNameStrAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($viewNameStrAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    control -edit -enable (csNodeManaged($node)) $column;
+    control -edit -visible (csViewUsed($node)) $column;
+}
+
+global proc onViewNameStrAttrChange(string $viewNameStrAttr, string $menu)
+{
+    updateInvertViewNameStrMenu($viewNameStrAttr, $menu);
+}
+
+global proc updateInvertViewNameStrMenu(string $viewNameStrAttr, string $menu)
+{
+    if (!`control -query -exists $menu`)
+        return;
+    string $node = csNodeOf($viewNameStrAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    string $old[] = `optionMenu -query -itemListLong $menu`;
+    for ($one in $old)
+        deleteUI -mi $one;
+
+    string $views[];
+    if (csViewUsed($node))
+        $views = csViewsOf(csSpaceOf($node));
+    if (size($views) == 0)
+        $views[0] = "<N/A>";
+
+    for ($v in $views)
+        menuItem -label $v -parent $menu;
+
+    string $selected = csViewName($node);
+    if (`stringArrayContains $selected $views`) {
+        optionMenu -edit -value $selected $menu;
+    } else {
+        warning ("The view " + $selected + " is not one this colour space offers.");
+        optionMenu -edit -value $views[0] $menu;
+    }
+    onViewNameStrAttrEnable($viewNameStrAttr, $menu);
+}
+
+proc csWatchViewName(string $viewNameStrAttr, string $menu)
+{
+    string $node = csNodeOf($viewNameStrAttr);
+    scriptJob -replacePrevious -parent $menu -event "colorMgtConfigChanged"
+        ("onViewNameStrAttrEnable \"" + $viewNameStrAttr + "\" \"" + $menu + "\"");
+    if (csAttrThere($node, "viewNameStr"))
+        scriptJob -parent $menu -attributeChange $viewNameStrAttr
+            ("onViewNameStrAttrChange \"" + $viewNameStrAttr + "\" \"" + $menu + "\"");
+    scriptJob -parent $menu -event "colorMgtEnabledChanged"
+        ("onViewNameStrAttrEnable \"" + $viewNameStrAttr + "\" \"" + $menu + "\"");
+
+    if (csAttrThere($node, "viewNameUsed"))
+        scriptJob -parent $menu -attributeChange ($node + ".viewNameUsed")
+            ("updateInvertViewNameStrMenu \"" + $viewNameStrAttr + "\" \"" + $menu + "\"");
+}
+
+global proc AEinvertViewNameStrNewImp(string $viewNameStrAttr, string $label)
+{
+    if (!`colorManagementPrefs -query -ociov2Enabled`)
+        return;
+
+    string $here = `setParent -query`;
+    string $menu = $here + "|invertViewNameStrColumnLayout|invertViewNameStrRowLayout|invertViewNameStrOptionMenu";
+
+    string $node = csNodeOf($viewNameStrAttr);
+    string $views[];
+    if (csViewUsed($node))
+        $views = csViewsOf(csSpaceOf($node));
+    if (size($views) == 0)
+        $views[0] = "<N/A>";
+
+    columnLayout -adjustableColumn true -visible (csViewUsed($node)) invertViewNameStrColumnLayout;
+        rowLayout -numberOfColumns 2 invertViewNameStrRowLayout;
+            text -label $label invertViewNameStrOptionMenuText;
+            optionMenu -label "" invertViewNameStrOptionMenu;
+            for ($v in $views)
+                menuItem -label $v;
+            optionMenu -edit -value (csViewName($node)) invertViewNameStrOptionMenu;
+            optionMenu -edit -changeCommand ("setViewNameStrAttrCB \"" + $viewNameStrAttr + "\" \"" + $menu + "\"") invertViewNameStrOptionMenu;
+        setParent ..;
+    setParent ..;
+
+    csWatchViewName($viewNameStrAttr, $menu);
+}
+
+global proc AEinvertViewNameStrNew(string $ignoreColorSpaceAttr)
+{
+    AEinvertViewNameStrNewImp($ignoreColorSpaceAttr, "View Name");
+}
+
+global proc setViewNameStrAttrCB(string $viewNameStrAttr, string $menu)
+{
+    csSetViewName(csNodeOf($viewNameStrAttr), `optionMenu -query -value $menu`);
+}
+
+global proc AEinvertViewNameStrReplace(string $viewNameStrAttr)
+{
+    if (!`colorManagementPrefs -query -ociov2Enabled`)
+        return;
+
+    string $here = `setParent -query`;
+    string $menu = $here + "|invertViewNameStrColumnLayout|invertViewNameStrRowLayout|invertViewNameStrOptionMenu";
+    if (!`control -exists $menu`)
+        return;
+
+    updateInvertViewNameStrMenu($viewNameStrAttr, $menu);
+    optionMenu -edit -changeCommand ("setViewNameStrAttrCB \"" + $viewNameStrAttr + "\" \"" + $menu + "\"") $menu;
+    csWatchViewName($viewNameStrAttr, $menu);
+}
+
+global proc PPinvertViewNameStrControl(string $plug, string $label, string $annot)
+{
+    AEinvertViewNameStrNewImp($plug, $label);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ignore-colour-space control
+// ---------------------------------------------------------------------------------------------
+
+global proc onIgnoreColorSpaceAttrEnable(string $ignoreColorSpaceAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($ignoreColorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+
+    string $row = `control -query -parent $menu`;
+    string $column = `control -query -parent $row`;
+    control -edit -enable (csNodeManaged($node)) $column;
+}
+
+global proc onIgnoreColorSpaceAttrChange(string $ignoreColorSpaceAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    checkBox -edit -value `getAttr $ignoreColorSpaceAttr` $menu;
+}
+
+proc csWatchIgnore(string $ignoreColorSpaceAttr, string $menu)
+{
+    string $node = csNodeOf($ignoreColorSpaceAttr);
+    scriptJob -replacePrevious -parent $menu -event "colorMgtConfigChanged"
+        ("onIgnoreColorSpaceAttrEnable \"" + $ignoreColorSpaceAttr + "\" \"" + $menu + "\"");
+    if (csAttrThere($node, "ignoreColorSpaceFileRules"))
+        scriptJob -parent $menu -attributeChange $ignoreColorSpaceAttr
+            ("onIgnoreColorSpaceAttrChange \"" + $ignoreColorSpaceAttr + "\" \"" + $menu + "\"");
+    scriptJob -parent $menu -event "colorMgtEnabledChanged"
+        ("onIgnoreColorSpaceAttrEnable \"" + $ignoreColorSpaceAttr + "\" \"" + $menu + "\"");
+}
+
+global proc setIgnoreColorSpaceAttrCB(string $ignoreColorSpaceAttr, string $menu)
+{
+    if (!`control -exists $menu`)
+        return;
+    string $node = csNodeOf($ignoreColorSpaceAttr);
+    if ($node == "" || !`objExists $node`)
+        return;
+    setAttr $ignoreColorSpaceAttr (`checkBox -query -value $menu`);
+}
+
+proc csBuildIgnore(string $ignoreColorSpaceAttr, string $label)
+{
+    string $here = `setParent -query`;
+    string $menu = $here + "|ignoreColorSpaceColumnLayout|ignoreColorSpaceRowLayout|ignoreColorSpaceCheckBox";
+
+    columnLayout -adjustableColumn true ignoreColorSpaceColumnLayout;
+        rowLayout -numberOfColumns 1 ignoreColorSpaceRowLayout;
+            checkBox -label $label ignoreColorSpaceCheckBox;
+            checkBox -edit -value `getAttr $ignoreColorSpaceAttr` ignoreColorSpaceCheckBox;
+            checkBox -edit -changeCommand ("setIgnoreColorSpaceAttrCB \"" + $ignoreColorSpaceAttr + "\" \"" + $menu + "\"") ignoreColorSpaceCheckBox;
+        setParent ..;
+    setParent ..;
+
+    csWatchIgnore($ignoreColorSpaceAttr, $menu);
+}
+
+global proc AEignoreColorSpaceNew(string $ignoreColorSpaceAttr)
+{
+    csBuildIgnore($ignoreColorSpaceAttr, "Ignore Color Space File Rules");
+}
+
+global proc AEignoreColorSpaceReplace(string $ignoreColorSpaceAttr)
+{
+    string $here = `setParent -query`;
+    string $menu = $here + "|ignoreColorSpaceColumnLayout|ignoreColorSpaceRowLayout|ignoreColorSpaceCheckBox";
+    if (!`control -query -exists $menu`)
+        return;
+
+    checkBox -edit -changeCommand ("setIgnoreColorSpaceAttrCB \"" + $ignoreColorSpaceAttr + "\" \"" + $menu + "\"") $menu;
+    checkBox -edit -value `getAttr $ignoreColorSpaceAttr` $menu;
+    csWatchIgnore($ignoreColorSpaceAttr, $menu);
+}
+
+global proc PPignoreColorSpaceControl(string $plug, string $label, string $annot)
+{
+    csBuildIgnore($plug, $label);
 }
