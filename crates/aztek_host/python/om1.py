@@ -3422,6 +3422,17 @@ MFnTransform = _v1(
 )
 
 
+def _quiet_setters(cls):
+    """The reference's 1.0 camera setters return nothing; a failure is an exception, as MStatus is."""
+    for name, value in list(vars(cls).items()):
+        if name.startswith("set") and callable(value):
+            setattr(cls, name, _status_of(value))
+    return cls
+
+
+MFnCamera = _quiet_setters(_v1(_om2.MFnCamera, {"setObject": _status_of(_om2.MFnDagNode.setObject)}))
+
+
 def _out(dst, value):
     """Fills an out argument (an array, a point, a vector, an MObject) or a pointer with `value`."""
     if dst is None:

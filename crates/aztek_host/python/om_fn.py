@@ -1673,6 +1673,732 @@ def _strip_scale(m):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Cameras
+
+
+def _cam_shape(id):
+    """The camera shape under a node, or the node itself when it already is one."""
+    info = _api("node.info", id=id)
+    if info["type"] == "camera":
+        return id
+    for c in info["children"]:
+        if _api("node.info", id=c)["type"] == "camera":
+            return c
+    _fail(message="Object is not a camera")
+
+
+def _cam_host(id):
+    """The transform that carries a camera's position: the shape's parent, or the node itself."""
+    info = _api("node.info", id=id)
+    return info["parent"] if info["type"] == "camera" else id
+
+
+def _cam_axis(m, row):
+    x, y, z = m[row * 4], m[row * 4 + 1], m[row * 4 + 2]
+    n = _math.sqrt(x * x + y * y + z * z)
+    return MVector(0.0, 0.0, 0.0) if n == 0.0 else MVector(x / n, y / n, z / n)
+
+
+class MFnCamera(MFnDagNode):
+    """A camera, read and written through the shape's own channels."""
+
+    kFillFilmFit = 0
+    kHorizontalFilmFit = 1
+    kVerticalFilmFit = 2
+    kOverscanFilmFit = 3
+    kInvalid = 4
+    kRotateTranslate = 0
+    kTranslateRotate = 1
+
+    _lock_attr = "aztekVerticalCameraLock"
+    _pivot_attr = "aztekCameraTumblePivot"
+    _near_focus_attr = "aztekCameraNearFocus"
+    _far_focus_attr = "aztekCameraFarFocus"
+    _local_pivot_attr = "aztekCameraPivotLocal"
+
+    def _check(self, obj):
+        if obj._kind != "node" or not _api("node.exists", id=obj._id):
+            _fail()
+        _cam_shape(obj._id)
+
+    def create(self, parent=None):
+        p = None if parent is None or parent.isNull() or parent._kind == "world" else _check_node(parent)
+        self._obj = _node_object(_make_dag("camera", None, p))
+        self._path = None
+        return self.object()
+
+    @staticmethod
+    def className():
+        return "MFnCamera"
+
+    # Channels
+
+    def _shape_name(self):
+        return _api("node.info", id=_cam_shape(self._id()))["name"]
+
+    def _chan(self, name):
+        return self._shape_name() + "." + name
+
+    def _read(self, name, fallback=0.0):
+        try:
+            return _cmds.getAttr(self._chan(name))
+        except RuntimeError:
+            return fallback
+
+    def _write(self, name, value):
+        _cmds.setAttr(self._chan(name), value)
+        return self
+
+    def _spare(self, name, fallback):
+        if not _node_has_attr(self._shape_name(), name):
+            return fallback
+        v = _cmds.getAttr(self._chan(name))
+        return v[0] if isinstance(v, (list, tuple)) and len(v) == 1 else v
+
+    def _keep(self, name, value, kind="double"):
+        if not _node_has_attr(self._shape_name(), name):
+            if kind == "doubleArray":
+                _cmds.addAttr(self._shape_name(), longName=name, dataType="doubleArray", hidden=True)
+            elif kind == "bool":
+                _cmds.addAttr(self._shape_name(), longName=name, attributeType="bool", hidden=True)
+            else:
+                _cmds.addAttr(self._shape_name(), longName=name, attributeType="double", hidden=True)
+        _cmds.setAttr(self._chan(name), value)
+        return self
+
+    # Where the camera is and where it looks
+
+    def _place(self, space):
+        return _api("dag.matrices", id=_cam_host(self._id()))["world" if space == MSpace.kWorld else "local"]
+
+    def eyePoint(self, space=MSpace.kObject, status=None):
+        m = self._place(space)
+        return MPoint(m[12], m[13], m[14])
+
+    def viewDirection(self, space=MSpace.kObject, status=None):
+        z = _cam_axis(self._place(space), 2)
+        return MVector(-z.x, -z.y, -z.z)
+
+    def upDirection(self, space=MSpace.kObject, status=None):
+        return _cam_axis(self._place(space), 1)
+
+    def rightDirection(self, space=MSpace.kObject, status=None):
+        return _cam_axis(self._place(space), 0)
+
+    def centerOfInterestPoint(self, space=MSpace.kObject, status=None):
+        e = self.eyePoint(space)
+        v = self.viewDirection(space)
+        d = float(self._read("centerOfInterest", 0.0))
+        return MPoint(e.x + v.x * d, e.y + v.y * d, e.z + v.z * d)
+
+    def _mover(self):
+        return MFnTransform(_node_object(_cam_host(self._id())))
+
+    def setEyePoint(self, eyeLocation, space=MSpace.kObject):
+        p = MVector(eyeLocation[0], eyeLocation[1], eyeLocation[2])
+        self._mover().setTranslation(p, MSpace.kWorld if space == MSpace.kWorld else MSpace.kTransform)
+        return self
+
+    def setCenterOfInterestPoint(self, centerOfInterest, space=MSpace.kObject):
+        e = self.eyePoint(space)
+        d = _math.sqrt(
+            (centerOfInterest[0] - e.x) ** 2 + (centerOfInterest[1] - e.y) ** 2 + (centerOfInterest[2] - e.z) ** 2
+        )
+        self._write("centerOfInterest", d)
+        return self
+
+    def _orient(self, view, up):
+        v = MVector(view[0], view[1], view[2]).normal()
+        u = MVector(up[0], up[1], up[2])
+        x = v ^ u
+        if x.length() < 1e-9:
+            x = v ^ MVector(0.0, 0.0, 1.0)
+            if x.length() < 1e-9:
+                x = v ^ MVector(1.0, 0.0, 0.0)
+        x.normalize()
+        z = MVector(-v.x, -v.y, -v.z)
+        y = z ^ x
+        return MMatrix([x.x, x.y, x.z, 0.0, y.x, y.y, y.z, 0.0, z.x, z.y, z.z, 0.0, 0.0, 0.0, 0.0, 1.0])
+
+    def set(self, wsEyeLocation, wsViewDirection, wsUpDirection, horizFieldOfView, aspectRatio):
+        self._mover().setTranslation(
+            MVector(wsEyeLocation[0], wsEyeLocation[1], wsEyeLocation[2]), MSpace.kWorld
+        )
+        order = int(_cmds.getAttr(self._mover()._attr("rotateOrder")))
+        e = MEulerRotation.decompose(self._orient(wsViewDirection, wsUpDirection), order)
+        self._mover().setRotation(e, MSpace.kWorld)
+        self.setHorizontalFieldOfView(horizFieldOfView)
+        self.setAspectRatio(aspectRatio)
+        return self
+
+    def hasSamePerspective(self, otherCamera, status=None):
+        other = otherCamera if isinstance(otherCamera, MFnCamera) else MFnCamera(otherCamera)
+        pairs = (
+            ("focalLength", 0.0), ("horizontalFilmAperture", 0.0), ("verticalFilmAperture", 0.0),
+            ("horizontalFilmOffset", 0.0), ("verticalFilmOffset", 0.0), ("lensSqueezeRatio", 0.0),
+            ("orthographicWidth", 0.0),
+        )
+        for name, tol in pairs:
+            if abs(float(self._read(name, 0.0)) - float(other._read(name, 0.0))) > (tol or 1e-6):
+                return False
+        return bool(self.isOrtho()) == bool(other.isOrtho())
+
+    def copyViewFrom(self, otherCamera):
+        other = otherCamera if isinstance(otherCamera, MFnCamera) else MFnCamera(otherCamera)
+        for name in (
+            "focalLength", "horizontalFilmAperture", "verticalFilmAperture", "horizontalFilmOffset",
+            "verticalFilmOffset", "lensSqueezeRatio", "centerOfInterest", "nearClipPlane", "farClipPlane",
+            "orthographicWidth", "orthographic", "panZoomEnabled", "renderPanZoom", "horizontalPan",
+            "verticalPan", "zoom",
+        ):
+            self._write(name, other._read(name, 0.0))
+        m = other._place(MSpace.kWorld)
+        return self.set(
+            MPoint(m[12], m[13], m[14]), other.viewDirection(MSpace.kWorld), other.upDirection(MSpace.kWorld),
+            other.horizontalFieldOfView(), other.aspectRatio(),
+        )
+
+    # Film back: aperture, aspect, offsets, fit and the 2D film transform
+
+    def horizontalFilmAperture(self, status=None):
+        return float(self._read("horizontalFilmAperture"))
+
+    def setHorizontalFilmAperture(self, hFilmAperture):
+        return self._write("horizontalFilmAperture", float(hFilmAperture))
+
+    def verticalFilmAperture(self, status=None):
+        return float(self._read("verticalFilmAperture"))
+
+    def setVerticalFilmAperture(self, vFilmAperture):
+        return self._write("verticalFilmAperture", float(vFilmAperture))
+
+    def getFilmApertureLimits(self, mn=None, mx=None):
+        _put_arg(mn, 0.0001)
+        _put_arg(mx, 1000000.0)
+
+    def aspectRatio(self, status=None):
+        v = float(self._read("verticalFilmAperture"))
+        return float(self._read("horizontalFilmAperture")) / v if v else 0.0
+
+    def setAspectRatio(self, aspectRatio):
+        r = float(aspectRatio)
+        v = float(self._read("verticalFilmAperture"))
+        h = float(self._read("horizontalFilmAperture"))
+        if self.isVerticalLock():
+            self._write("horizontalFilmAperture", v * r)
+        else:
+            self._write("verticalFilmAperture", h / r if r else v)
+        return self
+
+    def getAspectRatioLimits(self, mn=None, mx=None):
+        _put_arg(mn, 0.0001)
+        _put_arg(mx, 1000000.0)
+
+    def isVerticalLock(self, status=None):
+        return bool(self._spare(self._lock_attr, False))
+
+    def setVerticalLock(self, lockFlag):
+        return self._keep(self._lock_attr, 1.0 if lockFlag else 0.0, "bool")
+
+    def horizontalFilmOffset(self, status=None):
+        return float(self._read("horizontalFilmOffset"))
+
+    def setHorizontalFilmOffset(self, hOffset):
+        return self._write("horizontalFilmOffset", float(hOffset))
+
+    def verticalFilmOffset(self, status=None):
+        return float(self._read("verticalFilmOffset"))
+
+    def setVerticalFilmOffset(self, vOffset):
+        return self._write("verticalFilmOffset", float(vOffset))
+
+    def filmFit(self, status=None):
+        return int(round(float(self._read("filmFit"))))
+
+    def setFilmFit(self, filmFit):
+        return self._write("filmFit", int(filmFit))
+
+    def filmFitOffset(self, status=None):
+        return float(self._read("filmFitOffset"))
+
+    def setFilmFitOffset(self, filmFitOffset):
+        return self._write("filmFitOffset", float(filmFitOffset))
+
+    def overscan(self, status=None):
+        return float(self._read("overscan"))
+
+    def setOverscan(self, overscan):
+        return self._write("overscan", float(overscan))
+
+    def horizontalRollPivot(self, status=None):
+        return float(self._read("horizontalRollPivot"))
+
+    def setHorizontalRollPivot(self, horizontalRollPivot):
+        return self._write("horizontalRollPivot", float(horizontalRollPivot))
+
+    def verticalRollPivot(self, status=None):
+        return float(self._read("verticalRollPivot"))
+
+    def setVerticalRollPivot(self, verticalRollPivot):
+        return self._write("verticalRollPivot", float(verticalRollPivot))
+
+    def filmRollValue(self, status=None):
+        return float(self._read("filmRollValue"))
+
+    def setFilmRollValue(self, filmRollValue):
+        return self._write("filmRollValue", float(filmRollValue))
+
+    def filmRollOrder(self, status=None):
+        return int(round(float(self._read("filmRollOrder"))))
+
+    def setFilmRollOrder(self, filmRollOrder):
+        return self._write("filmRollOrder", int(filmRollOrder))
+
+    def preScale(self, status=None):
+        return float(self._read("preScale"))
+
+    def setPreScale(self, sf):
+        return self._write("preScale", float(sf))
+
+    def postScale(self, status=None):
+        return float(self._read("postScale"))
+
+    def setPostScale(self, sf):
+        return self._write("postScale", float(sf))
+
+    def filmTranslateH(self, status=None):
+        return float(self._read("filmTranslateH"))
+
+    def setFilmTranslateH(self, translate):
+        return self._write("filmTranslateH", float(translate))
+
+    def filmTranslateV(self, status=None):
+        return float(self._read("filmTranslateV"))
+
+    def setFilmTranslateV(self, translate):
+        return self._write("filmTranslateV", float(translate))
+
+    # Shake, pan and zoom, stereo image translate
+
+    def shakeEnabled(self, status=None):
+        return bool(self._read("shakeEnabled"))
+
+    def setShakeEnabled(self, enabled):
+        return self._write("shakeEnabled", bool(enabled))
+
+    def horizontalShake(self, status=None):
+        return float(self._read("horizontalShake"))
+
+    def setHorizontalShake(self, hOffset):
+        return self._write("horizontalShake", float(hOffset))
+
+    def verticalShake(self, status=None):
+        return float(self._read("verticalShake"))
+
+    def setVerticalShake(self, vOffset):
+        return self._write("verticalShake", float(vOffset))
+
+    def shakeOverscanEnabled(self, status=None):
+        return bool(self._read("shakeOverscanEnabled"))
+
+    def setShakeOverscanEnabled(self, enabled):
+        return self._write("shakeOverscanEnabled", bool(enabled))
+
+    def shakeOverscan(self, status=None):
+        return float(self._read("shakeOverscan"))
+
+    def setShakeOverscan(self, vOffset):
+        return self._write("shakeOverscan", float(vOffset))
+
+    def panZoomEnabled(self, status=None):
+        return bool(self._read("panZoomEnabled"))
+
+    def setPanZoomEnabled(self, enabled):
+        return self._write("panZoomEnabled", bool(enabled))
+
+    def renderPanZoom(self, status=None):
+        return bool(self._read("renderPanZoom"))
+
+    def setRenderPanZoom(self, render):
+        return self._write("renderPanZoom", bool(render))
+
+    def horizontalPan(self, status=None):
+        return float(self._read("horizontalPan"))
+
+    def setHorizontalPan(self, hPan):
+        return self._write("horizontalPan", float(hPan))
+
+    def verticalPan(self, status=None):
+        return float(self._read("verticalPan"))
+
+    def setVerticalPan(self, vPan):
+        return self._write("verticalPan", float(vPan))
+
+    def zoom(self, status=None):
+        return float(self._read("zoom"))
+
+    def setZoom(self, zoom):
+        return self._write("zoom", float(zoom))
+
+    def stereoHITEnabled(self, status=None):
+        return bool(self._read("stereoHorizontalImageTranslateEnabled"))
+
+    def setStereoHITEnabled(self, enabled):
+        return self._write("stereoHorizontalImageTranslateEnabled", bool(enabled))
+
+    def stereoHIT(self, status=None):
+        return float(self._read("stereoHorizontalImageTranslate"))
+
+    def setStereoHIT(self, vOffset):
+        return self._write("stereoHorizontalImageTranslate", float(vOffset))
+
+    # Angle of view and the frustums it makes
+
+    def horizontalFieldOfView(self, status=None):
+        fl = float(self._read("focalLength"))
+        return 2.0 * _math.atan(0.5 * float(self._read("horizontalFilmAperture")) * 25.4 / fl) if fl else 0.0
+
+    def setHorizontalFieldOfView(self, fov):
+        h = float(self._read("horizontalFilmAperture"))
+        return self._write("focalLength", 0.5 * h * 25.4 / _math.tan(float(fov) * 0.5))
+
+    def verticalFieldOfView(self, status=None):
+        fl = float(self._read("focalLength"))
+        return 2.0 * _math.atan(0.5 * float(self._read("verticalFilmAperture")) * 25.4 / fl) if fl else 0.0
+
+    def setVerticalFieldOfView(self, fov):
+        v = float(self._read("verticalFilmAperture"))
+        return self._write("focalLength", 0.5 * v * 25.4 / _math.tan(float(fov) * 0.5))
+
+    def focalLength(self, status=None):
+        return float(self._read("focalLength"))
+
+    def setFocalLength(self, focalLength):
+        return self._write("focalLength", float(focalLength))
+
+    def getFocalLengthLimits(self, mn=None, mx=None):
+        _put_arg(mn, 2.5)
+        _put_arg(mx, 100000.0)
+
+    def lensSqueezeRatio(self, status=None):
+        return float(self._read("lensSqueezeRatio"))
+
+    def setLensSqueezeRatio(self, lensSqueezeRatio):
+        return self._write("lensSqueezeRatio", float(lensSqueezeRatio))
+
+    def _window(self, windowAspect, overscan=False, squeeze=False, panZoom=False):
+        """The film aperture and offset a window of the given aspect shows."""
+        ax = float(self._read("horizontalFilmAperture"))
+        ay = float(self._read("verticalFilmAperture"))
+        ox = float(self._read("horizontalFilmOffset"))
+        oy = float(self._read("verticalFilmOffset"))
+        if squeeze:
+            s = float(self._read("lensSqueezeRatio")) or 1.0
+            ax /= s
+            ox /= s
+        if overscan:
+            o = float(self._read("overscan"))
+            ax *= o
+            ay *= o
+            ox *= o
+            oy *= o
+        if panZoom:
+            z = float(self._read("zoom")) or 1.0
+            ax /= z
+            ay /= z
+            ox += float(self._read("horizontalPan"))
+            oy += float(self._read("verticalPan"))
+        wa = float(windowAspect) or (ax / ay if ay else 1.0)
+        fit = self.filmFit()
+        if fit == self.kHorizontalFilmFit:
+            ay = ax / wa
+        elif fit == self.kVerticalFilmFit:
+            ax = ay * wa
+        elif fit == self.kFillFilmFit:
+            if wa > (ax / ay if ay else wa):
+                ay = ax / wa
+            else:
+                ax = ay * wa
+        else:
+            if wa > (ax / ay if ay else wa):
+                ax = ay * wa
+            else:
+                ay = ax / wa
+        return ax, ay, ox, oy
+
+    def getFilmFrustum(self, distance, a=None, b=None, c=None, d=None, applyPanZoom=False):
+        """The four corners at `distance`, into an array argument, or the sizes and offsets into pointers."""
+        depth = float(distance)
+        array_form = a is not None and (hasattr(a, "setLength") or isinstance(a, (list, tuple)))
+        pan = bool(b) if array_form and isinstance(b, (bool, int)) else bool(applyPanZoom)
+        ax, ay, ox, oy = self._window(self.aspectRatio(), False, True, pan)
+        scale = 1.0 if self.isOrtho() else (depth * 25.4 / float(self._read("focalLength")) if self._read("focalLength") else 0.0)
+        hw, hh = (ax / 2.0) * scale, (ay / 2.0) * scale
+        ox, oy = ox * scale, oy * scale
+        if self.isOrtho():
+            hw, hh = float(self._read("orthographicWidth")) / 2.0, (float(self._read("orthographicWidth")) / 2.0) * (ay / ax if ax else 1.0)
+            ox, oy = 0.0, 0.0
+        corners = [
+            MPoint(-hw + ox, -hh + oy, -depth), MPoint(hw + ox, -hh + oy, -depth),
+            MPoint(hw + ox, hh + oy, -depth), MPoint(-hw + ox, hh + oy, -depth),
+        ]
+        if array_form:
+            if isinstance(a, list):
+                a[:] = corners
+            else:
+                a.setLength(4)
+                for i, p in enumerate(corners):
+                    _copy_arg(a[i], p)
+            return None
+        _put_arg(a, hw * 2.0)
+        _put_arg(b, hh * 2.0)
+        _put_arg(c, ox)
+        _put_arg(d, oy)
+
+    def getPortFieldOfView(self, width, height, horizontalFOV=None, verticalFOV=None):
+        h = self.horizontalFieldOfView()
+        v = self.verticalFieldOfView()
+        wa = (float(width) / float(height)) if height else 1.0
+        fit = self.filmFit()
+        if fit == self.kHorizontalFilmFit:
+            v = 2.0 * _math.atan(_math.tan(h * 0.5) / wa)
+        elif fit == self.kVerticalFilmFit:
+            h = 2.0 * _math.atan(_math.tan(v * 0.5) * wa)
+        elif fit == self.kFillFilmFit:
+            if wa > (h / v if v else wa):
+                v = 2.0 * _math.atan(_math.tan(h * 0.5) / wa)
+            else:
+                h = 2.0 * _math.atan(_math.tan(v * 0.5) * wa)
+        _put_arg(horizontalFOV, h)
+        _put_arg(verticalFOV, v)
+
+    def getViewParameters(self, windowAspect, apertureX=None, apertureY=None, offsetX=None, offsetY=None,
+                          applyOverscan=False, applySqueeze=False, applyPanZoom=False):
+        ax, ay, ox, oy = self._window(windowAspect, applyOverscan, applySqueeze, applyPanZoom)
+        _put_arg(apertureX, ax)
+        _put_arg(apertureY, ay)
+        _put_arg(offsetX, ox)
+        _put_arg(offsetY, oy)
+
+    def getViewingFrustum(self, windowAspect, left=None, right=None, bottom=None, top=None,
+                          applyOverscan=False, applySqueeze=False, applyPanZoom=False):
+        ax, ay, ox, oy = self._window(windowAspect, applyOverscan, applySqueeze, applyPanZoom)
+        _put_arg(left, -ax / 2.0 + ox)
+        _put_arg(right, ax / 2.0 + ox)
+        _put_arg(bottom, -ay / 2.0 + oy)
+        _put_arg(top, ay / 2.0 + oy)
+
+    def getRenderingFrustum(self, windowAspect, left=None, right=None, bottom=None, top=None):
+        ax, ay, ox, oy = self._window(windowAspect, False, False, False)
+        _put_arg(left, -ax / 2.0 + ox)
+        _put_arg(right, ax / 2.0 + ox)
+        _put_arg(bottom, -ay / 2.0 + oy)
+        _put_arg(top, ay / 2.0 + oy)
+
+    def _clip(self):
+        n = float(self._read("nearClipPlane")) or 1e-4
+        f = float(self._read("farClipPlane")) or n * 1e4
+        return n, f if f > n else n * 1e4
+
+    def projectionMatrix(self, status=None, context=None):
+        n, f = self._clip()
+        if self.isOrtho():
+            w = float(self._read("orthographicWidth")) or 1.0
+            aw = self.aspectRatio() or 1.0
+            r, t = w / 2.0, (w / 2.0) / aw
+            return MFloatMatrix([1.0 / r, 0.0, 0.0, 0.0, 0.0, 1.0 / t, 0.0, 0.0,
+                                 0.0, 0.0, -2.0 / (f - n), 0.0, 0.0, 0.0, -(f + n) / (f - n), 1.0])
+        t = n * _math.tan(self.verticalFieldOfView() * 0.5)
+        r = t * (self.aspectRatio() or 1.0)
+        return MFloatMatrix([n / r, 0.0, 0.0, 0.0, 0.0, n / t, 0.0, 0.0,
+                             0.0, 0.0, -(f + n) / (f - n), -1.0, 0.0, 0.0, -2.0 * f * n / (f - n), 0.0])
+
+    def postProjectionMatrix(self, status=None, context=None):
+        pre = float(self._read("preScale"))
+        post = float(self._read("postScale"))
+        roll = _math.radians(float(self._read("filmRollValue")))
+        tx, ty = float(self._read("filmTranslateH")), float(self._read("filmTranslateV"))
+        px, py = float(self._read("horizontalRollPivot")), float(self._read("verticalRollPivot"))
+        c, s = _math.cos(roll) * pre * post, _math.sin(roll) * pre * post
+        # Rotate about the film pivot, then translate: a row-vector 2D transform in the film plane.
+        ox = tx + px - (px * c - py * s)
+        oy = ty + py - (px * s + py * c)
+        return MFloatMatrix([c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, ox, oy, 0.0, 1.0])
+
+    # Display gates, clipping and depth of field
+
+    def isDisplayGateMask(self, status=None):
+        return bool(self._read("displayGateMask"))
+
+    def setDisplayGateMask(self, displayGateMask):
+        return self._write("displayGateMask", bool(displayGateMask))
+
+    def isDisplayFilmGate(self, status=None):
+        return bool(self._read("displayFilmGate"))
+
+    def setDisplayFilmGate(self, displayFilmGate):
+        return self._write("displayFilmGate", bool(displayFilmGate))
+
+    def isClippingPlanes(self, status=None):
+        return bool(self._read("clippingPlanes"))
+
+    def setClippingPlanes(self, ClippingPlanes):
+        return self._write("clippingPlanes", bool(ClippingPlanes))
+
+    def nearClippingPlane(self, status=None):
+        return float(self._read("nearClipPlane"))
+
+    def setNearClippingPlane(self, dNear):
+        return self._write("nearClipPlane", float(dNear))
+
+    def farClippingPlane(self, status=None):
+        return float(self._read("farClipPlane"))
+
+    def setFarClippingPlane(self, dFar):
+        return self._write("farClipPlane", float(dFar))
+
+    def setNearFarClippingPlanes(self, dNear, dFar):
+        self._write("nearClipPlane", float(dNear))
+        return self._write("farClipPlane", float(dFar))
+
+    def unnormalizedNearClippingPlane(self, status=None):
+        return float(self._read("nearClipPlane")) * float(self._read("cameraScale"))
+
+    def unnormalizedFarClippingPlane(self, status=None):
+        return float(self._read("farClipPlane")) * float(self._read("cameraScale"))
+
+    def isDepthOfField(self, status=None):
+        return bool(self._read("depthOfField"))
+
+    def setDepthOfField(self, depthOfField):
+        return self._write("depthOfField", bool(depthOfField))
+
+    def fStop(self, status=None):
+        return float(self._read("fStop"))
+
+    def setFStop(self, fStop):
+        return self._write("fStop", float(fStop))
+
+    def focusDistance(self, status=None):
+        return float(self._read("focusDistance"))
+
+    def setFocusDistance(self, distance):
+        return self._write("focusDistance", float(distance))
+
+    def nearFocusDistance(self, status=None):
+        return float(self._spare(self._near_focus_attr, self.focusDistance()))
+
+    def setNearFocusDistance(self, nearFocusDistance):
+        return self._keep(self._near_focus_attr, float(nearFocusDistance))
+
+    def farFocusDistance(self, status=None):
+        return float(self._spare(self._far_focus_attr, self.focusDistance()))
+
+    def setFarFocusDistance(self, farFocusDistance):
+        return self._keep(self._far_focus_attr, float(farFocusDistance))
+
+    def _hyperfocal(self):
+        # f in metres, focus and circle in metres; the circle is the film's own 0.001 inch grain.
+        f = float(self._read("focalLength")) / 1000.0
+        n = float(self._read("fStop")) or 1.0
+        c = 0.001 * 0.0254
+        return f * f / (n * c) + f if f else 0.0
+
+    def computeDepthOfField(self, nearLimit=None):
+        h = self._hyperfocal()
+        s = float(self._read("focusDistance")) / 100.0
+        if h and s < h:
+            near = s * (h - (float(self._read("focalLength")) / 1000.0)) / (h + s - 2.0 * (float(self._read("focalLength")) / 1000.0))
+            far = s * (h - (float(self._read("focalLength")) / 1000.0)) / (h - s) if s < h else s * 1e4
+        else:
+            near, far = s, s * 1e4
+        if nearLimit is not None:
+            near = max(1e-9, float(nearLimit) / 100.0)
+            far = h * near / (h - near) if h > near else near * 1e4
+        self._keep(self._near_focus_attr, near * 100.0)
+        return self._keep(self._far_focus_attr, far * 100.0)
+
+    def isMotionBlur(self, status=None):
+        return bool(self._read("motionBlur"))
+
+    def setMotionBlur(self, motionBlur):
+        return self._write("motionBlur", bool(motionBlur))
+
+    def shutterAngle(self, status=None):
+        return float(self._read("shutterAngle"))
+
+    def setShutterAngle(self, shutterAngle):
+        return self._write("shutterAngle", float(shutterAngle))
+
+    # Centre of interest, projection and the tumble pivot
+
+    def centerOfInterest(self, status=None):
+        return float(self._read("centerOfInterest"))
+
+    def setCenterOfInterest(self, dist):
+        return self._write("centerOfInterest", float(dist))
+
+    def isOrtho(self, status=None):
+        return bool(self._read("orthographic"))
+
+    def setIsOrtho(self, orthoState, useDist=None):
+        on = bool(orthoState)
+        if on and useDist is not None:
+            h = self.horizontalFieldOfView()
+            self._write("orthographicWidth", 2.0 * float(useDist) * _math.tan(h * 0.5))
+        return self._write("orthographic", on)
+
+    def orthoWidth(self, status=None):
+        return float(self._read("orthographicWidth"))
+
+    def setOrthoWidth(self, orthoWidth):
+        return self._write("orthographicWidth", float(orthoWidth))
+
+    def cameraScale(self, status=None):
+        return float(self._read("cameraScale"))
+
+    def setCameraScale(self, scale):
+        return self._write("cameraScale", float(scale))
+
+    def tumblePivot(self, status=None):
+        p = self._spare(self._pivot_attr, [0.0, 0.0, 0.0])
+        p = p if isinstance(p, (list, tuple)) else [p, 0.0, 0.0]
+        return MPoint(p[0], p[1] if len(p) > 1 else 0.0, p[2] if len(p) > 2 else 0.0)
+
+    def setTumblePivot(self, point):
+        return self._keep(self._pivot_attr, [float(point[0]), float(point[1]), float(point[2])], "doubleArray")
+
+    def isUsePivotAsLocalSpace(self, status=None):
+        return bool(self._spare(self._local_pivot_attr, False))
+
+    def setUsePivotAsLocalSpace(self, how):
+        return self._keep(self._local_pivot_attr, 1.0 if how else 0.0, "bool")
+
+    def usePivotAsLocalSpace(self, status=None):
+        return self.isUsePivotAsLocalSpace(status)
+
+    # Kept for scripts, and obsolete in the reference itself
+
+    def setStereo(self, stereo):
+        return self
+
+    def isStereo(self, status=None):
+        return False
+
+    def setParallelView(self, parallelView):
+        return self
+
+    def isParallelView(self, status=None):
+        return False
+
+    def setEyeOffset(self, eyeOffset):
+        return self
+
+    def eyeOffset(self, status=None):
+        return 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Meshes
 
 
