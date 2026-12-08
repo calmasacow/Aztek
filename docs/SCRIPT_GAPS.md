@@ -916,3 +916,4 @@ the script uses it.
 - OpenMaya.MStringResourceId: the host has no string-resource catalogue, so the id, key and default text are only the name a script passes on; equality compares all three fields.
 - OpenMayaMPx.MPxObjectSet: the set node base reports kObjectSet and allows deletion; its static attributes are the attribute values of the same names, and the host does not schedule a set node of its own.
 - OpenMaya.MMutexLock: the lock is a Python lock over the host's single interpreter, not the scene's own; tryLock takes it when free and answers false while it is held.
+- OpenMaya.MFnNurbsSurfaceData: the host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the session; the inherited geometry-data calls work on that value and it is not saved with the scene.

@@ -5734,6 +5734,43 @@ MFnStringData = _v1(_om2.MFnStringData)
 MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
+class MFnNurbsSurfaceData(MFnGeometryData):
+    """NURBS-surface geometry as a value.
+
+    The host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the
+    session and the geometric calls inherited from MFnGeometryData work on that value.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kNurbsSurfaceData:
+            return
+        _fail(message="(kInvalidParameter): Object is not NURBS surface data")
+
+    def type(self):
+        return MFn.kNurbsSurfaceData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn = "data", _om2.MFn.kNurbsSurfaceData
+        self._obj = o
+        return MObject(o)
+
+    @staticmethod
+    def className():
+        return "MFnNurbsSurfaceData"
+
+
 class MFnLatticeData(MFnGeometryData):
     """Lattice geometry as a value.
 
