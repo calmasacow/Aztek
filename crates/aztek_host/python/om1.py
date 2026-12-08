@@ -2979,6 +2979,40 @@ class MFnContainerNode(MFnDependencyNode):
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
+class MGraphNodeIterator:
+    """Walks the evaluation nodes of a custom evaluator's cluster.
+
+    The host has no evaluation manager or evaluator clusters, so an iterator is finished from the start and its
+    current node is the empty evaluation node; reset and next leave it where it is.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, cluster=None, status=None):
+        self._cluster = cluster
+        _ns_status(status)
+
+    def isDone(self, status=None):
+        _ns_status(status)
+        return True
+
+    def currentEvaluationNode(self, status=None):
+        _ns_status(status)
+        return MEvaluationNode()
+
+    def next(self, status=None):
+        _ns_status(status)
+        return None
+
+    def reset(self, status=None):
+        _ns_status(status)
+        return None
+
+    @staticmethod
+    def className():
+        return "MGraphNodeIterator"
+
+
 MFnExpression = _v1(_om2.MFnExpression)
 
 

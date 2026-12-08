@@ -141,7 +141,7 @@ MFnUnitAttribute	maya.OpenMaya	present	20	20	0			kDelete; kNothing; kNothingChan
 MFnVectorArrayData	maya.OpenMaya	present	10	10	0			
 MFnVolumeLight	maya.OpenMaya	present	19	19	0			
 MGlobal	maya.OpenMaya	present	92	92	0			
-MGraphNodeIterator		missing class	6	0	6	(whole class)		
+MGraphNodeIterator	maya.OpenMaya	present	6	5	0			
 MIffFile	maya.OpenMaya	present	15	15	0			
 MIffTag		missing class	3	0	3	(whole class)		
 MImage	maya.OpenMaya	present	29	29	0			

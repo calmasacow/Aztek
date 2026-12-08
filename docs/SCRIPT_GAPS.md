@@ -910,3 +910,4 @@ the script uses it.
 - OpenMayaMPx.MPxMultiPolyTweakUVCommand: the host has no interactive UV tweak session, so the base accepts the syntax and the UV list and leaves the tweaked arrays unchanged; a plug-in overrides preProcessUVs and getTweakedUVs for its own tweak.
 - OpenMayaMPx.MPxAttributePatternFactory: the host records the factory a plug-in registers but has no consumer that asks it for patterns; the base reports name and both create calls as not implemented.
 - OpenMaya.MParentingEdit: the host keeps no edit records, so an edit is the object and parent a caller gives the constructor, and the getters answer the documented empty forms until then.
+- OpenMaya.MGraphNodeIterator: the host has no evaluation manager or evaluator clusters, so the walk is finished from the start and the current node is empty; next and reset do nothing.
