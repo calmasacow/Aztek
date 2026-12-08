@@ -1415,6 +1415,12 @@ class MItGeometry:
         fn = MFn.kMeshVertComponent if self._mesh else MFn.kCurveCVComponent
         return _component_object(fn, [self.index()])
 
+    def component(self):
+        return self.currentItem()
+
+    def positionIndex(self):
+        return self.index()
+
     def position(self, space=MSpace.kObject):
         if self._mesh:
             return _mesh_data(self._shape).point(self.index(), space)
@@ -1447,3 +1453,145 @@ class MItGeometry:
         else:
             MFnNurbsCurve(_node_object(self._shape)).setCVPositions(points, space)
         return self
+
+
+class MItSurfaceCV:
+    """The control vertices of a NURBS surface, a row at a time.
+
+    A row runs along U when useURows is on, so each row is one V index with every U index across it, and along V
+    otherwise. The CV index is u * numberOfCVsInV + v, as the surface's own CV list is ordered.
+    """
+
+    def __init__(self, surface, component=None, useURows=True):
+        if isinstance(component, bool):
+            useURows = component
+            component = None
+        self._rows = []
+        self._row = 0
+        self._col = 0
+        self._useURows = True
+        self._fn = None
+        self._pairs = None
+        self._setup(surface, component, useURows)
+
+    # -- the surface and the rows
+
+    def _setup(self, surface, component, useURows):
+        if isinstance(surface, MDagPath):
+            path = MDagPath(surface)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            if not path.hasFn(MFn.kNurbsSurface):
+                _fail()
+            self._fn = MFnNurbsSurface(path)
+        elif isinstance(surface, MObject):
+            self._fn = MFnNurbsSurface(surface)
+        else:
+            _fail()
+        self._useURows = bool(useURows)
+        d = self._fn._d()
+        self._numU = d["numU"]
+        self._numV = d["numV"]
+        self._pairs = None
+        if component is not None and not isinstance(component, bool) and not component.isNull():
+            self._pairs = [(int(u), int(v)) for u, v in getattr(component, "_comp", [])]
+        self._build_rows()
+        self._row = 0
+        self._col = 0
+
+    def _build_rows(self):
+        self._rows = []
+        if self._pairs is None:
+            if self._useURows:
+                self._rows = [[(u, v) for u in range(self._numU)] for v in range(self._numV)]
+            else:
+                self._rows = [[(u, v) for v in range(self._numV)] for u in range(self._numU)]
+            return
+        groups = {}
+        for u, v in self._pairs:
+            key = v if self._useURows else u
+            groups.setdefault(key, []).append((u, v))
+        for key in sorted(groups):
+            self._rows.append(sorted(groups[key], key=lambda p: p[0] * self._numV + p[1]))
+
+    def _row_len(self):
+        return len(self._rows[self._row]) if self._row < len(self._rows) else 0
+
+    def _pair(self):
+        if self._row >= len(self._rows) or self._col >= self._row_len():
+            return (-1, -1)
+        return self._rows[self._row][self._col]
+
+    # -- walking
+
+    def isDone(self, status=None):
+        if self._row >= len(self._rows):
+            return True
+        return self._row == len(self._rows) - 1 and self._col >= self._row_len()
+
+    def isRowDone(self, status=None):
+        return self._col >= self._row_len()
+
+    def next(self):
+        self._col += 1
+        return self
+
+    def nextRow(self):
+        self._row += 1
+        if self._row > len(self._rows):
+            self._row = len(self._rows)
+        self._col = 0
+        return self
+
+    def reset(self, *args):
+        if not args:
+            self._row = 0
+            self._col = 0
+            return self
+        surface = args[0]
+        component = args[1] if len(args) > 1 else None
+        useURows = args[2] if len(args) > 2 else (args[1] if len(args) == 2 and isinstance(args[1], bool) else self._useURows)
+        if len(args) == 2 and isinstance(args[1], bool):
+            component = None
+        self._setup(surface, component, useURows)
+        return self
+
+    # -- what the current CV is
+
+    def index(self, status=None):
+        u, v = self._pair()
+        return -1 if u < 0 else u * self._numV + v
+
+    def getIndex(self):
+        return self._pair()
+
+    def position(self, space=MSpace.kObject, status=None):
+        u, v = self._pair()
+        if u < 0:
+            return MPoint()
+        return self._fn.cvPosition(u, v, space)
+
+    def setPosition(self, point, space=MSpace.kObject):
+        _fail(status="kNotImplemented", message="Changing a surface's CVs is not in Aztek yet")
+
+    def translateBy(self, vector, space=MSpace.kObject):
+        _fail(status="kNotImplemented", message="Changing a surface's CVs is not in Aztek yet")
+
+    def cv(self, status=None):
+        u, v = self._pair()
+        return _component_object(MFn.kSurfaceCVComponent, [] if u < 0 else [(u, v)])
+
+    def currentItem(self, status=None):
+        return self.cv()
+
+    def hasHistoryOnCreate(self, status=None):
+        # The shape is listed as its own history; anything else upstream was there when the surface was built.
+        name = _api("node.info", id=self._fn._id())["name"]
+        return any(node != name for node in (_cmds.listHistory(self._fn._nm()) or []))
+
+    def updateSurface(self):
+        return None
+
+    @staticmethod
+    def className():
+        return "MItSurfaceCV"

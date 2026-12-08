@@ -228,6 +228,21 @@ class MUuid:
     def valid(self):
         return self._b is not None
 
+    def get(self, uuid):
+        """Writes the sixteen bytes, zeroes for a uuid that was never made or generated."""
+        data = self._b if self._b is not None else bytes(16)
+        slot = getattr(uuid, "v", None)
+        if isinstance(slot, list):
+            while len(slot) < 16:
+                slot.append(0)
+            for i, byte in enumerate(data):
+                slot[i] = int(byte)
+            return None
+        if hasattr(uuid, "__setitem__"):
+            for i, byte in enumerate(data):
+                uuid[i] = int(byte)
+        return None
+
     def copy(self, src):
         self._b = src._b
         return self
@@ -433,6 +448,24 @@ class MMessage:
         n = _msg_node(node)
         mine = [i for i in _api("message.nodeCallbacks", id=n) if i in _msg_regs]
         return MCallbackIdArray(mine)
+
+    @staticmethod
+    def registeringCallableScript():
+        return _msg_registering_script[0]
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        _msg_registering_script[0] = True
+        return None
+
+    @staticmethod
+    def stopRegisteringCallableScript():
+        _msg_registering_script[0] = False
+        return None
+
+
+# Whether callbacks are being made on behalf of a callable script, as some scripts ask before registering one.
+_msg_registering_script = [False]
 
 
 def _scene_add(kind):

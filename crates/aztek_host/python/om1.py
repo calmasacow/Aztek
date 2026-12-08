@@ -5,6 +5,7 @@
 # 1.0 class, so `arr.length()` and the other 1.0 spellings work on everything a script gets.
 
 import os as _os
+import struct as _struct
 
 import aztek.api.OpenAztek as _om2
 
@@ -1222,7 +1223,7 @@ MStringArray = _v1(
     _om2.MStringArray,
     dict(_array_body(), indexOf=_sa_index_of, begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end),
 )
-MUintArray = _v1(_om2.MIntArray, _array_body(), "MUintArray")
+MUintArray = _v1(_om2.MIntArray, dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end), "MUintArray")
 _V1[_om2.MIntArray] = MIntArray
 MVector = _v1(_om2.MVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})
 MFloatVector = _v1(_om2.MFloatVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})
@@ -1291,7 +1292,12 @@ MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
+MNamespace = _v1(_om2.MNamespace)
 MTime = _v1(_om2.MTime)
+# 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
+# same field, and so assigning to it still sets it.
+MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
+MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
 MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
 def _bb_corner(which):
     def call(self):
@@ -2158,6 +2164,165 @@ MFnDependencyNode = _v1(
         "classification": staticmethod(_dn_classification),
     },
 )
+
+
+class MFnContainerNode(MFnDependencyNode):
+    """A node that groups others. Membership is the container's member list; one container can be current."""
+
+    kParentAnchor = 0
+    kChildAnchor = 1
+    kGeneric = 2
+
+    _current = None
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        info = _om2._api("node.info", id=obj._id)
+        if info.get("type") not in ("container", "dagContainer"):
+            _om2._fail()
+
+    def _texts(self, attr):
+        """The stored strings of one string-array attribute, by index."""
+        name = self.name()
+        try:
+            indexes = _om2._cmds.getAttr(name + "." + attr, multiIndices=True) or []
+        except Exception:
+            return []
+        out = []
+        for i in sorted(indexes):
+            try:
+                out.append(str(_om2._cmds.getAttr("%s.%s[%d]" % (name, attr, i))))
+            except Exception:
+                pass
+        return out
+
+    def _member_ids(self):
+        out = []
+        for text in self._texts("member"):
+            short = text.split("|")[-1]
+            if not short:
+                continue
+            try:
+                out.append(_om2._node_id_named(short))
+            except RuntimeError:
+                pass
+        return out
+
+    def _published(self):
+        """(stored text, resolved node id or 0) for each published member."""
+        out = []
+        for text in self._texts("publishedNode"):
+            short = text.split("|")[-1]
+            nid = 0
+            if short:
+                try:
+                    nid = _om2._node_id_named(short)
+                except RuntimeError:
+                    pass
+            out.append((text, nid))
+        return out
+
+    def _objects(self):
+        return [_to1(_om2._node_object(i)) for i in self._member_ids()]
+
+    def getMembers(self, members=None):
+        got = self._objects()
+        if members is None:
+            return MObjectArray(got)
+        _arr_fill(members, got)
+        return None
+
+    def getSubcontainers(self, members=None):
+        got = [
+            _to1(_om2._node_object(i))
+            for i in self._member_ids()
+            if _om2._api("node.info", id=i).get("type") in ("container", "dagContainer")
+        ]
+        if members is None:
+            return MObjectArray(got)
+        _arr_fill(members, got)
+        return None
+
+    def getParentContainer(self, parent=None):
+        # Membership points down only, so the host records no parent container.
+        if parent is None:
+            return MObject()
+        _copy(parent, MObject())
+        return None
+
+    def getRootTransform(self, root=None):
+        # A container here is a plain dependency node, not a DAG root.
+        if root is None:
+            return MObject()
+        _copy(root, MObject())
+        return None
+
+    def getPublishedNames(self, names=None, unboundOnly=False):
+        got = []
+        for text, nid in self._published():
+            if nid and not unboundOnly:
+                got.append(_om2.MFnDependencyNode(_om2._node_object(nid)).name())
+            elif not nid and unboundOnly:
+                got.append(text.split("|")[-1])
+        if names is None:
+            return MStringArray(got)
+        _arr_fill(names, got)
+        return None
+
+    def getPublishedNodes(self, kind, names=None, nodes=None):
+        # The host's published list has no parent/child anchor, so only the generic list is filled.
+        pairs = []
+        if kind == MFnContainerNode.kGeneric:
+            for text, nid in self._published():
+                if nid:
+                    pairs.append((_om2.MFnDependencyNode(_om2._node_object(nid)).name(), _to1(_om2._node_object(nid))))
+                else:
+                    pairs.append((text.split("|")[-1], MObject()))
+        if names is None and nodes is None:
+            return (MStringArray([p[0] for p in pairs]), MObjectArray([p[1] for p in pairs]))
+        _arr_fill(names, [p[0] for p in pairs])
+        _arr_fill(nodes, [p[1] for p in pairs])
+        return None
+
+    def getPublishedPlugs(self, plugs=None, names=None):
+        # Published plugs name attributes of the members; the host publishes nodes only.
+        if plugs is None and names is None:
+            return (MPlugArray(), MStringArray())
+        _arr_fill(plugs, [])
+        _arr_fill(names, [])
+        return None
+
+    def clear(self):
+        name = self.name()
+        for attr in ("member", "publishedNode"):
+            try:
+                indexes = _om2._cmds.getAttr(name + "." + attr, multiIndices=True) or []
+            except Exception:
+                continue
+            for i in sorted(indexes, reverse=True):
+                try:
+                    _om2._cmds.removeMultiInstance("%s.%s[%d]" % (name, attr, i), b=True)
+                except RuntimeError:
+                    pass
+        return None
+
+    def makeCurrent(self, isCurrent=True):
+        if isCurrent:
+            MFnContainerNode._current = self.object()
+        elif MFnContainerNode._current == self.object():
+            MFnContainerNode._current = None
+        return None
+
+    def isCurrent(self):
+        return MFnContainerNode._current is not None and MFnContainerNode._current == self.object()
+
+    @staticmethod
+    def getCurrentAsMObject():
+        return MObject() if MFnContainerNode._current is None else MObject(MFnContainerNode._current)
+
+    @staticmethod
+    def className():
+        return "MFnContainerNode"
 
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
@@ -4779,6 +4944,18 @@ def _ig_all(self, arr=None, space=MSpace.kObject):
 MItGeometry = _v1(_om2.MItGeometry, {"allPositions": _ig_all})
 
 
+def _icv_get_index(self, u_out=None, v_out=None):
+    u, v = _om2.MItSurfaceCV.getIndex(self)
+    if u_out is None and v_out is None:
+        return (u, v)
+    _put(u_out, u)
+    _put(v_out, v)
+    return None
+
+
+MItSurfaceCV = _v1(_om2.MItSurfaceCV, {"getIndex": _icv_get_index})
+
+
 def _isl_dag_path(self, path=None, comp=None):
     p = _om2.MItSelectionList.getDagPath(self)
     if path is None:
@@ -7280,6 +7457,186 @@ class MFnReference(MFnDependencyNode):
     @staticmethod
     def className():
         return "MFnReference"
+def _iff_tag_bytes(tag):
+    """A four-byte chunk id from an int, a four-character string or a tag object."""
+    if isinstance(tag, bytes):
+        return tag[:4].ljust(4, b" ")
+    if isinstance(tag, str):
+        return tag.encode("latin-1", "replace")[:4].ljust(4, b" ")
+    if isinstance(tag, int):
+        return tag.to_bytes(4, "big", signed=False)
+    for name in ("_tag", "tag", "_value", "value"):
+        if hasattr(tag, name):
+            return _iff_tag_bytes(getattr(tag, name))
+    raise TypeError("A chunk tag is a four-byte value")
+
+
+def _iff_tag_text(raw):
+    return raw.decode("latin-1")
+
+
+def _iff_write_tag(dst, raw):
+    """Fills a passed tag holder with the four-character id, or gives the id back when there is none."""
+    text = _iff_tag_text(raw)
+    if dst is None:
+        return text
+    try:
+        if isinstance(dst, list):
+            dst[:] = [text]
+        elif isinstance(dst, bytearray):
+            dst[:] = raw
+        else:
+            for name in ("_tag", "tag", "_value", "value"):
+                if hasattr(dst, name):
+                    setattr(dst, name, text)
+                    break
+    except Exception:
+        pass
+    return None
+
+
+class MIffFile:
+    """A read-only IFF file: its groups, chunks and the numbers inside them, all big-endian."""
+
+    def __init__(self, fileName=None):
+        self._data = None
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        if fileName is not None:
+            self.open(fileName)
+
+    @staticmethod
+    def className():
+        return "MIffFile"
+
+    def open(self, fileName):
+        try:
+            with open(fileName, "rb") as fh:
+                self._data = fh.read()
+        except OSError as e:
+            raise RuntimeError("(kFailure): " + str(e))
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def close(self):
+        self._data = None
+        self._groups = []
+        self._at = 0
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def isActive(self):
+        return self._data is not None
+
+    def _end(self):
+        return self._groups[-1] if self._groups else len(self._data or b"")
+
+    def _header(self, at):
+        if self._data is None or at + 8 > len(self._data):
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        raw = self._data[at : at + 4]
+        size = int.from_bytes(self._data[at + 4 : at + 8], "big")
+        return raw, size
+
+    def beginReadGroup(self, tag=None, type=None):
+        raw, size = self._header(self._at)
+        if self._at + 8 + size > len(self._data):
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        kind = self._data[self._at + 8 : self._at + 12]
+        end = self._at + 8 + size
+        self._groups.append(end)
+        self._at = self._at + 12
+        self._chunk = None
+        got = (_iff_tag_text(raw), _iff_tag_text(kind))
+        if tag is None and type is None:
+            return got
+        _iff_write_tag(tag, raw)
+        _iff_write_tag(type, kind)
+        return None
+
+    def endReadGroup(self):
+        if self._groups:
+            self._at = self._groups.pop()
+        self._chunk = None
+        return None
+
+    def getChunk(self, tag=None, byteCount=None):
+        want = None if tag is None else _iff_tag_bytes(tag)
+        limit = self._end()
+        while self._at + 8 <= limit:
+            raw, size = self._header(self._at)
+            data_at = self._at + 8
+            end = data_at + size
+            if end > len(self._data):
+                break
+            if want is None or raw == want:
+                body = self._data[data_at:end]
+                self._chunk = body
+                self._chunk_at = 0
+                self._at = end + (size & 1)
+                if byteCount is not None:
+                    _put(byteCount, size)
+                return body
+            self._at = end + (size & 1)
+        _om2._fail(status="kFailure", message="Chunk not found")
+
+    def beginGet(self, tag=None, byteCount=None):
+        self.getChunk(tag, byteCount)
+        return None
+
+    def endGet(self):
+        self._chunk = None
+        self._chunk_at = 0
+        return None
+
+    def _take(self, count):
+        if self._chunk is not None:
+            body = self._chunk[self._chunk_at : self._chunk_at + count]
+            self._chunk_at += len(body)
+            return body
+        if self._data is None:
+            _om2._fail(status="kFailure", message="Invalid object")
+        body = self._data[self._at : self._at + count]
+        self._at += len(body)
+        return body
+
+    def get(self, buf, byteCount, stat=None):
+        body = self._take(int(byteCount))
+        try:
+            if isinstance(buf, bytearray):
+                buf[:] = body
+            elif isinstance(buf, list):
+                buf[:] = list(body)
+            else:
+                buf[: len(body)] = body
+        except Exception:
+            pass
+        return len(body)
+
+    def _number(self, width, decode, out):
+        body = self._take(width)
+        if len(body) < width:
+            _om2._fail(status="kFailure", message="Unexpected end of file")
+        value = decode(body)
+        if out is None:
+            return value
+        _put(out, value)
+        return None
+
+    def iffGetShort(self, result=None):
+        return self._number(2, lambda b: int.from_bytes(b, "big", signed=True), result)
+
+    def iffGetInt(self, result=None):
+        return self._number(4, lambda b: int.from_bytes(b, "big", signed=True), result)
+
+    def iffGetFloat(self, result=None):
+        return self._number(4, lambda b: _struct.unpack(">f", b)[0], result)
 
 
 def _all_names():

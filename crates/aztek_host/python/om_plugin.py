@@ -114,6 +114,56 @@ class MArgList:
         v = self._at(i)
         return MDoubleArray(v if isinstance(v, (list, tuple)) else [v])
 
+    def get(self, index, ret, numElements=3):
+        """Fills `ret` from the argument at `index`, for a number pointer, a string, a value, a matrix or an array."""
+        value = self._at(index)
+        slot = getattr(ret, "v", None)
+        if isinstance(slot, list):
+            cast = getattr(ret, "cast", None)
+            written = cast(value) if callable(cast) else value
+            if slot:
+                slot[0] = written
+            else:
+                slot.append(written)
+            return None
+        if isinstance(ret, list) and not hasattr(ret, "setLength"):
+            ret[:] = list(value) if isinstance(value, (list, tuple)) else [value]
+            return None
+        if hasattr(ret, "setLength") and hasattr(ret, "set"):
+            values = list(value) if isinstance(value, (list, tuple)) else [value]
+            ret.setLength(len(values))
+            for i, item in enumerate(values):
+                ret.set(item, i)
+            return None
+        if hasattr(ret, "set") and callable(ret.set):
+            try:
+                ret.set(value)
+                return None
+            except (TypeError, ValueError, RuntimeError):
+                pass
+        if hasattr(ret, "setElement") and callable(ret.setElement):
+            numbers = [float(v) for v in value] if hasattr(value, "__iter__") else [float(self._at(index + k)) for k in range(16)]
+            for r in range(4):
+                for c in range(4):
+                    ret.setElement(r, c, numbers[r * 4 + c])
+            return None
+        if all(hasattr(ret, axis) for axis in ("x", "y")):
+            count = max(2, int(numElements))
+            numbers = [float(v) for v in value][:count] if hasattr(value, "__iter__") else [float(self._at(index + k)) for k in range(count)]
+            ret.x, ret.y = numbers[0], numbers[1]
+            if hasattr(ret, "z") and count > 2:
+                ret.z = numbers[2]
+            if hasattr(ret, "w") and count > 3:
+                ret.w = numbers[3]
+            return None
+        if hasattr(ret, "setValue") and callable(ret.setValue):
+            ret.setValue(float(value))
+            return None
+        if hasattr(ret, "value"):
+            ret.value = float(value)
+            return None
+        return None
+
 
 class MSyntax:
     kInvalidArgType = 0
@@ -141,8 +191,8 @@ class MSyntax:
         self._min = 0
         self._max = 0
         self._selection_default = False
-        self.enableQuery = False
-        self.enableEdit = False
+        self._query = False
+        self._edit = False
 
     def addFlag(self, shortName, longName, *argTypes):
         types = []
@@ -194,6 +244,20 @@ class MSyntax:
         self._selection_default = on
         return self
 
+    def enableQuery(self, supportsQuery=True):
+        self._query = bool(supportsQuery)
+        return None
+
+    def enableEdit(self, supportsEdit=True):
+        self._edit = bool(supportsEdit)
+        return None
+
+    def canQuery(self):
+        return self._query
+
+    def canEdit(self):
+        return self._edit
+
     def host_flags(self):
         out = []
         kinds = {MSyntax.kBoolean: "bool", MSyntax.kLong: "int", MSyntax.kUnsigned: "int", MSyntax.kDouble: "float", MSyntax.kDistance: "float", MSyntax.kAngle: "float", MSyntax.kTime: "float", MSyntax.kString: "string", MSyntax.kSelectionItem: "string"}
@@ -206,11 +270,11 @@ class MSyntax:
             else:
                 ty = "any"
             out.append({"name": f["long"], "short": f["short"], "type": ty})
-        if self.enableQuery:
+        if self._query:
             out.append({"name": "query", "short": "q", "type": "bool"})
             # The flags a query asks about arrive here, without values.
             out.append({"name": "queried", "short": "", "type": "list"})
-        if self.enableEdit:
+        if self._edit:
             out.append({"name": "edit", "short": "e", "type": "bool"})
         return out
 
@@ -227,11 +291,11 @@ class MArgParser:
         while i < len(items):
             v = items[i]
             f = syntax._flag(v) if isinstance(v, str) and v.startswith("-") and len(v) > 1 and not _is_number(v) else None
-            if isinstance(v, str) and v in ("-q", "-query") and syntax.enableQuery:
+            if isinstance(v, str) and v in ("-q", "-query") and syntax._query:
                 self._query = True
                 i += 1
                 continue
-            if isinstance(v, str) and v in ("-e", "-edit") and syntax.enableEdit:
+            if isinstance(v, str) and v in ("-e", "-edit") and syntax._edit:
                 self._edit = True
                 i += 1
                 continue
@@ -2252,6 +2316,9 @@ class MFnPluginData(MFnBase):
         self._check(self._obj)
         return self._obj._data
 
+    def constData(self, status=None):
+        return self.data()
+
     def typeId(self):
         return MTypeId(self.data().typeId())
 
@@ -2715,6 +2782,40 @@ class MRampAttribute:
 
     def numEntries(self):
         return len(self._entries())
+
+    def getNumEntries(self):
+        return len(self._entries())
+
+    def _samples(self, numberOfSamples):
+        n = int(numberOfSamples)
+        if n < 2:
+            _fail(status="kInvalidParameter", message="Invalid parameter")
+        points = self._sorted()
+        out = []
+        for i in range(n):
+            value = _ramp_eval(points, i / float(n - 1))
+            out.append([0.0] if value is None else list(value))
+        return out
+
+    def sampleValueRamp(self, numberOfSamples, values=None):
+        got = MFloatArray([v[0] for v in self._samples(numberOfSamples)])
+        if values is None:
+            return got
+        values[:] = list(got)
+        return None
+
+    def sampleColorRamp(self, numberOfSamples, colors=None):
+        got = []
+        for v in self._samples(numberOfSamples):
+            if len(v) >= 3:
+                got.append(MColor(v[0], v[1], v[2]))
+            else:
+                got.append(MColor(v[0], v[0], v[0]))
+        out = MColorArray(got)
+        if colors is None:
+            return out
+        colors[:] = list(out)
+        return None
 
     def getEntries(self):
         e = self._entries()

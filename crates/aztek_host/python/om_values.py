@@ -377,16 +377,31 @@ class MFloatPoint(MPoint):
     _vector = MFloatVector
     __slots__ = ()
 
+    def setCast(self, src):
+        """Takes a point, a vector or a four-number sequence, rounded to this point's own precision."""
+        c = self._conv
+        if isinstance(src, MPoint):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(src.w)
+        elif isinstance(src, MVector):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(1.0)
+        else:
+            values = list(src)
+            if len(values) < 3 or len(values) > 4:
+                _fail(message="Expected a sequence of 3 or 4 numbers")
+            self.x, self.y, self.z = c(values[0]), c(values[1]), c(values[2])
+            self.w = c(values[3]) if len(values) == 4 else c(1.0)
+        return None
+
 
 MFloatPoint.kOrigin = MFloatPoint(0, 0, 0)
 MFloatPoint.kTolerance = 1e-5
 
 
 class MColor:
-    kRGB = 1
-    kHSV = 2
-    kCMY = 3
-    kCMYK = 4
+    kRGB = 0
+    kHSV = 1
+    kCMY = 2
+    kCMYK = 3
     kFloat = 1
     kShort = 2
     kByte = 3
@@ -444,6 +459,40 @@ class MColor:
 
     def __truediv__(self, o):
         return MColor(self.r / o, self.g / o, self.b / o, self.a / o)
+
+    def set(self, colorModel, c1, c2, c3, alpha=1.0):
+        """Fills the colour from one model: red-green-blue, hue in degrees-saturation-value, CMY or CMYK."""
+        model = int(colorModel)
+        if model == MColor.kRGB:
+            r, g, b, a = float(c1), float(c2), float(c3), float(alpha)
+        elif model == MColor.kHSV:
+            hue = float(c1) % 360.0
+            sat, val = float(c2), float(c3)
+            sector = hue / 60.0
+            i = int(sector) % 6
+            f = sector - int(sector)
+            low = val * (1.0 - sat)
+            falling = val * (1.0 - f * sat)
+            rising = val * (1.0 - (1.0 - f) * sat)
+            r, g, b = (
+                (val, rising, low),
+                (falling, val, low),
+                (low, val, rising),
+                (low, falling, val),
+                (rising, low, val),
+                (val, low, falling),
+            )[i]
+            a = float(alpha)
+        elif model == MColor.kCMY:
+            r, g, b, a = 1.0 - float(c1), 1.0 - float(c2), 1.0 - float(c3), float(alpha)
+        elif model == MColor.kCMYK:
+            black = float(alpha)
+            r, g, b = (1.0 - float(c1)) * (1.0 - black), (1.0 - float(c2)) * (1.0 - black), (1.0 - float(c3)) * (1.0 - black)
+            a = 0.0
+        else:
+            return True
+        self.r, self.g, self.b, self.a = _f32(r), _f32(g), _f32(b), _f32(a)
+        return True
 
     def getColor(self, model=1):
         return (self.r, self.g, self.b, self.a)
@@ -1528,7 +1577,17 @@ class MTime:
     k2000FPS = 40
     k3000FPS = 41
     k6000FPS = 42
-    kLast = 43
+    k23_976FPS = 43
+    k29_97FPS = 44
+    k29_97DF = 45
+    k47_952FPS = 46
+    k59_94FPS = 47
+    k44100FPS = 48
+    k48000FPS = 49
+    k90FPS = 50
+    k119_88FPS = 51
+    kUserDef = 52
+    kLast = 53
     _ui = None
     _seconds = {1: 3600.0, 2: 60.0, 3: 1.0, 4: 0.001}
     _fps = {
@@ -1536,67 +1595,113 @@ class MTime:
         21: 20, 22: 40, 23: 75, 24: 80, 25: 100, 26: 120, 27: 125, 28: 150, 29: 200, 30: 240, 31: 250, 32: 300, 33: 375,
         34: 400, 35: 500, 36: 600, 37: 750, 38: 1200, 39: 1500, 40: 2000, 41: 3000, 42: 6000,
     }
+    # Units added after the whole-number frame rates: seconds per unit, as the reference defines them.
+    _exact = {
+        43: 1001.0 / 24000.0, 44: 1001.0 / 30000.0, 45: 1001.0 / 30000.0, 46: 1001.0 / 48000.0,
+        47: 1001.0 / 60000.0, 48: 1.0 / 44100.0, 49: 1.0 / 48000.0, 50: 1.0 / 90.0,
+        51: 1001.0 / 120000.0, 52: 52.0 / 141120000.0,
+    }
 
-    def __init__(self, value=0.0, unit=None):
+    def __init__(self, value=None, unit=None):
         if isinstance(value, MTime):
-            self.value, self.unit = value.value, value.unit
+            self._value, self._unit = float(value.value), value.unit
+            return
+        if value is None:
+            self._value = 1.0
+            self._unit = MTime.uiUnit() if unit is None else int(unit)
         else:
-            self.value = float(value)
-            self.unit = MTime.uiUnit() if unit is None or unit == 0 else unit
+            self._value = float(value)
+            self._unit = MTime.kFilm if unit is None else int(unit)
+
+    # 1.0 reads these as value() and unit(), 2.0 as value and unit. A number that answers a call keeps both spellings
+    # on one field without either one shadowing the other.
+    @property
+    def value(self):
+        return _CallableFloat(self._value)
+
+    @value.setter
+    def value(self, v):
+        self._value = float(v)
+
+    @property
+    def unit(self):
+        return _CallableInt(self._unit)
+
+    @unit.setter
+    def unit(self, u):
+        self._unit = int(u)
+
+    def setValue(self, new_value):
+        self._value = float(new_value)
+        return None
+
+    def setUnit(self, new_unit):
+        unit = int(new_unit)
+        if not 1 <= unit < MTime.kLast:
+            _fail(status="kInvalidParameter", message="value not in valid range")
+        # The time is kept, so the number changes with the unit.
+        self._value = self.asUnits(unit)
+        self._unit = unit
+        return None
+
+    def _as(self, other_unit):
+        return self.asUnits(other_unit)
 
     @classmethod
     def _unit_seconds(cls, unit):
         if unit in cls._seconds:
             return cls._seconds[unit]
+        if unit in cls._exact:
+            return cls._exact[unit]
         return 1.0 / cls._fps[unit]
 
     def asUnits(self, unit):
-        return self.value * self._unit_seconds(self.unit) / self._unit_seconds(unit)
+        return self._value * self._unit_seconds(self._unit) / self._unit_seconds(unit)
 
     def _in(self, o):
-        return o.asUnits(self.unit) if isinstance(o, MTime) else float(o)
+        return o.asUnits(self._unit) if isinstance(o, MTime) else float(o)
 
     def __add__(self, o):
-        return MTime(self.value + self._in(o), self.unit)
+        return MTime(self._value + self._in(o), self._unit)
 
     __radd__ = __add__
 
     def __sub__(self, o):
-        return MTime(self.value - self._in(o), self.unit)
+        return MTime(self._value - self._in(o), self._unit)
 
     def __rsub__(self, o):
-        return MTime(self._in(o) - self.value, self.unit)
+        return MTime(self._in(o) - self._value, self._unit)
 
     def __mul__(self, o):
-        return MTime(self.value * o, self.unit)
+        return MTime(self._value * o, self._unit)
 
     __rmul__ = __mul__
 
     def __truediv__(self, o):
         if isinstance(o, MTime):
-            return self.value / o.asUnits(self.unit)
-        return MTime(self.value / o, self.unit)
+            return self._value / o.asUnits(self._unit)
+        return MTime(self._value / o, self._unit)
 
     def __neg__(self):
-        return MTime(-self.value, self.unit)
+        return MTime(-self._value, self._unit)
 
     def __eq__(self, o):
-        return isinstance(o, MTime) and abs(self.value - o.asUnits(self.unit)) < 1e-9
+        return isinstance(o, MTime) and abs(self._value - o.asUnits(self._unit)) < 1e-9
 
     def __ne__(self, o):
         return not self == o
 
     def __lt__(self, o):
-        return self.value < self._in(o) - 1e-9
+        return self._value < self._in(o) - 1e-9
 
     def __le__(self, o):
-        return self.value <= self._in(o) + 1e-9
+        return self._value <= self._in(o) + 1e-9
 
     def __gt__(self, o):
-        return self.value > self._in(o) + 1e-9
+        return self._value > self._in(o) + 1e-9
 
     def __ge__(self, o):
-        return self.value >= self._in(o) - 1e-9
+        return self._value >= self._in(o) - 1e-9
 
     __hash__ = None
 
@@ -1608,14 +1713,38 @@ class MTime:
 
     @staticmethod
     def setUIUnit(unit):
-        MTime._ui = unit
+        u = int(unit)
+        if not 1 <= u < MTime.kLast:
+            _fail(status="kInvalidParameter", message="value not in valid range")
+        MTime._ui = u
 
     @staticmethod
     def ticksPerSecond():
         return 141120000
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MTime(%s, %d)" % (_num(self.value), self.unit)
+        return "aztek.api.OpenAztek.MTime(%s, %d)" % (_num(self._value), self._unit)
+
+
+# `as` is a Python keyword, so the name can only be put on the class afterwards.
+MTime.as_ = MTime._as
+del MTime._as
+setattr(MTime, "as", MTime.as_)
+del MTime.as_
+
+
+class _CallableFloat(float):
+    """A float that also answers a call, so value and value() read the same field."""
+
+    def __call__(self):
+        return float(self)
+
+
+class _CallableInt(int):
+    """An int that also answers a call, so unit and unit() read the same field."""
+
+    def __call__(self):
+        return int(self)
 
 
 class MURI:
@@ -2174,6 +2303,20 @@ class _Array(list):
         self[:] = list(src)
         return self
 
+    # A position pair like the reference's begin/end: the iterator is the walk, and the end is one past the last
+    # value, so two positions compare equal when they point at the same place in the same array.
+    def begin(self):
+        return _PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _PositionIterator(self, len(self))
+
+    def cend(self):
+        return self.end()
+
     def setLength(self, n):
         have = len(self)
         if n < have:
@@ -2195,6 +2338,48 @@ class _Array(list):
     @sizeIncrement.setter
     def sizeIncrement(self, v):
         pass
+
+
+class _ArrayCursor:
+    """A place in one array, walked forward by next()."""
+
+    __slots__ = ("_array", "_at")
+
+    def __init__(self, array, at):
+        self._array = array
+        self._at = at
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._at >= len(self._array):
+            raise StopIteration
+        item = self._array[self._at]
+        self._at += 1
+        return item
+
+    def __eq__(self, other):
+        return isinstance(other, _ArrayCursor) and self._array is other._array and self._at == other._at
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __repr__(self):
+        return "%s(%d of %d)" % (type(self).__name__, self._at, len(self._array))
+
+
+class _Iterated:
+    """The begin/end pair of an array: a cursor at its first item and one past its last."""
+
+    def begin(self):
+        return _ArrayCursor(self, 0)
+
+    def end(self):
+        return _ArrayCursor(self, len(self))
+
+    cbegin = begin
+    cend = end
 
 
 class MIntArray(_Array):
@@ -2293,7 +2478,7 @@ class MFloatPointArray(_Array):
     _blank = staticmethod(MFloatPoint)
 
 
-class MVectorArray(_Array):
+class MVectorArray(_Iterated, _Array):
     _item = staticmethod(lambda x: MVector(x))
     _blank = staticmethod(MVector)
 
