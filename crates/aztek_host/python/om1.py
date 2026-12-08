@@ -7078,6 +7078,188 @@ class MAttributePatternArray(_om2._Array):
         return "MAttributePatternArray"
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# References
+
+_REFERENCE_IGNORE_EDITS = [False]
+
+
+def _reference_name(self):
+    return _om2.MFnDependencyNode.name(self)
+
+
+def _reference_query(self, **flags):
+    return _om2._cmds.referenceQuery(_reference_name(self), **flags)
+
+
+def _reference_file_name(self, resolved_name, include_path, include_copy_number, status=None):
+    _ns_status(status)
+    kw = {"filename": True}
+    if not resolved_name:
+        kw["unresolvedName"] = True
+    if not include_path:
+        kw["shortName"] = True
+    if not include_copy_number:
+        kw["withoutCopyNumber"] = True
+    try:
+        return str(_reference_query(self, **kw))
+    except RuntimeError:
+        _om2._fail(status="kFailure", message="The object is not a valid reference")
+
+
+def _reference_namespace(self, short_name, status=None):
+    _ns_status(status)
+    try:
+        return str(_reference_query(self, namespace=True, shortName=bool(short_name)))
+    except RuntimeError:
+        _om2._fail(status="kFailure", message="The object is not a valid reference")
+
+
+def _reference_parent_file(self, resolved_name, include_path, include_copy_number, status=None):
+    _ns_status(status)
+    kw = {"filename": True, "parent": True}
+    if not resolved_name:
+        kw["unresolvedName"] = True
+    if not include_path:
+        kw["shortName"] = True
+    if not include_copy_number:
+        kw["withoutCopyNumber"] = True
+    try:
+        value = _reference_query(self, **kw)
+    except RuntimeError:
+        return ""
+    return "" if value is None else str(value)
+
+
+def _reference_parent(self, status=None):
+    _ns_status(status)
+    try:
+        name = _reference_query(self, referenceNode=True, parent=True)
+    except RuntimeError:
+        return MObject()
+    return _reference_object(name) if name else MObject()
+
+
+def _reference_object(name):
+    if not name:
+        return MObject()
+    try:
+        return _om2._node_object(_om2._node_id_named(str(name)))
+    except RuntimeError:
+        return MObject()
+
+
+def _reference_contains(self, node, exactly=False, status=None):
+    _ns_status(status)
+    if not isinstance(node, _om2.MObject):
+        return False
+    info = _om2._api("node.info", id=node._id)
+    if not info:
+        return False
+    names = list(_reference_query(self, nodes=True))
+    if exactly:
+        return info["name"] in names or info["full"] in names
+    wanted = {info["name"], info["path"], info["full"]}
+    return any(n in wanted or n.rsplit("|", 1)[-1] in wanted for n in names)
+
+
+def _reference_nodes(self, nodes, status=None):
+    _ns_status(status)
+    made = []
+    for name in _reference_query(self, nodes=True):
+        try:
+            made.append(_om2._node_object(_om2._node_id_named(str(name))))
+        except RuntimeError:
+            pass
+    _arr_fill(nodes, made)
+    return None
+
+
+def _reference_loaded(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_reference_query(self, isLoaded=True))
+    except RuntimeError:
+        return False
+
+
+def _reference_locked(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_om2._cmds.getAttr(_reference_name(self) + ".locked"))
+    except Exception:
+        return False
+
+
+def _reference_export_edits(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_reference_query(self, isExportEdits=True))
+    except RuntimeError:
+        return False
+
+
+class MFnReference(MFnDependencyNode):
+    """A reference node: its file, namespace, parent and the nodes it brought in."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def isValidReference(self, status=None):
+        _ns_status(status)
+        try:
+            _reference_query(self, referenceNode=True)
+            return True
+        except RuntimeError:
+            return False
+
+    def fileName(self, resolved_name=True, include_path=True, include_copy_number=True, status=None):
+        return _reference_file_name(self, resolved_name, include_path, include_copy_number, status)
+
+    def associatedNamespace(self, short_name=False, status=None):
+        return _reference_namespace(self, short_name, status)
+
+    def parentFileName(self, resolved_name=True, include_path=True, include_copy_number=True, status=None):
+        return _reference_parent_file(self, resolved_name, include_path, include_copy_number, status)
+
+    def parentReference(self, status=None):
+        return _reference_parent(self, status)
+
+    def parentAssembly(self, status=None):
+        _ns_status(status)
+        return MObject()
+
+    def containsNode(self, node, status=None):
+        return _reference_contains(self, node, False, status)
+
+    def containsNodeExactly(self, node, status=None):
+        return _reference_contains(self, node, True, status)
+
+    def nodes(self, nodes, status=None):
+        return _reference_nodes(self, nodes, status)
+
+    def isLoaded(self, status=None):
+        return _reference_loaded(self, status)
+
+    def isLocked(self, status=None):
+        return _reference_locked(self, status)
+
+    def isExportEditsFile(self, status=None):
+        return _reference_export_edits(self, status)
+
+    @staticmethod
+    def ignoreReferenceEdits():
+        return _REFERENCE_IGNORE_EDITS[0]
+
+    @staticmethod
+    def setIgnoreReferenceEdits(ignore_edits):
+        _REFERENCE_IGNORE_EDITS[0] = bool(ignore_edits)
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnReference"
+
+
 def _all_names():
     return [n for n in globals() if n.startswith("M") or n == "kUnknownParameter"]
 
