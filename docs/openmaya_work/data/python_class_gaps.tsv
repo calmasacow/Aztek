@@ -1,7 +1,7 @@
 class	module	status	ref_methods	python_members	missing_count	missing_methods	missing_constants	extra_constants
 MAddRemoveAttrEdit		missing class	6	0	6	(whole class)		
 MAngle	maya.OpenMaya	present	20	22	0			
-MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
+MArgDatabase	maya.OpenMaya	present	6	30	0			
 MArgList	maya.OpenMaya	present	21	18	0			
 MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder	maya.OpenMaya	present	12	9	0			
