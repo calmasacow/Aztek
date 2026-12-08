@@ -248,7 +248,7 @@ MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
-MTesselationParams		missing class	30	0	30	(whole class)		
+MTesselationParams	maya.OpenMaya	present	30	28	0			
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		

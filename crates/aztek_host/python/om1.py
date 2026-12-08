@@ -162,6 +162,160 @@ class MStatus:
 kUnknownParameter = MStatus.kUnknownParameter
 
 
+class MTesselationParams:
+    """How a surface is turned into polygons: the format, the output and the fitting settings."""
+
+    kTriangleCountFormat = 0
+    kStandardFitFormat = 1
+    kGeneralFormat = 2
+
+    kTriangles = 0
+    kQuads = 1
+
+    kSurface3DDistance = 0
+    kSurface3DEquiSpaced = 1
+    kSurfaceEquiSpaced = 2
+    kSpanEquiSpaced = 3
+
+    kUseFractionalTolerance = 0
+    kUseChordHeightRatio = 1
+    kUseMinEdgeLength = 2
+    kUseMaxEdgeLength = 3
+    kUseMaxNumberPolys = 4
+    kUseMaxSubdivisionLevel = 5
+    kUseMinScreenSize = 6
+    kUseMaxUVRectangleSize = 7
+    kUseTriangleEdgeSwapping = 8
+    kUseRelativeTolerance = 9
+    kUseEdgeSmooth = 10
+    kLastFlag = 11
+
+    def __init__(self, format=kStandardFitFormat, output=kTriangles):
+        self._format = int(format)
+        self._output = int(output)
+        self._triangle_count = 0
+        self._std_chord_height = 0.0
+        self._std_fractional = 0.0
+        self._std_min_edge = 0.0
+        self._fit_tolerance = 0.0
+        self._chord_height = 0.0
+        self._min_edge = 0.0
+        self._max_edge = 0.0
+        self._max_polys = 0
+        self._max_level = 0.0
+        self._min_screen = (0.0, 0.0)
+        self._screen_transform = MMatrix()
+        self._max_uv = (0.0, 0.0)
+        self._relative_tolerance = 0.0
+        self._edge_smooth = 0.0
+        self._delta_3d = 0.0
+        self._u_isoparm = 0
+        self._v_isoparm = 0
+        self._u_number = 0
+        self._v_number = 0
+        self._bbox_diagonal = 0.0
+        self._u_fraction = 0.0
+        self._v_fraction = 0.0
+        self._flags = {}
+
+    def assign(self, other):
+        if not isinstance(other, MTesselationParams):
+            raise TypeError("assign needs MTesselationParams")
+        self.__dict__.update(other.__dict__)
+        self._flags = dict(other._flags)
+        self._min_screen = tuple(other._min_screen)
+        self._max_uv = tuple(other._max_uv)
+        self._screen_transform = MMatrix(other._screen_transform)
+        return None
+
+    def setFormatType(self, kind):
+        self._format = int(kind)
+
+    def setOutputType(self, kind):
+        self._output = int(kind)
+
+    def setTriangleCount(self, count):
+        self._triangle_count = int(count)
+
+    def setStdChordHeightRatio(self, value):
+        self._std_chord_height = float(value)
+
+    def setStdFractionalTolerance(self, value):
+        self._std_fractional = float(value)
+
+    def setStdMinEdgeLength(self, value):
+        self._std_min_edge = float(value)
+
+    def setSubdivisionFlag(self, kind, use):
+        self._flags[int(kind)] = bool(use)
+
+    def setFitTolerance(self, value):
+        self._fit_tolerance = float(value)
+
+    def setChordHeightRatio(self, value):
+        self._chord_height = float(value)
+
+    def setMinEdgeLength(self, value):
+        self._min_edge = float(value)
+
+    def setMaxEdgeLength(self, value):
+        self._max_edge = float(value)
+
+    def setMaxNumberPolys(self, value):
+        self._max_polys = int(value)
+
+    def setMaxSubdivisionLevel(self, value):
+        self._max_level = float(value)
+
+    def setMinScreenSize(self, a, b):
+        self._min_screen = (float(a), float(b))
+
+    def setWorldspaceToScreenTransform(self, matrix):
+        self._screen_transform = MMatrix(matrix)
+
+    def setMaxUVRectangleSize(self, a, b):
+        self._max_uv = (float(a), float(b))
+
+    def setRelativeFitTolerance(self, value):
+        self._relative_tolerance = float(value)
+
+    def setEdgeSmoothFactor(self, value):
+        self._edge_smooth = float(value)
+
+    def set3DDelta(self, value):
+        self._delta_3d = float(value)
+
+    def setUIsoparmType(self, kind):
+        self._u_isoparm = int(kind)
+
+    def setVIsoparmType(self, kind):
+        self._v_isoparm = int(kind)
+
+    def setUNumber(self, count):
+        self._u_number = int(count)
+
+    def setVNumber(self, count):
+        self._v_number = int(count)
+
+    def setBoundingBoxDiagonal(self, value):
+        self._bbox_diagonal = float(value)
+
+    def setUDistanceFraction(self, value):
+        self._u_fraction = float(value)
+
+    def setVDistanceFraction(self, value):
+        self._v_fraction = float(value)
+
+    def __copy__(self):
+        other = MTesselationParams(self._format, self._output)
+        other.assign(self)
+        return other
+
+    @staticmethod
+    def className():
+        return "MTesselationParams"
+
+
 class MString(str):
     def asChar(self):
         return str(self)
@@ -1984,6 +2138,7 @@ MRampAttribute = _v1(_om2.MRampAttribute, {"getValueAtPosition": _ramp_value, "g
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
+MTesselationParams.fsDefaultTesselationParams = MTesselationParams()
 
 
 def _all_names():
