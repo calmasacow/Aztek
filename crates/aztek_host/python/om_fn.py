@@ -6705,6 +6705,10 @@ class MFnSingleIndexedComponent(MFnComponent):
 
 
 class MFnDoubleIndexedComponent(MFnComponent):
+    @property
+    def isComplete(self):
+        return "complete" in self._obj._state
+
     def create(self, fn):
         self._obj = _component_object(fn, [])
         return self._obj
@@ -6722,6 +6726,15 @@ class MFnDoubleIndexedComponent(MFnComponent):
 
     def getElements(self):
         return (MIntArray([x for x, _ in self._obj._comp]), MIntArray([y for _, y in self._obj._comp]))
+
+    def setCompleteData(self, maxU, maxV):
+        u, v = int(maxU), int(maxV)
+        self._obj._comp = [(i, j) for i in range(u) for j in range(v)]
+        self._obj._state["complete"] = (u, v)
+        return self
+
+    def getCompleteData(self):
+        return self._obj._state.get("complete", (0, 0))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
