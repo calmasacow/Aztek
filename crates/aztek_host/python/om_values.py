@@ -1325,7 +1325,11 @@ class MTransformationMatrix:
             before = self.asMatrix()
             self._rp = p
             after = self.asMatrix()
-            self._rpt = self._rpt + MVector(before[12] - after[12], before[13] - after[13], before[14] - after[14])
+            self._rpt = self._rpt + MVector(
+                before.getElement(3, 0) - after.getElement(3, 0),
+                before.getElement(3, 1) - after.getElement(3, 1),
+                before.getElement(3, 2) - after.getElement(3, 2),
+            )
         else:
             self._rp = p
         return self
@@ -1346,7 +1350,11 @@ class MTransformationMatrix:
             before = self.asMatrix()
             self._sp = p
             after = self.asMatrix()
-            self._spt = self._spt + MVector(before[12] - after[12], before[13] - after[13], before[14] - after[14])
+            self._spt = self._spt + MVector(
+                before.getElement(3, 0) - after.getElement(3, 0),
+                before.getElement(3, 1) - after.getElement(3, 1),
+                before.getElement(3, 2) - after.getElement(3, 2),
+            )
         else:
             self._sp = p
         return self

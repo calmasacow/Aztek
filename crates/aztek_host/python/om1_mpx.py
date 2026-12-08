@@ -548,11 +548,61 @@ def _block_value(block, name, default):
 
 
 class MPxTransform(MPxNode):
-    """A transform of a plug-in's own: its local matrix is what its transformation matrix's asMatrix gives."""
+    """A transform of a plug-in's own: its local matrix is what its transformation matrix's asMatrix gives.
+
+    The matrix channel calls (translate, rotate, scale, shear and the pivots) read and write the transformation matrix
+    the node computed with. A node that has not computed one yet gets a fresh matrix from createTransformationMatrix,
+    so the calls work on the same object the next compute fills. The limit calls are the transform limits MFnTransform
+    reads from the node's channels, or a per-instance set of values while the instance has no node.
+    """
+
+    _limits = None
+    _non_affine = False
+    _must_validate = set()
 
     def __init__(self, *args):
         MPxNode.__init__(self)
         self._xform = None
+        self._limit_values = None
+
+    def _matrix(self):
+        xf = self._xform
+        if xf is None:
+            xf = self.createTransformationMatrix()
+            self._xform = xf
+        return xf
+
+    def _limit_fn(self):
+        try:
+            obj = self.thisMObject()
+        except Exception:
+            return None
+        if isinstance(obj, _om1.MObject) and not obj.isNull() and obj.hasFn(_om1.MFn.kTransform):
+            return _om1.MFnTransform(obj)
+        return None
+
+    @staticmethod
+    def _limit_slot(kind):
+        n = len(_om1.MFnTransform._limit_defaults)
+        if not isinstance(kind, int) or isinstance(kind, bool) or not 0 <= kind < n:
+            _om1._fail(message="Unknown limit type")
+        return kind
+
+    def _limit_state(self):
+        fn = self._limit_fn()
+        if fn is not None:
+            return fn._limit_state(), fn
+        if self._limit_values is None:
+            self._limit_values = list(_om1.MFnTransform._limit_defaults) + [0.0] * len(_om1.MFnTransform._limit_defaults)
+        return self._limit_values, None
+
+    def _store_limit_state(self, state):
+        _, fn = self._limit_state()
+        if fn is not None:
+            fn._store_limit_state(state)
+        else:
+            self._limit_values = list(state)
+        return None
 
     def type(self):
         return MPxNode.kTransformNode
@@ -605,6 +655,308 @@ class MPxTransform(MPxNode):
 
     def treatAsTransform(self):
         return True
+
+    # Matrix channels. The space argument picks the space the matrix's own calls use; a DG context is accepted but the
+    # host evaluates one context.
+
+    @staticmethod
+    def _context_of(*args):
+        return next((a for a in args if isinstance(a, _om2.MDGContext)), None)
+
+    def getMatrix(self, *args):
+        status = next((a for a in args if not isinstance(a, _om2.MDGContext)), None)
+        _om1._ns_status(status)
+        return _om1._to1(self._matrix().asMatrix())
+
+    def getMatrixInverse(self, *args):
+        status = next((a for a in args if not isinstance(a, _om2.MDGContext)), None)
+        _om1._ns_status(status)
+        return _om1._to1(self._matrix().asMatrixInverse())
+
+    def getTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.translation(self._matrix(), space))
+
+    def translateTo(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setTranslation(self._matrix(), vector, space)
+        return None
+
+    def translateBy(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.translateBy(self._matrix(), vector, space)
+        return None
+
+    def getRotation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotation(self._matrix(), True))
+
+    def getEulerRotation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotation(self._matrix(), False))
+
+    def rotateTo(self, rotation, *args):
+        _om2.MTransformationMatrix.setRotation(self._matrix(), rotation)
+        return None
+
+    def rotateBy(self, rotation, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.rotateBy(self._matrix(), rotation, space)
+        return None
+
+    def getScale(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om1.MVector(*_om2.MTransformationMatrix.scale(self._matrix(), space)))
+
+    def scaleTo(self, scale, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setScale(self._matrix(), list(scale), space)
+        return None
+
+    def scaleBy(self, scale, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.scaleBy(self._matrix(), list(scale), space)
+        return None
+
+    def getShear(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om1.MVector(*_om2.MTransformationMatrix.shear(self._matrix(), space)))
+
+    def shearTo(self, shear, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setShear(self._matrix(), list(shear), space)
+        return None
+
+    def shearBy(self, shear, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.shearBy(self._matrix(), list(shear), space)
+        return None
+
+    def getScalePivot(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.scalePivot(self._matrix(), space))
+
+    def getRotatePivot(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotatePivot(self._matrix(), space))
+
+    def getScalePivotTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.scalePivotTranslation(self._matrix(), space))
+
+    def getRotatePivotTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotatePivotTranslation(self._matrix(), space))
+
+    def setScalePivot(self, point, *args):
+        space, balance = _om1.MSpace.kTransform, True
+        for a in args:
+            if isinstance(a, bool):
+                balance = a
+            elif isinstance(a, int):
+                space = a
+        _om2.MTransformationMatrix.setScalePivot(self._matrix(), point, space, balance)
+        return None
+
+    def setRotatePivot(self, point, *args):
+        space, balance = _om1.MSpace.kTransform, True
+        for a in args:
+            if isinstance(a, bool):
+                balance = a
+            elif isinstance(a, int):
+                space = a
+        _om2.MTransformationMatrix.setRotatePivot(self._matrix(), point, space, balance)
+        return None
+
+    def setScalePivotTranslation(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setScalePivotTranslation(self._matrix(), vector, space)
+        return None
+
+    def setRotatePivotTranslation(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setRotatePivotTranslation(self._matrix(), vector, space)
+        return None
+
+    def getRotationOrder(self, *args):
+        return _om1._to1(_om2.MTransformationMatrix.rotationOrder(self._matrix()))
+
+    def setRotationOrder(self, order, reorder=True, *args):
+        xf = self._matrix()
+        if reorder:
+            _om2.MTransformationMatrix.reorderRotation(xf, order)
+        else:
+            xf._order = int(order) - 1
+            xf._euler = None
+        return None
+
+    def getRotateOrientation(self, *args):
+        status = next((a for a in args if not isinstance(a, (int, _om2.MDGContext))), None)
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotationOrientation(self._matrix()))
+
+    def setRotateOrientation(self, q, *args):
+        _om2.MTransformationMatrix.setRotationOrientation(self._matrix(), q)
+        return None
+
+    # Limits.
+
+    def clearLimits(self):
+        n = len(_om1.MFnTransform._limit_defaults)
+        self._store_limit_state(list(_om1.MFnTransform._limit_defaults) + [0.0] * n)
+        return None
+
+    def isLimited(self, limit_type, status=None):
+        _om1._ns_status(status)
+        value, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        n = len(_om1.MFnTransform._limit_defaults)
+        return value[n + slot] != 0.0
+
+    def limitValue(self, limit_type, status=None):
+        _om1._ns_status(status)
+        value, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        return value[slot]
+
+    def setLimit(self, limit_type, value):
+        state, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        state[slot] = float(value)
+        self._store_limit_state(state)
+        return None
+
+    def enableLimit(self, limit_type, flag):
+        state, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        n = len(_om1.MFnTransform._limit_defaults)
+        state[n + slot] = 1.0 if flag else 0.0
+        self._store_limit_state(state)
+        return None
+
+    # Setting a channel through the plug, and the state the transform writes back to its node.
+
+    def validateAndSetValue(self, plug, handle, *args):
+        try:
+            _om2.MPlug.setMDataHandle(plug, handle)
+        except Exception:
+            return 1
+        return None
+
+    def updateMatrixAttrs(self, *args):
+        attr = next((a for a in args if isinstance(a, _om2.MObject) and a._kind == "attr"), None)
+        obj = self.thisMObject()
+        if not isinstance(obj, _om1.MObject) or obj.isNull() or not obj.hasFn(_om1.MFn.kTransform):
+            return None
+        fn = _om1.MFnTransform(obj)
+        xf = self._matrix()
+        wanted = attr._attr if isinstance(getattr(attr, "_attr", None), dict) else (attr._attr if attr is not None else None)
+        wanted = wanted or ""
+        if not wanted or wanted == "translate":
+            fn.setTranslation(_om1._to1(_om2.MTransformationMatrix.translation(xf)))
+        if not wanted or wanted == "rotate":
+            fn.setRotation(_om1._to1(_om2.MTransformationMatrix.rotation(xf, False)))
+        if not wanted or wanted == "scale":
+            fn.setScale(_om1._to1(_om1.MVector(*_om2.MTransformationMatrix.scale(xf))))
+        if not wanted or wanted == "shear":
+            fn.setShear(_om1._to1(_om1.MVector(*_om2.MTransformationMatrix.shear(xf))))
+        if not wanted or wanted == "rotatePivot":
+            fn.setRotatePivot(_om1._to1(_om2.MTransformationMatrix.rotatePivot(xf)), _om1.MSpace.kTransform, False)
+        if not wanted or wanted == "scalePivot":
+            fn.setScalePivot(_om1._to1(_om2.MTransformationMatrix.scalePivot(xf)), _om1.MSpace.kTransform, False)
+        if not wanted or wanted == "rotatePivotTranslate":
+            fn.setRotatePivotTranslation(_om1._to1(_om2.MTransformationMatrix.rotatePivotTranslation(xf)))
+        if not wanted or wanted == "scalePivotTranslate":
+            fn.setScalePivotTranslation(_om1._to1(_om2.MTransformationMatrix.scalePivotTranslation(xf)))
+        return None
+
+    def copyInternalData(self, other):
+        source = getattr(other, "_xform", None)
+        if source is None:
+            return None
+        self._xform = MPxTransformationMatrix(source)
+        self._limit_values = list(other._limit_values) if getattr(other, "_limit_values", None) is not None else None
+        return None
+
+    @staticmethod
+    def mustCallValidateAndSet(attribute):
+        name = getattr(getattr(attribute, "_attr", None), "name", None) or str(attribute)
+        MPxTransform._must_validate.add(name)
+        return None
+
+    @staticmethod
+    def setNonAffineMatricesEnabled(enabled):
+        MPxTransform._non_affine = bool(enabled)
+        return None
+
+    @staticmethod
+    def isNonAffineMatricesEnabled(status=None):
+        _om1._ns_status(status)
+        return MPxTransform._non_affine
+
+
+for _n in (
+    "kAssembly", "kBlendShape", "kCameraSetNode", "kClientDeviceNode", "kConstraintNode", "kDeformerNode",
+    "kDependNode", "kEmitterNode", "kFieldNode", "kFluidEmitterNode", "kGeometryFilter", "kHardwareShader",
+    "kHwShaderNode", "kIkSolverNode", "kImagePlaneNode", "kLast", "kLocatorNode", "kManipContainer",
+    "kManipulatorNode", "kMotionPathNode", "kObjectSet", "kParticleAttributeMapperNode", "kSkinCluster",
+    "kSpringNode", "kSurfaceShape", "kThreadedDeviceNode", "kTransformNode",
+):
+    setattr(MPxTransform, _n, getattr(MPxNode, _n))
 
 
 _TRANSFORM_ATTRS = (
