@@ -1211,6 +1211,40 @@ class MFnReflectShader(MFnLambertShader):
         _shader_set_colour(self, "reflectedColor", colour)
 
 
+class MFnPhongEShader(MFnDependencyNode):
+    """The phong E material: its roughness, its highlight size and the colour of its highlight."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhongExplorer):
+            _fail(message="The object is not a phong E shader")
+
+    def type(self):
+        return MFn.kPhongExplorer
+
+    def create(self, UIvisible=True):
+        self._obj = _node_object(_node_id_named(_cmds.shadingNode("phongE", asShader=True)))
+        return self.object()
+
+    def roughness(self, status=None):
+        return float(_shader_number(self, "roughness"))
+
+    def setRoughness(self, value):
+        _shader_set_number(self, "roughness", float(value))
+
+    def highlightSize(self, status=None):
+        return float(_shader_number(self, "highlightSize"))
+
+    def setHighlightSize(self, value):
+        _shader_set_number(self, "highlightSize", float(value))
+
+    def whiteness(self, status=None):
+        return _shader_colour(self, "whiteness")
+
+    def setWhiteness(self, colour):
+        _shader_set_colour(self, "whiteness", colour)
+
+
 def _light_shape(name):
     """The shape of a light command's answer, whether it named the shape or its transform."""
     id = _node_id_named(name)
