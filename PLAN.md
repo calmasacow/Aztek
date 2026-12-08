@@ -19,9 +19,9 @@ Ahead of the phases below. XJEN first is srlegrand's call (16/11/2026); the orde
 4. Phase 2's open items (runtime commands, hotkey sets, image planes, autosave, sound, texel density), then phase 3.
 5. Harold standalone, part 2 (`haroldForAztek`), then the Harold tickets.
 6. Run the capture kit (`capture.py`): phase 0 is done on Aztek's side and every test still guesses until it runs.
-7. The MEL and OpenMaya parity queues (08/12/2026): the MEL ledger stands at 56.9% of applicable procedures, the
-   command ledger at 87.3%, and the C++ kit has all 271 documented classes. Take open parity issues largest gap first;
-   plans and current figures are in [docs/MEL_PARITY_PLAN.md](docs/MEL_PARITY_PLAN.md) and
+7. The MEL and OpenMaya parity queues (08/12/2026): the MEL ledger stands at 57.2% of applicable procedures, the
+   command ledger at 87.4%, the C++ kit has all 271 documented classes, and Python 1.0 has 144 of 271. Take open
+   parity issues largest gap first; plans and current figures are in [docs/MEL_PARITY_PLAN.md](docs/MEL_PARITY_PLAN.md) and
    [docs/openmaya_work/README.md](docs/openmaya_work/README.md).
 
 ## Hotbox layout (22/11/2026)

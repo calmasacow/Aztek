@@ -647,19 +647,19 @@ will change. These are the questions the Phase 0 review and the first inventory 
 
 ## 7. Progress (08/12/2026)
 
-At commit `4ae91a70` the ledgers hold:
+At commit `9721a5dd` the ledgers hold:
 
 | Measure | Procedures | Commands | Command flags |
 | --- | ---: | ---: | ---: |
 | Rows | 15,931 | 1,198 | 40,285 |
-| `done` | 7,237 | 959 | 31,072 |
+| `done` | 7,277 | 960 | 31,149 |
 | `partial` | 488 | 2 | 4 |
-| `missing` | 5,415 | 139 | 6,505 |
+| `missing` | 5,375 | 138 | 6,428 |
 | `n/a` | 2,791 | 98 | 2,704 |
 | Applicable rows | 13,140 | 1,100 | 37,581 |
-| Covered (`done` + half of `partial`) | **56.9%** | **87.3%** | **82.7%** |
+| Covered (`done` + half of `partial`) | **57.2%** | **87.4%** | **82.9%** |
 
-Since 02/12, 24 files have been ported and merged with every ledger row `done` — 367 procedures:
+Since 02/12, 27 files have been ported and merged with every ledger row `done` — 407 procedures:
 
 | File | Rows |
 | --- | ---: |
@@ -687,8 +687,11 @@ Since 02/12, 24 files have been ported and merged with every ledger row `done` �
 | `lightning.mel` | 13 |
 | `performVisualizeMetadataOptions.mel` | 13 |
 | `rendRelPanel.mel` | 13 |
+| `contextNurbsCurveToolsMM.mel` | 14 |
+| `scriptNodes.mel` | 13 |
+| `toolbox.mel` | 13 |
 
-The remaining work is the long tail: 5,415 missing procedures, concentrated in the large startup and editor windows
+The remaining work is the long tail: 5,375 missing procedures, concentrated in the large startup and editor windows
 named in section 4. The two largest remaining files, `createPrefWndUI` (172) and `drInit` (161), are still untouched.
 
 Each completed file ships its bundled-script entry, a `PARITY.md` note, its host limitations in

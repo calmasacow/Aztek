@@ -41,9 +41,9 @@ not an implementation branch.
 - Five C++ modules listed: 271 + 53 + 33 + 120 + 65 class entries, with duplicates across modules.
 - C++ plug-in kit (08/12/2026): all 271 documented classes and all 4,972 documented members are present, with 0
   missing and 0 unmatched overloads.
-- Python 1.0 (08/12/2026): 105 of the 271 documented classes are present across the three 1.0 modules — 2,221 of
-  2,855 documented member names (77.8%), with 634 member names and 44 constants still missing; the other 166 classes
-  are absent.
+- Python 1.0 (08/12/2026): 144 of the 271 documented classes are present (137 in `maya.OpenMaya`, 7 in
+  `maya.OpenMayaMPx`) — 3,836 of 3,942 documented member names on those classes (97.3%), with 106 member names and
+  10 constants still missing; the other 127 classes are absent and are filed as unclaimed issues (#1599–#1727).
 - Name mismatches: 24 confirmed 1.0-name aliases and no probable aliases. The confirmed rows include the reported
   `MItMeshFaceVertex.vertId` and `faceVertId` cases.
 - Dependencies: 2,577 class-level edges over 542 class entries. OpenMaya is the foundation; Anim, FX and Render depend
@@ -52,11 +52,13 @@ not an implementation branch.
 
 ### Completed in the current round (08/12/2026)
 
-- C++ kit: `MFileIO`, `MFnNurbsSurface` and `MPlug` were completed or verified; the kit now covers every documented
-  member.
-- Python 1.0: `MDGModifier`, `MFileObject`, `MFnAttribute`, `MItMeshVertex`, `MFnTransform`, `MArrayDataHandle`,
-  `MArgParser`, `MFnMesh` and `MGlobal` were completed, each recorded with 0 missing members and 0 missing constants.
-- The remaining Python work is the 634 member names on present classes and the 166 absent classes.
+- C++ kit: complete — 271 classes and 4,972 members, 0 missing and 0 unmatched overloads.
+- Python 1.0: the residual member gaps on the present classes were cleared (634 names and 44 constants down to 106
+  and 10) and 36 absent classes were implemented, each recorded with 0 missing members and 0 missing constants. The
+  large classes include `MFnCamera`, `MFnSubd`, `MFileIO`, `MFnStandardSurfaceShader`, `MFnNurbsSurface`,
+  `MFnDependencyNode`, `MFnPlugin`, `MDataHandle`, `MString`, `MScriptUtil`, `MImage`, the light and shader function
+  sets, and the array iterators.
+- The remaining Python work is the 106 member names and 10 constants on present classes, and the 127 absent classes.
 
 ## How the lists were made
 
