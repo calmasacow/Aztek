@@ -743,3 +743,10 @@ the script uses it.
 - retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
 - AEmotionPathTemplate: (file): the native Attribute Editor does not build editorTemplate -callCustom rows or run their dimming callbacks, so the follow, world-up and parametric-length controls are correct when the template or the procedures are used directly but are not shown in that panel
 - AEmotionPathTemplate: AEmotionPathWorldUpObjectScriptJobProc/AEmotionPathWorldUpObjectControlProc: needs pathAnimation -query -worldUpObject to answer for a node with no up object (the connected worldUpMatrix source is used instead)
+
+- panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
+- panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
+- panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)
+- panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
+- panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
+- panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)

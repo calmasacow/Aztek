@@ -3635,7 +3635,7 @@ applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyNamedPanelLayout			panelEditor.mel	missing	
+applyNamedPanelLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyOnCameras		string $attr, string $val	applyOnCameras.mel	missing	
 applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -6660,7 +6660,7 @@ deleteIfNotReferenced	int	string $nodeToDelete	deleteIfNotReferenced.mel	done	sc
 deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	done	scripts/others/deleteInternalValence2Verts.mel
 deleteInvalidNurbs	int	int $activeOnly	deleteInvalidNurbs.mel	missing	
 deleteMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
-deleteNamedPanelLayout			panelEditor.mel	missing	
+deleteNamedPanelLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 deleteNclothCacheCallback		string $parent, int $doIt	performDeleteNclothCache.mel	missing	
 deleteNclothCacheFramesCallback		string $parent, int $doIt	performDeleteNclothCacheFrames.mel	missing	
 deleteNclothCacheFramesEnabling			performDeleteNclothCacheFrames.mel	missing	
@@ -10687,27 +10687,27 @@ panZoomValues		string $toolName	panZoomValues.mel	missing
 panePop			panePop.mel	missing	
 panePopAt		int $x, int $y	panePopAt.mel	missing	
 paneSizeAttrEd			showEditor.mel	done	scripts/others/showEditor.mel
-panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel
-panelEd_ConfigChange			panelEditor.mel	missing	
-panelEd_DeletePanel			panelEditor.mel	missing	
-panelEd_GenerateLayoutTypes			panelEditor.mel	missing	
-panelEd_LayoutDependenceChange		int $isSceneDependant	panelEditor.mel	missing	
-panelEd_LayoutDependenceUpdate		string $configName, int $forceUpdate	panelEditor.mel	missing	
-panelEd_LayoutEditFixedChange		int $whichPane	panelEditor.mel	missing	
-panelEd_LayoutEditUpdateBtnAction		int $whichPane	panelEditor.mel	missing	
-panelEd_LayoutNameChanged			panelEditor.mel	missing	
-panelEd_LayoutSelectionChanged			panelEditor.mel	missing	
-panelEd_NewPanel			panelEditor.mel	missing	
-panelEd_PaneSeparatorChanged			panelEditor.mel	missing	
-panelEd_PanelOptMenuChanged		int $whichMenu	panelEditor.mel	missing	
-panelEd_PanelSelectionChanged			panelEditor.mel	missing	
-panelEd_RenamePanel			panelEditor.mel	missing	
-panelEd_UpdateLayoutEditTab			panelEditor.mel	missing	
-panelEd_UpdateLayoutTab			panelEditor.mel	missing	
-panelEd_UpdateLayoutTextField			panelEditor.mel	missing	
-panelEd_UpdateOptMenuPanelItems			panelEditor.mel	missing	
-panelEd_UpdatePanelTab			panelEditor.mel	missing	
-panelEditor		string $whichTab	panelEditor.mel	missing	
+panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_ConfigChange			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_DeletePanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_GenerateLayoutTypes			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutDependenceChange		int $isSceneDependant	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutDependenceUpdate		string $configName, int $forceUpdate	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutEditFixedChange		int $whichPane	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutEditUpdateBtnAction		int $whichPane	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutNameChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutSelectionChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_NewPanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PaneSeparatorChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PanelOptMenuChanged		int $whichMenu	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PanelSelectionChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_RenamePanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutEditTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutTextField			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateOptMenuPanelItems			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdatePanelTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEditor		string $whichTab	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 panelTearOff		string $paneType, string $panelName	buildPanelPopupMenu.mel	missing	
 parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 parentConstraintSetup		string $parent, int $forceFactorySettings	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
@@ -12321,7 +12321,7 @@ publishRootTransformCallback		string $parent, int $doIt	performPublishRootTransf
 publishRootTransformSetup		string $parent, int $forceFactorySettings	performPublishRootTransform.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 publishTheAttr		string $plug, string $container, string $prePublished[], int $namingConvention, string $customName	doPublishAttribute.mel	missing	
 purgeShardList	string[]	string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-putCurrentNamedLayoutOnShelf			panelEditor.mel	missing	
+putCurrentNamedLayoutOnShelf			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 pv_basename	string	string $fileName	pv_basename.mel	done	scripts/others/pv_basename.mel
 pv_goDirectory	int	string $dirPath	fileBrowser.mel	done	scripts/others/fileBrowser.mel
 pv_performAction	int	string $theFile, string $fileType	pv_performAction.mel	done	scripts/others/pv_performAction.mel
@@ -12935,7 +12935,7 @@ saveCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scrip
 saveComponentEditorPanel	string	string $whichPanel	componentEditorPanel.mel	missing	
 saveComponentMaskToShelf			saveComponentMaskToShelf.mel	missing	
 saveContentBrowserSettings			contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
-saveCurrentAsNamedLayout			panelEditor.mel	missing	
+saveCurrentAsNamedLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 saveCurrentPanelLayout	string		saveCurrentPanelLayout.mel	missing	
 saveCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 saveCurrentWorkspaceLayoutAs			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
