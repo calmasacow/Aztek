@@ -1182,6 +1182,31 @@ def _array_body():
     return {"length": length, "set": set, "get": get, "clear": lambda self: list.clear(self)}
 
 
+class _ArrayCursor:
+    """The walk an array's begin/end pair hands out: a Python iterator over the array's own values."""
+
+    __slots__ = ("_walk",)
+
+    def __init__(self, array, done=False):
+        self._walk = iter(()) if done else iter(array)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        return next(self._walk)
+
+
+def _array_iter_body():
+    def begin(self):
+        return _ArrayCursor(self)
+
+    def end(self):
+        return _ArrayCursor(self, True)
+
+    return {"begin": begin, "cbegin": begin, "end": end, "cend": end}
+
+
 MIntArray = _v1(_om2.MIntArray, _array_body())
 
 
@@ -5197,7 +5222,7 @@ MFnPlugin = _v1(_om2.MFnPlugin)
 MFileIO = _v1(_om2.MFileIO)
 MFileObject = _v1(_om2.MFileObject)
 MUuid = _v1(_om2.MUuid)
-MCallbackIdArray = _v1(_om2.MCallbackIdArray, _array_body())
+MCallbackIdArray = _v1(_om2.MCallbackIdArray, dict(_array_body(), **_array_iter_body()))
 MFnPluginData = _v1(_om2.MFnPluginData)
 
 
