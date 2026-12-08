@@ -2,8 +2,14 @@
 // Pure passthrough: /<key> -> bucket /<key>, so the same object layout works
 // unchanged if this Worker is later replaced by an R2 custom domain.
 
-const IMMUTABLE = (k) => k.startsWith("pool/") || k.startsWith("Packages/");
-const METADATA = (k) => k.startsWith("dists/") || /^el\/[^/]+\/repodata\//.test(k);
+const IMMUTABLE = (k) =>
+  k.startsWith("pool/") ||
+  k.startsWith("Packages/") ||
+  /^arch\/[^/]+\/.*\.pkg\.tar\.(zst|xz)$/.test(k);
+const METADATA = (k) =>
+  k.startsWith("dists/") ||
+  /^el\/[^/]+\/repodata\//.test(k) ||
+  /^arch\/[^/]+\/aztek\.(db|files)/.test(k);
 
 export default {
   async fetch(request, env) {
