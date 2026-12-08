@@ -1276,7 +1276,10 @@ MFloatVectorArray = _v1(
     _om2.MFloatVectorArray,
     dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MFloatVector(x)), _blank=staticmethod(MFloatVector)),
 )
-MMatrixArray = _v1(_om2.MMatrixArray, dict(_array_body(), _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)))
+MMatrixArray = _v1(
+    _om2.MMatrixArray,
+    dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)),
+)
 MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
 MAngle = _v1(_om2.MAngle)
 MURI = _v1(_om2.MURI)

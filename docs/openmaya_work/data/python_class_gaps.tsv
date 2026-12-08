@@ -167,7 +167,7 @@ MItSurfaceCV		missing class	17	0	17	(whole class)
 MIteratorType		missing class	9	0	9	(whole class)		
 MLockMessage		missing class	4	0	4	(whole class)		
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
-MMatrixArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
+MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector		missing class	6	0	6	(whole class)		
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	7	3	registeringCallableScript; setRegisteringCallableScript; stopRegisteringCallableScript		
