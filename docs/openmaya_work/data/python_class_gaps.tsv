@@ -7,7 +7,7 @@ MArgParser	maya.OpenMaya	present	27	33	0
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
 MAtomic		missing class	8	0	8	(whole class)		
-MAttributeIndex		missing class	19	0	19	(whole class)		
+MAttributeIndex	maya.OpenMaya	present	19	19	0			
 MAttributePattern		missing class	13	0	13	(whole class)		
 MAttributePatternArray		missing class	19	0	19	(whole class)		
 MAttributeSpec		missing class	10	0	10	(whole class)		
