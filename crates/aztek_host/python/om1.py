@@ -3369,7 +3369,87 @@ def _dic_element(self, i, a=None, b=None):
 MFnSingleIndexedComponent = _v1(_om2.MFnSingleIndexedComponent, {"getElements": _sic_elements})
 MFnDoubleIndexedComponent = _v1(_om2.MFnDoubleIndexedComponent, {"getElements": _dic_elements, "getElement": _dic_element})
 MFnAttribute = _v1(_om2.MFnAttribute)
-MFnNumericAttribute = _v1(_om2.MFnNumericAttribute)
+def _na_child(self, index, ret=None):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    kids = spec.get("children") or []
+    i = int(index)
+    if i < 0 or i >= len(kids):
+        _fail(message="No numeric child at index %d" % i)
+    child = dict(kids[i]) if isinstance(kids[i], dict) else {"name": str(kids[i]), "short": "", "type": "float"}
+    o = MObject()
+    o._kind, o._fn, o._attr = "attr", MFn.kNumericAttribute, child
+    return o
+
+
+def _na_create_addr(self, longName, shortName, defaultValue=None, ret=None):
+    o = MObject()
+    o._kind = "attr"
+    o._fn = MFn.kNumericAttribute
+    o._attr = {
+        "name": str(longName), "short": str(shortName), "type": "double", "default": 0.0,
+        "numeric": _om2.MFnNumericData.kAddr,
+    }
+    self._obj = o
+    return MObject(o)
+
+
+def _na_unit_type(self, ret=None):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    if "numeric" in spec:
+        return spec["numeric"]
+    t = spec.get("type")
+    if t == "vec3":
+        return _om2.MFnNumericData.k3Float
+    if t == "bool":
+        return _om2.MFnNumericData.kBoolean
+    if t == "int":
+        return _om2.MFnNumericData.kLong
+    return _om2.MFnNumericData.kDouble
+
+
+def _na_default(self, *ptrs):
+    spec = _om2.MFnNumericAttribute._spec(self)
+    d = spec.get("default", 0)
+    vals = list(d) if isinstance(d, (list, tuple)) else [d]
+    for i, p in enumerate(ptrs):
+        _put(p, vals[i] if i < len(vals) else 0)
+    return MStatus(MStatus.kSuccess)
+
+
+def _na_get_soft(self, key, ptr):
+    _put(ptr, float(_om2.MFnNumericAttribute._spec(self).get(key, 0.0)))
+    return MStatus(MStatus.kSuccess)
+
+
+def _na_create(self, longName, shortName, *args):
+    if args and isinstance(args[0], MObject):
+        kids = []
+        for child in args:
+            if child is None or child.isNull():
+                continue
+            kids.append(dict(child._attr) if isinstance(child._attr, dict) else {"name": str(child._attr), "short": "", "type": "float"})
+        o = MObject()
+        o._kind, o._fn = "attr", MFn.kCompoundAttribute
+        o._attr = {"name": str(longName), "short": str(shortName), "type": "compound", "default": None, "children": kids}
+        self._obj = o
+        return MObject(o)
+    return _to1(_om2.MFnNumericAttribute.create(self, longName, shortName, *args))
+
+
+MFnNumericAttribute = _v1(
+    _om2.MFnNumericAttribute,
+    {
+        "create": _na_create,
+        "createAddr": _na_create_addr,
+        "child": _na_child,
+        "unitType": _na_unit_type,
+        "getDefault": _na_default,
+        "getSoftMin": lambda self, ptr, ret=None: _na_get_soft(self, "softMin", ptr),
+        "getSoftMax": lambda self, ptr, ret=None: _na_get_soft(self, "softMax", ptr),
+        "hasSoftMin": lambda self, ret=None: "softMin" in _om2.MFnNumericAttribute._spec(self),
+        "hasSoftMax": lambda self, ret=None: "softMax" in _om2.MFnNumericAttribute._spec(self),
+    },
+)
 MFnUnitAttribute = _v1(_om2.MFnUnitAttribute)
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
