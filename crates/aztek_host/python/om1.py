@@ -2979,6 +2979,40 @@ class MFnContainerNode(MFnDependencyNode):
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
+
+
+class MEvaluationGraph:
+    """An evaluation graph: the context it evaluates in, its root node and whether it is partial.
+
+    The host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value: its
+    node is the empty evaluation node, partialEvaluation is false and ownerGraph answers a graph of its own.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, root=None, context=None):
+        self._root = root if isinstance(root, MEvaluationNode) else MEvaluationNode()
+        self._context = context
+
+    def context(self, status=None):
+        _ns_status(status)
+        return self._context if self._context is not None else MDGContext()
+
+    def partialEvaluation(self):
+        return False
+
+    def rootNode(self):
+        return self._root
+
+    @staticmethod
+    def ownerGraph(evalNode):
+        return MEvaluationGraph()
+
+    @staticmethod
+    def className():
+        return "MEvaluationGraph"
+
+
 class MGraphNodeIterator:
     """Walks the evaluation nodes of a custom evaluator's cluster.
 

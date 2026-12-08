@@ -47,7 +47,7 @@ MDistance	maya.OpenMaya	present	24	24	0			kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	22	0			
 MEdit	maya.OpenMaya	present	10	10	0			
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance
-MEvaluationGraph		missing class	6	0	6	(whole class)		
+MEvaluationGraph	maya.OpenMaya	present	6	5	0			
 MEvaluationManager		missing class	4	0	4	(whole class)		
 MEvaluationNode	maya.OpenMaya	present	15	15	0			
 MEvaluationNodeIterator	maya.OpenMaya	present	8	5	0			
