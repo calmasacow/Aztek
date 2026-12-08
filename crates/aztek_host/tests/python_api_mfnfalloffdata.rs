@@ -61,7 +61,7 @@ print("COUNT", len([n for n in dir(om.MFnFalloffData) if not n.startswith("_")])
             "no function",
             "bad object",
             "True",
-            "COUNT 0",
+            "COUNT 34",
         ],
     );
 }
