@@ -6693,6 +6693,10 @@ class MFnSingleIndexedComponent(MFnComponent):
     def element(self, i):
         return self._obj._comp[i]
 
+    def elementMax(self):
+        ids = self._obj._comp
+        return max(int(i) for i in ids) + 1 if ids else 0
+
     def getElements(self):
         return MIntArray(self._obj._comp)
 

@@ -121,7 +121,7 @@ MFnPointLight		missing class	5	0	5	(whole class)
 MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader		missing class	12	0	12	(whole class)		
 MFnSet	maya.OpenMaya	present	19	52	5	getIntersection; getUnion; hasRestrictions; intersectsWith; setAnnotation		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
-MFnSingleIndexedComponent	maya.OpenMaya	present	12	20	1	elementMax		
+MFnSingleIndexedComponent	maya.OpenMaya	present	12	21	0			
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight	maya.OpenMaya	present	21	21	0			
 MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
