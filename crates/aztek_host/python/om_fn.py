@@ -935,6 +935,126 @@ class MFnLambertShader(MFnDependencyNode):
         _shader_set_number(self, "hideSource", bool(on))
 
 
+def _light_shape(name):
+    """The shape of a light command's answer, whether it named the shape or its transform."""
+    id = _node_id_named(name)
+    info = _api("node.info", id=id)
+    if "shape" in info["chain"]:
+        return id
+    return _shape_below(id)
+
+
+def _light_parent(shape_id, parent, wantTransform):
+    """Puts a new light under `parent`, with its transform or with the shape alone."""
+    if parent is None or parent.isNull():
+        return
+    pname = _api("node.info", id=_check_node(parent))["path"]
+    path = _api("node.info", id=shape_id)["path"]
+    if wantTransform:
+        tr = _api("node.info", id=shape_id)["parent"]
+        _cmds.parent(_api("node.info", id=tr)["path"], pname)
+    else:
+        _cmds.parent(path, pname, shape=True, relative=True)
+
+
+class MFnSpotLight(MFnDagNode):
+    """A spot light: its cone and penumbra, drop-off, barn doors and the three decay regions."""
+
+    kLeft = 0
+    kRight = 1
+    kTop = 2
+    kBottom = 3
+    kFirst = 0
+    kSecond = 1
+    kThird = 2
+
+    _doorAttrs = ("leftBarnDoor", "rightBarnDoor", "topBarnDoor", "bottomBarnDoor")
+
+    def _check(self, obj):
+        MFnDagNode._check(self, obj)
+        if not obj.hasFn(MFn.kSpotLight):
+            _fail(message="The object is not a spot light")
+
+    def type(self):
+        return MFn.kSpotLight
+
+    def create(self, *args):
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = args[1]
+                if len(args) > 2:
+                    wantTransform = args[2]
+        shape = _light_shape(_cmds.spotLight())
+        _light_parent(shape, parent, wantTransform)
+        self._obj = _node_object(shape)
+        self._path = None
+        return self.object()
+
+    def coneAngle(self, status=None):
+        return float(_shader_number(self, "coneAngle"))
+
+    def setConeAngle(self, angle):
+        _shader_set_number(self, "coneAngle", float(angle))
+
+    def penumbraAngle(self, status=None):
+        return float(_shader_number(self, "penumbraAngle"))
+
+    def setPenumbraAngle(self, angle):
+        _shader_set_number(self, "penumbraAngle", float(angle))
+
+    def dropOff(self, status=None):
+        return float(_shader_number(self, "dropoff"))
+
+    def setDropOff(self, value):
+        _shader_set_number(self, "dropoff", float(value))
+
+    def barnDoors(self, status=None):
+        return _shader_flag(self, "barnDoors")
+
+    def setBarnDoors(self, on):
+        _shader_set_number(self, "barnDoors", bool(on))
+
+    def _door(self, which):
+        if not isinstance(which, int) or not 0 <= which < len(self._doorAttrs):
+            _fail(message="Unknown barn door")
+        return self._doorAttrs[which]
+
+    def barnDoorAngle(self, which, status=None):
+        return float(_shader_number(self, self._door(which)))
+
+    def setBarnDoorAngle(self, which, angle):
+        _shader_set_number(self, self._door(which), float(angle))
+
+    def useDecayRegions(self, status=None):
+        return _shader_flag(self, "useDecayRegions")
+
+    def setUseDecayRegions(self, on):
+        _shader_set_number(self, "useDecayRegions", bool(on))
+
+    @staticmethod
+    def _region(which):
+        if not isinstance(which, int) or not 0 <= which <= 2:
+            _fail(message="Unknown decay region")
+        return which + 1
+
+    def startDistance(self, region, status=None):
+        return float(_shader_number(self, "startDistance%d" % self._region(region)))
+
+    def setStartDistance(self, region, distance):
+        _shader_set_number(self, "startDistance%d" % self._region(region), float(distance))
+
+    def endDistance(self, region, status=None):
+        return float(_shader_number(self, "endDistance%d" % self._region(region)))
+
+    def setEndDistance(self, region, distance):
+        _shader_set_number(self, "endDistance%d" % self._region(region), float(distance))
+
+
 class MFnTransform(MFnDagNode):
     kScaleMinLimit = 0
     kScaleMinX = 0
