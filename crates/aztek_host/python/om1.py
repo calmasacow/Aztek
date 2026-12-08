@@ -8626,6 +8626,37 @@ def _camset_get_depth(self, index, depth, status=None):
     return None
 
 
+class MFnNonAmbientLight(MFnLight):
+    """A light that is not an ambient light: its distance decay rate."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, object=None, ret=None):
+        MFnDagNode.__init__(self)
+        if object is not None:
+            self.setObject(object)
+
+    def setObject(self, obj):
+        MFnLight.setObject(self, obj)
+        if str(_om2.MFnDependencyNode(self._obj).typeName) == "ambientLight":
+            _om2._fail(message="The object is an ambient light, not a non-ambient light")
+        return self
+
+    def type(self):
+        return MFn.kNonAmbientLight
+
+    def decayRate(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "decayRate", 0))
+
+    def setDecayRate(self, decay_rate):
+        return _light_set_attr(self, "decayRate", int(decay_rate))
+
+    @staticmethod
+    def className():
+        return "MFnNonAmbientLight"
+
+
 class MFnCameraSet(MFnDependencyNode):
     """A camera set: its ordered camera layers and each layer's active and depth state."""
 
