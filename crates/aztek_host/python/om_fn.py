@@ -4800,16 +4800,80 @@ class MFnGenericAttribute(MFnAttribute):
         self._obj = _new_attr(MFn.kGenericAttribute, longName, shortName, "float", 0.0)
         return self.object()
 
-    def addNumericType(self, *t):
+    def _accepted(self):
+        return self._spec().setdefault("accepted", {"data": [], "numeric": [], "units": [], "ids": []})
+
+    @staticmethod
+    def _value_of(kind, value, low, high, what):
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            _fail(message="Unknown %s" % what)
+        if not low <= number <= high:
+            _fail(message="Unknown %s" % what)
+        return number
+
+    def _accept(self, bucket, value, what):
+        seen = self._accepted()[bucket]
+        if value in seen:
+            _fail(status="kFailure", message="%s is already accepted" % what)
+        seen.append(value)
+
+    def _drop(self, bucket, value, what):
+        seen = self._accepted()[bucket]
+        if value not in seen:
+            _fail(status="kFailure", message="%s is not accepted" % what)
+        seen.remove(value)
+
+    def addDataAccept(self, newType):
+        value = self._value_of("data", newType, 0, MFnData.kLast, "data type")
+        self._accept("data", value, "data type %d" % value)
+        return None
+
+    def addNumericDataAccept(self, newType):
+        value = self._value_of("numeric", newType, 1, MFnNumericData.kLast, "numeric type")
+        self._accept("numeric", value, "numeric type %d" % value)
+        return None
+
+    def addAccept(self, newType):
+        value = newType.id() if hasattr(newType, "id") else int(newType)
+        if value <= 0:
+            _fail(message="A type id must be positive")
+        self._accept("ids", value, "type id 0x%x" % value)
+        return None
+
+    def removeDataAccept(self, oldType):
+        value = self._value_of("data", oldType, 0, MFnData.kLast, "data type")
+        self._drop("data", value, "data type %d" % value)
+        return None
+
+    def removeNumericDataAccept(self, oldType):
+        value = self._value_of("numeric", oldType, 1, MFnNumericData.kLast, "numeric type")
+        self._drop("numeric", value, "numeric type %d" % value)
+        return None
+
+    def removeAccept(self, oldType):
+        value = oldType.id() if hasattr(oldType, "id") else int(oldType)
+        self._drop("ids", value, "type id 0x%x" % value)
+        return None
+
+    # The 2.0 spellings stay, on the same recorded set.
+
+    def addNumericType(self, t):
+        self.addNumericDataAccept(t)
         return self
 
-    def addUnitType(self, *t):
+    def addUnitType(self, t):
+        value = self._value_of("unit type", t, 0, MTime.kLast, "unit type")
+        self._accept("units", value, "unit type %d" % value)
         return self
 
-    def addDataType(self, *t):
+    def addDataType(self, t):
+        self.addDataAccept(t)
         return self
 
-    def addTypeId(self, *t):
+    def addTypeId(self, t):
+        self.addAccept(t)
         return self
 
 
