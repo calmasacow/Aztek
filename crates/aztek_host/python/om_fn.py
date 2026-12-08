@@ -5821,7 +5821,7 @@ class MFnUnitAttribute(MFnNumericAttribute):
         return self._spec().get("default", 0.0)
 
 
-class MFnData:
+class MFnData(MFnBase):
     kInvalid = 0
     kNumeric = 1
     kPlugin = 2
@@ -5834,6 +5834,7 @@ class MFnData:
     kIntArray = 9
     kPointArray = 10
     kVectorArray = 11
+    kMatrixArray = 12
     kComponentList = 13
     kMesh = 14
     kLattice = 15
@@ -5841,8 +5842,47 @@ class MFnData:
     kNurbsSurface = 17
     kSphere = 18
     kDynArrayAttrs = 19
-    kAny = 23
-    kLast = 24
+    kDynSweptGeometry = 20
+    kSubdSurface = 21
+    kNObject = 22
+    kNId = 23
+    kAny = 24
+    kFalloffFunction = 25
+    kLast = 26
+
+    def _check(self, obj):
+        if obj._kind != "data":
+            _fail()
+
+    def type(self):
+        o = self._obj
+        if o._kind != "data":
+            return MFnData.kInvalid
+        return {
+            MFn.kNumericData: MFnData.kNumeric,
+            MFn.kPluginData: MFnData.kPlugin,
+            MFn.kPluginGeometryData: MFnData.kPluginGeometry,
+            MFn.kStringData: MFnData.kString,
+            MFn.kMatrixData: MFnData.kMatrix,
+            MFn.kStringArrayData: MFnData.kStringArray,
+            MFn.kDoubleArrayData: MFnData.kDoubleArray,
+            MFn.kFloatArrayData: MFnData.kFloatArray,
+            MFn.kIntArrayData: MFnData.kIntArray,
+            MFn.kPointArrayData: MFnData.kPointArray,
+            MFn.kVectorArrayData: MFnData.kVectorArray,
+            MFn.kMatrixArrayData: MFnData.kMatrixArray,
+            MFn.kComponentListData: MFnData.kComponentList,
+            MFn.kMeshData: MFnData.kMesh,
+            MFn.kLatticeData: MFnData.kLattice,
+            MFn.kNurbsCurveData: MFnData.kNurbsCurve,
+            MFn.kNurbsSurfaceData: MFnData.kNurbsSurface,
+            MFn.kSphereData: MFnData.kSphere,
+            MFn.kDynArrayAttrsData: MFnData.kDynArrayAttrs,
+            MFn.kDynSweptGeometryData: MFnData.kDynSweptGeometry,
+            MFn.kSubdivData: MFnData.kSubdSurface,
+            MFn.kNObjectData: MFnData.kNObject,
+            MFn.kNIdData: MFnData.kNId,
+        }.get(o._fn, MFnData.kInvalid)
 
 
 class MFnTypedAttribute(MFnAttribute):
