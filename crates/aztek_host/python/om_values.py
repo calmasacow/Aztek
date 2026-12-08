@@ -377,6 +377,21 @@ class MFloatPoint(MPoint):
     _vector = MFloatVector
     __slots__ = ()
 
+    def setCast(self, src):
+        """Takes a point, a vector or a four-number sequence, rounded to this point's own precision."""
+        c = self._conv
+        if isinstance(src, MPoint):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(src.w)
+        elif isinstance(src, MVector):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(1.0)
+        else:
+            values = list(src)
+            if len(values) < 3 or len(values) > 4:
+                _fail(message="Expected a sequence of 3 or 4 numbers")
+            self.x, self.y, self.z = c(values[0]), c(values[1]), c(values[2])
+            self.w = c(values[3]) if len(values) == 4 else c(1.0)
+        return None
+
 
 MFloatPoint.kOrigin = MFloatPoint(0, 0, 0)
 MFloatPoint.kTolerance = 1e-5
@@ -2195,6 +2210,48 @@ class _Array(list):
     @sizeIncrement.setter
     def sizeIncrement(self, v):
         pass
+
+
+class _ArrayCursor:
+    """A place in one array, walked forward by next()."""
+
+    __slots__ = ("_array", "_at")
+
+    def __init__(self, array, at):
+        self._array = array
+        self._at = at
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._at >= len(self._array):
+            raise StopIteration
+        item = self._array[self._at]
+        self._at += 1
+        return item
+
+    def __eq__(self, other):
+        return isinstance(other, _ArrayCursor) and self._array is other._array and self._at == other._at
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __repr__(self):
+        return "%s(%d of %d)" % (type(self).__name__, self._at, len(self._array))
+
+
+class _Iterated:
+    """The begin/end pair of an array: a cursor at its first item and one past its last."""
+
+    def begin(self):
+        return _ArrayCursor(self, 0)
+
+    def end(self):
+        return _ArrayCursor(self, len(self))
+
+    cbegin = begin
+    cend = end
 
 
 class MIntArray(_Array):

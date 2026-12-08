@@ -1797,7 +1797,7 @@ def _fn_chain(info):
 class MObject:
     """A handle on a node, an attribute, a component or a data value."""
 
-    __slots__ = ("_kind", "_id", "_attr", "_comp", "_data", "_fn", "_source")
+    __slots__ = ("_kind", "_id", "_attr", "_comp", "_data", "_fn", "_source", "_state")
 
     def __init__(self, src=None):
         self._source = getattr(src, "_source", None) if isinstance(src, MObject) else None
@@ -1807,8 +1807,10 @@ class MObject:
         self._comp = None
         self._data = None
         self._fn = None
+        self._state = {}
         if isinstance(src, MObject):
             self._kind, self._id, self._attr, self._comp, self._data, self._fn = src._kind, src._id, src._attr, src._comp, src._data, src._fn
+            self._state = src._state
 
     def isNull(self):
         return self._kind is None
@@ -2161,7 +2163,7 @@ class MDagPathArray(_Array):
     _blank = staticmethod(MDagPath)
 
 
-class MObjectArray(_Array):
+class MObjectArray(_Iterated, _Array):
     _item = staticmethod(lambda x: MObject(x))
     _blank = staticmethod(MObject)
 
