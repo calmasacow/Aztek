@@ -4347,6 +4347,178 @@ def _ramp_entries(self, indices=None, positions=None, values=None, interps=None)
 
 MRampAttribute = _v1(_om2.MRampAttribute, {"getValueAtPosition": _ramp_value, "getColorAtPosition": _ramp_color, "getEntries": _ramp_entries})
 
+
+# A curve attribute's entries live with the attribute on its node: one position and value per index.
+_CURVE_ATTRS = {}
+
+
+def _curve_attr_object(long_name, short_name):
+    o = MObject()
+    o._kind = "attr"
+    o._fn = MFn.kAttribute
+    o._attr = {"name": long_name, "short": short_name, "type": "double", "default": 0.0}
+    return o
+
+
+class MCurveAttribute:
+    """A value curve stored on a node attribute: indexed positions with values, read and edited one entry at a time."""
+
+    def __init__(self, a=None, b=None, ret=None):
+        self._key = None
+        self._attr = None
+        if isinstance(a, MCurveAttribute):
+            self._key, self._attr = a._key, a._attr
+        elif isinstance(a, _om2.MPlug):
+            name = a.name()
+            node, _, leaf = name.partition(".")
+            self._key = (node, leaf)
+            self._attr = _curve_attr_object(leaf, leaf)
+        elif isinstance(a, MObject) and b is not None:
+            node = _subd_path(a._id).fullPathName() if a._kind == "node" else str(a._attr)
+            leaf = b._attr["name"] if getattr(b, "_attr", None) and isinstance(b._attr, dict) else str(b)
+            self._key = (node, leaf)
+            self._attr = _curve_attr_object(leaf, leaf)
+        elif isinstance(a, MObject) and a._kind == "attr":
+            self._attr = a
+        elif isinstance(a, str):
+            node, _, leaf = a.partition(".")
+            self._key = (node, leaf)
+            self._attr = _curve_attr_object(leaf, leaf)
+
+    @staticmethod
+    def className():
+        return "MCurveAttribute"
+
+    @staticmethod
+    def createCurveAttr(attrLongName, attrShortName, ret=None):
+        return _curve_attr_object(str(attrLongName), str(attrShortName))
+
+    @staticmethod
+    def createCurve(attrLongName, attrShortName, node, values, positions, ret=None):
+        import maya.cmds as cmds
+
+        path = _subd_path(node._id).fullPathName()
+        long_name = str(attrLongName)
+        try:
+            cmds.addAttr(path, longName=long_name, shortName=str(attrShortName), attributeType="double", keyable=True)
+        except RuntimeError:
+            pass
+        store = _CURVE_ATTRS.setdefault((path, long_name), {})
+        store.clear()
+        for i, (pos, val) in enumerate(zip(positions, values)):
+            store[i] = (float(pos), float(val))
+        return _curve_attr_object(long_name, str(attrShortName))
+
+    def _store(self):
+        if self._key is None:
+            _fail(message="The curve attribute is not attached to a node")
+        return _CURVE_ATTRS.setdefault(self._key, {})
+
+    def _resolve(self):
+        if self._key is not None:
+            if not _CURVE_ATTRS.get(self._key) and self._key[0] in _CURVE_ATTRS.get(("alias", self._key[1]), {}):
+                return _CURVE_ATTRS[("alias", self._key[1])]
+        return self._store()
+
+    def getNumEntries(self, returnStatus=None):
+        return len(self._store())
+
+    def getEntries(self, indexes, positions, values, returnStatus=None):
+        store = self._store()
+        _arr_fill(indexes, sorted(store))
+        _arr_fill(positions, [store[i][0] for i in sorted(store)])
+        _arr_fill(values, [store[i][1] for i in sorted(store)])
+
+    def addEntries(self, positions, values, returnStatus=None):
+        store = self._store()
+        if len(positions) != len(values):
+            _fail(message="positions and values must have the same length")
+        at = max(store) + 1 if store else 0
+        for pos, val in zip(positions, values):
+            store[at] = (float(pos), float(val))
+            at += 1
+
+    def deleteEntries(self, indexes, returnStatus=None):
+        store = self._store()
+        for i in indexes:
+            store.pop(int(i), None)
+
+    def setValueAtIndex(self, value, index, returnStatus=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _fail(message="No entry at index %d" % i)
+        store[i] = (store[i][0], float(value))
+
+    def setPositionAtIndex(self, position, index, returnStatus=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _fail(message="No entry at index %d" % i)
+        store[i] = (float(position), store[i][1])
+
+    def getValuesAtPositions(self, positions, values, returnStatus=None):
+        _arr_fill(values, [self._at(float(p)) for p in positions])
+
+    def _at(self, position):
+        store = self._store()
+        if not store:
+            return 0.0
+        pts = sorted(store.values())
+        if position <= pts[0][0]:
+            return pts[0][1]
+        if position >= pts[-1][0]:
+            return pts[-1][1]
+        for (p0, v0), (p1, v1) in zip(pts, pts[1:]):
+            if p0 <= position <= p1:
+                if p1 == p0:
+                    return v1
+                f = (position - p0) / (p1 - p0)
+                return v0 + (v1 - v0) * f
+        return pts[-1][1]
+
+    def getValueAtPosition(self, position, value, returnStatus=None):
+        _put(value, self._at(float(position)))
+
+    def sampleValueCurve(self, numberOfSamples, values, returnStatus=None):
+        n = int(numberOfSamples)
+        store = self._store()
+        if not store or n <= 0:
+            _arr_fill(values, [])
+            return
+        pts = sorted(store.values())
+        lo, hi = pts[0][0], pts[-1][0]
+        if n == 1:
+            _arr_fill(values, [self._at(lo)])
+            return
+        _arr_fill(values, [self._at(lo + (hi - lo) * i / (n - 1.0)) for i in range(n)])
+
+    def hasIndex(self, index, ReturnStatus=None):
+        return int(index) in self._store()
+
+    def sort(self, ascending=True):
+        store = self._store()
+        items = sorted(store.values(), key=lambda e: e[0], reverse=not ascending)
+        store.clear()
+        for i, e in enumerate(items):
+            store[i] = e
+        return MStatus(MStatus.kSuccess)
+
+    def pack(self):
+        store = self._store()
+        items = [store[i] for i in sorted(store)]
+        store.clear()
+        for i, e in enumerate(items):
+            store[i] = e
+        return MStatus(MStatus.kSuccess)
+
+    def setCurve(self, values, positions):
+        store = self._store()
+        store.clear()
+        for i, (pos, val) in enumerate(zip(positions, values)):
+            store[i] = (float(pos), float(val))
+        return MStatus(MStatus.kSuccess)
+
 class MFnNonExtendedLight(MFnDagNode):
     """A point, directional, spot or area light's shadow settings on the light node."""
 
