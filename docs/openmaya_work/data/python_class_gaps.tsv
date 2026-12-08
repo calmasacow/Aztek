@@ -219,7 +219,7 @@ MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)
 MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			
 MPxMultiPolyTweakUVCommand	maya.OpenMayaMPx	present	6	28	0			
 MPxNode	maya.OpenMayaMPx	present	49	43	34	_forceCache; _setMPSafe; addExternalContentForFileAttr; configCache; connectionBroken; connectionMade; copyInternalData; dependsOn; getCacheSetup; getExternalContent; getFilesToArchive; getInternalValue; getInternalValueInContext; hasInvalidationRangeTransformation; internalArrayCount; isPassiveOutput; isTrackingTopology; legalConnection; legalDisconnection; passThroughToMany; passThroughToOne; postEvaluation; preEvaluation; schedulingType; setDependentsDirty; setExistWithoutInConnections; setExistWithoutOutConnections; setExternalContent; setExternalContentForFileAttr; setInternalValue; setInternalValueInContext; shouldSave; transformInvalidationRange; type	kDefaultScheduling; kGloballySerial; kGloballySerialize; kParallel; kSerial; kSerialize; kUntrusted	kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
-MPxObjectSet		missing class	5	0	5	(whole class)		
+MPxObjectSet	maya.OpenMayaMPx	present	5	59	0			
 MPxPolyTrg		missing class	7	0	7	(whole class)		
 MPxPolyTweakUVCommand		missing class	5	0	5	(whole class)		
 MPxRepresentation	maya.OpenMayaMPx	present	8	8	0			

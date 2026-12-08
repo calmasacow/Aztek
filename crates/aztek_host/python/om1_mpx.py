@@ -220,6 +220,30 @@ class MPxMultiPolyTweakUVCommand(MPxCommand):
         return "MPxMultiPolyTweakUVCommand"
 
 
+class MPxObjectSet(MPxNode):
+    """The base of an object set of a plug-in's own: its kind and whether it may be deleted."""
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def type(self):
+        return MPxNode.kObjectSet
+
+    def canBeDeleted(self, isSrcNode):
+        return True
+
+    @staticmethod
+    def className():
+        return "MPxObjectSet"
+
+
+for _n in (
+    "dagSetMembers", "DNSetMembers", "memberWireframeColor", "annotation", "isLayer", "verticesOnlySet",
+    "edgesOnlySet", "facetsOnlySet", "editPointsOnlySet", "renderableOnlySet", "partition", "groupNodes",
+    "usedByNodes",
+):
+    setattr(MPxObjectSet, _n, _om2._builtin_attr(_n))
+del _n
 
 
 class MPxAssembly(MPxNode):
