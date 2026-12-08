@@ -5821,7 +5821,7 @@ class MFnUnitAttribute(MFnNumericAttribute):
         return self._spec().get("default", 0.0)
 
 
-class MFnData:
+class MFnData(MFnBase):
     kInvalid = 0
     kNumeric = 1
     kPlugin = 2
@@ -5834,6 +5834,7 @@ class MFnData:
     kIntArray = 9
     kPointArray = 10
     kVectorArray = 11
+    kMatrixArray = 12
     kComponentList = 13
     kMesh = 14
     kLattice = 15
@@ -5841,8 +5842,47 @@ class MFnData:
     kNurbsSurface = 17
     kSphere = 18
     kDynArrayAttrs = 19
-    kAny = 23
-    kLast = 24
+    kDynSweptGeometry = 20
+    kSubdSurface = 21
+    kNObject = 22
+    kNId = 23
+    kAny = 24
+    kFalloffFunction = 25
+    kLast = 26
+
+    def _check(self, obj):
+        if obj._kind != "data":
+            _fail()
+
+    def type(self):
+        o = self._obj
+        if o._kind != "data":
+            return MFnData.kInvalid
+        return {
+            MFn.kNumericData: MFnData.kNumeric,
+            MFn.kPluginData: MFnData.kPlugin,
+            MFn.kPluginGeometryData: MFnData.kPluginGeometry,
+            MFn.kStringData: MFnData.kString,
+            MFn.kMatrixData: MFnData.kMatrix,
+            MFn.kStringArrayData: MFnData.kStringArray,
+            MFn.kDoubleArrayData: MFnData.kDoubleArray,
+            MFn.kFloatArrayData: MFnData.kFloatArray,
+            MFn.kIntArrayData: MFnData.kIntArray,
+            MFn.kPointArrayData: MFnData.kPointArray,
+            MFn.kVectorArrayData: MFnData.kVectorArray,
+            MFn.kMatrixArrayData: MFnData.kMatrixArray,
+            MFn.kComponentListData: MFnData.kComponentList,
+            MFn.kMeshData: MFnData.kMesh,
+            MFn.kLatticeData: MFnData.kLattice,
+            MFn.kNurbsCurveData: MFnData.kNurbsCurve,
+            MFn.kNurbsSurfaceData: MFnData.kNurbsSurface,
+            MFn.kSphereData: MFnData.kSphere,
+            MFn.kDynArrayAttrsData: MFnData.kDynArrayAttrs,
+            MFn.kDynSweptGeometryData: MFnData.kDynSweptGeometry,
+            MFn.kSubdivData: MFnData.kSubdSurface,
+            MFn.kNObjectData: MFnData.kNObject,
+            MFn.kNIdData: MFnData.kNId,
+        }.get(o._fn, MFnData.kInvalid)
 
 
 class MFnTypedAttribute(MFnAttribute):
@@ -5984,6 +6024,13 @@ class MFnMatrixAttribute(MFnAttribute):
     @default.setter
     def default(self, m):
         self._spec()["default"] = list(m)
+
+    def getDefault(self):
+        return self.default
+
+    def setDefault(self, matrix):
+        self._spec()["default"] = list(matrix)
+        return None
 
 
 class MFnMessageAttribute(MFnAttribute):
@@ -6653,6 +6700,10 @@ class MFnSingleIndexedComponent(MFnComponent):
     def element(self, i):
         return self._obj._comp[i]
 
+    def elementMax(self):
+        ids = self._obj._comp
+        return max(int(i) for i in ids) + 1 if ids else 0
+
     def getElements(self):
         return MIntArray(self._obj._comp)
 
@@ -6665,6 +6716,10 @@ class MFnSingleIndexedComponent(MFnComponent):
 
 
 class MFnDoubleIndexedComponent(MFnComponent):
+    @property
+    def isComplete(self):
+        return "complete" in self._obj._state
+
     def create(self, fn):
         self._obj = _component_object(fn, [])
         return self._obj
@@ -6682,6 +6737,15 @@ class MFnDoubleIndexedComponent(MFnComponent):
 
     def getElements(self):
         return (MIntArray([x for x, _ in self._obj._comp]), MIntArray([y for _, y in self._obj._comp]))
+
+    def setCompleteData(self, maxU, maxV):
+        u, v = int(maxU), int(maxV)
+        self._obj._comp = [(i, j) for i in range(u) for j in range(v)]
+        self._obj._state["complete"] = (u, v)
+        return self
+
+    def getCompleteData(self):
+        return self._obj._state.get("complete", (0, 0))
 
 
 # ---------------------------------------------------------------------------------------------------------------------

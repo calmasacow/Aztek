@@ -164,6 +164,17 @@ class MItDag:
     def traversalType(self):
         return self._trav
 
+    def getType(self, status=None):
+        return self._trav
+
+    def traverseUnderWorld(self, flag):
+        # Nothing in the host lives under the world, so the flag is remembered and the walk is unchanged.
+        self._underWorld = bool(flag)
+        return None
+
+    def willTraverseUnderWorld(self, status=None):
+        return getattr(self, "_underWorld", False)
+
 
 class MItDependencyNodes:
     def __init__(self, filter=MFn.kInvalid):
@@ -1414,6 +1425,12 @@ class MItGeometry:
     def currentItem(self):
         fn = MFn.kMeshVertComponent if self._mesh else MFn.kCurveCVComponent
         return _component_object(fn, [self.index()])
+
+    def component(self):
+        return self.currentItem()
+
+    def positionIndex(self):
+        return self.index()
 
     def position(self, space=MSpace.kObject):
         if self._mesh:

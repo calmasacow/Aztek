@@ -165,6 +165,38 @@ class MArgList:
         return None
 
 
+class _SyntaxToggle:
+    """A call that also accepts assignment: syntax.enableQuery() and syntax.enableQuery = True both work."""
+
+    __slots__ = ("_owner", "_field")
+
+    def __init__(self, owner, field):
+        self._owner = owner
+        self._field = field
+
+    def __call__(self, on=True):
+        setattr(self._owner, self._field, bool(on))
+        return None
+
+    def __bool__(self):
+        return bool(getattr(self._owner, self._field))
+
+
+class _SyntaxSwitch:
+    """The class attribute that hands out one _SyntaxToggle and writes the state when assigned."""
+
+    __slots__ = ("_field",)
+
+    def __init__(self, field):
+        self._field = field
+
+    def __get__(self, owner, cls=None):
+        return self if owner is None else _SyntaxToggle(owner, self._field)
+
+    def __set__(self, owner, on):
+        setattr(owner, self._field, bool(on))
+
+
 class MSyntax:
     kInvalidArgType = 0
     kNoArg = 1
@@ -191,8 +223,8 @@ class MSyntax:
         self._min = 0
         self._max = 0
         self._selection_default = False
-        self.enableQuery = False
-        self.enableEdit = False
+        self._query = False
+        self._edit = False
 
     def addFlag(self, shortName, longName, *argTypes):
         types = []
@@ -244,6 +276,15 @@ class MSyntax:
         self._selection_default = on
         return self
 
+    enableQuery = _SyntaxSwitch("_query")
+    enableEdit = _SyntaxSwitch("_edit")
+
+    def canQuery(self):
+        return self._query
+
+    def canEdit(self):
+        return self._edit
+
     def host_flags(self):
         out = []
         kinds = {MSyntax.kBoolean: "bool", MSyntax.kLong: "int", MSyntax.kUnsigned: "int", MSyntax.kDouble: "float", MSyntax.kDistance: "float", MSyntax.kAngle: "float", MSyntax.kTime: "float", MSyntax.kString: "string", MSyntax.kSelectionItem: "string"}
@@ -256,11 +297,11 @@ class MSyntax:
             else:
                 ty = "any"
             out.append({"name": f["long"], "short": f["short"], "type": ty})
-        if self.enableQuery:
+        if self._query:
             out.append({"name": "query", "short": "q", "type": "bool"})
             # The flags a query asks about arrive here, without values.
             out.append({"name": "queried", "short": "", "type": "list"})
-        if self.enableEdit:
+        if self._edit:
             out.append({"name": "edit", "short": "e", "type": "bool"})
         return out
 
@@ -277,11 +318,11 @@ class MArgParser:
         while i < len(items):
             v = items[i]
             f = syntax._flag(v) if isinstance(v, str) and v.startswith("-") and len(v) > 1 and not _is_number(v) else None
-            if isinstance(v, str) and v in ("-q", "-query") and syntax.enableQuery:
+            if isinstance(v, str) and v in ("-q", "-query") and syntax._query:
                 self._query = True
                 i += 1
                 continue
-            if isinstance(v, str) and v in ("-e", "-edit") and syntax.enableEdit:
+            if isinstance(v, str) and v in ("-e", "-edit") and syntax._edit:
                 self._edit = True
                 i += 1
                 continue
@@ -2768,6 +2809,40 @@ class MRampAttribute:
 
     def numEntries(self):
         return len(self._entries())
+
+    def getNumEntries(self):
+        return len(self._entries())
+
+    def _samples(self, numberOfSamples):
+        n = int(numberOfSamples)
+        if n < 2:
+            _fail(status="kInvalidParameter", message="Invalid parameter")
+        points = self._sorted()
+        out = []
+        for i in range(n):
+            value = _ramp_eval(points, i / float(n - 1))
+            out.append([0.0] if value is None else list(value))
+        return out
+
+    def sampleValueRamp(self, numberOfSamples, values=None):
+        got = MFloatArray([v[0] for v in self._samples(numberOfSamples)])
+        if values is None:
+            return got
+        values[:] = list(got)
+        return None
+
+    def sampleColorRamp(self, numberOfSamples, colors=None):
+        got = []
+        for v in self._samples(numberOfSamples):
+            if len(v) >= 3:
+                got.append(MColor(v[0], v[1], v[2]))
+            else:
+                got.append(MColor(v[0], v[0], v[0]))
+        out = MColorArray(got)
+        if colors is None:
+            return out
+        colors[:] = list(out)
+        return None
 
     def getEntries(self):
         e = self._entries()

@@ -21,8 +21,8 @@ MCacheFormatDescription	maya.OpenMaya	present	18	18	0
 MCallbackIdArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MCameraMessage		missing class	3	0	3	(whole class)		
 MCameraSetMessage		missing class	3	0	3	(whole class)		
-MColor	maya.OpenMaya	present	16	15	1	set		kByte; kFloat; kShort
-MColorArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
+MColorArray	maya.OpenMaya	present	20	22	0			
 MCommandMessage		missing class	5	0	5	(whole class)		
 MCommandResult	maya.OpenMaya	present	6	14	0		kInt64; kInt64Array	
 MCommonSystemUtils		missing class	4	0	4	(whole class)		
@@ -44,7 +44,7 @@ MDagPathArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end
 MDataBlock	maya.OpenMaya	present	11	7	1	setContext		
 MDataHandle	maya.OpenMaya	present	96	98	0			
 MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
-MDoubleArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MDoubleArray	maya.OpenMaya	present	20	22	0			
 MEdit		missing class	10	0	10	(whole class)		
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance
 MEvaluationGraph		missing class	6	0	6	(whole class)		
@@ -60,7 +60,7 @@ MFileObject	maya.OpenMaya	present	31	35	0
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
 MFloatPoint	maya.OpenMaya	present	22	13	0			kTolerance
-MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MFloatPointArray	maya.OpenMaya	present	20	22	0			
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
 MFloatVectorArray	maya.OpenMaya	present	20	22	0			
 MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute; kAimMatrix; kAnd; kAngleToDoubleNode; kArubaTesselate; kAverage; kAxisFromMatrix; kBlendFalloff; kBlendMatrix; kCeil; kClampRange; kColumnFromMatrix; kComponentFalloff; kComponentMatch; kComposeMatrix; kCos; kCreaseSet; kCrossProduct; kDecomposeMatrix; kDeterminant; kDivide; kDotProduct; kDoubleToAngleNode; kEqual; kFalloffEval; kFloor; kGreaterThan; kInverseLinearInterpolation; kKeyingGroup; kLength; kLessThan; kLinearInterpolation; kLog; kMax; kMentalRayTexture; kMin; kModulo; kMultiply; kMultiplyPointByMatrix; kMultiplyVectorByMatrix; kNegate; kNormalize; kNot; kOpaqueAttribute; kOpenPBRSurface; kOr; kPIConstant; kParentMatrix; kPickMatrix; kPolyAxis; kPolyBevelCutback; kPolyCBoolOp; kPolyPassThru; kPolyReFormManip; kPolyReFormManipContainer; kPolySmartExtrude; kPolySmartExtrudeManip; kPolyUnsmooth; kPower; kPrimitiveFalloff; kProximityFalloff; kReForm; kReorderUVSet; kRotateVector; kRotationFromMatrix; kRound; kRowFromMatrix; kScaleFromMatrix; kSequenceManager; kSequencer; kShot; kShotLabel; kSin; kSmoothStep; kSubsetFalloff; kSubtract; kSum; kTan; kTransferFalloff; kTranslationFromMatrix; kTruncate; kUfeProxyTransform; kUniformFalloff; kWeightFunctionData
@@ -79,11 +79,11 @@ MFnComponentListData		missing class	11	0	11	(whole class)
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
 MFnContainerNode	maya.OpenMaya	present	15	15	0			
 MFnDagNode	maya.OpenMaya	present	53	53	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
-MFnData	maya.OpenMaya	present	4	21	1	type	kDynSweptGeometry; kFalloffFunction; kMatrixArray; kNId; kNObject; kSubdSurface	kLast
+MFnData	maya.OpenMaya	present	4	28	0			kLast
 MFnDependencyNode	maya.OpenMaya	present	69	80	0			
 MFnDirectionalLight		missing class	9	0	9	(whole class)		
 MFnDoubleArrayData		missing class	10	0	10	(whole class)		
-MFnDoubleIndexedComponent	maya.OpenMaya	present	11	18	2	getCompleteData; setCompleteData		
+MFnDoubleIndexedComponent	maya.OpenMaya	present	11	20	0			
 MFnEnumAttribute	maya.OpenMaya	present	13	84	4	defaultValue; fieldIndex; getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
 MFnExpression	maya.OpenMaya	present	15	15	0			
 MFnFalloffData		missing class	6	0	6	(whole class)		
@@ -98,7 +98,7 @@ MFnLayeredShader	maya.OpenMaya	present	17	17	0
 MFnLight	maya.OpenMaya	present	25	25	0			
 MFnLightDataAttribute		missing class	8	0	8	(whole class)		
 MFnMatrixArrayData		missing class	10	0	10	(whole class)		
-MFnMatrixAttribute	maya.OpenMaya	present	7	83	1	getDefault		kDelete; kNothing; kNothingChanged; kReset
+MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	8	1	isTransformation		
 MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
 MFnMeshData		missing class	5	0	5	(whole class)		
@@ -118,10 +118,10 @@ MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFileP
 MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData		missing class	10	0	10	(whole class)		
 MFnPointLight		missing class	5	0	5	(whole class)		
-MFnReference		missing class	18	0	18	(whole class)		
+MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader		missing class	12	0	12	(whole class)		
 MFnSet	maya.OpenMaya	present	19	52	5	getIntersection; getUnion; hasRestrictions; intersectsWith; setAnnotation		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
-MFnSingleIndexedComponent	maya.OpenMaya	present	12	20	1	elementMax		
+MFnSingleIndexedComponent	maya.OpenMaya	present	12	21	0			
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight	maya.OpenMaya	present	21	21	0			
 MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
@@ -147,13 +147,13 @@ MIffTag		missing class	3	0	3	(whole class)
 MImage	maya.OpenMaya	present	29	29	0			
 MImageFileInfo		missing class	10	0	10	(whole class)		
 MInt64Array	maya.OpenMaya	present	20	20	0			
-MIntArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MIntArray	maya.OpenMaya	present	20	22	0			
 MItCurveCV		missing class	14	0	14	(whole class)		
-MItDag	maya.OpenMaya	present	20	18	3	getType; traverseUnderWorld; willTraverseUnderWorld		
+MItDag	maya.OpenMaya	present	20	21	0			
 MItDependencyGraph	maya.OpenMaya	present	38	43	0			
 MItDependencyNodes	maya.OpenMaya	present	8	5	0			
 MItEdits	maya.OpenMaya	present	16	16	0			
-MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex		
+MItGeometry	maya.OpenMaya	present	18	15	0			
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
 MItMeshFaceVertex	maya.OpenMaya	present	26	27	0			
@@ -173,13 +173,13 @@ MMeshSmoothOptions	maya.OpenMaya	present	27	27	0
 MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		
 MMutexLock		missing class	5	0	5	(whole class)		
-MNamespace		missing class	18	0	18	(whole class)		
+MNamespace	maya.OpenMaya	present	18	18	0			
 MNodeClass		missing class	15	0	15	(whole class)		
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction
 MNurbsIntersector		missing class	8	0	8	(whole class)		
 MObject	maya.OpenMaya	present	9	6	0			
 MObjectArray	maya.OpenMaya	present	20	22	0			
-MObjectHandle	maya.OpenMaya	present	11	5	2	objectHashCode; objectRef		
+MObjectHandle	maya.OpenMaya	present	11	7	0			
 MObjectSetMessage		missing class	2	0	2	(whole class)		
 MOpenCLBuffer		missing class	8	0	8	(whole class)		
 MOpenCLInfo		missing class	10	0	10	(whole class)		
@@ -190,7 +190,7 @@ MPlug	maya.OpenMaya	present	90	91	0
 MPlugArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MPluginCallableInfo		missing class	0	0	0	(whole class)		
 MPoint	maya.OpenMaya	present	21	12	0			kTolerance
-MPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MPointArray	maya.OpenMaya	present	20	22	0			
 MPointOnMesh		missing class	6	0	6	(whole class)		
 MPolyMessage		missing class	6	0	6	(whole class)		
 MProfiler	maya.OpenMaya	present	33	33	0			
@@ -229,8 +229,8 @@ MPxTransform	maya.OpenMayaMPx	present	53	123	37	clearLimits; copyInternalData; e
 MPxTransformPreRotation		missing class	4	0	4	(whole class)		
 MPxTransformationMatrix	maya.OpenMayaMPx	present	50	61	13	asInterpolationMatrix; asRotateMatrixInverse; asScaleMatrixInverse; asTransformationMatrix; convertEulerRotationOrder; convertRotationOrder; convertTransformationRotationOrder; eulerRotateOrientation; reverse; setRotationOrder; transformBy; unSquishIt; unSquishMatrix		kInvalid; kLast; kTolerance; kXYZ; kXZY; kYXZ; kYZX; kZXY; kZYX
 MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
-MQuaternion	maya.OpenMaya	present	30	28	1	scaleIt		kTolerance
-MRampAttribute	maya.OpenMaya	present	25	23	3	getNumEntries; sampleColorRamp; sampleValueRamp		
+MQuaternion	maya.OpenMaya	present	30	29	0			
+MRampAttribute	maya.OpenMaya	present	25	26	0			
 MRichSelection	maya.OpenMaya	present	9	10	0			
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
 MScriptUtil	maya.OpenMaya	present	103	89	15	asUint2Ptr; asUint3Ptr; asUint4Ptr; getShort2ArrayItem; getShort3ArrayItem; getShort4ArrayItem; getUint2ArrayItem; getUint3ArrayItem; getUint4ArrayItem; setShort2ArrayItem; setShort3ArrayItem; setShort4ArrayItem; setUint2ArrayItem; setUint3ArrayItem; setUint4ArrayItem		
@@ -244,7 +244,7 @@ MString	maya.OpenMaya	present	40	77	0
 MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
-MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery		
+MSyntax	maya.OpenMaya	present	18	32	0			
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
@@ -252,12 +252,12 @@ MTesselationParams	maya.OpenMaya	present	30	30	0
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool		missing class	6	0	6	(whole class)		
 MThreadUtils		missing class	3	0	3	(whole class)		
-MTime	maya.OpenMaya	present	29	55	5	as; setUnit; setValue; unit; value	k23_976FPS; k29_97DF; k29_97FPS; k44100FPS; k47_952FPS; k48000FPS; k59_94FPS; k90FPS; kUserDef	
+MTime	maya.OpenMaya	present	29	72	0			
 MTimeArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MTimer		missing class	9	0	9	(whole class)		
 MTimerMessage		missing class	4	0	4	(whole class)		
 MTopologyClusterNode		missing class	4	0	4	(whole class)		
-MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
+MTransformationMatrix	maya.OpenMaya	present	44	55	0			kTolerance
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
 MURI	maya.OpenMaya	present	44	44	0			
@@ -267,6 +267,6 @@ MUniqueString		missing class	12	0	12	(whole class)
 MUserEventMessage		missing class	6	0	6	(whole class)		
 MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
-MVectorArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MVectorArray	maya.OpenMaya	present	20	22	0			
 MWeight		missing class	8	0	8	(whole class)		
 MaterialInputData		missing class	0	0	0	(whole class)		

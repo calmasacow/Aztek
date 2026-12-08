@@ -1292,7 +1292,12 @@ MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
+MNamespace = _v1(_om2.MNamespace)
 MTime = _v1(_om2.MTime)
+# 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
+# same field, and so assigning to it still sets it.
+MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
+MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
 MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
 def _bb_corner(which):
     def call(self):
@@ -1389,6 +1394,10 @@ MTransformationMatrix = _v1(
         "addScale": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.scaleBy(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
         "getShear": lambda self, ptr, space=MSpace.kTransform: _put(ptr, *_om2.MTransformationMatrix.shear(self, space)),
         "setShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.setShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.addShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addRotation": lambda self, ptr, order, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotation(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), order, space),
+        "addRotationQuaternion": lambda self, x, y, z, w, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotationQuaternion(self, x, y, z, w, space),
+        "setToRotationAxis": lambda self, axis, rotation: _om2.MTransformationMatrix.setToRotationAxis(self, axis, rotation),
         "addTranslation": lambda self, v, space=MSpace.kTransform: _om2.MTransformationMatrix.translateBy(self, v, space),
     },
 )
@@ -4196,8 +4205,20 @@ def _dic_element(self, i, a=None, b=None):
     _put(b, got[1])
 
 
+def _dic_complete(self, u_out=None, v_out=None):
+    u, v = _om2.MFnDoubleIndexedComponent.getCompleteData(self)
+    if u_out is None and v_out is None:
+        return (u, v)
+    _put(u_out, u)
+    _put(v_out, v)
+    return None
+
+
 MFnSingleIndexedComponent = _v1(_om2.MFnSingleIndexedComponent, {"getElements": _sic_elements})
-MFnDoubleIndexedComponent = _v1(_om2.MFnDoubleIndexedComponent, {"getElements": _dic_elements, "getElement": _dic_element})
+MFnDoubleIndexedComponent = _v1(
+    _om2.MFnDoubleIndexedComponent,
+    {"getElements": _dic_elements, "getElement": _dic_element, "getCompleteData": _dic_complete},
+)
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
@@ -4330,7 +4351,18 @@ MFnUnitAttribute = _v1(
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
 MFnCompoundAttribute = _v1(_om2.MFnCompoundAttribute)
-MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute)
+
+
+def _ma_default(self, out=None, ret=None):
+    # The 1.0 class spells the property as a call, so read the property's getter directly.
+    m = _om2.MFnMatrixAttribute.default.fget(self)
+    if out is None:
+        return _to1(m)
+    _copy(out, _om2.MFloatMatrix(m) if isinstance(out, _om2.MFloatMatrix) else m)
+    return MStatus(MStatus.kSuccess)
+
+
+MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute, {"getDefault": _ma_default})
 MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
@@ -5078,7 +5110,7 @@ MItDependencyGraph = _v1(_om2.MItDependencyGraph, {"getNodesVisited": _idg_nodes
 # Commands and plug-in data (the classes MPx classes in OpenMayaMPx work with)
 
 MArgList = _v1(_om2.MArgList)
-MSyntax = _v1(_om2.MSyntax)
+MSyntax = _v1(_om2.MSyntax, {"enableQuery": _om2._SyntaxSwitch("_query"), "enableEdit": _om2._SyntaxSwitch("_edit")})
 def _ap_argument_out(out, value):
     """The 1.0 out argument: a pointer (int or double), a one-slot list, or an object to copy into."""
     if out is None:
@@ -7345,6 +7377,186 @@ class MAttributePatternArray(_om2._Array):
         return "MAttributePatternArray"
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# References
+
+_REFERENCE_IGNORE_EDITS = [False]
+
+
+def _reference_name(self):
+    return _om2.MFnDependencyNode.name(self)
+
+
+def _reference_query(self, **flags):
+    return _om2._cmds.referenceQuery(_reference_name(self), **flags)
+
+
+def _reference_file_name(self, resolved_name, include_path, include_copy_number, status=None):
+    _ns_status(status)
+    kw = {"filename": True}
+    if not resolved_name:
+        kw["unresolvedName"] = True
+    if not include_path:
+        kw["shortName"] = True
+    if not include_copy_number:
+        kw["withoutCopyNumber"] = True
+    try:
+        return str(_reference_query(self, **kw))
+    except RuntimeError:
+        _om2._fail(status="kFailure", message="The object is not a valid reference")
+
+
+def _reference_namespace(self, short_name, status=None):
+    _ns_status(status)
+    try:
+        return str(_reference_query(self, namespace=True, shortName=bool(short_name)))
+    except RuntimeError:
+        _om2._fail(status="kFailure", message="The object is not a valid reference")
+
+
+def _reference_parent_file(self, resolved_name, include_path, include_copy_number, status=None):
+    _ns_status(status)
+    kw = {"filename": True, "parent": True}
+    if not resolved_name:
+        kw["unresolvedName"] = True
+    if not include_path:
+        kw["shortName"] = True
+    if not include_copy_number:
+        kw["withoutCopyNumber"] = True
+    try:
+        value = _reference_query(self, **kw)
+    except RuntimeError:
+        return ""
+    return "" if value is None else str(value)
+
+
+def _reference_parent(self, status=None):
+    _ns_status(status)
+    try:
+        name = _reference_query(self, referenceNode=True, parent=True)
+    except RuntimeError:
+        return MObject()
+    return _reference_object(name) if name else MObject()
+
+
+def _reference_object(name):
+    if not name:
+        return MObject()
+    try:
+        return _om2._node_object(_om2._node_id_named(str(name)))
+    except RuntimeError:
+        return MObject()
+
+
+def _reference_contains(self, node, exactly=False, status=None):
+    _ns_status(status)
+    if not isinstance(node, _om2.MObject):
+        return False
+    info = _om2._api("node.info", id=node._id)
+    if not info:
+        return False
+    names = list(_reference_query(self, nodes=True))
+    if exactly:
+        return info["name"] in names or info["full"] in names
+    wanted = {info["name"], info["path"], info["full"]}
+    return any(n in wanted or n.rsplit("|", 1)[-1] in wanted for n in names)
+
+
+def _reference_nodes(self, nodes, status=None):
+    _ns_status(status)
+    made = []
+    for name in _reference_query(self, nodes=True):
+        try:
+            made.append(_om2._node_object(_om2._node_id_named(str(name))))
+        except RuntimeError:
+            pass
+    _arr_fill(nodes, made)
+    return None
+
+
+def _reference_loaded(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_reference_query(self, isLoaded=True))
+    except RuntimeError:
+        return False
+
+
+def _reference_locked(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_om2._cmds.getAttr(_reference_name(self) + ".locked"))
+    except Exception:
+        return False
+
+
+def _reference_export_edits(self, status=None):
+    _ns_status(status)
+    try:
+        return bool(_reference_query(self, isExportEdits=True))
+    except RuntimeError:
+        return False
+
+
+class MFnReference(MFnDependencyNode):
+    """A reference node: its file, namespace, parent and the nodes it brought in."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def isValidReference(self, status=None):
+        _ns_status(status)
+        try:
+            _reference_query(self, referenceNode=True)
+            return True
+        except RuntimeError:
+            return False
+
+    def fileName(self, resolved_name=True, include_path=True, include_copy_number=True, status=None):
+        return _reference_file_name(self, resolved_name, include_path, include_copy_number, status)
+
+    def associatedNamespace(self, short_name=False, status=None):
+        return _reference_namespace(self, short_name, status)
+
+    def parentFileName(self, resolved_name=True, include_path=True, include_copy_number=True, status=None):
+        return _reference_parent_file(self, resolved_name, include_path, include_copy_number, status)
+
+    def parentReference(self, status=None):
+        return _reference_parent(self, status)
+
+    def parentAssembly(self, status=None):
+        _ns_status(status)
+        return MObject()
+
+    def containsNode(self, node, status=None):
+        return _reference_contains(self, node, False, status)
+
+    def containsNodeExactly(self, node, status=None):
+        return _reference_contains(self, node, True, status)
+
+    def nodes(self, nodes, status=None):
+        return _reference_nodes(self, nodes, status)
+
+    def isLoaded(self, status=None):
+        return _reference_loaded(self, status)
+
+    def isLocked(self, status=None):
+        return _reference_locked(self, status)
+
+    def isExportEditsFile(self, status=None):
+        return _reference_export_edits(self, status)
+
+    @staticmethod
+    def ignoreReferenceEdits():
+        return _REFERENCE_IGNORE_EDITS[0]
+
+    @staticmethod
+    def setIgnoreReferenceEdits(ignore_edits):
+        _REFERENCE_IGNORE_EDITS[0] = bool(ignore_edits)
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnReference"
 def _iff_tag_bytes(tag):
     """A four-byte chunk id from an int, a four-character string or a tag object."""
     if isinstance(tag, bytes):
