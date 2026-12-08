@@ -294,6 +294,118 @@ class MAtomic:
         return old
 
 
+def _fill_string(out, value):
+    """Writes a string through an MString out argument, or appends it to a list handed in."""
+    if isinstance(out, MString):
+        out.set(str(value))
+    elif isinstance(out, list):
+        out[:] = [MString(value)]
+    elif out is not None:
+        try:
+            out.set(str(value))
+        except Exception:
+            pass
+
+
+def _fill_string_array(out, values):
+    if isinstance(out, list):
+        out[:] = [MString(v) for v in values]
+    elif out is not None:
+        try:
+            out.set([MString(v) for v in values])
+        except Exception:
+            pass
+
+
+class MExternalContentInfoTable:
+    """The external files a scene's nodes point at, each with the path as written, the resolved path, the node that
+    holds it and the roles it plays."""
+
+    def __init__(self, data=None):
+        self._entries = []
+        if isinstance(data, MExternalContentInfoTable):
+            self._entries = [dict(e) for e in data._entries]
+
+    def _find(self, key):
+        k = str(key)
+        for i, e in enumerate(self._entries):
+            if e["key"] == k:
+                return i
+        return -1
+
+    def _add(self, key, unresolved, resolved, context, roles):
+        entry = {
+            "key": str(key),
+            "unresolved": str(unresolved),
+            "resolved": str(resolved),
+            "context": "" if context is None else str(context),
+            "roles": [str(r) for r in (roles or [])],
+        }
+        i = self._find(key)
+        if i < 0:
+            self._entries.append(entry)
+        else:
+            self._entries[i] = entry
+        return None
+
+    def addResolvedEntry(self, *args):
+        if len(args) == 5:
+            return self._add(args[0], args[1], args[2], args[3], args[4])
+        if len(args) == 4:
+            return self._add(args[0], args[1], args[2], "", args[3])
+        _fail(message="(kInvalidParameter): addResolvedEntry takes a key, the two paths and the roles")
+
+    def addUnresolvedEntry(self, *args):
+        if len(args) == 4:
+            return self._add(args[0], args[1], "", args[2], args[3])
+        if len(args) == 3:
+            return self._add(args[0], args[1], "", "", args[2])
+        if len(args) == 2:
+            return self._add(args[0], args[1], "", "", [])
+        _fail(message="(kInvalidParameter): addUnresolvedEntry takes a key, the unresolved path, the node and the roles")
+
+    def getInfo(self, key, *args):
+        i = self._find(key)
+        if i < 0:
+            _fail(message="(kInvalidParameter): No external content entry for %s" % (key,))
+        e = self._entries[i]
+        if len(args) == 4:
+            _fill_string(args[0], e["unresolved"])
+            _fill_string(args[1], e["resolved"])
+            _fill_string(args[2], e["context"])
+            _fill_string_array(args[3], e["roles"])
+        elif len(args) == 3:
+            _fill_string(args[0], e["unresolved"])
+            _fill_string(args[1], e["resolved"])
+            _fill_string_array(args[2], e["roles"])
+        else:
+            _fail(message="(kInvalidParameter): getInfo takes the out strings and roles")
+        return None
+
+    def getEntry(self, index, *args):
+        i = int(index)
+        if i < 0 or i >= len(self._entries):
+            _fail(message="(kInvalidParameter): No external content entry at index %d" % i)
+        e = self._entries[i]
+        if len(args) == 5:
+            _fill_string(args[0], e["key"])
+            _fill_string(args[1], e["unresolved"])
+            _fill_string(args[2], e["resolved"])
+            _fill_string(args[3], e["context"])
+            _fill_string_array(args[4], e["roles"])
+        elif len(args) == 4:
+            _fill_string(args[0], e["key"])
+            _fill_string(args[1], e["unresolved"])
+            _fill_string(args[2], e["resolved"])
+            _fill_string_array(args[3], e["roles"])
+        else:
+            _fail(message="(kInvalidParameter): getEntry takes an index and the out strings")
+        return None
+
+    def length(self):
+        return len(self._entries)
+
+
 class MTesselationParams:
     """How a surface is turned into polygons: the format, the output and the fitting settings."""
 

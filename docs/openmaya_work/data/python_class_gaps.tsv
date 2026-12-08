@@ -52,7 +52,7 @@ MEvaluationManager		missing class	4	0	4	(whole class)
 MEvaluationNode	maya.OpenMaya	present	15	15	0			
 MEvaluationNodeIterator		missing class	8	0	8	(whole class)		
 MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoAction
-MExternalContentInfoTable		missing class	7	0	7	(whole class)		
+MExternalContentInfoTable	maya.OpenMaya	present	7	5	0			
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
 MFileIO	maya.OpenMaya	present	66	66	0			
