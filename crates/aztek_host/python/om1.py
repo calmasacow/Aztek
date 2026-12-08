@@ -5366,6 +5366,22 @@ MDGContext = _v1(
     _om2.MDGContext,
     {"current": staticmethod(_dg_current), "isCurrent": _dg_is_current, "makeCurrent": _dg_make_current, "className": staticmethod(lambda: "MDGContext")},
 )
+
+
+class MDGContextGuard:
+    """Use a temporary Python DG context for the lifetime of the guard."""
+
+    def __init__(self, tempContext):
+        if not isinstance(tempContext, MDGContext):
+            raise TypeError("Expected an MDGContext")
+        self._previous = tempContext.makeCurrent()
+
+    def __del__(self):
+        previous = getattr(self, "_previous", None)
+        if previous is not None:
+            previous.makeCurrent()
+
+
 MFnPlugin = _v1(_om2.MFnPlugin)
 
 # Messages, files, UUIDs, plug-in data and NURBS surfaces.
