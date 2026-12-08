@@ -3369,6 +3369,127 @@ class MRichSelection:
         return self
 
 
+def _ns_abs(name):
+    """An absolute namespace path, as MNamespace names them."""
+    text = str(name)
+    return ":" if text in ("", ":") else ":" + text.lstrip(":")
+
+
+class MNamespace:
+    """The scene's namespaces, through the namespace and namespaceInfo commands."""
+
+    @staticmethod
+    def className():
+        return "MNamespace"
+
+    @staticmethod
+    def addNamespace(name, parent=None):
+        if parent:
+            _cmds.namespace(addNamespace=str(name).lstrip(":"), parent=_ns_abs(parent))
+        else:
+            _cmds.namespace(addNamespace=_ns_abs(name))
+        return None
+
+    @staticmethod
+    def validateName(name):
+        return _cmds.namespace(validateName=str(name))
+
+    @staticmethod
+    def currentNamespace():
+        n = _cmds.namespace(query=True)
+        return str(n) if n else ":"
+
+    @staticmethod
+    def setCurrentNamespace(name):
+        _cmds.namespace(setNamespace=_ns_abs(name))
+        return None
+
+    @staticmethod
+    def getNamespaces(parentNamespace=None, recurse=False):
+        if isinstance(parentNamespace, bool) and recurse is False:
+            recurse, parentNamespace = parentNamespace, None
+        if parentNamespace is None:
+            names = _cmds.namespaceInfo(listOnlyNamespaces=True, recurse=bool(recurse))
+        else:
+            names = _cmds.namespaceInfo(_ns_abs(parentNamespace), listOnlyNamespaces=True, recurse=bool(recurse))
+        return MStringArray(names or [])
+
+    @staticmethod
+    def namespaceExists(name):
+        return bool(_cmds.namespace(exists=_ns_abs(name)))
+
+    @staticmethod
+    def parentNamespace():
+        n = _cmds.namespaceInfo(parent=True)
+        return _ns_abs(n or ":")
+
+    @staticmethod
+    def removeNamespace(name, removeContents=False):
+        _cmds.namespace(removeNamespace=_ns_abs(name), deleteNamespaceContent=bool(removeContents))
+        return None
+
+    @staticmethod
+    def renameNamespace(oldName, newName, parent=None):
+        target = _ns_abs("%s:%s" % (parent, newName)) if parent else _ns_abs(newName)
+        _cmds.namespace(rename=(_ns_abs(oldName), target))
+        return None
+
+    @staticmethod
+    def getNamespaceObjects(parentNamespace, recurse=False):
+        names = _cmds.namespaceInfo(_ns_abs(parentNamespace), listOnlyDependencyNodes=True, recurse=bool(recurse))
+        out = MObjectArray()
+        for name in names or []:
+            try:
+                out.append(_node_object(_node_id_named(name)))
+            except RuntimeError:
+                pass
+        return out
+
+    @staticmethod
+    def moveNamespace(src, dst, force=False):
+        _cmds.namespace(moveNamespace=(_ns_abs(src), _ns_abs(dst)), force=bool(force))
+        if str(dst) not in ("", ":") and not MNamespace.namespaceExists(dst):
+            _cmds.namespace(addNamespace=str(dst).lstrip(":"))
+        if str(src) not in ("", ":") and MNamespace.namespaceExists(src):
+            try:
+                _cmds.namespace(removeNamespace=_ns_abs(src))
+            except RuntimeError:
+                pass
+        return None
+
+    @staticmethod
+    def rootNamespace():
+        return ":"
+
+    @staticmethod
+    def relativeNames():
+        # The host resolves every name from the root, so relative names are always off.
+        return False
+
+    @staticmethod
+    def setRelativeNames(newState):
+        if newState:
+            _fail(status="kNotImplemented", message="Relative namespace names are not supported")
+        return None
+
+    @staticmethod
+    def getNamespaceFromName(fullName):
+        text = str(fullName)
+        return text.rpartition(":")[0] if ":" in text else ""
+
+    @staticmethod
+    def stripNamespaceFromName(fullName):
+        return str(fullName).rpartition(":")[2]
+
+    @staticmethod
+    def makeNamepathAbsolute(name):
+        text = str(name)
+        if text.startswith(":"):
+            return text
+        here = MNamespace.currentNamespace().lstrip(":")
+        return ":" + (here + ":" if here else "") + text
+
+
 class MGlobal:
     kReplaceList = 0
     kXORWithList = 1

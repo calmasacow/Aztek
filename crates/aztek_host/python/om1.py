@@ -1292,6 +1292,7 @@ MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
+MNamespace = _v1(_om2.MNamespace)
 MTime = _v1(_om2.MTime)
 # 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
 # same field, and so assigning to it still sets it.
@@ -1393,6 +1394,10 @@ MTransformationMatrix = _v1(
         "addScale": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.scaleBy(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
         "getShear": lambda self, ptr, space=MSpace.kTransform: _put(ptr, *_om2.MTransformationMatrix.shear(self, space)),
         "setShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.setShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.addShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addRotation": lambda self, ptr, order, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotation(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), order, space),
+        "addRotationQuaternion": lambda self, x, y, z, w, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotationQuaternion(self, x, y, z, w, space),
+        "setToRotationAxis": lambda self, axis, rotation: _om2.MTransformationMatrix.setToRotationAxis(self, axis, rotation),
         "addTranslation": lambda self, v, space=MSpace.kTransform: _om2.MTransformationMatrix.translateBy(self, v, space),
     },
 )

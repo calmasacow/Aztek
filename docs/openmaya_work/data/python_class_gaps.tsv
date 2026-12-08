@@ -173,7 +173,7 @@ MMeshSmoothOptions	maya.OpenMaya	present	27	27	0
 MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		
 MMutexLock		missing class	5	0	5	(whole class)		
-MNamespace		missing class	18	0	18	(whole class)		
+MNamespace	maya.OpenMaya	present	18	18	0			
 MNodeClass		missing class	15	0	15	(whole class)		
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction
 MNurbsIntersector		missing class	8	0	8	(whole class)		
@@ -257,7 +257,7 @@ MTimeArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end
 MTimer		missing class	9	0	9	(whole class)		
 MTimerMessage		missing class	4	0	4	(whole class)		
 MTopologyClusterNode		missing class	4	0	4	(whole class)		
-MTransformationMatrix	maya.OpenMaya	present	44	51	4	addRotation; addRotationQuaternion; addShear; setToRotationAxis		kTolerance
+MTransformationMatrix	maya.OpenMaya	present	44	55	0			kTolerance
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
 MURI	maya.OpenMaya	present	44	44	0			
