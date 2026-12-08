@@ -1292,6 +1292,7 @@ MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 MDistance = _v1(_om2.MDistance)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
+MNamespace = _v1(_om2.MNamespace)
 MTime = _v1(_om2.MTime)
 # 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
 # same field, and so assigning to it still sets it.
