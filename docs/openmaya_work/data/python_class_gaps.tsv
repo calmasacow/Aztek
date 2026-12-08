@@ -168,7 +168,7 @@ MIteratorType	maya.OpenMaya	present	9	10	0
 MLockMessage		missing class	4	0	4	(whole class)		
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	22	0			
-MMeshIntersector		missing class	6	0	6	(whole class)		
+MMeshIntersector	maya.OpenMaya	present	6	4	0			
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		

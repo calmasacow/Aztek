@@ -689,6 +689,7 @@ the script uses it.
 - OpenMaya 1.0 MThreadPool: the host may not be reached from another thread, so the pool builds the documented task tree and runs its leaves one after the other on the calling thread.
 - OpenMayaMPx 1.0 MPxImageFile: `open` reads the image through `MImage`, `load` refills the given image and `glLoad` reads the image but uploads no OpenGL texture because the host has no GL context.
 - OpenMaya 1.0 MPointOnMesh: a value holder for the point, normal, face, triangle and barycentric weights an `MMeshIntersector` fills; it has no mesh of its own.
+- OpenMaya 1.0 MMeshIntersector: closest points are found by trying every triangle of the mesh through `MFnMesh`, not through an acceleration structure; the face list limits the triangles and a point farther than the maximum distance fails.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.

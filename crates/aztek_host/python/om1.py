@@ -10222,3 +10222,141 @@ class MPointOnMesh:
 
     def triangleIndex(self):
         return int(self._triangle)
+
+
+def _closest_on_triangle(point, a, b, c):
+    """The point of triangle abc nearest p, with its weights on a, b and c."""
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    ap = [point[i] - a[i] for i in range(3)]
+    d1 = sum(ab[i] * ap[i] for i in range(3))
+    d2 = sum(ac[i] * ap[i] for i in range(3))
+    bw = cw = 0.0
+    if d1 <= 0.0 and d2 <= 0.0:
+        pass
+    else:
+        bp = [point[i] - b[i] for i in range(3)]
+        cp = [point[i] - c[i] for i in range(3)]
+        d3 = sum(ab[i] * bp[i] for i in range(3))
+        d4 = sum(ac[i] * bp[i] for i in range(3))
+        d5 = sum(ab[i] * cp[i] for i in range(3))
+        d6 = sum(ac[i] * cp[i] for i in range(3))
+        vc = d1 * d4 - d3 * d2
+        vb = d5 * d2 - d1 * d6
+        va = d3 * d6 - d5 * d4
+        if d3 >= 0.0 and d4 <= d3:
+            bw = 1.0
+        elif vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+            bw = d1 / (d1 - d3)
+        elif d6 >= 0.0 and d5 <= d6:
+            cw = 1.0
+        elif vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+            cw = d2 / (d2 - d6)
+        elif va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+            cw = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+            bw = 1.0 - cw
+        else:
+            denom = 1.0 / (va + vb + vc)
+            bw = vb * denom
+            cw = vc * denom
+    weights = (1.0 - bw - cw, bw, cw)
+    out = [a[i] + ab[i] * bw + ac[i] * cw for i in range(3)]
+    return out, weights
+
+
+class MMeshIntersector:
+    """Closest points on a polygon mesh, every triangle tried.
+
+    The mesh's points and triangles are taken once through MFnMesh; the point asked about is taken through the
+    inverse of the matrix given to create, and the point found is in the mesh's own space.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._points = []
+        self._tris = []
+        self._tri_face = []
+        self._tri_index = []
+        self._inverse = MMatrix()
+        self._created = False
+
+    @staticmethod
+    def className():
+        return "MMeshIntersector"
+
+    def create(self, meshObject, matrix=None, facesOfInterest=None):
+        obj = meshObject
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or not obj.hasFn(MFn.kMesh):
+            _om2._fail(status="kInvalidParameter", message="The object is not a polygon mesh")
+        fn = _om2.MFnMesh(obj)
+        points = []
+        for p in fn.getPoints():
+            points.extend((float(p.x), float(p.y), float(p.z)))
+        counts, verts = fn.getTriangles()
+        wanted = None
+        if facesOfInterest is not None:
+            wanted = set(int(f) for f in facesOfInterest)
+        tris, tri_face, tri_index = [], [], []
+        offset = 0
+        for face in range(len(counts)):
+            for t in range(int(counts[face])):
+                if offset + 2 >= len(verts):
+                    break
+                if wanted is None or face in wanted:
+                    tris.extend((int(verts[offset]), int(verts[offset + 1]), int(verts[offset + 2])))
+                    tri_face.append(face)
+                    tri_index.append(t)
+                offset += 3
+        if wanted is not None and not tris:
+            _om2._fail(status="kFailure", message="None of the faces of interest has a triangle")
+        self._points, self._tris = points, tris
+        self._tri_face, self._tri_index = tri_face, tri_index
+        self._inverse = MMatrix(matrix).inverse() if matrix is not None else MMatrix()
+        self._created = True
+        return None
+
+    def isCreated(self):
+        return self._created
+
+    def getClosestPoint(self, point, meshPoint, maxDistance=1.7976931348623157e308):
+        if not self._created:
+            _om2._fail(status="kFailure", message="The intersector has no mesh")
+        if not isinstance(meshPoint, MPointOnMesh):
+            _om2._fail(status="kInvalidParameter", message="getClosestPoint needs an MPointOnMesh to fill")
+        local = MPoint(point) * self._inverse
+        p = (float(local.x), float(local.y), float(local.z))
+        best = float(maxDistance) * float(maxDistance)
+        found = -1
+        best_point = (0.0, 0.0, 0.0)
+        best_w = (0.0, 0.0, 0.0)
+        for t in range(len(self._tris) // 3):
+            ids = self._tris[t * 3:t * 3 + 3]
+            a = self._points[ids[0] * 3:ids[0] * 3 + 3]
+            b = self._points[ids[1] * 3:ids[1] * 3 + 3]
+            c = self._points[ids[2] * 3:ids[2] * 3 + 3]
+            q, w = _closest_on_triangle(p, a, b, c)
+            d = sum((q[i] - p[i]) ** 2 for i in range(3))
+            if d < best:
+                best, found = d, t
+                best_point, best_w = tuple(q), tuple(w)
+        if found < 0:
+            _om2._fail(status="kFailure", message="No triangle is within the maximum distance")
+        ids = self._tris[found * 3:found * 3 + 3]
+        a = self._points[ids[0] * 3:ids[0] * 3 + 3]
+        b = self._points[ids[1] * 3:ids[1] * 3 + 3]
+        c = self._points[ids[2] * 3:ids[2] * 3 + 3]
+        normal = MVector(b[0] - a[0], b[1] - a[1], b[2] - a[2]) ^ MVector(c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        normal.normalize()
+        meshPoint._point = MFloatPoint(best_point[0], best_point[1], best_point[2])
+        meshPoint._normal = MFloatVector(float(normal.x), float(normal.y), float(normal.z))
+        meshPoint._face = self._tri_face[found]
+        meshPoint._triangle = self._tri_index[found]
+        meshPoint._u = float(best_w[0])
+        meshPoint._v = float(best_w[1])
+        return None
