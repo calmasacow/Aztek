@@ -96,7 +96,7 @@ MFnLambertShader	maya.OpenMaya	present	27	27	0
 MFnLatticeData		missing class	6	0	6	(whole class)		
 MFnLayeredShader	maya.OpenMaya	present	17	17	0			
 MFnLight	maya.OpenMaya	present	25	25	0			
-MFnLightDataAttribute		missing class	8	0	8	(whole class)		
+MFnLightDataAttribute	maya.OpenMaya	present	8	52	0			
 MFnMatrixArrayData	maya.OpenMaya	present	10	10	0			
 MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	9	0			

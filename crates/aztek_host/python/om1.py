@@ -5170,6 +5170,93 @@ MFnTripleIndexedComponent = _v1(
     {"getElements": _tic_elements, "getElement": _tic_element, "getCompleteData": _tic_complete},
 )
 MFnAttribute = _v1(_om2.MFnAttribute)
+
+
+def _light_child_name(o):
+    """The name of a child attribute given to MFnLightDataAttribute.create."""
+    if isinstance(o, _om2.MObject) and o._kind == "attr":
+        a = o._attr
+        return a["name"] if isinstance(a, dict) else str(a)
+    if isinstance(o, str):
+        return o
+    return ""
+
+
+def _light_defaults(self):
+    """The default light data kept with the attribute: direction, colour, the three flags and the two fractions."""
+    spec = _om2.MFnAttribute._spec(self)
+    d = spec.get("lightDefault")
+    if d is None:
+        d = {
+            "direction": [0.0, 0.0, -1.0],
+            "intensity": [1.0, 1.0, 1.0],
+            "ambient": False,
+            "diffuse": True,
+            "specular": True,
+            "shadowFraction": 1.0,
+            "preShadowIntensity": 1.0,
+            "blindData": 0,
+        }
+        spec["lightDefault"] = d
+    return d
+
+
+class MFnLightDataAttribute(_om2.MFnAttribute):
+    """The data attribute a light's channels travel in: the eight child attributes and the default light they carry."""
+
+    def type(self):
+        return MFn.kLightDataAttribute
+
+    def create(self, fullName, briefName, direction, intensity, ambient, diffuse, specular, shadowFraction, preShadowIntensity, blindData, status=None):
+        kids = [direction, intensity, ambient, diffuse, specular, shadowFraction, preShadowIntensity, blindData]
+        spec = {
+            "name": str(fullName),
+            "short": str(briefName),
+            "type": "data",
+            "dataType": "lightData",
+            "children": [_light_child_name(o) for o in kids],
+            "lightChildren": kids,
+        }
+        o = _om2.MObject()
+        o._kind, o._attr, o._fn = "attr", spec, MFn.kLightDataAttribute
+        self._obj = o
+        _st(status)
+        return MObject(o)
+
+    def getDefault(self, *outs):
+        """Writes the default direction, intensity colour, ambient/diffuse/specular flags, shadow fractions and the
+        blind-data handle in the reference's order; a missing out argument is left alone."""
+        d = _light_defaults(self)
+        vals = list(d["direction"]) + list(d["intensity"]) + [d["ambient"], d["diffuse"], d["specular"], d["shadowFraction"], d["preShadowIntensity"], d["blindData"]]
+        for out, v in zip(outs, vals):
+            if out is not None:
+                _put(out, 1 if v is True else 0 if v is False else v)
+        return None
+
+    def setDefault(self, defDirectionX, defDirectionY, defDirectionZ, defIntensityR, defIntensityG, defIntensityB, defAmbient, defDiffuse, defSpecular, defShadowFraction, defPreShadowIntensity, defBlindData=None):
+        d = _light_defaults(self)
+        d["direction"] = [float(defDirectionX), float(defDirectionY), float(defDirectionZ)]
+        d["intensity"] = [float(defIntensityR), float(defIntensityG), float(defIntensityB)]
+        d["ambient"] = bool(defAmbient)
+        d["diffuse"] = bool(defDiffuse)
+        d["specular"] = bool(defSpecular)
+        d["shadowFraction"] = float(defShadowFraction)
+        d["preShadowIntensity"] = float(defPreShadowIntensity)
+        d["blindData"] = defBlindData
+        return None
+
+    def child(self, index, status=None):
+        """The child attribute at an index, in the order create was given them."""
+        spec = _om2.MFnAttribute._spec(self)
+        kids = spec.get("lightChildren") or []
+        i = int(index)
+        if i < 0 or i >= len(kids):
+            _st(status, MStatus.kInvalidParameter)
+            _fail(message="(kInvalidParameter): No light data child at index %d" % i)
+        _st(status)
+        return MObject(kids[i])
+
+
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
     kids = spec.get("children") or []
