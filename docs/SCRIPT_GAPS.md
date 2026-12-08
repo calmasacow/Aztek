@@ -687,6 +687,7 @@ the script uses it.
 - OpenMaya 1.0 MFnSphereData: the data object holds its radius in the host's data value; the host does not render a sphere from it.
 - OpenMaya 1.0 MCustomEvaluatorClusterNode: the host has no custom evaluator or evaluation graph, so `schedulingType` is serial, `evaluate`/`evaluateNode` mark the cluster and accept an `MEvaluationNode`, and `evaluator`/`ownerGraph` fail with kNotImplemented.
 - OpenMaya 1.0 MThreadPool: the host may not be reached from another thread, so the pool builds the documented task tree and runs its leaves one after the other on the calling thread.
+- OpenMayaMPx 1.0 MPxImageFile: `open` reads the image through `MImage`, `load` refills the given image and `glLoad` reads the image but uploads no OpenGL texture because the host has no GL context.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.

@@ -211,7 +211,7 @@ MPxFileResolver	maya.OpenMayaMPx	present	13	13	0
 MPxFileTranslator	maya.OpenMayaMPx	present	13	27	0			kImport; kNone; kOpen; kOverwriteFile; kReference
 MPxGeometryData	maya.OpenMayaMPx	present	12	17	0			
 MPxGeometryIterator	maya.OpenMayaMPx	present	21	19	0			
-MPxImageFile		missing class	6	0	6	(whole class)		
+MPxImageFile	maya.OpenMayaMPx	present	6	4	0			
 MPxImagePlane	maya.OpenMayaMPx	present	9	9	0			
 MPxMaterialInformation		missing class	7	0	7	(whole class)		
 MPxMayaAsciiFilter		missing class	6	0	6	(whole class)		

@@ -2430,3 +2430,64 @@ class MPxPolyTrg(MPxNode):
             _om2._fail(status="kFailure", message="No triangulation function is registered as %s" % (key,))
         del MPxPolyTrg._trg_functions[key]
         return None
+
+
+def _image_file_frame(path, number):
+    """The file a sequence entry names: #### or %d take the frame number, a plain name stays itself."""
+    n = int(number)
+    if "####" in path:
+        return path.replace("####", "%04d" % (n,))
+    if "%d" in path:
+        try:
+            return path % (n,)
+        except TypeError:
+            return path
+    return path
+
+
+class MPxImageFile:
+    """An image file a plug-in reads: opened once, then loaded into an MImage one image at a time."""
+
+    def __init__(self):
+        self._path = None
+        self._images = 1
+
+    def open(self, pathname, info=None):
+        name = str(pathname)
+        if not _os.path.isfile(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name,))
+        image = _om1.MImage()
+        try:
+            image.readFromFile(name)
+        except RuntimeError:
+            _om2._fail(status="kFailure", message="The image file could not be read: %s" % (name,))
+        if isinstance(info, _om1.MImageFileInfo):
+            info.width(image._w)
+            info.height(image._h)
+            info.channels(image._channels)
+            info.pixelType(image.pixelType())
+            info.numberOfImages(1)
+        self._path = name
+        self._images = 1
+        return None
+
+    def load(self, image, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="load needs an MImage to fill")
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def glLoad(self, info, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(info, _om1.MImageFileInfo):
+            _om2._fail(status="kInvalidParameter", message="glLoad needs an MImageFileInfo")
+        image = _om1.MImage()
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def close(self):
+        self._path = None
+        return None
