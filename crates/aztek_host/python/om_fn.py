@@ -6101,6 +6101,20 @@ class MFnPointArrayData(_MFnArrayData):
         return MPoint(v)
 
 
+class MFnFloatVectorArrayData(_MFnArrayData):
+    _fn = MFn.kFloatVectorArrayData
+    _array = MFloatVectorArray
+
+    def _item(self, v):
+        return MFloatVector(v)
+
+
+class MFnUInt64ArrayData(_MFnArrayData):
+    _fn = MFn.kUInt64ArrayData
+    _array = MUint64Array
+
+    def _item(self, v):
+        return int(v) & 0xFFFFFFFFFFFFFFFF
 class MFnFloatArrayData(_MFnArrayData):
     """A data object holding a float array: made with create(), read and written in place."""
 
@@ -6889,12 +6903,16 @@ class MFnStringData(MFnBase):
 # Components
 
 
-class _ComponentWeight:
+class MWeight:
     """The two numbers a component keeps per element: its influence and the seam share of it."""
 
     __slots__ = ("_influence", "_seam")
 
     def __init__(self, influence=0.0, seam=0.0):
+        if isinstance(influence, MWeight):
+            self._influence = influence._influence
+            self._seam = influence._seam
+            return
         self._influence = _f32(influence)
         self._seam = _f32(seam)
 
@@ -6916,8 +6934,21 @@ class _ComponentWeight:
     def className():
         return "MWeight"
 
+    def __eq__(self, other):
+        return isinstance(other, MWeight) and self._influence == other._influence and self._seam == other._seam
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash((self._influence, self._seam))
+
     def __repr__(self):
         return "MWeight(%s, %s)" % (_num(self._influence), _num(self._seam))
+
+
+# The component function sets name the same value.
+_ComponentWeight = MWeight
 
 
 def _weight_numbers(value):
@@ -7065,6 +7096,39 @@ class MFnDoubleIndexedComponent(MFnComponent):
 
     def getCompleteData(self):
         return self._obj._state.get("complete", (0, 0))
+
+
+class MFnTripleIndexedComponent(MFnComponent):
+    def create(self, fn):
+        self._obj = _component_object(fn, [])
+        return self._obj
+
+    def addElement(self, s, t, u):
+        self._obj._comp.append((int(s), int(t), int(u)))
+        return self
+
+    def addElements(self, s, t, u):
+        self._obj._comp.extend((int(a), int(b), int(c)) for a, b, c in zip(s, t, u))
+        return self
+
+    def getElement(self, i):
+        return self._obj._comp[i]
+
+    def getElements(self):
+        return (
+            MIntArray([a for a, _, _ in self._obj._comp]),
+            MIntArray([b for _, b, _ in self._obj._comp]),
+            MIntArray([c for _, _, c in self._obj._comp]),
+        )
+
+    def setCompleteData(self, maxS, maxT, maxU):
+        s, t, u = int(maxS), int(maxT), int(maxU)
+        self._obj._comp = [(a, b, c) for a in range(s) for b in range(t) for c in range(u)]
+        self._obj._state["complete"] = (s, t, u)
+        return self
+
+    def getCompleteData(self):
+        return self._obj._state.get("complete", (0, 0, 0))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
