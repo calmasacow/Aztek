@@ -101,7 +101,7 @@ MFnMatrixArrayData	maya.OpenMaya	present	10	10	0
 MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	9	0			
 MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
-MFnMeshData	maya.OpenMaya	present	5	3	0			
+MFnMeshData		missing class	5	0	5	(whole class)		
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight	maya.OpenMaya	present	6	4	0			
 MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
