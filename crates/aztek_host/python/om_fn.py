@@ -1673,6 +1673,185 @@ def _strip_scale(m):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Subdivision-surface component names
+
+
+def _subd_parts(id):
+    """The five fields of a component name: base face, level-one choice, level, path and corner."""
+    v = int(id) & 0xFFFFFFFFFFFFFFFF
+    high, low = v >> 32, v & 0xFFFFFFFF
+    base = (high >> 8) & 0xFFFFFF
+    first = high & 0xFF
+    level = (low >> 26) & 0xF
+    if level == 0:
+        return base, first, level, 0, low
+    return base, first, level, (low >> 2) & 0xFFFFFF, low & 3
+
+
+def _subd_name(base, first, level, path, corner):
+    """Pack the five fields back into one component name."""
+    high = ((int(base) & 0xFFFFFF) << 8) | (int(first) & 0xFF)
+    low = (int(corner) & 0xFF) | (((int(level) & 0xF) << 24) | (int(path) & 0xFFFFFF)) << 2
+    return ((high << 32) | (low & 0xFFFFFFFF)) & 0xFFFFFFFFFFFFFFFF
+
+
+def _subd_put(dst, value):
+    """An out argument takes the value and returns nothing; a plain value is handed back instead."""
+    value = int(value) & 0xFFFFFFFFFFFFFFFF
+    if dst is None:
+        return value
+    if isinstance(dst, list):
+        if dst:
+            dst[0] = value
+        else:
+            dst.append(value)
+        return None
+    if hasattr(dst, "v") and isinstance(getattr(dst, "v"), list):
+        if dst.v:
+            dst.v[0] = value
+        else:
+            dst.v.append(value)
+        return None
+    if hasattr(dst, "set"):
+        try:
+            dst.set(value, 0)
+            return None
+        except (TypeError, AttributeError):
+            pass
+    return value
+
+
+class MFnSubdNames:
+    """Names of subdivision-surface vertices, edges and faces: one packed 64-bit value, read field by field."""
+
+    @staticmethod
+    def className():
+        return "MFnSubdNames"
+
+    @staticmethod
+    def base(id):
+        return _subd_parts(id)[0]
+
+    @staticmethod
+    def first(id):
+        return _subd_parts(id)[1]
+
+    @staticmethod
+    def level(id):
+        return _subd_parts(id)[2]
+
+    @staticmethod
+    def path(id):
+        return _subd_parts(id)[3]
+
+    @staticmethod
+    def corner(id):
+        return _subd_parts(id)[4]
+
+    @staticmethod
+    def fromMUint64(id, base=None, first=None, level=None, path=None, corner=None):
+        b, f, l, p, c = _subd_parts(id)
+        if base is None and first is None and level is None and path is None and corner is None:
+            return b, f, l, p, c
+        _subd_put(base, b)
+        _subd_put(first, f)
+        _subd_put(level, l)
+        _subd_put(path, p)
+        _subd_put(corner, c)
+        return None
+
+    @staticmethod
+    def toMUint64(id=None, base=0, first=0, level=0, path=0, corner=0):
+        return _subd_put(id, _subd_name(base, first, level, path, corner))
+
+    @staticmethod
+    def baseFaceId(id):
+        return _subd_name(_subd_parts(id)[0], 0, 0, 0, 0)
+
+    @staticmethod
+    def baseFaceIndex(id):
+        return _subd_parts(id)[0]
+
+    @staticmethod
+    def baseFaceIndexFromId(id):
+        return _subd_parts(id)[0]
+
+    @staticmethod
+    def levelOneFaceId(id):
+        return int(id) & 0xFFFFFFFF00000000
+
+    @staticmethod
+    def levelOneFaceAsLong(id):
+        v = int(id) & 0xFFFFFFFF00000000
+        return v - 0x10000000000000000 if v & 0x8000000000000000 else v
+
+    @staticmethod
+    def levelOneFaceIndexFromId(id):
+        return (int(id) >> 32) & 0xFFFFFFFF
+
+    @staticmethod
+    def levelOneFaceIdFromLong(one):
+        return ((int(one) & 0xFFFFFFFF) << 32) & 0xFFFFFFFFFFFFFFFF
+
+    @staticmethod
+    def levelOneFaceIdFromIndex(index):
+        return ((int(index) & 0xFFFFFFFF) << 32) & 0xFFFFFFFFFFFFFFFF
+
+    @staticmethod
+    def baseFaceIdFromLong(base):
+        return _subd_name(int(base) & 0xFFFFFF, 0, 0, 0, 0)
+
+    @staticmethod
+    def baseFaceIdFromIndex(index):
+        return _subd_name(int(index) & 0xFFFFFF, 0, 0, 0, 0)
+
+    @staticmethod
+    def parentFaceId(id):
+        base, first, level, path, corner = _subd_parts(id)
+        if level <= 0:
+            return int(id) & 0xFFFFFFFFFFFFFFFF
+        if level == 1:
+            return _subd_name(base, 0, 0, 0, 0)
+        keep = (0xFFFFFFFF >> ((18 - level) * 2)) if (18 - level) * 2 < 32 else 0
+        return _subd_name(base, first, level - 1, path & keep, 0)
+
+    @staticmethod
+    def nonBaseFaceVertices(id, vertex1=None, vertex2=None, vertex3=None, vertex4=None):
+        base, first, level, path, corner = _subd_parts(id)
+        if level < 1:
+            _fail(message="Only a face above level zero has vertices")
+        outs = [_subd_name(base, i, level, path, corner) for i in range(4)]
+        _subd_put(vertex1, outs[0])
+        _subd_put(vertex2, outs[1])
+        _subd_put(vertex3, outs[2])
+        _subd_put(vertex4, outs[3])
+        return None
+
+    @staticmethod
+    def nonBaseFaceEdges(id, edge1=None, edge2=None, edge3=None, edge4=None):
+        base, first, level, path, corner = _subd_parts(id)
+        if level < 1:
+            _fail(message="Only a face above level zero has edges")
+        outs = [_subd_name(base, i, level, path, corner) for i in range(4)]
+        _subd_put(edge1, outs[0])
+        _subd_put(edge2, outs[1])
+        _subd_put(edge3, outs[2])
+        _subd_put(edge4, outs[3])
+        return None
+
+    @staticmethod
+    def fromSelectionIndices(id=None, firstIndex=0, secondIndex=0):
+        return _subd_put(id, ((int(firstIndex) & 0xFFFFFFFF) << 32) | (int(secondIndex) & 0xFFFFFFFF))
+
+    @staticmethod
+    def toSelectionIndices(id, firstIndex=None, secondIndex=None):
+        v = int(id) & 0xFFFFFFFFFFFFFFFF
+        _subd_put(firstIndex, (v >> 32) & 0xFFFFFFFF)
+        _subd_put(secondIndex, v & 0xFFFFFFFF)
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Cameras
 
 

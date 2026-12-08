@@ -129,7 +129,7 @@ MFnStringArrayData		missing class	10	0	10	(whole class)
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd	maya.OpenMaya	present	80	80	0			
 MFnSubdData		missing class	5	0	5	(whole class)		
-MFnSubdNames		missing class	25	0	25	(whole class)		
+MFnSubdNames	maya.OpenMaya	present	25	25	0			
 MFnToolContext		missing class	6	0	6	(whole class)		
 MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
 MFnTripleIndexedComponent		missing class	11	0	11	(whole class)		
