@@ -717,7 +717,7 @@ In the channel box, click channel names to pick them (Ctrl and Shift add); middl
 - Welcome screen at start-up (Help > Welcome Screen): a new or recent scene, the examples, links, every change of the day
   in its commit's words and the newest announcements when update checks are on, a parity bar along the foot (the parity ledger's
   overall figure, over the target platform's commands, flags and global MEL procedures so far, `aztekParity -q`; at
-  08/12/2026 the tracked areas were 87.3% of commands, 82.7% of command flags and 55.6% of global MEL procedures),
+  08/12/2026 the tracked areas were 87.3% of commands, 82.7% of command flags and 56.9% of global MEL procedures),
   and a greyhound under the links. Help > Thanks lists the GitHub names the welcome screen thanks, each a
   link to its page.
 
