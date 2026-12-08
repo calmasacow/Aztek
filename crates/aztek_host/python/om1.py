@@ -4205,8 +4205,20 @@ def _dic_element(self, i, a=None, b=None):
     _put(b, got[1])
 
 
+def _dic_complete(self, u_out=None, v_out=None):
+    u, v = _om2.MFnDoubleIndexedComponent.getCompleteData(self)
+    if u_out is None and v_out is None:
+        return (u, v)
+    _put(u_out, u)
+    _put(v_out, v)
+    return None
+
+
 MFnSingleIndexedComponent = _v1(_om2.MFnSingleIndexedComponent, {"getElements": _sic_elements})
-MFnDoubleIndexedComponent = _v1(_om2.MFnDoubleIndexedComponent, {"getElements": _dic_elements, "getElement": _dic_element})
+MFnDoubleIndexedComponent = _v1(
+    _om2.MFnDoubleIndexedComponent,
+    {"getElements": _dic_elements, "getElement": _dic_element, "getCompleteData": _dic_complete},
+)
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
