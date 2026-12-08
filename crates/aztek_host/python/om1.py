@@ -3696,6 +3696,127 @@ class MFnSubd(MFnDagNode):
         return MStatus.kSuccess
 
 
+class _MItSubdBase:
+    """The walk over one subdivision surface's vertices or edges at a level."""
+
+    def __init__(self, subdObject, ret=None):
+        self._fn = MFnSubd()
+        self._valid = False
+        self._level = 0
+        self._at = 0
+        self._count = 0
+        try:
+            self._fn.setObject(subdObject)
+            self._valid = True
+            self._measure()
+        except Exception:
+            self._valid = False
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _measure(self):
+        try:
+            self._fn._level(self._level)
+            self._count = self._items_at(self._level)
+        except Exception:
+            self._valid = False
+            self._count = 0
+        if self._at > self._count:
+            self._at = self._count
+
+    def _items_at(self, level):
+        raise NotImplementedError
+
+    def _global_index(self, st):
+        raise NotImplementedError
+
+    def _check(self, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return False
+        return True
+
+    def reset(self):
+        self._at = 0
+        return MStatus(MStatus.kSuccess)
+
+    def next(self):
+        if not self._valid:
+            return MStatus(MStatus.kInvalidParameter)
+        self._at += 1
+        return MStatus(MStatus.kSuccess)
+
+    def isDone(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return (not self._valid) or self._at >= self._count
+
+    def isValid(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._valid
+
+    def level(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        new = int(level)
+        try:
+            self._fn._level(new)
+        except Exception:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        self._level = new
+        self._at = 0
+        self._measure()
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return None
+
+    def index(self, ret=None):
+        if not self._check(ret):
+            return 0
+        st = self._fn._state()
+        return self._global_index(st)
+
+
+class MItSubdEdge(_MItSubdBase):
+    """Walk the edges of a subdivision surface, and read or set their sharpness."""
+
+    def _items_at(self, level):
+        return self._fn.edgeCount(level)
+
+    def _global_index(self, st):
+        _subd_ensure(st, self._level)
+        return self._fn._global_edge(st, self._level, self._at)
+
+    def isSharp(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self.index() in self._fn._state()["creased_e"]
+
+    def setSharpness(self, sharp, ret=None):
+        if not self._check(ret):
+            return None
+        st = self._fn._state()
+        gid = self.index()
+        if sharp:
+            st["creased_e"].add(gid)
+        else:
+            st["creased_e"].discard(gid)
+        _put(ret, MStatus.kSuccess)
+        return None
+
+    def isBoundary(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self._fn.edgeIsBoundary(self.index())
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))

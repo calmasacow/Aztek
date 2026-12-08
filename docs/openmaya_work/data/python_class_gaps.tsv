@@ -160,7 +160,7 @@ MItMeshFaceVertex	maya.OpenMaya	present	26	27	0
 MItMeshPolygon	maya.OpenMaya	present	65	65	0			
 MItMeshVertex	maya.OpenMaya	present	38	39	0			
 MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem
-MItSubdEdge		missing class	13	0	13	(whole class)		
+MItSubdEdge	maya.OpenMaya	present	13	11	0			
 MItSubdFace		missing class	10	0	10	(whole class)		
 MItSubdVertex		missing class	10	0	10	(whole class)		
 MItSurfaceCV	maya.OpenMaya	present	17	15	0			
