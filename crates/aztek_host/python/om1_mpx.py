@@ -936,3 +936,98 @@ def _component_list(components):
         return list(components)
     except TypeError:
         return [components]
+
+
+# A resolver instance handed out by name or scheme is kept so that the same registration answers the same object.
+_URI_RESOLVER_INSTANCES = {}
+
+
+def _uri_resolver_registrations():
+    """Every registered URI resolver, as (name, scheme, creator), across the plug-ins the host has loaded."""
+    found = []
+    plugins = getattr(_om2, "_plugins", {}) or {}
+    for plugin in plugins.values():
+        entries = (plugin.get("registrations") or {}).get("uriResolvers") or {}
+        for name, entry in entries.items():
+            found.append((str(name), str(entry.get("scheme", "")), entry.get("creator")))
+    return found
+
+
+def _uri_resolver_instance(name, scheme, creator):
+    key = (name, scheme)
+    held = _URI_RESOLVER_INSTANCES.get(key)
+    if isinstance(held, MPxFileResolver):
+        return held
+    made = None
+    if isinstance(creator, MPxFileResolver):
+        made = creator
+    elif callable(creator):
+        try:
+            made = creator()
+        except Exception:
+            made = None
+    if not isinstance(made, MPxFileResolver):
+        return None
+    made._resolver_name = name
+    _URI_RESOLVER_INSTANCES[key] = made
+    return made
+
+
+class MPxFileResolver:
+    """A URI's file resolver. The host has no URI resolver in its file path, so the base calls answer the empty
+    string and the registry only reports what a plug-in registered."""
+
+    kNone = 1 << 0
+    kInput = 1 << 1
+
+    def __init__(self):
+        self._resolver_name = ""
+
+    @staticmethod
+    def className():
+        return "MPxFileResolver"
+
+    def resolveURI(self, uriValue, mode=None, status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def resolveURIWithContext(self, uriValue, mode=None, contextNodeFullName="", status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def uriScheme(self):
+        return ""
+
+    def resolverName(self):
+        return self._resolver_name
+
+    def performAfterSaveURI(self, uriValue, resolvedFullPath):
+        return None
+
+    @staticmethod
+    def findURIResolverByScheme(uriScheme):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if scheme == str(uriScheme):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def findURIResolverByName(resolverName):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if name == str(resolverName):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def getURIResolversByScheme():
+        return _om1.MStringArray([scheme for _, scheme, _ in _uri_resolver_registrations() if scheme])
+
+    @staticmethod
+    def getURIResolversByName():
+        return _om1.MStringArray([name for name, _, _ in _uri_resolver_registrations()])
+
+    @staticmethod
+    def numURIResolvers():
+        return len(_uri_resolver_registrations())
