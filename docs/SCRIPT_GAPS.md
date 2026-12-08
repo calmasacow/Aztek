@@ -851,3 +851,4 @@ the script uses it.
 - OpenMaya.MItSurfaceCV: the CVs are read from the surface; the host cannot rewrite a surface's CVs in place, so setPosition and translateBy report not implemented and updateSurface has nothing to apply.
 - OpenMaya.MTime: the documented `as` is a Python keyword, so it is on the class under that name and only reachable through getattr; asUnits is the same conversion. value and unit answer both as fields and as calls, so 1.0's value() and 2.0's value read the same number.
 - OpenMaya.MTransformationMatrix: addShear and setShear accept the space argument but apply the shear in the matrix's own space, since the host keeps no separate pivot-space shear; the rotation calls do follow the space.
+- OpenMaya.MItDag: traverseUnderWorld records the flag and willTraverseUnderWorld reads it back, but nothing in an Aztek scene lives under the world, so the walk itself is the same either way.
