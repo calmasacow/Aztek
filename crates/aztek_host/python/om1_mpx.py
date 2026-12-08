@@ -1152,6 +1152,204 @@ class MFnPlugin(_om2.MFnPlugin):
     def deregisterIkSolver(self, *args):
         raise RuntimeError("(kFailure): deregisterIkSolver is obsolete in the reference: deregister the solver node")
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Geometry iterators and file resolvers
+
+
+class MPxGeometryIterator:
+    """A geometry iterator as a plug-in shapes it: a component list, a point cursor and its user geometry.
+
+    The base forms are the documented defaults: the cursor walks the component list, point() is the origin and
+    setPoint() has nowhere to write. A subclass overrides the geometry calls for the shape it iterates.
+    """
+
+    def __init__(self, userGeometry=None, components=None):
+        self._geometry = userGeometry
+        self._components = _component_list(components)
+        self._object = None
+        self._current = 0
+        self._max = len(self._components)
+
+    @staticmethod
+    def className():
+        return "MPxGeometryIterator"
+
+    def isDone(self):
+        return self._current >= self._max
+
+    def next(self):
+        if self._current < self._max:
+            self._current += 1
+        return _om1.MStatus()
+
+    def reset(self):
+        self._current = 0
+
+    def component(self, component):
+        if not self._components:
+            return None
+        at = min(self._current, len(self._components) - 1)
+        try:
+            _om1._copy(component, self._components[at])
+        except Exception:
+            pass
+        return None
+
+    def hasPoints(self):
+        return True
+
+    def iteratorCount(self):
+        return self._max
+
+    def point(self):
+        return _om1.MPoint(0.0, 0.0, 0.0)
+
+    def setPoint(self, point):
+        return None
+
+    def setPointGetNext(self, point):
+        at = self._current
+        self.setPoint(point)
+        self.next()
+        return at
+
+    def index(self):
+        return self._current
+
+    def hasNormals(self):
+        return False
+
+    def indexUnsimplified(self):
+        return self._current
+
+    def currentPoint(self):
+        return self._current
+
+    def setCurrentPoint(self, point):
+        self._current = int(point)
+        return None
+
+    def maxPoints(self):
+        return self._max
+
+    def setMaxPoints(self, count):
+        self._max = int(count)
+        return None
+
+    def setObject(self, shape):
+        self._object = shape
+        return None
+
+    def geometry(self):
+        return self._geometry
+
+
+def _component_list(components):
+    """The iterator's components as a plain list, from an MObjectArray, one MObject or any sequence."""
+    if components is None:
+        return []
+    if isinstance(components, _om2.MObject):
+        return [components]
+    try:
+        return list(components)
+    except TypeError:
+        return [components]
+
+
+# A resolver instance handed out by name or scheme is kept so that the same registration answers the same object.
+_URI_RESOLVER_INSTANCES = {}
+
+
+def _uri_resolver_registrations():
+    """Every registered URI resolver, as (name, scheme, creator), across the plug-ins the host has loaded."""
+    found = []
+    plugins = getattr(_om2, "_plugins", {}) or {}
+    for plugin in plugins.values():
+        entries = (plugin.get("registrations") or {}).get("uriResolvers") or {}
+        for name, entry in entries.items():
+            found.append((str(name), str(entry.get("scheme", "")), entry.get("creator")))
+    return found
+
+
+def _uri_resolver_instance(name, scheme, creator):
+    key = (name, scheme)
+    held = _URI_RESOLVER_INSTANCES.get(key)
+    if isinstance(held, MPxFileResolver):
+        return held
+    made = None
+    if isinstance(creator, MPxFileResolver):
+        made = creator
+    elif callable(creator):
+        try:
+            made = creator()
+        except Exception:
+            made = None
+    if not isinstance(made, MPxFileResolver):
+        return None
+    made._resolver_name = name
+    _URI_RESOLVER_INSTANCES[key] = made
+    return made
+
+
+class MPxFileResolver:
+    """A URI's file resolver. The host has no URI resolver in its file path, so the base calls answer the empty
+    string and the registry only reports what a plug-in registered."""
+
+    kNone = 1 << 0
+    kInput = 1 << 1
+
+    def __init__(self):
+        self._resolver_name = ""
+
+    @staticmethod
+    def className():
+        return "MPxFileResolver"
+
+    def resolveURI(self, uriValue, mode=None, status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def resolveURIWithContext(self, uriValue, mode=None, contextNodeFullName="", status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def uriScheme(self):
+        return ""
+
+    def resolverName(self):
+        return self._resolver_name
+
+    def performAfterSaveURI(self, uriValue, resolvedFullPath):
+        return None
+
+    @staticmethod
+    def findURIResolverByScheme(uriScheme):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if scheme == str(uriScheme):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def findURIResolverByName(resolverName):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if name == str(resolverName):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def getURIResolversByScheme():
+        return _om1.MStringArray([scheme for _, scheme, _ in _uri_resolver_registrations() if scheme])
+
+    @staticmethod
+    def getURIResolversByName():
+        return _om1.MStringArray([name for name, _, _ in _uri_resolver_registrations()])
+
+    @staticmethod
+    def numURIResolvers():
+        return len(_uri_resolver_registrations())
 # ---------------------------------------------------------------------------------------------------------------------
 # Cache formats
 
