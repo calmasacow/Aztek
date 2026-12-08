@@ -1,0 +1,80 @@
+// performVisualizeMetadataOptions through the bundled scripts, with no display: the stream list, the stored member,
+// the method and range switches, the saved settings and the command the box builds.
+
+source performVisualizeMetadataOptions;
+source getOptionBox;
+
+optionVar -stringValue metadataVisualFallbackStreams "weights,colors";
+optionVar -stringValue metadataVisualFallbackMembers "weight:float,colour:string";
+polyCube -name PVMBatchShape;
+
+if (`buildMemberName("weight", "float")` != "weight.float")
+    error "buildMemberName did not join the name and type.";
+if (`buildStreamMemberName("weights", "weight.float")` != "weights.weight.float")
+    error "buildStreamMemberName did not join the stream and member.";
+
+optionVar -stringValue metadataVisualCurrentStreamMember "";
+if (`getCurrentStreamMember()` != "weights.weight.float")
+    error "The current member did not come from the first stream and member.";
+activateStreamMember("colors.colour.string");
+if (`optionVar -query metadataVisualCurrentStreamMember` != "colors.colour.string")
+    error "activateStreamMember did not store the choice.";
+if (`getCurrentStreamMember()` != "colors.colour.string")
+    error "The stored choice was not read back.";
+
+optionVar -stringValue metadataVisualCurrentStreamMember "weights.weight.float";
+global string $gMetadataSavedStreamMembers[];
+$gMetadataSavedStreamMembers = {"weights.weight.float"};
+global int $gMetadataSavedVisualMethodSettings[];
+$gMetadataSavedVisualMethodSettings = {1};
+global int $gMetadataSavedDataRemappingSettings[];
+$gMetadataSavedDataRemappingSettings = {4};
+global float $gMetadataSavedRangeSettings[];
+$gMetadataSavedRangeSettings = {0.2, 0.8};
+global int $gMetadataSavedInterpolationSettings[];
+$gMetadataSavedInterpolationSettings = {0};
+global float $gMetadataSavedRayScaleSettings[];
+$gMetadataSavedRayScaleSettings = {1.0};
+string $cmd = performVisualizeMetadataOptions(2);
+if (`match "showMetadata.*" $cmd` == "" || `match ".*range 0.2 0.8.*" $cmd` == "")
+    error "The command did not carry the colour range.";
+if (`match ".*PVMBatchShapeShape.*" $cmd` == "")
+    error "The command does not name the scene shapes.";
+
+// The option box builds its menus and widgets and follows the current member.
+performVisualizeMetadataOptions(1);
+if (`optionMenuGrp -q -numberOfItems streamToVisualizeWidget` != 2)
+    error "The stream menu does not list both streams.";
+if (`optionMenuGrp -q -numberOfItems memberListWidget` != 2)
+    error "The member menu does not list both members.";
+optionMenuGrp -e -select 2 streamToVisualizeWidget;
+switchStream(1);
+optionMenuGrp -e -select 2 memberListWidget;
+switchMember();
+if (`radioButtonGrp -q -select VisualMethodWidget` != 2)
+    error "A string member did not select the string method.";
+if (`radioButtonGrp -q -enable1 VisualMethodWidget` != 0)
+    error "A string member did not dim the method buttons.";
+
+radioButtonGrp -e -select 4 ColorRemapWidget;
+switchColorRemmapType();
+if (!`frameLayout -q -enable $gColorRemapRangeLayout`)
+    error "The custom range is not enabled for a custom colour range.";
+radioButtonGrp -e -select 3 VisualMethodWidget;
+switchVisualMethod();
+if (!`frameLayout -q -visible $gRayRemapLayout` || `frameLayout -q -visible $gColorRemapLayout`)
+    error "The ray method did not show only the ray options.";
+
+floatFieldGrp -e -value1 0.1 $gColorRemapLowerRangeWidget;
+floatFieldGrp -e -value1 0.9 $gColorRemapUpperRangeWidget;
+visualizeMetadataCallback(0);
+if (`optionVar -query metadataVisualCurrentStreamMember` != "colors.colour.string")
+    error "The callback did not keep the chosen member.";
+if (`optionVar -query metadataVisualMin` != 0.1 || `optionVar -query metadataVisualMax` != 0.9)
+    error "The callback did not keep the custom range.";
+
+resetMetadataOptionBox();
+if (`optionVar -query metadataVisualCurrentStreamMember` != "")
+    error "Reset did not clear the stream.";
+if (`optionVar -query metadataVisualMethod` != "color")
+    error "Reset did not restore the default method.";
