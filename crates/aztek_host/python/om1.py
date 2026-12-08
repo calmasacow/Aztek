@@ -4648,7 +4648,7 @@ MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
-MFnPointArrayData = _v1(_om2.MFnPointArrayData)
+MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
 MFnComponentListData = _v1(
     _om2.MFnComponentListData,
     {
