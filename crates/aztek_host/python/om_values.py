@@ -1059,6 +1059,12 @@ class MQuaternion:
         self.x, self.y, self.z, self.w = -self.x, -self.y, -self.z, -self.w
         return self
 
+    def scaleIt(self, scale):
+        """Scales all four parts by one number, in place."""
+        s = float(scale)
+        self.x, self.y, self.z, self.w = self.x * s, self.y * s, self.z * s, self.w * s
+        return self
+
     def normal(self):
         n = _math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w)
         return MQuaternion(self) if n == 0.0 else MQuaternion(self.x / n, self.y / n, self.z / n, self.w / n)
@@ -1289,6 +1295,24 @@ class MTransformationMatrix:
 
     def shearBy(self, seq, space=MSpace.kTransform):
         self._sh = [self._sh[i] * seq[i] for i in range(3)]
+        return self
+
+    def addShear(self, shear, space=MSpace.kTransform):
+        """Multiplies the current shear by the given values, as the reference's addShear does."""
+        return self.shearBy(shear, space)
+
+    def addRotation(self, rotation, order, space=MSpace.kTransform):
+        euler = MEulerRotation(float(rotation[0]), float(rotation[1]), float(rotation[2]), int(order) - 1)
+        return self.rotateBy(euler, space)
+
+    def addRotationQuaternion(self, x, y, z, w, space=MSpace.kTransform):
+        q = MQuaternion(float(x), float(y), float(z), float(w))
+        return self.rotateBy(q.normal(), space)
+
+    def setToRotationAxis(self, axis, rotation):
+        v = MVector(axis)
+        self._q = MQuaternion() if v.length() == 0.0 else MQuaternion(float(rotation), v)
+        self._euler = None
         return self
 
     def rotatePivot(self, space=MSpace.kTransform):

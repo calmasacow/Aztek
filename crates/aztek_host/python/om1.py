@@ -1394,6 +1394,10 @@ MTransformationMatrix = _v1(
         "addScale": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.scaleBy(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
         "getShear": lambda self, ptr, space=MSpace.kTransform: _put(ptr, *_om2.MTransformationMatrix.shear(self, space)),
         "setShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.setShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addShear": lambda self, ptr, space=MSpace.kTransform: _om2.MTransformationMatrix.addShear(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), space),
+        "addRotation": lambda self, ptr, order, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotation(self, ptr.v[:3] if isinstance(ptr, _Ptr) else list(ptr), order, space),
+        "addRotationQuaternion": lambda self, x, y, z, w, space=MSpace.kTransform: _om2.MTransformationMatrix.addRotationQuaternion(self, x, y, z, w, space),
+        "setToRotationAxis": lambda self, axis, rotation: _om2.MTransformationMatrix.setToRotationAxis(self, axis, rotation),
         "addTranslation": lambda self, v, space=MSpace.kTransform: _om2.MTransformationMatrix.translateBy(self, v, space),
     },
 )
