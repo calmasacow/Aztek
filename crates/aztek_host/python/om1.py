@@ -504,6 +504,7 @@ MFloatVectorArray = _v1(_om2.MFloatVectorArray, dict(_array_body(), _item=static
 MMatrixArray = _v1(_om2.MMatrixArray, dict(_array_body(), _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)))
 MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
 MAngle = _v1(_om2.MAngle)
+MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MDistance = _v1(_om2.MDistance)
