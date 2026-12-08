@@ -7022,3 +7022,23 @@ setup. The host has no `showMetadata`, so the stream list and activation come fr
 built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
 `crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.
+
+## Rendering relationship panel
+
+08/12/2026. `rendRelPanel` (13 procedures) is the panel that pairs an outliner with a rendering list, with Mode, Edit and
+List menus, a right-click copy of those menus, a menu bar switch, and a state string for the panel's save. The panel
+declares its `scriptedPanelType`, makes the two editors, lays them out in a vertical pane and tears them down again.
+The Mode menu switches between the light and shading-group lists, the List menu chooses single or multiple selection
+and all shading groups, and Edit adds or removes items and makes a shading group. The host has no `lightListEditor`, so
+the panel keeps a text list and the choices in option variables; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_rend_rel_panel.rs` and the batch script `crates/aztek_host/tests/batch/rend_rel_panel.mel`.
+
+## Script nodes in the Expression Editor
+
+08/12/2026. `scriptNodes` (13 procedures) gives the Expression Editor its script node side: the list of script nodes, the
+name checks that refuse a name already used, the before and after scripts of a node, and the display and write paths
+between the node and the editor's fields. The list, name and switch callbacks follow the selected node, the before/after
+radio buttons and the test button, and a saved external editor file updates its node or writes the current script back.
+The procedures read the editor's widgets when they exist and keep the node and switch in option variables otherwise;
+the limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_script_nodes.rs` and the batch
+script `crates/aztek_host/tests/batch/script_nodes.mel`.

@@ -2494,7 +2494,7 @@ EEanimatedCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbac
 EEapplyCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEapplyExpression	string	string $expression	expressions.mel	done	scripts/others/expressions.mel; crates/aztek_host/tests/procs_expressions.rs
 EEapplyParticleExpression		string $expression	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
-EEapplyScript	string	string $script	scriptNodes.mel	missing	
+EEapplyScript	string	string $script	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEarrayFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEattrFilterCB		string $whichFilter	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEattrIsInList	int	string $attrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
@@ -2502,9 +2502,9 @@ EEattrListCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbac
 EEattrListDblClickCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEattributeAdded		string $nodeName, string $attributeName	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEattributeRemoved		string $nodeName, string $attributeName	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-EEbeforeAfterScriptCB			scriptNodes.mel	missing	
+EEbeforeAfterScriptCB			scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEcheckValidExprName	int	string $exprName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
-EEcheckValidScriptName	int	string $scriptName	scriptNodes.mel	missing	
+EEcheckValidScriptName	int	string $scriptName	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEclearAllControls			expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEclearCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEclearExpressionEditor			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
@@ -2521,7 +2521,7 @@ EEdisplayAttrExpr		string $objAttrName	expressionEditor.mel	done	scripts/others/
 EEdisplayExpression		string $exprName	expressions.mel	done	scripts/others/expressions.mel; crates/aztek_host/tests/procs_expressions.rs
 EEdisplayNoExpression		string $objAttrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEdisplayParticleExpression		string $objAttrName, string $expression	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
-EEdisplayScript		string $scriptNode	scriptNodes.mel	missing	
+EEdisplayScript		string $scriptNode	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEdoLaunch		string $exprFile, string $expression	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEdynExpressionCmd	string	int $expressionType, string $expression, string $particleObj	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEeditorCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
@@ -2538,15 +2538,15 @@ EEgetCurrTypeList	string[]	string $currType	expressionEditor.mel	done	scripts/ot
 EEgetEditorMessage	string		expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEgetExpressionList	string[]		expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEgetFileExpression		string $fileName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
-EEgetFullScriptName	string	string $scriptNode	scriptNodes.mel	missing	
+EEgetFullScriptName	string	string $scriptNode	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEgetInternalFileName	string	string $fileName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEgetParticleExpression	string	string $nodeName, string $attrName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
-EEgetScriptList	string[]		scriptNodes.mel	missing	
+EEgetScriptList	string[]		scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEinitializeFunctionTables			expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEisDynExpression	int	string $objAttrName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEisExpression	int	string $nodeName	expressions.mel	done	scripts/others/expressions.mel; crates/aztek_host/tests/procs_expressions.rs
 EEisParticle	int	string $nodeName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
-EEisScriptNode	int	string $nodeName	scriptNodes.mel	missing	
+EEisScriptNode	int	string $nodeName	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEisValidDynAttr	int	string $attribute	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEisValidNodeName	int	string $nodeName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EElaunchEditor		string $fileName, string $expression, string $expressionName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
@@ -2586,15 +2586,15 @@ EEresetNodeControls		string $nodeName	expressionEditor.mel	done	scripts/others/e
 EErestoreCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EErestoreExpression			expressions.mel	done	scripts/others/expressions.mel; crates/aztek_host/tests/procs_expressions.rs
 EErestoreParticleExpression			dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
-EErestoreScript			scriptNodes.mel	missing	
+EErestoreScript			scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EErulesCB		string $whichRule	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-EEscriptListChanged		string $scriptNode	scriptNodes.mel	missing	
-EEscriptNameExists	int	string $scriptName	scriptNodes.mel	missing	
-EEscriptNodeTestCB			scriptNodes.mel	missing	
+EEscriptListChanged		string $scriptNode	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
+EEscriptNameExists	int	string $scriptName	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
+EEscriptNodeTestCB			scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEselectFilterCB		string $whichMethod	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEselectNodeInList		string $nodeName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEselectedNodeAttrCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-EEselectedScriptCB			scriptNodes.mel	missing	
+EEselectedScriptCB			scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEsetCreateMode		string $createMessage	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEsetEditMode		string $editMessage	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEswitchRulesForm		int $enable	expressionEditor.mel	done	scripts/others/expressionEditor.mel
@@ -2602,7 +2602,7 @@ EEswitchSelectLayout		string $whichMethod	expressionEditor.mel	done	scripts/othe
 EEunitConversionCB		string $thePref	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEupdateExprList			expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEupdateFileExpression		string $fileName, string $expression, int $isCurrent	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
-EEupdateFileScript		string $fileName, string $script, int $isCurrent	scriptNodes.mel	missing	
+EEupdateFileScript		string $fileName, string $script, int $isCurrent	scriptNodes.mel	done	scripts/others/scriptNodes.mel; crates/aztek_host/tests/procs_script_nodes.rs
 EEupdateParticleFileExpression		string $fileName, string $expression, int $isCurrent	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEupdateWindow		string $nodeName, string $attrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEvectFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
@@ -3410,7 +3410,7 @@ addRefEdPanelImp		string $whichPanel	referenceEditorPanel.mel	done	scripts/other
 addRelatedAEFilter			addRelatedAEFilter.mel	missing	
 addRelationshipEdPluginItems		string $popup	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 addRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-addRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
+addRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 addRenderWindowPanel		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 addRendererTabsToGlobalsWindow		string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 addRowLayout		string $assetInfo, string $frameLayout, string $columnLayout, int $isFromTemplate, string $selectionAnnot, string $itemName, string $itemAnnot, string $publishee, int $preExpandCmd	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -3439,7 +3439,7 @@ addToContainerSetup		string $parent, int $forceFactorySettings	performAddToConta
 addToCustomSet		string $set, string $itemsToAdd	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 addToKeyingGroups		string $node, int $isIkEffector, string $keyingGroups[]	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addToLayeredTx	string	string $layeredTx, string $newTexture, int $blendMode, int $killColorLayer, int $connectAlpha	addToLayeredTx.mel	missing	
-addToRREpanel		string $whichPanel	rendRelPanel.mel	missing	
+addToRREpanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 addToRecentCommandQueue		string $cmd, string $label	initAuxiliary.mel	done	scripts/startup/initAuxiliary.mel
 addToRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $frame, string $classification, string $as, string $flag	renderCreateBarUI.mel	done	scripts/others/renderCreateBarUI.mel; crates/aztek_host/tests/procs_render_create_bar_ui.rs
 addToSearchAndSelectHistory		string $query	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -4636,9 +4636,9 @@ buildProfilerHelpItems		string $nameRoot, string $menuParent	profilerPanel.mel	m
 buildQualityDisplayMM			buildQualityDisplayMM.mel	missing	
 buildQualityDisplayMM_release			buildQualityDisplayMM.mel	missing	
 buildREContextHelpItems		string $nameRoot, string $menuParent	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-buildRRPeditMenu		string $editorName, string $parentMenu	rendRelPanel.mel	missing	
-buildRRPlistMenu		string $editorName, string $parentMenu	rendRelPanel.mel	missing	
-buildRRPmodeMenu		string $editorName, string $parentMenu	rendRelPanel.mel	missing	
+buildRRPeditMenu		string $editorName, string $parentMenu	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
+buildRRPlistMenu		string $editorName, string $parentMenu	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
+buildRRPmodeMenu		string $editorName, string $parentMenu	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 buildReadableFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildRecentFileMenu		string $parentMenu	FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildRecentProjectsMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
@@ -6171,7 +6171,7 @@ createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, st
 createRelEdTaskMenuItems		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRemoveDividerPopupMenu		string $parent	textureWindowShelf.mel	missing	
-createRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
+createRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 createRenderLayerCallback		string $parent, int $doIt	performCreateRenderLayer.mel	missing	
 createRenderLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createRenderLayerFilters			createRenderLayerFilters.mel	missing	
@@ -6677,7 +6677,7 @@ deletePopupMenu			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedC
 deletePoseInterpolatorGroup		string $directoryIndex	performInterpolatorDelete.mel	missing	
 deleteReferenceObject			deleteReferenceObject.mel	missing	
 deleteRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-deleteRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
+deleteRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 deleteScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane and its shader are deleted
 deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the named script plane and its shader are deleted
@@ -9970,8 +9970,8 @@ makeRedirectableSetup		string $parent, int $forceFactorySettings	performAddAnima
 makeReferenceBufferCurve		string $animEditor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 makeReferenceObject			makeReferenceObject.mel	missing	
 makeRegularPolygon	int	int $n, float $len	makeRegularPolygon.mel	missing	
-makeRendRelPanelMenu		string $editorName, string $menuBarLayoutName	rendRelPanel.mel	missing	
-makeRendRelPanelPopupMenu		string $editorName	rendRelPanel.mel	missing	
+makeRendRelPanelMenu		string $editorName, string $menuBarLayoutName	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
+makeRendRelPanelPopupMenu		string $editorName	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 makeRigidActive	int	int $cmdType	makeRigidActive.mel	missing	
 makeRoll		string $obj, float $ground, int $isBox, float $diameter	makeRoll.mel	missing	
 makeStringSingleLine	string	string $src	makeStringSingleLine.mel	missing	
@@ -12582,7 +12582,7 @@ removePreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	done
 removeRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 removeRefFile			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 removeRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-removeRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
+removeRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 removeRenderLayerAdjustmentAndUnlock		string $plug	removeRenderLayerAdjustmentAndUnlock.mel	missing	
 removeRenderSequenceAlternateOutputFileLocation			initRenderSequence.mel	missing	
 removeRenderSetupPreferredPresets			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -12633,7 +12633,7 @@ renameShards		string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/
 renameTextureViewPanel			renameTextureViewPanel.mel	missing	
 renameUVSet		string $currentUvSetName	uvSetEditCmd.mel	done	scripts/others/uvSetEditCmd.mel
 renameWordInList	int	string $oldWord, string $newWord, string $list[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
-rendRelPanel		string $panelName	rendRelPanel.mel	missing	
+rendRelPanel		string $panelName	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 renderChecker		int $numTri	renderChecker.mel	missing	
 renderCreateBarFavorites	string[]		renderCreateBarUI.mel	done	scripts/others/renderCreateBarUI.mel; crates/aztek_host/tests/procs_render_create_bar_ui.rs
 renderCreateBarPopupCreate2DTexture		string $path, string $lister, string $texType	renderCreateBarUI.mel	done	scripts/others/renderCreateBarUI.mel; crates/aztek_host/tests/procs_render_create_bar_ui.rs
@@ -12967,7 +12967,7 @@ saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts
 saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
+saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 saveStateScriptEditorPanel	string	string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 saveStateShotPlaylistPanel	string	string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
@@ -13902,7 +13902,7 @@ showPlayblastCutView		string $filename	cutView.mel	done	scripts/others/cutView.m
 showPreloadReferenceEditor			showPreloadReferenceEditor.mel	missing	
 showRegularSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showRenameAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL rename-attribute window; the native editor dialog is not exposed
-showRendRelPanelMenu		int $show, string $menuBarLayout	rendRelPanel.mel	missing	
+showRendRelPanelMenu		int $show, string $menuBarLayout	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showReuseDmap		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
