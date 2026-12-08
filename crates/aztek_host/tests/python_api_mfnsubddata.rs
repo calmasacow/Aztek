@@ -54,7 +54,7 @@ print("COUNT", len([n for n in dir(om.MFnSubdData) if not n.startswith("_")]))
             "True True",
             "bad object",
             "True",
-            "COUNT 0",
+            "COUNT 33",
         ],
     );
 }

@@ -128,7 +128,7 @@ MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0
 MFnStringArrayData	maya.OpenMaya	present	10	10	0			
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd	maya.OpenMaya	present	80	80	0			
-MFnSubdData		missing class	5	0	5	(whole class)		
+MFnSubdData	maya.OpenMaya	present	5	33	0			
 MFnSubdNames	maya.OpenMaya	present	25	25	0			
 MFnToolContext	maya.OpenMaya	present	6	7	0			
 MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
