@@ -74,7 +74,176 @@ class MPxCommand(_om2.MPxCommand):
             raise RuntimeError("(kFailure): The current result does not fit the out array") from exc
 
 
-MPxNode = _om2.MPxNode
+class MPxNode(_om2.MPxNode):
+    """1.0 MPxNode: the node base with the evaluation, cache, connection and external-content calls.
+
+    The host evaluates its dependency graph directly and keeps no plug-in node cache, so the calls that would be
+    asked by a cached evaluator answer with their documented empty or success form and the internal values a node
+    keeps for itself are kept on the instance.
+    """
+
+    # SchedulingType: how a custom evaluator may schedule this node.
+    kParallel = 0
+    kSerial = 1
+    kGloballySerial = 2
+    kUntrusted = 3
+    kDefaultScheduling = kSerial
+    kSerialize = kSerial
+    kGloballySerialize = kGloballySerial
+
+    def __init__(self):
+        _om2.MPxNode.__init__(self)
+        self._internal = {}
+        self._mp_safe = False
+        self._exist_in = True
+        self._exist_out = True
+
+    @staticmethod
+    def _plug_key(plug):
+        for name in ("partialName", "name"):
+            try:
+                return str(getattr(plug, name)())
+            except Exception:
+                pass
+        return str(plug)
+
+    def getInternalValue(self, plug, handle):
+        key = self._plug_key(plug)
+        if key not in self._internal:
+            return False
+        handle.set(self._internal[key])
+        return True
+
+    def setInternalValue(self, plug, handle):
+        value = getattr(handle, "_v", None)
+        if value is None:
+            try:
+                value = handle.asDouble()
+            except Exception:
+                value = handle.asString()
+        self._internal[self._plug_key(plug)] = value
+        return True
+
+    def internalArrayCount(self, plug, context=None):
+        value = self._internal.get(self._plug_key(plug))
+        return len(value) if isinstance(value, (list, tuple)) else (1 if value is not None else 0)
+
+    def copyInternalData(self, other):
+        if isinstance(other, MPxNode):
+            self._internal = dict(other._internal)
+
+    def legalConnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def legalDisconnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def setDependentsDirty(self, plug, plugArray):
+        return None
+
+    def preEvaluation(self, context, evaluationNode):
+        return None
+
+    def postEvaluation(self, context, evaluationNode, evalType):
+        return None
+
+    def schedulingType(self):
+        return self.kParallel
+
+    def getCacheSetup(self, evaluationNode, disablingInfo, setupInfo, objectArray):
+        return None
+
+    def configCache(self, evaluationNode, cacheSchema):
+        return None
+
+    def transformInvalidationRange(self, source, input):
+        return input
+
+    def hasInvalidationRangeTransformation(self):
+        return False
+
+    def connectionMade(self, plug, otherPlug, asSrc):
+        return None
+
+    def connectionBroken(self, plug, otherPlug, asSrc):
+        return None
+
+    def dependsOn(self, plug, otherPlug, depends):
+        _out_value(depends, False)
+        return None
+
+    def isPassiveOutput(self, plug):
+        return False
+
+    def shouldSave(self, plug, isSaving):
+        _out_value(isSaving, True)
+        return None
+
+    def passThroughToOne(self, plug):
+        return _om1.MPlug()
+
+    def passThroughToMany(self, plug, plugArray):
+        return False
+
+    def type(self):
+        return self.kDependNode
+
+    def isAbstractClass(self):
+        return False
+
+    def isTrackingTopology(self):
+        return False
+
+    def getFilesToArchive(self, shortName=False, unresolvedName=False, markCouldBeImageSequence=False):
+        return _om1.MStringArray()
+
+    def getExternalContent(self, table):
+        return None
+
+    def addExternalContentForFileAttr(self, table, attr):
+        return False
+
+    def setExternalContentForFileAttr(self, attr, table):
+        return False
+
+    def setExternalContent(self, table):
+        return None
+
+    def setExistWithoutInConnections(self, flag):
+        self._exist_in = bool(flag)
+        return None
+
+    def existWithoutInConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_in)
+
+    def setExistWithoutOutConnections(self, flag):
+        self._exist_out = bool(flag)
+        return None
+
+    def existWithoutOutConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_out)
+
+    def _setMPSafe(self, isMPSafe):
+        self._mp_safe = bool(isMPSafe)
+        return None
+
+    def _forceCache(self, context):
+        time = context.getTime() if context is not None and hasattr(context, "getTime") else _om1.MTime()
+        return _om1.MDataBlock({}, {}, {}, time)
+
+    def getInternalValueInContext(self, plug, handle, context):
+        return self.getInternalValue(plug, handle)
+
+    def setInternalValueInContext(self, plug, handle, context):
+        return self.setInternalValue(plug, handle)
+
+
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
 MPxLocatorNode = _omui2.MPxLocatorNode
@@ -1719,6 +1888,25 @@ def _fill_string(out, text):
         out[:] = [text]
     else:
         _om1._copy(out, _om1.MString(text))
+
+
+def _out_value(out, value):
+    """Writes a value through a 1.0 out argument: a sequence, a pointer, an MStatus or a slot with a v list."""
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [value]
+    elif hasattr(out, "v") and isinstance(getattr(out, "v"), list):
+        out.v[:] = [value]
+    elif hasattr(out, "_code"):
+        out._code = value
+    elif isinstance(out, _om1.MStatus):
+        out._code = value
+    else:
+        try:
+            out[0] = value
+        except Exception:
+            pass
 
 
 class MPxCacheFormat:
