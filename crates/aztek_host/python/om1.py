@@ -318,6 +318,111 @@ class MTesselationParams:
         return "MTesselationParams"
 
 
+class MAttributeIndex:
+    """An attribute's index: one value, or the lower and upper ends of a range."""
+
+    kInteger = 0
+    kFloat = 1
+
+    def __init__(self, value=None):
+        self._type = MAttributeIndex.kInteger
+        self._value = None
+        self._lower = None
+        self._upper = None
+        if isinstance(value, MAttributeIndex):
+            self.assign(value)
+        elif isinstance(value, bool):
+            self.setValue(int(value))
+        elif isinstance(value, int):
+            self.setValue(value)
+        elif isinstance(value, float):
+            self.setValue(value)
+
+    def assign(self, other):
+        self._type = other._type
+        self._value = other._value
+        self._lower = other._lower
+        self._upper = other._upper
+        return None
+
+    def type(self):
+        return self._type
+
+    def hasRange(self):
+        return self._lower is not None or self._upper is not None
+
+    def hasValidRange(self):
+        if self._lower is None or self._upper is None:
+            return True
+        return self._lower <= self._upper
+
+    def hasLowerBound(self):
+        return self._lower is not None
+
+    def hasUpperBound(self):
+        return self._upper is not None
+
+    def isBounded(self):
+        return self._value is not None or (self._lower is not None and self._upper is not None)
+
+    def _typed(self, out, value):
+        kind = float if isinstance(value, float) or self._type == MAttributeIndex.kFloat else int
+        cast = getattr(out, "cast", None)
+        if cast is not None:
+            if kind is float and cast is not float:
+                _om2._fail(status="kFailure", message="The index is a float and the pointer is not")
+            if kind is int and cast is not int:
+                _om2._fail(status="kFailure", message="The index is an integer and the pointer is not")
+        _put(out, kind(value))
+
+    def _read(self, out, value, what):
+        if value is None:
+            _om2._fail(status="kFailure", message="The index has no %s" % (what,))
+        self._typed(out, value)
+
+    def getLower(self, out):
+        self._read(out, self._lower, "lower bound")
+        return None
+
+    def getUpper(self, out):
+        self._read(out, self._upper, "upper bound")
+        return None
+
+    def getValue(self, out):
+        self._read(out, self._value, "value")
+        return None
+
+    def setType(self, kind):
+        self._type = int(kind)
+        self._value = None
+        self._lower = None
+        self._upper = None
+        return None
+
+    def setValue(self, value):
+        self._type = MAttributeIndex.kFloat if isinstance(value, float) else MAttributeIndex.kInteger
+        self._value = float(value) if self._type == MAttributeIndex.kFloat else int(value)
+        self._lower = None
+        self._upper = None
+        return None
+
+    def setLower(self, value):
+        self._type = MAttributeIndex.kFloat if isinstance(value, float) else MAttributeIndex.kInteger
+        self._value = None
+        self._lower = float(value) if self._type == MAttributeIndex.kFloat else int(value)
+        return None
+
+    def setUpper(self, value):
+        self._type = MAttributeIndex.kFloat if isinstance(value, float) else MAttributeIndex.kInteger
+        self._value = None
+        self._upper = float(value) if self._type == MAttributeIndex.kFloat else int(value)
+        return None
+
+    @staticmethod
+    def className():
+        return "MAttributeIndex"
+
+
 class MString(str):
     """A string that also has the reference's 1.0 calls, including the setters that change it in place."""
 
