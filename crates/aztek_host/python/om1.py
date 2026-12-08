@@ -4,6 +4,7 @@
 # returns them. Each class here is its 2.0 class with the 1.0 calls on top; what a 2.0 call returns comes back as the
 # 1.0 class, so `arr.length()` and the other 1.0 spellings work on everything a script gets.
 
+import math as _math
 import os as _os
 import struct as _struct
 
@@ -8237,6 +8238,172 @@ class MIffFile:
 
     def iffGetFloat(self, result=None):
         return self._number(4, lambda b: _struct.unpack(">f", b)[0], result)
+
+
+class MPointOnNurbs:
+    """A point on a NURBS surface: its position, its parameters and its normal."""
+
+    __module__ = "aztek.OpenAztek"
+    __slots__ = ("point", "u", "v", "normal")
+
+    def __init__(self, point=None, u=0.0, v=0.0, normal=None):
+        self.point = MPoint(point) if point is not None else MPoint()
+        self.u = float(u)
+        self.v = float(v)
+        self.normal = MVector(normal) if normal is not None else MVector()
+
+    def __repr__(self):
+        return "MPointOnNurbs(%r, %r, %r)" % (self.point, self.u, self.v)
+
+
+def _ni_ray_hit(origin, direction, a, b, c):
+    """The distance along a ray to a triangle, or None: Moller-Trumbore."""
+    e1 = b - a
+    e2 = c - a
+    pvec = direction ^ e2
+    det = e1 * pvec
+    if abs(det) < 1e-12:
+        return None
+    inv = 1.0 / det
+    tvec = origin - a
+    u = (tvec * pvec) * inv
+    if u < -1e-9 or u > 1.0 + 1e-9:
+        return None
+    qvec = tvec ^ e1
+    v = (direction * qvec) * inv
+    if v < -1e-9 or u + v > 1.0 + 1e-9:
+        return None
+    t = (e2 * qvec) * inv
+    if t < -1e-9:
+        return None
+    return t, u, v
+
+
+class MNurbsIntersector:
+    """Closest points and ray hits on a NURBS surface.
+
+    The host evaluates surfaces but has no intersection structure, so ray hits come from a grid of surface samples
+    split into triangles: a hit is accurate to the sample spacing, not to a root finder.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._fn = None
+        self._matrix = MMatrix()
+        self._inverse = MMatrix()
+
+    @staticmethod
+    def className():
+        return "MNurbsIntersector"
+
+    def create(self, nurbsObject, matrix=None):
+        obj = nurbsObject
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or not obj.hasFn(MFn.kNurbsSurface):
+            _om2._fail(message="The object is not a NURBS surface")
+        self._fn = _om2.MFnNurbsSurface(obj)
+        self._matrix = MMatrix(matrix) if matrix is not None else MMatrix()
+        self._inverse = self._matrix.inverse()
+        return None
+
+    def isCreated(self):
+        return self._fn is not None
+
+    def _need(self):
+        if self._fn is None:
+            _om2._fail(status="kFailure", message="The intersector has no surface")
+        return self._fn
+
+    def _to_world(self, point):
+        return MPoint(point) * self._matrix
+
+    def _to_local_vector(self, vector):
+        return MVector(vector) * self._inverse
+
+    def getClosestPoint(self, point, nurbsPoint, maxDistance=1.7976931348623157e308):
+        fn = self._need()
+        local = MPoint(point) * self._inverse
+        found, u, v = fn.closestPoint(local)
+        distance = MPoint(found).distanceTo(local)
+        if distance > float(maxDistance):
+            _om2._fail(status="kFailure", message="No point is within the maximum distance")
+        if isinstance(nurbsPoint, MPointOnNurbs):
+            nurbsPoint.point = self._to_world(found)
+            nurbsPoint.u = float(u)
+            nurbsPoint.v = float(v)
+            nurbsPoint.normal = MVector(fn.normal(u, v)) * self._matrix
+        else:
+            _om2._fail(message="getClosestPoint needs an MPointOnNurbs to fill")
+        return None
+
+    def _hits(self, origin, direction, tolerance):
+        fn = self._need()
+        u0, u1 = fn.knotDomainInU
+        v0, v1 = fn.knotDomainInV
+        n = 24
+        grid = []
+        for i in range(n + 1):
+            u = u0 + (u1 - u0) * i / n
+            row = []
+            for j in range(n + 1):
+                v = v0 + (v1 - v0) * j / n
+                row.append(fn.getPointAtParam(u, v))
+            grid.append(row)
+        hits = []
+        for i in range(n):
+            for j in range(n):
+                ua, ub = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+                va, vb = v0 + (v1 - v0) * j / n, v0 + (v1 - v0) * (j + 1) / n
+                corners = ((grid[i][j], ua, va), (grid[i + 1][j], ub, va), (grid[i + 1][j + 1], ub, vb), (grid[i][j + 1], ua, vb))
+                for tri in ((0, 1, 2), (0, 2, 3)):
+                    a, uu_a, vv_a = corners[tri[0]]
+                    b, uu_b, vv_b = corners[tri[1]]
+                    c, uu_c, vv_c = corners[tri[2]]
+                    got = _ni_ray_hit(origin, direction, a, b, c)
+                    if got is None:
+                        continue
+                    t, ba, bb = got
+                    point = origin + direction * t
+                    u = uu_a + (uu_b - uu_a) * ba + (uu_c - uu_a) * bb
+                    v = vv_a + (vv_b - vv_a) * ba + (vv_c - vv_a) * bb
+                    hits.append((t, u, v, point))
+        hits.sort(key=lambda h: h[0])
+        out = []
+        for hit in hits:
+            if out and abs(hit[0] - out[-1][0]) <= max(float(tolerance), 1e-5):
+                continue
+            out.append(hit)
+        return out
+
+    def getIntersects(self, rayStartingPoint, alongThisDirection, uArray, vArray, points, tolerance):
+        origin = MPoint(rayStartingPoint) * self._inverse
+        direction = self._to_local_vector(alongThisDirection)
+        if direction.length() == 0.0:
+            raise RuntimeError("(kInvalidParameter): The ray has no direction")
+        hits = self._hits(origin, direction, tolerance)
+        uArray[:] = [float(h[1]) for h in hits]
+        vArray[:] = [float(h[2]) for h in hits]
+        points[:] = [self._to_world(h[3]) for h in hits]
+        return None
+
+    def getIntersect(self, rayStartingPoint, alongThisDirection, u, v, pntOfIntersection, tolerance):
+        origin = MPoint(rayStartingPoint) * self._inverse
+        direction = self._to_local_vector(alongThisDirection)
+        if direction.length() == 0.0:
+            raise RuntimeError("(kInvalidParameter): The ray has no direction")
+        hits = self._hits(origin, direction, tolerance)
+        if not hits:
+            _om2._fail(status="kFailure", message="The ray does not hit the surface")
+        t, uu, vv, point = hits[0]
+        _put(u, float(uu))
+        _put(v, float(vv))
+        _copy(pntOfIntersection, self._to_world(point))
+        return None
 
 
 def _all_names():
