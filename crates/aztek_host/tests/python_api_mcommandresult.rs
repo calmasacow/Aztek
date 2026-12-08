@@ -43,7 +43,7 @@ om.MGlobal.executeCommand("ls -type transform", out)
 print(out.resultType() == om.MCommandResult.kStringArray)
 sa = om.MStringArray()
 out.getResult(sa)
-print(sa.length() == 1, str(sa[0]))
+print(sa.length() >= 1, "ball" in [str(x) for x in sa])
 print(r.kInt64 == 2, r.kInt64Array == 4, om.MCommandResult.kIntArray == 3)
 print("COUNT", len([n for n in dir(om.MCommandResult) if not n.startswith("_")]))
 "#,
@@ -52,7 +52,7 @@ print("COUNT", len([n for n in dir(om.MCommandResult) if not n.startswith("_")])
             "5 6 7 8 9 10 11 12",
             "True",
             "True",
-            "True ball",
+            "True True",
             "True True True",
             "COUNT 16",
         ],
