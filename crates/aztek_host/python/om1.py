@@ -2160,6 +2160,165 @@ MFnDependencyNode = _v1(
 )
 
 
+class MFnContainerNode(MFnDependencyNode):
+    """A node that groups others. Membership is the container's member list; one container can be current."""
+
+    kParentAnchor = 0
+    kChildAnchor = 1
+    kGeneric = 2
+
+    _current = None
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        info = _om2._api("node.info", id=obj._id)
+        if info.get("type") not in ("container", "dagContainer"):
+            _om2._fail()
+
+    def _texts(self, attr):
+        """The stored strings of one string-array attribute, by index."""
+        name = self.name()
+        try:
+            indexes = _om2._cmds.getAttr(name + "." + attr, multiIndices=True) or []
+        except Exception:
+            return []
+        out = []
+        for i in sorted(indexes):
+            try:
+                out.append(str(_om2._cmds.getAttr("%s.%s[%d]" % (name, attr, i))))
+            except Exception:
+                pass
+        return out
+
+    def _member_ids(self):
+        out = []
+        for text in self._texts("member"):
+            short = text.split("|")[-1]
+            if not short:
+                continue
+            try:
+                out.append(_om2._node_id_named(short))
+            except RuntimeError:
+                pass
+        return out
+
+    def _published(self):
+        """(stored text, resolved node id or 0) for each published member."""
+        out = []
+        for text in self._texts("publishedNode"):
+            short = text.split("|")[-1]
+            nid = 0
+            if short:
+                try:
+                    nid = _om2._node_id_named(short)
+                except RuntimeError:
+                    pass
+            out.append((text, nid))
+        return out
+
+    def _objects(self):
+        return [_to1(_om2._node_object(i)) for i in self._member_ids()]
+
+    def getMembers(self, members=None):
+        got = self._objects()
+        if members is None:
+            return MObjectArray(got)
+        _arr_fill(members, got)
+        return None
+
+    def getSubcontainers(self, members=None):
+        got = [
+            _to1(_om2._node_object(i))
+            for i in self._member_ids()
+            if _om2._api("node.info", id=i).get("type") in ("container", "dagContainer")
+        ]
+        if members is None:
+            return MObjectArray(got)
+        _arr_fill(members, got)
+        return None
+
+    def getParentContainer(self, parent=None):
+        # Membership points down only, so the host records no parent container.
+        if parent is None:
+            return MObject()
+        _copy(parent, MObject())
+        return None
+
+    def getRootTransform(self, root=None):
+        # A container here is a plain dependency node, not a DAG root.
+        if root is None:
+            return MObject()
+        _copy(root, MObject())
+        return None
+
+    def getPublishedNames(self, names=None, unboundOnly=False):
+        got = []
+        for text, nid in self._published():
+            if nid and not unboundOnly:
+                got.append(_om2.MFnDependencyNode(_om2._node_object(nid)).name())
+            elif not nid and unboundOnly:
+                got.append(text.split("|")[-1])
+        if names is None:
+            return MStringArray(got)
+        _arr_fill(names, got)
+        return None
+
+    def getPublishedNodes(self, kind, names=None, nodes=None):
+        # The host's published list has no parent/child anchor, so only the generic list is filled.
+        pairs = []
+        if kind == MFnContainerNode.kGeneric:
+            for text, nid in self._published():
+                if nid:
+                    pairs.append((_om2.MFnDependencyNode(_om2._node_object(nid)).name(), _to1(_om2._node_object(nid))))
+                else:
+                    pairs.append((text.split("|")[-1], MObject()))
+        if names is None and nodes is None:
+            return (MStringArray([p[0] for p in pairs]), MObjectArray([p[1] for p in pairs]))
+        _arr_fill(names, [p[0] for p in pairs])
+        _arr_fill(nodes, [p[1] for p in pairs])
+        return None
+
+    def getPublishedPlugs(self, plugs=None, names=None):
+        # Published plugs name attributes of the members; the host publishes nodes only.
+        if plugs is None and names is None:
+            return (MPlugArray(), MStringArray())
+        _arr_fill(plugs, [])
+        _arr_fill(names, [])
+        return None
+
+    def clear(self):
+        name = self.name()
+        for attr in ("member", "publishedNode"):
+            try:
+                indexes = _om2._cmds.getAttr(name + "." + attr, multiIndices=True) or []
+            except Exception:
+                continue
+            for i in sorted(indexes, reverse=True):
+                try:
+                    _om2._cmds.removeMultiInstance("%s.%s[%d]" % (name, attr, i), b=True)
+                except RuntimeError:
+                    pass
+        return None
+
+    def makeCurrent(self, isCurrent=True):
+        if isCurrent:
+            MFnContainerNode._current = self.object()
+        elif MFnContainerNode._current == self.object():
+            MFnContainerNode._current = None
+        return None
+
+    def isCurrent(self):
+        return MFnContainerNode._current is not None and MFnContainerNode._current == self.object()
+
+    @staticmethod
+    def getCurrentAsMObject():
+        return MObject() if MFnContainerNode._current is None else MObject(MFnContainerNode._current)
+
+    @staticmethod
+    def className():
+        return "MFnContainerNode"
+
+
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
 MFnExpression = _v1(_om2.MFnExpression)
