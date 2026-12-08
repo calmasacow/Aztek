@@ -6031,6 +6031,14 @@ class MFnPointArrayData(_MFnArrayData):
         return MPoint(v)
 
 
+class MFnFloatVectorArrayData(_MFnArrayData):
+    _fn = MFn.kFloatVectorArrayData
+    _array = MFloatVectorArray
+
+    def _item(self, v):
+        return MFloatVector(v)
+
+
 class MFnUInt64ArrayData(_MFnArrayData):
     _fn = MFn.kUInt64ArrayData
     _array = MUint64Array

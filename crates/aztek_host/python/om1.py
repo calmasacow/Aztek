@@ -4709,6 +4709,7 @@ _ADATA_1 = {
 }
 
 
+MFnFloatVectorArrayData = _v1(_om2.MFnFloatVectorArrayData, _ADATA_1)
 MFnUInt64ArrayData = _v1(_om2.MFnUInt64ArrayData, _ADATA_1)
 MUserData = _v1(_om2.MUserData)
 

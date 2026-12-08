@@ -863,3 +863,4 @@ the script uses it.
 - OpenMaya.MFnTripleIndexedComponent: the three indices live with the component object for the session; the host has no scene component list of this type, so create() makes the standalone component the reference's function set describes
 - OpenMaya.MItSubdVertex: the iterator walks the levels the host computes from the polygon cage, up to level 10; a level beyond the cage's computed levels is built on demand, and an object that is not a subdivision surface leaves the iterator invalid and done
 - OpenMaya.MFnUInt64ArrayData: the unsigned 64-bit array is a data object held by the Python API for the session, and values wrap to the 64-bit unsigned range as MUint64Array does
+- OpenMaya.MFnFloatVectorArrayData: the float-vector array is a data object held by the Python API for the session, so a scene plug written from it keeps only a plain value; the element form of set is (element, index) as the reference has it
