@@ -4971,7 +4971,13 @@ class MFnUintArrayData(_FnArrayData):
         return int(value) & 0xFFFFFFFF
 
 
-MFnIntArrayData = _v1(_om2.MFnIntArrayData)
+class MFnIntArrayData(_FnArrayData):
+    """The int array data function set: 32-bit elements, an MIntArray and the kIntArrayData data object."""
+
+    _fn = MFn.kIntArrayData
+    _array_type = MIntArray
+
+
 MFnPointArrayData = _v1(_om2.MFnPointArrayData)
 MUserData = _v1(_om2.MUserData)
 
