@@ -164,6 +164,35 @@ class MPxMaterialInformation:
         return "MPxMaterialInformation"
 
 
+class MPxMultiPolyTweakUVCommand(MPxCommand):
+    """A command that tweaks the UVs of several polygons at once.
+
+    The host runs the command as any other plug-in command; the UV-session hooks are the plug-in's own. The base
+    accepts the syntax and the pre-processed UV list and leaves the tweaked arrays as the caller gave them, which is
+    its documented no-change result.
+    """
+
+    def __init__(self):
+        MPxCommand.__init__(self)
+
+    def parseSyntax(self, argData):
+        return None
+
+    def preProcessUVs(self, mesh, uvList):
+        return None
+
+    def getTweakedUVs(self, mesh, uvList, uPos, vPos):
+        return None
+
+    @staticmethod
+    def newSyntax():
+        return _om1.MSyntax()
+
+    @staticmethod
+    def className():
+        return "MPxMultiPolyTweakUVCommand"
+
+
 
 
 class MPxAssembly(MPxNode):
