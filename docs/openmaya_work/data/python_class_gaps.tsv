@@ -138,7 +138,7 @@ MFnUInt64ArrayData		missing class	10	0	10	(whole class)
 MFnUint64SingleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnUintArrayData		missing class	10	0	10	(whole class)		
 MFnUnitAttribute	maya.OpenMaya	present	20	20	0			kDelete; kNothing; kNothingChanged; kReset
-MFnVectorArrayData		missing class	10	0	10	(whole class)		
+MFnVectorArrayData	maya.OpenMaya	present	10	10	0			
 MFnVolumeLight	maya.OpenMaya	present	19	19	0			
 MGlobal	maya.OpenMaya	present	92	92	0			
 MGraphNodeIterator		missing class	6	0	6	(whole class)		

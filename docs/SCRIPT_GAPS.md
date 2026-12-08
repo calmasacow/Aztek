@@ -863,3 +863,4 @@ the script uses it.
 - OpenMaya.MAttributePattern: the root attributes a script adds live with the Python pattern for the session; they are not registered with the host createAttrPatterns store or applied to nodes. Patterns the host store already holds are found by name and counted, but their roots are not exposed, so rootAttrCount is zero for them.
 - OpenMaya.MComputation: the progress range, value and status are held by the Python object and shown through the host progressWindow when showProgressBar is on; a cancel is reported only when that window is cancelled, and useWaitCursor has no cursor to change in batch.
 - OpenMaya.MFnAmbientLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
+- OpenMaya.MFnVectorArrayData: the value is a Python data object for the session; the host has no vectorArray data type on a plug, so a created value cannot be attached to a scene attribute or saved.

@@ -8654,6 +8654,9 @@ class _MFn1ArrayData(MFnData):
             self._obj._data = []
         return self._obj._data
 
+    def type(self):
+        return self._fn
+
     def length(self, status=None):
         _ns_status(status)
         return len(self._items())
