@@ -581,6 +581,80 @@ def _make_dag(type_name, name, parent):
     return id
 
 
+class MEvaluationNodeIterator:
+    """Walks the dirty plugs of an evaluation node. The host evaluates its dependency graph directly, so there is
+    nothing to walk and every iterator starts finished."""
+
+    def __init__(self, node=None, status=None):
+        self._node = node
+
+    def plug(self):
+        return MPlug()
+
+    def isDone(self):
+        return True
+
+    def next(self):
+        return None
+
+    def reset(self):
+        return None
+
+    @staticmethod
+    def className():
+        return "MEvaluationNodeIterator"
+
+
+class MEvaluationNode:
+    """One node of an evaluation graph. The host has no separate evaluation graph, so a node is an empty placeholder:
+    counts are zero, relations come back empty and the queries answer false."""
+
+    __slots__ = ("_source",)
+
+    def __init__(self, src=None):
+        self._source = src if isinstance(src, MEvaluationNode) else None
+
+    def parentCount(self):
+        return 0
+
+    def childCount(self):
+        return 0
+
+    def parent(self, index):
+        return MEvaluationNode()
+
+    def child(self, index):
+        return MEvaluationNode()
+
+    def iterator(self, status=None):
+        return MEvaluationNodeIterator(self)
+
+    def dirtyPlugExists(self, attribute, status=None):
+        return False
+
+    def dirtyPlug(self, attribute, status=None):
+        return MPlug()
+
+    def dependencyNode(self, status=None):
+        return MObject()
+
+    def datablock(self, status=None):
+        return MDataBlock({}, {}, {}, MTime())
+
+    def connect(self, child, status=None):
+        return None
+
+    def skipEvaluation(self, attribute, allowSingleDownstreamDependency=False, status=None):
+        return None
+
+    def skippingEvaluation(self, attribute, status=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationNode"
+
+
 class MFnDagNode(MFnDependencyNode):
     kNextPos = 0xFF
     kUseDefaultColor = 0
