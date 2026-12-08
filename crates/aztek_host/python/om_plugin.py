@@ -165,6 +165,38 @@ class MArgList:
         return None
 
 
+class _SyntaxToggle:
+    """A call that also accepts assignment: syntax.enableQuery() and syntax.enableQuery = True both work."""
+
+    __slots__ = ("_owner", "_field")
+
+    def __init__(self, owner, field):
+        self._owner = owner
+        self._field = field
+
+    def __call__(self, on=True):
+        setattr(self._owner, self._field, bool(on))
+        return None
+
+    def __bool__(self):
+        return bool(getattr(self._owner, self._field))
+
+
+class _SyntaxSwitch:
+    """The class attribute that hands out one _SyntaxToggle and writes the state when assigned."""
+
+    __slots__ = ("_field",)
+
+    def __init__(self, field):
+        self._field = field
+
+    def __get__(self, owner, cls=None):
+        return self if owner is None else _SyntaxToggle(owner, self._field)
+
+    def __set__(self, owner, on):
+        setattr(owner, self._field, bool(on))
+
+
 class MSyntax:
     kInvalidArgType = 0
     kNoArg = 1
@@ -244,13 +276,8 @@ class MSyntax:
         self._selection_default = on
         return self
 
-    def enableQuery(self, supportsQuery=True):
-        self._query = bool(supportsQuery)
-        return None
-
-    def enableEdit(self, supportsEdit=True):
-        self._edit = bool(supportsEdit)
-        return None
+    enableQuery = _SyntaxSwitch("_query")
+    enableEdit = _SyntaxSwitch("_edit")
 
     def canQuery(self):
         return self._query
