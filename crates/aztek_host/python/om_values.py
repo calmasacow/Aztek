@@ -1487,14 +1487,36 @@ class MDistance:
     _ui = 6
     _to_cm = {1: 2.54, 2: 30.48, 3: 91.44, 4: 160934.4, 5: 0.1, 6: 1.0, 7: 100000.0, 8: 100.0}
 
+    _internal = 6
+
     def __init__(self, value=0.0, unit=6):
         if isinstance(value, MDistance):
-            self.value, self.unit = value.value, value.unit
+            self._value, self._unit = value._value, value._unit
         else:
-            self.value, self.unit = float(value), unit
+            self._value, self._unit = float(value), int(unit)
+
+    @property
+    def value(self):
+        return self._value
+
+    @value.setter
+    def value(self, v):
+        self._value = float(v)
+
+    @property
+    def unit(self):
+        return self._unit
+
+    @unit.setter
+    def unit(self, u):
+        self._unit = int(u)
 
     def asUnits(self, unit):
-        return self.value * self._to_cm[self.unit] / self._to_cm[unit]
+        if unit not in self._to_cm:
+            _fail(message="Invalid linear unit")
+        if self._unit not in self._to_cm:
+            _fail(message="Invalid linear unit")
+        return self._value * self._to_cm[self._unit] / self._to_cm[unit]
 
     def asInches(self):
         return self.asUnits(1)
@@ -1536,18 +1558,25 @@ class MDistance:
 
     @staticmethod
     def internalUnit():
-        return MDistance.kCentimeters
+        return MDistance._internal
+
+    @staticmethod
+    def setInternalUnit(unit):
+        if unit not in MDistance._to_cm:
+            _fail(message="Invalid linear unit")
+        MDistance._internal = int(unit)
+        return None
 
     @staticmethod
     def internalToUI(v):
-        return v / MDistance._to_cm[MDistance.uiUnit()]
+        return v / MDistance._to_cm[MDistance.uiUnit()] * MDistance._to_cm[MDistance._internal]
 
     @staticmethod
     def uiToInternal(v):
-        return v * MDistance._to_cm[MDistance.uiUnit()]
+        return v * MDistance._to_cm[MDistance.uiUnit()] / MDistance._to_cm[MDistance._internal]
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MDistance(%s, %d)" % (_num(self.value), self.unit)
+        return "aztek.api.OpenAztek.MDistance(%s, %d)" % (_num(self._value), self._unit)
 
 
 class MTime:

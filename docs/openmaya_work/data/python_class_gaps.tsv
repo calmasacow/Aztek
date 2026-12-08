@@ -43,7 +43,7 @@ MDagPath	maya.OpenMaya	present	36	36	0			kInvalid
 MDagPathArray	maya.OpenMaya	present	19	22	0			
 MDataBlock	maya.OpenMaya	present	11	8	0			
 MDataHandle	maya.OpenMaya	present	96	98	0			
-MDistance	maya.OpenMaya	present	24	24	6	as; setInternalUnit; setUnit; setValue; unit; value		kInvalid; kLast
+MDistance	maya.OpenMaya	present	24	24	0			kInvalid; kLast
 MDoubleArray	maya.OpenMaya	present	20	22	0			
 MEdit		missing class	10	0	10	(whole class)		
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance

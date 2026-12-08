@@ -1374,7 +1374,37 @@ MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
-MDistance = _v1(_om2.MDistance)
+def _dist_unit(self):
+    return self._unit
+
+
+def _dist_value(self):
+    return self._value
+
+
+def _dist_set_unit(self, unit):
+    if int(unit) not in _om2.MDistance._to_cm:
+        _om2._fail(message="Invalid linear unit")
+    self._unit = int(unit)
+    return None
+
+
+def _dist_set_value(self, value):
+    self._value = float(value)
+    return None
+
+
+MDistance = _v1(
+    _om2.MDistance,
+    {
+        "unit": _dist_unit,
+        "value": _dist_value,
+        "setUnit": _dist_set_unit,
+        "setValue": _dist_set_value,
+        "as": lambda self, unit: self.asUnits(unit),
+        "className": staticmethod(lambda: "MDistance"),
+    },
+)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
 MNamespace = _v1(_om2.MNamespace)
 MTime = _v1(_om2.MTime)
