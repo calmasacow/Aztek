@@ -731,6 +731,7 @@ the script uses it.
 - hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- crackShatter: (file): a NURBS surface is turned into a polygon mesh with nurbsToPoly before the crack; the shard objects are named after the cracked object and a number, and original-object option 4 parents them under the source with a shatter switch driving their visibility instead of the reference's expression.
 - createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
 - createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
 - createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.
