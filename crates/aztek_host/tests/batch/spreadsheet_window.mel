@@ -1,0 +1,54 @@
+// Attribute Spread Sheet through the bundled script: the dock control, editor tabs, filter field,
+// saved layouts and connection switches.
+
+source SpreadSheetWindow;
+
+createSpreadSheetControl(1, 0);
+initSpreadSheetWindow;
+
+if (!`workspaceControl -exists SSEwindow`)
+    error "the spread sheet dock control should exist.";
+if (!`spreadSheetEditor -exists SSEd`)
+    error "the spread sheet editor should exist.";
+if (!`selectionConnection -exists SSEcon`)
+    error "the active connection should exist.";
+string $standard[] = `tabLayout -query -tabLabel SSEtabs`;
+if (size($standard) != 10)
+    error "the ten standard tabs should be there.";
+
+textFieldGrp -edit -text "translate*" SSEfilterField;
+SSEFilterFieldCB("SSEd", "SSEfilterField");
+SSEswitch;
+tabLayout -edit -selectTab rotateSwitch SSEtabs;
+SSEswitch;
+if (`tabLayout -query -selectTab SSEtabs` != "rotateSwitch")
+    error "the chosen tab should stay selected.";
+
+polyCube -n sseCube;
+select -r sseCube;
+SSERemember("SSEd", "SSEtabs", "Batch Layout");
+string $saved[] = `tabLayout -query -tabLabel SSEtabs`;
+if (size($saved) != 11)
+    error "remembering should add a tab.";
+if (!`optionVar -exists SSEitem1`)
+    error "the saved layouts should be in the preferences.";
+SSERemove("SSEtabs");
+string $left[] = `tabLayout -query -tabLabel SSEtabs`;
+if (size($left) != 10)
+    error "removing the saved layout should take its tab away.";
+
+SSEWatchActiveList;
+SSESetInputConnection("SSEcon");
+SSELockUpdates;
+SSEUnlockUpdates;
+SSEUpdateContents;
+
+SSERememberWindow("SSEd", "SSEtabs");
+if (!`window -exists SSErememberWnd`)
+    error "the remember window should open.";
+deleteUI SSErememberWnd;
+
+SpreadSheetWindow;
+buildSpreadsheetContextHelpItems("SSEwindow", "SSEwindow");
+
+print "SpreadSheetWindow batch check passed.\n";

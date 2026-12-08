@@ -6929,6 +6929,20 @@ plain nodes with the channels the procedures use, and the file bridge is a plain
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
 `crates/aztek_host/tests/batch/retargeter.mel`.
 
+## Motion path Attribute Editor
+
+08/12/2026. `AEmotionPathTemplate` lays out the motion path's rows and suppresses the channels it replaces, with
+`AEmotionPathFractionModeNew`, `AEmotionPathFractionModeReplace` and `AEmotionPathFractionModeChanged` showing fraction
+mode as Parametric Length (the opposite value), `AEmotionPathFollowNew`, `AEmotionPathFollowReplace`,
+`AEmotionPathFollowScriptJobProc` and `AEmotionPathFollowControlUpdate` driving the follow switch and the dimming of the
+world-up and bank choices, `AEmotionPathBankControls` for the bank pair, `AEmotionPathWorldUpControls` for the up-type
+choices, and `AEmotionPathWorldUpObjectNew`, `AEmotionPathWorldUpObjectReplace`,
+`AEmotionPathWorldUpObjectControlProc` and `AEmotionPathWorldUpObjectScriptJobProc` for the world-up object. The panel
+does not render the custom rows or run their dimming callbacks; the procedures themselves build and update their
+controls, and `docs/SCRIPT_GAPS.md` records the panel limit. Tests are
+`crates/aztek_host/tests/procs_emotion_path_template.rs` and the batch script
+`crates/aztek_host/tests/batch/emotion_path_template.mel`.
+
 ## Panel Editor
 
 08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
@@ -6943,3 +6957,68 @@ states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnActi
 the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
 where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
+
+## Attribute Spread Sheet window
+
+08/12/2026. `SpreadSheetWindow`, `createSpreadSheetControl` and `initSpreadSheetWindow` make the dock control with a
+spreadSheetEditor, the active selection connection, the filter field and the ten attribute tabs, plus the Names,
+Layouts, Key and Layer menus; `buildSpreadsheetContextHelpItems` adds its help entry. `SSEswitch` sets the attribute
+list and shape/keyable state for the standard tabs and for saved ones, `SSEFilterFieldCB` applies the name expression,
+`SpreadSheetWindow_showSelCol` narrows the columns to the selected ones, `SSERememberWindow` and `SSERemember` save a
+layout and add its tab, and `SSERemove` deletes it. `SSEWatchActiveList`, `SSESetInputConnection`, `SSELockUpdates`,
+`SSEUnlockUpdates` and `SSEUpdateContents` manage the connection. The saved column list comes from the keyable channels
+of the selection where the editor has no allAttr query; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_spreadsheet_window.rs` and the batch script
+`crates/aztek_host/tests/batch/spreadsheet_window.mel`.
+
+## polyReduce Attribute Editor
+
+08/12/2026. `AEpolyReduceTemplate` records the custom history row and suppresses the channels the panel replaces;
+`AEpolyReduceHistoryNew` and `AEpolyReduceHistoryReplace` build and reattach the version menu, both algorithms' rows,
+termination, shape, feature preservation, advanced options and legacy sliders. `AEpolyReduceVersionChanged` shows one
+algorithm at a time, `AEpolyReduceTriangulateChanged` and `AEpolyReduceUpdateSymmetry` set the dependent enable states,
+`AEpolyReduceTermField`, `AEpolyReduceTerminationChanged`, `AEpolyReduceTermUIChanged`, `AEpolyReduceTermAttrChanged` and
+`AEpolyReduceRecordTermResults` keep the termination target and its last result, `AEpolyReduceCheckBoxSliderEnable` the
+preservation sliders, and `polyReduceStringControlGrpUIChanged`/`polyReduceStringControlGrpAttrChanged` the vertex map
+name. The achieved counts and the legacy channels are not on the node here, so option variables and the sx/sy/sz/sw
+channels stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_poly_reduce_template.rs` and the batch script
+`crates/aztek_host/tests/batch/poly_reduce_template.mel`.
+
+## Lightning
+
+08/12/2026. `lightning` (13 procedures) makes lightning bolts between selected transforms. Each bolt is a group with
+`thickness`, `maxSpread`, `lightningStart`, `lightningEnd`, `glowIntensity`, `lightIntensity` and `colorR`, `colorG`
+and `colorB`; hidden locators pinned to the two ends carry the positions and directions, a curve runs between them with
+a circle swept along it for the surface, and a point light and a lambert shader follow the group's colour and glow. The
+end objects, the end points, the directions, the surface and the shader are marked on the group and read back by the
+getters. Option 1 makes every pair, 2 the neighbours in the selection order and 3 the first object to each of the
+others, and the bolts can be wrapped in one group. The particle chain needs soft bodies, which the host lacks; the
+limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
+`crates/aztek_host/tests/batch/lightning.mel`.
+
+## NURBS curve marking menu
+
+08/12/2026. `contextNurbsCurveToolsMM` rebuilds the marking menu from the selection: CVs, edit points, curve
+parameter points and curve objects each choose their own menu, with `contextNurbsCVToolsMM`, `contextNurbsEPToolsMM`,
+`contextNurbsCurvePointToolsMM` and `contextNurbsCurveObjectToolsMM`, and the Bezier marks choose
+`contextBezierCVToolsMM`, `contextBezierEPToolsMM`, `contextBezierCurvePointToolsMM`,
+`contextBezierCurveObjectToolsMM` and `contextCreateBezierCurveToolMM`. `contextBezierTangentOptionsMenu` and
+`contextBezierAnchorPresetsMenu` give the tangent and preset choices, and `setBezierAnchorSmoothness` and
+`setBezierAnchorWeighting` set the anchor state. Bezier curves are NURBS curves with a mark here, so the selection tests
+read that mark; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_nurbs_curve_tools_mm.rs` and the batch script
+`crates/aztek_host/tests/batch/nurbs_curve_tools_mm.mel`.
+
+## Visualize metadata option box
+
+08/12/2026. `performVisualizeMetadataOptions` (13 procedures) is the option box behind Visualize Metadata. It keeps the
+current stream and member in an option variable, lists the scene's streams and their members, and offers the colour,
+string and ray methods with the colour remap type, custom lower and upper range, interpolation switch and ray scale.
+Each stream's choices are saved and restored when the stream changes, a string member forces the string method and dims
+the others, and the box builds the `showMetadata` command from the settings for action 2 or runs it for action 0.
+Action 1 builds the option box on the shared option box frame with Apply, Save and Reset wired to the callback and
+setup. The host has no `showMetadata`, so the stream list and activation come from option variables and the command is
+built and kept; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_perform_visualize_metadata_options.rs` and the batch script
+`crates/aztek_host/tests/batch/perform_visualize_metadata_options.mel`.

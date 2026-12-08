@@ -1,0 +1,68 @@
+// The NURBS curve marking menu through the bundled script: NURBS and Bezier objects, Bezier CVs,
+// the curve point menu and the curve tool's own context.
+
+source contextNurbsCurveToolsMM;
+
+window mmBatchWin;
+popupMenu mmBatchMenu;
+
+string $nurb = `createNode transform -n batchNurb`;
+createNode nurbsCurve -p $nurb;
+select -r $nurb;
+if (!`contextNurbsCurveToolsMM("mmBatchMenu")`)
+    error "a NURBS object should build a menu.";
+if (`menu -query -numberOfItems mmBatchMenu` != 6)
+    error "the NURBS object menu should have six items.";
+
+string $bez = `createNode transform -n batchBez`;
+createNode nurbsCurve -p $bez;
+nurbsCurveToBezier $bez;
+select -r $bez;
+if (!`contextNurbsCurveToolsMM("mmBatchMenu")`)
+    error "a Bezier object should build a menu.";
+if (`menu -query -numberOfItems mmBatchMenu` != 7)
+    error "the Bezier object menu should have seven items.";
+
+select -r ($bez + ".cv[0]");
+if (!`contextNurbsCurveToolsMM("mmBatchMenu")`)
+    error "a Bezier CV should build a menu.";
+if (`menu -query -numberOfItems mmBatchMenu` != 9)
+    error "the Bezier CV menu should have nine items.";
+setBezierAnchorSmoothness(1);
+setBezierAnchorWeighting(1);
+
+popupMenu -edit -deleteAllItems mmBatchMenu;
+setParent -menu mmBatchMenu;
+contextBezierAnchorPresetsMenu;
+if (`menu -query -numberOfItems mmBatchMenu` != 5)
+    error "the anchor presets should be a header, a divider and three entries.";
+popupMenu -edit -deleteAllItems mmBatchMenu;
+setParent -menu mmBatchMenu;
+contextBezierTangentOptionsMenu;
+if (`menu -query -numberOfItems mmBatchMenu` != 6)
+    error "the tangent menu should be a header, a divider and four entries.";
+
+popupMenu -edit -deleteAllItems mmBatchMenu;
+setParent -menu mmBatchMenu;
+contextNurbsCurvePointToolsMM;
+if (`menu -query -numberOfItems mmBatchMenu` != 4)
+    error "the curve point menu should have four items.";
+
+select -cl;
+global string $gBezierCurveTool;
+$gBezierCurveTool = `currentCtx`;
+if (!`contextNurbsCurveToolsMM("mmBatchMenu")`)
+    error "the curve tool context should build a menu.";
+if (`menu -query -numberOfItems mmBatchMenu` != 3)
+    error "the curve tool menu should have three anchor presets.";
+
+contextNurbsCVToolsMM;
+contextNurbsEPToolsMM;
+contextNurbsCurvePointToolsMM;
+contextNurbsCurveObjectToolsMM;
+contextBezierEPToolsMM;
+contextBezierCurvePointToolsMM;
+contextBezierCurveObjectToolsMM;
+contextCreateBezierCurveToolMM;
+
+print "contextNurbsCurveToolsMM batch check passed.\n";
