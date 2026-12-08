@@ -1372,6 +1372,7 @@ MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambd
 MAngle = _v1(_om2.MAngle)
 MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
+MFnMeshData = _v1(_om2.MFnMeshData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
 def _dist_unit(self):
