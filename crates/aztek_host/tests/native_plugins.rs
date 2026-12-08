@@ -193,6 +193,16 @@ fn samples_load_and_work() {
     }
     assert!((f(&m, "area") - 16.0).abs() < 0.05, "{m:?}");
 
+    let m = probe(&mut c, "plug");
+    for (k, want) in [("tx", 3.0), ("procedural", 0.0), ("referenced", 0.0), ("ignored", 0.0), ("default", 0.0), ("caching", 1.0), ("cachingSet", 1.0), ("cachingOff", 0.0), ("channelBox", 1.0), ("channelBoxSet", 1.0), ("channelBoxOn", 1.0), ("cmds", 1.0), ("nonDefault", 1.0), ("changed", 1.0), ("defaultSet", 1.0), ("defaultAfter", 1.0), ("changedAfter", 1.0), ("contextValue", 0.0), ("handleSet", 1.0), ("handleValue", 4.0), ("elementsSet", 1.0), ("elements", 3.0), ("destinations", 1.0), ("destinationCount", 2.0), ("directCount", 2.0), ("object", 1.0)] {
+        assert!((f(&m, k) - want).abs() < 1e-6, "{k}: {m:?}");
+    }
+    assert_eq!(m.get("cmd").map(String::as_str), Some("setAttr \"plugBox.tx\" 3;"), "{m:?}");
+    assert!(m["connection0"].ends_with(".kitArray[2]"), "{m:?}");
+    assert!(m["connection1"].ends_with(".kitArray[5]"), "{m:?}");
+    let names = format!("{},{}", m["destination0"], m["destination1"]);
+    assert!(names.contains("plugDst") && names.contains("plugBox.kitArray[2]"), "{m:?}");
+
     // Messages: what a plug-in's callbacks hear. azMsg log gives back one line per call, and forgets them.
     assert_eq!(mel(&mut c, "loadPlugin msgProbe;"), json!(["msgProbe"]));
     let heard = |c: &mut Core, src: &str| -> Vec<String> {

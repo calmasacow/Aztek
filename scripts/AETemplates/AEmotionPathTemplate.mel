@@ -1,0 +1,293 @@
+// Motion path Attribute Editor template. The custom rows keep their node, parent and widget in
+// the two global arrays so a replacement can reuse the widgets a torn-off editor already has.
+// The panel here does not run the custom rows' dimming, so the callbacks are also correct when
+// they are called directly; docs/SCRIPT_GAPS.md records the panel limit.
+
+global string $gAEmotionPathWorldUpWidgets[];
+global string $gAEmotionPathFollowCBG[];
+
+proc string aepNodeOf(string $plug)
+{
+    string $bits[];
+    tokenize $plug "." $bits;
+    return size($bits) ? $bits[0] : $plug;
+}
+
+proc string aepParent()
+{
+    string $parent = "";
+    catchQuiet($parent = `setParent -query`);
+    return $parent;
+}
+
+proc aepDim(string $node, string $attr, int $state)
+{
+    catchQuiet(eval("editorTemplate -dimControl \"" + $node + "\" \"" + $attr + "\" " + $state));
+}
+
+proc string aepWorldUpObject(string $node)
+{
+    string $value = "";
+    if (!catchQuiet($value = `pathAnimation -query -worldUpObject $node`))
+        return $value;
+    if (`attributeExists "worldUpMatrix" $node`) {
+        string $sources[] = `listConnections ($node + ".worldUpMatrix")`;
+        if (size($sources))
+            return $sources[0];
+    }
+    return "";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Template
+// ---------------------------------------------------------------------------------------------
+
+global proc AEmotionPathTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Motion Path Attributes" -collapse false;
+            editorTemplate -addControl "uValue";
+            editorTemplate -callCustom "AEmotionPathFractionModeNew" "AEmotionPathFractionModeReplace" "fractionMode";
+            editorTemplate -callCustom "AEmotionPathFollowNew" "AEmotionPathFollowReplace" "follow";
+            editorTemplate -addControl "worldUpType" "AEmotionPathWorldUpControls";
+            editorTemplate -addControl "worldUpVector";
+            editorTemplate -callCustom "AEmotionPathWorldUpObjectNew" "AEmotionPathWorldUpObjectReplace" "worldUpMatrix";
+            editorTemplate -addControl "inverseUp";
+            editorTemplate -addControl "inverseFront";
+            editorTemplate -addControl "frontAxis";
+            editorTemplate -addControl "upAxis";
+            editorTemplate -addControl "frontTwist";
+            editorTemplate -addControl "upTwist";
+            editorTemplate -addControl "sideTwist";
+            editorTemplate -addSeparator;
+            editorTemplate -addControl "bank" "AEmotionPathBankControls";
+            editorTemplate -addControl "bankScale";
+            editorTemplate -addControl "bankLimit";
+        editorTemplate -endLayout;
+
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate($nodeName);
+
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+
+    for ($attr in {"normal", "worldUpType", "positionMarkerTime", "orientationMarkerTime", "rotateOrder", "flowNode", "oldFlowNode", "geometryPath"})
+        catchQuiet(eval("editorTemplate -suppress \"" + $attr + "\""));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Follow switch
+// ---------------------------------------------------------------------------------------------
+
+global proc AEmotionPathFollowScriptJobProc(string $plug, string $followControl)
+{
+    checkBoxGrp -edit -value1 (`getAttr $plug`) $followControl;
+    AEmotionPathFollowControlUpdate($plug, $followControl, 1);
+}
+
+global proc AEmotionPathFollowNew(string $plug)
+{
+    global string $gAEmotionPathFollowCBG[];
+
+    string $node = aepNodeOf($plug);
+    int $slot = size($gAEmotionPathFollowCBG);
+    $gAEmotionPathFollowCBG[$slot] = $node;
+    $gAEmotionPathFollowCBG[$slot + 1] = aepParent();
+
+    catchQuiet(eval("setUITemplate -pst attributeEditorTemplate"));
+    string $control = `checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Follow" AEmotionPathFollowCheckBoxGrp`;
+    checkBoxGrp -edit -changeCommand ("AEmotionPathFollowControlUpdate \"" + $plug + "\" \"" + $control + "\" 0") $control;
+    $gAEmotionPathFollowCBG[$slot + 2] = $control;
+
+    checkBoxGrp -edit -value1 (`getAttr $plug`) $control;
+    scriptJob -replacePrevious -parent $control -attributeChange $plug ("AEmotionPathFollowScriptJobProc \"" + $plug + "\" \"" + $control + "\"");
+}
+
+proc string getCurrentFollowControl(string $nodeName)
+{
+    global string $gAEmotionPathFollowCBG[];
+    string $control = "AEmotionPathFollowCheckBoxGrp";
+    string $parent = aepParent();
+    for ($i = 0; $i < size($gAEmotionPathFollowCBG); $i += 3) {
+        if ($parent == $gAEmotionPathFollowCBG[$i + 1]) {
+            $control = $gAEmotionPathFollowCBG[$i + 2];
+            $gAEmotionPathFollowCBG[$i] = $nodeName;
+            break;
+        }
+    }
+    return $control;
+}
+
+global proc AEmotionPathFollowReplace(string $plug)
+{
+    string $node = aepNodeOf($plug);
+    string $control = getCurrentFollowControl($node);
+    if (!`checkBoxGrp -exists $control`)
+        return;
+
+    checkBoxGrp -edit -value1 (`getAttr $plug`)
+        -changeCommand ("AEmotionPathFollowControlUpdate \"" + $plug + "\" \"" + $control + "\" 0")
+        $control;
+    scriptJob -replacePrevious -parent $control -attributeChange $plug ("AEmotionPathFollowScriptJobProc \"" + $plug + "\" \"" + $control + "\"");
+}
+
+global proc AEmotionPathFollowControlUpdate(string $plug, string $followControl, int $fromScriptJob)
+{
+    string $node = aepNodeOf($plug);
+    int $on = `checkBoxGrp -query -value1 $followControl`;
+
+    if (!$fromScriptJob)
+        catchQuiet(`pathAnimation -edit -follow $on $node`);
+
+    string $world[] = {"worldUpType", "inverseUp", "inverseFront", "frontAxis", "upAxis", "frontTwist", "upTwist", "sideTwist"};
+    for ($attr in $world)
+        aepDim($node, $attr, !$on);
+    AEmotionPathWorldUpControls($node);
+
+    aepDim($node, "bank", !$on);
+    AEmotionPathBankControls($node);
+    if (!$on) {
+        aepDim($node, "bankScale", true);
+        aepDim($node, "bankLimit", true);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bank controls
+// ---------------------------------------------------------------------------------------------
+
+global proc AEmotionPathBankControls(string $nodeName)
+{
+    int $on = `getAttr ($nodeName + ".bank")`;
+    aepDim($nodeName, "bankScale", !$on);
+    aepDim($nodeName, "bankLimit", !$on);
+}
+
+proc setStateOfWorldUpObjectControls(string $nodeName, int $state)
+{
+    global string $gAEmotionPathWorldUpWidgets[];
+
+    for ($i = 0; $i < size($gAEmotionPathWorldUpWidgets); $i += 3) {
+        if ($gAEmotionPathWorldUpWidgets[$i] != $nodeName)
+            continue;
+        string $field = $gAEmotionPathWorldUpWidgets[$i + 2];
+        if (`textFieldGrp -exists $field`)
+            catchQuiet(eval("textFieldGrp -edit -enable " + $state + " \"" + $field + "\""));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// World up controls
+// ---------------------------------------------------------------------------------------------
+
+global proc AEmotionPathWorldUpControls(string $nodeName)
+{
+    int $follow = 0;
+    catchQuiet($follow = `getAttr ($nodeName + ".follow")`);
+    if (!$follow) {
+        aepDim($nodeName, "worldUpVector", true);
+        setStateOfWorldUpObjectControls($nodeName, 0);
+        return;
+    }
+
+    int $type = 0;
+    catchQuiet($type = `getAttr ($nodeName + ".worldUpType")`);
+    switch ($type) {
+    case 0:
+    case 4:
+        aepDim($nodeName, "worldUpVector", true);
+        setStateOfWorldUpObjectControls($nodeName, 0);
+        break;
+    case 1:
+        aepDim($nodeName, "worldUpVector", true);
+        setStateOfWorldUpObjectControls($nodeName, 1);
+        break;
+    case 2:
+        aepDim($nodeName, "worldUpVector", false);
+        setStateOfWorldUpObjectControls($nodeName, 1);
+        break;
+    case 3:
+        aepDim($nodeName, "worldUpVector", false);
+        setStateOfWorldUpObjectControls($nodeName, 0);
+        break;
+    }
+}
+
+global proc AEmotionPathWorldUpObjectControlProc(string $nodeName, string $widget)
+{
+    string $value = "";
+    catchQuiet($value = `textFieldGrp -query -text $widget`);
+    if ($value == "")
+        return;
+    catchQuiet(`pathAnimation -edit -worldUpObject $value $nodeName`);
+}
+
+global proc AEmotionPathWorldUpObjectScriptJobProc(string $nodeName, string $widget)
+{
+    catchQuiet(`textFieldGrp -edit -text (aepWorldUpObject($nodeName)) $widget`);
+}
+
+proc updateWorldUpObject(string $nodeName, string $plug, string $widget)
+{
+    string $value = aepWorldUpObject($nodeName);
+    catchQuiet(`textFieldGrp -edit -text $value -changeCommand ("AEmotionPathWorldUpObjectControlProc \"" + $nodeName + "\" \"" + $widget + "\"") $widget`);
+    scriptJob -replacePrevious -parent $widget -attributeChange $plug ("AEmotionPathWorldUpObjectScriptJobProc \"" + $nodeName + "\" \"" + $widget + "\"");
+}
+
+global proc AEmotionPathWorldUpObjectNew(string $plug)
+{
+    global string $gAEmotionPathWorldUpWidgets[];
+
+    string $node = aepNodeOf($plug);
+    int $slot = size($gAEmotionPathWorldUpWidgets);
+    $gAEmotionPathWorldUpWidgets[$slot] = $node;
+    $gAEmotionPathWorldUpWidgets[$slot + 1] = aepParent();
+
+    catchQuiet(eval("setUITemplate -pst attributeEditorTemplate"));
+    string $field = `textFieldGrp -label "World Up Object" AEmotionPathWorldUpObjectField`;
+    $gAEmotionPathWorldUpWidgets[$slot + 2] = $field;
+    catchQuiet(eval("setUITemplate -ppt"));
+
+    updateWorldUpObject($node, $plug, $field);
+}
+
+global proc AEmotionPathWorldUpObjectReplace(string $plug)
+{
+    global string $gAEmotionPathWorldUpWidgets[];
+
+    string $node = aepNodeOf($plug);
+    string $parent = aepParent();
+    string $field = "AEmotionPathWorldUpObjectField";
+    for ($i = 0; $i < size($gAEmotionPathWorldUpWidgets); $i += 3) {
+        if ($parent == $gAEmotionPathWorldUpWidgets[$i + 1]) {
+            $gAEmotionPathWorldUpWidgets[$i] = $node;
+            $field = $gAEmotionPathWorldUpWidgets[$i + 2];
+            break;
+        }
+    }
+    if (!`textFieldGrp -exists $field`)
+        return;
+    updateWorldUpObject($node, $plug, $field);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fraction mode (shown as Parametric Length, the opposite of the attribute)
+// ---------------------------------------------------------------------------------------------
+
+global proc AEmotionPathFractionModeNew(string $attrName)
+{
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Parametric Length" AEmotionPathFractionModeCheckBox;
+    AEmotionPathFractionModeReplace($attrName);
+}
+
+global proc AEmotionPathFractionModeReplace(string $attrName)
+{
+    int $shown = !`getAttr $attrName`;
+    checkBoxGrp -edit -value1 $shown -changeCommand ("setAttr \"" + $attrName + "\" (!#1)") AEmotionPathFractionModeCheckBox;
+    scriptJob -replacePrevious -parent AEmotionPathFractionModeCheckBox -attributeChange $attrName ("AEmotionPathFractionModeChanged \"" + $attrName + "\" AEmotionPathFractionModeCheckBox");
+}
+
+global proc AEmotionPathFractionModeChanged(string $attrName, string $checkBoxGrp)
+{
+    checkBoxGrp -edit -value1 (!`getAttr $attrName`) $checkBoxGrp;
+}

@@ -1294,6 +1294,7 @@ MFnMesh = _v1(
     },
 )
 MMeshIsectAccelParams = _v1(_om2.MMeshIsectAccelParams)
+MMeshSmoothOptions = _v1(_om2.MMeshSmoothOptions)
 
 
 def _c_get_cvs(self, arr=None, space=MSpace.kObject):
