@@ -2491,3 +2491,22 @@ class MPxImageFile:
     def close(self):
         self._path = None
         return None
+
+
+class MPxPolyTweakUVCommand(MPxCommand):
+    """The base a poly tweak UV command replaces: its syntax and the UVs it hands back."""
+
+    def __init__(self):
+        MPxCommand.__init__(self)
+
+    @staticmethod
+    def newSyntax():
+        return _om1.MSyntax()
+
+    def parseSyntax(self, argData):
+        if not isinstance(argData, _om1.MArgDatabase):
+            _om2._fail(status="kInvalidParameter", message="parseSyntax needs an MArgDatabase")
+        return None
+
+    def getTweakedUVs(self, mesh, uvList, uPos, vPos):
+        _om2._fail(status="kNotImplemented", message="The host has no tweak UV command; a subclass supplies getTweakedUVs()")
