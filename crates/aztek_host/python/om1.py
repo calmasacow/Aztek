@@ -5266,9 +5266,21 @@ def _adb_flag_argument(self, name, index, out=None):
         _put(out, v)
 
 
+def _adb_command_argument(self, index, sel=None):
+    """The command argument at `index` as a selection list, filled into `sel` when one is given."""
+    v = _om2.MArgParser.getCommandArgument(self, index)
+    got = _om2.MSelectionList()
+    _om2.MSelectionList.add(got, v)
+    if sel is None:
+        return _to1(got)
+    _om2.MSelectionList.clear(sel)
+    _om2.MSelectionList.merge(sel, got)
+    return None
+
+
 MArgDatabase = _v1(
     _om2.MArgDatabase,
-    {"getObjects": _adb_objects, "getObjectList": _adb_objects, "flagArgumentMSelectionList": _adb_flag_sel, "getObjectStrings": _adb_object_strings, "getFlagArgument": _adb_flag_argument},
+    {"getObjects": _adb_objects, "getObjectList": _adb_objects, "flagArgumentMSelectionList": _adb_flag_sel, "getObjectStrings": _adb_object_strings, "getFlagArgument": _adb_flag_argument, "getCommandArgument": _adb_command_argument},
 )
 MDataHandle = _v1(_om2.MDataHandle)
 MArrayDataHandle = _v1(_om2.MArrayDataHandle)
