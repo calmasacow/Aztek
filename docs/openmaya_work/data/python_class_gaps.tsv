@@ -229,7 +229,7 @@ MPxTransform	maya.OpenMayaMPx	present	53	123	37	clearLimits; copyInternalData; e
 MPxTransformPreRotation		missing class	4	0	4	(whole class)		
 MPxTransformationMatrix	maya.OpenMayaMPx	present	50	61	13	asInterpolationMatrix; asRotateMatrixInverse; asScaleMatrixInverse; asTransformationMatrix; convertEulerRotationOrder; convertRotationOrder; convertTransformationRotationOrder; eulerRotateOrientation; reverse; setRotationOrder; transformBy; unSquishIt; unSquishMatrix		kInvalid; kLast; kTolerance; kXYZ; kXZY; kYXZ; kYZX; kZXY; kZYX
 MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
-MQuaternion	maya.OpenMaya	present	30	28	1	scaleIt		kTolerance
+MQuaternion	maya.OpenMaya	present	30	29	0			
 MRampAttribute	maya.OpenMaya	present	25	26	0			
 MRichSelection	maya.OpenMaya	present	9	10	0			
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
