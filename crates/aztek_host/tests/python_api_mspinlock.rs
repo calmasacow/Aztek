@@ -54,7 +54,7 @@ print("COUNT", len([n for n in dir(om.MSpinLock) if not n.startswith("_")]))
             "False",
             "True",
             "True",
-            "COUNT 0",
+            "COUNT 3",
         ],
     );
 }

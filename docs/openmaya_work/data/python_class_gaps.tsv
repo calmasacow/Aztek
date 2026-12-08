@@ -237,7 +237,7 @@ MScriptUtil	maya.OpenMaya	present	103	104	0
 MSelectionList	maya.OpenMaya	present	19	20	0			
 MSetAttrEdit		missing class	4	0	4	(whole class)		
 MSharedPtr< T >		missing class	7	0	7	(whole class)		
-MSpinLock		missing class	5	0	5	(whole class)		
+MSpinLock	maya.OpenMaya	present	5	3	0			
 MStatus	maya.OpenMaya	present	13	17	0			
 MStreamUtils	maya.OpenMaya	present	12	12	0			
 MString	maya.OpenMaya	present	40	77	0			
