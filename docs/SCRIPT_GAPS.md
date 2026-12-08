@@ -799,3 +799,6 @@ the script uses it.
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
 - OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
 - OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
+- OpenMaya.MFnVolumeLight: colorRamp and penumbraRamp are compound attributes added to the shape the first time they are asked for; the host's own volume-light render path reads the ramp lines a scene file stores, so a live ramp is for scripts and round-trips through the node, not through the renderer
+- OpenMaya.MFnVolumeLight: shadowAngle and faceAxis are added as dynamic attributes on first use, because the host volume light carries neither
+- OpenMaya.MFnVolumeLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
