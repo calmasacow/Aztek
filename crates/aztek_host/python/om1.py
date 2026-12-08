@@ -6982,6 +6982,93 @@ class MFnCameraSet(MFnDependencyNode):
         return "MFnCameraSet"
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Attribute pattern arrays
+
+
+class _AttributePatternIterator:
+    __slots__ = ("_a", "_i")
+
+    def __init__(self, array, at, end=False):
+        self._a = array
+        self._i = len(array) if end else at
+
+    def isDone(self):
+        return self._i >= len(self._a)
+
+    def next(self):
+        self._i += 1
+        return self
+
+    def item(self):
+        if self.isDone():
+            _om2._fail(status="kInvalidParameter", message="The iterator is past the end")
+        return self._a[self._i]
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.isDone():
+            raise StopIteration
+        value = self._a[self._i]
+        self._i += 1
+        return value
+
+
+class MAttributePatternArray(_om2._Array):
+    """An array of attribute patterns, with the reference's value-index insert order."""
+
+    __module__ = "aztek.OpenAztek"
+    _item = staticmethod(lambda x: x)
+    _blank = staticmethod(lambda: None)
+
+    def __init__(self, *args):
+        list.__init__(self)
+        self._increment = 0
+        if not args:
+            return
+        if len(args) == 2:
+            list.extend(self, [self._item(args[1]) for _ in range(args[0])])
+        elif isinstance(args[0], int):
+            list.extend(self, [self._blank() for _ in range(args[0])])
+        else:
+            list.extend(self, [self._item(x) for x in args[0]])
+
+    def length(self):
+        return len(self)
+
+    def set(self, element, index):
+        list.__setitem__(self, int(index), self._item(element))
+        return None
+
+    def begin(self):
+        return _AttributePatternIterator(self, 0)
+
+    def end(self):
+        return _AttributePatternIterator(self, len(self))
+
+    def cbegin(self):
+        return self.begin()
+
+    def cend(self):
+        return self.end()
+
+    def sizeIncrement(self, value=None):
+        if value is None:
+            return getattr(self, "_increment", 0)
+        self._increment = int(value)
+        return None
+
+    def setSizeIncrement(self, value):
+        self._increment = int(value)
+        return None
+
+    @staticmethod
+    def className():
+        return "MAttributePatternArray"
+
+
 def _all_names():
     return [n for n in globals() if n.startswith("M") or n == "kUnknownParameter"]
 
