@@ -10,8 +10,8 @@ MAtomic		missing class	8	0	8	(whole class)
 MAttributeIndex	maya.OpenMaya	present	19	19	0			
 MAttributePattern		missing class	13	0	13	(whole class)		
 MAttributePatternArray		missing class	19	0	19	(whole class)		
-MAttributeSpec		missing class	10	0	10	(whole class)		
-MAttributeSpecArray		missing class	19	0	19	(whole class)		
+MAttributeSpec	maya.OpenMaya	present	10	10	0			
+MAttributeSpecArray	maya.OpenMaya	present	19	19	0			
 MAutoCLEvent		missing class	14	0	14	(whole class)		
 MAutoCLKernel		missing class	14	0	14	(whole class)		
 MAutoCLMem		missing class	14	0	14	(whole class)		
