@@ -6997,6 +6997,19 @@ others, and the bolts can be wrapped in one group. The particle chain needs soft
 limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_lightning.rs` and the batch script
 `crates/aztek_host/tests/batch/lightning.mel`.
 
+## NURBS curve marking menu
+
+08/12/2026. `contextNurbsCurveToolsMM` rebuilds the marking menu from the selection: CVs, edit points, curve
+parameter points and curve objects each choose their own menu, with `contextNurbsCVToolsMM`, `contextNurbsEPToolsMM`,
+`contextNurbsCurvePointToolsMM` and `contextNurbsCurveObjectToolsMM`, and the Bezier marks choose
+`contextBezierCVToolsMM`, `contextBezierEPToolsMM`, `contextBezierCurvePointToolsMM`,
+`contextBezierCurveObjectToolsMM` and `contextCreateBezierCurveToolMM`. `contextBezierTangentOptionsMenu` and
+`contextBezierAnchorPresetsMenu` give the tangent and preset choices, and `setBezierAnchorSmoothness` and
+`setBezierAnchorWeighting` set the anchor state. Bezier curves are NURBS curves with a mark here, so the selection tests
+read that mark; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_nurbs_curve_tools_mm.rs` and the batch script
+`crates/aztek_host/tests/batch/nurbs_curve_tools_mm.mel`.
+
 ## Visualize metadata option box
 
 08/12/2026. `performVisualizeMetadataOptions` (13 procedures) is the option box behind Visualize Metadata. It keeps the
