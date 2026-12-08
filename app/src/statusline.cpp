@@ -534,7 +534,7 @@ void MainWindow::build_status_line() {
     render_action("renderFrame", "Render the current frame (Harold)", [this] { render_current_frame(this); });
     render_action("renderIpr", "IPR render the current frame (Harold)", [this] { render_ipr(this); });
     render_action("renderSettings", "Display Render Settings window (Harold)", [this] { show_render_settings(this); });
-    render_action("hypershade", "Display and edit connections in shading networks", [this] { show_hypershade(); });
+    render_action("hypershade", "Display and edit connections in shading networks (UberShade)", [this] { show_hypershade(); });
     QAction* a_setup = render_action("renderSettings", "Launches the Render Setup editor to create render layers, collections, and overrides.", [] {});
     a_setup->setEnabled(false);
     QAction* a_light_editor = render_action("pointLight", "Open the Light Editor", [] {});
