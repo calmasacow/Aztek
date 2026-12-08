@@ -6,6 +6,7 @@
 
 import os as _os
 import struct as _struct
+import sys as _sys
 
 import aztek.api.OpenAztek as _om2
 
@@ -1248,6 +1249,189 @@ class MAutoCLMem:
     def swap(self, other):
         self._mem, other._mem = other._mem, self._mem
         return None
+
+
+class MStreamUtils:
+    """The stream helpers: text by default, native packed numbers when the binary flag is set."""
+
+    @staticmethod
+    def stdErrorStream():
+        return _sys.stderr
+
+    @staticmethod
+    def stdOutStream():
+        return _sys.stdout
+
+    @staticmethod
+    def _write(out, data):
+        try:
+            out.write(data)
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def _char_bytes(value):
+        if isinstance(value, int):
+            return bytes([value & 0xFF])
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value)[:1]
+        return str(value)[:1].encode("latin-1", "replace")
+
+    @staticmethod
+    def _char_text(value):
+        if isinstance(value, int):
+            return chr(value & 0xFF)
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value)[:1].decode("latin-1")
+        return str(value)[:1]
+
+    @staticmethod
+    def writeChar(out, value, binary=False):
+        return MStreamUtils._write(out, MStreamUtils._char_bytes(value) if binary else MStreamUtils._char_text(value))
+
+    @staticmethod
+    def writeCharBuffer(out, value, binary=False):
+        data = value if isinstance(value, (bytes, bytearray)) else str(value)
+        if binary and not isinstance(data, (bytes, bytearray)):
+            data = data.encode()
+        if not binary and isinstance(data, (bytes, bytearray)):
+            data = bytes(data).decode("latin-1", "replace")
+        return MStreamUtils._write(out, data)
+
+    @staticmethod
+    def writeInt(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@i", int(value)))
+        return MStreamUtils._write(out, str(int(value)))
+
+    @staticmethod
+    def writeFloat(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@f", float(value)))
+        return MStreamUtils._write(out, format(float(value), "g"))
+
+    @staticmethod
+    def writeDouble(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@d", float(value)))
+        return MStreamUtils._write(out, format(float(value), "g"))
+
+    @staticmethod
+    def _read(inp, count):
+        try:
+            return inp.read(count)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _out(out, value):
+        if out is None:
+            return
+        try:
+            if isinstance(out, _Ptr):
+                if isinstance(value, str) and len(value) == 1:
+                    _put(out, ord(value))
+                elif isinstance(value, (bytes, bytearray)):
+                    _put(out, *list(bytes(value)))
+                elif isinstance(value, (list, tuple)):
+                    _put(out, *value)
+                else:
+                    _put(out, value)
+            elif isinstance(out, bytearray):
+                out[:] = value if isinstance(value, (bytes, bytearray)) else str(value).encode("latin-1", "replace")
+            elif isinstance(out, list):
+                if isinstance(value, (list, tuple, bytes, bytearray)):
+                    out[:] = list(value)
+                else:
+                    out[:] = [value]
+        except Exception:
+            pass
+
+    @staticmethod
+    def _read_token(inp):
+        chars = []
+        while True:
+            ch = inp.read(1)
+            if not ch:
+                break
+            if isinstance(ch, (bytes, bytearray)):
+                ch = bytes(ch).decode("latin-1")
+            if not chars and ch.isspace():
+                continue
+            if ch.isspace():
+                break
+            chars.append(ch)
+        return "".join(chars)
+
+    @staticmethod
+    def _read_number(inp, width, binary, pack, cast):
+        if binary:
+            raw = MStreamUtils._read(inp, width)
+            if raw is None or len(raw) < width:
+                return None
+            return cast(_struct.unpack(pack, raw)[0])
+        token = MStreamUtils._read_token(inp)
+        if not token:
+            return None
+        try:
+            return cast(token)
+        except Exception:
+            return None
+
+    @staticmethod
+    def readChar(inp, value=None, binary=False):
+        raw = MStreamUtils._read(inp, 1)
+        if not raw:
+            return MStatus(MStatus.kFailure) if value is not None else None
+        if binary or isinstance(raw, (bytes, bytearray)):
+            got = raw[0] if isinstance(raw, (bytes, bytearray)) else int(raw)
+        else:
+            got = raw
+        if value is None:
+            return got
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readCharBuffer(inp, value=None, length=0, binary=False):
+        raw = MStreamUtils._read(inp, int(length))
+        if raw is None:
+            raw = b"" if binary else ""
+        if value is None:
+            return raw
+        MStreamUtils._out(value, raw)
+        return MStatus()
+
+    @staticmethod
+    def readInt(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 4, binary, "@i", int)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readFloat(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 4, binary, "@f", float)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readDouble(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 8, binary, "@d", float)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
 
 
 def _fill_rotation(out, rot):

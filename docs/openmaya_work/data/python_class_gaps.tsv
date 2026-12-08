@@ -239,7 +239,7 @@ MSetAttrEdit		missing class	4	0	4	(whole class)
 MSharedPtr< T >		missing class	7	0	7	(whole class)		
 MSpinLock		missing class	5	0	5	(whole class)		
 MStatus	maya.OpenMaya	present	13	17	0			
-MStreamUtils		missing class	12	0	12	(whole class)		
+MStreamUtils	maya.OpenMaya	present	12	12	0			
 MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource		missing class	4	0	4	(whole class)		
