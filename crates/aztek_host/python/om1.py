@@ -1531,6 +1531,45 @@ class MOpenCLInfo:
         return False
 
 
+class MOpenCLBuffer:
+    """A device buffer. The host has no OpenCL context, so construction records the flags and size it was given,
+    uploads and resizes answer CL_DEVICE_NOT_FOUND, and the buffer and event calls answer their null forms."""
+
+    def __init__(self, gpuContext=None, flags=0, size=0, hostPtr=None, err=None):
+        if isinstance(gpuContext, MOpenCLBuffer):
+            other = gpuContext
+            self._context = other._context
+            self._flags = other._flags
+            self._size = other._size
+            self._host = other._host
+            return
+        self._context = gpuContext
+        self._flags = int(flags or 0)
+        self._size = int(size or 0)
+        self._host = hostPtr
+        if err is not None:
+            _put(err, -1)
+
+    def reset(self):
+        self._context = None
+        self._flags = 0
+        self._size = 0
+        self._host = None
+        return None
+
+    def uploadDataToGPU(self, gpuQueue=None, blockingWrite=0, offset=0, size=0, hostPtr=None, numEvents=0, events=None):
+        return -1
+
+    def ensureBufferSize(self, size):
+        return -1
+
+    def buffer(self):
+        return MAutoCLMem()
+
+    def bufferReadyEvent(self):
+        return None
+
+
 def _fill_rotation(out, rot):
     """An MEulerRotation or MQuaternion out argument, or a double[3]/[4] pointer, takes `rot` in its own kind."""
     if isinstance(out, _om2.MQuaternion):
