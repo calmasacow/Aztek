@@ -22,3 +22,7 @@ examples/rendering/*_turntable.*.png
 
 # Optional local export of the generated parity summary.
 /parity/summary.tsv
+
+# Python bytecode
+__pycache__/
+*.pyc
