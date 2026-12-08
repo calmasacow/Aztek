@@ -9845,6 +9845,86 @@ class MEdit:
         return "MEdit"
 
 
+def _edit_plug(value):
+    """An MPlug kept by an edit record: a plug or a plug name, and a null plug for anything else."""
+    if isinstance(value, _om2.MPlug):
+        plug = MPlug()
+        _copy(plug, value)
+        return plug
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MPlug._named(value))
+        except Exception:
+            return MPlug()
+    return MPlug()
+
+
+def _edit_node(value):
+    """An MObject kept by an edit record, copied out of a node object or a node name."""
+    if isinstance(value, _om2.MObject):
+        node = MObject()
+        _copy(node, value)
+        return node
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MSelectionList().add(value).getDependNode(0))
+        except Exception:
+            return MObject()
+    return MObject()
+
+
+def _node_name_of(obj):
+    if not isinstance(obj, _om2.MObject) or obj.isNull():
+        return ""
+    try:
+        return _om2.MFnDependencyNode(obj).name()
+    except Exception:
+        return ""
+
+
+class MConnectDisconnectAttrEdit(MEdit):
+    """One recorded connect or disconnect edit: the source and destination plugs and which of the two it is.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    pair and the flag for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, src_plug=None, dst_plug=None, is_connection=False):
+        MEdit.__init__(self)
+        self._src = _edit_plug(src_plug)
+        self._dst = _edit_plug(dst_plug)
+        self._connection = bool(is_connection)
+
+    def srcPlug(self, status=None):
+        _ns_status(status)
+        return self._src
+
+    def dstPlug(self, status=None):
+        _ns_status(status)
+        return self._dst
+
+    def srcPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._src.isNull() else self._src.name())
+
+    def dstPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._dst.isNull() else self._dst.name())
+
+    def isConnection(self):
+        return self._connection
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kConnectDisconnectEdit
+
+    @staticmethod
+    def className():
+        return "MConnectDisconnectAttrEdit"
+
+
 class MFnAmbientLight(MFnLight):
     """An ambient light: its shade and its soft shadows."""
 

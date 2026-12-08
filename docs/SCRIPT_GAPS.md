@@ -906,3 +906,4 @@ the script uses it.
 - OpenMaya.MEvaluationNodeIterator: the host evaluates its dependency graph directly and has no separate evaluation graph, so an iterator is finished from the start, its plug is null and next and reset do nothing; copying one copies the node it was built from.
 - OpenMayaMPx.MPxMaterialInformation: the host has no viewport material-information consumer, so the base keeps the material node and its kind; a subclass supplies the dirty, texture and compute calls, which report not implemented on the base.
 - OpenMaya.MFnPhongShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader; cosPower is the phong shader's cosinePower attribute and the reflect channels are the inherited calls on the same material.
+- OpenMaya.MConnectDisconnectAttrEdit: the host keeps no edit records, so an edit is the plugs and flag a caller gives the constructor, and the getters answer the documented empty forms until then.
