@@ -6031,6 +6031,72 @@ class MFnPointArrayData(_MFnArrayData):
         return MPoint(v)
 
 
+class MFnComponentListData(MFnBase):
+    """A data object holding components: added, removed and indexed in place."""
+
+    _fn = MFn.kComponentListData
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kComponentListData:
+            _fail()
+
+    def _items(self):
+        if self._obj.isNull():
+            _fail(message="(kInvalidParameter): no data object")
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def create(self, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kComponentListData
+        o._data = []
+        self._obj = o
+        return MObject(o)
+
+    def length(self, status=None):
+        return len(self._items())
+
+    def has(self, obj, status=None):
+        return any(item == obj for item in self._items())
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        if not 0 <= int(index) < len(self._items()):
+            raise IndexError("MFnComponentListData index out of range")
+        return MObject(self._items()[int(index)])
+
+    def add(self, obj):
+        if not isinstance(obj, MObject) or obj._kind != "comp":
+            _fail(message="(kInvalidParameter): The object is not a component")
+        self._items().append(MObject(obj))
+        return self
+
+    def remove(self, which):
+        items = self._items()
+        if isinstance(which, int) and not isinstance(which, bool):
+            if not 0 <= which < len(items):
+                _fail(message="(kInvalidParameter): Index out of range")
+            del items[which]
+            return self
+        for i, item in enumerate(items):
+            if item == which:
+                del items[i]
+                return self
+        _fail(message="(kInvalidParameter): The component is not in the list")
+
+    def clear(self):
+        self._items().clear()
+        return self
+
+    @staticmethod
+    def className():
+        return "MFnComponentListData"
+
+
 # The array data types plugs hold, by their data type names.
 _ARRAY_DATA_FN = {"doubleArray": MFn.kDoubleArrayData, "Int32Array": MFn.kIntArrayData, "pointArray": MFn.kPointArrayData}
 _ARRAY_DATA_NAME = {v: k for k, v in _ARRAY_DATA_FN.items()}
