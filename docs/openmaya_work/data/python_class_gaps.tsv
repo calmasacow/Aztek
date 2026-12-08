@@ -12,7 +12,7 @@ MAttributePattern		missing class	13	0	13	(whole class)
 MAttributePatternArray	maya.OpenMaya	present	19	19	0			
 MAttributeSpec	maya.OpenMaya	present	10	6	0			
 MAttributeSpecArray	maya.OpenMaya	present	19	16	0			
-MAutoCLEvent		missing class	14	0	14	(whole class)		
+MAutoCLEvent	maya.OpenMaya	present	14	14	0			
 MAutoCLKernel		missing class	14	0	14	(whole class)		
 MAutoCLMem	maya.OpenMaya	present	14	8	0			
 MBoundingBox	maya.OpenMaya	present	14	11	0			
@@ -75,14 +75,14 @@ MFnBlinnShader		missing class	9	0	9	(whole class)
 MFnCamera	maya.OpenMaya	present	137	137	0			
 MFnCameraSet	maya.OpenMaya	present	21	21	0			
 MFnComponent	maya.OpenMaya	present	14	17	0			
-MFnComponentListData		missing class	11	0	11	(whole class)		
+MFnComponentListData	maya.OpenMaya	present	11	13	0			
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
 MFnContainerNode	maya.OpenMaya	present	15	15	0			
 MFnDagNode	maya.OpenMaya	present	53	53	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnData	maya.OpenMaya	present	4	28	0			kLast
 MFnDependencyNode	maya.OpenMaya	present	69	80	0			
-MFnDirectionalLight		missing class	9	0	9	(whole class)		
-MFnDoubleArrayData		missing class	10	0	10	(whole class)		
+MFnDirectionalLight	maya.OpenMaya	present	9	7	0			
+MFnDoubleArrayData	maya.OpenMaya	present	10	13	0			
 MFnDoubleIndexedComponent	maya.OpenMaya	present	11	20	0			
 MFnEnumAttribute	maya.OpenMaya	present	13	88	0			kDelete; kNothing; kNothingChanged; kReset
 MFnExpression	maya.OpenMaya	present	15	15	0			
@@ -116,7 +116,7 @@ MFnPhongEShader	maya.OpenMaya	present	11	11	0
 MFnPhongShader		missing class	7	0	7	(whole class)		
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	8	0			
-MFnPointArrayData		missing class	10	0	10	(whole class)		
+MFnPointArrayData	maya.OpenMaya	present	10	13	0			
 MFnPointLight		missing class	5	0	5	(whole class)		
 MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader	maya.OpenMaya	present	12	12	0			
@@ -145,10 +145,10 @@ MGraphNodeIterator		missing class	6	0	6	(whole class)
 MIffFile	maya.OpenMaya	present	15	15	0			
 MIffTag		missing class	3	0	3	(whole class)		
 MImage	maya.OpenMaya	present	29	29	0			
-MImageFileInfo		missing class	10	0	10	(whole class)		
+MImageFileInfo	maya.OpenMaya	present	10	10	0			
 MInt64Array	maya.OpenMaya	present	20	20	0			
 MIntArray	maya.OpenMaya	present	20	22	0			
-MItCurveCV		missing class	14	0	14	(whole class)		
+MItCurveCV	maya.OpenMaya	present	14	12	0			
 MItDag	maya.OpenMaya	present	20	21	0			
 MItDependencyGraph	maya.OpenMaya	present	38	43	0			
 MItDependencyNodes	maya.OpenMaya	present	8	5	0			
@@ -176,7 +176,7 @@ MMutexLock		missing class	5	0	5	(whole class)
 MNamespace	maya.OpenMaya	present	18	18	0			
 MNodeClass		missing class	15	0	15	(whole class)		
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction
-MNurbsIntersector		missing class	8	0	8	(whole class)		
+MNurbsIntersector	maya.OpenMaya	present	8	6	0			
 MObject	maya.OpenMaya	present	9	6	0			
 MObjectArray	maya.OpenMaya	present	20	22	0			
 MObjectHandle	maya.OpenMaya	present	11	7	0			
@@ -204,7 +204,7 @@ MPxCacheFormat	maya.OpenMayaMPx	present	37	38	0
 MPxCameraSet		missing class	4	0	4	(whole class)		
 MPxCommand	maya.OpenMayaMPx	present	26	23	5	commandString; isHistoryOn; setCommandString; setHistoryOn; setUndoable		
 MPxComponentShape		missing class	7	0	7	(whole class)		
-MPxCustomEvaluator		missing class	18	0	18	(whole class)		
+MPxCustomEvaluator	maya.OpenMayaMPx	present	18	16	0			
 MPxData	maya.OpenMayaMPx	present	9	10	0			
 MPxEditData		missing class	5	0	5	(whole class)		
 MPxFileResolver	maya.OpenMayaMPx	present	13	13	0			
@@ -216,7 +216,7 @@ MPxImagePlane	maya.OpenMayaMPx	present	9	9	0
 MPxMaterialInformation		missing class	7	0	7	(whole class)		
 MPxMayaAsciiFilter		missing class	6	0	6	(whole class)		
 MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)		
-MPxMotionPathNode		missing class	11	0	11	(whole class)		
+MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			
 MPxMultiPolyTweakUVCommand		missing class	6	0	6	(whole class)		
 MPxNode	maya.OpenMayaMPx	present	49	43	34	_forceCache; _setMPSafe; addExternalContentForFileAttr; configCache; connectionBroken; connectionMade; copyInternalData; dependsOn; getCacheSetup; getExternalContent; getFilesToArchive; getInternalValue; getInternalValueInContext; hasInvalidationRangeTransformation; internalArrayCount; isPassiveOutput; isTrackingTopology; legalConnection; legalDisconnection; passThroughToMany; passThroughToOne; postEvaluation; preEvaluation; schedulingType; setDependentsDirty; setExistWithoutInConnections; setExistWithoutOutConnections; setExternalContent; setExternalContentForFileAttr; setInternalValue; setInternalValueInContext; shouldSave; transformInvalidationRange; type	kDefaultScheduling; kGloballySerial; kGloballySerialize; kParallel; kSerial; kSerialize; kUntrusted	kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
 MPxObjectSet		missing class	5	0	5	(whole class)		
@@ -263,7 +263,7 @@ MTypeId	maya.OpenMaya	present	7	1	0
 MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array	maya.OpenMaya	present	20	20	0			
 MUintArray	maya.OpenMaya	present	20	22	0			
-MUniqueString		missing class	12	0	12	(whole class)		
+MUniqueString	maya.OpenMaya	present	12	13	0			
 MUserEventMessage		missing class	6	0	6	(whole class)		
 MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance

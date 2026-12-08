@@ -6084,6 +6084,26 @@ class MFnDoubleArrayData(_MFnArrayData):
     def _item(self, v):
         return float(v)
 
+    def create(self, array=None, status=None):
+        return _MFnArrayData.create(self, array)
+
+    def array(self, status=None):
+        return _MFnArrayData.array(self)
+
+    def copyTo(self, array, status=None):
+        return _MFnArrayData.copyTo(self, array)
+
+    def length(self, status=None):
+        return _MFnArrayData.length(self)
+
+    def set(self, *args):
+        if len(args) == 2 and isinstance(args[1], int) and not isinstance(args[1], bool):
+            self._items()[args[1]] = self._item(args[0])
+            return self
+        if len(args) != 1:
+            _fail(message="(kInvalidParameter): set takes an array, or one element and its index")
+        return _MFnArrayData.set(self, args[0])
+
 
 class MFnIntArrayData(_MFnArrayData):
     _fn = MFn.kIntArrayData
@@ -6099,6 +6119,92 @@ class MFnPointArrayData(_MFnArrayData):
 
     def _item(self, v):
         return MPoint(v)
+
+    def create(self, array=None, status=None):
+        return _MFnArrayData.create(self, array)
+
+    def array(self, status=None):
+        return _MFnArrayData.array(self)
+
+    def copyTo(self, array, status=None):
+        return _MFnArrayData.copyTo(self, array)
+
+    def length(self, status=None):
+        return _MFnArrayData.length(self)
+
+    def set(self, *args):
+        if len(args) == 2 and isinstance(args[1], int) and not isinstance(args[1], bool):
+            self._items()[args[1]] = self._item(args[0])
+            return self
+        if len(args) != 1:
+            _fail(message="(kInvalidParameter): set takes an array, or one element and its index")
+        return _MFnArrayData.set(self, args[0])
+
+
+class MFnComponentListData(MFnBase):
+    """A data object holding components: added, removed and indexed in place."""
+
+    _fn = MFn.kComponentListData
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kComponentListData:
+            _fail()
+
+    def _items(self):
+        if self._obj.isNull():
+            _fail(message="(kInvalidParameter): no data object")
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def create(self, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kComponentListData
+        o._data = []
+        self._obj = o
+        return MObject(o)
+
+    def length(self, status=None):
+        return len(self._items())
+
+    def has(self, obj, status=None):
+        return any(item == obj for item in self._items())
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        if not 0 <= int(index) < len(self._items()):
+            raise IndexError("MFnComponentListData index out of range")
+        return MObject(self._items()[int(index)])
+
+    def add(self, obj):
+        if not isinstance(obj, MObject) or obj._kind != "comp":
+            _fail(message="(kInvalidParameter): The object is not a component")
+        self._items().append(MObject(obj))
+        return self
+
+    def remove(self, which):
+        items = self._items()
+        if isinstance(which, int) and not isinstance(which, bool):
+            if not 0 <= which < len(items):
+                _fail(message="(kInvalidParameter): Index out of range")
+            del items[which]
+            return self
+        for i, item in enumerate(items):
+            if item == which:
+                del items[i]
+                return self
+        _fail(message="(kInvalidParameter): The component is not in the list")
+
+    def clear(self):
+        self._items().clear()
+        return self
+
+    @staticmethod
+    def className():
+        return "MFnComponentListData"
 
 
 class MFnFloatVectorArrayData(_MFnArrayData):

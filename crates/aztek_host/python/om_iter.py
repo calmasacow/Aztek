@@ -1635,3 +1635,100 @@ class MItSurfaceCV:
     @staticmethod
     def className():
         return "MItSurfaceCV"
+
+
+class MItCurveCV:
+    """The control vertices of a NURBS curve, in CV order or the component's order.
+
+    The curve is read and written through MFnNurbsCurve, so a position is in the requested space and a set lands on
+    the curve's points straight away.
+    """
+
+    def __init__(self, curve, component=None):
+        self._fn = None
+        self._indices = []
+        self._at = 0
+        self._setup(curve, component)
+
+    def _setup(self, curve, component=None):
+        if isinstance(curve, MDagPath):
+            path = MDagPath(curve)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            if not path.hasFn(MFn.kNurbsCurve):
+                _fail()
+            self._fn = MFnNurbsCurve(path)
+        elif isinstance(curve, MObject):
+            self._fn = MFnNurbsCurve(curve)
+        else:
+            _fail()
+        if component is not None and not component.isNull():
+            if component._kind != "comp" or not component.hasFn(MFn.kCurveCVComponent):
+                _fail(message="The component is not a curve CV component")
+            self._indices = sorted({int(i) for i in component._comp})
+        else:
+            self._indices = list(range(int(self._fn.numCVs)))
+        self._at = 0
+
+    def _index(self):
+        return self._indices[self._at] if self._at < len(self._indices) else -1
+
+    def isDone(self, status=None):
+        return self._at >= len(self._indices)
+
+    def next(self):
+        if self._at < len(self._indices):
+            self._at += 1
+        return self
+
+    def reset(self, *args):
+        if not args:
+            self._at = 0
+            return self
+        curve = args[0]
+        component = args[1] if len(args) > 1 else None
+        self._setup(curve, component)
+        return self
+
+    def position(self, space=MSpace.kObject, status=None):
+        i = self._index()
+        if i < 0:
+            return MPoint()
+        return self._fn.cvPosition(i, space)
+
+    def setPosition(self, point, space=MSpace.kObject):
+        i = self._index()
+        if i < 0:
+            _fail(status="kFailure", message="The iterator is done")
+        self._fn.setCVPosition(i, point, space)
+        return self
+
+    def translateBy(self, vector, space=MSpace.kObject):
+        i = self._index()
+        if i < 0:
+            _fail(status="kFailure", message="The iterator is done")
+        p = self._fn.cvPosition(i, space)
+        self._fn.setCVPosition(i, MPoint(p.x + vector[0], p.y + vector[1], p.z + vector[2]), space)
+        return self
+
+    def index(self, status=None):
+        return self._index()
+
+    def cv(self, status=None):
+        i = self._index()
+        return _component_object(MFn.kCurveCVComponent, [] if i < 0 else [i])
+
+    def currentItem(self, status=None):
+        return self.cv()
+
+    def hasHistoryOnCreate(self, status=None):
+        name = _api("node.info", id=self._fn._id())["name"]
+        return any(node != name for node in (_cmds.listHistory(self._fn._nm()) or []))
+
+    def updateCurve(self):
+        self._fn.updateCurve()
+        return self
+
+    @staticmethod
+    def className():
+        return "MItCurveCV"

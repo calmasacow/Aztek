@@ -4,6 +4,7 @@
 # returns them. Each class here is its 2.0 class with the 1.0 calls on top; what a 2.0 call returns comes back as the
 # 1.0 class, so `arr.length()` and the other 1.0 spellings work on everything a script gets.
 
+import math as _math
 import os as _os
 import struct as _struct
 import sys as _sys
@@ -964,6 +965,85 @@ class MString(str):
         return None
 
 
+class MUniqueString:
+    """A string shared by every equal instance.
+
+    Equal text gives equal values and intern() hands back the same object, so a consumer can keep one per name. The
+    hash is a stable 64-bit FNV-1a of the text rather than Python's per-process string hash, and ordering compares the
+    text.
+    """
+
+    __module__ = "aztek.OpenAztek"
+    _interned = {}
+
+    def __init__(self, other=None):
+        if isinstance(other, MUniqueString):
+            self._s = other._s
+        elif other is None:
+            self._s = ""
+        else:
+            self._s = str(other)
+
+    @staticmethod
+    def className():
+        return "MUniqueString"
+
+    @staticmethod
+    def intern(s):
+        text = str(s)
+        got = MUniqueString._interned.get(text)
+        if got is None:
+            got = MUniqueString(text)
+            MUniqueString._interned[text] = got
+        return got
+
+    def string(self):
+        return MString(self._s)
+
+    def hash(self):
+        h = 0xCBF29CE484222325
+        for b in self._s.encode("utf-8"):
+            h ^= b
+            h = (h * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+        return h
+
+    @staticmethod
+    def _text(other):
+        if isinstance(other, MUniqueString):
+            return other._s
+        return str(other)
+
+    def __eq__(self, other):
+        if not isinstance(other, (MUniqueString, MString, str)):
+            return NotImplemented
+        return self._s == self._text(other)
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    def __gt__(self, other):
+        return self._s > self._text(other)
+
+    def __ge__(self, other):
+        return self._s >= self._text(other)
+
+    def __lt__(self, other):
+        return self._s < self._text(other)
+
+    def __le__(self, other):
+        return self._s <= self._text(other)
+
+    def __hash__(self):
+        return self.hash()
+
+    def __str__(self):
+        return self._s
+
+    def __repr__(self):
+        return "MUniqueString(%r)" % (self._s,)
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
@@ -1244,6 +1324,82 @@ class MScriptUtil:
         array[:] = [float(x) for x in values]
 
 
+class MAutoCLEvent:
+    """An OpenCL event handle with the reference's ownership calls.
+
+    Aztek has no OpenCL device, so the handle is a plain Python integer that this object owns; nothing is retained or
+    released. The reference's pointer accessors answer MScriptUtil pointers holding the handle, not a live reference to
+    the stored value.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, value=None, dummy=None):
+        self._event = 0
+        if isinstance(value, MAutoCLEvent):
+            self._event = value._event
+        elif value is not None:
+            self.attach(value)
+
+    @staticmethod
+    def className():
+        return "MAutoCLEvent"
+
+    @staticmethod
+    def _handle(value):
+        if isinstance(value, MAutoCLEvent):
+            return value._event
+        if value is None:
+            return 0
+        return int(value)
+
+    def attach(self, value):
+        self._event = self._handle(value)
+        return None
+
+    def detach(self):
+        old = self._event
+        self._event = 0
+        return old
+
+    def reset(self):
+        self._event = 0
+        return None
+
+    def get(self):
+        return self._event
+
+    def isNull(self):
+        return self._event == 0
+
+    def getReadOnlyRef(self):
+        return MScriptUtil(self._event).asIntPtr()
+
+    def getReferenceForAssignment(self):
+        return MScriptUtil(self._event).asIntPtr()
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLEvent):
+            return self._event == other._event
+        if other is None or isinstance(other, int):
+            return self._event == self._handle(other)
+        return NotImplemented
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    def __lt__(self, other):
+        return self._event < self._handle(other)
+
+    def __bool__(self):
+        return not self.isNull()
+
+    def __hash__(self):
+        return hash(self._event)
+
+    def swap(self, other):
+        self._event, other._event = other._event, self._event
 class MAutoCLMem:
     """A counted OpenCL memory handle. The host has no OpenCL device, so the handle a script brings is kept and the
     documented empty and null answers are read from it; attach, detach and reset never allocate or free device memory."""
@@ -5160,7 +5316,17 @@ MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute, {"getDefault": _ma_default})
 MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
-MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
+MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData, {"set": _status_of(_om2.MFnDoubleArrayData.set), "copyTo": _status_of(_om2.MFnDoubleArrayData.copyTo)})
+MFnIntArrayData = _v1(_om2.MFnIntArrayData)
+MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
+MFnComponentListData = _v1(
+    _om2.MFnComponentListData,
+    {
+        "add": _status_of(_om2.MFnComponentListData.add),
+        "remove": _status_of(_om2.MFnComponentListData.remove),
+        "clear": _status_of(_om2.MFnComponentListData.clear),
+    },
+)
 
 
 class _FnArrayData:
@@ -5277,7 +5443,6 @@ class MFnIntArrayData(_FnArrayData):
     _array_type = MIntArray
 
 
-MFnPointArrayData = _v1(_om2.MFnPointArrayData)
 
 
 def _adata_set(self, element, index=None):
@@ -6029,6 +6194,16 @@ def _icv_get_index(self, u_out=None, v_out=None):
 MItSurfaceCV = _v1(_om2.MItSurfaceCV, {"getIndex": _icv_get_index})
 
 
+MItCurveCV = _v1(
+    _om2.MItCurveCV,
+    {
+        "next": _status_of(_om2.MItCurveCV.next),
+        "reset": _status_of(_om2.MItCurveCV.reset),
+        "setPosition": _status_of(_om2.MItCurveCV.setPosition),
+        "translateBy": _status_of(_om2.MItCurveCV.translateBy),
+        "updateCurve": _status_of(_om2.MItCurveCV.updateCurve),
+    },
+)
 class MIteratorType:
     """What an iterator admits: one MFn type or a filter list, and the kind of object it hands back."""
 
@@ -7088,6 +7263,48 @@ class MFnNonExtendedLight(MFnDagNode):
         return self._write("dmapFocus", float(depth_map_focus), "double")
 
 
+class MFnDirectionalLight(MFnNonExtendedLight):
+    """A directional light's shadow angle and the choice to light from its position rather than its direction."""
+
+    def type(self):
+        return MFn.kDirectionalLight
+
+    def create(self, *args):
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = args[1]
+                if len(args) > 2:
+                    wantTransform = args[2]
+        import maya.cmds as cmds
+
+        shape = _om2._light_shape(cmds.directionalLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        return self.object()
+
+    def shadowAngle(self, status=None):
+        return float(self._read("lightAngle", 0.0))
+
+    def setShadowAngle(self, shadow_angle):
+        return self._write("lightAngle", float(shadow_angle), "double")
+
+    def useLightPosition(self, status=None):
+        return bool(self._read("useLightPosition", False))
+
+    def setUseLightPosition(self, use_light_position):
+        return self._write("useLightPosition", bool(use_light_position), "bool")
+
+    @staticmethod
+    def className():
+        return "MFnDirectionalLight"
+
+
 class _SmoothInt(int):
     def __call__(self):
         return int(self)
@@ -8027,6 +8244,106 @@ def _light_direction(self, instance=0, space=MSpace.kWorld, status=None):
     return MFloatVector(d[0] / length, d[1] / length, d[2] / length)
 
 
+class _MIFIUnset:
+    pass
+
+
+_MIFI_UNSET = _MIFIUnset()
+
+
+class MImageFileInfo:
+    """An image file's size and pixel description, filled once and then read back."""
+
+    __module__ = "aztek.OpenAztek"
+    kHwTextureUnknown = 0
+    kHwTexture1D = 1
+    kHwTexture2D = 2
+    kHwTexture3D = 3
+    kHwTextureRectangle = 4
+    kHwTextureCubeMap = 5
+    kImageTypeUnknown = 0
+    kImageTypeColor = 1
+    kImageTypeNormal = 2
+    kImageTypeBump = 3
+
+    def __init__(self, other=None):
+        self._width = 0
+        self._height = 0
+        self._channels = 0
+        self._images = 0
+        self._pixel = MImage.kByte
+        self._image = MImageFileInfo.kImageTypeUnknown
+        self._hardware = MImageFileInfo.kHwTextureUnknown
+        self._alpha = False
+        self._mips = False
+        if isinstance(other, MImageFileInfo):
+            self.__dict__.update(other.__dict__)
+
+    @staticmethod
+    def className():
+        return "MImageFileInfo"
+
+    def width(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._width
+        self._width = int(value)
+        return None
+
+    def height(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._height
+        self._height = int(value)
+        return None
+
+    def channels(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._channels
+        self._channels = int(value)
+        return None
+
+    def numberOfImages(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._images
+        self._images = int(value)
+        return None
+
+    def pixelType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._pixel
+        if value not in (MImage.kUnknown, MImage.kByte, MImage.kFloat):
+            raise RuntimeError("(kInvalidParameter): Unknown pixel type")
+        self._pixel = int(value)
+        return None
+
+    def imageType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._image
+        if value not in (self.kImageTypeUnknown, self.kImageTypeColor, self.kImageTypeNormal, self.kImageTypeBump):
+            raise RuntimeError("(kInvalidParameter): Unknown image type")
+        self._image = int(value)
+        return None
+
+    def hardwareType(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._hardware
+        if not 0 <= int(value) <= self.kHwTextureCubeMap:
+            raise RuntimeError("(kInvalidParameter): Unknown hardware texture type")
+        self._hardware = int(value)
+        return None
+
+    def hasAlpha(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._alpha
+        self._alpha = bool(value)
+        return None
+
+    def hasMipMaps(self, value=_MIFI_UNSET):
+        if value is _MIFI_UNSET:
+            return self._mips
+        self._mips = bool(value)
+        return None
+
+
 class MFnLight(MFnDagNode):
     """A light shape's colour, intensity, shadows and output values."""
 
@@ -8819,6 +9136,172 @@ class MIffFile:
 
     def iffGetFloat(self, result=None):
         return self._number(4, lambda b: _struct.unpack(">f", b)[0], result)
+
+
+class MPointOnNurbs:
+    """A point on a NURBS surface: its position, its parameters and its normal."""
+
+    __module__ = "aztek.OpenAztek"
+    __slots__ = ("point", "u", "v", "normal")
+
+    def __init__(self, point=None, u=0.0, v=0.0, normal=None):
+        self.point = MPoint(point) if point is not None else MPoint()
+        self.u = float(u)
+        self.v = float(v)
+        self.normal = MVector(normal) if normal is not None else MVector()
+
+    def __repr__(self):
+        return "MPointOnNurbs(%r, %r, %r)" % (self.point, self.u, self.v)
+
+
+def _ni_ray_hit(origin, direction, a, b, c):
+    """The distance along a ray to a triangle, or None: Moller-Trumbore."""
+    e1 = b - a
+    e2 = c - a
+    pvec = direction ^ e2
+    det = e1 * pvec
+    if abs(det) < 1e-12:
+        return None
+    inv = 1.0 / det
+    tvec = origin - a
+    u = (tvec * pvec) * inv
+    if u < -1e-9 or u > 1.0 + 1e-9:
+        return None
+    qvec = tvec ^ e1
+    v = (direction * qvec) * inv
+    if v < -1e-9 or u + v > 1.0 + 1e-9:
+        return None
+    t = (e2 * qvec) * inv
+    if t < -1e-9:
+        return None
+    return t, u, v
+
+
+class MNurbsIntersector:
+    """Closest points and ray hits on a NURBS surface.
+
+    The host evaluates surfaces but has no intersection structure, so ray hits come from a grid of surface samples
+    split into triangles: a hit is accurate to the sample spacing, not to a root finder.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._fn = None
+        self._matrix = MMatrix()
+        self._inverse = MMatrix()
+
+    @staticmethod
+    def className():
+        return "MNurbsIntersector"
+
+    def create(self, nurbsObject, matrix=None):
+        obj = nurbsObject
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or not obj.hasFn(MFn.kNurbsSurface):
+            _om2._fail(message="The object is not a NURBS surface")
+        self._fn = _om2.MFnNurbsSurface(obj)
+        self._matrix = MMatrix(matrix) if matrix is not None else MMatrix()
+        self._inverse = self._matrix.inverse()
+        return None
+
+    def isCreated(self):
+        return self._fn is not None
+
+    def _need(self):
+        if self._fn is None:
+            _om2._fail(status="kFailure", message="The intersector has no surface")
+        return self._fn
+
+    def _to_world(self, point):
+        return MPoint(point) * self._matrix
+
+    def _to_local_vector(self, vector):
+        return MVector(vector) * self._inverse
+
+    def getClosestPoint(self, point, nurbsPoint, maxDistance=1.7976931348623157e308):
+        fn = self._need()
+        local = MPoint(point) * self._inverse
+        found, u, v = fn.closestPoint(local)
+        distance = MPoint(found).distanceTo(local)
+        if distance > float(maxDistance):
+            _om2._fail(status="kFailure", message="No point is within the maximum distance")
+        if isinstance(nurbsPoint, MPointOnNurbs):
+            nurbsPoint.point = self._to_world(found)
+            nurbsPoint.u = float(u)
+            nurbsPoint.v = float(v)
+            nurbsPoint.normal = MVector(fn.normal(u, v)) * self._matrix
+        else:
+            _om2._fail(message="getClosestPoint needs an MPointOnNurbs to fill")
+        return None
+
+    def _hits(self, origin, direction, tolerance):
+        fn = self._need()
+        u0, u1 = fn.knotDomainInU
+        v0, v1 = fn.knotDomainInV
+        n = 24
+        grid = []
+        for i in range(n + 1):
+            u = u0 + (u1 - u0) * i / n
+            row = []
+            for j in range(n + 1):
+                v = v0 + (v1 - v0) * j / n
+                row.append(fn.getPointAtParam(u, v))
+            grid.append(row)
+        hits = []
+        for i in range(n):
+            for j in range(n):
+                ua, ub = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+                va, vb = v0 + (v1 - v0) * j / n, v0 + (v1 - v0) * (j + 1) / n
+                corners = ((grid[i][j], ua, va), (grid[i + 1][j], ub, va), (grid[i + 1][j + 1], ub, vb), (grid[i][j + 1], ua, vb))
+                for tri in ((0, 1, 2), (0, 2, 3)):
+                    a, uu_a, vv_a = corners[tri[0]]
+                    b, uu_b, vv_b = corners[tri[1]]
+                    c, uu_c, vv_c = corners[tri[2]]
+                    got = _ni_ray_hit(origin, direction, a, b, c)
+                    if got is None:
+                        continue
+                    t, ba, bb = got
+                    point = origin + direction * t
+                    u = uu_a + (uu_b - uu_a) * ba + (uu_c - uu_a) * bb
+                    v = vv_a + (vv_b - vv_a) * ba + (vv_c - vv_a) * bb
+                    hits.append((t, u, v, point))
+        hits.sort(key=lambda h: h[0])
+        out = []
+        for hit in hits:
+            if out and abs(hit[0] - out[-1][0]) <= max(float(tolerance), 1e-5):
+                continue
+            out.append(hit)
+        return out
+
+    def getIntersects(self, rayStartingPoint, alongThisDirection, uArray, vArray, points, tolerance):
+        origin = MPoint(rayStartingPoint) * self._inverse
+        direction = self._to_local_vector(alongThisDirection)
+        if direction.length() == 0.0:
+            raise RuntimeError("(kInvalidParameter): The ray has no direction")
+        hits = self._hits(origin, direction, tolerance)
+        uArray[:] = [float(h[1]) for h in hits]
+        vArray[:] = [float(h[2]) for h in hits]
+        points[:] = [self._to_world(h[3]) for h in hits]
+        return None
+
+    def getIntersect(self, rayStartingPoint, alongThisDirection, u, v, pntOfIntersection, tolerance):
+        origin = MPoint(rayStartingPoint) * self._inverse
+        direction = self._to_local_vector(alongThisDirection)
+        if direction.length() == 0.0:
+            raise RuntimeError("(kInvalidParameter): The ray has no direction")
+        hits = self._hits(origin, direction, tolerance)
+        if not hits:
+            _om2._fail(status="kFailure", message="The ray does not hit the surface")
+        t, uu, vv, point = hits[0]
+        _put(u, float(uu))
+        _put(v, float(vv))
+        _copy(pntOfIntersection, self._to_world(point))
+        return None
 
 
 def _all_names():

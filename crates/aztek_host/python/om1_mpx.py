@@ -2,6 +2,7 @@
 # constraints and IK solvers are 1.0 only in the reference: its 2.0 API has no MPxTransform, MPxConstraint or
 # MPxIkSolverNode.
 
+import math as _math
 import struct as _struct
 
 import aztek.api.OpenAztek as _om2
@@ -418,6 +419,80 @@ class cvar:
 def asMPxPtr(obj):
     """1.0 creators hand their instance over through this; here the instance is the pointer."""
     return obj
+
+
+class MPxCustomEvaluator:
+    """The base for a custom evaluator.
+
+    Aztek evaluates its graph directly and has no evaluation manager to hand subgraphs to, so an evaluator's state is
+    kept here and the graph and cluster calls are answered without a graph to walk: a node is never marked, a cluster
+    never initializes and no execution is pruned. A plug-in that derives from this class can override the virtual
+    calls; the host does not call them.
+    """
+
+    kConsolidateNone = 0
+    kConsolidateSubgraph = 1
+    kConsolidateFlood = 2
+
+    def __init__(self):
+        self._active = False
+        self._ready = False
+        self._consolidation = MPxCustomEvaluator.kConsolidateNone
+
+    @staticmethod
+    def className():
+        return "MPxCustomEvaluator"
+
+    def active(self, status=None):
+        return self._active
+
+    def setActive(self, isNowActive, status=None):
+        self._active = bool(isNowActive)
+        return None
+
+    def ready(self, status=None):
+        return self._ready
+
+    def setReady(self, isNowReady, status=None):
+        self._ready = bool(isNowReady)
+        return None
+
+    def consolidation(self, status=None):
+        return self._consolidation
+
+    def setConsolidation(self, newType, status=None):
+        if newType not in (self.kConsolidateNone, self.kConsolidateSubgraph, self.kConsolidateFlood):
+            raise RuntimeError("(kInvalidParameter): Unknown consolidation type")
+        self._consolidation = newType
+        return None
+
+    def markIfSupported(self, node):
+        # Without an evaluation manager no node is scheduled through a custom evaluator.
+        return False
+
+    def preEvaluate(self, graph):
+        return None
+
+    def postEvaluate(self, graph):
+        return None
+
+    def clusterInitialize(self, cluster):
+        return False
+
+    def clusterReady(self, cluster):
+        return False
+
+    def clusterTerminate(self, cluster):
+        return None
+
+    def clusterEvaluate(self, cluster):
+        return None
+
+    def wantPruneExecution(self):
+        return False
+
+    def pruneExecution(self, cluster):
+        return False
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1154,6 +1229,281 @@ class MFnPlugin(_om2.MFnPlugin):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Motion paths
+
+
+def _mp_num(long, short, kind, default):
+    return _om1._to1(_om2.MFnNumericAttribute().create(long, short, kind, default))
+
+
+def _mp_unit(long, short, kind, default=0.0):
+    return _om1._to1(_om2.MFnUnitAttribute().create(long, short, kind, default))
+
+
+def _mp_enum(long, short, fields, default=0):
+    fn = _om2.MFnEnumAttribute()
+    made = fn.create(long, short, default)
+    for i, name in enumerate(fields):
+        fn.addField(name, i)
+    return _om1._to1(made)
+
+
+def _mp_message(long, short):
+    return _om1._to1(_om2.MFnMessageAttribute().create(long, short))
+
+
+def _mp_matrix(long, short):
+    return _om1._to1(_om2.MFnMatrixAttribute().create(long, short))
+
+
+def _mp_compound(long, short, children):
+    fn = _om2.MFnCompoundAttribute()
+    made = fn.create(long, short)
+    for child in children:
+        fn.addChild(child)
+    return _om1._to1(made)
+
+
+def _mp_data_value(data, name, short):
+    """A value from a data block (or a plain mapping) under its long or short name."""
+    values = getattr(data, "_values", None)
+    if values is None and isinstance(data, dict):
+        values = data
+    if values is None:
+        return None
+    for key in (name, short):
+        if key in values:
+            return values[key]
+    return None
+
+
+def _mp_curve(data):
+    value = _mp_data_value(data, "pathGeometry", "pg")
+    if value is None:
+        return None
+    for getter in ("asMObject",):
+        if hasattr(value, getter):
+            try:
+                value = getattr(value, getter)()
+            except Exception:
+                return None
+            break
+    if isinstance(value, _om1.MDagPath):
+        path = _om1.MDagPath(value)
+        if path.hasFn(_om1.MFn.kTransform):
+            path.extendToShape()
+        if not path.hasFn(_om1.MFn.kNurbsCurve):
+            return None
+        return _om2.MFnNurbsCurve(path)
+    if isinstance(value, _om1.MObject) and not value.isNull() and value.hasFn(_om1.MFn.kNurbsCurve):
+        return _om2.MFnNurbsCurve(value)
+    return None
+
+
+def _mp_rotate(vector, axis, angle):
+    """`vector` turned by `angle` radians about the unit `axis`."""
+    if angle == 0.0:
+        return _om1.MVector(vector)
+    half = 0.5 * angle
+    length = axis.length()
+    if length == 0.0:
+        return _om1.MVector(vector)
+    ux, uy, uz = axis[0] / length * _math.sin(half), axis[1] / length * _math.sin(half), axis[2] / length * _math.sin(half)
+    w = _math.cos(half)
+    vx, vy, vz = vector[0], vector[1], vector[2]
+    tx = 2.0 * (uy * vz - uz * vy)
+    ty = 2.0 * (uz * vx - ux * vz)
+    tz = 2.0 * (ux * vy - uy * vx)
+    return _om1.MVector(
+        vx + w * tx + (uy * tz - uz * ty),
+        vy + w * ty + (uz * tx - ux * tz),
+        vz + w * tz + (ux * ty - uy * tx),
+    )
+
+
+class MPxMotionPathNode(MPxNode):
+    """A motion path node's path frame.
+
+    The host has motionPath nodes, but a plug-in node registered as a motion path node is not driven by the host's
+    path evaluation, so the calls here do the path work themselves from the block's pathGeometry: the curve is sampled
+    by arc length and the frame is built from its tangent and the world up. A block without a curve gives the
+    identity frame. pathGeometry is a message attribute in this build because the host has no typed NURBS-data
+    attribute channel.
+    """
+
+    kUpScene = 0
+    kUpObject = 1
+    kUpObjectRotation = 2
+    kUpVector = 3
+    kUpNormal = 4
+
+    uValue = _mp_num("uValue", "u", _om2.MFnNumericData.kDouble, 0.0)
+    frontTwist = _mp_unit("frontTwist", "ft", _om2.MFnUnitAttribute.kAngle)
+    upTwist = _mp_unit("upTwist", "ut", _om2.MFnUnitAttribute.kAngle)
+    sideTwist = _mp_unit("sideTwist", "st", _om2.MFnUnitAttribute.kAngle)
+    flowNode = _mp_message("flowNode", "fn")
+    pathGeometry = _mp_message("pathGeometry", "pg")
+    positionMarkerTime = _mp_unit("positionMarkerTime", "pmt", _om2.MFnUnitAttribute.kTime)
+    orientationMarkerTime = _mp_unit("orientationMarkerTime", "omt", _om2.MFnUnitAttribute.kTime)
+    follow = _mp_num("follow", "fol", _om2.MFnNumericData.kBoolean, True)
+    normal = _mp_num("normal", "n", _om2.MFnNumericData.k3Float, [0.0, 1.0, 0.0])
+    inverseUp = _mp_num("inverseUp", "iu", _om2.MFnNumericData.kBoolean, False)
+    inverseFront = _mp_num("inverseFront", "if", _om2.MFnNumericData.kBoolean, False)
+    frontAxis = _mp_enum("frontAxis", "fa", ["x", "y", "z"], 1)
+    upAxis = _mp_enum("upAxis", "ua", ["x", "y", "z"], 2)
+    worldUpType = _mp_enum("worldUpType", "wut", ["scene", "object", "objectrotation", "vector", "normal"], 0)
+    worldUpVector = _mp_num("worldUpVector", "wuv", _om2.MFnNumericData.k3Float, [0.0, 1.0, 0.0])
+    worldUpMatrix = _mp_matrix("worldUpMatrix", "wum")
+    bank = _mp_num("bank", "b", _om2.MFnNumericData.kBoolean, False)
+    bankScale = _mp_num("bankScale", "bs", _om2.MFnNumericData.kDouble, 1.0)
+    bankThreshold = _mp_num("bankThreshold", "bt", _om2.MFnNumericData.kDouble, 0.0)
+    fractionMode = _mp_num("fractionMode", "fm", _om2.MFnNumericData.kBoolean, False)
+    updateOrientationMarkers = _mp_num("updateOrientationMarkers", "uom", _om2.MFnNumericData.kBoolean, True)
+    allCoordinates = _om1._to1(_om2.MFnNumericAttribute().createPoint("allCoordinates", "ac"))
+    xCoordinate = _mp_num("xCoordinate", "xc", _om2.MFnNumericData.kDouble, 0.0)
+    yCoordinate = _mp_num("yCoordinate", "yc", _om2.MFnNumericData.kDouble, 0.0)
+    zCoordinate = _mp_num("zCoordinate", "zc", _om2.MFnNumericData.kDouble, 0.0)
+    orientMatrix = _mp_matrix("orientMatrix", "om")
+    rotateX = _mp_unit("rotateX", "rx", _om2.MFnUnitAttribute.kAngle)
+    rotateY = _mp_unit("rotateY", "ry", _om2.MFnUnitAttribute.kAngle)
+    rotateZ = _mp_unit("rotateZ", "rz", _om2.MFnUnitAttribute.kAngle)
+    rotate = _mp_compound("rotate", "r", (rotateX, rotateY, rotateZ))
+    rotateOrder = _mp_enum("rotateOrder", "ro", ["xyz", "yzx", "zxy", "xzy", "yxz", "zyx"], 0)
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def type(self):
+        return MPxNode.kMotionPathNode
+
+    def _frame(self, data, f, worldUp=None):
+        """The point, front, side and up at fraction f: the curve's tangent and a world-up frame."""
+        front = _om1.MVector(0.0, 0.0, 1.0)
+        side = _om1.MVector(1.0, 0.0, 0.0)
+        up = _om1.MVector(0.0, 1.0, 0.0)
+        point = _om1.MPoint()
+        curve = _mp_curve(data)
+        if curve is not None:
+            f = float(f)
+            f = 0.0 if f < 0.0 else (1.0 if f > 1.0 else f)
+            total = float(curve.length())
+            param = float(curve.findParamFromLength(f * total))
+            point = _om1.MPoint(curve.getPointAtParam(param))
+            tangent = _om1.MVector(curve.tangent(param))
+            if tangent.length() > 0.0:
+                front = tangent.normal()
+        world = _om1.MVector(worldUp) if worldUp is not None else _om1.MVector(0.0, 1.0, 0.0)
+        if world.length() == 0.0:
+            world = _om1.MVector(0.0, 1.0, 0.0)
+        up = world - front * (world * front)
+        if up.length() < 1e-8:
+            up = _om1.MVector(0.0, 0.0, 1.0) - front * (_om1.MVector(0.0, 0.0, 1.0) * front)
+        if up.length() < 1e-8:
+            up = _om1.MVector(1.0, 0.0, 0.0)
+        up = up.normal()
+        side = (up ^ front).normal()
+        return point, front, side, up
+
+    def position(self, data, f, status=None):
+        point, _, _, _ = self._frame(data, f)
+        return point
+
+    def getVectors(self, data, f, front, side, up, worldUp=None):
+        _, f0, s0, u0 = self._frame(data, f, worldUp)
+        _om1._copy(front, f0)
+        _om1._copy(side, s0)
+        _om1._copy(up, u0)
+        return None
+
+    def banking(self, data, f, worldUp, bankScale, bankLimit, status=None):
+        _, front, _, up = self._frame(data, f, worldUp)
+        w = _om1.MVector(worldUp)
+        w = w - front * (w * front)
+        if w.length() < 1e-8:
+            return _om1.MQuaternion()
+        w = w.normal()
+        cross = up ^ w
+        angle = _math.atan2(cross * front, up * w) * float(bankScale)
+        limit = abs(float(bankLimit))
+        if limit > 0.0:
+            angle = max(-limit, min(limit, angle))
+        return _om1.MQuaternion(angle, front)
+
+    def evaluatePath(self, data, u, uRange, wraparound, sideOffset, upOffset, follow, inverseFront, inverseUp,
+                     frontAxis, upAxis, frontTwist, upTwist, sideTwist, bank, bankScale, bankLimit,
+                     resultPosition, resultOrientation):
+        span = float(uRange)
+        f = 0.0 if span == 0.0 else float(u) / span
+        if wraparound:
+            f = self.wraparoundFractionalValue(f)
+        point, front, side, up = self._frame(data, f)
+        if not follow:
+            front, side, up = _om1.MVector(0.0, 0.0, 1.0), _om1.MVector(1.0, 0.0, 0.0), _om1.MVector(0.0, 1.0, 0.0)
+        if inverseFront:
+            front = -front
+        if inverseUp:
+            up = -up
+        point = point + side * float(sideOffset) + up * float(upOffset)
+        if frontTwist:
+            side = _mp_rotate(side, front, float(frontTwist))
+            up = _mp_rotate(up, front, float(frontTwist))
+        if upTwist:
+            front = _mp_rotate(front, up, float(upTwist))
+            side = _mp_rotate(side, up, float(upTwist))
+        if sideTwist:
+            front = _mp_rotate(front, side, float(sideTwist))
+            up = _mp_rotate(up, side, float(sideTwist))
+        if bank:
+            q = self.banking(data, f, _om1.MVector(0.0, 1.0, 0.0), bankScale, bankLimit)
+            axis = _om1.MVector(q.x, q.y, q.z)
+            if axis.length() > 0.0:
+                angle = 2.0 * _math.atan2(axis.length(), q.w)
+                side = _mp_rotate(side, axis, angle)
+                up = _mp_rotate(up, axis, angle)
+        _om1._copy(resultPosition, point)
+        _om1._copy(resultOrientation, self.matrix(front, side, up, int(frontAxis), int(upAxis)))
+        return None
+
+    def parametricToFractional(self, u, status=None):
+        # The path parameter and the fraction cover the same 0..1 span here.
+        return float(u)
+
+    def fractionalToParametric(self, f, status=None):
+        return float(f)
+
+    def wraparoundFractionalValue(self, f, status=None):
+        f = float(f)
+        if f < 0.0:
+            return f - _math.floor(f)
+        if f > 1.0:
+            return f - _math.floor(f)
+        return f
+
+    def matrix(self, front, side, up, frontAxisIdx=1, upAxisIdx=2, status=None):
+        if frontAxisIdx == upAxisIdx or not 0 <= frontAxisIdx < 3 or not 0 <= upAxisIdx < 3:
+            raise RuntimeError("(kInvalidParameter): The front and up axes must be two different axes")
+        rows = [None, None, None]
+        f = _om1.MVector(front).normal()
+        u = _om1.MVector(up)
+        u = (u - f * (u * f))
+        if u.length() < 1e-8:
+            u = _om1.MVector(1.0, 0.0, 0.0) - f * (_om1.MVector(1.0, 0.0, 0.0) * f)
+        if u.length() < 1e-8:
+            u = _om1.MVector(0.0, 0.0, 1.0) - f * (_om1.MVector(0.0, 0.0, 1.0) * f)
+        u = u.normal()
+        rows[int(frontAxisIdx)] = f
+        rows[int(upAxisIdx)] = u
+        free = 3 - int(frontAxisIdx) - int(upAxisIdx)
+        first, second = int(frontAxisIdx), int(upAxisIdx)
+        # The remaining axis is the cross that makes the three right handed.
+        cross = f ^ u if (first, second, free) in ((1, 2, 0), (2, 0, 1), (0, 1, 2)) else u ^ f
+        rows[free] = cross.normal()
+        return _om1.MMatrix([
+            rows[0][0], rows[0][1], rows[0][2], 0.0,
+            rows[1][0], rows[1][1], rows[1][2], 0.0,
+            rows[2][0], rows[2][1], rows[2][2], 0.0,
+            0.0, 0.0, 0.0, 1.0,
+        ])
 # Geometry iterators and file resolvers
 
 
