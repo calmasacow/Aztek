@@ -6864,7 +6864,82 @@ command; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_edit_metadata_window.rs` and the batch script
 `crates/aztek_host/tests/batch/edit_metadata_window.mel`.
 
+## Dynamics relationship editor
+
+07/12/2026. `dynRelEditorPane` (14 procedures) builds the dynamics relationship editor: an outliner filtered by the
+nucleus solver, the solver and selection-mode menus, and a tree that pairs each selected dynamic body with the fields,
+colliders and emitters it can use. Clicking an item connects or disconnects it through `connectDynamic`, and the
+selection and mode changes rebuild the tree. The collider list comes from the collider nodes' input meshes and a shared
+solver stands in for the per-body collision query; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs` and the batch script
+`crates/aztek_host/tests/batch/dyn_rel_editor_pane.mel`.
 
 ## Hypergraph editing callbacks
 
 07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
+
+## Crack shatter
+
+07/12/2026. `crackShatter` (14 procedures) cracks a polygon mesh from a picked vertex or CV and breaks it into shards.
+A crack is a chain of `polySplit` cuts that crosses one face at a time; each next segment is the previous direction
+turned into the new face's plane, meeting the far edge at the line intersection, with the optional random perturbation
+and a fallback edge and point when the line misses. The cracks are checked for crossings and for edges another crack
+split, faces are flood-filled into shard regions across the non-crack edges, and the regions are chipped off and
+separated. The options keep, hide, delete or parent the source object and run a post operation or make rigid bodies per
+shard. NURBS surfaces are converted first; the differences are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_crack_shatter.rs` and the batch script `crates/aztek_host/tests/batch/crack_shatter.mel`.
+## Create Node panel
+
+07/12/2026. `createNodePanel` (14 procedures) declares and builds the Create Node panel. Its tree lists the node types by
+category, the Options menu keeps the shading-group and placement defaults, the library switch rebuilds the tree, and a
+plug-in load or unload refreshes every open panel. The host has no node tree lister, so the panel uses a tree view filled
+by the render bar's tree content and keeps its library in an option variable; the limitation is in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_create_node_panel.rs` and the batch script
+`crates/aztek_host/tests/batch/create_node_panel.mel`.
+
+## Colour-space Attribute Editor controls
+
+08/12/2026. `AEcolorSpaceNew`, `PPcolorSpaceControl` and `AEcolorSpaceReplace` build and refresh the input colour-space
+menu from `getInputColorSpaceNames()`, group its entries by space family, show the description, mark a missing or
+inactive space, and keep the menu in step with the configuration and the scene's colour management through
+`onColorSpaceProceduresConfigChange`, `onColorSpaceProceduresAttributeChange`,
+`onColorSpaceProceduresEnableChange` and `setColorSpaceAttrCB`. `AEinvertViewNameUsedNew` and
+`AEinvertViewNameStrNew` (with their `Imp` and `PP` entry points and `Replace` refreshes) add the use switch and the
+view-name menu, and `onViewNameUsedAttrEnable`, `onViewNameUsedAttrChange`, `onInvertViewNameUsedWhenColorSpaceAttrChange`,
+`onViewNameStrAttrEnable`, `onViewNameStrAttrChange`, `updateInvertViewNameStrMenu`, `setViewNameUsedAttrCB` and
+`setViewNameStrAttrCB` keep them consistent. `AEignoreColorSpaceNew`, `PPignoreColorSpaceControl`,
+`AEignoreColorSpaceReplace`, `onIgnoreColorSpaceAttrEnable`, `onIgnoreColorSpaceAttrChange` and
+`setIgnoreColorSpaceAttrCB` cover the file-rule switch. The per-node switches and the per-space family/view queries are
+not stored here, so the scene setting and option variables stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_color_space_procedures.rs` and the batch script
+`crates/aztek_host/tests/batch/color_space_procedures.mel`.
+
+## Retargeter bookkeeping
+
+08/12/2026. `RetargeterCreate`, `RetargeterDelete`, `RetargeterGetName`, `RetargeterGetCharacter`,
+`RetargeterGetSource`, `RetargeterGetDestination`, `RetargeterExists` and `RetargeterIsConnected` make and identify the
+retargeter node and its character. `RetargeterAddMapping`, `RetargeterDeleteMapping`,
+`RetargeterDeleteAllMappings`, `RetargeterGetMappings`, `RetargeterGetNumMappings`, `RetargeterHasMapping`,
+`RetargeterValidateMapping`, `RetargeterGetDestinationsForMapping`, `RetargeterDestinationAttributes`,
+`RetargeterAssignedElementIndices`, `RetargeterSetMappingOffsets`, `RetargeterGetMappingOffsets` and
+`RetargeterRemoveInvalidMappings` keep the per-body translate and rotate mappings, their destination rigs, ids and
+offsets. `RetargeterConnect` and `RetargeterDisconnect` report the connection state, `RetargeterReadFromFile` and
+`RetargeterWriteToFile` round-trip the mappings, and `RetargeterTypeEnumToString` names the two types. Mappings are
+plain nodes with the channels the procedures use, and the file bridge is a plain line per mapping;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
+`crates/aztek_host/tests/batch/retargeter.mel`.
+
+## Panel Editor
+
+08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
+and `panelEd_UpdatePanelTab`, `panelEd_UpdateLayoutTab`, `panelEd_UpdateLayoutTextField`, `panelEd_UpdateOptMenuPanelItems`
+and `panelEd_UpdateLayoutEditTab` fill and refresh it. `saveCurrentAsNamedLayout`, `applyNamedPanelLayout`,
+`deleteNamedPanelLayout`, `panelEd_LayoutNameChanged`, `panelConfig_melToUI`, `panelEd_ConfigChange` and
+`panelEd_PaneSeparatorChanged` keep the named layouts, their configuration and pane sizes;
+`panelEd_LayoutDependenceChange` and `panelEd_LayoutDependenceUpdate` handle the scene-dependent switch and the fixed
+states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnAction` change one pane. `panelEd_NewPanel`,
+`panelEd_RenamePanel`, `panelEd_DeletePanel`, `panelEd_PanelSelectionChanged`, `panelEd_LayoutSelectionChanged`,
+`panelEd_PanelOptMenuChanged`, `panelEd_GenerateLayoutTypes` and `putCurrentNamedLayoutOnShelf` cover the panel list and
+the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
+where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
