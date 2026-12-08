@@ -584,6 +584,8 @@ void ScriptUi::add_builtin_editor(const QString& name, const QString& kind, QWid
     it->path = it->name = name;
     it->kind = kind;
     it->w = w;
+    // The name scripts know it by, for MQtUtil.findControl; its object name stays as the style sheet knows it.
+    if (w) w->setProperty("azControl", name);
     items_.insert(name, it);
 }
 

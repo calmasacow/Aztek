@@ -132,3 +132,7 @@ _thin_classes(
     ],
     globals(),
 )
+
+
+# The 3D views' draw messages, kept with the other messages.
+MUiMessage = _om._MUiMessage

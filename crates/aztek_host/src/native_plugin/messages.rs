@@ -7,6 +7,10 @@
 //! A message about a node that has gone (removed, undone) is sent once it has: the node's name, type and place are
 //! answered for it while its callbacks run (`departed_info`). The delete command's own nodes get their about-to-delete
 //! and pre-removal messages while they are still there.
+//!
+//! Python's MAnimMessage, MModelMessage and MUiMessage watch here too: the curves a command edited and what it did to
+//! their keys (each curve's keys kept while a keyframe callback is there, and compared after each command), the
+//! duplicate command, and each model panel's draw.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -106,6 +110,16 @@ struct Watch {
 /// Python's callback ids: apart from compiled plug-ins'.
 static NEXT_PYTHON: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(1 << 40);
 
+/// One key as a keyframe callback saw it.
+#[derive(Debug, Clone, PartialEq)]
+struct KeySeen {
+    t: f64,
+    v: f64,
+    itt: &'static str,
+    ott: &'static str,
+    breakdown: bool,
+}
+
 #[derive(Default)]
 struct State {
     dispatching: bool,
@@ -116,6 +130,8 @@ struct State {
     /// Nodes the delete command told of before it deleted them.
     told: HashSet<NodeId>,
     reply: Option<Value>,
+    /// Each curve's keys as keyframe callbacks last saw them, while any is there.
+    keys: HashMap<NodeId, Vec<KeySeen>>,
     /// The file commands running, each with whether it sends its messages: one inside another of its kind (a file -new
     /// running newScene) doesn't.
     running: Vec<(FileOp, bool)>,
@@ -139,6 +155,7 @@ fn mask_of(w: &Watch) -> u32 {
         "connection" | "preConnection" => NOTE_NODES | NOTE_CONNECTIONS,
         "nameChanged" => NOTE_NAMES,
         "uuidChanged" => NOTE_UUIDS,
+        "animCurveEdited" | "animKeyframeEdited" => NOTE_NODES | NOTE_PLUGS,
         _ => 0,
     }
 }
@@ -175,7 +192,14 @@ pub(crate) fn watch(s: &mut Session, a: &Value) -> Result<Value, String> {
     match w.kind.as_str() {
         "scene" | "time" | "nodeAdded" | "nodeRemoved" | "connection" | "preConnection" | "dag" | "attributeChanged"
         | "attributeAddedOrRemoved" | "dirty" | "dirtyPlug" | "nameChanged" | "uuidChanged" | "aboutToDelete"
-        | "preRemoval" | "destroyed" | "connectionFailed" | "namespaceRenamed" | "uuidCheck" | "keyableOverride" => {}
+        | "preRemoval" | "destroyed" | "connectionFailed" | "namespaceRenamed" | "uuidCheck" | "keyableOverride"
+        | "animCurveEdited" | "beforeDuplicate" | "afterDuplicate" | "viewRender" => {}
+        "animKeyframeEdited" => {
+            if !any_watch(|x| x.kind == "animKeyframeEdited") {
+                let seen = all_keys(s);
+                STATE.with(|st| st.borrow_mut().keys = seen);
+            }
+        }
         "matrix" | "worldMatrix" => {
             let chain = matrix_chain(s, w.node.max(0) as NodeId, w.kind == "worldMatrix");
             STATE.with(|st| st.borrow_mut().matrices.insert(id, chain));
@@ -206,6 +230,9 @@ pub(crate) fn watch_python(s: &mut Session, a: &Value) -> Result<Value, String> 
 pub(crate) fn unwatch(id: i64) {
     let had = WATCHES.with(|w| w.borrow_mut().remove(&id).is_some());
     STATE.with(|st| st.borrow_mut().matrices.remove(&id));
+    if had && !any_watch(|x| x.kind == "animKeyframeEdited") {
+        STATE.with(|st| st.borrow_mut().keys.clear());
+    }
     if had {
         recount();
     }
@@ -402,6 +429,11 @@ fn before(s: &mut Session, name: &str, a: &mut Args) -> Result<(), CommandError>
         tell_doomed(s, a);
         return Ok(());
     }
+    if name == "duplicate" && !on(a, "query") {
+        let ids = watches_where(|w| w.kind == "beforeDuplicate");
+        send(s, &ids, &json!({}));
+        return Ok(());
+    }
     let Some(op) = file_op(name, a) else { return Ok(()) };
     // An open clears the scene on its way: that's no new scene of its own.
     let inner = STATE.with(|st| st.borrow().running.iter().any(|(o, _)| *o == op || (op == FileOp::New && *o == FileOp::Open)));
@@ -491,6 +523,11 @@ fn before_file(s: &mut Session, name: &str, a: &mut Args, op: FileOp) -> Result<
 fn after(s: &mut Session, name: &str, a: &Args, ok: bool) {
     // What the command did to the scene first: a file read's nodes arrive before its after messages.
     dispatch(s);
+    if name == "duplicate" && ok && !on(a, "query") {
+        let ids = watches_where(|w| w.kind == "afterDuplicate");
+        send(s, &ids, &json!({}));
+        return;
+    }
     if name == "namespace" && ok {
         if let Some(Value::Array(pair)) = a.flags.get("rename") {
             let (old, new) = (pair.first().and_then(Value::as_str).unwrap_or(""), pair.get(1).and_then(Value::as_str).unwrap_or(""));
@@ -670,6 +707,7 @@ pub(crate) fn dispatch(s: &mut Session) {
         }
         let departed = STATE.with(|st| st.borrow().departed.clone());
         let mut calls = calls_for(s, &events, &departed);
+        calls.extend(anim_calls(s, &events, &departed));
         calls.extend(timed);
         calls.extend(matrices);
         for (ids, payload) in calls {
@@ -940,4 +978,161 @@ fn matrix_calls(s: &mut Session) -> Vec<(Vec<i64>, Value)> {
         }
     }
     out
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Animation curves, duplicates and view draws
+
+fn keys_seen(s: &Session, curve: NodeId) -> Vec<KeySeen> {
+    aztek_scene::anim::keys_of(&s.graph, curve)
+        .keys
+        .iter()
+        .map(|k| KeySeen { t: k.t, v: k.v, itt: k.itt.name(), ott: k.ott.name(), breakdown: k.breakdown })
+        .collect()
+}
+
+fn all_keys(s: &Session) -> HashMap<NodeId, Vec<KeySeen>> {
+    s.graph.nodes().into_iter().filter(|&n| aztek_scene::anim::is_curve(&s.graph, n)).map(|n| (n, keys_seen(s, n))).collect()
+}
+
+/// A scene being replaced or read: its curves aren't edits.
+fn reading_scene() -> bool {
+    STATE.with(|st| {
+        st.borrow().running.iter().any(|(op, _)| {
+            matches!(op, FileOp::New | FileOp::Open | FileOp::Import | FileOp::Reference { .. } | FileOp::LoadReference | FileOp::UnloadReference | FileOp::RemoveReference)
+        })
+    })
+}
+
+/// What happened to one curve's keys, as MFnKeyframeDelta describes them: keys added and removed by time, the rest
+/// moved, revalued, retangented or turned to and from breakdowns in place.
+fn key_deltas(curve: NodeId, old: &[KeySeen], new: &[KeySeen]) -> Vec<Value> {
+    const EPS: f64 = 1e-9;
+    let mut out = Vec::new();
+    let same_time = |a: f64, b: f64| (a - b).abs() < EPS;
+    // Pairs of (old index, new index) the same key on both sides: by place when the count is the same and no time
+    // crosses another, by time otherwise.
+    let mut pairs: Vec<(usize, usize)> = Vec::new();
+    let by_place = old.len() == new.len();
+    if by_place {
+        pairs = (0..old.len()).map(|i| (i, i)).collect();
+    } else {
+        let mut used = vec![false; new.len()];
+        for (i, o) in old.iter().enumerate() {
+            match new.iter().enumerate().find(|(j, n)| !used[*j] && same_time(n.t, o.t)) {
+                Some((j, _)) => {
+                    used[j] = true;
+                    pairs.push((i, j));
+                }
+                None => out.push(json!({ "type": "addRemove", "curve": curve, "index": i, "added": false, "time": o.t, "value": o.v })),
+            }
+        }
+        for (j, n) in new.iter().enumerate() {
+            if !used[j] {
+                out.push(json!({ "type": "addRemove", "curve": curve, "index": j, "added": true, "time": n.t, "value": n.v }));
+            }
+        }
+    }
+    for (i, j) in pairs {
+        let (o, n) = (&old[i], &new[j]);
+        if !same_time(o.t, n.t) || (o.v - n.v).abs() > EPS {
+            out.push(json!({ "type": "move", "curve": curve, "index": j, "previousIndex": i, "time": n.t, "previousTime": o.t, "value": n.v, "previousValue": o.v }));
+        }
+        if o.itt != n.itt || o.ott != n.ott {
+            out.push(json!({ "type": "tangent", "curve": curve, "index": j, "inTangent": n.itt, "outTangent": n.ott, "previousInTangent": o.itt, "previousOutTangent": o.ott }));
+        }
+        if o.breakdown != n.breakdown {
+            out.push(json!({ "type": "breakdown", "curve": curve, "index": j, "isBreakdown": n.breakdown, "wasBreakdown": o.breakdown }));
+        }
+    }
+    out
+}
+
+/// MAnimMessage's calls for a command's events: the curves it edited, then what it did to their keys.
+fn anim_calls(s: &mut Session, events: &[Event], departed: &HashMap<NodeId, Departed>) -> Vec<(Vec<i64>, Value)> {
+    let curves_watched = any_watch(|w| w.kind == "animCurveEdited");
+    let keys_watched = any_watch(|w| w.kind == "animKeyframeEdited");
+    if !curves_watched && !keys_watched {
+        return Vec::new();
+    }
+    let is_curve = |s: &Session, id: NodeId| match departed.get(&id) {
+        Some(d) => d.chain.iter().any(|t| t == "animCurve"),
+        None => aztek_scene::anim::is_curve(&s.graph, id),
+    };
+    let mut edited: Vec<NodeId> = Vec::new();
+    for e in events {
+        let id = match e {
+            Event::Added(id) => *id,
+            Event::Removed(d) => d.id,
+            Event::Set(p) | Event::ElementRemoved(p) => p.node,
+            Event::Connected { dst, .. } => dst.node,
+            _ => continue,
+        };
+        if !edited.contains(&id) && is_curve(s, id) {
+            edited.push(id);
+        }
+    }
+    if reading_scene() {
+        if keys_watched {
+            let seen = all_keys(s);
+            STATE.with(|st| st.borrow_mut().keys = seen);
+        }
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if edited.is_empty() {
+        return out;
+    }
+    if curves_watched {
+        let alive: Vec<NodeId> = edited.iter().copied().filter(|&c| s.graph.node(c).is_some()).collect();
+        if !alive.is_empty() {
+            out.push((watches_where(|w| w.kind == "animCurveEdited"), json!({ "nodes": alive })));
+        }
+    }
+    if keys_watched {
+        let mut deltas: Vec<(NodeId, Vec<NodeId>, Vec<Value>)> = Vec::new();
+        for &c in &edited {
+            let new = if s.graph.node(c).is_some() { keys_seen(s, c) } else { Vec::new() };
+            let old = STATE.with(|st| {
+                let mut st = st.borrow_mut();
+                if new.is_empty() && s.graph.node(c).is_none() {
+                    st.keys.remove(&c).unwrap_or_default()
+                } else {
+                    st.keys.insert(c, new.clone()).unwrap_or_default()
+                }
+            });
+            let d = key_deltas(c, &old, &new);
+            if !d.is_empty() {
+                let driven: Vec<NodeId> = if s.graph.node(c).is_some() { aztek_scene::anim::driven_by(&s.graph, c).iter().map(|p| p.node).collect() } else { Vec::new() };
+                deltas.push((c, driven, d));
+            }
+        }
+        // Every keyframe callback hears every curve's; one on a node, its own curve's or those animating it.
+        for id in watches_where(|w| w.kind == "animKeyframeEdited") {
+            let node = WATCHES.with(|w| w.borrow().get(&id).map_or(-1, |x| x.node));
+            let mine: Vec<Value> = deltas
+                .iter()
+                .filter(|(c, driven, _)| node < 0 || *c as i64 == node || driven.iter().any(|d| *d as i64 == node))
+                .flat_map(|(_, _, d)| d.iter().cloned())
+                .collect();
+            if !mine.is_empty() {
+                out.push((vec![id], json!({ "deltas": mine })));
+            }
+        }
+    }
+    out
+}
+
+/// MUiMessage's 3D view draws: before (`post` false) and after the panel's view draws.
+pub(crate) fn view_render(s: &mut Session, panel: &str, post: bool) {
+    let msg = i64::from(post);
+    let ids = watches_where(|w| w.kind == "viewRender" && w.msg == msg && w.ty == panel);
+    if !ids.is_empty() {
+        send(s, &ids, &json!({ "panel": panel }));
+    }
+}
+
+/// Whether anything listens to a view's draws.
+pub(crate) fn view_render_watched() -> bool {
+    any_watch(|w| w.kind == "viewRender")
 }

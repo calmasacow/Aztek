@@ -4488,6 +4488,10 @@ MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute, {"getDefault": _ma_default})
 MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
+MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
+MFnIntArrayData = _v1(_om2.MFnIntArrayData)
+MFnPointArrayData = _v1(_om2.MFnPointArrayData)
+MUserData = _v1(_om2.MUserData)
 
 
 def _nd_values(self):
@@ -5866,7 +5870,12 @@ MDGMessage = _om2._msg_v1(_om2.MDGMessage, "MDGMessage")
 MDagMessage = _om2._msg_v1(_om2.MDagMessage, "MDagMessage")
 MNodeMessage = _om2._msg_v1(_om2.MNodeMessage, "MNodeMessage")
 MEventMessage = _om2._msg_v1(_om2.MEventMessage, "MEventMessage")
-for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage):
+MModelMessage = _om2._msg_v1(_om2.MModelMessage, "MModelMessage")
+MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
+# OpenAztekAnim's and OpenAztekUI's, made here with the rest.
+_MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
+_MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
+for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c

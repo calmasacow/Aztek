@@ -174,6 +174,8 @@ pub const TIME_SLIDER: &str = "timeControl1";
 pub const MAIN_PANE: &str = "MainPane";
 /// The shelves' tabs, `$gShelfTopLevel`: each shelf is a shelfLayout in it, named as its tab.
 pub const SHELF_TOP: &str = "ShelfLayout";
+/// The toolbox down the window's left side, `$gToolBox`.
+pub const TOOL_BOX: &str = "ToolBox";
 
 pub fn set_from_python(on: bool) -> bool {
     FROM_PYTHON.with(|f| f.replace(on))

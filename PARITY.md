@@ -7019,3 +7019,32 @@ The Mode menu switches between the light and shading-group lists, the List menu 
 and all shading groups, and Edit adds or removes items and makes a shading group. The host has no `lightListEditor`, so
 the panel keeps a text list and the choices in option variables; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_rend_rel_panel.rs` and the batch script `crates/aztek_host/tests/batch/rend_rel_panel.mel`.
+
+## Animation tools' API: messages, editor names, cached playback settings
+
+08/12/2026. What animation tool packages built on the Python API and Qt ask for at start-up.
+
+- `MQtUtil.findControl`, `findLayout` and `findWindow` find the application's own editors by the names scripts know
+  them by: `timeControl1`, `mainChannelBox`, `MainPane`, `outlinerPanel1`, `graphEditor1GraphEd` (the Graph Editor
+  window) and `ToolBox`. Each widget carries the name as its `azControl` property, so its object name and the style
+  sheet stay as they were; `fullName` uses it too. `$gToolBox` is `ToolBox`.
+- `MAnimMessage` (2.0 in `maya.api.OpenMayaAnim`, 1.0 in `maya.OpenMayaAnim`): curves edited (an array of the curves a
+  command changed) and keyframes edited, for every curve or those animating one node, given as keyframe deltas the
+  1.0 `MFnKeyframeDelta`, `MFnKeyframeDeltaMove`, `MFnKeyframeDeltaAddRemove`, `MFnKeyframeDeltaTangent` and
+  `MFnKeyframeDeltaBreakdown` read. Each curve's keys are kept while a keyframe callback is there and compared after
+  each command and each undo or redo: keys added and removed by time, the rest moved, revalued, given other tangents
+  or turned to and from breakdowns. A file read, new scene or reference sends none. Edit checks and the bake and
+  implicit control callbacks are taken and never called; `flushAnimKeyframeEditedCallbacks` has nothing to flush.
+- `MModelMessage`: the active list changed (a script job on `SelectionChanged`), before and after `duplicate`.
+- `MConditionMessage`: a condition's changes, with its state; the condition names and states.
+- `MUiMessage` (`maya.api.OpenMayaUI`, `maya.OpenMayaUI`): before and after a model panel's view draws.
+- `MAnimUtil`: `isAnimated`, `findAnimatedPlugs` (time curves; with `checkParent`, the DAG parents' too),
+  `findAnimation`, `findSetDrivenKeyAnimation`, `findConstraint`. `MAnimCurveChange` keeps the keys of each curve an
+  `MFnAnimCurve` edit given it changes, to undo and redo.
+- `MFnDoubleArrayData`, `MFnIntArrayData` and `MFnPointArrayData` (create, read, set, index); a plug holding array data
+  gives and takes them through `asMObject` and `setMObject`. `MUserData`.
+- `maya.OpenMayaRender` (1.0): thin, sharing the 2.0 module's viewport classes.
+- `cacheEvaluator`: Aztek keeps no evaluation cache. Settings are held and answered (fill mode asynchronous and safe
+  mode on until set), the cache holds no frames and no nodes, and filling, flushing and waiting return at once.
+
+Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.

@@ -1372,6 +1372,7 @@ void MainWindow::show_hotbox(QPoint global, bool hold) {
 void MainWindow::build_toolbox() {
     QToolBar* tb = new QToolBar("Toolbox", this);
     tb->setObjectName("toolbox");
+    tb->setProperty("azControl", "ToolBox");
     tb->setMovable(false);
     tb->setIconSize(QSize(26, 26));
     addToolBar(Qt::LeftToolBarArea, tb);
@@ -1629,6 +1630,7 @@ void MainWindow::build_bottom() {
     auto* row1 = new QHBoxLayout(time_row);
     row1->setContentsMargins(0, 0, 0, 0);
     time_slider_ = new TimeSlider(time_row);
+    time_slider_->setProperty("azControl", "timeControl1");
     auto* current = new QSpinBox(time_row);
     current_frame_ = current;
     current->setRange(-100000, 100000);
@@ -2489,6 +2491,7 @@ void MainWindow::show_uv_editor() {
 void MainWindow::show_graph_editor() {
     if (!graph_window_) {
         graph_window_ = new GraphEditor(this);
+        graph_window_->setProperty("azControl", "graphEditor1GraphEd");
         graph_window_->setWindowFlags(editor_window_flags());
         QRect g = geometry();
         graph_window_->move(g.x() + (g.width() - graph_window_->width()) / 2, g.y() + g.height() - graph_window_->height() - 140);

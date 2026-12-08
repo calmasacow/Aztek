@@ -1,5 +1,5 @@
-//! The evaluation manager's custom evaluators (`evaluator`) and the deformer evaluator's partitioning
-//! (`deformerEvaluator`).
+//! The evaluation manager's custom evaluators (`evaluator`), the deformer evaluator's partitioning
+//! (`deformerEvaluator`) and cached playback's settings (`cacheEvaluator`).
 //!
 //! Each evaluator claims the nodes it handles, in clusters, by priority: dynamics the bodies, solvers and fields;
 //! frozen the frozen nodes; invisibility the hidden DAG nodes and what only they use; deformer the deformation chains it
@@ -19,7 +19,7 @@ use crate::session::Session;
 use crate::sys_misc::print;
 
 type Cmd = CommandDef<Session>;
-use ArgType::{Any as A, Bool as B, Int as I, String as S};
+use ArgType::{Any as A, Bool as B, Float as F, Int as I, String as S};
 
 /// One evaluator: whether it runs, its priority, the node types turned on and off for it, its configuration.
 #[derive(Clone, Debug)]
@@ -62,6 +62,10 @@ fn defaults() -> Vec<Evaluator> {
 pub struct EvalState {
     evaluators: Option<Vec<Evaluator>>,
     pub deformer: DeformerSettings,
+    /// cacheEvaluator's settings, by long flag name.
+    pub cache: BTreeMap<String, Value>,
+    /// cacheEvaluator -pauseInvalidation: how many pauses are open.
+    pub cache_paused: i64,
 }
 
 impl EvalState {
@@ -573,8 +577,108 @@ fn evaluator(s: &mut Session, a: &Args) -> CmdResult {
     Ok(json!(was))
 }
 
+/// cacheEvaluator's settings that hold a value, with what they hold before anything sets them.
+const CACHE_SETTINGS: &[(&str, &str)] = &[
+    ("cacheFillMode", "asynchronous"),
+    ("cacheFillOrder", ""),
+    ("hybridCacheMode", ""),
+    ("cacheName", ""),
+    ("safeMode", "true"),
+    ("safeModeMessages", "false"),
+    ("preventFrameSkip", "false"),
+    ("dynamicsSupportEnabled", "false"),
+    ("dynamicsAsyncRefresh", "false"),
+    ("layeredEvaluationEnabled", "false"),
+    ("delegateEvaluation", "false"),
+];
+
+fn cache_default(name: &str) -> Value {
+    match CACHE_SETTINGS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d) {
+        Some("true") => json!(true),
+        Some("false") => json!(false),
+        Some(d) => json!(d),
+        None => Value::Null,
+    }
+}
+
+/// Cached playback's settings. Aztek keeps no evaluation cache: what is set is held and answered, the cache holds no
+/// frames and no nodes, and the actions that fill, flush or wait on it return at once.
+fn cache_evaluator(s: &mut Session, a: &Args) -> CmdResult {
+    let st = &mut s.extras.eval;
+    if a.bool("query") {
+        let q = crate::system_cmds::q_one(a).unwrap_or_default();
+        return Ok(match q.as_str() {
+            "cachedFrames" | "listCacheNames" | "listCachedNodes" | "cachingPoints" | "layeredEvaluationCachingPoints" | "resourceUsage" | "creationParameters" => json!([]),
+            "safeModeTriggered" | "layeredEvaluationActive" | "dynamicsSupportActive" => json!(false),
+            "pauseInvalidation" => json!(st.cache_paused > 0),
+            "valueName" => Value::Null,
+            k => st.cache.get(k).cloned().unwrap_or_else(|| cache_default(k)),
+        });
+    }
+    for (name, _) in CACHE_SETTINGS {
+        if let Some(v) = a.get(name) {
+            st.cache.insert(name.to_string(), v.clone());
+        }
+    }
+    if a.bool("pauseInvalidation") {
+        st.cache_paused += 1;
+    }
+    if a.bool("resumeInvalidation") {
+        st.cache_paused = (st.cache_paused - 1).max(0);
+    }
+    Ok(Value::Null)
+}
+
 pub fn register(c: &mut Commands<Session>) {
     use crate::system_cmds::q_flags;
+    c.register(
+        q_flags(Cmd::new(
+            "cacheEvaluator",
+            "Cached playback's settings. Aztek keeps no evaluation cache: settings are held and answered, -q -cachedFrames, \
+             -listCacheNames and -listCachedNodes are empty, and filling, flushing and waiting return at once.",
+            cache_evaluator,
+        ))
+        .positional("nodes")
+        .undoable(false)
+        .flag(f("cacheFillMode", "cfm", S, "How the cache fills: asynchronous, synchronous or syncAsync."))
+        .flag(f("cacheFillOrder", "cfo", S, "The order frames are filled in."))
+        .flag(f("cacheInvalidate", "ci", A, "Invalidate a range of the cache."))
+        .flag(f("cacheName", "cn", S, "The cache mode by name."))
+        .flag(f("cachedFrames", "cf", B, "Query: the frames in the cache."))
+        .flag(f("cachingPoints", "cp", B, "Query: the nodes the cache keeps."))
+        .flag(f("creationParameters", "cps", A, "Query: the parameters a cache mode was made with."))
+        .flag(f("delegateEvaluation", "de", B, "Whether evaluation is handed to another evaluator."))
+        .flag(f("dynamicsAsyncRefresh", "dar", B, "Whether the viewport refreshes while dynamics fill the cache."))
+        .flag(f("dynamicsSupportActive", "dsa", B, "Query: whether dynamics are cached now."))
+        .flag(f("dynamicsSupportEnabled", "dse", B, "Whether dynamics may be cached."))
+        .flag(f("flushCache", "fc", S, "Empty the cache: destroy or keep."))
+        .flag(f("flushCacheRange", "fcr", A, "Empty a range of the cache."))
+        .flag(f("flushCacheSync", "fcs", B, "Empty the cache before returning."))
+        .flag(f("flushCacheWait", "fcw", B, "Wait for the cache to empty."))
+        .flag(f("hybridCacheMode", "hcm", S, "How geometry is kept in the cache."))
+        .flag(f("layeredEvaluationActive", "lea", B, "Query: whether layered evaluation is in use."))
+        .flag(f("layeredEvaluationCachingPoints", "lec", S, "The nodes layered evaluation caches."))
+        .flag(f("layeredEvaluationEnabled", "lee", B, "Whether layered evaluation may be used."))
+        .flag(f("listCacheNames", "lcn", B, "Query: the cache modes."))
+        .flag(f("listCachedNodes", "lcd", B, "Query: the nodes in the cache."))
+        .flag(f("listValueNames", "lvn", B, "Query: the values -valueName answers."))
+        .flag(f("newAction", "na", S, "A rule's action."))
+        .flag(f("newActionParam", "nap", S, "A parameter of the rule's action."))
+        .flag(f("newFilter", "nf", S, "A rule's filter."))
+        .flag(f("newFilterParam", "nfp", S, "A parameter of the rule's filter."))
+        .flag(f("newRule", "nr", S, "Add a rule."))
+        .flag(f("newRuleParam", "nrp", S, "A parameter of the rule."))
+        .flag(f("pauseInvalidation", "pi", B, "Stop invalidating the cache until -resumeInvalidation."))
+        .flag(f("preventFrameSkip", "pfs", B, "Whether playback waits for frames to be cached."))
+        .flag(f("resetRules", "rr", B, "Go back to the default rules."))
+        .flag(f("resourceUsage", "ru", B, "Query: the memory the cache uses."))
+        .flag(f("resumeInvalidation", "ri", B, "Invalidate the cache again."))
+        .flag(f("safeMode", "sf", B, "Whether cached playback turns itself off when the scene can't be cached safely."))
+        .flag(f("safeModeMessages", "sfm", B, "Whether safe mode says why it turned cached playback off."))
+        .flag(f("safeModeTriggered", "sft", B, "Query: whether safe mode has turned cached playback off."))
+        .flag(f("valueName", "vn", S, "Query: a value about the cache."))
+        .flag(f("waitForCache", "wfc", F, "Wait for the cache to fill, up to this many seconds.")),
+    );
     c.register(
         q_flags(Cmd::new(
             "evaluator",

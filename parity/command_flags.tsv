@@ -4887,84 +4887,84 @@ button	w	done	auto
 button	width	done	auto
 buttonManip	i	missing	
 buttonManip	icon	missing	
-cacheEvaluator	cacheFillMode	missing	
-cacheEvaluator	cacheFillOrder	missing	
-cacheEvaluator	cacheInvalidate	missing	
-cacheEvaluator	cacheName	missing	
-cacheEvaluator	cachedFrames	missing	
-cacheEvaluator	cachingPoints	missing	
-cacheEvaluator	cfm	missing	
-cacheEvaluator	cfo	missing	
+cacheEvaluator	cacheFillMode	done	auto
+cacheEvaluator	cacheFillOrder	done	auto
+cacheEvaluator	cacheInvalidate	done	auto
+cacheEvaluator	cacheName	done	auto
+cacheEvaluator	cachedFrames	done	auto
+cacheEvaluator	cachingPoints	done	auto
+cacheEvaluator	cfm	done	auto
+cacheEvaluator	cfo	done	auto
 cacheEvaluator	cfs	missing	
-cacheEvaluator	ci	missing	
-cacheEvaluator	cn	missing	
-cacheEvaluator	cp	missing	
-cacheEvaluator	cps	missing	
-cacheEvaluator	creationParameters	missing	
-cacheEvaluator	dar	missing	
-cacheEvaluator	de	missing	
-cacheEvaluator	delegateEvaluation	missing	
-cacheEvaluator	dsa	missing	
-cacheEvaluator	dse	missing	
-cacheEvaluator	dynamicsAsyncRefresh	missing	
-cacheEvaluator	dynamicsSupportActive	missing	
-cacheEvaluator	dynamicsSupportEnabled	missing	
-cacheEvaluator	fc	missing	
-cacheEvaluator	fcr	missing	
-cacheEvaluator	fcs	missing	
-cacheEvaluator	fcw	missing	
-cacheEvaluator	flushCache	missing	
-cacheEvaluator	flushCacheRange	missing	
-cacheEvaluator	flushCacheSync	missing	
-cacheEvaluator	flushCacheWait	missing	
-cacheEvaluator	hcm	missing	
-cacheEvaluator	hybridCacheMode	missing	
-cacheEvaluator	layeredEvaluationActive	missing	
-cacheEvaluator	layeredEvaluationCachingPoints	missing	
-cacheEvaluator	layeredEvaluationEnabled	missing	
-cacheEvaluator	lcd	missing	
-cacheEvaluator	lcn	missing	
-cacheEvaluator	lea	missing	
-cacheEvaluator	lec	missing	
-cacheEvaluator	lee	missing	
-cacheEvaluator	listCacheNames	missing	
-cacheEvaluator	listCachedNodes	missing	
-cacheEvaluator	listValueNames	missing	
-cacheEvaluator	lvn	missing	
-cacheEvaluator	na	missing	
-cacheEvaluator	nap	missing	
-cacheEvaluator	newAction	missing	
-cacheEvaluator	newActionParam	missing	
-cacheEvaluator	newFilter	missing	
-cacheEvaluator	newFilterParam	missing	
-cacheEvaluator	newRule	missing	
-cacheEvaluator	newRuleParam	missing	
-cacheEvaluator	nf	missing	
-cacheEvaluator	nfp	missing	
-cacheEvaluator	nr	missing	
-cacheEvaluator	nrp	missing	
-cacheEvaluator	pauseInvalidation	missing	
-cacheEvaluator	pfs	missing	
-cacheEvaluator	pi	missing	
-cacheEvaluator	preventFrameSkip	missing	
-cacheEvaluator	q	missing	
-cacheEvaluator	query	missing	
-cacheEvaluator	resetRules	missing	
-cacheEvaluator	resourceUsage	missing	
-cacheEvaluator	resumeInvalidation	missing	
-cacheEvaluator	ri	missing	
-cacheEvaluator	rr	missing	
-cacheEvaluator	ru	missing	
-cacheEvaluator	safeMode	missing	
-cacheEvaluator	safeModeMessages	missing	
-cacheEvaluator	safeModeTriggered	missing	
-cacheEvaluator	sf	missing	
-cacheEvaluator	sfm	missing	
-cacheEvaluator	sft	missing	
-cacheEvaluator	valueName	missing	
-cacheEvaluator	vn	missing	
-cacheEvaluator	waitForCache	missing	
-cacheEvaluator	wfc	missing	
+cacheEvaluator	ci	done	auto
+cacheEvaluator	cn	done	auto
+cacheEvaluator	cp	done	auto
+cacheEvaluator	cps	done	auto
+cacheEvaluator	creationParameters	done	auto
+cacheEvaluator	dar	done	auto
+cacheEvaluator	de	done	auto
+cacheEvaluator	delegateEvaluation	done	auto
+cacheEvaluator	dsa	done	auto
+cacheEvaluator	dse	done	auto
+cacheEvaluator	dynamicsAsyncRefresh	done	auto
+cacheEvaluator	dynamicsSupportActive	done	auto
+cacheEvaluator	dynamicsSupportEnabled	done	auto
+cacheEvaluator	fc	done	auto
+cacheEvaluator	fcr	done	auto
+cacheEvaluator	fcs	done	auto
+cacheEvaluator	fcw	done	auto
+cacheEvaluator	flushCache	done	auto
+cacheEvaluator	flushCacheRange	done	auto
+cacheEvaluator	flushCacheSync	done	auto
+cacheEvaluator	flushCacheWait	done	auto
+cacheEvaluator	hcm	done	auto
+cacheEvaluator	hybridCacheMode	done	auto
+cacheEvaluator	layeredEvaluationActive	done	auto
+cacheEvaluator	layeredEvaluationCachingPoints	done	auto
+cacheEvaluator	layeredEvaluationEnabled	done	auto
+cacheEvaluator	lcd	done	auto
+cacheEvaluator	lcn	done	auto
+cacheEvaluator	lea	done	auto
+cacheEvaluator	lec	done	auto
+cacheEvaluator	lee	done	auto
+cacheEvaluator	listCacheNames	done	auto
+cacheEvaluator	listCachedNodes	done	auto
+cacheEvaluator	listValueNames	done	auto
+cacheEvaluator	lvn	done	auto
+cacheEvaluator	na	done	auto
+cacheEvaluator	nap	done	auto
+cacheEvaluator	newAction	done	auto
+cacheEvaluator	newActionParam	done	auto
+cacheEvaluator	newFilter	done	auto
+cacheEvaluator	newFilterParam	done	auto
+cacheEvaluator	newRule	done	auto
+cacheEvaluator	newRuleParam	done	auto
+cacheEvaluator	nf	done	auto
+cacheEvaluator	nfp	done	auto
+cacheEvaluator	nr	done	auto
+cacheEvaluator	nrp	done	auto
+cacheEvaluator	pauseInvalidation	done	auto
+cacheEvaluator	pfs	done	auto
+cacheEvaluator	pi	done	auto
+cacheEvaluator	preventFrameSkip	done	auto
+cacheEvaluator	q	done	auto
+cacheEvaluator	query	done	auto
+cacheEvaluator	resetRules	done	auto
+cacheEvaluator	resourceUsage	done	auto
+cacheEvaluator	resumeInvalidation	done	auto
+cacheEvaluator	ri	done	auto
+cacheEvaluator	rr	done	auto
+cacheEvaluator	ru	done	auto
+cacheEvaluator	safeMode	done	auto
+cacheEvaluator	safeModeMessages	done	auto
+cacheEvaluator	safeModeTriggered	done	auto
+cacheEvaluator	sf	done	auto
+cacheEvaluator	sfm	done	auto
+cacheEvaluator	sft	done	auto
+cacheEvaluator	valueName	done	auto
+cacheEvaluator	vn	done	auto
+cacheEvaluator	waitForCache	done	auto
+cacheEvaluator	wfc	done	auto
 cacheFile	af	missing	
 cacheFile	apf	missing	
 cacheFile	appendFrame	missing	

@@ -933,7 +933,17 @@ pub extern "C" fn aztek_view_resize(id: i32, width: i32, height: i32) {
 #[no_mangle]
 pub extern "C" fn aztek_view_render(id: i32) {
     with(|h| {
-        use_view(h, id, |core, v| v.render(core));
+        use_view(h, id, |core, v| {
+            // MUiMessage's callbacks on the panel this view is: before and after it draws.
+            let panel = if native_plugin::messages::view_render_watched() { panel_cmds::panel_with_camera(&v.cam_node) } else { None };
+            if let Some(p) = &panel {
+                native_plugin::messages::view_render(&mut core.s, p, false);
+            }
+            v.render(core);
+            if let Some(p) = &panel {
+                native_plugin::messages::view_render(&mut core.s, p, true);
+            }
+        });
     })
 }
 

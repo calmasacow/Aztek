@@ -1,5 +1,6 @@
-# aztek.api.OpenAztek, messages: MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage and MMessage, with
-# MFileObject, MUuid and MCallbackIdArray. Each callback is a watch the host keeps (message.pywatch); the host calls the
+# aztek.api.OpenAztek, messages: MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage,
+# MConditionMessage and MMessage, with MFileObject, MUuid and MCallbackIdArray; and, for OpenAztekAnim and OpenAztekUI,
+# MAnimMessage with the keyframe deltas its callbacks are given, and MUiMessage. Each callback is a watch the host keeps (message.pywatch); the host calls the
 # `message` hook with what happened, and the function is called as the reference's Python API calls it.
 import itertools as _itertools
 import os as _os
@@ -390,6 +391,12 @@ def _msg_call(r, p):
         mod = MDGModifier()
         fn(to1(mod), cd)
         mod.doIt()
+    elif kind == "animCurves":
+        fn(to1(MObjectArray([_msg_object(n) for n in p.get("nodes") or []])), cd)
+    elif kind == "keyDeltas":
+        fn(to1(MObjectArray([_key_delta(d) for d in p.get("deltas") or []])), cd)
+    elif kind == "panel":
+        fn(p.get("panel", ""), cd)
     return None
 
 
@@ -425,11 +432,12 @@ class MMessage:
         if r is None:
             _fail(message="No such callback")
         if r["job"] is not None:
-            try:
-                _cmds.scriptJob(kill=r["job"], force=True)
-            except Exception:
-                pass
-        else:
+            for job in r["job"] if isinstance(r["job"], list) else [r["job"]]:
+                try:
+                    _cmds.scriptJob(kill=job, force=True)
+                except Exception:
+                    pass
+        elif not r.get("local"):
             _api("message.unwatch", callback=int(id))
         # A callback may remove itself while it runs.
         r["fn"] = None
@@ -814,3 +822,155 @@ def _msg_v1(cls, name):
         if k.startswith("add"):
             ns[k] = wrap(getattr(cls, k))
     return type(name, (cls,), ns)
+
+
+def _job_callback(kind, function, clientData, jobs):
+    """A callback the host's scriptJobs call: `jobs` makes them from the function that calls it."""
+    if not callable(function):
+        _fail(message="The callback is not callable")
+    id = next(_event_ids)
+    r = {"kind": kind, "fn": function, "client": clientData, "node": -1, "job": None, "v1": _MSG_V1[0]}
+
+    def fire(*args):
+        if r["fn"] is None:
+            return
+        was = _msg_current[0]
+        _msg_current[0] = id
+        try:
+            r["fn"](*(args + (clientData,)))
+        finally:
+            _msg_current[0] = was
+
+    r["job"] = jobs(fire)
+    _msg_regs[id] = r
+    return id
+
+
+def _local_callback(kind, function, clientData):
+    """A callback the reference may call that nothing here does: held, so it can be removed, and never called."""
+    if not callable(function):
+        _fail(message="The callback is not callable")
+    id = next(_event_ids)
+    _msg_regs[id] = {"kind": kind, "fn": function, "client": clientData, "node": -1, "job": None, "v1": _MSG_V1[0], "local": True}
+    return id
+
+
+class MModelMessage(MMessage):
+    kActiveListModified = 0
+
+    @staticmethod
+    def addCallback(message, function, clientData=None):
+        if int(message) != MModelMessage.kActiveListModified:
+            _fail(message="(kInvalidParameter): no such model message")
+        return _job_callback("event", function, clientData, lambda fire: _cmds.scriptJob(event=["SelectionChanged", fire]))
+
+    @staticmethod
+    def addBeforeDuplicateCallback(function, clientData=None):
+        return _msg_add("basic", function, clientData, {"kind": "beforeDuplicate"})
+
+    @staticmethod
+    def addAfterDuplicateCallback(function, clientData=None):
+        return _msg_add("basic", function, clientData, {"kind": "afterDuplicate"})
+
+
+class MConditionMessage(MMessage):
+    @staticmethod
+    def addConditionCallback(condition, function, clientData=None):
+        name = str(condition)
+        if name not in MConditionMessage.getConditionNames():
+            _fail(message="(kInvalidParameter): no condition named %s" % name)
+
+        def jobs(fire):
+            return [
+                _cmds.scriptJob(conditionTrue=[name, lambda: fire(True)]),
+                _cmds.scriptJob(conditionFalse=[name, lambda: fire(False)]),
+            ]
+
+        return _job_callback("condition", function, clientData, jobs)
+
+    @staticmethod
+    def getConditionNames():
+        return list(_cmds.scriptJob(listConditions=True) or [])
+
+    @staticmethod
+    def getConditionState(condition):
+        return bool(_cmds.isTrue(str(condition)))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MAnimMessage and the keyframe deltas
+
+
+def _key_delta(d):
+    """A keyframe delta as an object the MFnKeyframeDelta function sets read."""
+    o = MObject()
+    o._kind = "data"
+    o._fn = {
+        "move": MFn.kKeyframeDeltaMove,
+        "addRemove": MFn.kKeyframeDeltaAddRemove,
+        "tangent": MFn.kKeyframeDeltaTangent,
+        "breakdown": MFn.kKeyframeDeltaBreakdown,
+    }.get(d.get("type"), MFn.kKeyframeDelta)
+    o._data = dict(d)
+    return o
+
+
+class _MAnimMessage(MMessage):
+    @staticmethod
+    def addAnimCurveEditedCallback(function, clientData=None):
+        return _msg_add("animCurves", function, clientData, {"kind": "animCurveEdited"})
+
+    @staticmethod
+    def addAnimKeyframeEditedCallback(function, clientData=None):
+        return _msg_add("keyDeltas", function, clientData, {"kind": "animKeyframeEdited"})
+
+    @staticmethod
+    def addNodeAnimKeyframeEditedCallback(animNode, function, clientData=None):
+        n = _msg_node(animNode)
+        return _msg_add("keyDeltas", function, clientData, {"kind": "animKeyframeEdited", "node": n}, n)
+
+    @staticmethod
+    def addAnimKeyframeEditCheckCallback(function, clientData=None):
+        return _local_callback("check", function, clientData)
+
+    @staticmethod
+    def addPreBakeResultsCallback(function, clientData=None):
+        return _local_callback("plugsModifier", function, clientData)
+
+    @staticmethod
+    def addPostBakeResultsCallback(function, clientData=None):
+        return _local_callback("plugsModifier", function, clientData)
+
+    @staticmethod
+    def addDisableImplicitControlCallback(function, clientData=None):
+        return _local_callback("plugsModifier", function, clientData)
+
+    @staticmethod
+    def flushAnimKeyframeEditedCallbacks():
+        """Keyframe callbacks are called when each command ends, so none are waiting."""
+        return None
+
+
+_MAnimMessage.__name__ = _MAnimMessage.__qualname__ = "MAnimMessage"
+
+
+class _MUiMessage(MMessage):
+    @staticmethod
+    def _panel(panelName):
+        name = str(panelName)
+        if _cmds.getPanel(typeOf=name) != "modelPanel":
+            _fail(message="(kInvalidParameter): %s is not a model panel" % name)
+        return name
+
+    @staticmethod
+    def add3dViewPreRenderMsgCallback(panelName, function, clientData=None):
+        p = _MUiMessage._panel(panelName)
+        return _msg_add("panel", function, clientData, {"kind": "viewRender", "msg": 0, "type": p})
+
+    @staticmethod
+    def add3dViewPostRenderMsgCallback(panelName, function, clientData=None):
+        p = _MUiMessage._panel(panelName)
+        return _msg_add("panel", function, clientData, {"kind": "viewRender", "msg": 1, "type": p})
+
+
+_MUiMessage.__name__ = _MUiMessage.__qualname__ = "MUiMessage"

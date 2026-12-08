@@ -94,6 +94,15 @@ pub(crate) fn active_camera() -> String {
     })
 }
 
+/// The model panel looking through a camera: a shown one first.
+pub(crate) fn panel_with_camera(camera: &str) -> Option<String> {
+    with_panels(|p| {
+        let short = camera.rsplit('|').next().unwrap_or(camera);
+        let looks = |x: &&Panel| x.kind == "modelPanel" && (x.camera == camera || x.camera.rsplit('|').next() == Some(short));
+        p.all.iter().filter(looks).find(|x| x.visible).or_else(|| p.all.iter().find(looks)).map(|x| x.name.clone())
+    })
+}
+
 fn focus_model_panel() -> String {
     with_panels(|p| {
         let focus = p.focus.clone();

@@ -813,6 +813,7 @@ fn source(name: &str) -> Option<&'static str> {
         "om1_mpx" => include_str!("../python/om1_mpx.py"),
         "pxr_shim" => include_str!("../python/pxr_shim.py"),
         "omui" => include_str!("../python/omui.py"),
+        "om1_render" => include_str!("../python/om1_render.py"),
         "maya_mixin" => include_str!("../python/maya_mixin.py"),
         "maya_misc" => include_str!("../python/maya_misc.py"),
         "skin_tools_api" => include_str!("../python/skin_tools_api.py"),

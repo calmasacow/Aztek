@@ -275,7 +275,7 @@ class _ApiImporter:
     """OpenAztek, Aztek's Python API, embedded in the host and loaded on first import.
 
     aztek.api.OpenAztek, aztek.api.OpenAztekAnim, aztek.api.OpenAztekUI and aztek.api.OpenAztekRender are the 2.0 API; aztek.OpenAztek, aztek.OpenAztekAnim,
-    aztek.OpenAztekMPx and aztek.OpenAztekUI are the 1.0 API built on them. Scripts written for the reference import
+    aztek.OpenAztekMPx, aztek.OpenAztekUI and aztek.OpenAztekRender are the 1.0 API built on them. Scripts written for the reference import
     them under the reference's names (maya.api.OpenMaya, maya.OpenMaya, ...) and get the very same modules: one module
     object, whichever name is imported first. aztek.api.OpenMaya and aztek.api.OpenMayaAnim, Aztek's earlier names,
     are kept the same way."""
@@ -290,6 +290,7 @@ class _ApiImporter:
         "aztek.OpenAztekAnim": ["om1_anim"],
         "aztek.OpenAztekMPx": ["om1_mpx"],
         "aztek.OpenAztekUI": ["omui"],
+        "aztek.OpenAztekRender": ["om_thin", "om1_render"],
     }
 
     # Other names for the same modules: the reference's, and Aztek's earlier ones.
@@ -304,6 +305,7 @@ class _ApiImporter:
         "maya.OpenMayaAnim": "aztek.OpenAztekAnim",
         "maya.OpenMayaMPx": "aztek.OpenAztekMPx",
         "maya.OpenMayaUI": "aztek.OpenAztekUI",
+        "maya.OpenMayaRender": "aztek.OpenAztekRender",
     }
 
     PACKAGES = ("aztek.api", "maya.api")
@@ -788,6 +790,7 @@ _COMPLETION_MODULES = [
     "maya.OpenMaya",
     "maya.OpenMayaAnim",
     "maya.OpenMayaUI",
+    "maya.OpenMayaRender",
     "maya.OpenMayaMPx",
     "maya.standalone",
     "maya.app",

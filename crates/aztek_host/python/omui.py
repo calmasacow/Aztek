@@ -23,7 +23,8 @@ def _pointer(widget):
 
 
 def _find(name, kinds=None):
-    """A widget by the name a command gave it: its full path or its last part."""
+    """A widget by the name a command gave it: its full path or its last part. The application's own editors carry the
+    name scripts know them by (timeControl1, mainChannelBox, MainPane...) as their azControl property."""
     widgets, shib = _binding()
     if widgets is None or not name:
         return None
@@ -32,7 +33,7 @@ def _find(name, kinds=None):
         return None
     short = str(name).split("|")[-1]
     for w in app.allWidgets():
-        if w.objectName() in (name, short) and (kinds is None or isinstance(w, kinds)):
+        if (w.objectName() in (name, short) or w.property("azControl") in (name, short)) and (kinds is None or isinstance(w, kinds)):
             return _pointer(w)
     return None
 
@@ -84,8 +85,9 @@ class MQtUtil(object):
         w = shib.wrapInstance(int(pointer), widgets.QWidget)
         names = []
         while w is not None:
-            if w.objectName():
-                names.insert(0, w.objectName())
+            n = w.property("azControl") or w.objectName()
+            if n:
+                names.insert(0, n)
             w = w.parentWidget()
         return "|".join(names)
 
@@ -174,3 +176,15 @@ class MExternalDropCallback(object):
 
     def externalDropCallback(self, doDrop, controlName, data):
         return MExternalDropCallback.kMayaDefault
+
+
+def _ui_message():
+    import aztek.OpenAztek as om1
+
+    c = om1._MUiMessage1
+    c.__module__ = "aztek.OpenAztekUI"
+    return c
+
+
+# The 3D views' draw messages, with 1.0 values.
+MUiMessage = _ui_message()

@@ -1,4 +1,5 @@
-# aztek.api.OpenAztekAnim: skin weights, the current time and animation curves.
+# aztek.api.OpenAztekAnim: skin weights, the current time, animation curves, MAnimUtil, MAnimCurveChange and
+# MAnimMessage.
 import sys as _sys
 
 from aztek.api.OpenAztek import (
@@ -25,6 +26,9 @@ from aztek.api.OpenAztek import _cmds
 
 # Deformers, as the reference has them in OpenMayaAnim.
 from aztek.api.OpenAztek import _MPxGeometryFilter as MPxGeometryFilter, _MPxDeformerNode as MPxDeformerNode
+
+# Its messages, kept with the others.
+from aztek.api.OpenAztek import _MAnimMessage as MAnimMessage
 
 
 class MFnSkinCluster(MFnDependencyNode):
@@ -370,7 +374,12 @@ class MFnAnimCurve(MFnDependencyNode):
         frame = t.asUnits(MTime.uiUnit())
         return min(range(len(ts)), key=lambda i: abs(ts[i] - frame))
 
+    def _keep(self, change):
+        if change is not None and not self._obj.isNull():
+            change._keep(self._id())
+
     def addKey(self, t, value, tangentInType=kTangentGlobal, tangentOutType=kTangentGlobal, change=None):
+        self._keep(change)
         frame = t.asUnits(MTime.uiUnit())
         kw = {"time": frame}
         if tangentInType in self._TANGENT_NAMES:
@@ -388,20 +397,23 @@ class MFnAnimCurve(MFnDependencyNode):
 
     def addKeys(self, times, values, tangentInType=kTangentGlobal, tangentOutType=kTangentGlobal, keepExistingKeys=False, change=None):
         for t, v in zip(times, values):
-            self.addKey(t, v, tangentInType, tangentOutType)
+            self.addKey(t, v, tangentInType, tangentOutType, change)
         return self
 
     def remove(self, index, change=None):
+        self._keep(change)
         frame = self._times()[index]
         _cmds.cutKey(self._curve(), time=(frame, frame), clear=True)
         return self
 
     def setValue(self, index, value, change=None):
+        self._keep(change)
         frame = self._times()[index]
         _cmds.keyframe(self._curve(), edit=True, time=(frame, frame), valueChange=self._in(value), absolute=True)
         return self
 
     def setInput(self, index, t, change=None):
+        self._keep(change)
         frame = self._times()[index]
         _cmds.keyframe(self._curve(), edit=True, time=(frame, frame), timeChange=t.asUnits(MTime.uiUnit()), absolute=True)
         return self
@@ -481,3 +493,128 @@ class MFnIkJoint(MFnTransform):
     def setPreferredAngle(self, rot):
         _set_vec_attr(self._attr("preferredAngle"), (rot.x, rot.y, rot.z))
         return self
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MAnimCurveChange and MAnimUtil
+
+from aztek.api.OpenAztek import MPlugArray, MObjectArray, MSelectionList
+
+
+class MAnimCurveChange:
+    """What MFnAnimCurve's edits given this object did, to undo and redo: each curve's keys before the first of them,
+    and after the last when undone."""
+
+    def __init__(self):
+        self._before = {}
+        self._after = {}
+        self._interactive = False
+
+    def _keep(self, curve):
+        if curve not in self._before:
+            self._before[curve] = _api("anim.keys", id=curve)
+            self._after.pop(curve, None)
+
+    def undoIt(self):
+        for curve, keys in self._before.items():
+            self._after[curve] = _api("anim.keys", id=curve)
+            _api("anim.setKeys", id=curve, keys=keys)
+        return self
+
+    def redoIt(self):
+        for curve, keys in self._after.items():
+            _api("anim.setKeys", id=curve, keys=keys)
+        return self
+
+    def isInteractive(self):
+        return self._interactive
+
+    def setInteractive(self, value):
+        self._interactive = bool(value)
+        return self
+
+
+def _anim_node(x):
+    if isinstance(x, MDagPath):
+        return x.node()
+    return x
+
+
+def _curves_of_kind(node_id, prefix):
+    """(plug name, curve id) for each curve animating the node whose type starts with the prefix: animCurveT for
+    time, animCurveU for set driven keys."""
+    out = []
+    for plug, curve in _api("anim.curves", id=node_id):
+        if _api("node.info", id=curve)["type"].startswith(prefix):
+            out.append((plug, curve))
+    return out
+
+
+def _ancestors(path):
+    p = MDagPath(path)
+    out = []
+    while p.length() > 1:
+        p.pop()
+        out.append(p.node())
+    return out
+
+
+def _anim_nodes(obj, checkParent):
+    nodes = [_anim_node(obj)]
+    if checkParent and isinstance(obj, MDagPath):
+        nodes += _ancestors(obj)
+    return nodes
+
+
+def _same_plug(name, plug):
+    return name == plug.name() or MPlug._named(name) == plug
+
+
+class MAnimUtil:
+    @staticmethod
+    def isAnimated(obj, checkParent=False):
+        if isinstance(obj, MPlug):
+            return len(MAnimUtil.findAnimation(obj)) > 0
+        if isinstance(obj, MSelectionList):
+            return any(MAnimUtil.isAnimated(obj.getDependNode(i), checkParent) for i in range(obj.length()))
+        return any(_curves_of_kind(_check_node(n), "animCurveT") for n in _anim_nodes(obj, checkParent))
+
+    @staticmethod
+    def findAnimatedPlugs(obj, checkParent=False):
+        out = MPlugArray()
+        if isinstance(obj, MSelectionList):
+            for i in range(obj.length()):
+                for p in MAnimUtil.findAnimatedPlugs(obj.getDependNode(i), checkParent):
+                    out.append(p)
+            return out
+        for n in _anim_nodes(obj, checkParent):
+            for plug, _ in _curves_of_kind(_check_node(n), "animCurveT"):
+                out.append(MPlug._named(plug))
+        return out
+
+    @staticmethod
+    def findAnimation(plug):
+        out = MObjectArray()
+        for p, curve in _curves_of_kind(_check_node(plug.node()), "animCurveT"):
+            if _same_plug(p, plug):
+                out.append(_node_object(curve))
+        return out
+
+    @staticmethod
+    def findSetDrivenKeyAnimation(plug):
+        curves, drivers = MObjectArray(), MPlugArray()
+        for p, curve in _curves_of_kind(_check_node(plug.node()), "animCurveU"):
+            if _same_plug(p, plug):
+                curves.append(_node_object(curve))
+                src = MPlug(_node_object(curve), MFnDependencyNode(_node_object(curve)).attribute("input")).source()
+                if not src.isNull():
+                    drivers.append(src)
+        return curves, drivers
+
+    @staticmethod
+    def findConstraint(plug):
+        """The constraint driving a plug, or a null object."""
+        src = plug.source()
+        if not src.isNull() and src.node().hasFn(MFn.kConstraint):
+            return src.node()
+        return MObject()

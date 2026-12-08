@@ -222,4 +222,156 @@ class MIkHandleGroup(object):
         return 0
 
 
-__all__ = ["MFnSkinCluster", "MAnimControl", "MFnAnimCurve", "MFnIkJoint", "MFnIkHandle", "MFnIkEffector", "MIkHandleGroup"]
+# ---------------------------------------------------------------------------------------------------------------------
+# Messages, the keyframe deltas their callbacks are given, MAnimUtil and MAnimCurveChange.
+
+MAnimMessage = _om1._MAnimMessage1
+MAnimMessage.__module__ = "aztek.OpenAztekAnim"
+
+
+def _delta_check(fn):
+    def check(self, obj):
+        if not obj.hasFn(fn):
+            _om1._om2._fail()
+
+    return check
+
+
+def _delta(self):
+    return self._obj._data if self._obj._kind == "data" else {}
+
+
+def _delta_time(frame):
+    u = _om1.MTime.uiUnit()
+    return _om1.MTime(float(frame), u)
+
+
+def _tangent_type(name):
+    return _oma2.MFnAnimCurve._TANGENTS.get(name, _oma2.MFnAnimCurve.kTangentGlobal)
+
+
+class MFnKeyframeDelta(_om1.MFnBase):
+    __module__ = "aztek.OpenAztekAnim"
+    _check = _delta_check(_om1.MFn.kKeyframeDelta)
+
+    def paramCurve(self):
+        return _to1(_om1._om2._node_object(int(_delta(self).get("curve", 0))))
+
+    def keyIndex(self):
+        return int(_delta(self).get("index", 0))
+
+
+class MFnKeyframeDeltaMove(MFnKeyframeDelta):
+    __module__ = "aztek.OpenAztekAnim"
+    _check = _delta_check(_om1.MFn.kKeyframeDeltaMove)
+
+    def previousIndex(self):
+        return int(_delta(self).get("previousIndex", 0))
+
+    def currentTime(self):
+        return _delta_time(_delta(self).get("time", 0.0))
+
+    def previousTime(self):
+        return _delta_time(_delta(self).get("previousTime", 0.0))
+
+    def currentValue(self):
+        return float(_delta(self).get("value", 0.0))
+
+    def previousValue(self):
+        return float(_delta(self).get("previousValue", 0.0))
+
+
+class MFnKeyframeDeltaAddRemove(MFnKeyframeDelta):
+    __module__ = "aztek.OpenAztekAnim"
+    _check = _delta_check(_om1.MFn.kKeyframeDeltaAddRemove)
+    kAdded = 0
+    kRemoved = 1
+    kReplaced = 2
+
+    def deltaType(self):
+        return self.kAdded if _delta(self).get("added") else self.kRemoved
+
+    def time(self):
+        return _delta_time(_delta(self).get("time", 0.0))
+
+    def value(self):
+        return float(_delta(self).get("value", 0.0))
+
+    def replacedValue(self):
+        return float(_delta(self).get("value", 0.0))
+
+
+class MFnKeyframeDeltaTangent(MFnKeyframeDelta):
+    __module__ = "aztek.OpenAztekAnim"
+    _check = _delta_check(_om1.MFn.kKeyframeDeltaTangent)
+
+    def inTangentType(self):
+        return _tangent_type(_delta(self).get("inTangent"))
+
+    def outTangentType(self):
+        return _tangent_type(_delta(self).get("outTangent"))
+
+    def previousInTangentType(self):
+        return _tangent_type(_delta(self).get("previousInTangent"))
+
+    def previousOutTangentType(self):
+        return _tangent_type(_delta(self).get("previousOutTangent"))
+
+
+class MFnKeyframeDeltaBreakdown(MFnKeyframeDelta):
+    __module__ = "aztek.OpenAztekAnim"
+    _check = _delta_check(_om1.MFn.kKeyframeDeltaBreakdown)
+
+    def isBreakdown(self):
+        return bool(_delta(self).get("isBreakdown"))
+
+    def wasBreakdown(self):
+        return bool(_delta(self).get("wasBreakdown"))
+
+
+def _au_plugs(obj, *args):
+    # 1.0: (obj, MPlugArray, checkParent) or (obj, checkParent).
+    arr = next((a for a in args if isinstance(a, list)), None)
+    check = next((a for a in args if isinstance(a, bool)), False)
+    got = _oma2.MAnimUtil.findAnimatedPlugs(obj, check)
+    if arr is None:
+        return _to1(got)
+    _arr_fill(arr, got)
+    return len(got) > 0
+
+
+def _au_animation(plug, arr=None):
+    got = _oma2.MAnimUtil.findAnimation(plug)
+    if arr is None:
+        return _to1(got)
+    _arr_fill(arr, got)
+    return len(got) > 0
+
+
+def _au_sdk(plug, curves=None, drivers=None):
+    c, d = _oma2.MAnimUtil.findSetDrivenKeyAnimation(plug)
+    if curves is None:
+        return _to1((c, d))
+    _arr_fill(curves, c)
+    if drivers is not None:
+        _arr_fill(drivers, d)
+    return len(c) > 0
+
+
+MAnimUtil = _v1(
+    _oma2.MAnimUtil,
+    {
+        "findAnimatedPlugs": staticmethod(_au_plugs),
+        "findAnimation": staticmethod(_au_animation),
+        "findSetDrivenKeyAnimation": staticmethod(_au_sdk),
+    },
+)
+MAnimUtil.__module__ = "aztek.OpenAztekAnim"
+MAnimCurveChange = _v1(_oma2.MAnimCurveChange)
+MAnimCurveChange.__module__ = "aztek.OpenAztekAnim"
+
+__all__ = [
+    "MFnSkinCluster", "MAnimControl", "MFnAnimCurve", "MFnIkJoint", "MFnIkHandle", "MFnIkEffector", "MIkHandleGroup",
+    "MAnimMessage", "MAnimUtil", "MAnimCurveChange", "MFnKeyframeDelta", "MFnKeyframeDeltaMove",
+    "MFnKeyframeDeltaAddRemove", "MFnKeyframeDeltaTangent", "MFnKeyframeDeltaBreakdown",
+]

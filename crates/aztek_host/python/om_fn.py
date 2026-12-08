@@ -5953,6 +5953,89 @@ class MFnData(MFnBase):
         }.get(o._fn, MFnData.kInvalid)
 
 
+class _MFnArrayData(MFnBase):
+    """A data object holding an array: made with create(), read and written in place."""
+
+    _fn = MFn.kData
+    _array = list
+
+    def _check(self, obj):
+        if not obj.hasFn(self._fn):
+            _fail()
+
+    def _items(self):
+        if self._obj.isNull():
+            _fail(message="(kInvalidParameter): no data object")
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def _item(self, v):
+        return v
+
+    def create(self, array=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = self._fn
+        o._data = [self._item(v) for v in (array or [])]
+        self._obj = o
+        return MObject(o)
+
+    def array(self):
+        return self._array(self._items())
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(v)
+        return array
+
+    def set(self, array):
+        self._items()[:] = [self._item(v) for v in array]
+        return self
+
+    def length(self):
+        return len(self._items())
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, i):
+        return self._items()[i]
+
+    def __setitem__(self, i, v):
+        self._items()[i] = self._item(v)
+
+
+class MFnDoubleArrayData(_MFnArrayData):
+    _fn = MFn.kDoubleArrayData
+    _array = MDoubleArray
+
+    def _item(self, v):
+        return float(v)
+
+
+class MFnIntArrayData(_MFnArrayData):
+    _fn = MFn.kIntArrayData
+    _array = MIntArray
+
+    def _item(self, v):
+        return int(v)
+
+
+class MFnPointArrayData(_MFnArrayData):
+    _fn = MFn.kPointArrayData
+    _array = MPointArray
+
+    def _item(self, v):
+        return MPoint(v)
+
+
+# The array data types plugs hold, by their data type names.
+_ARRAY_DATA_FN = {"doubleArray": MFn.kDoubleArrayData, "Int32Array": MFn.kIntArrayData, "pointArray": MFn.kPointArrayData}
+_ARRAY_DATA_NAME = {v: k for k, v in _ARRAY_DATA_FN.items()}
+
+
 class MFnTypedAttribute(MFnAttribute):
     def create(self, longName, shortName, dataType, defaultValue=None):
         if isinstance(dataType, MTypeId):

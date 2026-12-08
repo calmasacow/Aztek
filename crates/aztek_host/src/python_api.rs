@@ -642,6 +642,18 @@ pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
                 other => return Err(format!("(kInvalidParameter): {other}")),
             }
         }
+        "anim.curves" => {
+            // The curves animating a node, each with the plug it drives: [[plug, curve], ...].
+            let pairs = aztek_scene::anim::curves_on(g, id_of(a)?);
+            Value::Array(pairs.iter().map(|(p, c)| json!([g.plug_name(p), c])).collect())
+        }
+        "anim.keys" => aztek_scene::plug::Data::to_json(&aztek_scene::anim::keys_of(g, id_of(a)?)),
+        "anim.setKeys" => {
+            // MAnimCurveChange putting a curve's keys back as they were.
+            let keys = aztek_scene::anim::Keys::from_json(a.get("keys").unwrap_or(&Value::Null));
+            aztek_scene::anim::set_keys(g, id_of(a)?, keys).map_err(|e| e.to_string())?;
+            Value::Null
+        }
         "anim.eval" => {
             use aztek_scene::anim::{keys_of, Infinity};
             let t = a.get("frame").and_then(Value::as_f64).unwrap_or(0.0);

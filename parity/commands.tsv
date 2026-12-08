@@ -103,7 +103,7 @@ buildBookmarkMenu	done	auto
 buildKeyframeMenu	done	auto
 button	done	auto
 buttonManip	missing	
-cacheEvaluator	missing	
+cacheEvaluator	done	auto
 cacheFile	missing	
 cacheFileCombine	missing	
 cacheFileMerge	missing	

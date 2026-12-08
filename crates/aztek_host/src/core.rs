@@ -132,6 +132,7 @@ impl Core {
         c.mel_state.set_global_string("gChannelBoxName", crate::channel_box::MAIN);
         c.mel_state.set_global_string("gMainPane", crate::scriptui::MAIN_PANE);
         c.mel_state.set_global_string("gShelfTopLevel", crate::scriptui::SHELF_TOP);
+        c.mel_state.set_global_string("gToolBox", crate::scriptui::TOOL_BOX);
         c.ensure_defaults();
         #[cfg(feature = "python")]
         crate::python::register_commands(&mut c.s);

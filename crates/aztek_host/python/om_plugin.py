@@ -2992,3 +2992,16 @@ class MPxFileTranslator:
     @staticmethod
     def fileAccessMode():
         return MPxFileTranslator._mode
+
+
+class MUserData:
+    """Data a plug-in hangs on a draw or a cache for itself: whether it is dropped once used."""
+
+    def __init__(self, deleteAfterUse=False):
+        self._delete_after_use = bool(deleteAfterUse)
+
+    def deleteAfterUse(self):
+        return self._delete_after_use
+
+    def setDeleteAfterUse(self, deleteAfterUse):
+        self._delete_after_use = bool(deleteAfterUse)

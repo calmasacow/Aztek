@@ -1740,6 +1740,11 @@ _FN_BASES = {
     MFn.kMeshVtxFaceComponent: [MFn.kMeshComponent, MFn.kDoubleIndexedComponent, MFn.kComponent],
     MFn.kCurveCVComponent: [MFn.kSingleIndexedComponent, MFn.kComponent],
     MFn.kCurveEPComponent: [MFn.kSingleIndexedComponent, MFn.kComponent],
+    # The keyframe deltas MAnimMessage's callbacks are given.
+    MFn.kKeyframeDeltaMove: [MFn.kKeyframeDelta],
+    MFn.kKeyframeDeltaAddRemove: [MFn.kKeyframeDelta],
+    MFn.kKeyframeDeltaTangent: [MFn.kKeyframeDelta],
+    MFn.kKeyframeDeltaBreakdown: [MFn.kKeyframeDelta],
 }
 _FN_NAMES = {v: k for k, v in reversed(list(MFn.__dict__.items())) if k.startswith("k") and isinstance(v, int)}
 
@@ -1829,7 +1834,7 @@ class MObject:
         if k == "comp":
             return [self._fn] + _FN_BASES.get(self._fn, [MFn.kComponent])
         if k in ("data", "plugin"):
-            return [self._fn]
+            return [self._fn] + _FN_BASES.get(self._fn, [])
         return []
 
     def apiType(self):
@@ -2806,12 +2811,18 @@ class MPlug:
 
     def asMObject(self, *a):
         i = self._info()
-        v = self._value()
         o = MObject()
         o._kind = "data"
-        o._data = v
         # Where the value came from, for geometry data asked about its components.
         o._source = self.name()
+        fn = _ARRAY_DATA_FN.get(i.get("arrayData"))
+        if fn is not None:
+            raw = _cmds.getAttr(self._hostname()) or []
+            o._fn = fn
+            o._data = [MPoint(p) for p in raw] if fn == MFn.kPointArrayData else list(raw)
+            return o
+        v = self._value()
+        o._data = v
         if i["type"] == "matrix":
             o._fn = MFn.kMatrixData
             o._data = MMatrix(v)
@@ -2879,6 +2890,14 @@ class MPlug:
     def setMObject(self, o):
         if o._kind != "data":
             _fail()
+        name = _ARRAY_DATA_NAME.get(o._fn)
+        if name == "pointArray":
+            pts = [tuple(MPoint(p)) for p in (o._data or [])]
+            _cmds.setAttr(self._hostname(), len(pts), *pts, type=name)
+            return self
+        if name is not None:
+            _cmds.setAttr(self._hostname(), list(o._data or []), type=name)
+            return self
         d = o._data
         if isinstance(d, MMatrix):
             d = list(d)
