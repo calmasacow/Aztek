@@ -2783,6 +2783,40 @@ class MRampAttribute:
     def numEntries(self):
         return len(self._entries())
 
+    def getNumEntries(self):
+        return len(self._entries())
+
+    def _samples(self, numberOfSamples):
+        n = int(numberOfSamples)
+        if n < 2:
+            _fail(status="kInvalidParameter", message="Invalid parameter")
+        points = self._sorted()
+        out = []
+        for i in range(n):
+            value = _ramp_eval(points, i / float(n - 1))
+            out.append([0.0] if value is None else list(value))
+        return out
+
+    def sampleValueRamp(self, numberOfSamples, values=None):
+        got = MFloatArray([v[0] for v in self._samples(numberOfSamples)])
+        if values is None:
+            return got
+        values[:] = list(got)
+        return None
+
+    def sampleColorRamp(self, numberOfSamples, colors=None):
+        got = []
+        for v in self._samples(numberOfSamples):
+            if len(v) >= 3:
+                got.append(MColor(v[0], v[1], v[2]))
+            else:
+                got.append(MColor(v[0], v[0], v[0]))
+        out = MColorArray(got)
+        if colors is None:
+            return out
+        colors[:] = list(out)
+        return None
+
     def getEntries(self):
         e = self._entries()
         ids = sorted(e)
