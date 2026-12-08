@@ -800,3 +800,4 @@ the script uses it.
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
 - OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
 - OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
+- OpenMaya.MCacheFormatDescription: the description holds its distribution, frame time, notes and channels and answers from them, but the host's cache read and write paths do not consume a description yet; the reference exposes no public constructor, so construction here is an extra way to fill one

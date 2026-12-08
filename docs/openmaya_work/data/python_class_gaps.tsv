@@ -17,7 +17,7 @@ MAutoCLKernel		missing class	14	0	14	(whole class)
 MAutoCLMem		missing class	14	0	14	(whole class)		
 MBoundingBox	maya.OpenMaya	present	14	11	0			
 MCacheConfigRuleRegistry		missing class	5	0	5	(whole class)		
-MCacheFormatDescription		missing class	18	0	18	(whole class)		
+MCacheFormatDescription	maya.OpenMaya	present	18	18	0			
 MCallbackIdArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MCameraMessage		missing class	3	0	3	(whole class)		
 MCameraSetMessage		missing class	3	0	3	(whole class)		

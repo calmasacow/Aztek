@@ -427,6 +427,125 @@ class MAttributeIndex:
         return "MAttributeIndex"
 
 
+def _put_time(dst, value):
+    """Fills an MTime given as an out argument."""
+    if isinstance(dst, _om2.MTime):
+        dst.value = float(value)
+    elif isinstance(dst, list):
+        dst[:] = [float(value)]
+    elif dst is not None:
+        _put(dst, float(value))
+
+
+class MCacheFormatDescription:
+    """What a geometry cache holds: its file layout, its timing and one entry per channel."""
+
+    kNoFile = 0
+    kOneFile = 1
+    kOneFilePerFrame = 2
+
+    kUnknownData = 0
+    kDouble = 1
+    kDoubleArray = 2
+    kDoubleVectorArray = 3
+    kInt32Array = 4
+    kFloatArray = 5
+    kFloatVectorArray = 6
+
+    kRegular = 0
+    kIrregular = 1
+
+    def __init__(self):
+        self._distribution = MCacheFormatDescription.kNoFile
+        self._time_per_frame = MTime(1.0)
+        self._info = []
+        self._channels = []
+
+    def setDistribution(self, distribution):
+        self._distribution = int(distribution)
+        return None
+
+    def setTimePerFrame(self, time):
+        self._time_per_frame = MTime(time)
+        return None
+
+    def addDescriptionInfo(self, info):
+        self._info.append(str(info))
+        return None
+
+    def addChannel(self, name, interpretation, data_type, sampling_type, sampling_rate, start, end, status=None):
+        self._channels.append(
+            {
+                "name": str(name),
+                "interpretation": str(interpretation),
+                "data": int(data_type),
+                "sampling": int(sampling_type),
+                "rate": MTime(sampling_rate),
+                "start": MTime(start),
+                "end": MTime(end),
+            }
+        )
+        _put(status, 0)
+        return len(self._channels) - 1
+
+    def getDistribution(self):
+        return self._distribution
+
+    def getTimePerFrame(self):
+        return MTime(self._time_per_frame)
+
+    def getStartAndEndTimes(self, start, end):
+        if not self._channels:
+            _put_time(start, 0.0)
+            _put_time(end, 0.0)
+            return None
+        first = min(ch["start"].value for ch in self._channels)
+        last = max(ch["end"].value for ch in self._channels)
+        _put_time(start, first)
+        _put_time(end, last)
+        return None
+
+    def getDescriptionInfo(self, info=None):
+        if info is None:
+            return MStringArray(self._info)
+        info[:] = list(self._info)
+        return None
+
+    def getNumChannels(self):
+        return len(self._channels)
+
+    def _channel(self, index):
+        i = int(index)
+        if not 0 <= i < len(self._channels):
+            _om2._fail(status="kFailure", message="There is no channel at that index")
+        return self._channels[i]
+
+    def getChannelName(self, index):
+        return MString(self._channel(index)["name"])
+
+    def getChannelInterpretation(self, index):
+        return MString(self._channel(index)["interpretation"])
+
+    def getChannelDataType(self, index):
+        return self._channel(index)["data"]
+
+    def getChannelSamplingType(self, index):
+        return self._channel(index)["sampling"]
+
+    def getChannelSamplingRate(self, index):
+        return MTime(self._channel(index)["rate"])
+
+    def getChannelStartTime(self, index):
+        return MTime(self._channel(index)["start"])
+
+    def getChannelEndTime(self, index):
+        return MTime(self._channel(index)["end"])
+
+    @staticmethod
+    def className():
+        return "MCacheFormatDescription"
+
+
 class MString(str):
     """A string that also has the reference's 1.0 calls, including the setters that change it in place."""
 
