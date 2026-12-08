@@ -182,6 +182,7 @@ the script uses it.
 - setSelectMode: setSelectMode: needs the status line's maskField text field (edited only when a script has made it)
 - setNamedPanelLayout: setNamedPanelLayout: needs $gMainPane (Aztek's window has none, so layouts go to SingleViewLayout for one-panel configurations and the single-view labels, FourViewLayout for the rest); built-in panelConfigurations for the reference's layout labels (getPanel -allConfigs is empty at start)
 - setNamedPanelLayout: setNamedPanelLayout: needs panelHistory (mainPanelHistory suspend), updateToolbox, hideHypershadeWindow, the stereo camera Python module, paneLayout -q -numberOfVisiblePanes/-pane<n> that answer once panels are parented (queries that fail count as a change), panelConfiguration -replacePanel (the five -replace* flags are used instead)
+- toolbox: quick-layout assignments and image choices update scripted quickLayout buttons. The native toolbar keeps its built-in shortcuts and left docking. The script stores orientation, visibility and pane content preferences when there is no matching scripted control.
 - switchPanes: switchPanes: needs doSwitchPanes (falls back to setNamedPanelLayout; "goBack" returns from one view to four; -pointer/-focus choice not passed on)
 - performPolyCopyPaste: performPolyCopyPaste: needs DisplaySmoothShaded in MEL (falls back to modelEditor -displayAppearance smoothShaded on the focused model panel)
 - workspaceHelperProcs: saveCurrentWorkspaceLayoutAs, applyWorkspaceChanges: needs workspaceLayoutManager -saveAs (warns)

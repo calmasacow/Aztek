@@ -4504,7 +4504,7 @@ buildCompEdMenus		string $compEdName, string $tabLayout	componentEditorWindow.me
 buildComponentEditorContextHelpItems		string $nameRoot, string $menuParent	componentEditorPanel.mel	missing	
 buildComponentEditorControls	string	string $whichPanel	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 buildComponentEditorTab		string $tabLayout, int $idx, string $label	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
-buildConfigurationPopupMenu		string $menu	toolbox.mel	missing	
+buildConfigurationPopupMenu		string $menu	toolbox.mel	done	bundled script
 buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildContainerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 buildContainerTemplateFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
@@ -11588,7 +11588,7 @@ pfxTessSomethingSelected			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.
 pfxUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 photoShopPaintTex			photoShopPaintTex.mel	missing	
 photoshopEditTexture			photoshopEditTexture.mel	missing	
-pickNewToolboxIcon			toolbox.mel	missing	
+pickNewToolboxIcon			toolbox.mel	done	bundled script
 pickTopoSymmetryEdge		string $postCmd, int $clearAfterPost	pickTopoSymmetryEdge.mel	missing	
 pickWalkDown			pickWalkDown.mel	done	scripts/others/pickWalkDown.mel
 pickWalkIn			pickWalkIn.mel	done	scripts/others/pickWalkIn.mel
@@ -14966,15 +14966,15 @@ toolPropertyShow			toolPropertyWindow1.mel	done	scripts/others/toolPropertyWindo
 toolPropertyWinSetCommon		string $toolName, string $icon	toolPropertyWindow1.mel	done	scripts/others/toolPropertyWindow1.mel
 toolPropertyWindow1		string $location	toolPropertyWindow1.mel	done	scripts/others/toolPropertyWindow1.mel
 toolSettingsVisibilityStateChange	int	int $newState, string $layout	initToolSettings.mel	missing	
-toolboxBrowserCallback		string $bitmap	toolbox.mel	missing	
-toolboxChangeQuickLayoutButton		string $savedLayout, int $buttonIndex	toolbox.mel	missing	
-toolboxCloseQuickLayoutImageEditor			toolbox.mel	missing	
-toolboxCreatePanelContentPopupMenuItems		string $parent, int $panelIndex	toolbox.mel	missing	
-toolboxCreateQuickLayoutImageEditor		int $buttonIndex	toolbox.mel	missing	
-toolboxCreateQuickLayoutPopupMenuItems		string $parent, int $buttonIndex	toolbox.mel	missing	
-toolboxSaveCurrentLayout			toolbox.mel	missing	
-toolboxSaveQuickLayoutImage		int $buttonIndex	toolbox.mel	missing	
-toolboxVisibilityStateChange	int	int $newState, string $layout	toolbox.mel	missing	
+toolboxBrowserCallback		string $bitmap	toolbox.mel	done	bundled script
+toolboxChangeQuickLayoutButton		string $savedLayout, int $buttonIndex	toolbox.mel	done	bundled script
+toolboxCloseQuickLayoutImageEditor			toolbox.mel	done	bundled script
+toolboxCreatePanelContentPopupMenuItems		string $parent, int $panelIndex	toolbox.mel	done	bundled script
+toolboxCreateQuickLayoutImageEditor		int $buttonIndex	toolbox.mel	done	bundled script
+toolboxCreateQuickLayoutPopupMenuItems		string $parent, int $buttonIndex	toolbox.mel	done	bundled script
+toolboxSaveCurrentLayout			toolbox.mel	done	bundled script
+toolboxSaveQuickLayoutImage		int $buttonIndex	toolbox.mel	done	bundled script
+toolboxVisibilityStateChange	int	int $newState, string $layout	toolbox.mel	done	bundled script
 topoSymmetryEnabled	int	string $objects[]	blendShapePickTopoSymmetryEdges.mel	missing	
 touchSensorAssociationEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 trackProperties			trackProperties.mel	missing	
@@ -15525,8 +15525,8 @@ updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroup
 updateTimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updateTimecodeData			performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
 updateToggleCutViewButton			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
-updateToolBoxLayoutDirection		int $tbIsHorz	toolbox.mel	missing	
-updateToolbox			toolbox.mel	missing	
+updateToolBoxLayoutDirection		int $tbIsHorz	toolbox.mel	done	bundled script
+updateToolbox			toolbox.mel	done	bundled script
 updateTransparency			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateTypeCustomCurveOptionVar		int $index, string $value, string $opVar	createTypeFalloffCurve.mel	done	scripts/others/createTypeFalloffCurve.mel; crates/aztek_host/tests/procs_create_type_falloff_curve.rs
 updateUVSetMenuWithCopyUVsCmd		string $menuName, string $prefix, string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
