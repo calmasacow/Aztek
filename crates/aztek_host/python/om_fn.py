@@ -4723,6 +4723,23 @@ class MFnUnitAttribute(MFnNumericAttribute):
     def unitType(self):
         return {"angle": 1, "distance": 2, "time": 3}[self._spec()["unit"]]
 
+    def hasSoftMin(self):
+        return "softMin" in self._spec()
+
+    def hasSoftMax(self):
+        return "softMax" in self._spec()
+
+    def getSoftMin(self):
+        spec = self._spec()
+        return spec.get("softMin", spec.get("default", 0.0))
+
+    def getSoftMax(self):
+        spec = self._spec()
+        return spec.get("softMax", spec.get("default", 0.0))
+
+    def getDefault(self):
+        return self._spec().get("default", 0.0)
+
 
 class MFnData:
     kInvalid = 0

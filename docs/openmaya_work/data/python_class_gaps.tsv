@@ -137,7 +137,7 @@ MFnTypedAttribute	maya.OpenMaya	present	8	79	2	getDefault; setDefault		kDelete; 
 MFnUInt64ArrayData		missing class	10	0	10	(whole class)		
 MFnUint64SingleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnUintArrayData		missing class	10	0	10	(whole class)		
-MFnUnitAttribute	maya.OpenMaya	present	20	98	5	getDefault; getSoftMax; getSoftMin; hasSoftMax; hasSoftMin		kDelete; kNothing; kNothingChanged; kReset
+MFnUnitAttribute	maya.OpenMaya	present	20	20	0			kDelete; kNothing; kNothingChanged; kReset
 MFnVectorArrayData		missing class	10	0	10	(whole class)		
 MFnVolumeLight	maya.OpenMaya	present	19	19	0			
 MGlobal	maya.OpenMaya	present	92	92	0			
