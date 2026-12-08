@@ -197,7 +197,7 @@ void MainWindow::build_runtime() {
     r("NodeEditorWindow", "Windows", "Node Editor", [this] { show_node_editor(); });
     r("SetDrivenKeyOptions", "Windows", "Set Driven Key", [this] { show_set_driven_key(); });
     r("UVEditor", "Windows", "UV Editor", [this] { show_uv_editor(); });
-    r("HypershadeWindow", "Windows", "Hypershade", [this] { show_hypershade(); });
+    r("HypershadeWindow", "Windows", "UberShade", [this] { show_hypershade(); });
     r("RenderViewWindow", "Windows", "Harold RenderView", [this] { show_render_view(this); });
     r("RenderGlobalsWindow", "Windows", "Render Settings", [this] { show_render_settings(this); });
     r("RenderToTextureWindow", "Rendering", "Render to Texture settings", [this] { show_render_to_texture(this); });
@@ -560,7 +560,7 @@ void MainWindow::build_runtime() {
            "string $dp = `getPanel -wf`; modelEditor -e -displayAppearance \"smoothShaded\" -displayTextures true $dp;");
     add_if("ToggleAutoKey", "Animation", "Auto Key on or off", "autoKeyframe -state (!`autoKeyframe -q -state`);");
     add_if("Ungroup", "Edit", "Ungroup", "ungroup;");
-    add_if("Hypershade", "Windows", "Hypershade", "HypershadeWindow;");
+    add_if("Hypershade", "Windows", "UberShade", "HypershadeWindow;");
     add_if("CreateNURBSCircle", "Create", "NURBS Circle", "circle -nr 0 1 0;");
     add_if("CreateImagePlane", "Create", "Free Image Plane", "imagePlane;");
     // Cut, Copy and Paste of objects: the selection written to a scene file in the user's temp folder and imported

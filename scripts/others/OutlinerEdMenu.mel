@@ -282,7 +282,7 @@ global proc buildOutlinerEdShaderMenu(string $outlineEd, string $name, int $row)
             selObjectsWithShader;
         menuItem -label "Frame Objects with Material" -version "2017"
             -command ("hyperShade -objects " + $name + ";fitAllPanels -selected") frameObjectsWithShader;
-        menuItem -label "Open in Hypershade" -version "2017" -command "HypershadeWindow" openInHypershade;
+        menuItem -label "Open in UberShade" -version "2017" -command "HypershadeWindow" openInHypershade;
         menuItem -label "Paint Assign Material" -version "2017" -command ("shaderPaintTool " + $name) paintAssignShader;
         menuItem -label "Rename" -version "2017"
             -command ("outlinerEditor -edit -renameItem " + $row + " " + $outlineEd) renameShaderItem;

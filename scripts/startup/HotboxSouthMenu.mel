@@ -81,7 +81,7 @@ global proc HotboxSouthMenu(string $parent)
     _hotboxSouthItem($parent, "Dope Sheet", "DopeSheet");
     _hotboxSouthItem($parent, "Hypergraph", "Hypergraph");
     _hotboxSouthItem($parent, "Node Editor", "NodeEditor");
-    _hotboxSouthItem($parent, "Hypershade", "Hypershade");
+    _hotboxSouthItem($parent, "UberShade", "Hypershade");
     _hotboxSouthItem($parent, "Render View", "RenderView");
     _hotboxSouthItem($parent, "Set Editor", "SetEditor");
     setParent -menu ..;

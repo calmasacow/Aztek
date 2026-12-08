@@ -1240,7 +1240,7 @@ QMenu* MainWindow::windows_menu() {
     render_ed->addAction(icon("renderView", 16), "Render View", [this] { show_render_view(this); });
     render_ed->addAction(icon("renderSettings", 16), "Render Settings...", [this] { show_render_settings(this); });
     render_ed->addAction("Render to Texture...", [this] { show_render_to_texture(this); });
-    render_ed->addAction("Hypershade", this, &MainWindow::show_hypershade);
+    render_ed->addAction("UberShade", this, &MainWindow::show_hypershade);
     QMenu* rig_ed = m->addMenu("Rigging Editors");
     rig_ed->addAction("Node Editor", this, &MainWindow::show_node_editor);
     rig_ed->addAction("Set Driven Key", this, &MainWindow::show_set_driven_key);
@@ -1498,9 +1498,9 @@ QList<MarkItem> MainWindow::hotbox_zone(int zone, QPoint origin) {
             };
         };
         return {{"Single Perspective", 0, layout(0, {"model"})},
-                {"Hypershade/Render/Persp", 1, layout(5, {"hypershade", "model", "render"}, 55)},
-                {"Hypershade/Persp", 2, layout(1, {"hypershade", "model"})},
-                {"Hypershade/Outliner/Persp", 3, layout(5, {"hypershade", "model", "outliner"}, 55)},
+                {"UberShade/Render/Persp", 1, layout(5, {"hypershade", "model", "render"}, 55)},
+                {"UberShade/Persp", 2, layout(1, {"hypershade", "model"})},
+                {"UberShade/Outliner/Persp", 3, layout(5, {"hypershade", "model", "outliner"}, 55)},
                 {"Toggle Outliner", 4, [] { mel("ToggleOutliner;"); }},
                 {"Persp/Graph/Outliner", 5, layout(5, {"model", "graph", "outliner"}, 55, 78)},
                 {"Persp/Graph", 6, layout(2, {"model", "graph"}, 46)},
@@ -1535,7 +1535,7 @@ QList<MarkItem> MainWindow::hotbox_zone(int zone, QPoint origin) {
         };
         return {{"Outliner", 0, type("outliner")}, {"Sets", 1, type("sets")}, {"Graph Editor", 2, type("graph")},
                 {"Dope Sheet", 3, type("dope")}, {"Hypergraph", 4, type("hypergraph")}, {"Node Editor", 5, type("node")},
-                {"Hypershade", 6, type("hypershade")}, {"Render View", 7, type("render")}};
+                {"UberShade", 6, type("hypershade")}, {"Render View", 7, type("render")}};
     }
     case 3: {
         auto mask = [this](const QString& name) {

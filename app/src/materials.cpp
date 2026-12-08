@@ -109,7 +109,7 @@ QMenu* MainWindow::lighting_shading_menu() {
         assign_existing_material_menu(existing);
     });
     m->addSeparator();
-    m->addAction("Hypershade", this, &MainWindow::show_hypershade);
+    m->addAction("UberShade", this, &MainWindow::show_hypershade);
     return m;
 }
 

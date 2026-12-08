@@ -212,7 +212,7 @@ private:
 class Hypershade : public QMainWindow {
 public:
     explicit Hypershade(QWidget* parent) : QMainWindow(parent) {
-        setWindowTitle("Hypershade");
+        setWindowTitle("UberShade");
         setDockNestingEnabled(true);
         setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
         setCorner(Qt::TopRightCorner, Qt::RightDockWidgetArea);
@@ -589,7 +589,7 @@ void MainWindow::show_hypershade() {
         hypershade_window_ = make_hypershade(this);
         hypershade_window_->setWindowFlags(editor_window_flags());
     }
-    float_dockable("hypershade", hypershade_window_, "Hypershade");
+    float_dockable("hypershade", hypershade_window_, "UberShade");
 }
 
 } // namespace az

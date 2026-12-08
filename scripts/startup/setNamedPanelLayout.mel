@@ -241,7 +241,7 @@ global proc setNamedPanelLayout(string $layoutLabel)
 
     if ($history)
         eval("panelHistory -edit -suspend false mainPanelHistory");
-    if ($layoutLabel == localizedPanelLabel("Hypershade/Persp") && `exists hideHypershadeWindow`)
+    if (localizedPanelLabel($layoutLabel) == localizedPanelLabel("Hypershade/Persp") && `exists hideHypershadeWindow`)
         eval("hideHypershadeWindow \"" + $gLookdevPropertyPanel + "\"");
 
     snplUpdateToolbox();

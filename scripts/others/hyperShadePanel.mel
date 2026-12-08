@@ -461,7 +461,7 @@ global proc hyperShadePanelBuildBookmarksMenu(string $panel, string $parent)
 
 global proc hyperShadePanelBuildContextHelpItems(string $nameRoot, string $menuParent)
 {
-    hspItem($menuParent, "Hypershade Help...", "showHelp hypershade");
+    hspItem($menuParent, "UberShade Help...", "showHelp hypershade");
     hspItem($menuParent, "Panel Help...", "showHelp " + $nameRoot);
 }
 
@@ -539,7 +539,7 @@ global proc createHyperShadePanel(string $panel)
         return;
     }
     hyperShadeStartConstruction($panel);
-    window -title "Hypershade" -widthHeight 960 640 $panel;
+    window -title "UberShade" -widthHeight 960 640 $panel;
     menuBarLayout;
     menu -label "Create" ($panel + "CreateMenu");
     menu -label "Edit" ($panel + "EditMenu");
@@ -1717,12 +1717,12 @@ proc string hspOpenWindow(string $panel, int $floating, string $kind, string $ti
 
 global proc hypershadeOpenBinsWindow(string $panel, int $floating)
 {
-    hspOpenWindow($panel, $floating, "Bins", "Hypershade Bins", "HypershadeWindow");
+    hspOpenWindow($panel, $floating, "Bins", "UberShade Bins", "HypershadeWindow");
 }
 
 global proc hypershadeOpenBrowserWindow(string $panel, int $floating)
 {
-    hspOpenWindow($panel, $floating, "Browser", "Hypershade Browser", "HypershadeWindow");
+    hspOpenWindow($panel, $floating, "Browser", "UberShade Browser", "HypershadeWindow");
 }
 
 global proc hypershadeOpenCreateWindow(string $panel, int $floating)
