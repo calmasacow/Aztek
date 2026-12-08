@@ -4583,6 +4583,82 @@ MFnDoubleIndexedComponent = _v1(
     _om2.MFnDoubleIndexedComponent,
     {"getElements": _dic_elements, "getElement": _dic_element, "getCompleteData": _dic_complete},
 )
+
+
+class MFnUint64SingleIndexedComponent:
+    """A component list of 64-bit indices: its elements, its complete range and the created component object."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        self._obj = _om2.MObject()
+        if obj is not None:
+            self.setObject(obj)
+        _st(status)
+
+    @staticmethod
+    def className():
+        return "MFnUint64SingleIndexedComponent"
+
+    def setObject(self, obj):
+        if isinstance(obj, _om2.MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, _om2.MObject) or obj._kind != "comp":
+            _om2._fail()
+        self._obj = _om2.MObject(obj)
+        return self
+
+    def object(self):
+        return _to1(_om2.MObject(self._obj))
+
+    def hasObj(self, obj):
+        return True
+
+    def type(self):
+        return self._obj.apiType() if not self._obj.isNull() else MFn.kInvalid
+
+    def create(self, compType, status=None):
+        made = _om2._component_object(int(compType), [])
+        made._state["uint64"] = True
+        self._obj = made
+        _st(status)
+        return _to1(made)
+
+    def addElement(self, element):
+        self._obj._comp.append(int(element))
+        return MStatus()
+
+    def addElements(self, elements):
+        self._obj._comp.extend(int(element) for element in elements)
+        return MStatus()
+
+    def element(self, index, status=None):
+        i = int(index)
+        ids = self._obj._comp
+        if i < 0 or i >= len(ids):
+            _st(status, MStatus.kFailure)
+            return 0
+        _st(status)
+        return int(ids[i])
+
+    def getElements(self, elements, status=None):
+        elements[:] = list(self._obj._comp)
+        _st(status)
+        return MStatus()
+
+    def setCompleteData(self, numElements):
+        self._obj._comp = list(range(int(numElements)))
+        return MStatus()
+
+    def getCompleteData(self, numElements=None, status=None):
+        count = len(self._obj._comp)
+        _st(status)
+        if numElements is None:
+            return count
+        _put(numElements, count)
+        return MStatus()
+
+
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
