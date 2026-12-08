@@ -664,6 +664,7 @@ the script uses it.
 - OpenMaya 1.0 MMeshSmoothOptions: the value object is complete and its division, smoothness, border, hard-edge and UV switches reach `MFnMesh` smooth display and smoothing; the host's smoothing command takes only Catmull-Clark/OpenSubdiv method levels, so the boundary and crease rules, smooth-triangle flag and face-varying boundary are kept and read back but do not alter the generated mesh.
 - OpenMaya 1.0 MFnNonExtendedLight: `shadowRadius` is a dynamic double added to the light on first use because the host's non-ambient lights have no such attribute; the depth-map calls read and write the light's `dmap*` attributes, and size values are stored as the host's long attributes.
 - OpenMaya 1.0 MFnNumericData: the value holds its created type for `numericType`, and the typed `setDataN`/`getDataN` calls share one list of numbers, so a reader of another numeric width returns the stored values rather than failing on the width.
+- OpenMaya 1.0 MCurveAttribute: the host has no curve attribute type, so `createCurve` adds a dynamic double attribute to the node and keeps the indexed positions and values beside it in the process; a saved scene keeps the attribute but not its curve entries, and a curve made with `createCurveAttr` alone has no node to hold entries until `createCurve` runs.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -779,6 +780,7 @@ the script uses it.
 - OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
 - OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
 - OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
+- OpenMaya.MFnNurbsSurface: CV, knot and trim edits are not in Aztek yet; the calls report kNotImplemented. Surface UVs are held in the Python API for the session and are not written to the scene. Ray intersection has no solver and reports no hit.
 - OpenMaya.MFileIO: isReadingFile, isWritingFile, isOpeningFile, isNewingFile, isSavingReference, isImportingFile and isReferencingFile describe an operation started through MFileIO or the file class; a direct `file` command runs outside the class's view of the current stage
 - OpenMaya.MFileIO: beforeOpenUserFileTranslator and its four siblings have no Python translator object to hand back, so they return None; the before*Filename getters are filled
 - OpenMaya.MFileIO: metadata/setMetadata keep the Python object last given, because the scene has no adsk::Data association store behind the file
@@ -788,6 +790,7 @@ the script uses it.
 - OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
 - OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
 - OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
+- OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
@@ -809,3 +812,7 @@ the script uses it.
 - OpenMaya.MFnNurbsCurve: setKnot, setKnots and removeKnot report not implemented: the host cannot rewrite a curve's knot vector in place; rebuild, reverse and makeMultipleEndKnots go through the curve edit commands
 - OpenMaya.MFnNurbsCurve: createWithEditPoints accepts the edit points and form, while create2D, createRational and uniformParam have no host effect; the host builds a non-rational interpolating curve
 - OpenMaya.MFnNurbsCurve: area, normal, getDerivativesAtParm and isPlanar measure the curve from sampled points rather than from an exact analytic form
+- OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
+- OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
+- OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+

@@ -1184,6 +1184,90 @@ class MFnVolumeLight(MFnDagNode):
     def setShadowAngle(self, angle):
         _ensure_dynamic(self._id(), "shadowAngle", "sha", "double", 0.0)
         _shader_set_number(self, "shadowAngle", float(angle))
+def _layer_plug(fn, which, index):
+    """A layered shader's per-layer colour plug: inputs[<index>].color and its neighbours."""
+    return "%s.inputs[%d].%s" % (fn._nm(), int(index), which)
+
+
+def _layer_colour(fn, which, index):
+    got = _cmds.getAttr(_layer_plug(fn, which, index))
+    if isinstance(got, (list, tuple)) and got and isinstance(got[0], (list, tuple)):
+        got = got[0]
+    return MColor(got)
+
+
+def _layer_set_colour(fn, which, colour, index):
+    c = MColor(colour)
+    _cmds.setAttr(_layer_plug(fn, which, index), c.r, c.g, c.b, type="double3")
+
+
+def _layered_hardware(fn, long):
+    _ensure_dynamic(fn._id(), long, "hc" if long == "hardwareColor" else "hs", "double3", [0.0, 0.0, 0.0])
+    name = "%s.%s" % (fn._nm(), long)
+    got = _cmds.getAttr(name)
+    if isinstance(got, (list, tuple)) and got and isinstance(got[0], (list, tuple)):
+        got = got[0]
+    return MColor(got)
+
+
+def _layered_set_hardware(fn, long, colour):
+    _ensure_dynamic(fn._id(), long, "hc" if long == "hardwareColor" else "hs", "double3", [0.0, 0.0, 0.0])
+    c = MColor(colour)
+    _cmds.setAttr("%s.%s" % (fn._nm(), long), c.r, c.g, c.b, type="double3")
+
+
+class MFnLayeredShader(MFnDependencyNode):
+    """A layered material: a stack of colour, transparency and glow layers, its compositing flag and hardware colours."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kLayeredShader):
+            _fail(message="The object is not a layered shader")
+
+    def type(self):
+        return MFn.kLayeredShader
+
+    def create(self, UIvisible=True):
+        self._obj = _node_object(_node_id_named(_cmds.shadingNode("layeredShader", asShader=True)))
+        _ensure_dynamic(self._id(), "hardwareColor", "hc", "double3", [0.0, 0.0, 0.0])
+        _ensure_dynamic(self._id(), "hardwareShader", "hs", "double3", [0.0, 0.0, 0.0])
+        return self.object()
+
+    def compositingFlag(self, status=None):
+        return int(_shader_number(self, "compositingFlag"))
+
+    def setCompositingFlag(self, flag):
+        _shader_set_number(self, "compositingFlag", int(flag))
+
+    def color(self, lIndex=0, status=None):
+        return _layer_colour(self, "color", lIndex)
+
+    def setColor(self, colour, lIndex=0):
+        _layer_set_colour(self, "color", colour, lIndex)
+
+    def transparency(self, lIndex=0, status=None):
+        return _layer_colour(self, "transparency", lIndex)
+
+    def setTransparency(self, colour, lIndex=0):
+        _layer_set_colour(self, "transparency", colour, lIndex)
+
+    def glowColor(self, lIndex=0, status=None):
+        return _layer_colour(self, "glowColor", lIndex)
+
+    def setGlowColor(self, colour, lIndex=0):
+        _layer_set_colour(self, "glowColor", colour, lIndex)
+
+    def hardwareColor(self, status=None):
+        return _layered_hardware(self, "hardwareColor")
+
+    def setHardwareColor(self, colour):
+        _layered_set_hardware(self, "hardwareColor", colour)
+
+    def hardwareShader(self, status=None):
+        return _layered_hardware(self, "hardwareShader")
+
+    def setHardwareShader(self, colour):
+        _layered_set_hardware(self, "hardwareShader", colour)
 
 
 class MFnTransform(MFnDagNode):

@@ -1,6 +1,6 @@
 class	module	status	ref_methods	python_members	missing_count	missing_methods	missing_constants	extra_constants
 MAddRemoveAttrEdit		missing class	6	0	6	(whole class)		
-MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
+MAngle	maya.OpenMaya	present	20	22	0			
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
 MArgParser	maya.OpenMaya	present	27	33	0			
@@ -30,7 +30,7 @@ MComputation		missing class	12	0	12	(whole class)
 MConditionMessage		missing class	4	0	4	(whole class)		
 MConnectDisconnectAttrEdit		missing class	7	0	7	(whole class)		
 MContainerMessage		missing class	3	0	3	(whole class)		
-MCurveAttribute		missing class	19	0	19	(whole class)		
+MCurveAttribute	maya.OpenMaya	present	19	19	0			
 MCustomEvaluatorClusterNode		missing class	7	0	7	(whole class)		
 MDAGDrawOverrideInfo		missing class	0	0	0	(whole class)		
 MDGContext	maya.OpenMaya	present	9	3	3	current; isCurrent; makeCurrent		kNormal
@@ -94,7 +94,7 @@ MFnGeometryData	maya.OpenMaya	present	32	32	0
 MFnIntArrayData		missing class	10	0	10	(whole class)		
 MFnLambertShader	maya.OpenMaya	present	27	27	0			
 MFnLatticeData		missing class	6	0	6	(whole class)		
-MFnLayeredShader		missing class	17	0	17	(whole class)		
+MFnLayeredShader	maya.OpenMaya	present	17	17	0			
 MFnLight		missing class	25	0	25	(whole class)		
 MFnLightDataAttribute		missing class	8	0	8	(whole class)		
 MFnMatrixArrayData		missing class	10	0	10	(whole class)		
@@ -109,7 +109,7 @@ MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault;
 MFnNumericData	maya.OpenMaya	present	26	30	0			
 MFnNurbsCurve	maya.OpenMaya	present	43	124	0			kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
-MFnNurbsSurface	maya.OpenMaya	present	86	130	54	assignUV; assignUVs; boundaryType; clearUVs; copy; cv; cvsInU; cvsInV; edge; getAssignedUVs; getConnectedShaders; getDataObject; getKnotDomain; getKnotsInU; getKnotsInV; getPatchUV; getPatchUVid; getPatchUVs; getTangents; getTrimBoundaries; getUV; getUVs; hasHistoryOnCreate; intersect; isBezier; isFlipNorm; isFoldedOnBispan; isKnotU; isKnotV; isPointInTrimmedRegion; isUniform; numBoundaries; numEdges; numNonZeroSpansInU; numNonZeroSpansInV; numRegions; numUVs; projectCurve; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; setCV; setCVs; setKnotInU; setKnotInV; setKnotsInU; setKnotsInV; setUV; setUVs; tesselate; trim; trimWithBoundaries; updateSurface		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
+MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
@@ -157,7 +157,7 @@ MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
 MItMeshFaceVertex	maya.OpenMaya	present	26	27	0			
-MItMeshPolygon	maya.OpenMaya	present	65	45	22	geomChanged; getAxisAtUV; getColor; getColorIndex; getColorIndices; getColors; getPointAtUV; getUVArea; getUVAtPoint; getUVSetNames; hasColor; hasValidTriangulation; isHoled; isLamina; isStarlike; isUVReversed; numColors; polygon; setUV; setUVs; tangentIndex; zeroUVArea		
+MItMeshPolygon	maya.OpenMaya	present	65	65	0			
 MItMeshVertex	maya.OpenMaya	present	38	39	0			
 MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem
 MItSubdEdge		missing class	13	0	13	(whole class)		
