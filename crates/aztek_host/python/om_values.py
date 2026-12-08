@@ -1528,7 +1528,17 @@ class MTime:
     k2000FPS = 40
     k3000FPS = 41
     k6000FPS = 42
-    kLast = 43
+    k23_976FPS = 43
+    k29_97FPS = 44
+    k29_97DF = 45
+    k47_952FPS = 46
+    k59_94FPS = 47
+    k44100FPS = 48
+    k48000FPS = 49
+    k90FPS = 50
+    k119_88FPS = 51
+    kUserDef = 52
+    kLast = 53
     _ui = None
     _seconds = {1: 3600.0, 2: 60.0, 3: 1.0, 4: 0.001}
     _fps = {
@@ -1536,67 +1546,113 @@ class MTime:
         21: 20, 22: 40, 23: 75, 24: 80, 25: 100, 26: 120, 27: 125, 28: 150, 29: 200, 30: 240, 31: 250, 32: 300, 33: 375,
         34: 400, 35: 500, 36: 600, 37: 750, 38: 1200, 39: 1500, 40: 2000, 41: 3000, 42: 6000,
     }
+    # Units added after the whole-number frame rates: seconds per unit, as the reference defines them.
+    _exact = {
+        43: 1001.0 / 24000.0, 44: 1001.0 / 30000.0, 45: 1001.0 / 30000.0, 46: 1001.0 / 48000.0,
+        47: 1001.0 / 60000.0, 48: 1.0 / 44100.0, 49: 1.0 / 48000.0, 50: 1.0 / 90.0,
+        51: 1001.0 / 120000.0, 52: 52.0 / 141120000.0,
+    }
 
-    def __init__(self, value=0.0, unit=None):
+    def __init__(self, value=None, unit=None):
         if isinstance(value, MTime):
-            self.value, self.unit = value.value, value.unit
+            self._value, self._unit = float(value.value), value.unit
+            return
+        if value is None:
+            self._value = 1.0
+            self._unit = MTime.uiUnit() if unit is None else int(unit)
         else:
-            self.value = float(value)
-            self.unit = MTime.uiUnit() if unit is None or unit == 0 else unit
+            self._value = float(value)
+            self._unit = MTime.kFilm if unit is None else int(unit)
+
+    # 1.0 reads these as value() and unit(), 2.0 as value and unit. A number that answers a call keeps both spellings
+    # on one field without either one shadowing the other.
+    @property
+    def value(self):
+        return _CallableFloat(self._value)
+
+    @value.setter
+    def value(self, v):
+        self._value = float(v)
+
+    @property
+    def unit(self):
+        return _CallableInt(self._unit)
+
+    @unit.setter
+    def unit(self, u):
+        self._unit = int(u)
+
+    def setValue(self, new_value):
+        self._value = float(new_value)
+        return None
+
+    def setUnit(self, new_unit):
+        unit = int(new_unit)
+        if not 1 <= unit < MTime.kLast:
+            _fail(status="kInvalidParameter", message="value not in valid range")
+        # The time is kept, so the number changes with the unit.
+        self._value = self.asUnits(unit)
+        self._unit = unit
+        return None
+
+    def _as(self, other_unit):
+        return self.asUnits(other_unit)
 
     @classmethod
     def _unit_seconds(cls, unit):
         if unit in cls._seconds:
             return cls._seconds[unit]
+        if unit in cls._exact:
+            return cls._exact[unit]
         return 1.0 / cls._fps[unit]
 
     def asUnits(self, unit):
-        return self.value * self._unit_seconds(self.unit) / self._unit_seconds(unit)
+        return self._value * self._unit_seconds(self._unit) / self._unit_seconds(unit)
 
     def _in(self, o):
-        return o.asUnits(self.unit) if isinstance(o, MTime) else float(o)
+        return o.asUnits(self._unit) if isinstance(o, MTime) else float(o)
 
     def __add__(self, o):
-        return MTime(self.value + self._in(o), self.unit)
+        return MTime(self._value + self._in(o), self._unit)
 
     __radd__ = __add__
 
     def __sub__(self, o):
-        return MTime(self.value - self._in(o), self.unit)
+        return MTime(self._value - self._in(o), self._unit)
 
     def __rsub__(self, o):
-        return MTime(self._in(o) - self.value, self.unit)
+        return MTime(self._in(o) - self._value, self._unit)
 
     def __mul__(self, o):
-        return MTime(self.value * o, self.unit)
+        return MTime(self._value * o, self._unit)
 
     __rmul__ = __mul__
 
     def __truediv__(self, o):
         if isinstance(o, MTime):
-            return self.value / o.asUnits(self.unit)
-        return MTime(self.value / o, self.unit)
+            return self._value / o.asUnits(self._unit)
+        return MTime(self._value / o, self._unit)
 
     def __neg__(self):
-        return MTime(-self.value, self.unit)
+        return MTime(-self._value, self._unit)
 
     def __eq__(self, o):
-        return isinstance(o, MTime) and abs(self.value - o.asUnits(self.unit)) < 1e-9
+        return isinstance(o, MTime) and abs(self._value - o.asUnits(self._unit)) < 1e-9
 
     def __ne__(self, o):
         return not self == o
 
     def __lt__(self, o):
-        return self.value < self._in(o) - 1e-9
+        return self._value < self._in(o) - 1e-9
 
     def __le__(self, o):
-        return self.value <= self._in(o) + 1e-9
+        return self._value <= self._in(o) + 1e-9
 
     def __gt__(self, o):
-        return self.value > self._in(o) + 1e-9
+        return self._value > self._in(o) + 1e-9
 
     def __ge__(self, o):
-        return self.value >= self._in(o) - 1e-9
+        return self._value >= self._in(o) - 1e-9
 
     __hash__ = None
 
@@ -1608,14 +1664,38 @@ class MTime:
 
     @staticmethod
     def setUIUnit(unit):
-        MTime._ui = unit
+        u = int(unit)
+        if not 1 <= u < MTime.kLast:
+            _fail(status="kInvalidParameter", message="value not in valid range")
+        MTime._ui = u
 
     @staticmethod
     def ticksPerSecond():
         return 141120000
 
     def __repr__(self):
-        return "aztek.api.OpenAztek.MTime(%s, %d)" % (_num(self.value), self.unit)
+        return "aztek.api.OpenAztek.MTime(%s, %d)" % (_num(self._value), self._unit)
+
+
+# `as` is a Python keyword, so the name can only be put on the class afterwards.
+MTime.as_ = MTime._as
+del MTime._as
+setattr(MTime, "as", MTime.as_)
+del MTime.as_
+
+
+class _CallableFloat(float):
+    """A float that also answers a call, so value and value() read the same field."""
+
+    def __call__(self):
+        return float(self)
+
+
+class _CallableInt(int):
+    """An int that also answers a call, so unit and unit() read the same field."""
+
+    def __call__(self):
+        return int(self)
 
 
 class MURI:
