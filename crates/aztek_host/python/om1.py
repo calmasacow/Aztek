@@ -7530,6 +7530,39 @@ class MFnDirectionalLight(MFnNonExtendedLight):
         return "MFnDirectionalLight"
 
 
+class MFnAreaLight(MFnNonExtendedLight):
+    """An area light: the shadow settings of a non-extended light, with the area light's shape."""
+
+    def type(self):
+        return MFn.kAreaLight
+
+    def create(self, *args, **kw):
+        status = kw.get("status")
+        args = list(args)
+        if args and isinstance(args[-1], MStatus):
+            status = args.pop()
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = bool(args[1])
+                if len(args) > 2:
+                    wantTransform = bool(args[2])
+        shape = _om2._light_shape(_om2._cmds.CreateAreaLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        _put(status, 0)
+        return _to1(self.object())
+
+    @staticmethod
+    def className():
+        return "MFnAreaLight"
+
+
 class _SmoothInt(int):
     def __call__(self):
         return int(self)

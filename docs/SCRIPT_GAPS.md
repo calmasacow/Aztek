@@ -917,3 +917,4 @@ the script uses it.
 - OpenMayaMPx.MPxObjectSet: the set node base reports kObjectSet and allows deletion; its static attributes are the attribute values of the same names, and the host does not schedule a set node of its own.
 - OpenMaya.MMutexLock: the lock is a Python lock over the host's single interpreter, not the scene's own; tryLock takes it when free and answers false while it is held.
 - OpenMaya.MFnNurbsSurfaceData: the host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the session; the inherited geometry-data calls work on that value and it is not saved with the scene.
+- OpenMaya.MFnAreaLight: create ignores UIvisible, because the host has no separate invisible creation state for a light; it makes the area light through the CreateAreaLight command, which selects it.

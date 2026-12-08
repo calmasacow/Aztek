@@ -66,7 +66,7 @@ MFloatVectorArray	maya.OpenMaya	present	20	22	0
 MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute; kAimMatrix; kAnd; kAngleToDoubleNode; kArubaTesselate; kAverage; kAxisFromMatrix; kBlendFalloff; kBlendMatrix; kCeil; kClampRange; kColumnFromMatrix; kComponentFalloff; kComponentMatch; kComposeMatrix; kCos; kCreaseSet; kCrossProduct; kDecomposeMatrix; kDeterminant; kDivide; kDotProduct; kDoubleToAngleNode; kEqual; kFalloffEval; kFloor; kGreaterThan; kInverseLinearInterpolation; kKeyingGroup; kLength; kLessThan; kLinearInterpolation; kLog; kMax; kMentalRayTexture; kMin; kModulo; kMultiply; kMultiplyPointByMatrix; kMultiplyVectorByMatrix; kNegate; kNormalize; kNot; kOpaqueAttribute; kOpenPBRSurface; kOr; kPIConstant; kParentMatrix; kPickMatrix; kPolyAxis; kPolyBevelCutback; kPolyCBoolOp; kPolyPassThru; kPolyReFormManip; kPolyReFormManipContainer; kPolySmartExtrude; kPolySmartExtrudeManip; kPolyUnsmooth; kPower; kPrimitiveFalloff; kProximityFalloff; kReForm; kReorderUVSet; kRotateVector; kRotationFromMatrix; kRound; kRowFromMatrix; kScaleFromMatrix; kSequenceManager; kSequencer; kShot; kShotLabel; kSin; kSmoothStep; kSubsetFalloff; kSubtract; kSum; kTan; kTransferFalloff; kTranslationFromMatrix; kTruncate; kUfeProxyTransform; kUniformFalloff; kWeightFunctionData
 MFnAmbientLight	maya.OpenMaya	present	11	11	0			
 MFnAnisotropyShader	maya.OpenMaya	present	21	21	0			
-MFnAreaLight		missing class	5	0	5	(whole class)		
+MFnAreaLight	maya.OpenMaya	present	5	111	0			
 MFnArrayAttrsData	maya.OpenMaya	present	17	17	0			
 MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
