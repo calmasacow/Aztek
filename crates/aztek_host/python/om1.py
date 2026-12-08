@@ -5285,7 +5285,17 @@ MArgDatabase = _v1(
 MDataHandle = _v1(_om2.MDataHandle)
 MArrayDataHandle = _v1(_om2.MArrayDataHandle)
 MArrayDataBuilder = _v1(_om2.MArrayDataBuilder)
-MDataBlock = _v1(_om2.MDataBlock)
+def _db_set_context(self, ctx):
+    self._ctx = ctx
+    return self
+
+
+def _db_context(self):
+    held = getattr(self, "_ctx", None)
+    return held if held is not None else _to1(_om2.MDataBlock.context(self))
+
+
+MDataBlock = _v1(_om2.MDataBlock, {"setContext": _db_set_context, "context": _db_context})
 _DG_CURRENT_TIME = None
 
 
