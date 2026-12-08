@@ -104,7 +104,7 @@ MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersec
 MFnMeshData		missing class	5	0	5	(whole class)		
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight		missing class	6	0	6	(whole class)		
-MFnNonExtendedLight		missing class	22	0	22	(whole class)		
+MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
 MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault; getSoftMax; getSoftMin; hasSoftMax; hasSoftMin; unitType		kDelete; kNothing; kNothingChanged; kReset
 MFnNumericData	maya.OpenMaya	present	26	30	19	getData2Double; getData2Float; getData2Int; getData2Short; getData3Double; getData3Float; getData3Int; getData3Short; getData4Double; numericType; setData2Double; setData2Float; setData2Int; setData2Short; setData3Double; setData3Float; setData3Int; setData3Short; setData4Double		
 MFnNurbsCurve	maya.OpenMaya	present	43	108	16	area; copy; createWithEditPoints; cv; cvs; distanceToPoint; getDerivativesAtParm; hasHistoryOnCreate; isPlanar; makeMultipleEndKnots; normal; rebuild; removeKnot; reverse; setKnot; setKnots		kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn

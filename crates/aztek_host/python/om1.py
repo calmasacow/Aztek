@@ -33,6 +33,10 @@ def _to1(x):
 _PLAIN = {int, float, bool, str, type(None)}
 
 
+def _fail(message="(kInvalidParameter): Object is incompatible with this method"):
+    raise RuntimeError(message)
+
+
 def _wrapped(f):
     def call(*a, **k):
         r = f(*a, **k)
@@ -3630,6 +3634,113 @@ def _ramp_entries(self, indices=None, positions=None, values=None, interps=None)
 
 
 MRampAttribute = _v1(_om2.MRampAttribute, {"getValueAtPosition": _ramp_value, "getColorAtPosition": _ramp_color, "getEntries": _ramp_entries})
+
+class MFnNonExtendedLight(MFnDagNode):
+    """A point, directional, spot or area light's shadow settings on the light node."""
+
+    def __init__(self, obj=None, ret=None):
+        MFnDagNode.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+
+    @staticmethod
+    def className():
+        return "MFnNonExtendedLight"
+
+    def type(self):
+        return getattr(MFn, "kLight", MFn.kDagNode)
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or obj._kind != "node":
+            _fail()
+        kind = _om2.MFnDependencyNode(obj).typeName
+        if "light" not in str(kind).lower() or "ambient" in str(kind).lower():
+            _fail()
+        self._obj, self._path = MObject(obj), None
+        return self
+
+    def _node(self):
+        return _subd_path(self._obj._id).fullPathName()
+
+    def _read(self, name, default=0):
+        import maya.cmds as cmds
+
+        node = self._node()
+        try:
+            return cmds.getAttr(node + "." + name)
+        except RuntimeError:
+            return default
+
+    def _write(self, name, value, kind="double"):
+        import maya.cmds as cmds
+
+        node = self._node()
+        try:
+            cmds.setAttr(node + "." + name, value)
+        except RuntimeError:
+            cmds.addAttr(node, longName=name, attributeType=kind, keyable=True)
+            cmds.setAttr(node + "." + name, value)
+        return MStatus.kSuccess
+
+    def shadowRadius(self, ret=None):
+        return self._read("shadowRadius", 0.0)
+
+    def setShadowRadius(self, shadow_radius):
+        return self._write("shadowRadius", float(shadow_radius), "double")
+
+    def castSoftShadows(self, ret=None):
+        return bool(self._read("castSoftShadows", False))
+
+    def setCastSoftShadows(self, cast_soft_shadows):
+        return self._write("castSoftShadows", bool(cast_soft_shadows), "bool")
+
+    def useDepthMapShadows(self, ret=None):
+        return bool(self._read("useDepthMapShadows", False))
+
+    def setUseDepthMapShadows(self, use_depth_map):
+        return self._write("useDepthMapShadows", bool(use_depth_map), "bool")
+
+    def depthMapFilterSize(self, ret=None):
+        return int(self._read("dmapFilterSize", 1))
+
+    def setDepthMapFilterSize(self, depth_map_filter_size):
+        return self._write("dmapFilterSize", int(depth_map_filter_size), "long")
+
+    def depthMapResolution(self, ret=None):
+        return int(self._read("dmapResolution", 512))
+
+    def setDepthMapResolution(self, depth_map_resolution):
+        return self._write("dmapResolution", int(depth_map_resolution), "long")
+
+    def depthMapBias(self, ret=None):
+        return float(self._read("dmapBias", 0.001))
+
+    def setDepthMapBias(self, depth_map_bias):
+        return self._write("dmapBias", float(depth_map_bias), "double")
+
+    def useDepthMapAutoFocus(self, ret=None):
+        return bool(self._read("useDmapAutoFocus", True))
+
+    def setUseDepthMapAutoFocus(self, use_depth_map_auto_focus):
+        return self._write("useDmapAutoFocus", bool(use_depth_map_auto_focus), "bool")
+
+    def depthMapWidthFocus(self, ret=None):
+        return float(self._read("dmapWidthFocus", 100.0))
+
+    def setDepthMapWidthFocus(self, depth_map_width_focus):
+        return self._write("dmapWidthFocus", float(depth_map_width_focus), "double")
+
+    def depthMapFocus(self, ret=None):
+        return float(self._read("dmapFocus", 90.0))
+
+    def setDepthMapFocus(self, depth_map_focus):
+        return self._write("dmapFocus", float(depth_map_focus), "double")
+
 
 class _SmoothInt(int):
     def __call__(self):
