@@ -68,6 +68,8 @@ fn profiler_records_queries_and_saves() {
     // Categories.
     let names = list(&ok(&mut c, "profiler -q -allCategories;"));
     assert!(names.contains(&"Aztek Qt".to_string()) && names.contains(&"Command".to_string()));
+    let qt = num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Aztek Qt\";")) as i64;
+    assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Maya Qt\";")) as i64, qt, "the old name still finds the category");
     let idx = num(&ok(&mut c, "profiler -addCategory \"Test Category\" -categoryInfo \"Events related to my special test\";")) as i64;
     assert_eq!(ok(&mut c, &format!("profiler -q -categoryIndexToName {idx};")), json!("Test Category"));
     assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Test Category\";")) as i64, idx);
