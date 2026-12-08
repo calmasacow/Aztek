@@ -377,6 +377,21 @@ class MFloatPoint(MPoint):
     _vector = MFloatVector
     __slots__ = ()
 
+    def setCast(self, src):
+        """Takes a point, a vector or a four-number sequence, rounded to this point's own precision."""
+        c = self._conv
+        if isinstance(src, MPoint):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(src.w)
+        elif isinstance(src, MVector):
+            self.x, self.y, self.z, self.w = c(src.x), c(src.y), c(src.z), c(1.0)
+        else:
+            values = list(src)
+            if len(values) < 3 or len(values) > 4:
+                _fail(message="Expected a sequence of 3 or 4 numbers")
+            self.x, self.y, self.z = c(values[0]), c(values[1]), c(values[2])
+            self.w = c(values[3]) if len(values) == 4 else c(1.0)
+        return None
+
 
 MFloatPoint.kOrigin = MFloatPoint(0, 0, 0)
 MFloatPoint.kTolerance = 1e-5

@@ -59,7 +59,7 @@ MFileIO	maya.OpenMaya	present	66	66	0
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
-MFloatPoint	maya.OpenMaya	present	22	12	1	setCast		kTolerance
+MFloatPoint	maya.OpenMaya	present	22	13	0			kTolerance
 MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
 MFloatVectorArray	maya.OpenMaya	present	20	22	0			
