@@ -10075,3 +10075,58 @@ class MFnMatrixArrayData(_MFn1ArrayData):
         return "MFnMatrixArrayData"
 
 
+def _status_code(status, code):
+    """Writes a status through an MStatus, a pointer or a one-slot sequence."""
+    if status is None:
+        return
+    if isinstance(status, MStatus):
+        status._code = int(code)
+    else:
+        _put(status, int(code))
+
+
+class MCustomEvaluatorClusterNode:
+    """A node a custom evaluator schedules: its type, its graph and the two evaluation calls."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kSerial = 0
+    kGloballySerial = 1
+    kUntrusted = 2
+    kLast = 3
+
+    def __init__(self, obj=None):
+        self._obj = MObject(obj) if isinstance(obj, MObject) else MObject()
+        self._evaluated = False
+
+    @staticmethod
+    def className():
+        return "MCustomEvaluatorClusterNode"
+
+    def evaluator(self, status=None):
+        _status_code(status, 1)
+        _om2._fail(status="kNotImplemented", message="The host has no custom evaluator for this cluster")
+
+    def ownerGraph(self, status=None):
+        _status_code(status, 1)
+        _om2._fail(status="kNotImplemented", message="The host has no evaluation graph for this cluster")
+
+    def schedulingType(self, status=None):
+        _ns_status(status)
+        return self.kSerial
+
+    def evaluate(self, status=None):
+        self._evaluated = True
+        _ns_status(status)
+        return None
+
+    def evaluateNode(self, node, status=None):
+        if not isinstance(node, _om2.MEvaluationNode):
+            _om2._fail(status="kInvalidParameter", message="evaluateNode needs an MEvaluationNode")
+        self._evaluated = True
+        _ns_status(status)
+        return None
+
+    def asMObject(self, status=None):
+        _ns_status(status)
+        return MObject(self._obj)

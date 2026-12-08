@@ -685,6 +685,7 @@ the script uses it.
 - OpenMayaMPx 1.0 MPxCommand: `commandString`, history and the undoable flag are kept per command instance, and the host command runner does not set a command string before `doIt`.
 - OpenMayaMPx 1.0 MPxPolyTrg: the function registry is real, but the host's polygon primitives triangulate through their own tables and do not call a registered function.
 - OpenMaya 1.0 MFnSphereData: the data object holds its radius in the host's data value; the host does not render a sphere from it.
+- OpenMaya 1.0 MCustomEvaluatorClusterNode: the host has no custom evaluator or evaluation graph, so `schedulingType` is serial, `evaluate`/`evaluateNode` mark the cluster and accept an `MEvaluationNode`, and `evaluator`/`ownerGraph` fail with kNotImplemented.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
