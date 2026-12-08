@@ -202,7 +202,7 @@ MPxBakeEngine		missing class	5	0	5	(whole class)
 MPxCacheConfigRuleFilter		missing class	3	0	3	(whole class)		
 MPxCacheFormat	maya.OpenMayaMPx	present	37	38	0			
 MPxCameraSet		missing class	4	0	4	(whole class)		
-MPxCommand	maya.OpenMayaMPx	present	26	23	5	commandString; isHistoryOn; setCommandString; setHistoryOn; setUndoable		
+MPxCommand	maya.OpenMayaMPx	present	26	28	0			
 MPxComponentShape		missing class	7	0	7	(whole class)		
 MPxCustomEvaluator	maya.OpenMayaMPx	present	18	16	0			
 MPxData	maya.OpenMayaMPx	present	9	10	0			

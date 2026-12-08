@@ -33,6 +33,41 @@ def _result_array_kind(items):
 class MPxCommand(_om2.MPxCommand):
     """1.0 MPxCommand: the untyped stored result with the typed result calls on top."""
 
+    def __init__(self):
+        _om2.MPxCommand.__init__(self)
+        # The 2.0 base keeps the command string as a plain attribute; 1.0 reads it through commandString().
+        self._command_string = str(getattr(self, "commandString", ""))
+        try:
+            del self.commandString
+        except AttributeError:
+            pass
+        self._history_on = False
+        self._undoable = False
+
+    def commandString(self):
+        return _om1.MString(self._command_string)
+
+    def setCommandString(self, command):
+        self._command_string = str(command)
+        return None
+
+    def isHistoryOn(self):
+        return bool(self._history_on)
+
+    def setHistoryOn(self, state):
+        self._history_on = bool(state)
+        return None
+
+    def isUndoable(self):
+        return bool(self._undoable)
+
+    def setUndoable(self, state):
+        self._undoable = bool(state)
+        return None
+
+    def syntax(self):
+        return _om1._to1(_om2.MPxCommand.syntax(self))
+
     @classmethod
     def currentIntResult(cls):
         if cls.currentResultType() != cls.kLong:
