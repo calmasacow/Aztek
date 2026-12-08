@@ -808,6 +808,11 @@ the script uses it.
 - OpenMaya.MFnVolumeLight: colorRamp and penumbraRamp are compound attributes added to the shape the first time they are asked for; the host's own volume-light render path reads the ramp lines a scene file stores, so a live ramp is for scripts and round-trips through the node, not through the renderer
 - OpenMaya.MFnVolumeLight: shadowAngle and faceAxis are added as dynamic attributes on first use, because the host volume light carries neither
 - OpenMaya.MFnVolumeLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
+- OpenMaya.MFnNurbsCurve: cv and cvs return a null object: the host has no object that stands for a CV or a CV range
+- OpenMaya.MFnNurbsCurve: setKnot, setKnots and removeKnot report not implemented: the host cannot rewrite a curve's knot vector in place; rebuild, reverse and makeMultipleEndKnots go through the curve edit commands
+- OpenMaya.MFnNurbsCurve: createWithEditPoints accepts the edit points and form, while create2D, createRational and uniformParam have no host effect; the host builds a non-rational interpolating curve
+- OpenMaya.MFnNurbsCurve: area, normal, getDerivativesAtParm and isPlanar measure the curve from sampled points rather than from an exact analytic form
 - OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
 - OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+
