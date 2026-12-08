@@ -5,8 +5,8 @@ Audited on 27/11/2026 against the reference's C++ API reference page for the Ope
 https://help.autodesk.com/view/MAYAUL/2022/ENU/?guid=Maya_SDK_cpp_ref_group_open_maya_html
 
 **Current status (08/12/2026).** The figures in this document are the audit at 27/11/2026 and stay as the starting
-point. Since then the C++ kit has reached all 271 documented classes, with 4,955 of 4,972 members (99.7%); Python 1.0
-has 105 of 271 classes, with 2,005 of 2,855 documented member names on those classes. The live records are
+point. Since then the C++ kit has reached all 271 documented classes and all 4,972 members; Python 1.0 has 105 of 271 classes,
+with 2,221 of 2,855 documented member names on those classes. The live records are
 `../openmaya_work/data/cpp_class_gaps.tsv` and `../openmaya_work/data/python_class_gaps.tsv`.
 
 The page is the 2022 edition and lists 271 classes, the MRandom namespace and the OPENMAYA_DEPRECATED macro. The
