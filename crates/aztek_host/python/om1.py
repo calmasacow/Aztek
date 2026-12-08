@@ -946,6 +946,15 @@ def _get(ptr, i=0):
     return ptr
 
 
+def _st(status, code=MStatus.kSuccess):
+    """Tells the MStatus a caller passed how a call ended; a pointer or a plain value is left alone."""
+    if isinstance(status, MStatus):
+        status._code = int(code)
+    elif isinstance(status, _Ptr):
+        _put(status, int(code))
+    return int(code)
+
+
 def _bool(v):
     return bool(v)
 

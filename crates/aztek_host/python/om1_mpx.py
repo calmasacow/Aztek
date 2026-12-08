@@ -832,3 +832,107 @@ class MFnPlugin(_om2.MFnPlugin):
 
     def deregisterIkSolver(self, *args):
         raise RuntimeError("(kFailure): deregisterIkSolver is obsolete in the reference: deregister the solver node")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Geometry iterators and file resolvers
+
+
+class MPxGeometryIterator:
+    """A geometry iterator as a plug-in shapes it: a component list, a point cursor and its user geometry.
+
+    The base forms are the documented defaults: the cursor walks the component list, point() is the origin and
+    setPoint() has nowhere to write. A subclass overrides the geometry calls for the shape it iterates.
+    """
+
+    def __init__(self, userGeometry=None, components=None):
+        self._geometry = userGeometry
+        self._components = _component_list(components)
+        self._object = None
+        self._current = 0
+        self._max = len(self._components)
+
+    @staticmethod
+    def className():
+        return "MPxGeometryIterator"
+
+    def isDone(self):
+        return self._current >= self._max
+
+    def next(self):
+        if self._current < self._max:
+            self._current += 1
+        return _om1.MStatus()
+
+    def reset(self):
+        self._current = 0
+
+    def component(self, component):
+        if not self._components:
+            return None
+        at = min(self._current, len(self._components) - 1)
+        try:
+            _om1._copy(component, self._components[at])
+        except Exception:
+            pass
+        return None
+
+    def hasPoints(self):
+        return True
+
+    def iteratorCount(self):
+        return self._max
+
+    def point(self):
+        return _om1.MPoint(0.0, 0.0, 0.0)
+
+    def setPoint(self, point):
+        return None
+
+    def setPointGetNext(self, point):
+        at = self._current
+        self.setPoint(point)
+        self.next()
+        return at
+
+    def index(self):
+        return self._current
+
+    def hasNormals(self):
+        return False
+
+    def indexUnsimplified(self):
+        return self._current
+
+    def currentPoint(self):
+        return self._current
+
+    def setCurrentPoint(self, point):
+        self._current = int(point)
+        return None
+
+    def maxPoints(self):
+        return self._max
+
+    def setMaxPoints(self, count):
+        self._max = int(count)
+        return None
+
+    def setObject(self, shape):
+        self._object = shape
+        return None
+
+    def geometry(self):
+        return self._geometry
+
+
+def _component_list(components):
+    """The iterator's components as a plain list, from an MObjectArray, one MObject or any sequence."""
+    if components is None:
+        return []
+    if isinstance(components, _om2.MObject):
+        return [components]
+    try:
+        return list(components)
+    except TypeError:
+        return [components]

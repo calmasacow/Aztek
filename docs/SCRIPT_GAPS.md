@@ -857,3 +857,4 @@ the script uses it.
 - OpenMaya.MFnData: type() reports the kind of the host value behind the object (numeric, string, matrix, array, mesh, curve, surface and the rest the host stores); a kind the host has no value for reports kInvalid
 - OpenMaya.MTransformationMatrix: addShear and setShear accept the space argument but apply the shear in the matrix's own space, since the host keeps no separate pivot-space shear; the rotation calls do follow the space.
 - OpenMaya.MItDag: traverseUnderWorld records the flag and willTraverseUnderWorld reads it back, but nothing in an Aztek scene lives under the world, so the walk itself is the same either way.
+- OpenMayaMPx.MPxGeometryIterator: the base iterator keeps the user geometry pointer opaquely, walks the component list it was built with and answers the documented origin point; setPoint has no geometry to write until a subclass overrides it, and component() fills the component at the current index.
