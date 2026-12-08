@@ -1475,20 +1475,20 @@ AEminRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	done	scr
 AEminTemplate		string $nodeName	AEminTemplate.mel	missing	
 AEmoduloDLTemplate		string $nodeName	AEmoduloDLTemplate.mel	missing	
 AEmoduloTemplate		string $nodeName	AEmoduloTemplate.mel	missing	
-AEmotionPathBankControls		string $nodeName	AEmotionPathTemplate.mel	missing	
-AEmotionPathFollowControlUpdate		string $plug, string $followControl, int $fromScriptJob	AEmotionPathTemplate.mel	missing	
-AEmotionPathFollowNew		string $plug	AEmotionPathTemplate.mel	missing	
-AEmotionPathFollowReplace		string $plug	AEmotionPathTemplate.mel	missing	
-AEmotionPathFollowScriptJobProc		string $plug, string $followControl	AEmotionPathTemplate.mel	missing	
-AEmotionPathFractionModeChanged		string $attrName, string $checkBoxGrp	AEmotionPathTemplate.mel	missing	
-AEmotionPathFractionModeNew		string $attrName	AEmotionPathTemplate.mel	missing	
-AEmotionPathFractionModeReplace		string $attrName	AEmotionPathTemplate.mel	missing	
-AEmotionPathTemplate		string $nodeName	AEmotionPathTemplate.mel	missing	
-AEmotionPathWorldUpControls		string $nodeName	AEmotionPathTemplate.mel	missing	
-AEmotionPathWorldUpObjectControlProc		string $nodeName, string $widget	AEmotionPathTemplate.mel	missing	
-AEmotionPathWorldUpObjectNew		string $plug	AEmotionPathTemplate.mel	missing	
-AEmotionPathWorldUpObjectReplace		string $plug	AEmotionPathTemplate.mel	missing	
-AEmotionPathWorldUpObjectScriptJobProc		string $nodeName, string $widget	AEmotionPathTemplate.mel	missing	
+AEmotionPathBankControls		string $nodeName	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFollowControlUpdate		string $plug, string $followControl, int $fromScriptJob	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFollowNew		string $plug	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFollowReplace		string $plug	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFollowScriptJobProc		string $plug, string $followControl	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFractionModeChanged		string $attrName, string $checkBoxGrp	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFractionModeNew		string $attrName	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathFractionModeReplace		string $attrName	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathTemplate		string $nodeName	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathWorldUpControls		string $nodeName	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathWorldUpObjectControlProc		string $nodeName, string $widget	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathWorldUpObjectNew		string $plug	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathWorldUpObjectReplace		string $plug	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
+AEmotionPathWorldUpObjectScriptJobProc		string $nodeName, string $widget	AEmotionPathTemplate.mel	done	scripts/AETemplates/AEmotionPathTemplate.mel; crates/aztek_host/tests/procs_emotion_path_template.rs; crates/aztek_host/tests/batch/emotion_path_template.mel
 AEmotionTrailColorNewActiveKeyColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
 AEmotionTrailColorNewAllMarkersColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
 AEmotionTrailColorNewAlternateTrailColor		string $item	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs

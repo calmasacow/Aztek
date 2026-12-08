@@ -742,6 +742,9 @@ the script uses it.
 - retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
 - retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
 - retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
+- AEmotionPathTemplate: (file): the native Attribute Editor does not build editorTemplate -callCustom rows or run their dimming callbacks, so the follow, world-up and parametric-length controls are correct when the template or the procedures are used directly but are not shown in that panel
+- AEmotionPathTemplate: AEmotionPathWorldUpObjectScriptJobProc/AEmotionPathWorldUpObjectControlProc: needs pathAnimation -query -worldUpObject to answer for a node with no up object (the connected worldUpMatrix source is used instead)
+
 - panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
 - panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
 - panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)

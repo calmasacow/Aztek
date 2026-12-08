@@ -6929,6 +6929,20 @@ plain nodes with the channels the procedures use, and the file bridge is a plain
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
 `crates/aztek_host/tests/batch/retargeter.mel`.
 
+## Motion path Attribute Editor
+
+08/12/2026. `AEmotionPathTemplate` lays out the motion path's rows and suppresses the channels it replaces, with
+`AEmotionPathFractionModeNew`, `AEmotionPathFractionModeReplace` and `AEmotionPathFractionModeChanged` showing fraction
+mode as Parametric Length (the opposite value), `AEmotionPathFollowNew`, `AEmotionPathFollowReplace`,
+`AEmotionPathFollowScriptJobProc` and `AEmotionPathFollowControlUpdate` driving the follow switch and the dimming of the
+world-up and bank choices, `AEmotionPathBankControls` for the bank pair, `AEmotionPathWorldUpControls` for the up-type
+choices, and `AEmotionPathWorldUpObjectNew`, `AEmotionPathWorldUpObjectReplace`,
+`AEmotionPathWorldUpObjectControlProc` and `AEmotionPathWorldUpObjectScriptJobProc` for the world-up object. The panel
+does not render the custom rows or run their dimming callbacks; the procedures themselves build and update their
+controls, and `docs/SCRIPT_GAPS.md` records the panel limit. Tests are
+`crates/aztek_host/tests/procs_emotion_path_template.rs` and the batch script
+`crates/aztek_host/tests/batch/emotion_path_template.mel`.
+
 ## Panel Editor
 
 08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
