@@ -427,6 +427,146 @@ class MAttributeIndex:
         return "MAttributeIndex"
 
 
+class MAttributeSpec:
+    """A named attribute and its per-dimension indices."""
+
+    def __init__(self, name=""):
+        self._name = ""
+        self._dimensions = []
+        if isinstance(name, MAttributeSpec):
+            self.assign(name)
+        elif isinstance(name, str):
+            self._name = name
+
+    def assign(self, other):
+        self._name = other._name
+        self._dimensions = [MAttributeIndex(i) for i in other._dimensions]
+        return None
+
+    def name(self):
+        return self._name
+
+    def setName(self, name):
+        self._name = str(name)
+        return None
+
+    def dimensions(self):
+        return len(self._dimensions)
+
+    def setDimensions(self, count):
+        n = int(count)
+        now = len(self._dimensions)
+        if n < now:
+            del self._dimensions[n:]
+        else:
+            self._dimensions.extend(MAttributeIndex() for _ in range(n - now))
+        return None
+
+    def __getitem__(self, index):
+        i = int(index)
+        return self._dimensions[i] if 0 <= i < len(self._dimensions) else MAttributeIndex()
+
+    def __eq__(self, other):
+        if not isinstance(other, MAttributeSpec):
+            return NotImplemented
+        return self._name == other._name and len(self._dimensions) == len(other._dimensions)
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    __hash__ = None
+
+    @staticmethod
+    def className():
+        return "MAttributeSpec"
+
+
+class MAttributeSpecArray(list):
+    """An array of attribute specs: the reference's order for insert is (element, index)."""
+
+    def __init__(self, *args):
+        list.__init__(self)
+        self._increment = 8
+        if not args:
+            return
+        if len(args) == 2 and isinstance(args[0], int):
+            list.extend(self, [MAttributeSpec(args[1]) for _ in range(args[0])])
+        elif isinstance(args[0], MAttributeSpecArray):
+            list.extend(self, [MAttributeSpec(x) for x in args[0]])
+        else:
+            list.extend(self, [self._spec(x) for x in args[0]])
+
+    @staticmethod
+    def _spec(value):
+        if not isinstance(value, MAttributeSpec):
+            raise TypeError("MAttributeSpecArray holds MAttributeSpec values")
+        return value
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            out = MAttributeSpecArray()
+            list.extend(out, list.__getitem__(self, index))
+            return out
+        return list.__getitem__(self, index)
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [self._spec(x) for x in value])
+        else:
+            list.__setitem__(self, index, self._spec(value))
+
+    def length(self):
+        return len(self)
+
+    def assign(self, other):
+        self[:] = [MAttributeSpec(x) for x in other]
+        return self
+
+    def set(self, element, index):
+        list.__setitem__(self, int(index), self._spec(element))
+        return None
+
+    def setLength(self, length):
+        n = int(length)
+        now = len(self)
+        if n < now:
+            del self[n:]
+        else:
+            list.extend(self, [MAttributeSpec() for _ in range(n - now)])
+        return None
+
+    def remove(self, index):
+        del self[int(index)]
+        return None
+
+    def insert(self, element, index):
+        list.insert(self, int(index), self._spec(element))
+        return None
+
+    def append(self, element):
+        list.append(self, self._spec(element))
+        return None
+
+    def copy(self, source):
+        self[:] = [MAttributeSpec(x) for x in source]
+        return None
+
+    def clear(self):
+        list.clear(self)
+        return None
+
+    def sizeIncrement(self):
+        return self._increment
+
+    def setSizeIncrement(self, value):
+        self._increment = int(value)
+        return None
+
+    @staticmethod
+    def className():
+        return "MAttributeSpecArray"
+
 def _put_time(dst, value):
     """Fills an MTime given as an out argument."""
     if isinstance(dst, _om2.MTime):
