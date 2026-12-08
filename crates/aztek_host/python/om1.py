@@ -8697,7 +8697,7 @@ class _MFn1ArrayData(MFnData):
         return len(self._items())
 
     def __getitem__(self, index):
-        return _to1(self._item(self._items()[index]))
+        return _to1(self._items()[index])
 
     def __setitem__(self, index, value):
         self._items()[index] = self._item(value)

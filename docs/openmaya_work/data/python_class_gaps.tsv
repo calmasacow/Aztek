@@ -97,7 +97,7 @@ MFnLatticeData		missing class	6	0	6	(whole class)
 MFnLayeredShader	maya.OpenMaya	present	17	17	0			
 MFnLight	maya.OpenMaya	present	25	25	0			
 MFnLightDataAttribute		missing class	8	0	8	(whole class)		
-MFnMatrixArrayData		missing class	10	0	10	(whole class)		
+MFnMatrixArrayData	maya.OpenMaya	present	10	10	0			
 MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	9	0			
 MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
