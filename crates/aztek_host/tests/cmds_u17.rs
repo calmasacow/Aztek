@@ -67,9 +67,14 @@ fn profiler_records_queries_and_saves() {
     assert_eq!(num(&ok(&mut c, "profiler -q -b;")), 5.0);
     // Categories.
     let names = list(&ok(&mut c, "profiler -q -allCategories;"));
-    assert!(names.contains(&"Aztek Qt".to_string()) && names.contains(&"Command".to_string()));
-    let qt = num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Aztek Qt\";")) as i64;
-    assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Maya Qt\";")) as i64, qt, "the old name still finds the category");
+    assert!(names.contains(&"Maya Qt".to_string()) && names.contains(&"Command".to_string()));
+    assert!(!names.contains(&"Aztek Qt".to_string()), "the scripted list keeps the reference name");
+    let qt = num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Maya Qt\";")) as i64;
+    assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Aztek Qt\";")) as i64, qt, "the product name finds the category too");
+    let view = ok(&mut c, "aztekProfilerView;");
+    let cats = view.get("categories").unwrap().as_array().unwrap();
+    assert!(cats.iter().any(|x| x.as_str() == Some("Aztek Qt")), "the panel shows the product name");
+    assert!(!cats.iter().any(|x| x.as_str() == Some("Maya Qt")), "the panel does not show the reference name");
     let idx = num(&ok(&mut c, "profiler -addCategory \"Test Category\" -categoryInfo \"Events related to my special test\";")) as i64;
     assert_eq!(ok(&mut c, &format!("profiler -q -categoryIndexToName {idx};")), json!("Test Category"));
     assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Test Category\";")) as i64, idx);

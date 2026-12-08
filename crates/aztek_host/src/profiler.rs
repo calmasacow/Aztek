@@ -17,7 +17,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("Dirty Propagation", "Dirty propagation through the dependency graph"),
     ("Evaluation", "Node evaluation"),
     ("File IO", "Reading and writing files"),
-    ("Aztek Qt", "Interface events"),
+    ("Maya Qt", "Interface events"),
     ("MEL", "MEL procedures and commands"),
     ("Python", "Python scripts"),
     ("Rendering", "Rendering"),
@@ -102,9 +102,9 @@ impl Prof {
     }
 
     fn cat_index(&self, name: &str) -> Option<usize> {
-        // The interface-events category was listed as "Maya Qt" before it took the product's name: saved profiler
-        // files and scripts may still ask for it by the old name.
-        let name = if name == "Maya Qt" { "Aztek Qt" } else { name };
+        // The interface-events category keeps the reference's name for scripts and saved files; the panel shows the
+        // product's name, so both spellings find it.
+        let name = if name == "Aztek Qt" { "Maya Qt" } else { name };
         self.cats.iter().position(|c| c.as_ref().is_some_and(|c| c.name == name))
     }
 
@@ -859,7 +859,10 @@ fn profiler_tool(_s: &mut Session, a: &Args) -> CmdResult {
 /// What the profiler panel draws: the events with the view's state.
 pub fn view_json() -> Value {
     let events = events();
-    let names = category_names();
+    let names: Vec<String> = category_names()
+        .into_iter()
+        .map(|n| if n == "Maya Qt" { "Aztek Qt".to_string() } else { n })
+        .collect();
     view(|v| {
         let list: Vec<Value> = events
             .iter()
