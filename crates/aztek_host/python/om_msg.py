@@ -434,6 +434,24 @@ class MMessage:
         mine = [i for i in _api("message.nodeCallbacks", id=n) if i in _msg_regs]
         return MCallbackIdArray(mine)
 
+    @staticmethod
+    def registeringCallableScript():
+        return _msg_registering_script[0]
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        _msg_registering_script[0] = True
+        return None
+
+    @staticmethod
+    def stopRegisteringCallableScript():
+        _msg_registering_script[0] = False
+        return None
+
+
+# Whether callbacks are being made on behalf of a callable script, as some scripts ask before registering one.
+_msg_registering_script = [False]
+
 
 def _scene_add(kind):
     def add(msg, function, clientData=None):

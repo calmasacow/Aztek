@@ -77,7 +77,7 @@ MFnCameraSet	maya.OpenMaya	present	21	21	0
 MFnComponent	maya.OpenMaya	present	14	13	4	setComplete; setWeight; setWeights; weight		
 MFnComponentListData		missing class	11	0	11	(whole class)		
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
-MFnContainerNode		missing class	15	0	15	(whole class)		
+MFnContainerNode	maya.OpenMaya	present	15	15	0			
 MFnDagNode	maya.OpenMaya	present	53	53	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnData	maya.OpenMaya	present	4	21	1	type	kDynSweptGeometry; kFalloffFunction; kMatrixArray; kNId; kNObject; kSubdSurface	kLast
 MFnDependencyNode	maya.OpenMaya	present	69	80	0			
@@ -133,7 +133,7 @@ MFnSubdNames	maya.OpenMaya	present	25	25	0
 MFnToolContext		missing class	6	0	6	(whole class)		
 MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
 MFnTripleIndexedComponent		missing class	11	0	11	(whole class)		
-MFnTypedAttribute	maya.OpenMaya	present	8	79	2	getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
+MFnTypedAttribute	maya.OpenMaya	present	8	81	0			kDelete; kNothing; kNothingChanged; kReset
 MFnUInt64ArrayData		missing class	10	0	10	(whole class)		
 MFnUint64SingleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnUintArrayData		missing class	10	0	10	(whole class)		
@@ -170,7 +170,7 @@ MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector		missing class	6	0	6	(whole class)		
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
-MMessage	maya.OpenMaya	present	8	7	3	registeringCallableScript; setRegisteringCallableScript; stopRegisteringCallableScript		
+MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		
 MMutexLock		missing class	5	0	5	(whole class)		
 MNamespace		missing class	18	0	18	(whole class)		
@@ -262,7 +262,7 @@ MTrimBoundaryArray	maya.OpenMaya	present	18	17	0
 MTypeId	maya.OpenMaya	present	7	1	0			
 MURI	maya.OpenMaya	present	44	44	0			
 MUint64Array	maya.OpenMaya	present	20	20	0			
-MUintArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MUintArray	maya.OpenMaya	present	20	22	0			
 MUniqueString		missing class	12	0	12	(whole class)		
 MUserEventMessage		missing class	6	0	6	(whole class)		
 MUuid	maya.OpenMaya	present	12	4	1	get		
