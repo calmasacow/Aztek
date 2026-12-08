@@ -6364,6 +6364,48 @@ class MFnNonExtendedLight(MFnDagNode):
         return self._write("dmapFocus", float(depth_map_focus), "double")
 
 
+class MFnDirectionalLight(MFnNonExtendedLight):
+    """A directional light's shadow angle and the choice to light from its position rather than its direction."""
+
+    def type(self):
+        return MFn.kDirectionalLight
+
+    def create(self, *args):
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = args[1]
+                if len(args) > 2:
+                    wantTransform = args[2]
+        import maya.cmds as cmds
+
+        shape = _om2._light_shape(cmds.directionalLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        return self.object()
+
+    def shadowAngle(self, status=None):
+        return float(self._read("lightAngle", 0.0))
+
+    def setShadowAngle(self, shadow_angle):
+        return self._write("lightAngle", float(shadow_angle), "double")
+
+    def useLightPosition(self, status=None):
+        return bool(self._read("useLightPosition", False))
+
+    def setUseLightPosition(self, use_light_position):
+        return self._write("useLightPosition", bool(use_light_position), "bool")
+
+    @staticmethod
+    def className():
+        return "MFnDirectionalLight"
+
+
 class _SmoothInt(int):
     def __call__(self):
         return int(self)

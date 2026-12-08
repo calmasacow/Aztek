@@ -81,7 +81,7 @@ MFnContainerNode	maya.OpenMaya	present	15	15	0
 MFnDagNode	maya.OpenMaya	present	53	53	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnData	maya.OpenMaya	present	4	28	0			kLast
 MFnDependencyNode	maya.OpenMaya	present	69	80	0			
-MFnDirectionalLight		missing class	9	0	9	(whole class)		
+MFnDirectionalLight	maya.OpenMaya	present	9	7	0			
 MFnDoubleArrayData	maya.OpenMaya	present	10	13	0			
 MFnDoubleIndexedComponent	maya.OpenMaya	present	11	20	0			
 MFnEnumAttribute	maya.OpenMaya	present	13	88	0			kDelete; kNothing; kNothingChanged; kReset
