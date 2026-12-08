@@ -693,6 +693,7 @@ the script uses it.
 - OpenMaya 1.0 MFnNonAmbientLight: `decayRate` reads and writes the light's `decayRate` attribute; the host's light shaders keep the value but need not use it for distance falloff.
 - OpenMaya 1.0 MExternalContentLocationTable: the table keeps its key/location entries in memory; the host has no external-content archive that reads or writes it with a file.
 - OpenMayaMPx 1.0 MPxPolyTweakUVCommand: the host has no poly tweak UV command behind the base, so `newSyntax` returns an empty syntax, `parseSyntax` accepts an `MArgDatabase` and `getTweakedUVs` fails with kNotImplemented until a subclass replaces it.
+- OpenMayaMPx 1.0 MPxBakeEngine: the host has no bake engine, so the base `bake` fails with kNotImplemented for a subclass to replace and `getUVRange` hands back the whole 0..1 range.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.

@@ -2493,6 +2493,27 @@ class MPxImageFile:
         return None
 
 
+class MPxBakeEngine:
+    """The base a texture-baking engine replaces: its UV range and transparency choice."""
+
+    def __init__(self):
+        self._need_transparency = False
+
+    def setNeedTransparency(self, t):
+        self._need_transparency = bool(t)
+        return None
+
+    def getUVRange(self, minUV, maxUV):
+        if minUV is not None:
+            minUV[:] = [0.0, 0.0]
+        if maxUV is not None:
+            maxUV[:] = [1.0, 1.0]
+        return None
+
+    def bake(self, objectPath, cameraPath, samplePlug, bakeResult):
+        _om2._fail(status="kNotImplemented", message="The host has no bake engine; a subclass supplies bake()")
+
+
 class MPxPolyTweakUVCommand(MPxCommand):
     """The base a poly tweak UV command replaces: its syntax and the UVs it hands back."""
 

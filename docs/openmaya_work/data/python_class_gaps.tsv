@@ -198,7 +198,7 @@ MProfilingScope		missing class	3	0	3	(whole class)
 MPxAnimCurveInterpolator		missing class	4	0	4	(whole class)		
 MPxAssembly	maya.OpenMayaMPx	present	52	52	0			
 MPxAttributePatternFactory		missing class	6	0	6	(whole class)		
-MPxBakeEngine		missing class	5	0	5	(whole class)		
+MPxBakeEngine	maya.OpenMayaMPx	present	5	3	0			
 MPxCacheConfigRuleFilter		missing class	3	0	3	(whole class)		
 MPxCacheFormat	maya.OpenMayaMPx	present	37	38	0			
 MPxCameraSet		missing class	4	0	4	(whole class)		
