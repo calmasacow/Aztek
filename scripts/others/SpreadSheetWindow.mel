@@ -1,9 +1,395 @@
-// SpreadSheetWindow: opens the Attribute Spread Sheet (Aztek's own window, the SpreadSheetEditor runtime command).
+// Attribute Spread Sheet: a dockable window around a spreadSheetEditor, with tabs that choose the
+// attribute set, a filter field and saved layouts. The editor's own column list is asked through
+// spreadSheetEditor; where this build has no allAttr query the keyable channels of the selection
+// are used (docs/SCRIPT_GAPS.md).
+
+global string $gSSEWindow_Last_Tab = "";
+global string $gSSECon = "SSEcon";
+
+proc string sseWindow()
+{
+    return "SSEwindow";
+}
+
+proc string sseEditor()
+{
+    return "SSEd";
+}
+
+proc string sseTabs()
+{
+    return "SSEtabs";
+}
+
+proc int sseWindowThere()
+{
+    return (`workspaceControl -exists SSEwindow` || `window -exists SSEwindow`);
+}
+
+proc string sseTabName()
+{
+    string $tab = "";
+    catchQuiet($tab = `tabLayout -query -selectTab SSEtabs`);
+    return $tab;
+}
+
+proc string[] sseSelectedColumns(string $edName)
+{
+    string $cols[];
+    catchQuiet($cols = `spreadSheetEditor -query -selectedAttr $edName`);
+    return $cols;
+}
+
+proc string[] sseVisibleAttributes(string $edName)
+{
+    string $cols[] = sseSelectedColumns($edName);
+    if (size($cols) > 0)
+        return $cols;
+
+    string $objects[] = `ls -selection`;
+    for ($object in $objects) {
+        string $channels[] = `listAttr -keyable $object`;
+        for ($channel in $channels)
+            $cols[size($cols)] = $channel;
+    }
+    return $cols;
+}
+
+proc sseSetEditor(string $flags)
+{
+    catchQuiet(eval("spreadSheetEditor -edit " + $flags + " " + sseEditor()));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Window and control
+// ---------------------------------------------------------------------------------------------
+
+global proc buildSpreadsheetContextHelpItems(string $nameRoot, string $menuParent)
+{
+    catchQuiet(eval("menuItem -label \"Help on Attribute Spread Sheet\" -enableCommandRepeat false -command \"showHelp AttributeSpreadSheet\""));
+}
+
+global proc SpreadSheetWindow_showSelCol(string $edName)
+{
+    string $columns[] = sseSelectedColumns($edName);
+    if (size($columns) > 0)
+        spreadSheetEditor -edit -fixedAttrList $columns $edName;
+    else
+        error "Select at least one column first.";
+}
 
 global proc SpreadSheetWindow()
 {
-    if (`exists SpreadSheetEditor`)
-        eval "SpreadSheetEditor";
+    if (!sseWindowThere())
+        createSpreadSheetControl(1, 0);
+    catchQuiet(`workspaceControl -edit -restore SSEwindow`);
+}
+
+global proc createSpreadSheetControl(int $visible, int $loadImmediately)
+{
+    workspaceControl -label "Attribute Spread Sheet" -uiScript "initSpreadSheetWindow()" -visible $visible -loadImmediately $loadImmediately SSEwindow;
+}
+
+global proc initSpreadSheetWindow()
+{
+    global string $gSSEWindow_Last_Tab;
+    string $edName = sseEditor();
+
+    string $bar = `menuBarLayout`;
+    string $form = `formLayout`;
+
+    if (!`selectionConnection -exists SSEcon`)
+        selectionConnection -parent $form -activeList SSEcon;
+
+    if (`spreadSheetEditor -exists $edName`)
+        spreadSheetEditor -edit -longNames true -parent $form -mainListConnection SSEcon $edName;
     else
-        warning "SpreadSheetWindow: the Attribute Spread Sheet is only there when Aztek runs with its interface.";
+        spreadSheetEditor -longNames true -parent $form -mainListConnection SSEcon $edName;
+
+    text -align "center" -label "Filter attributes by name" SSEattrFilterText;
+    string $filter = `textFieldGrp SSEfilterField`;
+    textFieldGrp -edit -textChangedCommand ("SSEFilterFieldCB (\"" + $edName + "\", \"" + $filter + "\")") $filter;
+
+    string $tabs = `tabLayout -tabsVisible true -preSelectCommand "SSEswitch" SSEtabs`;
+    for ($switch in {"keyableSwitch", "shapeKeyableSwitch", "transformSwitch", "translateSwitch", "rotateSwitch", "scaleSwitch", "renderSwitch", "tesselationSwitch", "geometrySwitch", "allSwitch"}) {
+        formLayout $switch;
+        setParent ..;
+    }
+    tabLayout -edit
+        -tabLabel keyableSwitch "Keyable"
+        -tabLabel shapeKeyableSwitch "Shape Keyable"
+        -tabLabel transformSwitch "Transform"
+        -tabLabel translateSwitch "Translate"
+        -tabLabel rotateSwitch "Rotate"
+        -tabLabel scaleSwitch "Scale"
+        -tabLabel renderSwitch "Render"
+        -tabLabel tesselationSwitch "Tessellation"
+        -tabLabel geometrySwitch "Geometry"
+        -tabLabel allSwitch "All"
+        $tabs;
+
+    formLayout -edit
+        -attachForm SSEattrFilterText "top" 5
+        -attachControl $filter "left" 0 SSEattrFilterText
+        -attachControl $tabs "top" 0 $filter
+        -attachForm $tabs "left" 0
+        -attachForm $tabs "right" 0
+        -attachControl $edName "top" 0 $tabs
+        -attachForm $edName "left" 0
+        -attachForm $edName "right" 0
+        -attachForm $edName "bottom" 0
+        $form;
+
+    int $longName = 1;
+    if (!`spreadSheetEditor -query -niceNames $edName`)
+        $longName = `spreadSheetEditor -query -longNames $edName` ? 2 : 0;
+
+    setParent -menu $bar;
+    menu -label "Names";
+        menuItem -label "Nice Names" -command ("spreadSheetEditor -edit -niceNames true " + $edName) niceNameItem;
+        menuItem -label "Long Names" -command ("spreadSheetEditor -edit -longNames true -niceNames false " + $edName) longNameItem;
+        menuItem -label "Short Names" -command ("spreadSheetEditor -edit -longNames false -niceNames false " + $edName) shortNameItem;
+    setParent -menu ..;
+
+    menu -label "Layouts";
+        menuItem -label "Show Selected Columns Only" -command ("SpreadSheetWindow_showSelCol " + $edName);
+        menuItem -label "Show All Columns" -command "SSEswitch";
+        menuItem -label "Remember This Layout" -command ("SSERememberWindow \"" + $edName + "\" \"" + $tabs + "\"");
+        menuItem -label "Delete Current Layout" -command ("SSERemove \"" + $tabs + "\"");
+    setParent -menu ..;
+
+    menu -label "Key";
+        menuItem -label "Key Selected" -command ("spreadSheetEditor -edit -execute \"setKeyframe -at \\\"#A\\\" \\\"#P\\\";\" " + $edName);
+    setParent -menu ..;
+
+    menu -label "Layer";
+        menuItem -label "Create Override for Selected" -command ("spreadSheetEditor -edit -execute \"editRenderLayerAdjustment \\\"#P.#A\\\";\" " + $edName);
+        menuItem -label "Remove Override from Selected" -command ("spreadSheetEditor -edit -execute \"editRenderLayerAdjustment -remove \\\"#P.#A\\\";\" " + $edName);
+    setParent -menu ..;
+
+    if (`exists addContextHelpProc`)
+        catchQuiet(eval("addContextHelpProc \"SSEwindow\" \"buildSpreadsheetContextHelpItems\""));
+    if (`exists doHelpMenu`)
+        catchQuiet(eval("doHelpMenu \"SSEwindow\" \"SSEwindow\""));
+
+    if (`optionVar -exists SSEitem1` && `optionVar -exists SSEitem2` && `optionVar -exists SSEitem3`) {
+        string $names[] = `optionVar -query SSEitem1`;
+        string $lists[] = `optionVar -query SSEitem2`;
+        int $shapes[] = `optionVar -query SSEitem3`;
+        if (size($names) == size($lists) && size($names) == size($shapes)) {
+            for ($i = 0; $i < size($names); $i++) {
+                string $page = `formLayout -parent $tabs`;
+                tabLayout -edit -tabLabel $page $names[$i] $tabs;
+            }
+        } else {
+            optionVar -clearArray SSEitem1;
+            optionVar -clearArray SSEitem2;
+            optionVar -clearArray SSEitem3;
+        }
+    }
+
+    if ($gSSEWindow_Last_Tab != "") {
+        string $labels[] = `tabLayout -query -tabLabel $tabs`;
+        int $found = -1;
+        for ($i = 0; $i < size($labels); $i++)
+            if ($labels[$i] == $gSSEWindow_Last_Tab) { $found = $i; break; }
+        if ($found >= 0) {
+            tabLayout -edit -selectTabIndex ($found + 1) $tabs;
+        } else {
+            $gSSEWindow_Last_Tab = "";
+            tabLayout -edit -selectTabIndex 1 $tabs;
+        }
+        SSEswitch;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tabs and filter
+// ---------------------------------------------------------------------------------------------
+
+global proc SSEFilterFieldCB(string $edName, string $filterField)
+{
+    string $pattern = `textFieldGrp -query -text $filterField`;
+    spreadSheetEditor -edit -attrRegExp $pattern $edName;
+}
+
+global proc SSEswitch()
+{
+    global string $gSSEWindow_Last_Tab;
+    string $tabs = sseTabs();
+    string $edName = sseEditor();
+    if (!`tabLayout -exists $tabs`)
+        return;
+
+    string $page = sseTabName();
+    string $labels[] = `tabLayout -query -tabLabel $tabs`;
+    int $index = `tabLayout -query -selectTabIndex $tabs`;
+    if ($index > 0 && $index <= size($labels))
+        $gSSEWindow_Last_Tab = $labels[$index - 1];
+    else
+        $gSSEWindow_Last_Tab = "";
+
+    if ($page == "keyableSwitch") {
+        sseSetEditor("-fixedAttrList {} -keyableOnly true -showShapes false");
+    } else if ($page == "shapeKeyableSwitch") {
+        sseSetEditor("-fixedAttrList {} -keyableOnly true -showShapes true");
+    } else if ($page == "transformSwitch") {
+        sseSetEditor("-fixedAttrList {\"tx\",\"ty\",\"tz\",\"rx\",\"ry\",\"rz\",\"sx\",\"sy\",\"sz\"} -showShapes false -keyableOnly false");
+    } else if ($page == "translateSwitch") {
+        sseSetEditor("-fixedAttrList {\"tx\",\"ty\",\"tz\"} -showShapes false -keyableOnly false");
+    } else if ($page == "rotateSwitch") {
+        sseSetEditor("-fixedAttrList {\"rx\",\"ry\",\"rz\"} -showShapes false -keyableOnly false");
+    } else if ($page == "scaleSwitch") {
+        sseSetEditor("-fixedAttrList {\"sx\",\"sy\",\"sz\"} -showShapes false -keyableOnly false");
+    } else if ($page == "renderSwitch") {
+        sseSetEditor("-fixedAttrList {\"ds\",\"op\",\"smo\",\"mb\",\"vir\",\"vif\",\"csh\",\"rcsh\",\"hot\",\"hfm\",\"vis\",\"gao\",\"gal\",\"sso\",\"ssa\",\"msa\",\"vso\",\"vss\",\"vbo\",\"mvs\",\"bscx\",\"bscy\",\"bscz\",\"ftwp\",\"gdsu\",\"gdsv\",\"fbda\",\"dsr\",\"xsr\",\"fth\",\"nat\"} -showShapes true -keyableOnly false");
+    } else if ($page == "tesselationSwitch") {
+        sseSetEditor("-fixedAttrList {\"eta\",\"nufa\",\"nvfa\",\"cvto\",\"ues\",\"esr\",\"drt\",\"mu\",\"nu\",\"mv\",\"numberV\",\"uch\",\"ch\",\"ucr\",\"chr\",\"uns\",\"mns\",\"es\"} -showShapes true -keyableOnly false");
+    } else if ($page == "geometrySwitch") {
+        sseSetEditor("-fixedAttrList {\"v\",\"cpr\",\"cps\"} -showShapes true -keyableOnly false");
+    } else if ($page == "allSwitch") {
+        sseSetEditor("-fixedAttrList {} -showShapes false -keyableOnly false");
+    } else if ($index <= size($labels)) {
+        string $wanted = $labels[$index - 1];
+        if (`optionVar -exists SSEitem1` && `optionVar -exists SSEitem2`) {
+            string $names[] = `optionVar -query SSEitem1`;
+            string $lists[] = `optionVar -query SSEitem2`;
+            int $shapes[] = `optionVar -query SSEitem3`;
+            for ($i = 0; $i < size($names); $i++) {
+                if ($names[$i] == $wanted) {
+                    int $show = ($i < size($shapes)) ? $shapes[$i] : 0;
+                    sseSetEditor("-showShapes " + $show + " -keyableOnly false -fixedAttrList " + $lists[$i]);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Saved layouts
+// ---------------------------------------------------------------------------------------------
+
+global proc SSERememberWindow(string $spreadSheetName, string $tabName)
+{
+    window -title "Remember Layout" -menuBar false -maximizeButton false SSErememberWnd;
+        formLayout SSErememberFormLayout;
+            columnLayout -adjustableColumn 1 SSErememberColLayout;
+                text -label "Enter a layout name" -align "left";
+                textField nameField;
+            setParent ..;
+            button -label "Remember" -command ("SSERemember \"" + $spreadSheetName + "\" \"" + $tabName + "\" `textField -query -text nameField`; deleteUI SSErememberWnd") SSErememberButton;
+            button -label "Cancel" -command "deleteUI SSErememberWnd" SSEcancelButton;
+        setParent ..;
+    showWindow SSErememberWnd;
+}
+
+global proc SSERemember(string $spreadSheetName, string $tabName, string $itemName)
+{
+    global string $gSSEWindow_Last_Tab;
+    string $attributes[] = sseVisibleAttributes($spreadSheetName);
+    int $showShapes = 0;
+    catchQuiet($showShapes = `spreadSheetEditor -query -showShapes $spreadSheetName`);
+
+    string $list = "{";
+    for ($i = 0; $i < size($attributes); $i++) {
+        if ($i > 0)
+            $list += ",";
+        $list += ("\"" + $attributes[$i] + "\"");
+    }
+    $list += "}";
+
+    optionVar -stringValueAppend SSEitem1 $itemName -stringValueAppend SSEitem2 $list -intValueAppend SSEitem3 $showShapes;
+
+    setParent $tabName;
+    string $page = `formLayout`;
+    setParent ..;
+    tabLayout -edit -tabLabel $page $itemName -selectTab $page $tabName;
+    $gSSEWindow_Last_Tab = $itemName;
+    sseSetEditor("-showShapes " + $showShapes + " -keyableOnly false -fixedAttrList " + $list);
+}
+
+global proc SSERemove(string $tabName)
+{
+    string $labels[] = `tabLayout -query -tabLabel $tabName`;
+    if (size($labels) < 2) {
+        error "The last layout cannot be removed.";
+        return;
+    }
+    int $index = `tabLayout -query -selectTabIndex $tabName`;
+    if ($index <= size($labels) && $index > 0) {
+        string $label = $labels[$index - 1];
+        if (`optionVar -exists SSEitem1` && `optionVar -exists SSEitem2`) {
+            string $names[] = `optionVar -query SSEitem1`;
+            for ($i = 0; $i < size($names); $i++)
+                if ($names[$i] == $label)
+                    optionVar -removeFromArray SSEitem1 $i -removeFromArray SSEitem2 $i;
+        }
+    }
+    string $page = `tabLayout -query -selectTab $tabName`;
+    if ($page != "")
+        deleteUI $page;
+    SSEswitch;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Connection state
+// ---------------------------------------------------------------------------------------------
+
+global proc SSEWatchActiveList()
+{
+    if (!sseWindowThere())
+        SpreadSheetWindow;
+    if (!`selectionConnection -exists SSEcon`)
+        selectionConnection -activeList SSEcon;
+    sseSetEditor("-mainListConnection SSEcon");
+}
+
+global proc SSESetInputConnection(string $selectionConnection)
+{
+    global string $gSSECon;
+    if (!sseWindowThere())
+        SpreadSheetWindow;
+    if (`selectionConnection -exists $selectionConnection`) {
+        sseSetEditor("-mainListConnection " + $selectionConnection);
+        $gSSECon = $selectionConnection;
+    }
+}
+
+global proc SSEUnlockUpdates()
+{
+    global string $gSSECon;
+    if (!sseWindowThere())
+        SpreadSheetWindow;
+    if (`selectionConnection -exists $gSSECon`) {
+        sseSetEditor("-mainListConnection " + $gSSECon);
+    } else {
+        if (!`selectionConnection -exists SSEcon`)
+            selectionConnection -activeList SSEcon;
+        sseSetEditor("-mainListConnection SSEcon");
+    }
+}
+
+global proc SSELockUpdates()
+{
+    global string $gSSECon;
+    if (!sseWindowThere())
+        SpreadSheetWindow;
+    if (catchQuiet(`spreadSheetEditor -edit -mainListConnection 0 SSEd`))
+        sseSetEditor("-mainListConnection \"\"");
+}
+
+global proc SSEUpdateContents()
+{
+    global string $gSSECon;
+    if (!sseWindowThere())
+        SpreadSheetWindow;
+    string $current = "";
+    catchQuiet($current = `spreadSheetEditor -query -mainListConnection SSEd`);
+    if ($current == $gSSECon)
+        return;
+    if (`selectionConnection -exists $gSSECon`) {
+        sseSetEditor("-mainListConnection " + $gSSECon);
+        sseSetEditor("-mainListConnection 0");
+    }
 }

@@ -742,13 +742,26 @@ the script uses it.
 - retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
 - retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
 - retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
+- AEmotionPathTemplate: (file): the native Attribute Editor does not build editorTemplate -callCustom rows or run their dimming callbacks, so the follow, world-up and parametric-length controls are correct when the template or the procedures are used directly but are not shown in that panel
+- AEmotionPathTemplate: AEmotionPathWorldUpObjectScriptJobProc/AEmotionPathWorldUpObjectControlProc: needs pathAnimation -query -worldUpObject to answer for a node with no up object (the connected worldUpMatrix source is used instead)
+
 - panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
 - panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
 - panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)
 - panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
 - panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
 - panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- SpreadSheetWindow: SpreadSheetWindow_showSelCol/SSERemember: needs spreadSheetEditor -query -allAttr and a settable column selection (the keyable channels of the selection are saved, and showing columns needs a selected column)
+- SpreadSheetWindow: SSEswitch: needs spreadSheetEditor -fixedAttrList to be read back (the chosen tab and the editor connection are what the window keeps)
+
+- AEpolyReduceTemplate: (file): needs polyReduce symmetryPlane (the symmetry plane is bound to the node's sx, sy, sz and sw channels)
+- AEpolyReduceTemplate: AEpolyReduceRecordTermResults/AEpolyReduceTermField: needs percentageAchieved, vertexCountAchieved and triangleCountAchieved (the last target values are cached in optionVar pe_<achieved>_<node>)
+- AEpolyReduceTemplate: AEpolyReduceHistoryNew/AEpolyReduceHistoryReplace: needs the legacy border, line and detail attributes (their sliders are left out when the node has no such channels)
+- AEpolyReduceTemplate: (file): the native Attribute Editor does not build the callCustom history rows, so the template records them but the procedures build and update the controls when called directly
+
 - lightning: (file): the reference bends a soft-body particle chain into the bolt; the host has no soft bodies, so the bolt is the swept surface alone, the particle mark stays empty and the spread and span are kept on the group and in lightningParticleShape_*, lightningSpread_*, lightningStart_* and lightningEnd_* option variables.
 - lightning: createLightningSelectHandleExpr/addLightningPointLight: the handle and light intensity follow the end points and the group's channels through expressions; the handle follows the straight line between the ends rather than the reference's hermite curve because the direction handles have no aim constraint to turn the curve by.
 - contextNurbsCurveToolsMM: (file): needs bezierCurve shapes (a Bezier curve here is a nurbsCurve carrying aztekBezier, and the selection tests use that mark)
 - contextNurbsCurveToolsMM: setBezierAnchorSmoothness/setBezierAnchorWeighting: bezierAnchorState moves the tangents once and keeps no lasting smooth or even state, so later dragging does not preserve the setting
+
+- performVisualizeMetadataOptions: (file): needs the showMetadata command and the metadata streams it lists; the stream and member lists come from optionVar metadataVisualFallbackStreams (comma separated) and metadataVisualFallbackMembers ("name:type,..."), activation is kept in metadataVisualActivated, and the box builds the showMetadata command without running it when the command is absent. The option box labels are plain English because the display-string catalog has no keys for them, and the DefaultTemplate is applied only when the host has it.
