@@ -123,6 +123,33 @@ class MPxRepresentation:
 
     def getAssembly(self):
         return self._assembly
+
+
+class MPxAttributePatternFactory:
+    """The base of a plug-in's attribute-pattern factory.
+
+    A factory is the plug-in's own: it turns a pattern string or file into the patterns it names. The base reports the
+    calls as not implemented until a subclass supplies them; the host records the factory registered through MFnPlugin
+    but has no consumer that asks it for patterns.
+    """
+
+    def __init__(self):
+        pass
+
+    def createPatternsFromString(self, patternString, createdPatterns):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.createPatternsFromString must be implemented by the factory")
+
+    def createPatternsFromFile(self, patternFile, createdPatterns):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.createPatternsFromFile must be implemented by the factory")
+
+    def name(self):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.name must be implemented by the factory")
+
+    @staticmethod
+    def className():
+        return "MPxAttributePatternFactory"
+
+
 class MPxMaterialInformation:
     """What a viewport asks a material for: its channels as textures, and whether it changed.
 

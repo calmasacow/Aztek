@@ -908,3 +908,4 @@ the script uses it.
 - OpenMaya.MFnPhongShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader; cosPower is the phong shader's cosinePower attribute and the reflect channels are the inherited calls on the same material.
 - OpenMaya.MConnectDisconnectAttrEdit: the host keeps no edit records, so an edit is the plugs and flag a caller gives the constructor, and the getters answer the documented empty forms until then.
 - OpenMayaMPx.MPxMultiPolyTweakUVCommand: the host has no interactive UV tweak session, so the base accepts the syntax and the UV list and leaves the tweaked arrays unchanged; a plug-in overrides preProcessUVs and getTweakedUVs for its own tweak.
+- OpenMayaMPx.MPxAttributePatternFactory: the host records the factory a plug-in registers but has no consumer that asks it for patterns; the base reports name and both create calls as not implemented.
