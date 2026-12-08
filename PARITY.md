@@ -6943,3 +6943,16 @@ states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnActi
 the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
 where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
+
+## Attribute Spread Sheet window
+
+08/12/2026. `SpreadSheetWindow`, `createSpreadSheetControl` and `initSpreadSheetWindow` make the dock control with a
+spreadSheetEditor, the active selection connection, the filter field and the ten attribute tabs, plus the Names,
+Layouts, Key and Layer menus; `buildSpreadsheetContextHelpItems` adds its help entry. `SSEswitch` sets the attribute
+list and shape/keyable state for the standard tabs and for saved ones, `SSEFilterFieldCB` applies the name expression,
+`SpreadSheetWindow_showSelCol` narrows the columns to the selected ones, `SSERememberWindow` and `SSERemember` save a
+layout and add its tab, and `SSERemove` deletes it. `SSEWatchActiveList`, `SSESetInputConnection`, `SSELockUpdates`,
+`SSEUnlockUpdates` and `SSEUpdateContents` manage the connection. The saved column list comes from the keyable channels
+of the selection where the editor has no allAttr query; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_spreadsheet_window.rs` and the batch script
+`crates/aztek_host/tests/batch/spreadsheet_window.mel`.
