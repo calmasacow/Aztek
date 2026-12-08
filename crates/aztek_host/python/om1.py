@@ -921,6 +921,85 @@ class MString(str):
         return None
 
 
+class MUniqueString:
+    """A string shared by every equal instance.
+
+    Equal text gives equal values and intern() hands back the same object, so a consumer can keep one per name. The
+    hash is a stable 64-bit FNV-1a of the text rather than Python's per-process string hash, and ordering compares the
+    text.
+    """
+
+    __module__ = "aztek.OpenAztek"
+    _interned = {}
+
+    def __init__(self, other=None):
+        if isinstance(other, MUniqueString):
+            self._s = other._s
+        elif other is None:
+            self._s = ""
+        else:
+            self._s = str(other)
+
+    @staticmethod
+    def className():
+        return "MUniqueString"
+
+    @staticmethod
+    def intern(s):
+        text = str(s)
+        got = MUniqueString._interned.get(text)
+        if got is None:
+            got = MUniqueString(text)
+            MUniqueString._interned[text] = got
+        return got
+
+    def string(self):
+        return MString(self._s)
+
+    def hash(self):
+        h = 0xCBF29CE484222325
+        for b in self._s.encode("utf-8"):
+            h ^= b
+            h = (h * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+        return h
+
+    @staticmethod
+    def _text(other):
+        if isinstance(other, MUniqueString):
+            return other._s
+        return str(other)
+
+    def __eq__(self, other):
+        if not isinstance(other, (MUniqueString, MString, str)):
+            return NotImplemented
+        return self._s == self._text(other)
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    def __gt__(self, other):
+        return self._s > self._text(other)
+
+    def __ge__(self, other):
+        return self._s >= self._text(other)
+
+    def __lt__(self, other):
+        return self._s < self._text(other)
+
+    def __le__(self, other):
+        return self._s <= self._text(other)
+
+    def __hash__(self):
+        return self.hash()
+
+    def __str__(self):
+        return self._s
+
+    def __repr__(self):
+        return "MUniqueString(%r)" % (self._s,)
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
