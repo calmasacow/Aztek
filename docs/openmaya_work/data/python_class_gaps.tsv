@@ -1,6 +1,6 @@
 class	module	status	ref_methods	python_members	missing_count	missing_methods	missing_constants	extra_constants
 MAddRemoveAttrEdit		missing class	6	0	6	(whole class)		
-MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
+MAngle	maya.OpenMaya	present	20	22	0			
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
 MArgParser	maya.OpenMaya	present	27	33	0			
