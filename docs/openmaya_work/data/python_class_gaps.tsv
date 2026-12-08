@@ -240,7 +240,7 @@ MSharedPtr< T >		missing class	7	0	7	(whole class)
 MSpinLock		missing class	5	0	5	(whole class)		
 MStatus	maya.OpenMaya	present	13	14	3	pAPIerror; set; setSuccess		
 MStreamUtils		missing class	12	0	12	(whole class)		
-MString	maya.OpenMaya	present	40	52	25	asDouble; asFloat; asInt; asShort; asUnsigned; asWChar; clear; expandEnvironmentVariablesAndTilde; expandFilePath; indexW; isDouble; isFloat; isInt; isShort; isUnsigned; rindexW; set; setUTF8; setWChar; substitute; substituteFirst; substring; substringW; toLowerCase; toUpperCase		
+MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	19	4	begin; cbegin; cend; end		
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
