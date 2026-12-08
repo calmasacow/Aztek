@@ -8,6 +8,7 @@ import math as _math
 import os as _os
 import struct as _struct
 import sys as _sys
+import threading as _threading
 import time as _time
 
 import aztek.api.OpenAztek as _om2
@@ -404,6 +405,26 @@ class MExternalContentInfoTable:
 
     def length(self):
         return len(self._entries)
+
+
+class MSpinLock:
+    """A lock a plug-in may hold across threads: lock blocks until it is free, tryLock answers whether it got it."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._lock = _threading.Lock()
+
+    def lock(self):
+        self._lock.acquire()
+        return None
+
+    def unlock(self):
+        self._lock.release()
+        return None
+
+    def tryLock(self):
+        return self._lock.acquire(False)
 
 
 class MTesselationParams:
@@ -2461,15 +2482,17 @@ def _g_by_name(name, sel=None):
 class MCommandResult:
     kInvalid = 0
     kInt = 1
-    kIntArray = 2
-    kDouble = 3
-    kDoubleArray = 4
-    kString = 5
-    kStringArray = 6
-    kVector = 7
-    kVectorArray = 8
-    kMatrix = 9
-    kMatrixArray = 10
+    kInt64 = 2
+    kIntArray = 3
+    kInt64Array = 4
+    kDouble = 5
+    kDoubleArray = 6
+    kString = 7
+    kStringArray = 8
+    kVector = 9
+    kVectorArray = 10
+    kMatrix = 11
+    kMatrixArray = 12
 
     def __init__(self):
         self._v = None
@@ -5586,6 +5609,10 @@ MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute, {"getDefault": _ma_default})
 MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
+MFnNurbsCurveData = _v1(_om2.MFnNurbsCurveData)
+MFnSubdData = _v1(_om2.MFnSubdData)
+MFnFalloffData = _v1(_om2.MFnFalloffData)
+MFnToolContext = _v1(_om2.MFnToolContext)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData, {"set": _status_of(_om2.MFnDoubleArrayData.set), "copyTo": _status_of(_om2.MFnDoubleArrayData.copyTo)})
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
@@ -7219,11 +7246,12 @@ MNodeMessage = _om2._msg_v1(_om2.MNodeMessage, "MNodeMessage")
 MEventMessage = _om2._msg_v1(_om2.MEventMessage, "MEventMessage")
 MModelMessage = _om2._msg_v1(_om2.MModelMessage, "MModelMessage")
 MUserEventMessage = _om2._msg_v1(_om2.MUserEventMessage, "MUserEventMessage")
+MPolyMessage = _om2._msg_v1(_om2.MPolyMessage, "MPolyMessage")
 MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MUserEventMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
+for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MUserEventMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c
@@ -10114,6 +10142,43 @@ class MEdit:
     @staticmethod
     def className():
         return "MEdit"
+
+
+class MAddRemoveAttrEdit(MEdit):
+    """An edit that added or removed an attribute on a node. The host keeps no edit history, so the node, names and
+    direction are the ones a script gives the object."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, node=None, attributeName="", nodeName="", isAttributeAdded=False):
+        MEdit.__init__(self)
+        self._node = MObject(node) if node is not None else MObject()
+        self._attribute_name = MString(attributeName)
+        self._node_name = MString(nodeName)
+        self._added = bool(isAttributeAdded)
+
+    def node(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MObject(self._node)
+
+    def attributeName(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MString(self._attribute_name)
+
+    def nodeName(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MString(self._node_name)
+
+    def isAttributeAdded(self):
+        return self._added
+
+    def editType(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MEdit.kAddRemoveAttrEdit
+
+    @staticmethod
+    def className():
+        return "MAddRemoveAttrEdit"
 
 
 class MFnAmbientLight(MFnLight):

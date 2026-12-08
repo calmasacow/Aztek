@@ -79,6 +79,30 @@ MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
 
 
+class MPxEditData:
+    """The data an assembly's edit is compared by: a subclass says when two edits are equal or one is less than the
+    other, and isEqual and isLessThan call that answer."""
+
+    def __init__(self):
+        pass
+
+    def isEqual(self, other):
+        return bool(self.performIsEqual(other))
+
+    def isLessThan(self, other):
+        return bool(self.performIsLessThan(other))
+
+    def performIsEqual(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsEqual must be implemented by the edit data")
+
+    def performIsLessThan(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsLessThan must be implemented by the edit data")
+
+    @staticmethod
+    def className():
+        return "MPxEditData"
+
+
 class MPxComponentShape(_om2.MPxSurfaceShape):
     """A shape whose geometry is a control-point list: the transform calls move the points, and the full vertex group
     is the component that names all of them."""
