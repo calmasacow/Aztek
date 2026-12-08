@@ -122,7 +122,7 @@ MFnReference	maya.OpenMaya	present	18	18	0
 MFnReflectShader	maya.OpenMaya	present	12	12	0			
 MFnSet	maya.OpenMaya	present	19	57	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnSingleIndexedComponent	maya.OpenMaya	present	12	21	0			
-MFnSphereData		missing class	7	0	7	(whole class)		
+MFnSphereData	maya.OpenMaya	present	7	5	0			
 MFnSpotLight	maya.OpenMaya	present	21	21	0			
 MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
 MFnStringArrayData	maya.OpenMaya	present	10	10	0			

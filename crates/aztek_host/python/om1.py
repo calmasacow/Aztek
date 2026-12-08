@@ -5319,6 +5319,7 @@ MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData, {"set": _status_of(_om2.MFnDoubleArrayData.set), "copyTo": _status_of(_om2.MFnDoubleArrayData.copyTo)})
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
+MFnSphereData = _v1(_om2.MFnSphereData)
 MFnComponentListData = _v1(
     _om2.MFnComponentListData,
     {

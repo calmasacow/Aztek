@@ -684,6 +684,7 @@ the script uses it.
 - OpenMaya 1.0 MFn: `kLast` is the sentinel after the last kind this host knows (1212); it is a value only and does not name a node type.
 - OpenMayaMPx 1.0 MPxCommand: `commandString`, history and the undoable flag are kept per command instance, and the host command runner does not set a command string before `doIt`.
 - OpenMayaMPx 1.0 MPxPolyTrg: the function registry is real, but the host's polygon primitives triangulate through their own tables and do not call a registered function.
+- OpenMaya 1.0 MFnSphereData: the data object holds its radius in the host's data value; the host does not render a sphere from it.
 
 - hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
 - hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
