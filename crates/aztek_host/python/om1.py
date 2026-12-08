@@ -9309,3 +9309,768 @@ def _all_names():
 
 
 __all__ = _all_names()
+
+_NODE_CLASS_CLASSIFICATIONS = dict(_DN_CLASSIFICATION)
+
+
+def _node_class_attr(d, long=None, short=None, kind=None):
+    """An attribute of a node type as an MObject, carrying the flags the type has for it."""
+    long = d["long"] if long is None else long
+    short = d["short"] if short is None else short
+    kind = d["type"] if kind is None else kind
+    o = MObject()
+    o._kind = "attr"
+    o._attr = {
+        "name": long,
+        "short": short,
+        "type": kind,
+        "array": d["array"],
+        "readable": d["input"] or not d["output"],
+        "connectable": d["input"] or d["output"],
+        "keyable": d["keyable"],
+        "storable": d["storable"],
+        "hidden": d["hidden"],
+        "channelBox": d["channelBox"],
+        "color": d["color"],
+        "nice": d["nice"],
+        "dynamic": d["user"],
+        "extension": d["extension"],
+        "children": list(d["children"]),
+    }
+    o._fn = _om2._attr_fn(kind, long)
+    o._data = 0
+    return o
+
+
+def _node_class_child(d, name):
+    children = d["children"]
+    shorts = d["childShort"]
+    for i, long in enumerate(children):
+        short = shorts[i] if i < len(shorts) else ""
+        if name in (long, short):
+            return long, short
+    return None
+
+
+def _node_class_type_name(value):
+    if isinstance(value, str):
+        return str(value)
+    if isinstance(value, (MTypeId, _om2.MTypeId)):
+        try:
+            return _om2._node_type_of_id(value)
+        except RuntimeError:
+            _om2._fail(status="kInvalidParameter", message="No node type has that id")
+    raise TypeError("MNodeClass needs a node type name or an MTypeId")
+
+
+def _node_class_info(name):
+    return _om2._api("node.typeAttrs", type=name)
+
+
+class MNodeClass:
+    """A node type: its id and name, classification, plug-in and attributes."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, nodeClass):
+        self._name = _node_class_type_name(nodeClass)
+        _node_class_info(self._name)
+
+    def typeId(self, status=None):
+        _ns_status(status)
+        return _to1(_om2._type_id_of(self._name))
+
+    def typeName(self, status=None):
+        _ns_status(status)
+        return self._name
+
+    def classification(self, status=None):
+        _ns_status(status)
+        return _NODE_CLASS_CLASSIFICATIONS.get(self._name, "")
+
+    def addToClassification(self, text):
+        current = _NODE_CLASS_CLASSIFICATIONS.get(self._name, "")
+        parts = [p for p in current.split(":") if p]
+        for token in str(text).split(":"):
+            if token and token not in parts:
+                parts.append(token)
+        _NODE_CLASS_CLASSIFICATIONS[self._name] = ":".join(parts)
+        return None
+
+    def removeFromClassification(self, text):
+        gone = {p for p in str(text).split(":") if p}
+        parts = [p for p in _NODE_CLASS_CLASSIFICATIONS.get(self._name, "").split(":") if p and p not in gone]
+        _NODE_CLASS_CLASSIFICATIONS[self._name] = ":".join(parts)
+        return None
+
+    def pluginName(self, status=None):
+        _ns_status(status)
+        return _node_class_info(self._name)["owner"]
+
+    def addExtensionAttribute(self, attr):
+        spec = attr._attr if isinstance(attr, MObject) and attr._kind == "attr" else None
+        if not isinstance(spec, dict):
+            _om2._fail(status="kInvalidParameter", message="An attribute is needed")
+        _om2._cmds.addExtension(**_om2._extension_flags(self._name, spec))
+        return None
+
+    def removeExtensionAttribute(self, attr):
+        spec = attr._attr if isinstance(attr, MObject) and attr._kind == "attr" else None
+        if not isinstance(spec, dict):
+            _om2._fail(status="kInvalidParameter", message="An attribute is needed")
+        _om2._cmds.deleteExtension(nt=self._name, at=spec["name"], fd=True)
+        return None
+
+    def removeExtensionAttributeIfUnset(self, attr):
+        spec = attr._attr if isinstance(attr, MObject) and attr._kind == "attr" else None
+        if not isinstance(spec, dict):
+            _om2._fail(status="kInvalidParameter", message="An attribute is needed")
+        if not _om2._cmds.addExtension(nt=self._name, ln=spec["name"], q=True, exists=True):
+            _om2._fail(status="kInvalidParameter", message="That is not an extension attribute of this node type")
+        _om2._cmds.deleteExtension(nt=self._name, at=spec["name"], fd=False)
+        if _om2._cmds.addExtension(nt=self._name, ln=spec["name"], q=True, exists=True):
+            _om2._fail(status="kFailure", message="The attribute is in use, so it was kept")
+        return None
+
+    def getAttributes(self, attrs):
+        _arr_fill(attrs, [_node_class_attr(d) for d in _node_class_info(self._name)["attrs"]])
+        return None
+
+    def attributeCount(self, status=None):
+        _ns_status(status)
+        return len(_node_class_info(self._name)["attrs"])
+
+    def attribute(self, which, status=None):
+        attrs = _node_class_info(self._name)["attrs"]
+        if isinstance(which, int):
+            if not 0 <= which < len(attrs):
+                _om2._fail(status="kInvalidParameter", message="The attribute index is out of range")
+            return _node_class_attr(attrs[which])
+        for d in attrs:
+            if which in (d["long"], d["short"]):
+                _ns_status(status)
+                return _node_class_attr(d)
+            child = _node_class_child(d, which)
+            if child is not None:
+                _ns_status(status)
+                return _node_class_attr(d, child[0], child[1], "float")
+        _om2._fail(status="kInvalidParameter", message="Cannot find attribute named '%s'" % (which,))
+
+    def hasAttribute(self, name, status=None):
+        _ns_status(status)
+        for d in _node_class_info(self._name)["attrs"]:
+            if str(name) in (d["long"], d["short"]) or _node_class_child(d, str(name)) is not None:
+                return True
+        return False
+
+    @staticmethod
+    def className():
+        return "MNodeClass"
+
+
+_ATTRIBUTE_PATTERN_OBJECTS = {}
+
+
+def _attribute_pattern_host_names():
+    try:
+        return [str(n) for n in (_om2._cmds.listAttrPatterns() or [])]
+    except Exception:
+        return []
+
+
+def _attribute_pattern_known(name):
+    p = _ATTRIBUTE_PATTERN_OBJECTS.get(name)
+    if p is None and name in _attribute_pattern_host_names():
+        p = MAttributePattern(name)
+    return p
+
+
+class MAttributePattern:
+    """A named set of root attributes. The host's createAttrPatterns store supplies the names; the roots are the
+    attributes a script adds here."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, name=None):
+        copying = isinstance(name, MAttributePattern)
+        if copying:
+            self._name = name._name
+            self._roots = [MObject(a) for a in name._roots]
+        else:
+            self._name = "" if name is None else str(name)
+            self._roots = []
+        if self._name and not copying:
+            _ATTRIBUTE_PATTERN_OBJECTS[self._name] = self
+
+    def __eq__(self, other):
+        return isinstance(other, MAttributePattern) and self._name == other._name and self._roots == other._roots
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash((self._name, len(self._roots)))
+
+    def name(self, status=None):
+        _ns_status(status)
+        return self._name
+
+    def rootAttrCount(self, status=None):
+        _ns_status(status)
+        return len(self._roots)
+
+    def rootAttr(self, index, status=None):
+        if not isinstance(index, int) or not 0 <= index < len(self._roots):
+            _om2._fail(status="kInvalidParameter", message="The root attribute index is out of range")
+        _ns_status(status)
+        return MObject(self._roots[index])
+
+    def removeRootAttr(self, which):
+        if isinstance(which, int):
+            if not 0 <= which < len(self._roots):
+                _om2._fail(status="kInvalidParameter", message="The root attribute index is out of range")
+            del self._roots[which]
+            return None
+        if not isinstance(which, MObject) or which._kind != "attr":
+            _om2._fail(status="kInvalidParameter", message="An attribute is needed")
+        for i, held in enumerate(self._roots):
+            if held == which:
+                del self._roots[i]
+                return None
+        _om2._fail(status="kInvalidParameter", message="That attribute is not a root of this pattern")
+
+    def addRootAttr(self, attr):
+        if not isinstance(attr, MObject) or attr._kind != "attr":
+            _om2._fail(status="kInvalidParameter", message="An attribute is needed")
+        if not any(held == attr for held in self._roots):
+            self._roots.append(MObject(attr))
+        return None
+
+    @staticmethod
+    def findPattern(name):
+        return _attribute_pattern_known(str(name))
+
+    @staticmethod
+    def attrPatternCount():
+        names = []
+        for n in _attribute_pattern_host_names() + list(_ATTRIBUTE_PATTERN_OBJECTS):
+            if n not in names:
+                names.append(n)
+        return len(names)
+
+    @staticmethod
+    def attrPattern(n):
+        names = []
+        for name in _attribute_pattern_host_names() + list(_ATTRIBUTE_PATTERN_OBJECTS):
+            if name not in names:
+                names.append(name)
+        if not isinstance(n, int) or not 0 <= n < len(names):
+            return None
+        return _attribute_pattern_known(names[n])
+
+    @staticmethod
+    def className():
+        return "MAttributePattern"
+
+
+class MComputation:
+    """A progress range and its bar, driven by the host's progress window when one is shown."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._min = 0
+        self._max = 100
+        self._progress = 0
+        self._status = ""
+        self._started = False
+
+    def beginComputation(self, showProgressBar=False, isInterruptable=True, useWaitCursor=True):
+        self._started = True
+        if showProgressBar:
+            try:
+                _om2._cmds.progressWindow(
+                    title="Computation",
+                    progress=self._progress,
+                    status=self._status,
+                    minValue=self._min,
+                    maxValue=self._max,
+                    isInterruptable=bool(isInterruptable),
+                )
+            except Exception:
+                pass
+        return None
+
+    def isInterruptRequested(self):
+        if not self._started:
+            return False
+        try:
+            return bool(_om2._cmds.progressWindow(q=True, isCancelled=True))
+        except Exception:
+            return False
+
+    def endComputation(self):
+        self._started = False
+        try:
+            _om2._cmds.progressWindow(endProgress=True)
+        except Exception:
+            pass
+        return None
+
+    def setProgressRange(self, minValue, maxValue):
+        lo, hi = int(minValue), int(maxValue)
+        if lo > hi:
+            _om2._fail(status="kInvalidParameter", message="The progress minimum is more than its maximum")
+        self._min, self._max = lo, hi
+        if self._progress < lo:
+            self._progress = lo
+        elif self._progress > hi:
+            self._progress = hi
+        if self._started:
+            try:
+                _om2._cmds.progressWindow(edit=True, minValue=self._min, maxValue=self._max, progress=self._progress)
+            except Exception:
+                pass
+        return None
+
+    def progressMin(self, status=None):
+        _ns_status(status)
+        return self._min
+
+    def progressMax(self, status=None):
+        _ns_status(status)
+        return self._max
+
+    def setProgress(self, amount):
+        self._progress = max(self._min, min(self._max, int(amount)))
+        if self._started:
+            try:
+                _om2._cmds.progressWindow(edit=True, progress=self._progress)
+            except Exception:
+                pass
+        return None
+
+    def progress(self, status=None):
+        _ns_status(status)
+        return self._progress
+
+    def setProgressStatus(self, text):
+        self._status = str(text)
+        if self._started:
+            try:
+                _om2._cmds.progressWindow(edit=True, status=self._status)
+            except Exception:
+                pass
+        return None
+
+    @staticmethod
+    def className():
+        return "MComputation"
+
+
+class MItInstancer:
+    """Walks a particle instancer. The host has no instancer nodes, so the walk is finished from the start and every
+    item it would give is empty."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        pass
+
+    def reset(self):
+        return None
+
+    def next(self):
+        return None
+
+    def nextParticle(self):
+        return None
+
+    def nextInstancer(self):
+        return None
+
+    def isDone(self):
+        return True
+
+    def instancer(self):
+        return MObject()
+
+    def instancerPath(self):
+        return MDagPath()
+
+    def path(self):
+        return MDagPath()
+
+    def matrix(self):
+        return MMatrix()
+
+    def instancerId(self):
+        return 0
+
+    def particleId(self):
+        return 0
+
+    def pathId(self):
+        return 0
+
+    @staticmethod
+    def className():
+        return "MItInstancer"
+
+
+class MAutoCLKernel:
+    """A borrowed OpenCL kernel handle. The host has no OpenCL device, so the handle is only moved, compared and reset;
+    nothing runs it."""
+
+    __module__ = "aztek.OpenAztek"
+
+    class NoRef:
+        pass
+
+    def __init__(self, value=None, dummy=None):
+        if isinstance(value, MAutoCLKernel):
+            self._handle = value._handle
+        elif value is None:
+            self._handle = None
+        else:
+            self._handle = value
+
+    def attach(self, value):
+        self._handle = value
+        return None
+
+    def detach(self):
+        value = self._handle
+        self._handle = None
+        return value
+
+    def reset(self):
+        self._handle = None
+        return None
+
+    def get(self):
+        return self._handle
+
+    def isNull(self):
+        return self._handle is None or self._handle == 0
+
+    def getReadOnlyRef(self):
+        # A pointer to the handle, in the reference: in Python the handle itself is as near as a read-only view gets.
+        return None if self.isNull() else self._handle
+
+    def getReferenceForAssignment(self):
+        # The handle is the slot itself here; assigning it needs attach().
+        return None if self.isNull() else self._handle
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLKernel):
+            return self._handle == other._handle
+        return self._handle == other
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __bool__(self):
+        return not self.isNull()
+
+    def swap(self, other):
+        if not isinstance(other, MAutoCLKernel):
+            _om2._fail(status="kInvalidParameter", message="Another MAutoCLKernel is needed")
+        self._handle, other._handle = other._handle, self._handle
+        return None
+
+    def __lt__(self, other):
+        mine = 0 if self._handle is None else self._handle
+        theirs = 0 if other._handle is None else other._handle
+        return mine < theirs
+
+    @staticmethod
+    def className():
+        return "MAutoCLKernel"
+
+
+class MEdit:
+    """One recorded edit. The host keeps no edit records for an object, so an edit is the state a script gives it."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kNullEdit = 0
+    kSetAttrEdit = 1
+    kConnectDisconnectEdit = 2
+    kAddRemoveAttrEdit = 3
+    kParentEdit = 4
+    kFcurveEdit = 5
+
+    def __init__(self):
+        self._applied = False
+        self._failed = False
+        self._top = True
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kNullEdit
+
+    def getString(self, status=None):
+        _ns_status(status)
+        return ""
+
+    def isApplied(self, status=None):
+        _ns_status(status)
+        return self._applied
+
+    def isFailed(self, status=None):
+        _ns_status(status)
+        return self._failed
+
+    def isTopLevel(self, status=None):
+        _ns_status(status)
+        return self._top
+
+    def setApplied(self, isApplied):
+        self._applied = bool(isApplied)
+        return None
+
+    def setFailed(self, failed):
+        self._failed = bool(failed)
+        return None
+
+    def hasEditData(self):
+        return False
+
+    def matches(self, editData):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEdit"
+
+
+class MFnAmbientLight(MFnLight):
+    """An ambient light: its shade and its soft shadows."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, object=None, ret=None):
+        MFnDagNode.__init__(self)
+        if object is not None:
+            self.setObject(object)
+
+    def setObject(self, obj):
+        MFnLight.setObject(self, obj)
+        if str(_om2.MFnDependencyNode(self._obj).typeName) != "ambientLight":
+            _om2._fail(message="The object is not an ambient light")
+        return self
+
+    def type(self):
+        return MFn.kAmbientLight
+
+    def create(self, *args, **kw):
+        status = kw.get("status")
+        args = list(args)
+        if args and isinstance(args[-1], MStatus):
+            status = args.pop()
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = bool(args[1])
+                if len(args) > 2:
+                    wantTransform = bool(args[2])
+        shape = _om2._light_shape(_om2._cmds.ambientLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        _put(status, 0)
+        return _to1(self.object())
+
+    def ambientShade(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "ambientShade", 0.45))
+
+    def setAmbientShade(self, ambient_shade):
+        return _light_set_attr(self, "ambientShade", float(ambient_shade))
+
+    def castSoftShadows(self, status=None):
+        _ns_status(status)
+        return bool(_light_attr(self, "castSoftShadows", False))
+
+    def setCastSoftShadows(self, cast_soft_shadows):
+        return _light_set_attr(self, "castSoftShadows", bool(cast_soft_shadows))
+
+    def shadowRadius(self, status=None):
+        _ns_status(status)
+        return float(_light_attr(self, "shadowRadius", 0.0))
+
+    def setShadowRadius(self, shadow_radius):
+        return _light_set_attr(self, "shadowRadius", float(shadow_radius))
+
+    @staticmethod
+    def className():
+        return "MFnAmbientLight"
+
+
+class MFnBlinnShader(MFnLambertShader):
+    """The blinn material: the lambert channels plus its eccentricity and specular roll-off."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kBlinn):
+            _om2._fail(message="The object is not a blinn shader")
+
+    def type(self):
+        return MFn.kBlinn
+
+    def create(self, UIvisible=True, status=None):
+        self._obj = _om2._node_object(_om2._node_id_named(_om2._cmds.shadingNode("blinn", asShader=True)))
+        _put(status, 0)
+        return _to1(self.object())
+
+    def eccentricity(self, status=None):
+        _ns_status(status)
+        return float(_om2._shader_number(self, "eccentricity"))
+
+    def setEccentricity(self, eccentricity):
+        _om2._shader_set_number(self, "eccentricity", float(eccentricity))
+
+    def specularRollOff(self, status=None):
+        _ns_status(status)
+        return float(_om2._shader_number(self, "specularRollOff"))
+
+    def setSpecularRollOff(self, specular_rolloff):
+        _om2._shader_set_number(self, "specularRollOff", float(specular_rolloff))
+
+    @staticmethod
+    def className():
+        return "MFnBlinnShader"
+
+
+class MFnPartition(MFnDependencyNode):
+    """A partition: the sets that share no member."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPartition):
+            _om2._fail(message="The object is not a partition")
+
+    def type(self):
+        return MFn.kPartition
+
+    def create(self, isRenderPartition=False, status=None):
+        made = _om2._cmds.partition(render=bool(isRenderPartition))
+        self._obj = _om2._node_object(_om2._node_id_named(made))
+        _put(status, 0)
+        return _to1(self.object())
+
+    def isRenderPartition(self, status=None):
+        _ns_status(status)
+        return bool(_om2._cmds.partition(self.name(), q=True, re=True))
+
+    def addMember(self, setObject):
+        member = _om2.MFnDependencyNode(setObject).name()
+        _om2._cmds.partition(member, addSet=self.name())
+        return None
+
+    def removeMember(self, setObject):
+        member = _om2.MFnDependencyNode(setObject).name()
+        _om2._cmds.partition(member, removeSet=self.name())
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnPartition"
+
+
+class _MFn1ArrayData(MFnData):
+    """A data object holding an array of values, read and written in place."""
+
+    _fn = MFn.kData
+    _array = list
+    _item = staticmethod(lambda v: v)
+
+    def _check(self, obj):
+        if not obj.hasFn(self._fn):
+            _om2._fail(message="The object is not that kind of array data")
+
+    def _items(self):
+        if self._obj.isNull() or self._obj._kind != "data":
+            _om2._fail(status="kInvalidParameter", message="No data object")
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def type(self):
+        return self._fn
+
+    def length(self, status=None):
+        _ns_status(status)
+        return len(self._items())
+
+    def copyTo(self, array):
+        array[:] = [self._item(v) for v in self._items()]
+        _to1(array)
+        return None
+
+    def array(self, status=None):
+        _ns_status(status)
+        return self._array([self._item(v) for v in self._items()])
+
+    def create(self, values=None, status=None):
+        if isinstance(values, MStatus):
+            status, values = values, None
+        o = MObject()
+        o._kind = "data"
+        o._fn = self._fn
+        o._data = [self._item(v) for v in (values or [])]
+        self._obj = o
+        _put(status, 0)
+        return MObject(o)
+
+    def set(self, *args):
+        if len(args) == 2:
+            element, index = args
+            if not isinstance(index, int) or not 0 <= index < len(self._items()):
+                _om2._fail(status="kInvalidParameter", message="The array index is out of range")
+            self._items()[index] = self._item(element)
+            return None
+        if len(args) != 1:
+            _om2._fail(status="kInvalidParameter", message="Give an array, or one element and its index")
+        self._items()[:] = [self._item(v) for v in args[0]]
+        return None
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        return _to1(self._items()[index])
+
+    def __setitem__(self, index, value):
+        self._items()[index] = self._item(value)
+
+
+class MFnVectorArrayData(_MFn1ArrayData):
+    _fn = MFn.kVectorArrayData
+    _array = MVectorArray
+    _item = staticmethod(lambda v: MVector(v))
+
+    @staticmethod
+    def className():
+        return "MFnVectorArrayData"
+
+
+class MFnMatrixArrayData(_MFn1ArrayData):
+    _fn = MFn.kMatrixArrayData
+    _array = MMatrixArray
+    _item = staticmethod(lambda v: MMatrix(v))
+
+    @staticmethod
+    def className():
+        return "MFnMatrixArrayData"
+
+

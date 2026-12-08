@@ -221,6 +221,20 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
                 let n = g.node(id_of(a)?).ok_or("(kInvalidParameter): Object does not exist")?;
                 Value::Array(n.ty().attrs.iter().map(describe_attr).collect())
             }
+            "node.typeAttrs" => {
+                // A type's attributes without making a node: what MNodeClass reads.
+                let name = text_of(a, "type")?;
+                let t = aztek_scene::node::types::find(name).ok_or_else(|| format!("(kInvalidParameter): unknown node type '{name}'"))?;
+                let mut chain = Vec::new();
+                let mut at = Some(t.clone());
+                while let Some(ty) = at {
+                    chain.push(ty.name.clone());
+                    at = ty.base.clone();
+                }
+                let mut attrs = t.attrs.iter().map(describe_attr).collect::<Vec<_>>();
+                attrs.extend(g.extensions.iter().filter(|(ty, _)| chain.contains(ty)).map(|(_, d)| describe_attr(d)));
+                json!({"owner": t.owner, "attrs": attrs})
+            }
             "node.connections" => {
                 let id = id_of(a)?;
                 // The graph lists them destination first; here it's source, destination.
@@ -276,7 +290,7 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
             _ => unreachable!(),
         })
     };
-    const READS: &[&str] = &["node.find", "node.exists", "node.all", "node.roots", "node.info", "node.attrs", "node.connections", "plug.info", "plug.connections", "plug.elements", "plug.default", "dag.matrices"];
+    const READS: &[&str] = &["node.find", "node.exists", "node.all", "node.roots", "node.info", "node.attrs", "node.typeAttrs", "node.connections", "plug.info", "plug.connections", "plug.elements", "plug.default", "dag.matrices"];
     READS.contains(&op).then(r)
 }
 
