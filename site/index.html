@@ -313,7 +313,7 @@ gh pr create --fill</code></pre>
   <p class="small">Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
     Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app; it is signed and notarized, so it opens without a warning. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
   <h3 id="packages">Install from the package repository</h3>
-  <p class="small">Ubuntu, AlmaLinux, Rocky Linux and RHEL can install Aztek from the stable package repository and upgrade it
+  <p class="small">Ubuntu, AlmaLinux, Rocky Linux, RHEL and Arch Linux can install Aztek from the stable package repository and upgrade it
     with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every
     Wednesday, and keeps the two most recent versions; the downloads above are the newest builds, straight from GitHub.</p>
   <p class="small"><strong>Ubuntu 24.04 or 26.04:</strong></p>
@@ -336,6 +336,19 @@ repo_gpgcheck=1
 gpgkey=https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
 EOF
 sudo dnf install aztek</code></pre>
+  <p class="small"><strong>Arch Linux or Arch Linux ARM:</strong></p>
+<pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 3D863352B08AE34832FE546DBBC12A206539009E
+sudo tee /etc/pacman.d/aztek.conf &gt;/dev/null &lt;&lt;'EOF'
+[aztek]
+SigLevel = Required DatabaseRequired
+Server = https://aztek-repo.aztek3d-oss.workers.dev/arch/$arch
+EOF
+grep -qxF 'Include = /etc/pacman.d/aztek.conf' /etc/pacman.conf ||
+  echo 'Include = /etc/pacman.d/aztek.conf' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu aztek</code></pre>
+  <p class="small">The key id in the second line is the one the repository and its packages are signed with;
+    <code>$arch</code> is <code>x86_64</code> or <code>aarch64</code>.</p>
   <h3 id="unsigned">Running unsigned builds</h3>
   <p class="small">The Windows package isn't signed with a paid certificate, so SmartScreen asks before running it the first
     time, and again for each new download. The macOS build is signed with an Apple Developer ID and notarized by Apple, so it

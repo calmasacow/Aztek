@@ -2995,6 +2995,8 @@ MFnDagNode = _v1(
 
 
 MFnLambertShader = _v1(_om2.MFnLambertShader)
+MFnReflectShader = _v1(_om2.MFnReflectShader)
+MFnPhongEShader = _v1(_om2.MFnPhongEShader)
 MFnSpotLight = _v1(_om2.MFnSpotLight)
 MFnVolumeLight = _v1(_om2.MFnVolumeLight)
 MFnLayeredShader = _v1(_om2.MFnLayeredShader)
@@ -4074,6 +4076,190 @@ class MFnSubd(MFnDagNode):
         return MStatus.kSuccess
 
 
+class _MItSubdBase:
+    """The walk over one subdivision surface's vertices or edges at a level."""
+
+    def __init__(self, subdObject, ret=None):
+        self._fn = MFnSubd()
+        self._valid = False
+        self._level = 0
+        self._at = 0
+        self._count = 0
+        try:
+            self._fn.setObject(subdObject)
+            self._valid = True
+            self._measure()
+        except Exception:
+            self._valid = False
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _measure(self):
+        try:
+            self._fn._level(self._level)
+            self._count = self._items_at(self._level)
+        except Exception:
+            self._valid = False
+            self._count = 0
+        if self._at > self._count:
+            self._at = self._count
+
+    def _items_at(self, level):
+        raise NotImplementedError
+
+    def _global_index(self, st):
+        raise NotImplementedError
+
+    def _check(self, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return False
+        return True
+
+    def reset(self):
+        self._at = 0
+        return MStatus(MStatus.kSuccess)
+
+    def next(self):
+        if not self._valid:
+            return MStatus(MStatus.kInvalidParameter)
+        self._at += 1
+        return MStatus(MStatus.kSuccess)
+
+    def isDone(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return (not self._valid) or self._at >= self._count
+
+    def isValid(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._valid
+
+    def level(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        new = int(level)
+        try:
+            self._fn._level(new)
+        except Exception:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        self._level = new
+        self._at = 0
+        self._measure()
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return None
+
+    def index(self, ret=None):
+        if not self._check(ret):
+            return 0
+        st = self._fn._state()
+        return self._global_index(st)
+
+
+class MItSubdVertex(_MItSubdBase):
+    """Walk the vertices of a subdivision surface, by their MUint64 ids."""
+
+    def _items_at(self, level):
+        return self._fn.vertexCount(level)
+
+    def _global_index(self, st):
+        return _subd_vertex_id(st, self._level, self._at)
+
+
+class MItSubdEdge(_MItSubdBase):
+    """Walk the edges of a subdivision surface, and read or set their sharpness."""
+
+    def _items_at(self, level):
+        return self._fn.edgeCount(level)
+
+    def _global_index(self, st):
+        _subd_ensure(st, self._level)
+        return self._fn._global_edge(st, self._level, self._at)
+
+    def isSharp(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self.index() in self._fn._state()["creased_e"]
+
+    def setSharpness(self, sharp, ret=None):
+        if not self._check(ret):
+            return None
+        st = self._fn._state()
+        gid = self.index()
+        if sharp:
+            st["creased_e"].add(gid)
+        else:
+            st["creased_e"].discard(gid)
+        _put(ret, MStatus.kSuccess)
+        return None
+
+    def isBoundary(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self._fn.edgeIsBoundary(self.index())
+class MItSubdFace:
+    """Walks the faces of a subdivision surface at one level, in that level's face order."""
+
+    def __init__(self, subdObject, ret=None):
+        if isinstance(subdObject, MFnSubd):
+            self._fn = subdObject
+        else:
+            self._fn = MFnSubd(subdObject)
+        self._level = 0
+        self._index = 0
+
+    @staticmethod
+    def className():
+        return "MItSubdFace"
+
+    def _state(self):
+        return self._fn._level(self._level)
+
+    def reset(self):
+        self._index = 0
+        return self
+
+    def next(self):
+        self._index += 1
+        return self
+
+    def isDone(self, ret=None):
+        st = self._state()
+        return self._index >= len(st["levels"][self._level]["faces"])
+
+    def isValid(self, ret=None):
+        if not 0 <= self._level <= _SUBD_MAX_LEVEL:
+            return False
+        try:
+            self._state()
+        except RuntimeError:
+            return False
+        return True
+
+    def level(self, ret=None):
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        self._level = int(level)
+        self._index = 0
+        self._state()
+        return self
+
+    def index(self, ret=None):
+        if self.isDone():
+            _fail(message="The iterator is past the last face")
+        st = self._state()
+        return st["poly_offsets"][self._level] + self._index
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))
@@ -4795,6 +4981,38 @@ class MFnUint64SingleIndexedComponent:
         return MStatus()
 
 
+def _tic_elements(self, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElements(self)
+    if s_out is None:
+        return _to1(got)
+    _arr_fill(s_out, got[0])
+    _arr_fill(t_out, got[1])
+    _arr_fill(u_out, got[2])
+
+
+def _tic_element(self, i, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElement(self, i)
+    if s_out is None:
+        return got
+    _put(s_out, got[0])
+    _put(t_out, got[1])
+    _put(u_out, got[2])
+
+
+def _tic_complete(self, s_out=None, t_out=None, u_out=None):
+    s, t, u = _om2.MFnTripleIndexedComponent.getCompleteData(self)
+    if s_out is None and t_out is None and u_out is None:
+        return (s, t, u)
+    _put(s_out, s)
+    _put(t_out, t)
+    _put(u_out, u)
+    return None
+
+
+MFnTripleIndexedComponent = _v1(
+    _om2.MFnTripleIndexedComponent,
+    {"getElements": _tic_elements, "getElement": _tic_element, "getCompleteData": _tic_complete},
+)
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
@@ -5060,7 +5278,66 @@ class MFnIntArrayData(_FnArrayData):
 
 
 MFnPointArrayData = _v1(_om2.MFnPointArrayData)
+
+
+def _adata_set(self, element, index=None):
+    """1.0's set: a whole array, or one element at an index."""
+    if index is None:
+        _om2._MFnArrayData.set(self, element)
+    else:
+        items = _om2._MFnArrayData._items(self)
+        i = int(index)
+        if i < 0 or i >= len(items):
+            _fail(message="(kInvalidParameter): index is outside the array")
+        items[i] = _om2._MFnArrayData._item(self, element)
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_length(self, ret=None):
+    return _om2._MFnArrayData.length(self)
+
+
+def _adata_array(self, ret=None):
+    return _to1(_om2._MFnArrayData.array(self))
+
+
+def _adata_copy_to(self, out, ret=None):
+    _arr_fill(out, _om2._MFnArrayData._items(self))
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_create(self, array=None, ret=None):
+    if isinstance(array, _Ptr) and ret is None:
+        ret, array = array, None
+    made = _om2._MFnArrayData.create(self, array)
+    _put(ret, 0)
+    return _to1(made)
+
+
+def _adata_getitem(self, i):
+    return _to1(_om2._MFnArrayData._items(self)[i])
+
+
+def _adata_setitem(self, i, value):
+    _om2._MFnArrayData._items(self)[i] = _om2._MFnArrayData._item(self, value)
+
+
+_ADATA_1 = {
+    "set": _adata_set,
+    "length": _adata_length,
+    "array": _adata_array,
+    "copyTo": _adata_copy_to,
+    "create": _adata_create,
+    "__getitem__": _adata_getitem,
+    "__setitem__": _adata_setitem,
+}
+
+
+MFnFloatVectorArrayData = _v1(_om2.MFnFloatVectorArrayData, _ADATA_1)
+MFnUInt64ArrayData = _v1(_om2.MFnUInt64ArrayData, _ADATA_1)
+MFnFloatArrayData = _v1(_om2.MFnFloatArrayData)
 MUserData = _v1(_om2.MUserData)
+MWeight = _om2.MWeight
 
 
 def _nd_values(self):
@@ -5146,6 +5423,7 @@ MFnNumericData = _v1(
 )
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
+MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
 class MFnArrayAttrsData(MFnData):
