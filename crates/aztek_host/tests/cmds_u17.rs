@@ -67,7 +67,7 @@ fn profiler_records_queries_and_saves() {
     assert_eq!(num(&ok(&mut c, "profiler -q -b;")), 5.0);
     // Categories.
     let names = list(&ok(&mut c, "profiler -q -allCategories;"));
-    assert!(names.contains(&"Maya Qt".to_string()) && names.contains(&"Command".to_string()));
+    assert!(names.contains(&"Aztek Qt".to_string()) && names.contains(&"Command".to_string()));
     let idx = num(&ok(&mut c, "profiler -addCategory \"Test Category\" -categoryInfo \"Events related to my special test\";")) as i64;
     assert_eq!(ok(&mut c, &format!("profiler -q -categoryIndexToName {idx};")), json!("Test Category"));
     assert_eq!(num(&ok(&mut c, "profiler -q -categoryNameToIndex \"Test Category\";")) as i64, idx);

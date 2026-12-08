@@ -169,7 +169,7 @@ global proc initializeMayaNodeTypeInfo()
     int $at = 0;
     int $row;
     for ($row = 0; $row < size($rows); $row += 4) {
-        $gMayaNodeTypeInfo[$at++] = "Maya/" + rbClassificationLabel($rows[$row]);
+        $gMayaNodeTypeInfo[$at++] = "Aztek/" + rbClassificationLabel($rows[$row]);
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 1];
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 2];
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 3];
@@ -307,7 +307,7 @@ global proc string[] renderCreateBarFavorites()
     if (size($gRenderBarFavorites) == 0) {
         string $types[] = { "standardSurface", "lambert", "blinn", "layeredShader", "phong", "phongE", "rampShader", "surfaceShader", "useBackground" };
         for ($type in $types) {
-            $gRenderBarFavorites[size($gRenderBarFavorites)] = "Maya/" + rbClassificationLabel("Surface") + "/" + rbNiceNodeType($type);
+            $gRenderBarFavorites[size($gRenderBarFavorites)] = "Aztek/" + rbClassificationLabel("Surface") + "/" + rbNiceNodeType($type);
             $gRenderBarFavorites[size($gRenderBarFavorites)] = $type;
         }
     }

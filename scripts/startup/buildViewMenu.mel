@@ -15,7 +15,7 @@ proc string[] _viewWorkspaces()
     string $names = "";
     catchQuiet($names = `optionVar -query viewWorkspaceNames`);
     if ($names == "")
-        $names = "Maya Classic";
+        $names = "Aztek Classic";
     string $parts[];
     tokenize $names "|" $parts;
     return $parts;
