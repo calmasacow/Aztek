@@ -1518,6 +1518,15 @@ MPlug = _v1(
         "getExistingArrayAttributeIndices": _plug_indices,
         "getValue": _plug_get_value,
         "setValue": _plug_set_value,
+        "setAttribute": _array_status(_om2.MPlug.setAttribute),
+        "getSetAttrCmds": _array_status(_om2.MPlug.getSetAttrCmds),
+        "selectAncestorLogicalIndex": _array_status(_om2.MPlug.selectAncestorLogicalIndex),
+        "setNumElements": _array_status(_om2.MPlug.setNumElements),
+        "setInt64": _array_status(_om2.MPlug.setInt64),
+        "setMDataHandle": _array_status(_om2.MPlug.setMDataHandle),
+        "setMPxData": _array_status(_om2.MPlug.setMPxData),
+        "setCaching": _array_status(_om2.MPlug.setCaching),
+        "setChannelBox": _array_status(_om2.MPlug.setChannelBox),
     },
 )
 MPlugArray = _v1(_om2.MPlugArray, dict(_array_body(), _item=staticmethod(lambda x: MPlug(x)), _blank=staticmethod(MPlug)))

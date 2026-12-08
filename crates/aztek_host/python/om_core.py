@@ -2328,6 +2328,14 @@ def _attr_object(node, long, type_name):
     return o
 
 
+def _num_text(v):
+    if isinstance(v, bool):
+        return "1" if v else "0"
+    if isinstance(v, float):
+        return repr(v)
+    return str(v)
+
+
 def _split_plug(name):
     """(node id, attr path) of node.attr."""
     node, _, attr = name.partition(".")
@@ -2335,6 +2343,48 @@ def _split_plug(name):
     if not id:
         _fail(message="Object does not exist")
     return id, attr
+
+
+class _PlugBlock:
+    """A data block holding one plug's value, so asMDataHandle and constructHandle can hand out a handle."""
+
+    def __init__(self, plug):
+        self._attr = plug._attr
+        self._node_id = plug._node
+        self._node_name = plug._nodename()
+        self._values = {plug._leaf_attr(): plug._value()}
+        self._units = {}
+        self._children = {}
+        self._groups = {}
+        self._out = {}
+        self._clean = set()
+        self._time = 0.0
+        self._attrs = [self._spec(self._attr)]
+
+    def _spec(self, attr):
+        try:
+            i = _api("plug.info", name=self._node_name + "." + attr)
+        except RuntimeError:
+            return None
+        return {"name": i["long"], "short": i["short"], "type": i["type"], "default": i["default"]}
+
+    def _write(self, attr, value, element=None):
+        name = self._node_name + "." + attr
+        if isinstance(value, (list, tuple)):
+            if len(value) == 16:
+                _cmds.setAttr(name, list(value), type="matrix")
+            elif len(value) == 3:
+                _cmds.setAttr(name, float(value[0]), float(value[1]), float(value[2]))
+            else:
+                _cmds.setAttr(name, list(value))
+        else:
+            _cmds.setAttr(name, value)
+        self._values[attr] = value
+        return self
+
+    def inputValue(self, a):
+        n = a._leaf_attr() if isinstance(a, MPlug) else _attr_name(a)
+        return MDataHandle(self, n, self._values.get(n, 0.0))
 
 
 class MPlug:
@@ -2391,6 +2441,8 @@ class MPlug:
             d["long"], d["short"] = d["children"][c], d["childShort"][c]
             d["children"], d["childShort"] = [], []
             d["type"] = "float"
+            if isinstance(d.get("default"), (list, tuple)) and len(d["default"]) > c:
+                d["default"] = d["default"][c]
         return d
 
     def _leaf_attr(self):
@@ -2430,6 +2482,14 @@ class MPlug:
     def attribute(self):
         i = self._info()
         return _attr_object(i["node"], i["long"], i["type"])
+
+    def setAttribute(self, attr):
+        n = _attr_name(attr)
+        if n is None:
+            _fail()
+        self._attr = n
+        self._info()
+        return self
 
     # Shape
 
@@ -2499,6 +2559,86 @@ class MPlug:
 
     evaluateNumElements = numElements
 
+    def setNumElements(self, count):
+        if not self.isArray():
+            _fail(message="Plug is not an array")
+        base = self._leaf_attr()
+        default = self._info().get("default")
+        have = set(self._indices())
+        count = int(count)
+        for i in range(count):
+            if i in have:
+                continue
+            name = "%s[%d]" % (base, i)
+            try:
+                _cmds.setAttr(self._nodename() + "." + name, 0 if default is None else default)
+            except RuntimeError:
+                pass
+        for i in sorted(have):
+            if i >= count:
+                try:
+                    _cmds.removeMultiInstance(self._nodename() + ".%s[%d]" % (base, i), b=True)
+                except RuntimeError:
+                    pass
+        return self
+
+    def selectAncestorLogicalIndex(self, index, attribute=None):
+        base = self._attr
+        if attribute is not None and not isinstance(attribute, MObject):
+            _fail()
+        if attribute is not None:
+            n = _attr_name(attribute)
+            if n is None:
+                _fail()
+            base = n
+        base = base.rsplit("[", 1)[0] if base.endswith("]") else base
+        self._attr = "%s[%d]" % (base, int(index))
+        self._info()
+        return self
+
+    def getSetAttrCmds(self, cmds, valueSelector=0, useLongNames=False):
+        value = self._value()
+        if valueSelector in (self.kNonDefault, self.kChanged) and value == self._info().get("default"):
+            return self
+        name = self.name()
+        if isinstance(value, str):
+            cmds.append('setAttr "%s" -type "string" "%s";' % (name, value.replace('"', '\\"')))
+        elif isinstance(value, (list, tuple)):
+            cmds.append('setAttr "%s" %s;' % (name, " ".join(_num_text(x) for x in value)))
+        else:
+            cmds.append('setAttr "%s" %s;' % (name, _num_text(value)))
+        return self
+
+    def numConnectedElements(self):
+        if not self.isArray():
+            return 0
+        n = 0
+        for i in self._indices():
+            try:
+                if self.elementByLogicalIndex(i).isConnected():
+                    n += 1
+            except RuntimeError:
+                pass
+        return n
+
+    def numConnectedChildren(self):
+        n = 0
+        for name in self._info()["children"]:
+            try:
+                if MPlug._of(self._node, name).isConnected():
+                    n += 1
+            except RuntimeError:
+                pass
+        return n
+
+    def connectionByPhysicalIndex(self, index):
+        c = _api("plug.connections", name=self._hostname())
+        for name in c["dests"] + ([c["source"]] if c["source"] else []):
+            if index == 0:
+                return MPlug._named(name)
+            index -= 1
+        return MPlug()
+
     def getExistingArrayAttributeIndices(self):
         return MIntArray(self._indices())
 
@@ -2530,6 +2670,29 @@ class MPlug:
 
     def isDynamic(self):
         return self._info()["user"]
+
+    def isChannelBoxFlagSet(self):
+        return self.isChannelBox()
+
+    def isCachingFlagSet(self):
+        # The host has no separate caching flag on a plug.
+        return False
+
+    def setCaching(self, on):
+        return self
+
+    def isFreeToChange(self, checkParents=True, checkChildren=True):
+        if self.isLocked() or self.isDestination():
+            return self.kNotFreeToChange
+        if checkChildren and self._info()["children"]:
+            for name in self._info()["children"]:
+                try:
+                    c = MPlug._of(self._node, name)
+                    if c.isLocked() or c.isDestination():
+                        return self.kChildrenNotFreeToChange
+                except RuntimeError:
+                    pass
+        return self.kFreeToChange
 
     def isNetworked(self):
         return self.isConnected()
@@ -2607,6 +2770,7 @@ class MPlug:
 
     asShort = asInt
     asChar = asInt
+    asInt64 = asInt
 
     def asBool(self, *a):
         return bool(self._number())
@@ -2664,6 +2828,27 @@ class MPlug:
 
     setShort = setInt
     setChar = setInt
+    setInt64 = setInt
+
+    def asMDataHandle(self, *a):
+        return MDataHandle(_PlugBlock(self), self._leaf_attr(), self._value())
+
+    def setMDataHandle(self, handle):
+        return self._set(handle._v)
+
+    def constructHandle(self, block):
+        if block is not None:
+            try:
+                return block.inputValue(self)
+            except RuntimeError:
+                pass
+        return self.asMDataHandle()
+
+    def destructHandle(self, handle):
+        return None
+
+    def setMPxData(self, data):
+        _fail(status="kNotImplemented", message="Plug-in data cannot be written to a scene plug here")
 
     def setBool(self, v):
         return self._set(bool(v))
