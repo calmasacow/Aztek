@@ -59,7 +59,7 @@ MFileIO	maya.OpenMaya	present	66	66	0
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
-MFloatPoint	maya.OpenMaya	present	22	12	1	setCast		kTolerance
+MFloatPoint	maya.OpenMaya	present	22	13	0			kTolerance
 MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
 MFloatVectorArray	maya.OpenMaya	present	20	22	0			
@@ -74,7 +74,7 @@ MFnBase	maya.OpenMaya	present	8	4	0
 MFnBlinnShader		missing class	9	0	9	(whole class)		
 MFnCamera	maya.OpenMaya	present	137	137	0			
 MFnCameraSet	maya.OpenMaya	present	21	21	0			
-MFnComponent	maya.OpenMaya	present	14	13	4	setComplete; setWeight; setWeights; weight		
+MFnComponent	maya.OpenMaya	present	14	17	0			
 MFnComponentListData		missing class	11	0	11	(whole class)		
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
 MFnContainerNode	maya.OpenMaya	present	15	15	0			
@@ -115,7 +115,7 @@ MFnPartition		missing class	8	0	8	(whole class)
 MFnPhongEShader		missing class	11	0	11	(whole class)		
 MFnPhongShader		missing class	7	0	7	(whole class)		
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
-MFnPluginData	maya.OpenMaya	present	8	7	1	constData		
+MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData		missing class	10	0	10	(whole class)		
 MFnPointLight		missing class	5	0	5	(whole class)		
 MFnReference		missing class	18	0	18	(whole class)		
@@ -178,7 +178,7 @@ MNodeClass		missing class	15	0	15	(whole class)
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction
 MNurbsIntersector		missing class	8	0	8	(whole class)		
 MObject	maya.OpenMaya	present	9	6	0			
-MObjectArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MObjectArray	maya.OpenMaya	present	20	22	0			
 MObjectHandle	maya.OpenMaya	present	11	5	2	objectHashCode; objectRef		
 MObjectSetMessage		missing class	2	0	2	(whole class)		
 MOpenCLBuffer		missing class	8	0	8	(whole class)		
@@ -265,7 +265,7 @@ MUint64Array	maya.OpenMaya	present	20	20	0
 MUintArray	maya.OpenMaya	present	20	22	0			
 MUniqueString		missing class	12	0	12	(whole class)		
 MUserEventMessage		missing class	6	0	6	(whole class)		
-MUuid	maya.OpenMaya	present	12	4	1	get		
+MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
 MVectorArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MWeight		missing class	8	0	8	(whole class)		
