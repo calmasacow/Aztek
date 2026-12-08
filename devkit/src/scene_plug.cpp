@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <sstream>
 
 using namespace az;
 
@@ -192,6 +193,14 @@ static Json plugInfo(const MPlug& p, MStatus* st) {
 
 static void ok(MStatus* st) { if (st) *st = MS::kSuccess; }
 
+static std::vector<int> elementsOf(const MPlug& p);
+
+// The plugs whose value changed in this session, for getSetAttrCmds(kChanged).
+static std::set<std::string>& changedPlugs() {
+    static std::set<std::string> paths;
+    return paths;
+}
+
 bool MPlug::isNull(MStatus* st) const { ok(st); return node_ < 0 || attr_.empty(); }
 MObject MPlug::attribute(MStatus* st) const {
     if (spec_) {
@@ -203,10 +212,14 @@ MObject MPlug::attribute(MStatus* st) const {
     if (st) *st = s;
     if (!s) return MObject();
     std::shared_ptr<AttrSpec> spec = std::make_shared<AttrSpec>();
-    spec->name = info["component"].integer(-1) >= 0 && info["children"].size() ? attr_ : info["long"].str();
-    spec->shortName = info["short"].str();
-    spec->type = info["type"].str();
-    spec->array = info["array"].truth();
+    int componentIndex = (int)info["component"].integer(-1);
+    bool component = componentIndex >= 0;
+    spec->name = component && info["children"].size() ? attr_ : info["long"].str();
+    const Json& childShort = info["childShort"];
+    spec->shortName = component && componentIndex < (int)childShort.size() ? childShort[(size_t)componentIndex].str() : info["short"].str();
+    if (spec->shortName.empty()) spec->shortName = spec->name;
+    spec->type = component ? "float" : info["type"].str();
+    spec->array = component ? false : info["array"].truth();
     spec->keyable = info["keyable"].truth();
     spec->fn = spec->type == "vec3" ? MFn::kAttribute3Double : spec->type == "matrix" ? MFn::kMatrixAttribute : spec->type == "enum" ? MFn::kEnumAttribute
              : spec->type == "string" || spec->type == "mesh" ? MFn::kTypedAttribute : MFn::kNumericAttribute;
@@ -267,7 +280,10 @@ MStatus MPlug::setKeyable(bool on) {
     command("setAttr", args1(azPath()), Json::object().set("keyable", on), &st);
     return st;
 }
-bool MPlug::isChannelBox(MStatus* st) const { return plugInfo(*this, st)["channelBox"].truth(); }
+bool MPlug::isChannelBox(MStatus* st) const {
+    Json info = plugInfo(*this, st);
+    return info["channelBox"].truth() || info["keyable"].truth();
+}
 MStatus MPlug::setChannelBox(bool on) {
     MStatus st;
     command("setAttr", args1(azPath()), Json::object().set("channelBox", on), &st);
@@ -288,7 +304,39 @@ bool MPlug::isConnected(MStatus* st) const {
 }
 bool MPlug::isSource(MStatus* st) const { ok(st); return connections(*this)["dests"].size() > 0; }
 bool MPlug::isDestination(MStatus* st) const { ok(st); return !connections(*this)["source"].isNull(); }
-bool MPlug::isFreeToChange(bool, bool, MStatus* st) const { return !isLocked(st) && !isDestination(); }
+MPlug::FreeToChangeState MPlug::isFreeToChange(bool checkParents, bool checkChildren, MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return kNotFreeToChange;
+    }
+    ok(st);
+    if (isLocked() || isDestination()) return kNotFreeToChange;
+    if (checkParents) {
+        MStatus status;
+        MPlug up = parent(&status);
+        while (status && !up.isNull()) {
+            if (up.isLocked() || up.isDestination()) return kNotFreeToChange;
+            up = up.parent(&status);
+        }
+    }
+    if (checkChildren) {
+        if (isArray() && element_ < 0) {
+            std::vector<int> ids = elementsOf(*this);
+            for (size_t i = 0; i < ids.size(); ++i) {
+                MStatus status;
+                if (elementByLogicalIndex(ids[i], &status).isFreeToChange(false, true, &status) != kFreeToChange) return kChildrenNotFreeToChange;
+            }
+        } else {
+            unsigned int children = numChildren();
+            for (unsigned int i = 0; i < children; ++i) {
+                MStatus status;
+                MPlug child = this->child(i, &status);
+                if (!status || child.isFreeToChange(false, true, &status) != kFreeToChange) return kChildrenNotFreeToChange;
+            }
+        }
+    }
+    return kFreeToChange;
+}
 unsigned int MPlug::logicalIndex(MStatus* st) const {
     if (st) *st = element_ >= 0 ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
     return element_ >= 0 ? (unsigned int)element_ : 0;
@@ -624,12 +672,14 @@ static MStatus setNumber(MPlug& p, double v) {
     MDataHandle h;
     if (fromBlock(p, h)) {
         h.setDouble(v);
+        changedPlugs().insert(p.azPath());
         return MS::kSuccess;
     }
     Json a = args1(p.azPath());
     a.push(angled(p) ? v * kDeg : v);
     MStatus st;
     command("setAttr", a, Json::object(), &st);
+    if (st) changedPlugs().insert(p.azPath());
     return st;
 }
 MStatus MPlug::setValue(bool v) { return setNumber(*this, v ? 1 : 0); }
@@ -637,16 +687,19 @@ MStatus MPlug::setValue(int v) { return setNumber(*this, v); }
 MStatus MPlug::setValue(short v) { return setNumber(*this, v); }
 MStatus MPlug::setValue(float v) { return setNumber(*this, v); }
 MStatus MPlug::setValue(double v) { return setNumber(*this, v); }
+MStatus MPlug::setValue(int64_t v) { return setNumber(*this, (double)v); }
 MStatus MPlug::setValue(const MString& v) {
     MDataHandle h;
     if (fromBlock(*this, h)) {
         h.setString(v);
+        changedPlugs().insert(azPath());
         return MS::kSuccess;
     }
     Json a = args1(azPath());
     a.push(v.asChar());
     MStatus st;
     command("setAttr", a, Json::object().set("type", "string"), &st);
+    if (st) changedPlugs().insert(azPath());
     return st;
 }
 MStatus MPlug::setValue(const char* v) { return setValue(MString(v)); }
@@ -655,17 +708,23 @@ MStatus MPlug::setValue(const MObject& data) {
     if (fromBlock(*this, h)) return h.set(data);
     const std::shared_ptr<ObjectData>& d = data.azData();
     if (!d) return MS::kInvalidParameter;
+    if (d->pxData && d->pxData->data) return setMPxData(d->pxData->data);
     Json a = args1(azPath());
     MStatus st;
+    auto mark = [&](const MStatus& status) {
+        if (status) changedPlugs().insert(azPath());
+    };
     switch (d->type) {
     case MFn::kMatrixData:
         for (size_t i = 0; i < d->nums.size(); ++i) a.push(d->nums[i]);
         command("setAttr", a, Json::object().set("type", "matrix"), &st);
+        mark(st);
         return st;
     case MFn::kStringData: return setValue(MString(d->str));
     case MFn::kNumericData:
         for (size_t i = 0; i < d->nums.size(); ++i) a.push(angled(*this) ? d->nums[i] * kDeg : d->nums[i]);
         command("setAttr", a, Json::object(), &st);
+        mark(st);
         return st;
     case MFn::kDoubleArrayData:
     case MFn::kFloatArrayData:
@@ -681,12 +740,14 @@ MStatus MPlug::setValue(const MObject& data) {
         for (size_t i = 0; i < n; ++i)
             for (size_t k = 0; k < (per == 4 ? 3 : per); ++k) a.push(d->nums[i * per + k]);
         command("setAttr", a, Json::object().set("type", kind), &st);
+        mark(st);
         return st;
     }
     case MFn::kStringArrayData:
         a.push((int64_t)d->strs.size());
         for (size_t i = 0; i < d->strs.size(); ++i) a.push(d->strs[i]);
         command("setAttr", a, Json::object().set("type", "stringArray"), &st);
+        mark(st);
         return st;
     default: return fail(MStatus::kNotImplemented, "setValue: data of that kind can't be set on a scene plug yet");
     }
@@ -1815,18 +1876,534 @@ MStatus MRichSelection::getSymmetryPlane(const MDagPath&, MSpace::Space, MPlane&
     plane.setPlane(plane_[0], plane_[1], plane_[2], plane_[3]);
     return MS::kSuccess;
 }
-MStatus MPlug::getSetAttrCmds(MStringArray& cmds, MValueSelector, bool) { (void)cmds; return MS::kSuccess; }
-bool MPlug::isProcedural(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
-MPlug MPlug::connectionByPhysicalIndex(unsigned int, MStatus* st) const { if (st) *st = MS::kInvalidParameter; return MPlug(); }
-bool MPlug::destinationsWithConversions(MPlugArray& out, MStatus* st) const { return destinations(out, st); }
-bool MPlug::isChannelBoxFlagSet(MStatus* st) const { if (st) *st = MS::kSuccess; return isChannelBox(); }
-bool MPlug::isCachingFlagSet(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
-MStatus MPlug::setCaching(bool) { return MS::kSuccess; }
-bool MPlug::isFromReferencedFile(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
-bool MPlug::isIgnoredWhenRendering(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
-bool MPlug::isDefaultValue(bool, MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
-MDataHandle MPlug::constructHandle(MDataBlock&) const { return MDataHandle(); }
-void MPlug::destructHandle(MDataHandle&) const {}
-MStatus MPlug::setMPxData(const MPxData*) { return MS::kSuccess; }
-MStatus MPlug::setMDataHandle(const MDataHandle&) { return MS::kSuccess; }
-MStatus MPlug::setNumElements(unsigned int) { return MS::kSuccess; }
+MStatus MPlug::getSetAttrCmds(MStringArray& cmds, MValueSelector selector, bool useLongNames) {
+    cmds.clear();
+    if (attr_.empty()) return MS::kInvalidParameter;
+    if (node_ < 0 && !spec_) return MS::kInvalidParameter;
+
+    std::string path;
+    if (node_ >= 0) {
+        MStatus status;
+        path = nodePath(node_) + "." + partialName(false, false, false, false, false, useLongNames, &status).asChar();
+    } else {
+        path = attr_;
+    }
+
+    // A whole array: one command per element that survives the selector.
+    if (isArray() && element_ < 0) {
+        std::vector<int> ids = elementsOf(*this);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            MStatus status;
+            MPlug element = elementByLogicalIndex(ids[i], &status);
+            if (status) element.getSetAttrCmds(cmds, selector, useLongNames);
+        }
+        return MS::kSuccess;
+    }
+
+    // A compound: its leaves carry the values a setAttr writes.
+    if (isCompound()) {
+        unsigned int children = numChildren();
+        for (unsigned int i = 0; i < children; ++i) {
+            MStatus status;
+            MPlug child = this->child(i, &status);
+            if (status) child.getSetAttrCmds(cmds, selector, useLongNames);
+        }
+        return MS::kSuccess;
+    }
+
+    if (selector != kAll) {
+        bool changed = changedPlugs().count(azPath()) != 0;
+        if (selector == kNonDefault || !changed) {
+            MStatus status;
+            if (isDefaultValue(true, &status) && status) return MS::kSuccess;
+        }
+    }
+
+    Json value;
+    if (node_ >= 0) {
+        value = command("getAttr", args1(path), Json::object());
+    } else if (spec_) {
+        if (spec_->type == "string") {
+            value = Json(spec_->defString);
+        } else {
+            Json row = Json::array();
+            for (size_t i = 0; i < spec_->def.size(); ++i) row.push(spec_->def[i]);
+            value = row;
+        }
+    } else {
+        return MS::kInvalidParameter;
+    }
+    std::string type = spec_ ? spec_->type : plugInfo(*this, 0)["type"].str();
+    std::string arrayKind = spec_ ? std::string() : plugInfo(*this, 0)["arrayData"].str();
+    std::string line = "setAttr \"" + path + "\"";
+    std::ostringstream number;
+    number.precision(17);
+    if (type == "string" || value.isString()) {
+        line += " -type \"string\" " + quoted(value.text());
+    } else if (!arrayKind.empty()) {
+        line += " -type \"" + arrayKind + "\"";
+        if (arrayKind == "stringArray") {
+            line += " " + std::to_string(value.size());
+            for (size_t i = 0; i < value.size(); ++i) line += " " + quoted(value[i].text());
+        } else {
+            std::vector<double> flat;
+            std::vector<double> row = numbers(value);
+            if (arrayKind == "pointArray") {
+                // The host stores a point as four numbers; setAttr wants the three a command takes.
+                for (size_t i = 0; i + 3 < row.size(); i += 4) {
+                    flat.push_back(row[i]);
+                    flat.push_back(row[i + 1]);
+                    flat.push_back(row[i + 2]);
+                }
+            } else {
+                flat = row;
+            }
+            line += " " + std::to_string(arrayKind == "pointArray" ? flat.size() / 3 : (arrayKind == "vectorArray" ? flat.size() / 3 : flat.size()));
+            for (size_t i = 0; i < flat.size(); ++i) {
+                number.str(std::string());
+                number << flat[i];
+                line += " " + number.str();
+            }
+        }
+    } else if (type == "matrix") {
+        line += " -type \"matrix\"";
+        std::vector<double> values = numbers(value);
+        for (size_t i = 0; i < values.size(); ++i) {
+            number.str(std::string());
+            number << values[i];
+            line += " " + number.str();
+        }
+    } else {
+        std::vector<double> values = numbers(value);
+        if (values.empty()) return MS::kSuccess;
+        for (size_t i = 0; i < values.size(); ++i) {
+            number.str(std::string());
+            number << values[i];
+            line += " " + number.str();
+        }
+    }
+    line += ";";
+    cmds.append(MString(line.c_str()));
+    return MS::kSuccess;
+}
+
+bool MPlug::isProcedural(MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    ok(st);
+    // A computed attribute has no stored value; the host marks those non-storable.
+    if (spec_) return !spec_->storable;
+    return !plugInfo(*this, 0)["storable"].truth();
+}
+
+MPlug MPlug::connectionByPhysicalIndex(unsigned int physicalIndex, MStatus* st) const {
+    if (attr_.empty() || !isArray()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MPlug();
+    }
+    std::vector<int> ids = elementsOf(*this);
+    unsigned int at = 0;
+    for (size_t i = 0; i < ids.size(); ++i) {
+        MStatus status;
+        MPlug element = elementByLogicalIndex(ids[i], &status);
+        if (!status) continue;
+        bool connected = element.isConnected() || element.numConnectedChildren() > 0;
+        if (!connected) continue;
+        if (at == physicalIndex) {
+            ok(st);
+            return element;
+        }
+        ++at;
+    }
+    if (st) *st = MS::kInvalidParameter;
+    return MPlug();
+}
+
+// The destinations past any unitConversion nodes, which only stand in for the value they carry.
+static void destinationsThroughConversions(const MPlug& from, MPlugArray& out, std::set<std::string>& seen) {
+    MPlugArray direct;
+    from.destinations(direct);
+    for (unsigned int i = 0; i < direct.length(); ++i) {
+        const MPlug& destination = direct[i];
+        std::string path = destination.azPath();
+        if (!seen.insert(path).second) continue;
+        if (destination.azNode() >= 0 && query("node.info", Json::object().set("id", destination.azNode()))["type"].str() == "unitConversion") {
+            MPlug converted = plugNamed(nodePath(destination.azNode()) + ".output");
+            if (!converted.isNull()) {
+                destinationsThroughConversions(converted, out, seen);
+                continue;
+            }
+        }
+        out.append(destination);
+    }
+}
+
+bool MPlug::destinationsWithConversions(MPlugArray& out, MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    ok(st);
+    out.clear();
+    std::set<std::string> seen;
+    destinationsThroughConversions(*this, out, seen);
+    return out.length() > 0;
+}
+
+bool MPlug::isChannelBoxFlagSet(MStatus* st) const { return isChannelBox(st); }
+
+// Caching is kept with the attribute definition; a host attribute has no definition here, so the plug's path
+// remembers the switch for the session.
+static std::map<std::string, bool>& cachingFlags() {
+    static std::map<std::string, bool> flags;
+    return flags;
+}
+
+bool MPlug::isCachingFlagSet(MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    ok(st);
+    if (spec_) return spec_->cached;
+    std::map<std::string, bool>::const_iterator it = cachingFlags().find(azPath());
+    return it == cachingFlags().end() ? true : it->second;
+}
+
+MStatus MPlug::setCaching(bool caching) {
+    if (attr_.empty()) return MS::kInvalidParameter;
+    if (spec_) spec_->cached = caching;
+    cachingFlags()[azPath()] = caching;
+    return MS::kSuccess;
+}
+
+bool MPlug::isFromReferencedFile(MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    ok(st);
+    if (node_ < 0) return false;
+    MStatus status;
+    Json info = query("node.info", Json::object().set("id", node_), &status);
+    if (!status) {
+        if (st) *st = status;
+        return false;
+    }
+    return info["referenced"].truth();
+}
+
+bool MPlug::isIgnoredWhenRendering(MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    ok(st);
+    if (node_ < 0) return false;
+    Json info = query("node.info", Json::object().set("id", node_));
+    if (info["intermediate"].truth()) return true;
+    MStatus status;
+    Json visible = command("getAttr", args1(nodePath(node_) + ".visibility"), Json::object(), &status);
+    if (!status) return false;
+    return !visible.truth();
+}
+
+bool MPlug::isDefaultValue(bool forceEval, MStatus* st) const {
+    if (attr_.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return true;
+    }
+    if (node_ < 0) {
+        ok(st);
+        return true;
+    }
+    if (isArray() && element_ < 0) {
+        std::vector<int> ids = elementsOf(*this);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            MStatus status;
+            if (!elementByLogicalIndex(ids[i], &status).isDefaultValue(forceEval, &status) || !status) {
+                if (st) *st = status ? MStatus(MS::kSuccess) : status;
+                return false;
+            }
+        }
+        ok(st);
+        return true;
+    }
+    if (isCompound()) {
+        unsigned int children = numChildren();
+        for (unsigned int i = 0; i < children; ++i) {
+            MStatus status;
+            MPlug child = this->child(i, &status);
+            if (!status || !child.isDefaultValue(forceEval, &status)) {
+                if (st) *st = status;
+                return false;
+            }
+        }
+        ok(st);
+        return true;
+    }
+    Json args = Json::object().set("name", azPath()).set("evaluate", forceEval);
+    MStatus status;
+    Json answer = query("plug.default", args, &status);
+    if (st) *st = status;
+    return answer.truth();
+}
+
+MDataHandle MPlug::constructHandle(MDataBlock& block) const {
+    MDataHandle handle;
+    if (attr_.empty()) return handle;
+    BlockImpl* b = block.azBlock();
+    if (!b || b->node != node_) return handle;
+    std::shared_ptr<AttrSpec> spec = spec_;
+    if (!spec) {
+        MObject attributeObject = attribute();
+        if (attributeObject.azData()) spec = attributeObject.azData()->attr;
+    }
+    if (!spec) return handle;
+    handle.azBlock = b;
+    handle.azSpec = spec;
+    handle.azElement = element_;
+    handle.azOuter = outer_;
+    return handle;
+}
+
+void MPlug::destructHandle(MDataHandle& handle) const {
+    handle.azBlock = 0;
+    handle.azSpec.reset();
+    handle.azElement = -1;
+    handle.azOuter.clear();
+    handle.azLoose.clear();
+}
+
+MStatus MPlug::setMPxData(const MPxData* data) {
+    if (attr_.empty() || !data) return MS::kInvalidParameter;
+    PluginDataType* type = pluginDataTypeNamed(data->name().asChar());
+    if (!type || !type->creator) return MS::kInvalidParameter;
+    MPxData* copy = (MPxData*)type->creator();
+    if (!copy) return MS::kFailure;
+    copy->copy(*data);
+    MDataHandle handle;
+    if (!fromBlock(*this, handle)) {
+        delete copy;
+        return fail(MStatus::kNotImplemented, "setMPxData: plug-in data can only be written while its node computes");
+    }
+    MStatus status = handle.set(copy);
+    if (!status) {
+        delete copy;
+        return status;
+    }
+    changedPlugs().insert(azPath());
+    return MS::kSuccess;
+}
+
+MStatus MPlug::setMDataHandle(const MDataHandle& handle) {
+    if (attr_.empty()) return MS::kInvalidParameter;
+    if (!handle.azSpec && handle.azLoose.empty()) return MS::kInvalidParameter;
+    if (handle.azSpec) {
+        const std::string& type = handle.azSpec->type;
+        if (!handle.azSpec->pluginType.empty()) return setMPxData(handle.asPluginData());
+        if (type == "string") return setValue(handle.asString());
+        if (type == "mesh") return setValue(handle.data());
+        if (type == "matrix") {
+            MFnMatrixData maker;
+            return setValue(maker.create(handle.asMatrix()));
+        }
+        if (type == "vec3") {
+            double3& values = handle.asDouble3();
+            Json args = args1(azPath());
+            args.push(values[0]);
+            args.push(values[1]);
+            args.push(values[2]);
+            MStatus status;
+            command("setAttr", args, Json::object(), &status);
+            if (status) changedPlugs().insert(azPath());
+            return status;
+        }
+        return setValue(handle.asDouble());
+    }
+    return setValue(handle.azLoose[0]);
+}
+
+// Gives an array element the values its definition defaults to, so setNumElements can make it exist.
+static MStatus seedElement(const MPlug& element) {
+    if (element.isCompound()) {
+        unsigned int children = element.numChildren();
+        for (unsigned int i = 0; i < children; ++i) {
+            MStatus status;
+            MPlug child = element.child(i, &status);
+            if (!status) return status;
+            MStatus seeded = seedElement(child);
+            if (!seeded) return seeded;
+        }
+        return MS::kSuccess;
+    }
+    Json info = query("plug.info", Json::object().set("name", element.azPath()));
+    Json value = info["default"];
+    Json args = args1(element.azPath());
+    if (value.isNull()) {
+        std::string type = info["type"].str();
+        if (type == "string") {
+            args.push("");
+        } else if (type == "matrix") {
+            Json row = Json::array();
+            for (int i = 0; i < 16; ++i) row.push(i % 5 == 0 ? 1.0 : 0.0);
+            args.push(row);
+        } else {
+            args.push(0.0);
+        }
+    } else {
+        args.push(value);
+    }
+    MStatus status;
+    command("setAttr", args, Json::object(), &status);
+    return status;
+}
+
+MStatus MPlug::setNumElements(unsigned int count) {
+    if (attr_.empty() || !isArray()) return MS::kInvalidParameter;
+    std::vector<int> ids = elementsOf(*this);
+    // Above the wanted count the elements go, highest first so the host's indices stay put.
+    for (size_t i = ids.size(); i > 0; --i) {
+        if (ids[i - 1] < (int)count) continue;
+        MStatus status;
+        command("removeMultiInstance", args1(elementByLogicalIndex(ids[i - 1]).azPath()), Json::object(), &status);
+        if (!status) return status;
+    }
+    std::set<int> have(ids.begin(), ids.end());
+    for (unsigned int index = 0; index < count; ++index) {
+        if (have.count((int)index)) continue;
+        MStatus status;
+        MPlug element = elementByLogicalIndex(index, &status);
+        if (!status) return status;
+        status = seedElement(element);
+        if (!status) return status;
+    }
+    changedPlugs().insert(azPath());
+    return MS::kSuccess;
+}
+
+MStatus MPlug::getValue(int64_t& v) const { MStatus st; v = asInt64(&st); return st; }
+MStatus MPlug::getValue(char& v) const { MStatus st; v = asChar(&st); return st; }
+MStatus MPlug::getValue(MDataHandle& v) const {
+    MStatus st;
+    v = asMDataHandle(&st);
+    return st;
+}
+
+MStatus MPlug::setValue(const MPxData* data) { return setMPxData(data); }
+MStatus MPlug::setValue(const MDataHandle& handle) { return setMDataHandle(handle); }
+MStatus MPlug::setValue(char v) {
+    MStatus st = setNumber(*this, v);
+    if (st) changedPlugs().insert(azPath());
+    return st;
+}
+
+// The context forms read with that context current, then hand back what the plain form gives.
+MObject MPlug::asMObject(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asMObject(st);
+}
+MDataHandle MPlug::asMDataHandle(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asMDataHandle(st);
+}
+double MPlug::asDouble(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asDouble(st);
+}
+float MPlug::asFloat(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asFloat(st);
+}
+int64_t MPlug::asInt64(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asInt64(st);
+}
+int MPlug::asInt(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asInt(st);
+}
+short MPlug::asShort(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asShort(st);
+}
+bool MPlug::asBool(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asBool(st);
+}
+MDistance MPlug::asMDistance(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asMDistance(st);
+}
+MAngle MPlug::asMAngle(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asMAngle(st);
+}
+MTime MPlug::asMTime(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asMTime(st);
+}
+char MPlug::asChar(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asChar(st);
+}
+MString MPlug::asString(const MDGContext& context, MStatus* st) const {
+    MDGContextGuard guard(context);
+    return asString(st);
+}
+
+MStatus MPlug::getValue(MObject& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(MDataHandle& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(double& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(float& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(int64_t& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(int& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(short& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(bool& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(MDistance& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(MAngle& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(MTime& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(char& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+MStatus MPlug::getValue(MString& v, MDGContext& context) const {
+    MDGContextGuard guard(context);
+    return getValue(v);
+}
+

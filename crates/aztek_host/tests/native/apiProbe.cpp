@@ -11,6 +11,11 @@
 #include <maya/MFnSkinCluster.h>
 #include <maya/MFnSingleIndexedComponent.h>
 #include <maya/MGlobal.h>
+#include <maya/MDataHandle.h>
+#include <maya/MDGContext.h>
+#include <maya/MPlug.h>
+#include <maya/MPlugArray.h>
+#include <maya/MTime.h>
 #include <maya/MItDag.h>
 #include <maya/MItMeshEdge.h>
 #include <maya/MItMeshPolygon.h>
@@ -55,6 +60,7 @@ public:
         if (what == "globalMelUndo") return globalUndo(false);
         if (what == "globalPythonUndo") return globalUndo(true);
         if (what == "mesh") return mesh();
+        if (what == "plug") return plug();
         if (what == "dag") return dag();
         if (what == "anim") return anim();
         if (what == "skin") return skin();
@@ -172,6 +178,72 @@ public:
         int n2 = 0;
         for (; !some.isDone(); some.next()) ++n2;
         put("pickedVisited", n2);
+        return MS::kSuccess;
+    }
+
+
+    // A plug of a scene node: its flags, its values, its setAttr lines, its elements and its connections.
+    MStatus plug() {
+        MGlobal::executeCommand("file -f -new; polyCube -n plugBox; setAttr plugBox.tx 3; addAttr -ln kitArray -at double -multi plugBox;");
+        MObject node = nodeOf("plugBox");
+        MFnDependencyNode fn(node);
+        MObject txAttr = fn.attribute("tx");
+        MPlug tx(node, txAttr);
+        put("tx", tx.asDouble());
+        put("procedural", tx.isProcedural());
+        put("referenced", tx.isFromReferencedFile());
+        put("ignored", tx.isIgnoredWhenRendering());
+        put("default", tx.isDefaultValue());
+        put("caching", tx.isCachingFlagSet());
+        put("cachingSet", tx.setCaching(false) == MS::kSuccess);
+        put("cachingOff", tx.isCachingFlagSet());
+        put("channelBox", tx.isChannelBoxFlagSet());
+        put("channelBoxSet", tx.setChannelBox(true) == MS::kSuccess);
+        put("channelBoxOn", tx.isChannelBoxFlagSet());
+        MStringArray cmds;
+        tx.getSetAttrCmds(cmds);
+        put("cmds", cmds.length());
+        if (cmds.length()) put("cmd", std::string(cmds[0].asChar()));
+        MStringArray nonDefault;
+        tx.getSetAttrCmds(nonDefault, MPlug::kNonDefault);
+        put("nonDefault", nonDefault.length());
+        MStringArray changed;
+        tx.getSetAttrCmds(changed, MPlug::kChanged);
+        put("changed", changed.length());
+        put("defaultSet", tx.setDouble(0.0) == MS::kSuccess);
+        put("defaultAfter", tx.isDefaultValue());
+        MStringArray changedAfter;
+        tx.getSetAttrCmds(changedAfter, MPlug::kChanged);
+        put("changedAfter", changedAfter.length());
+        MDGContext context(MTime(1.0, MTime::kSeconds));
+        put("contextValue", tx.asDouble(context));
+        MObject tyAttr = fn.attribute("ty");
+        MPlug ty(node, tyAttr);
+        tx.setDouble(4.0);
+        MDataHandle handle = tx.asMDataHandle();
+        put("handleSet", ty.setMDataHandle(handle) == MS::kSuccess);
+        put("handleValue", ty.asDouble());
+        MObject arrayAttr = fn.attribute("kitArray");
+        MPlug array(node, arrayAttr);
+        put("elementsSet", array.setNumElements(3) == MS::kSuccess);
+        put("elements", array.numElements());
+        MGlobal::executeCommand("createNode transform -n plugSrcA; createNode transform -n plugSrcB; connectAttr plugSrcA.tx plugBox.kitArray[2]; connectAttr plugSrcB.tx plugBox.kitArray[5];");
+        MPlug first = array.connectionByPhysicalIndex(0);
+        MPlug second = array.connectionByPhysicalIndex(1);
+        put("connection0", std::string(first.name().asChar()));
+        put("connection1", std::string(second.name().asChar()));
+        MGlobal::executeCommand("createNode transform -n plugDst; createNode unitConversion -n plugConv; connectAttr plugSrcA.tx plugConv.input; connectAttr plugConv.output plugDst.tx;");
+        MObject srcNode = nodeOf("plugSrcA");
+        MFnDependencyNode srcFn(srcNode);
+        MPlug source(srcNode, srcFn.attribute("tx"));
+        MPlugArray destinations;
+        put("destinations", source.destinationsWithConversions(destinations));
+        put("destinationCount", destinations.length());
+        MPlugArray direct;
+        source.destinations(direct);
+        put("directCount", direct.length());
+        for (unsigned int i = 0; i < destinations.length(); ++i) put("destination" + std::to_string(i), std::string(destinations[i].name().asChar()));
+        put("object", tx == MObject(tx.attribute()));
         return MS::kSuccess;
     }
 
