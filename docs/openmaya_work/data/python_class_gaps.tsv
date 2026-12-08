@@ -133,7 +133,7 @@ MFnSubdNames	maya.OpenMaya	present	25	25	0
 MFnToolContext		missing class	6	0	6	(whole class)		
 MFnTransform	maya.OpenMaya	present	43	110	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kScaleMinLimit; kTimerOff; kTimerOn
 MFnTripleIndexedComponent		missing class	11	0	11	(whole class)		
-MFnTypedAttribute	maya.OpenMaya	present	8	79	2	getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
+MFnTypedAttribute	maya.OpenMaya	present	8	81	0			kDelete; kNothing; kNothingChanged; kReset
 MFnUInt64ArrayData		missing class	10	0	10	(whole class)		
 MFnUint64SingleIndexedComponent		missing class	11	0	11	(whole class)		
 MFnUintArrayData		missing class	10	0	10	(whole class)		

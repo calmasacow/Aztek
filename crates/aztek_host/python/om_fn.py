@@ -5858,14 +5858,49 @@ class MFnTypedAttribute(MFnAttribute):
         if t is None:
             _fail(status="kNotImplemented", message="Typed attributes of that data type aren't available")
         d = None
+        keep = None
         if isinstance(defaultValue, MObject) and defaultValue._kind == "data":
+            keep = defaultValue
             d = defaultValue._data
             d = list(d) if isinstance(d, MMatrix) else d
-        self._obj = _new_attr(MFn.kTypedAttribute, longName, shortName, t, d, data=dataType)
+        self._obj = _new_attr(MFn.kTypedAttribute, longName, shortName, t, d, data=dataType, defaultObject=keep)
         return self.object()
 
     def attrType(self):
         return self._spec().get("data", MFnData.kInvalid)
+
+    def _default_data(self):
+        """The default as a data object: the one given to create or setDefault, or one made from the stored value."""
+        spec = self._spec()
+        held = spec.get("defaultObject")
+        if isinstance(held, MObject) and not held.isNull():
+            return held
+        value = spec.get("default")
+        if value is None:
+            return None
+        kind = spec.get("data")
+        if kind == MFnData.kString:
+            return MFnStringData().create(str(value))
+        if kind == MFnData.kMatrix:
+            return MFnMatrixData().create(MMatrix(value))
+        if kind == MFnData.kMesh:
+            return MFnMeshData().create()
+        return None
+
+    def getDefault(self, defaultCustomData, status=None):
+        data = self._default_data()
+        if data is not None:
+            _copy_object(defaultCustomData, data)
+        return None
+
+    def setDefault(self, defaultCustomData, status=None):
+        if defaultCustomData is None or not isinstance(defaultCustomData, MObject) or defaultCustomData.isNull() or defaultCustomData._kind != "data":
+            _fail(status="kFailure", message="Unexpected Internal Failure")
+        spec = self._spec()
+        held = defaultCustomData._data
+        spec["defaultObject"] = defaultCustomData
+        spec["default"] = list(held) if isinstance(held, MMatrix) else held
+        return None
 
 
 class MFnEnumAttribute(MFnAttribute):
