@@ -144,7 +144,7 @@ MGlobal	maya.OpenMaya	present	92	92	0
 MGraphNodeIterator		missing class	6	0	6	(whole class)		
 MIffFile		missing class	15	0	15	(whole class)		
 MIffTag		missing class	3	0	3	(whole class)		
-MImage		missing class	29	0	29	(whole class)		
+MImage	maya.OpenMaya	present	29	29	0			
 MImageFileInfo		missing class	10	0	10	(whole class)		
 MInt64Array	maya.OpenMaya	present	20	20	0			
 MIntArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		

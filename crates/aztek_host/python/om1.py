@@ -6126,6 +6126,430 @@ MFn.kInvalid = getattr(MFn, "kInvalid", 0)
 MTesselationParams.fsDefaultTesselationParams = MTesselationParams()
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Images
+
+_IMG_DEFAULT_FORMAT = "iff"
+
+
+def _image_name(value):
+    return str(value)
+
+
+def _image_format(pathname, output_format):
+    ext = _image_name(pathname).rsplit(".", 1)[-1].lower() if "." in _image_name(pathname) else ""
+    asked = str(output_format).lower() if output_format is not None else ""
+    if asked in ("", _IMG_DEFAULT_FORMAT):
+        asked = ext
+    return {"jpg": "JPG", "jpeg": "JPG", "png": "PNG", "bmp": "BMP", "tga": "TGA", "tif": "TIFF", "tiff": "TIFF"}.get(asked, "")
+
+
+def _image_qt():
+    try:
+        from PySide6 import QtGui
+        return QtGui
+    except Exception:
+        return None
+
+
+class _ImagePixels:
+    """A byte or float pixel buffer that can be indexed, sliced and handed back to MImage."""
+
+    __slots__ = ("_a", "_kind")
+
+    def __init__(self, count, kind):
+        import ctypes
+        self._kind = kind
+        self._a = (ctypes.c_ubyte * count)() if kind == "byte" else (ctypes.c_float * count)()
+
+    def __len__(self):
+        return len(self._a)
+
+    def __getitem__(self, i):
+        return self._a[i]
+
+    def __setitem__(self, i, v):
+        self._a[i] = v
+
+    def __iter__(self):
+        return iter(self._a)
+
+    def _bytes(self):
+        return bytes(memoryview(self._a).cast("B")) if self._kind == "byte" else bytes(memoryview(self._a).cast("B"))
+
+    def _floats(self):
+        return list(self._a)
+
+
+class MImage:
+    """An RGBA image and its optional depth map."""
+
+    __module__ = "aztek.OpenAztek"
+    kUnknown = 0
+    kByte = 1
+    kFloat = 2
+    kNoFormat = 0
+    kHeightFieldBumpFormat = 1
+    kNormalMapBumpFormat = 2
+    kUnknownFormat = 3
+
+    def __init__(self, src=None):
+        self._w = 0
+        self._h = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._pix = None
+        self._fpix = None
+        self._depth = None
+        self._depth_w = 0
+        self._depth_h = 0
+        if isinstance(src, MImage):
+            self._w, self._h, self._channels, self._type = src._w, src._h, src._channels, src._type
+            self._rgba = src._rgba
+            self._pix = _ImagePixels(len(src._pix), "byte") if src._pix is not None else None
+            if self._pix is not None:
+                for i, v in enumerate(src._pix):
+                    self._pix[i] = v
+            self._fpix = _ImagePixels(len(src._fpix), "float") if src._fpix is not None else None
+            if self._fpix is not None:
+                for i, v in enumerate(src._fpix):
+                    self._fpix[i] = v
+            self._depth = list(src._depth) if src._depth is not None else None
+            self._depth_w, self._depth_h = src._depth_w, src._depth_h
+
+    @staticmethod
+    def className():
+        return "MImage"
+
+    def _set_size(self, width, height):
+        self._w, self._h = int(width), int(height)
+        self._pix = None
+        self._fpix = None
+
+    def _store_byte(self, data, width, height, channels):
+        data = bytes(data)
+        self._w, self._h, self._channels = int(width), int(height), int(channels)
+        n = max(self._w * self._h * self._channels, 0)
+        self._pix = _ImagePixels(n, "byte")
+        self._fpix = None
+        for i in range(min(n, len(data))):
+            self._pix[i] = data[i]
+
+    def _store_float(self, data, width, height, channels):
+        data = list(data)
+        self._w, self._h, self._channels = int(width), int(height), int(channels)
+        n = max(self._w * self._h * self._channels, 0)
+        self._fpix = _ImagePixels(n, "float")
+        self._pix = None
+        for i in range(min(n, len(data))):
+            self._fpix[i] = float(data[i])
+
+    def _rgba_bytes(self):
+        if self._pix is not None:
+            raw = bytearray(self._pix._bytes())
+            if self._channels == 3:
+                out = bytearray(self._w * self._h * 4)
+                for p in range(self._w * self._h):
+                    out[p * 4:p * 4 + 3] = raw[p * 3:p * 3 + 3]
+                    out[p * 4 + 3] = 255
+                return bytes(out)
+            return bytes(raw)
+        if self._fpix is not None:
+            out = bytearray(self._w * self._h * 4)
+            step = self._channels
+            for p in range(self._w * self._h):
+                for c in range(min(4, step)):
+                    v = int(max(0.0, min(1.0, self._fpix[p * step + c])) * 255.0 + 0.5)
+                    out[p * 4 + c] = v
+                if step < 4:
+                    out[p * 4 + 3] = 255
+            return bytes(out)
+        return b""
+
+    def create(self, width, height, channels=4, type=kByte):
+        if width < 0 or height < 0:
+            _om2._fail(status="kInvalidParameter", message="The image size is negative")
+        self._rgba = False
+        if type == self.kFloat:
+            self._store_float([0.0] * (int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kFloat
+        else:
+            self._store_byte(bytes(int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kByte
+        return None
+
+    def readFromFile(self, pathname, type=kByte):
+        name = _image_name(pathname)
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        image = QtGui.QImage(name)
+        if image.isNull():
+            _om2._fail(status="kFailure", message="The image could not be read: %s" % (name,))
+        image = image.convertToFormat(QtGui.QImage.Format_RGBA8888)
+        width, height = image.width(), image.height()
+        raw = bytes(image.bits())
+        stride = image.bytesPerLine()
+        if stride != width * 4:
+            raw = b"".join(raw[y * stride:y * stride + width * 4] for y in range(height))
+        if type == self.kFloat:
+            self._store_float([b / 255.0 for b in raw], width, height, 4)
+            self._type = self.kFloat
+        else:
+            self._store_byte(raw, width, height, 4)
+            self._type = self.kByte
+        self._rgba = True
+        return None
+
+    def readFromTextureNode(self, file_texture_object, type=kByte):
+        try:
+            plug = _om2.MFnDependencyNode(file_texture_object).findPlug("fileTextureName", False)
+            name = plug.asString()
+        except Exception:
+            _om2._fail(status="kInvalidParameter", message="The object is not a file texture")
+        if not name:
+            _om2._fail(status="kFailure", message="The file texture has no image")
+        return self.readFromFile(name, type)
+
+    def getSize(self, width=None, height=None, status=None):
+        if width is None:
+            return (self._w, self._h)
+        _put(width, self._w)
+        _put(height, self._h)
+        return None
+
+    def pixelType(self):
+        return self._type
+
+    def pixels(self):
+        if self._pix is None:
+            return None
+        return self._pix
+
+    def floatPixels(self):
+        if self._fpix is None:
+            return None
+        return self._fpix
+
+    def setPixels(self, pixels, width, height):
+        if pixels is None:
+            _om2._fail(status="kInvalidParameter", message="No pixels were given")
+        if hasattr(pixels, "_bytes"):
+            data = pixels._bytes()
+        elif isinstance(pixels, (bytes, bytearray, memoryview)):
+            data = bytes(pixels)
+        else:
+            try:
+                data = bytes(int(v) & 0xFF for v in pixels)
+            except Exception:
+                _om2._fail(status="kInvalidParameter", message="The pixels cannot be read")
+        self._store_byte(data, width, height, 4)
+        self._type = self.kByte
+        return None
+
+    def setFloatPixels(self, pixels, width, height, channels=4):
+        if pixels is None:
+            _om2._fail(status="kInvalidParameter", message="No pixels were given")
+        if hasattr(pixels, "_floats"):
+            data = pixels._floats()
+        else:
+            data = list(pixels)
+        self._store_float(data, width, height, channels)
+        self._type = self.kFloat
+        return None
+
+    def depth(self):
+        return self._channels
+
+    def getDepthMapSize(self, width=None, height=None, status=None):
+        if width is None:
+            return (self._depth_w, self._depth_h)
+        _put(width, self._depth_w)
+        _put(height, self._depth_h)
+        return None
+
+    def getDepthMapRange(self, min_value=None, max_value=None, status=None):
+        if self._depth is None or not self._depth:
+            lo, hi = 0.0, 1.0
+        else:
+            lo, hi = min(self._depth), max(self._depth)
+        if min_value is None:
+            return (lo, hi)
+        _put(min_value, lo)
+        _put(max_value, hi)
+        return None
+
+    def setDepthMap(self, depth, width, height):
+        values = depth._floats() if hasattr(depth, "_floats") else list(depth)
+        values = [float(v) for v in values[:int(width) * int(height)]]
+        self._depth = values
+        self._depth_w, self._depth_h = int(width), int(height)
+        return None
+
+    def depthMap(self, status=None):
+        if self._depth is None:
+            _om2._fail(status="kFailure", message="The image has no depth map")
+        d = _ImagePixels(len(self._depth), "float")
+        for i, v in enumerate(self._depth):
+            d[i] = v
+        return d
+
+    def readDepthMap(self, pathname):
+        name = _image_name(pathname)
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        image = QtGui.QImage(name)
+        if image.isNull():
+            _om2._fail(status="kFailure", message="The depth map could not be read: %s" % (name,))
+        image = image.convertToFormat(QtGui.QImage.Format_Grayscale8)
+        self._depth_w, self._depth_h = image.width(), image.height()
+        raw = bytes(image.bits())
+        stride = image.bytesPerLine()
+        self._depth = [b / 255.0 for y in range(self._depth_h) for b in raw[y * stride:y * stride + self._depth_w]]
+        return None
+
+    def resize(self, width, height, preserveAspectRatio=True):
+        if width == self._w and height == self._h:
+            return None
+        if width <= 0 or height <= 0:
+            _om2._fail(status="kInvalidParameter", message="The image size is not positive")
+        QtGui = _image_qt()
+        raw = self._rgba_bytes()
+        if QtGui is not None:
+            image = QtGui.QImage(raw, self._w, self._h, self._w * 4, QtGui.QImage.Format_RGBA8888)
+            mode = QtGui.Qt.KeepAspectRatio if preserveAspectRatio else QtGui.Qt.IgnoreAspectRatio
+            image = image.scaled(int(width), int(height), mode, QtGui.Qt.SmoothTransformation)
+            raw = bytes(image.bits())
+            nw, nh = image.width(), image.height()
+            stride = image.bytesPerLine()
+            if stride != nw * 4:
+                raw = b"".join(raw[y * stride:y * stride + nw * 4] for y in range(nh))
+        else:
+            nw, nh = int(width), int(height)
+            out = bytearray(nw * nh * 4)
+            for y in range(nh):
+                sy = min(self._h - 1, y * self._h // nh)
+                for x in range(nw):
+                    sx = min(self._w - 1, x * self._w // nw)
+                    out[(y * nw + x) * 4:(y * nw + x) * 4 + 4] = raw[(sy * self._w + sx) * 4:(sy * self._w + sx) * 4 + 4]
+            raw = bytes(out)
+        self._store_byte(raw, nw, nh, 4)
+        self._type = self.kByte
+        return None
+
+    def filter(self, source_format, target_format, scale=1.0, offset=0.0):
+        if not self.filterExists(source_format, target_format):
+            _om2._fail(status="kFailure", message="The image filter is not available")
+        raw = self._rgba_bytes()
+        width, height = self._w, self._h
+        out = bytearray(width * height * 4)
+        height_at = lambda x, y: raw[(max(0, min(height - 1, y)) * width + max(0, min(width - 1, x))) * 4] / 255.0
+        for y in range(height):
+            for x in range(width):
+                dx = (height_at(x + 1, y) - height_at(x - 1, y)) * scale
+                dy = (height_at(x, y + 1) - height_at(x, y - 1)) * scale
+                nx, ny, nz = -dx, -dy, 1.0
+                length = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+                k = (y * width + x) * 4
+                out[k] = int(max(0.0, min(1.0, nx / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 1] = int(max(0.0, min(1.0, ny / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 2] = int(max(0.0, min(1.0, nz / length * 0.5 + 0.5 + offset)) * 255.0 + 0.5)
+                out[k + 3] = 255
+        self._store_byte(out, width, height, 4)
+        self._type = self.kByte
+        return None
+
+    @staticmethod
+    def filterExists(source_format, target_format):
+        return source_format == MImage.kHeightFieldBumpFormat and target_format == MImage.kNormalMapBumpFormat
+
+    def writeToFile(self, pathname, output_format=_IMG_DEFAULT_FORMAT):
+        name = _image_name(pathname)
+        fmt = _image_format(name, output_format)
+        if not fmt:
+            _om2._fail(status="kFailure", message="The image format is not available")
+        QtGui = _image_qt()
+        if QtGui is None:
+            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
+        raw = self._rgba_bytes()
+        image = QtGui.QImage(raw, self._w, self._h, self._w * 4, QtGui.QImage.Format_RGBA8888)
+        if not image.save(name, fmt):
+            _om2._fail(status="kFailure", message="The image could not be written: %s" % (name,))
+        return None
+
+    def writeToFileWithDepth(self, pathname, output_format=_IMG_DEFAULT_FORMAT, write_depth=False):
+        self.writeToFile(pathname, output_format)
+        if write_depth and self._depth is not None:
+            name = _image_name(pathname)
+            base, dot, _ = name.rpartition(".")
+            depth_name = (base if dot else name) + "_depth.png"
+            depth = bytearray(int(max(0.0, min(1.0, v)) * 255.0 + 0.5) for v in self._depth)
+            QtGui = _image_qt()
+            if QtGui is not None:
+                image = QtGui.QImage(bytes(depth), self._depth_w, self._depth_h, self._depth_w, QtGui.QImage.Format_Grayscale8)
+                image.save(depth_name, "PNG")
+        return None
+
+    def release(self):
+        self._w = self._h = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._pix = self._fpix = None
+        self._depth = None
+        self._depth_w = self._depth_h = 0
+        return None
+
+    def verticalFlip(self):
+        if self._w == 0 or self._h == 0:
+            return None
+        raw = self._rgba_bytes()
+        out = bytearray(len(raw))
+        row = self._w * 4
+        for y in range(self._h):
+            out[y * row:(y + 1) * row] = raw[(self._h - 1 - y) * row:(self._h - y) * row]
+        self._store_byte(out, self._w, self._h, 4)
+        self._type = self.kByte
+        return None
+
+    def setRGBA(self, rgba_format):
+        self._rgba = bool(rgba_format)
+        return None
+
+    def isRGBA(self):
+        return self._rgba
+
+    def haveDepth(self):
+        return self._depth is not None
+
+    def convertPixelFormat(self, type, scale=1.0, offset=0.0):
+        if type == self.kFloat:
+            if self._fpix is not None:
+                return None
+            raw = self._rgba_bytes()
+            self._store_float([b / 255.0 * scale + offset for b in raw], self._w, self._h, 4)
+            self._type = self.kFloat
+        else:
+            if self._pix is not None:
+                return None
+            raw = self._rgba_bytes() if self._fpix is None else None
+            if raw is None:
+                out = bytearray(self._w * self._h * 4)
+                step = self._channels
+                for p in range(self._w * self._h):
+                    for c in range(min(4, step)):
+                        v = (self._fpix[p * step + c] - offset) / (scale if scale else 1.0)
+                        out[p * 4 + c] = int(max(0.0, min(1.0, v)) * 255.0 + 0.5)
+                    if step < 4:
+                        out[p * 4 + 3] = 255
+                raw = bytes(out)
+            self._store_byte(raw, self._w, self._h, 4)
+            self._type = self.kByte
+        return None
+
+
 def _all_names():
     return [n for n in globals() if n.startswith("M") or n == "kUnknownParameter"]
 
