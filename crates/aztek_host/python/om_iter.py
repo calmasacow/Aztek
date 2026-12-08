@@ -819,6 +819,35 @@ class MItMeshEdge(_MeshIter):
     def onBoundary(self):
         return len(self._m().edge_faces()[self._index()]) == 1
 
+    def edge(self):
+        return self.currentItem()
+
+    def isSmooth(self):
+        return not _edge_is_hard(self._shape, self._index())
+
+    def _soft_edge(self, ids, smooth):
+        path = _api("node.info", id=self._shape)["path"]
+        _cmds.polySoftEdge(["%s.e[%d]" % (path, i) for i in ids], angle=180.0 if smooth else 0.0)
+
+    def setSmoothing(self, smooth=True):
+        self._soft_edge([self._index()], bool(smooth))
+        return self
+
+    def cleanupSmoothing(self):
+        # A hard edge between faces that lie flat is smooth again.
+        hard = set(_edge_state(self._shape).get("hard", []))
+        m = self._m()
+        ids = [e for e in sorted(hard) if _edge_angle(m, e) < 1e-6]
+        if ids:
+            self._soft_edge(ids, True)
+        return self
+
+    def geomChanged(self):
+        _flush_points()
+        self._n = None
+        self._m()
+        return self
+
 
 class MItMeshPolygon(_MeshIter):
     _fn = MFn.kMeshPolygonComponent

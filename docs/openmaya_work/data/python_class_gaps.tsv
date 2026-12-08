@@ -155,7 +155,7 @@ MItDependencyNodes	maya.OpenMaya	present	8	5	0
 MItEdits	maya.OpenMaya	present	16	16	0			
 MItGeometry	maya.OpenMaya	present	18	15	0			
 MItInstancer		missing class	15	0	15	(whole class)		
-MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
+MItMeshEdge	maya.OpenMaya	present	27	28	0			
 MItMeshFaceVertex	maya.OpenMaya	present	26	27	0			
 MItMeshPolygon	maya.OpenMaya	present	65	65	0			
 MItMeshVertex	maya.OpenMaya	present	38	39	0			
