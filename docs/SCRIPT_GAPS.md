@@ -913,7 +913,6 @@ the script uses it.
 - OpenMaya.MGraphNodeIterator: the host has no evaluation manager or evaluator clusters, so the walk is finished from the start and the current node is empty; next and reset do nothing.
 - OpenMaya.MFnLatticeData: the host has no latticeData channel on a node, so create() makes a data object held by the Python API for the session; it carries no lattice geometry, so lattice() answers the null object.
 - OpenMaya.MEvaluationGraph: the host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value with a false partialEvaluation and a fresh graph from ownerGraph.
-- OpenMaya.MStringResourceId: the host has no string-resource catalogue, so the id, key and default text are only the name a script passes on; equality compares all three fields.
 - OpenMayaMPx.MPxObjectSet: the set node base reports kObjectSet and allows deletion; its static attributes are the attribute values of the same names, and the host does not schedule a set node of its own.
 - OpenMaya.MMutexLock: the lock is a Python lock over the host's single interpreter, not the scene's own; tryLock takes it when free and answers false while it is held.
 - OpenMaya.MFnNurbsSurfaceData: the host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the session; the inherited geometry-data calls work on that value and it is not saved with the scene.
