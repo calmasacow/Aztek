@@ -2212,6 +2212,48 @@ class _Array(list):
         pass
 
 
+class _ArrayCursor:
+    """A place in one array, walked forward by next()."""
+
+    __slots__ = ("_array", "_at")
+
+    def __init__(self, array, at):
+        self._array = array
+        self._at = at
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._at >= len(self._array):
+            raise StopIteration
+        item = self._array[self._at]
+        self._at += 1
+        return item
+
+    def __eq__(self, other):
+        return isinstance(other, _ArrayCursor) and self._array is other._array and self._at == other._at
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __repr__(self):
+        return "%s(%d of %d)" % (type(self).__name__, self._at, len(self._array))
+
+
+class _Iterated:
+    """The begin/end pair of an array: a cursor at its first item and one past its last."""
+
+    def begin(self):
+        return _ArrayCursor(self, 0)
+
+    def end(self):
+        return _ArrayCursor(self, len(self))
+
+    cbegin = begin
+    cend = end
+
+
 class MIntArray(_Array):
     _item = staticmethod(int)
     _blank = staticmethod(lambda: 0)

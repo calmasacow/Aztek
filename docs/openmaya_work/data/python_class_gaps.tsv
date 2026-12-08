@@ -178,7 +178,7 @@ MNodeClass		missing class	15	0	15	(whole class)
 MNodeMessage	maya.OpenMaya	present	11	37	0			kDefaultAction; kDoAction; kDoNotDoAction
 MNurbsIntersector		missing class	8	0	8	(whole class)		
 MObject	maya.OpenMaya	present	9	6	0			
-MObjectArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MObjectArray	maya.OpenMaya	present	20	22	0			
 MObjectHandle	maya.OpenMaya	present	11	5	2	objectHashCode; objectRef		
 MObjectSetMessage		missing class	2	0	2	(whole class)		
 MOpenCLBuffer		missing class	8	0	8	(whole class)		
