@@ -6101,6 +6101,35 @@ class MFnPointArrayData(_MFnArrayData):
         return MPoint(v)
 
 
+class MFnStringArrayData(_MFnArrayData):
+    """A data object holding a string array: made with create(), read and written in place."""
+
+    _fn = MFn.kStringArrayData
+    _array = MStringArray
+
+    def _item(self, v):
+        return str(v)
+
+    def set(self, *args):
+        items = self._items()
+        if len(args) == 1:
+            items[:] = [self._item(v) for v in args[0]]
+            return None
+        if len(args) != 2:
+            _fail(message="set takes the whole array, or one string and its index")
+        element, index = args
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(items):
+            _fail(status="kFailure", message="The index is outside the array")
+        items[index] = self._item(element)
+        return None
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(self._item(v))
+        return None
+
+
 # The array data types plugs hold, by their data type names.
 _ARRAY_DATA_FN = {"doubleArray": MFn.kDoubleArrayData, "Int32Array": MFn.kIntArrayData, "pointArray": MFn.kPointArrayData}
 _ARRAY_DATA_NAME = {v: k for k, v in _ARRAY_DATA_FN.items()}

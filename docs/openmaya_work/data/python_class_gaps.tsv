@@ -125,7 +125,7 @@ MFnSingleIndexedComponent	maya.OpenMaya	present	12	21	0
 MFnSphereData		missing class	7	0	7	(whole class)		
 MFnSpotLight	maya.OpenMaya	present	21	21	0			
 MFnStandardSurfaceShader	maya.OpenMaya	present	83	83	0			
-MFnStringArrayData		missing class	10	0	10	(whole class)		
+MFnStringArrayData	maya.OpenMaya	present	10	10	0			
 MFnStringData	maya.OpenMaya	present	7	7	0			
 MFnSubd	maya.OpenMaya	present	80	80	0			
 MFnSubdData		missing class	5	0	5	(whole class)		

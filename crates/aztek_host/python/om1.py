@@ -4634,6 +4634,7 @@ MFnNumericData = _v1(
 )
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
+MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
 class MFnArrayAttrsData(MFnData):
