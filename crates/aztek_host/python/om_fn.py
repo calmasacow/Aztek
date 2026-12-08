@@ -6025,6 +6025,13 @@ class MFnMatrixAttribute(MFnAttribute):
     def default(self, m):
         self._spec()["default"] = list(m)
 
+    def getDefault(self):
+        return self.default
+
+    def setDefault(self, matrix):
+        self._spec()["default"] = list(matrix)
+        return None
+
 
 class MFnMessageAttribute(MFnAttribute):
     def create(self, longName, shortName):

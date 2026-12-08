@@ -4351,7 +4351,18 @@ MFnUnitAttribute = _v1(
 MFnTypedAttribute = _v1(_om2.MFnTypedAttribute)
 MFnEnumAttribute = _v1(_om2.MFnEnumAttribute)
 MFnCompoundAttribute = _v1(_om2.MFnCompoundAttribute)
-MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute)
+
+
+def _ma_default(self, out=None, ret=None):
+    # The 1.0 class spells the property as a call, so read the property's getter directly.
+    m = _om2.MFnMatrixAttribute.default.fget(self)
+    if out is None:
+        return _to1(m)
+    _copy(out, _om2.MFloatMatrix(m) if isinstance(out, _om2.MFloatMatrix) else m)
+    return MStatus(MStatus.kSuccess)
+
+
+MFnMatrixAttribute = _v1(_om2.MFnMatrixAttribute, {"getDefault": _ma_default})
 MFnMessageAttribute = _v1(_om2.MFnMessageAttribute)
 MFnGenericAttribute = _v1(_om2.MFnGenericAttribute)
 MFnData = _v1(_om2.MFnData)
