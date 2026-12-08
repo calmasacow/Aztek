@@ -1218,7 +1218,10 @@ def _sa_index_of(self, element):
         return -1
 
 
-MStringArray = _v1(_om2.MStringArray, dict(_array_body(), indexOf=_sa_index_of))
+MStringArray = _v1(
+    _om2.MStringArray,
+    dict(_array_body(), indexOf=_sa_index_of, begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end),
+)
 MUintArray = _v1(_om2.MIntArray, _array_body(), "MUintArray")
 _V1[_om2.MIntArray] = MIntArray
 MVector = _v1(_om2.MVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})

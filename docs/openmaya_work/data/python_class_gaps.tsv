@@ -241,7 +241,7 @@ MSpinLock		missing class	5	0	5	(whole class)
 MStatus	maya.OpenMaya	present	13	14	3	pAPIerror; set; setSuccess		
 MStreamUtils		missing class	12	0	12	(whole class)		
 MString	maya.OpenMaya	present	40	77	0			
-MStringArray	maya.OpenMaya	present	20	19	4	begin; cbegin; cend; end		
+MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
 MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery		
