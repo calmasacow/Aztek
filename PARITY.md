@@ -7032,13 +7032,3 @@ The Mode menu switches between the light and shading-group lists, the List menu 
 and all shading groups, and Edit adds or removes items and makes a shading group. The host has no `lightListEditor`, so
 the panel keeps a text list and the choices in option variables; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_rend_rel_panel.rs` and the batch script `crates/aztek_host/tests/batch/rend_rel_panel.mel`.
-
-## Script nodes in the Expression Editor
-
-08/12/2026. `scriptNodes` (13 procedures) gives the Expression Editor its script node side: the list of script nodes, the
-name checks that refuse a name already used, the before and after scripts of a node, and the display and write paths
-between the node and the editor's fields. The list, name and switch callbacks follow the selected node, the before/after
-radio buttons and the test button, and a saved external editor file updates its node or writes the current script back.
-The procedures read the editor's widgets when they exist and keep the node and switch in option variables otherwise;
-the limitation is in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_script_nodes.rs` and the batch
-script `crates/aztek_host/tests/batch/script_nodes.mel`.
