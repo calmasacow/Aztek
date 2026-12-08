@@ -921,6 +921,50 @@ class MString(str):
         return None
 
 
+class MCommonSystemUtils:
+    """Process environment and directory operations for scripts."""
+
+    @staticmethod
+    def getEnv(variable, result=None):
+        name = str(variable)
+        code = MStatus.kSuccess if name else MStatus.kInvalidParameter
+        value = _os.environ.get(name, "") if name else ""
+        if isinstance(result, MString):
+            result.set(value)
+            return MStatus(code)
+        if isinstance(result, MStatus):
+            result.set(code == MStatus.kSuccess, code)
+        elif result is not None:
+            raise TypeError("Expected an MString or MStatus output")
+        return MString(value)
+
+    @staticmethod
+    def putEnv(variable, value):
+        name = str(variable)
+        if not name:
+            return MStatus(MStatus.kInvalidParameter)
+        try:
+            _os.environ[name] = str(value)
+        except (OSError, ValueError):
+            return MStatus(MStatus.kFailure)
+        return MStatus(MStatus.kSuccess)
+
+    @staticmethod
+    def makeDirectory(path):
+        path = str(path)
+        if not path:
+            return MStatus(MStatus.kInvalidParameter)
+        try:
+            _os.makedirs(path, exist_ok=True)
+        except (OSError, ValueError):
+            return MStatus(MStatus.kFailure)
+        return MStatus(MStatus.kSuccess)
+
+    @staticmethod
+    def className():
+        return "MCommonSystemUtils"
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
