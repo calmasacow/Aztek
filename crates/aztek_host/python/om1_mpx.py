@@ -437,8 +437,8 @@ def _constraint_syntax(creator):
     syn.addFlag("-wal", "-weightAliasList")
     syn.addFlag("-lck", "-lock", _om2.MSyntax.kBoolean)
     syn.setObjectType(_om2.MSyntax.kStringObjects, 0)
-    syn.enableQuery = True
-    syn.enableEdit = True
+    syn.enableQuery()
+    syn.enableEdit()
     probe = creator()
     if isinstance(probe, MPxConstraintCommand):
         probe._syntax_obj = syn

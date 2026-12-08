@@ -191,8 +191,8 @@ class MSyntax:
         self._min = 0
         self._max = 0
         self._selection_default = False
-        self.enableQuery = False
-        self.enableEdit = False
+        self._query = False
+        self._edit = False
 
     def addFlag(self, shortName, longName, *argTypes):
         types = []
@@ -244,6 +244,20 @@ class MSyntax:
         self._selection_default = on
         return self
 
+    def enableQuery(self, supportsQuery=True):
+        self._query = bool(supportsQuery)
+        return None
+
+    def enableEdit(self, supportsEdit=True):
+        self._edit = bool(supportsEdit)
+        return None
+
+    def canQuery(self):
+        return self._query
+
+    def canEdit(self):
+        return self._edit
+
     def host_flags(self):
         out = []
         kinds = {MSyntax.kBoolean: "bool", MSyntax.kLong: "int", MSyntax.kUnsigned: "int", MSyntax.kDouble: "float", MSyntax.kDistance: "float", MSyntax.kAngle: "float", MSyntax.kTime: "float", MSyntax.kString: "string", MSyntax.kSelectionItem: "string"}
@@ -256,11 +270,11 @@ class MSyntax:
             else:
                 ty = "any"
             out.append({"name": f["long"], "short": f["short"], "type": ty})
-        if self.enableQuery:
+        if self._query:
             out.append({"name": "query", "short": "q", "type": "bool"})
             # The flags a query asks about arrive here, without values.
             out.append({"name": "queried", "short": "", "type": "list"})
-        if self.enableEdit:
+        if self._edit:
             out.append({"name": "edit", "short": "e", "type": "bool"})
         return out
 
@@ -277,11 +291,11 @@ class MArgParser:
         while i < len(items):
             v = items[i]
             f = syntax._flag(v) if isinstance(v, str) and v.startswith("-") and len(v) > 1 and not _is_number(v) else None
-            if isinstance(v, str) and v in ("-q", "-query") and syntax.enableQuery:
+            if isinstance(v, str) and v in ("-q", "-query") and syntax._query:
                 self._query = True
                 i += 1
                 continue
-            if isinstance(v, str) and v in ("-e", "-edit") and syntax.enableEdit:
+            if isinstance(v, str) and v in ("-e", "-edit") and syntax._edit:
                 self._edit = True
                 i += 1
                 continue
