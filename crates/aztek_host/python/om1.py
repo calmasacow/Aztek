@@ -874,9 +874,11 @@ MGlobal = _v1(
         "executeCommand": staticmethod(_g_execute),
         "executePythonCommand": staticmethod(_g_execute_python),
         "getLiveList": staticmethod(lambda sel: None),
-        "getHiliteList": staticmethod(lambda sel: _om2.MSelectionList.merge(sel, _om2.MGlobal.getSelectionListByName("*")) if False else None),
     },
 )
+
+MSelectionMask = _v1(_om2.MSelectionMask)
+MRichSelection = _v1(_om2.MRichSelection)
 
 MDGModifier = _v1(_om2.MDGModifier)
 MDagModifier = _v1(_om2.MDagModifier)

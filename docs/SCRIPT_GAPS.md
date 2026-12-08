@@ -774,3 +774,7 @@ the script uses it.
 - OpenMaya.MFnMesh: cachedIntersectionAcceleratorInfo: intersections use the kernel's own search, so there is no accelerator to describe and the info string is empty
 - OpenMaya.MFnMesh: createInPlace/copyInPlace: the kernel has no call to replace a node's topology; they replace the points, UVs and colours when the topology already matches
 - OpenMaya.MFnMesh: blind data text and binary values are held by the Python API for the session; the mesh stores numeric blind data only
+- OpenMaya.MGlobal: removeFromModel: a node is in the model while it exists in the scene, so the call reports failure instead of detaching it
+- OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
+- OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
+- OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks

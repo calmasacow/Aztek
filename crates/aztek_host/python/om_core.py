@@ -2846,6 +2846,152 @@ class MSelectionList:
         return self
 
 
+_OBJECT_MASK_FLAGS = [
+    ("camera", "kSelectCameras"), ("cluster", "kSelectClusters"), ("curve", "kSelectCurves"),
+    ("dimension", "kSelectDimensions"), ("emitter", "kSelectEmitters"), ("field", "kSelectFields"),
+    ("fluid", "kSelectFluids"), ("hairSystem", "kSelectHairSystems"), ("handle", "kSelectHandles"),
+    ("ikHandle", "kSelectIkHandles"), ("implicitGeometry", "kSelectImplicitGeometry"), ("joint", "kSelectJoints"),
+    ("lattice", "kSelectLattices"), ("light", "kSelectLights"), ("locator", "kSelectLocators"),
+    ("nurbsCurve", "kSelectNurbsCurves"), ("nurbsSurface", "kSelectNurbsSurfaces"), ("particleShape", "kSelectParticleShapes"),
+    ("plane", "kSelectPlanes"), ("polymesh", "kSelectMeshes"), ("rigidBody", "kSelectRigidBodies"),
+    ("subdiv", "kSelectSubdivs"), ("texture", "kSelectTextures"),
+]
+_COMPONENT_MASK_FLAGS = [
+    ("controlVertex", "kSelectControlVertices"), ("edge", "kSelectEdges"), ("facet", "kSelectFacets"),
+    ("polymeshUV", "kSelectMeshUVs"), ("polymeshVertex", "kSelectMeshVerts"), ("polymeshVtxFace", "kSelectMeshVtxFaces"),
+    ("polymeshEdge", "kSelectMeshEdges"), ("polymeshFace", "kSelectMeshFaces"), ("vertex", "kSelectVertices"),
+    ("surfaceUV", "kSelectSurfaceUVs"), ("surfaceFace", "kSelectSurfaceFaces"), ("curveParameterPoint", "kSelectCurvePoints"),
+    ("editPoint", "kSelectEditPoints"), ("hull", "kSelectHulls"), ("latticePoint", "kSelectLatticePoints"),
+    ("particle", "kSelectParticles"),
+]
+
+_GLOBAL_STATE = {
+    "preselect": [], "rich": None, "display_cv": False, "stow": False,
+    "error_on": False, "error_path": "OpenMayaErrorLog", "error_default": "OpenMayaErrorLog", "error_file": None,
+    "smooth_info": "", "tool_context": None,
+}
+
+
+def _p3(p):
+    return (float(p[0]), float(p[1]), float(p[2]))
+
+
+def _put_arg(dst, value):
+    if dst is None:
+        return
+    if isinstance(dst, list):
+        if dst:
+            dst[0] = value
+        else:
+            dst.append(value)
+    elif hasattr(dst, "v") and isinstance(getattr(dst, "v"), list):
+        if dst.v:
+            dst.v[0] = value
+        else:
+            dst.v.append(value)
+    elif hasattr(dst, "set"):
+        try:
+            dst.set(value, 0)
+        except (TypeError, AttributeError):
+            pass
+
+
+class MSelectionMask:
+    """What a picker may select. A mask can name kinds (kSelectMeshes, kSelectJoints...) and is then applied to
+    selectType's own masks; an empty mask matches every kind."""
+
+    kSelectAll = 0xFFFFFFFF
+    kSelectNone = 0
+    _BITS = {}
+    _next_bit = 1
+
+    def __init__(self, src=None):
+        self._names = set()
+        self._mask = 0
+        if isinstance(src, MSelectionMask):
+            self._names = set(src._names)
+            self._mask = src._mask
+        elif isinstance(src, int) and not isinstance(src, bool):
+            self._mask = int(src)
+        elif src is not None:
+            for name in src:
+                self._names.add(str(name))
+
+    def _flag(self):
+        value = 1
+        for name, _ in _OBJECT_MASK_FLAGS + _COMPONENT_MASK_FLAGS:
+            if name in self._names:
+                value |= self._BITS.setdefault(name, 1 << (len(self._BITS) + 1))
+        return value
+
+    def setMask(self, mask):
+        if isinstance(mask, MSelectionMask):
+            self._names |= mask._names
+            self._mask |= mask._mask
+        elif isinstance(mask, int) and not isinstance(mask, bool):
+            self._mask |= int(mask)
+        elif isinstance(mask, str):
+            self._names.add(mask)
+        return self
+
+    def intersects(self, other):
+        if not isinstance(other, MSelectionMask):
+            other = MSelectionMask(other)
+        if not self._names or not other._names:
+            return True
+        return bool(self._names & other._names)
+
+    def __int__(self):
+        return self._mask or self._flag()
+
+    def __repr__(self):
+        return "aztek.api.OpenAztek.MSelectionMask(%r)" % (sorted(self._names),)
+
+
+def _mask_for(names):
+    m = MSelectionMask()
+    m._names = set(names)
+    return m
+
+
+class MRichSelection:
+    """The two lists a rich selection keeps: the active objects and the components or objects being edited."""
+
+    def __init__(self, other=None):
+        self._selection = MSelectionList(other._selection) if isinstance(other, MRichSelection) else MSelectionList()
+        self._head = MSelectionList(other._head) if isinstance(other, MRichSelection) else MSelectionList()
+
+    def getSelection(self, dest=None):
+        if dest is None:
+            return MSelectionList(self._selection)
+        dest.copy(self._selection)
+        return None
+
+    def getHeadSelection(self, dest=None):
+        if dest is None:
+            return MSelectionList(self._head)
+        dest.copy(self._head)
+        return None
+
+    def setSelection(self, src):
+        self._selection.copy(src)
+        return self
+
+    def setHeadSelection(self, src):
+        self._head.copy(src)
+        return self
+
+    def clear(self):
+        self._selection.clear()
+        self._head.clear()
+        return self
+
+    def copy(self, src):
+        self._selection.copy(src._selection)
+        self._head.copy(src._head)
+        return self
+
+
 class MGlobal:
     kReplaceList = 0
     kXORWithList = 1
@@ -2858,6 +3004,14 @@ class MGlobal:
     kBaseUIMode = 3
     kSelectObjectMode = 0
     kSelectComponentMode = 1
+    kSelectRootMode = 2
+    kSelectLeafMode = 3
+    kSelectTemplateMode = 4
+    kSurfaceSelectMethod = 0
+    kWireframeSelectMethod = 1
+    kHighIdlePriority = 0
+    kLowIdlePriority = 1
+    kVeryLowIdlePriority = 2
 
     @staticmethod
     def mayaState():
@@ -3015,6 +3169,505 @@ class MGlobal:
     @staticmethod
     def getFunctionSetList(obj):
         return [_FN_NAMES.get(f, "kBase") for f in obj._fns()] + ["kBase"]
+
+    # The selection, in its 1.0 shapes
+
+    @staticmethod
+    def selectCommand(sel, listAdjustment=0):
+        names = sel.getSelectionStrings() if isinstance(sel, MSelectionList) else list(sel)
+        MGlobal._select(names, listAdjustment)
+
+    @staticmethod
+    def unselectByName(name):
+        _cmds.select(name, deselect=True)
+
+    @staticmethod
+    def unselect(object, component=None):
+        if component is not None and not component.isNull():
+            path = object.fullPathName() if isinstance(object, MDagPath) else _api("node.info", id=_check_node(object))["path"]
+            s = MSelectionList()
+            s.add((path, component))
+            names = s.getSelectionStrings()
+        elif isinstance(object, MSelectionList):
+            names = object.getSelectionStrings()
+        else:
+            names = [object.fullPathName() if isinstance(object, MDagPath) else _api("node.info", id=_check_node(object))["path"]]
+        if names:
+            _cmds.select(names, deselect=True)
+
+    @staticmethod
+    def isSelected(object):
+        try:
+            names = set(_cmds.ls(sl=True, long=True) or [])
+        except RuntimeError:
+            return False
+        if isinstance(object, str):
+            name = object
+        elif isinstance(object, MDagPath):
+            name = object.fullPathName()
+        elif isinstance(object, MObject):
+            name = _api("node.info", id=_check_node(object))["path"]
+        else:
+            return False
+        return name in names or name.lstrip("|") in {n.lstrip("|") for n in names}
+
+    @staticmethod
+    def selectFromScreen(*args):
+        # Picking a viewport pixel is the view's; a script's call has no view to ask here.
+        return False
+
+    @staticmethod
+    def getPreselectionHiliteList(dest=None):
+        out = MSelectionList()
+        for s in _GLOBAL_STATE["preselect"]:
+            try:
+                out.add(s)
+            except RuntimeError:
+                pass
+        if dest is not None:
+            dest.copy(out)
+            return None
+        return out
+
+    @staticmethod
+    def setPreselectionHiliteList(src):
+        _GLOBAL_STATE["preselect"] = list(src.getSelectionStrings()) if isinstance(src, MSelectionList) else list(src)
+
+    @staticmethod
+    def getHiliteList(dest=None):
+        out = MSelectionList()
+        for name in _cmds.ls(sl=True) or []:
+            try:
+                out.add(name)
+            except RuntimeError:
+                pass
+        if dest is not None:
+            dest.merge(out)
+            return None
+        return out
+
+    @staticmethod
+    def setHiliteList(src):
+        names = src.getSelectionStrings() if isinstance(src, MSelectionList) else list(src)
+        if names:
+            _cmds.select(names, replace=True)
+        else:
+            _cmds.select(clear=True)
+
+    @staticmethod
+    def getRichSelection(dest=None, defaultToActiveSelection=True):
+        rich = _GLOBAL_STATE["rich"]
+        if rich is None:
+            rich = MRichSelection()
+            rich.setSelection(MGlobal.getActiveSelectionList())
+        if dest is not None:
+            dest.copy(rich)
+            return None
+        return MRichSelection(rich)
+
+    @staticmethod
+    def setRichSelection(src):
+        _GLOBAL_STATE["rich"] = MRichSelection(src)
+        MGlobal.setActiveSelectionList(src._selection)
+
+    @staticmethod
+    def getAssociatedSets(sel):
+        out = MObjectArray()
+        names = sel.getSelectionStrings() if isinstance(sel, MSelectionList) else [str(sel)]
+        seen = set()
+        for name in names:
+            base = name.split(".")[0]
+            for set_name in _cmds.listSets(object=base) or []:
+                if set_name not in seen:
+                    seen.add(set_name)
+                    list.append(out, _node_object(_node_id_named(set_name)))
+        return out
+
+    # Selection masks
+
+    @staticmethod
+    def _read_masks(flags):
+        names = []
+        for flag, _ in flags:
+            try:
+                if _cmds.selectType(q=True, **{flag: True}):
+                    names.append(flag)
+            except RuntimeError:
+                pass
+        return names
+
+    @staticmethod
+    def _write_masks(flags, mask):
+        if isinstance(mask, int) and not isinstance(mask, bool):
+            names = {name for name, _ in flags}
+        elif isinstance(mask, MSelectionMask):
+            names = set(mask._names)
+        else:
+            names = set(mask)
+        if not names:
+            return
+        call = {}
+        known = {name for name, _ in flags}
+        for name in names:
+            if name in known:
+                call[name] = True
+        if call:
+            _cmds.selectType(**call)
+
+    @staticmethod
+    def objectSelectionMask():
+        return _mask_for(MGlobal._read_masks(_OBJECT_MASK_FLAGS))
+
+    @staticmethod
+    def setObjectSelectionMask(mask):
+        MGlobal._write_masks(_OBJECT_MASK_FLAGS, mask)
+
+    @staticmethod
+    def componentSelectionMask():
+        return _mask_for(MGlobal._read_masks(_COMPONENT_MASK_FLAGS))
+
+    @staticmethod
+    def setComponentSelectionMask(mask):
+        MGlobal._write_masks(_COMPONENT_MASK_FLAGS, mask)
+
+    @staticmethod
+    def animSelectionMask():
+        return _mask_for(MGlobal._read_masks([("animCurve", "kSelectAnimCurves"), ("animKeyframe", "kSelectAnimKeys")]))
+
+    @staticmethod
+    def setAnimSelectionMask(mask):
+        MGlobal._write_masks([("animCurve", ""), ("animKeyframe", "")], mask)
+
+    @staticmethod
+    def miscSelectionMask():
+        return _mask_for(MGlobal._read_masks([("imagePlane", "kSelectImagePlanes"), ("springComponent", "kSelectSprings")]))
+
+    @staticmethod
+    def setMiscSelectionMask(mask):
+        MGlobal._write_masks([("imagePlane", ""), ("springComponent", "")], mask)
+
+    @staticmethod
+    def selectionMethod():
+        return MGlobal.kWireframeSelectMethod
+
+    @staticmethod
+    def selectionMode():
+        try:
+            mode = _cmds.selectMode(q=True)
+        except RuntimeError:
+            mode = "object"
+        return MGlobal.kSelectObjectMode if mode == "object" else MGlobal.kSelectComponentMode
+
+    @staticmethod
+    def setSelectionMode(mode):
+        if mode == MGlobal.kSelectObjectMode:
+            _cmds.selectMode("object")
+        elif mode == MGlobal.kSelectComponentMode:
+            _cmds.selectMode("vertex")
+        else:
+            return False
+        return True
+
+    @staticmethod
+    def trackSelectionOrderEnabled():
+        try:
+            return bool(_cmds.selectPref(q=True, trackSelectionOrder=True))
+        except RuntimeError:
+            return False
+
+    @staticmethod
+    def setTrackSelectionOrderEnabled(enable):
+        _cmds.selectPref(trackSelectionOrder=bool(enable))
+
+    @staticmethod
+    def setDisplayCVs(sel, state):
+        _GLOBAL_STATE["display_cv"] = bool(state)
+
+    # Option variables
+
+    @staticmethod
+    def optionVarExists(name):
+        try:
+            return bool(_cmds.optionVar(exists=name))
+        except RuntimeError:
+            return False
+
+    @staticmethod
+    def optionVarIntValue(name, exists=None):
+        try:
+            v = _cmds.optionVar(q=name)
+        except RuntimeError:
+            v = None
+        if exists is not None:
+            _put_arg(exists, v is not None)
+        return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+
+    @staticmethod
+    def optionVarDoubleValue(name, exists=None):
+        try:
+            v = _cmds.optionVar(q=name)
+        except RuntimeError:
+            v = None
+        if exists is not None:
+            _put_arg(exists, v is not None)
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+
+    @staticmethod
+    def optionVarStringValue(name, exists=None):
+        try:
+            v = _cmds.optionVar(q=name)
+        except RuntimeError:
+            v = None
+        if exists is not None:
+            _put_arg(exists, v is not None)
+        return "" if v is None else (v if isinstance(v, str) else str(v))
+
+    @staticmethod
+    def setOptionVarValue(name, value):
+        if isinstance(value, bool):
+            _cmds.optionVar(iv=(name, int(value)))
+        elif isinstance(value, int):
+            _cmds.optionVar(iv=(name, value))
+        elif isinstance(value, float):
+            _cmds.optionVar(fv=(name, value))
+        else:
+            _cmds.optionVar(sv=(name, str(value)))
+        return True
+
+    @staticmethod
+    def getOptionVarValue(name, out):
+        if not MGlobal.optionVarExists(name):
+            return False
+        value = _cmds.optionVar(q=name)
+        if isinstance(out, list):
+            out[:] = [value]
+        elif hasattr(out, "v") and isinstance(getattr(out, "v"), list):
+            out.v[:1] = [value]
+        else:
+            _put_arg(out, value)
+        return True
+
+    @staticmethod
+    def removeOptionVar(name):
+        _cmds.optionVar(rm=name)
+
+    # Idle work and Python calls
+
+    @staticmethod
+    def executeTaskOnIdle(task, clientData=None, priority=None):
+        if not callable(task):
+            return False
+        try:
+            _cmds.evalDeferred(lambda: task() if clientData is None else task(clientData))
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def callPythonFunction(func, args):
+        if args is None:
+            return func()
+        if isinstance(args, (tuple, list)):
+            return func(*args)
+        return func(args)
+
+    @staticmethod
+    def catchAndReportPythonException():
+        import traceback
+
+        MGlobal.displayError(traceback.format_exc().rstrip())
+        return None
+
+    @staticmethod
+    def formatPythonError(exception, format, args=None):
+        text = "" if exception is None else str(exception)
+        try:
+            if args is None:
+                return str(format) % (text,)
+            if isinstance(args, (tuple, list)):
+                return str(format) % tuple(args)
+            return str(format) % (args,)
+        except (TypeError, ValueError):
+            return "%s: %s" % (format, text)
+
+    # Model membership and nodes
+
+    @staticmethod
+    def addToModel(object, parent=None):
+        try:
+            name = object if isinstance(object, str) else (_api("node.info", id=_check_node(object))["path"])
+            if parent is not None and not parent.isNull():
+                _cmds.parent(name, _api("node.info", id=_check_node(parent))["path"])
+            else:
+                _cmds.parent(name, world=True)
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def addToModelAt(object, point, scale=None, rotation=None, order=0):
+        if not MGlobal.addToModel(object):
+            return False
+        try:
+            name = object if isinstance(object, str) else _api("node.info", id=_check_node(object))["path"]
+            _cmds.xform(name, ws=True, t=list(_p3(point)))
+            if scale is not None:
+                _cmds.xform(name, ws=True, s=list(scale))
+            if rotation is not None:
+                _cmds.xform(name, ws=True, ro=list(rotation))
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def removeFromModel(object):
+        # A DAG node is in the model from the moment it exists here; it can be unparented, not taken out of the model.
+        return False
+
+    @staticmethod
+    def deleteNode(object):
+        try:
+            name = object if isinstance(object, str) else _api("node.info", id=_check_node(object))["path"]
+            _cmds.delete(name)
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def currentToolContext():
+        return _GLOBAL_STATE["tool_context"] or MObject()
+
+    @staticmethod
+    def viewFrame(time):
+        try:
+            _cmds.currentTime(float(time))
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def sourceFile(fileName):
+        try:
+            MGlobal._mel('source "%s"' % (str(fileName),))
+        except RuntimeError:
+            return False
+        return True
+
+    @staticmethod
+    def setDisableStow(state):
+        _GLOBAL_STATE["stow"] = bool(state)
+
+    @staticmethod
+    def disableStow():
+        return _GLOBAL_STATE["stow"]
+
+    # The error log a script starts, writes to and closes
+
+    @staticmethod
+    def defaultErrorLogPathName():
+        return _GLOBAL_STATE["error_default"]
+
+    @staticmethod
+    def resetToDefaultErrorLogPathName():
+        _GLOBAL_STATE["error_path"] = _GLOBAL_STATE["error_default"]
+        return True
+
+    @staticmethod
+    def setErrorLogPathName(logPathName):
+        _GLOBAL_STATE["error_path"] = str(logPathName)
+        return True
+
+    @staticmethod
+    def errorLogPathName():
+        return _GLOBAL_STATE["error_path"]
+
+    @staticmethod
+    def _open_error_log():
+        if _GLOBAL_STATE["error_file"] is None:
+            _GLOBAL_STATE["error_file"] = open(_GLOBAL_STATE["error_path"], "a", encoding="utf-8")
+
+    @staticmethod
+    def startErrorLogging(logPathName=None):
+        if logPathName is not None:
+            _GLOBAL_STATE["error_path"] = str(logPathName)
+        MGlobal._open_error_log()
+        _GLOBAL_STATE["error_on"] = True
+        return True
+
+    @staticmethod
+    def stopErrorLogging():
+        _GLOBAL_STATE["error_on"] = False
+        return True
+
+    @staticmethod
+    def closeErrorLog():
+        f = _GLOBAL_STATE["error_file"]
+        if f is not None:
+            try:
+                f.close()
+            except OSError:
+                pass
+        _GLOBAL_STATE["error_file"] = None
+        _GLOBAL_STATE["error_on"] = False
+        return True
+
+    @staticmethod
+    def errorLoggingIsOn():
+        return _GLOBAL_STATE["error_on"]
+
+    @staticmethod
+    def doErrorLogEntry(errorLogEntry):
+        if not _GLOBAL_STATE["error_on"] and _GLOBAL_STATE["error_file"] is None:
+            return False
+        try:
+            MGlobal._open_error_log()
+            _GLOBAL_STATE["error_file"].write(str(errorLogEntry) + "\n")
+            _GLOBAL_STATE["error_file"].flush()
+        except OSError:
+            return False
+        return True
+
+    # Version and language
+
+    @staticmethod
+    def isCustomVersion():
+        return False
+
+    @staticmethod
+    def customVersionString():
+        return ""
+
+    @staticmethod
+    def customVersionMajor():
+        return 0
+
+    @staticmethod
+    def customVersionMinor():
+        return 0
+
+    @staticmethod
+    def customVersionClient():
+        return ""
+
+    @staticmethod
+    def customVersion():
+        return 0
+
+    @staticmethod
+    def isDefaultLanguage():
+        return True
+
+    @staticmethod
+    def getUILanguage():
+        return "en"
+
+    @staticmethod
+    def getAbsolutePathToResources():
+        try:
+            path = _cmds.internalVar(installFolder=True)
+        except RuntimeError:
+            path = ""
+        return path or "."
 
 
 _EXT_ATTR_KINDS = {"float": "double", "int": "long", "bool": "bool", "enum": "enum", "vec3": "double3", "matrix": "matrix"}
