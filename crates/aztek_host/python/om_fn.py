@@ -1175,6 +1175,76 @@ class MFnLambertShader(MFnDependencyNode):
         _shader_set_number(self, "hideSource", bool(on))
 
 
+class MFnReflectShader(MFnLambertShader):
+    """A lambert with a highlight and reflections: its specular colour, reflectivity and reflection map."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kReflect):
+            _fail(message="The object is not a reflective shader")
+
+    def type(self):
+        return MFn.kReflect
+
+    def reflectedRayDepthLimit(self, status=None):
+        return int(_shader_number(self, "reflectionLimit"))
+
+    def setReflectedRayDepthLimit(self, limit):
+        _shader_set_number(self, "reflectionLimit", int(limit))
+
+    def specularColor(self, status=None):
+        return _shader_colour(self, "specularColor")
+
+    def setSpecularColor(self, colour):
+        _shader_set_colour(self, "specularColor", colour)
+
+    def reflectivity(self, status=None):
+        return float(_shader_number(self, "reflectivity"))
+
+    def setReflectivity(self, value):
+        _shader_set_number(self, "reflectivity", float(value))
+
+    def reflectedColor(self, status=None):
+        return _shader_colour(self, "reflectedColor")
+
+    def setReflectedColor(self, colour):
+        _shader_set_colour(self, "reflectedColor", colour)
+
+
+class MFnPhongEShader(MFnDependencyNode):
+    """The phong E material: its roughness, its highlight size and the colour of its highlight."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhongExplorer):
+            _fail(message="The object is not a phong E shader")
+
+    def type(self):
+        return MFn.kPhongExplorer
+
+    def create(self, UIvisible=True):
+        self._obj = _node_object(_node_id_named(_cmds.shadingNode("phongE", asShader=True)))
+        return self.object()
+
+    def roughness(self, status=None):
+        return float(_shader_number(self, "roughness"))
+
+    def setRoughness(self, value):
+        _shader_set_number(self, "roughness", float(value))
+
+    def highlightSize(self, status=None):
+        return float(_shader_number(self, "highlightSize"))
+
+    def setHighlightSize(self, value):
+        _shader_set_number(self, "highlightSize", float(value))
+
+    def whiteness(self, status=None):
+        return _shader_colour(self, "whiteness")
+
+    def setWhiteness(self, colour):
+        _shader_set_colour(self, "whiteness", colour)
+
+
 def _light_shape(name):
     """The shape of a light command's answer, whether it named the shape or its transform."""
     id = _node_id_named(name)
@@ -6045,6 +6115,62 @@ class MFnUInt64ArrayData(_MFnArrayData):
 
     def _item(self, v):
         return int(v) & 0xFFFFFFFFFFFFFFFF
+class MFnFloatArrayData(_MFnArrayData):
+    """A data object holding a float array: made with create(), read and written in place."""
+
+    _fn = MFn.kFloatArrayData
+    _array = MFloatArray
+
+    def _item(self, v):
+        return _f32(v)
+
+    def set(self, *args):
+        items = self._items()
+        if len(args) == 1:
+            items[:] = [self._item(v) for v in args[0]]
+            return None
+        if len(args) != 2:
+            _fail(message="set takes the whole array, or one element and its index")
+        element, index = args
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(items):
+            _fail(status="kFailure", message="The index is outside the array")
+        items[index] = self._item(element)
+        return None
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(self._item(v))
+        return None
+
+
+class MFnStringArrayData(_MFnArrayData):
+    """A data object holding a string array: made with create(), read and written in place."""
+
+    _fn = MFn.kStringArrayData
+    _array = MStringArray
+
+    def _item(self, v):
+        return str(v)
+
+    def set(self, *args):
+        items = self._items()
+        if len(args) == 1:
+            items[:] = [self._item(v) for v in args[0]]
+            return None
+        if len(args) != 2:
+            _fail(message="set takes the whole array, or one string and its index")
+        element, index = args
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(items):
+            _fail(status="kFailure", message="The index is outside the array")
+        items[index] = self._item(element)
+        return None
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(self._item(v))
+        return None
 
 
 # The array data types plugs hold, by their data type names.

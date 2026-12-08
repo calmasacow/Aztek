@@ -8,6 +8,8 @@ import aztek.api.OpenAztek as _om2
 import aztek.api.OpenAztekUI as _omui2
 import aztek.OpenAztek as _om1
 import aztek.OpenAztekAnim as _oma1
+import os as _os
+import re as _re
 
 
 def _result_array_kind(items):
@@ -79,6 +81,321 @@ MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
 MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
+
+
+class MPxRepresentation:
+    """One representation of an assembly: its name and type, and how it is switched in and out.
+
+    A plug-in subclasses this and implements activate() and getType(). The base keeps the assembly it belongs to and
+    its name; inactivating, applying edits and the external content tables answer with their documented defaults.
+    """
+
+    def __init__(self, assembly, name):
+        if not isinstance(assembly, MPxAssembly):
+            _om1._fail(message="MPxRepresentation needs the MPxAssembly it represents")
+        self._assembly = assembly
+        self._name = str(name)
+
+    def __del__(self):
+        self._assembly = None
+
+    def activate(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.activate must be implemented by the representation")
+
+    def inactivate(self):
+        return False
+
+    def getType(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.getType must be implemented by the representation")
+
+    def getName(self):
+        return self._name
+
+    def canApplyEdits(self):
+        return False
+
+    def getExternalContent(self, table):
+        return None
+
+    def setExternalContent(self, table):
+        return None
+
+    def getAssembly(self):
+        return self._assembly
+
+
+class MPxAssembly(MPxNode):
+    """The base of an assembly node: the representations a scene switches between and the edits kept for them."""
+
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._type_name = ""
+        self._rep_namespace = ""
+        self._active_rep = ""
+        self._activating = False
+        self._exist_in = True
+        self._exist_out = True
+
+    @staticmethod
+    def className():
+        return "MPxAssembly"
+
+    def type(self):
+        return MPxNode.kAssembly
+
+    def typeName(self):
+        return getattr(self, "_type_name", "")
+
+    def typeId(self):
+        return _om1.MTypeId(0) if not getattr(self, "_type_name", "") else MPxNode.typeId(self)
+
+    def name(self):
+        return MPxNode.name(self) if getattr(self, "_node_id", 0) else ""
+
+    def thisMObject(self):
+        return MPxNode.thisMObject(self) if getattr(self, "_node_id", 0) else _om1.MObject.kNullObj
+
+    # The representations are the plug-in's own: the base reports them as not implemented.
+
+    def createRepresentation(self, input, type, representation, undoRedo=None):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.createRepresentation must be implemented by the node")
+
+    def getActive(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getActive must be implemented by the node")
+
+    def getRepresentations(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepresentations must be implemented by the node")
+
+    def getRepType(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepType must be implemented by the node")
+
+    def getRepLabel(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepLabel must be implemented by the node")
+
+    def repTypes(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.repTypes must be implemented by the node")
+
+    def deleteRepresentation(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.deleteRepresentation must be implemented by the node")
+
+    def deleteAllRepresentations(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.deleteAllRepresentations must be implemented by the node")
+
+    def setRepName(self, representation, newName):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.setRepName must be implemented by the node")
+
+    def setRepLabel(self, representation, label):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.setRepLabel must be implemented by the node")
+
+    def activateRep(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.activateRep must be implemented by the node")
+
+    # The activation sequence, shared by every assembly.
+
+    def activate(self, representation):
+        return self.performActivate(representation)
+
+    def isActive(self, representation):
+        return self._active_rep == str(representation)
+
+    def performActivate(self, representation):
+        if self._activating:
+            return False
+        self._activating = True
+        try:
+            activated = bool(self.activateRep(representation))
+        finally:
+            self._activating = False
+        if activated:
+            self._active_rep = str(representation)
+            self.postActivateRep(representation)
+        return activated
+
+    def performInactivate(self):
+        inactivated = bool(self.inactivateRep())
+        if inactivated:
+            self._active_rep = ""
+        return inactivated
+
+    def inactivateRep(self):
+        return True
+
+    def postActivateRep(self, representation):
+        return None
+
+    def activating(self):
+        return self._activating
+
+    def getRepNamespace(self):
+        return self._rep_namespace
+
+    def updateRepNamespace(self, repNamespace):
+        self._rep_namespace = str(repNamespace)
+
+    def supportsEdits(self):
+        return False
+
+    def supportsMemberChanges(self):
+        return False
+
+    def canRepApplyEdits(self, representation):
+        return False
+
+    def handlesAddEdits(self):
+        return False
+
+    def addEdits(self):
+        return None
+
+    def beforeSave(self):
+        return None
+
+    def postLoad(self):
+        return None
+
+    def memberAdded(self, member):
+        return None
+
+    def memberRemoved(self, member):
+        return None
+
+    def preApplyEdits(self):
+        return None
+
+    def preUnapplyEdits(self):
+        return None
+
+    def postApplyEdits(self):
+        return None
+
+    def postUnapplyEdits(self):
+        return None
+
+    def getInitialRep(self, assembly, hasInitialRep=None, status=None):
+        if isinstance(hasInitialRep, list):
+            hasInitialRep[:] = [False]
+        return ""
+
+    def setExistWithoutInConnections(self, flag):
+        self._exist_in = bool(flag)
+        return None
+
+    def existWithoutInConnections(self, status=None):
+        return self._exist_in
+
+    def setExistWithoutOutConnections(self, flag):
+        self._exist_out = bool(flag)
+        return None
+
+    def existWithoutOutConnections(self, status=None):
+        return self._exist_out
+
+    def _no_edit_store(self):
+        _om2._fail(status="kFailure", message="The host keeps no assembly edit store")
+
+    def addSetAttrEdit(self, targetAssembly, plugName, parameters, editData=None):
+        return self._no_edit_store()
+
+    def addConnectAttrEdit(self, targetAssembly, srcPlugName, dstPlugName, editData=None):
+        return self._no_edit_store()
+
+    def addDisconnectAttrEdit(self, targetAssembly, srcPlugName, dstPlugName, editData=None):
+        return self._no_edit_store()
+
+    def addDeleteAttrEdit(self, targetAssembly, nodeName, attributeName, editData=None):
+        return self._no_edit_store()
+
+    def addAddAttrEdit(self, targetAssembly, nodeName, longAttributeName, shortAttributeName, parameters, editData=None):
+        return self._no_edit_store()
+
+    def addParentEdit(self, targetAssembly, childNodeName, parentNodeName, parameters, editData=None):
+        return self._no_edit_store()
+
+
+def _image_plane_file(name, frame):
+    """The file a frame number points at: the <f> token, a run of #s and %d are all filled in."""
+    if "<f>" in name:
+        return name.replace("<f>", "%d" % int(frame))
+    run = _re.search(r"#+", name)
+    if run is not None:
+        digits = "%0*d" % (len(run.group()), int(frame))
+        return name[: run.start()] + digits + name[run.end():]
+    if "%d" in name:
+        try:
+            return name % int(frame)
+        except TypeError:
+            return name
+    return name
+
+
+class MPxImagePlane(MPxNode):
+    """The base of an image plane node: loading its image and resolving its frame-numbered file name.
+
+    An image plane node is not a scene type the host has, so the class carries the documented attributes and the file
+    calls; refreshing the picture only marks the base's own state because no node displays it.
+    """
+
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._image_dirty = False
+        self._refreshes = 0
+
+    @staticmethod
+    def className():
+        return "MPxImagePlane"
+
+    def type(self):
+        return MPxNode.kImagePlaneNode
+
+    def loadImageMap(self, fileName, frame, image):
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="loadImageMap needs an MImage")
+        name = _image_plane_file(str(fileName), int(frame))
+        if not name or not _os.path.exists(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name or fileName,))
+        image.readFromFile(name)
+        self._image_dirty = False
+        return None
+
+    def getExactImageFile(self, refFileName, actualName=None):
+        name = self.exactImageFile(refFileName)
+        if isinstance(actualName, list):
+            actualName[:] = [name]
+        return bool(name)
+
+    def exactImageFile(self, refFileName):
+        import maya.cmds as cmds
+
+        try:
+            frame = int(round(float(cmds.currentTime(query=True))))
+        except Exception:
+            frame = 0
+        name = _image_plane_file(str(refFileName), frame)
+        return name if name and _os.path.exists(name) else ""
+
+    def refreshImage(self):
+        self._image_dirty = False
+        self._refreshes += 1
+        return None
+
+    def setImageDirty(self):
+        self._image_dirty = True
+        return None
+
+
+_IMAGE_PLANE_ATTRS = (
+    "imageType", "imageName", "useFrameExtension", "frameExtension", "coverage", "coverageX", "coverageY",
+    "coverageOrigin", "coverageOriginX", "coverageOriginY", "sourceTexture", "fit", "displayMode",
+    "displayOnlyIfCurrent", "colorGain", "colorGainR", "colorGainG", "colorGainB", "colorOffset", "colorOffsetR",
+    "colorOffsetG", "colorOffsetB", "alphaGain", "shadingSamplesOverride", "shadingSamples", "maxShadingSamples",
+    "lockedToCamera", "depth", "squeezeCorrection", "size", "sizeX", "sizeY", "offset", "offsetX", "offsetY",
+    "center", "centerX", "centerY", "centerZ", "width", "height", "visibleInReflections", "visibleInRefractions",
+    "rotate", "alreadyPremult", "useDepthMap", "composite", "depthOversample", "separateDepth", "depthFile",
+    "depthBias", "depthScale",
+)
+for _n in _IMAGE_PLANE_ATTRS:
+    setattr(MPxImagePlane, _n, _om2._builtin_attr(_n))
+del _n
 
 
 class cvar:
