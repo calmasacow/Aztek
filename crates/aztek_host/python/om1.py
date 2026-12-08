@@ -7,6 +7,7 @@
 import os as _os
 import struct as _struct
 import sys as _sys
+import time as _time
 
 import aztek.api.OpenAztek as _om2
 
@@ -178,6 +179,47 @@ class MStatus:
 
 
 kUnknownParameter = MStatus.kUnknownParameter
+
+
+class MTimer:
+    """An elapsed-time meter: beginTimer starts it, endTimer stops it, and elapsedTime answers the span in seconds."""
+
+    def __init__(self, other=None):
+        self._start = None
+        self._elapsed = 0.0
+        if isinstance(other, MTimer):
+            self._start = other._start
+            self._elapsed = other._elapsed
+
+    def beginTimer(self):
+        self._start = _time.perf_counter()
+        self._elapsed = 0.0
+        return None
+
+    def endTimer(self):
+        if self._start is not None:
+            self._elapsed = _time.perf_counter() - self._start
+            self._start = None
+        return None
+
+    def elapsedTime(self):
+        if self._start is not None:
+            return _time.perf_counter() - self._start
+        return self._elapsed
+
+    def clear(self):
+        self._start = None
+        self._elapsed = 0.0
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MTimer) and self._elapsed == other._elapsed
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._elapsed)
 
 
 class MTesselationParams:
