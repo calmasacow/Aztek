@@ -2,7 +2,7 @@ class	module	status	ref_methods	python_members	missing_count	missing_methods	mis
 MAddRemoveAttrEdit		missing class	6	0	6	(whole class)		
 MAngle	maya.OpenMaya	present	20	22	0			
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
-MArgList	maya.OpenMaya	present	21	17	1	get		
+MArgList	maya.OpenMaya	present	21	18	0			
 MArgParser	maya.OpenMaya	present	27	33	0			
 MArrayDataBuilder	maya.OpenMaya	present	12	9	0			
 MArrayDataHandle	maya.OpenMaya	present	16	18	0			
@@ -59,7 +59,7 @@ MFileIO	maya.OpenMaya	present	66	66	0
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
-MFloatPoint	maya.OpenMaya	present	22	12	1	setCast		kTolerance
+MFloatPoint	maya.OpenMaya	present	22	13	0			kTolerance
 MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
 MFloatVectorArray	maya.OpenMaya	present	20	22	0			
@@ -163,7 +163,7 @@ MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem
 MItSubdEdge		missing class	13	0	13	(whole class)		
 MItSubdFace		missing class	10	0	10	(whole class)		
 MItSubdVertex		missing class	10	0	10	(whole class)		
-MItSurfaceCV		missing class	17	0	17	(whole class)		
+MItSurfaceCV	maya.OpenMaya	present	17	15	0			
 MIteratorType		missing class	9	0	9	(whole class)		
 MLockMessage		missing class	4	0	4	(whole class)		
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
