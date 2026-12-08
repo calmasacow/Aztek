@@ -216,7 +216,7 @@ MPxImagePlane		missing class	9	0	9	(whole class)
 MPxMaterialInformation		missing class	7	0	7	(whole class)		
 MPxMayaAsciiFilter		missing class	6	0	6	(whole class)		
 MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)		
-MPxMotionPathNode		missing class	11	0	11	(whole class)		
+MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			
 MPxMultiPolyTweakUVCommand		missing class	6	0	6	(whole class)		
 MPxNode	maya.OpenMayaMPx	present	49	43	34	_forceCache; _setMPSafe; addExternalContentForFileAttr; configCache; connectionBroken; connectionMade; copyInternalData; dependsOn; getCacheSetup; getExternalContent; getFilesToArchive; getInternalValue; getInternalValueInContext; hasInvalidationRangeTransformation; internalArrayCount; isPassiveOutput; isTrackingTopology; legalConnection; legalDisconnection; passThroughToMany; passThroughToOne; postEvaluation; preEvaluation; schedulingType; setDependentsDirty; setExistWithoutInConnections; setExistWithoutOutConnections; setExternalContent; setExternalContentForFileAttr; setInternalValue; setInternalValueInContext; shouldSave; transformInvalidationRange; type	kDefaultScheduling; kGloballySerial; kGloballySerialize; kParallel; kSerial; kSerialize; kUntrusted	kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
 MPxObjectSet		missing class	5	0	5	(whole class)		
