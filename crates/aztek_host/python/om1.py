@@ -1238,6 +1238,33 @@ def _dp_get_path(self, path=None):
     _copy(path, self)
 
 
+def _dp_paths_below(self, out=None):
+    got = _om2.MDagPath.getAllPathsBelow(self)
+    if out is None:
+        return _to1(got)
+    _arr_fill(out, [_to1(x) for x in got])
+    return None
+
+
+def _dp_is_templated(self, status=None):
+    _put(status, 0)
+    return _om2.MDagPath.isTemplated(self)
+
+
+def _dp_path_count(self, status=None):
+    _put(status, 0)
+    return _om2.MDagPath.pathCount(self)
+
+
+def _dp_match_transform(source, target, relative, out, *args, **kwargs):
+    flags = [kwargs.get("preserveOffsetParentMatrix", True), kwargs.get("preservePivot", True), kwargs.get("preservePivotOffset", False)]
+    if len(args) >= 3:
+        flags = list(args[:3])
+    result = _om2.MDagPath.matchTransform(source, target, relative, *flags)
+    _copy(out, result)
+    return None
+
+
 MDagPath = _v1(
     _om2.MDagPath,
     {
@@ -1245,6 +1272,10 @@ MDagPath = _v1(
         "getAllPathsTo": staticmethod(_dp_get_all_paths_to),
         "numberOfShapesDirectlyBelow": _dp_shapes_below,
         "getPath": _dp_get_path,
+        "getAllPathsBelow": _dp_paths_below,
+        "isTemplated": _dp_is_templated,
+        "pathCount": _dp_path_count,
+        "matchTransform": staticmethod(_dp_match_transform),
     },
 )
 MDagPathArray = _v1(_om2.MDagPathArray, dict(_array_body(), _item=staticmethod(lambda x: MDagPath(x)), _blank=staticmethod(MDagPath)))

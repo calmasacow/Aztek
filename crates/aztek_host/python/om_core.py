@@ -2079,6 +2079,39 @@ class MDagPath:
                 return False
         return True
 
+    def isTemplated(self):
+        for id in self._nodes:
+            n = _api("node.info", id=id)["path"]
+            try:
+                if _cmds.getAttr(n + ".template"):
+                    return True
+            except RuntimeError:
+                pass
+        return False
+
+    def getAllPathsBelow(self):
+        out = MDagPathArray()
+        stack = list(_api("node.info", id=self._leaf())["children"])
+        while stack:
+            id = stack.pop(0)
+            out.append(MDagPath._of(id))
+            stack[:0] = list(_api("node.info", id=id)["children"])
+        return out
+
+    def pathCount(self):
+        return 1 if self.isValid() else 0
+
+    def getDrawOverrideInfo(self):
+        # The host's draw overrides belong to the viewport, not to a scene path.
+        return None
+
+    @staticmethod
+    def matchTransform(source, target, relative, preserveOffsetParentMatrix=True, preservePivot=True, preservePivotOffset=False):
+        """The local transform for `relative` that carries `source` onto `target`."""
+        delta = source.inclusiveMatrix().inverse() * target.inclusiveMatrix()
+        new_world = relative.inclusiveMatrix() * delta
+        return MTransformationMatrix(new_world * relative.exclusiveMatrix().inverse())
+
     def __eq__(self, o):
         # By where the paths lead now: a path follows its node through renames and reparenting.
         if not isinstance(o, MDagPath):

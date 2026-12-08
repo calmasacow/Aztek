@@ -819,3 +819,6 @@ the script uses it.
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
 - OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
 
+- OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
+- OpenMaya.MDagPath: matchTransform combines the three paths' world matrices; the offset parent matrix and pivot flags are accepted but the host matrix has no separate offset or pivot fields to preserve
+- OpenMaya.MDagPath: pathCount and getAllPathsBelow follow the host's paths, which do not yet represent instanced shapes more than once
