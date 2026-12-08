@@ -586,7 +586,7 @@ class MEvaluationNodeIterator:
     nothing to walk and every iterator starts finished."""
 
     def __init__(self, node=None, status=None):
-        self._node = node
+        self._node = node._node if isinstance(node, MEvaluationNodeIterator) else node
 
     def plug(self):
         return MPlug()
