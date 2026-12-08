@@ -783,6 +783,8 @@ the script uses it.
 - OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
 - OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
 - OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
+- OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space

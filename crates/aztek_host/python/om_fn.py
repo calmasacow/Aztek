@@ -4514,53 +4514,366 @@ def _mesh_value_object(key):
 
 
 class MFnGeometryData(MFnBase):
-    """Geometry as a value: its component tags, resolved to components."""
+    """Geometry as a value: its matrix, its object groups and its component tags."""
+
+    # The reference's ComponentTagCategory and SubsetState values.
+    kAuto = 0
+    kNull = 1
+    kVerts = 2
+    kEdges = 3
+    kFaces = 4
+    kUnsupported = 5
+    kInvalidGroup = 0
+    kEmptyGroup = 1
+    kCompleteGroup = 2
+    kPartialGroup = 3
 
     def __init__(self, obj=None):
-        self._obj = obj if obj is not None else MObject()
+        self._obj = MObject()
+        self._path = None
+        if obj is not None:
+            self.setObject(obj)
+
+    def _check(self, obj):
+        if not isinstance(obj, MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn in (MFn.kMeshData, MFn.kGeometryData):
+            return
+        if getattr(obj, "_source", None):
+            return
+        _fail()
+
+    def type(self):
+        return MFn.kGeometryData
 
     def _node(self):
         src = getattr(self._obj, "_source", None) or ""
         return src.partition(".")[0]
 
-    def resolveComponentTagExpression(self, expression, componentType=None):
+    def _key(self):
         node = self._node()
-        if not node:
-            _fail(message="no geometry to resolve components on")
-        expr = (expression or "*").strip()
-        n = _cmds.polyEvaluate(node, vertex=True)
-        if expr in ("*", ""):
-            ids = list(range(int(n)))
+        if node:
+            return ("node", node)
+        return ("data", id(getattr(self._obj, "_data", None)) or id(self._obj))
+
+    def _state(self):
+        return _GEOMETRY_STATE.setdefault(self._key(), {"matrix": None, "groups": [], "comps": {}, "tags": {}})
+
+    # The matrix the geometry is converted into local space with. The scene stores none on geometry, so the value the
+    # data carries is kept with it for the session.
+
+    def setMatrix(self, m):
+        self._state()["matrix"] = [float(x) for x in m]
+        return self
+
+    def getMatrix(self, m):
+        now = self._state()["matrix"]
+        if now is not None:
+            m._m = list(now)
+        return self
+
+    def matrixIsIdentity(self):
+        now = self._state()["matrix"]
+        return now is None or now == MMatrix()._m
+
+    def matrixIsNotIdentity(self):
+        return not self.matrixIsIdentity()
+
+    # Object groups: numbered component sets of the geometry.
+
+    def hasObjectGroup(self, id):
+        return int(id) in self._state()["groups"]
+
+    def addObjectGroup(self, id):
+        st = self._state()
+        if int(id) not in st["groups"]:
+            st["groups"].append(int(id))
+        return self
+
+    def removeObjectGroup(self, id):
+        st = self._state()
+        if int(id) in st["groups"]:
+            st["groups"].remove(int(id))
+            st["comps"].pop(int(id), None)
+        return self
+
+    def changeObjectGroupId(self, oldId, newId):
+        st = self._state()
+        old, new = int(oldId), int(newId)
+        if old in st["groups"]:
+            st["groups"][st["groups"].index(old)] = new
+            if old in st["comps"]:
+                st["comps"][new] = st["comps"].pop(old)
+        return self
+
+    def objectGroupCount(self):
+        return len(self._state()["groups"])
+
+    def objectGroup(self, index):
+        groups = self._state()["groups"]
+        try:
+            return groups[int(index)]
+        except IndexError:
+            return 0
+
+    def _group_at(self, index):
+        groups = self._state()["groups"]
+        try:
+            return groups[int(index)]
+        except IndexError:
+            _fail(message="No element at given index")
+
+    def objectGroupType(self, index):
+        got = self._state()["comps"].get(self._group_at(index))
+        if got is None:
+            _fail(message="No element at given index")
+        return got[0]
+
+    def objectGroupComponent(self, index):
+        got = self._state()["comps"].get(self._group_at(index))
+        if got is None:
+            _fail(message="No element at given index")
+        return _component_object(got[0], got[1])
+
+    def _group_total(self, fn):
+        node = self._node()
+        if node:
+            try:
+                if fn == MFn.kMeshEdgeComponent:
+                    return int(_cmds.polyEvaluate(node, edge=True))
+                if fn == MFn.kMeshPolygonComponent:
+                    return int(_cmds.polyEvaluate(node, face=True))
+                return int(_cmds.polyEvaluate(node, vertex=True))
+            except RuntimeError:
+                pass
+        return 0
+
+    def _group_state(self, id):
+        st = self._state()
+        if int(id) not in st["groups"]:
+            return self.kInvalidGroup
+        got = st["comps"].get(int(id))
+        if not got or not got[1]:
+            return self.kEmptyGroup
+        ids = {x for x in got[1] if not isinstance(x, tuple)}
+        if len(ids) >= self._group_total(got[0]) and ids:
+            return self.kCompleteGroup
+        return self.kPartialGroup
+
+    def objectGroupSubsetState(self, id):
+        return self._group_state(id)
+
+    def setObjectGroupComponent(self, id, comp):
+        self._store_group_comp(id, comp, "replace")
+        return self
+
+    def addObjectGroupComponent(self, id, comp):
+        self._store_group_comp(id, comp, "add")
+        return self
+
+    def removeObjectGroupComponent(self, id, comp):
+        self._store_group_comp(id, comp, "remove")
+        return self
+
+    def _store_group_comp(self, id, comp, mode):
+        st = self._state()
+        if int(id) not in st["groups"]:
+            st["groups"].append(int(id))
+        have = st["comps"].get(int(id))
+        fn, ids = _component_kind(comp)
+        if mode == "replace" or have is None or have[0] != fn:
+            now = list(ids)
         else:
-            # A named tag: the points it holds.
-            got = _cmds.geometryAttrInfo(node + "." + expr, components=True) if hasattr(_cmds, "geometryAttrInfo") else []
-            ids = []
-            for c in got or []:
-                inner = c.rpartition("[")[2].rstrip("]")
-                if ":" in inner:
-                    a, b = inner.split(":")
-                    ids.extend(range(int(a), int(b) + 1))
-                elif inner == "*":
-                    ids.extend(range(int(n)))
-                elif inner:
-                    ids.append(int(inner))
-        fn = MFnSingleIndexedComponent()
-        comp = fn.create(MFn.kMeshVertComponent)
-        if expr in ("*", ""):
-            fn.setCompleteData(int(n))
+            current = set(have[1])
+            if mode == "add":
+                now = list(have[1]) + [x for x in ids if x not in current]
+            else:
+                drop = set(ids)
+                now = [x for x in have[1] if x not in drop]
+        st["comps"][int(id)] = (fn, now)
+
+    def copyObjectGroups(self, inGeom):
+        other = MFnGeometryData(inGeom)
+        st, src = self._state(), other._state()
+        st["groups"] = list(src["groups"])
+        st["comps"] = {k: (v[0], list(v[1])) for k, v in src["comps"].items()}
+        return self
+
+    # Component tags: named component sets that travel with the geometry.
+
+    def componentTags(self, keys=None):
+        node = self._node()
+        if node:
+            try:
+                names = list(_cmds.geometryAttrInfo(node + ".outMesh", cnm=True) or [])
+            except RuntimeError:
+                names = []
         else:
-            fn.addElements(ids)
-        return comp
+            names = list(self._state()["tags"].keys())
+        if keys is None:
+            return names
+        keys[:] = names
+        return None
 
     def hasComponentTag(self, key):
         return key in (self.componentTags() or [])
 
-    def componentTags(self):
+    def addComponentTag(self, key):
+        if self.hasComponentTag(key):
+            return self
         node = self._node()
+        if node:
+            # The reference adds an empty tag; the command starts from the whole geometry, so clear it after making it.
+            _cmds.componentTag(node, cr=True, ntn=key)
+            _cmds.componentTag(node, m="clear", tn=key)
+        else:
+            self._state()["tags"][key] = (MFn.kMeshVertComponent, [])
+        return self
+
+    def removeComponentTag(self, key):
+        if not self.hasComponentTag(key):
+            _fail(status="kFailure", message="Unexpected Internal Failure")
+        node = self._node()
+        if node:
+            _cmds.componentTag(node, d=True, tn=key)
+        else:
+            self._state()["tags"].pop(key, None)
+        return self
+
+    def renameComponentTag(self, key, newKey):
+        if not self.hasComponentTag(key):
+            _fail(status="kFailure", message="Unexpected Internal Failure")
+        node = self._node()
+        if node:
+            _cmds.componentTag(node, rn=True, tn=key, ntn=newKey)
+        else:
+            tags = self._state()["tags"]
+            tags[newKey] = tags.pop(key)
+        return self
+
+    def _tag_selection(self, expression):
+        """The component type and indices a tag expression names, from the geometry the data came from."""
+        node = self._node()
+        if not node:
+            got = self._state()["tags"].get(expression)
+            return got if got is not None else (MFn.kMeshVertComponent, [])
         try:
-            return _cmds.geometryAttrInfo(node + ".outMesh", componentTagNames=True) or []
-        except Exception:
-            return []
+            parts = _cmds.geometryAttrInfo(node + ".outMesh", cex=expression, cmp=True) or []
+            letter = (_cmds.geometryAttrInfo(node + ".outMesh", cex=expression, ccy=True) or "unknown")
+        except RuntimeError:
+            _fail()
+        fn = {"v": MFn.kMeshVertComponent, "e": MFn.kMeshEdgeComponent, "f": MFn.kMeshPolygonComponent}.get(letter, MFn.kMeshVertComponent)
+        total = self._group_total(fn)
+        ids = []
+        for part in parts:
+            inner = part.rpartition("[")[2].rstrip("]")
+            if inner == "*":
+                ids.extend(range(total))
+            elif ":" in inner:
+                a, b = inner.split(":")
+                ids.extend(range(int(a), int(b) + 1))
+            elif inner:
+                ids.append(int(inner))
+        return fn, sorted(set(ids))
+
+    def componentTagContents(self, key):
+        if not self.hasComponentTag(key):
+            _fail()
+        fn, ids = self._tag_selection(key)
+        if not ids:
+            return MObject()
+        return _component_object(fn, ids)
+
+    def setComponentTagContents(self, key, comp):
+        if not self.hasComponentTag(key):
+            _fail(status="kFailure", message="Unexpected Internal Failure")
+        fn, ids = _component_kind(comp)
+        node = self._node()
+        if node:
+            number, letters = _component_selector(fn, ids)
+            if ids:
+                _cmds.componentTag(node + "." + number + "[" + letters + "]", m="replace", tn=key)
+            else:
+                _cmds.componentTag(node, m="clear", tn=key)
+        else:
+            self._state()["tags"][key] = (fn, list(ids))
+        return self
+
+    def componentTagType(self, key):
+        fn, _ = self._tag_selection(key)
+        return fn
+
+    def componentTagCategory(self, key):
+        node = self._node()
+        if node:
+            try:
+                letter = _cmds.geometryAttrInfo(node + ".outMesh", cex=key, ccy=True) or "unknown"
+                subset = _cmds.geometryAttrInfo(node + ".outMesh", cex=key, sbs=True)
+            except RuntimeError:
+                return self.kUnsupported
+            if subset == 0:
+                return self.kNull
+            return {"v": self.kVerts, "e": self.kEdges, "f": self.kFaces}.get(letter, self.kNull)
+        got = self._state()["tags"].get(key)
+        if got is None:
+            return self.kUnsupported
+        if not got[1]:
+            return self.kNull
+        return {MFn.kMeshVertComponent: self.kVerts, MFn.kMeshEdgeComponent: self.kEdges, MFn.kMeshPolygonComponent: self.kFaces}.get(got[0], self.kUnsupported)
+
+    def componentTagExpressionSubsetState(self, expression, componentType=0):
+        node = self._node()
+        if node:
+            try:
+                state = _cmds.geometryAttrInfo(node + ".outMesh", cex=expression, sbs=True)
+            except RuntimeError:
+                return self.kInvalidGroup
+            return {0: self.kEmptyGroup, 2: self.kCompleteGroup}.get(state, self.kPartialGroup)
+        got = self._state()["tags"].get(expression)
+        if got is None:
+            return self.kInvalidGroup
+        if not got[1]:
+            return self.kEmptyGroup
+        if len(got[1]) >= self._group_total(got[0]):
+            return self.kCompleteGroup
+        return self.kPartialGroup
+
+    def resolveComponentTagExpression(self, expression, componentType=0):
+        expr = (expression or "*").strip()
+        if not self._node() and expr not in self._state()["tags"]:
+            _fail(message="no geometry to resolve components on")
+        fn, ids = self._tag_selection(expr)
+        comp = MFnSingleIndexedComponent()
+        out = comp.create(fn)
+        if len(ids) >= self._group_total(fn) and ids:
+            comp.setCompleteData(len(ids))
+        else:
+            comp.addElements(ids)
+        return out
+
+
+_GEOMETRY_STATE = {}
+
+
+_COMPONENT_LETTERS = {MFn.kMeshVertComponent: "vtx", MFn.kMeshEdgeComponent: "e", MFn.kMeshPolygonComponent: "f"}
+
+
+def _component_kind(comp):
+    if not isinstance(comp, MObject) or comp._kind != "comp":
+        _fail()
+    return comp._fn, list(comp._comp)
+
+
+def _component_selector(fn, ids):
+    """A component object's letter and index expression, as the geometry commands take them."""
+    letter = _COMPONENT_LETTERS.get(fn)
+    if letter is None:
+        _fail(status="kNotImplemented", message="component type cannot be a tag or group")
+    plain = [x for x in ids if not isinstance(x, tuple)]
+    pieces = []
+    for a, b in _compress_ids(plain):
+        pieces.append(str(a) if a == b else "%d:%d" % (a, b))
+    return letter, ",".join(pieces)
 
 
 class MFnMeshData(MFnBase):
