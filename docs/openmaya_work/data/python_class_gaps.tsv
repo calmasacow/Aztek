@@ -268,5 +268,5 @@ MUserEventMessage		missing class	6	0	6	(whole class)
 MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
 MVectorArray	maya.OpenMaya	present	20	22	0			
-MWeight		missing class	8	0	8	(whole class)		
+MWeight	maya.OpenMaya	present	8	5	0			
 MaterialInputData		missing class	0	0	0	(whole class)		
