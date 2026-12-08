@@ -6014,6 +6014,26 @@ class MFnDoubleArrayData(_MFnArrayData):
     def _item(self, v):
         return float(v)
 
+    def create(self, array=None, status=None):
+        return _MFnArrayData.create(self, array)
+
+    def array(self, status=None):
+        return _MFnArrayData.array(self)
+
+    def copyTo(self, array, status=None):
+        return _MFnArrayData.copyTo(self, array)
+
+    def length(self, status=None):
+        return _MFnArrayData.length(self)
+
+    def set(self, *args):
+        if len(args) == 2 and isinstance(args[1], int) and not isinstance(args[1], bool):
+            self._items()[args[1]] = self._item(args[0])
+            return self
+        if len(args) != 1:
+            _fail(message="(kInvalidParameter): set takes an array, or one element and its index")
+        return _MFnArrayData.set(self, args[0])
+
 
 class MFnIntArrayData(_MFnArrayData):
     _fn = MFn.kIntArrayData
