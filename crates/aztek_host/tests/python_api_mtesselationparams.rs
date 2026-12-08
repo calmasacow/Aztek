@@ -29,6 +29,8 @@ fn tesselation() {
     expect(
         r#"
 P = om.MTesselationParams
+doc = "setFormatType setOutputType setTriangleCount setStdChordHeightRatio setStdFractionalTolerance setStdMinEdgeLength setSubdivisionFlag setFitTolerance setChordHeightRatio setMinEdgeLength setMaxEdgeLength setMaxNumberPolys setMaxSubdivisionLevel setMinScreenSize setWorldspaceToScreenTransform setMaxUVRectangleSize setRelativeFitTolerance setEdgeSmoothFactor set3DDelta setUIsoparmType setVIsoparmType setUNumber setVNumber setBoundingBoxDiagonal setUDistanceFraction setVDistanceFraction className".split()
+print(all(hasattr(P, n) for n in doc), [n for n in doc if not hasattr(P, n)])
 print(P.kTriangleCountFormat, P.kStandardFitFormat, P.kGeneralFormat)
 print(P.kTriangles, P.kQuads)
 print(P.kSurface3DDistance, P.kSurface3DEquiSpaced, P.kSurfaceEquiSpaced, P.kSpanEquiSpaced)
@@ -59,6 +61,7 @@ except TypeError as e:
 print(P(P.kGeneralFormat).kGeneralFormat)
 "#,
         &[
+            "True []",
             "0 1 2",
             "0 1",
             "0 1 2 3",

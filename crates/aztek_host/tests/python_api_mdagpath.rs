@@ -31,6 +31,8 @@ import maya.cmds as cmds
 import maya.OpenMaya as om
 
 cmds.newScene()
+doc = "getAllPathsBelow hasFn apiType isValid node transform length extendToShape extendToShapeDirectlyBelow numberOfShapesDirectlyBelow push pop childCount child inclusiveMatrix exclusiveMatrix inclusiveMatrixInverse exclusiveMatrixInverse set pathCount getPath fullPathName partialPathName isInstanced instanceNumber isVisible isTemplated getDrawOverrideInfo getAllPathsTo getAPathTo matchTransform className".split()
+print(all(hasattr(om.MDagPath, n) for n in doc), [n for n in doc if not hasattr(om.MDagPath, n)])
 root = cmds.group(em=True, n="root")
 a = cmds.group(em=True, n="a")
 b = cmds.group(em=True, n="b")

@@ -2145,6 +2145,40 @@ class MObjectArray(_Array):
     _blank = staticmethod(MObject)
 
 
+class _PositionIterator:
+    """A position in an array: what begin/end and cbegin/cend hand back."""
+
+    __slots__ = ("owner", "at")
+
+    def __init__(self, owner, at):
+        self.owner = owner
+        self.at = int(at)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.at >= len(self.owner):
+            raise StopIteration
+        value = self.owner[self.at]
+        self.at += 1
+        return value
+
+    def __eq__(self, other):
+        if not isinstance(other, _PositionIterator):
+            return NotImplemented
+        return self.owner is other.owner and self.at == other.at
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    __hash__ = None
+
+    def __repr__(self):
+        return "aztek.api.OpenAztek._PositionIterator(%d)" % (self.at,)
+
+
 class MTrimBoundaryArray:
     """An array of trim boundaries: each boundary is its own array of curve objects."""
 
@@ -2229,6 +2263,18 @@ class MTrimBoundaryArray:
             return MObject(boundary[0])
         # The host has no curve-merge call, so more than one curve has no single merged boundary to hand back.
         return MObject()
+
+    def begin(self):
+        return _PositionIterator(self, 0)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _PositionIterator(self, len(self._boundaries))
+
+    def cend(self):
+        return self.end()
 
     @staticmethod
     def className():
