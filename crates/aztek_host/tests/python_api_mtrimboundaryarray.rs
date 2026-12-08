@@ -42,6 +42,14 @@ merged = a.getMergedBoundary(0)
 print(type(merged).__name__, merged.isNull())
 c = om.MTrimBoundaryArray()
 print(c.copy(a) is None, c.length(), c[0].length())
+it = c.begin()
+print(it == c.cbegin(), next(it).length())
+print(c.end() == c.cend(), c.begin() != c.end())
+try:
+    next(it)
+    print("more")
+except StopIteration:
+    print("done")
 print(c.assign(a) is None, c.length())
 print(a.clear() is None, a.length())
 two = om.MObjectArray(); two.append(om.MObject()); two.append(om.MObject())
@@ -68,6 +76,9 @@ except RuntimeError as e:
             "True 1 1",
             "MObject True",
             "True 1 1",
+            "True 1",
+            "True True",
+            "done",
             "True 1",
             "True 0",
             "True 2",
