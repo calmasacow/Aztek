@@ -1192,6 +1192,85 @@ class MScriptUtil:
         array[:] = [float(x) for x in values]
 
 
+class MAutoCLEvent:
+    """An OpenCL event handle with the reference's ownership calls.
+
+    Aztek has no OpenCL device, so the handle is a plain Python integer that this object owns; nothing is retained or
+    released. The reference's pointer accessors answer MScriptUtil pointers holding the handle, not a live reference to
+    the stored value.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, value=None, dummy=None):
+        self._event = 0
+        if isinstance(value, MAutoCLEvent):
+            self._event = value._event
+        elif value is not None:
+            self.attach(value)
+
+    @staticmethod
+    def className():
+        return "MAutoCLEvent"
+
+    @staticmethod
+    def _handle(value):
+        if isinstance(value, MAutoCLEvent):
+            return value._event
+        if value is None:
+            return 0
+        return int(value)
+
+    def attach(self, value):
+        self._event = self._handle(value)
+        return None
+
+    def detach(self):
+        old = self._event
+        self._event = 0
+        return old
+
+    def reset(self):
+        self._event = 0
+        return None
+
+    def get(self):
+        return self._event
+
+    def isNull(self):
+        return self._event == 0
+
+    def getReadOnlyRef(self):
+        return MScriptUtil(self._event).asIntPtr()
+
+    def getReferenceForAssignment(self):
+        return MScriptUtil(self._event).asIntPtr()
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLEvent):
+            return self._event == other._event
+        if other is None or isinstance(other, int):
+            return self._event == self._handle(other)
+        return NotImplemented
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    def __lt__(self, other):
+        return self._event < self._handle(other)
+
+    def __bool__(self):
+        return not self.isNull()
+
+    def __hash__(self):
+        return hash(self._event)
+
+    def swap(self, other):
+        self._event, other._event = other._event, self._event
+        return None
+
+
 def _fill_rotation(out, rot):
     """An MEulerRotation or MQuaternion out argument, or a double[3]/[4] pointer, takes `rot` in its own kind."""
     if isinstance(out, _om2.MQuaternion):
