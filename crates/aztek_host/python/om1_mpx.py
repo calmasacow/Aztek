@@ -81,6 +81,47 @@ MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
 
 
+class MPxRepresentation:
+    """One representation of an assembly: its name and type, and how it is switched in and out.
+
+    A plug-in subclasses this and implements activate() and getType(). The base keeps the assembly it belongs to and
+    its name; inactivating, applying edits and the external content tables answer with their documented defaults.
+    """
+
+    def __init__(self, assembly, name):
+        if not isinstance(assembly, MPxAssembly):
+            _om1._fail(message="MPxRepresentation needs the MPxAssembly it represents")
+        self._assembly = assembly
+        self._name = str(name)
+
+    def __del__(self):
+        self._assembly = None
+
+    def activate(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.activate must be implemented by the representation")
+
+    def inactivate(self):
+        return False
+
+    def getType(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.getType must be implemented by the representation")
+
+    def getName(self):
+        return self._name
+
+    def canApplyEdits(self):
+        return False
+
+    def getExternalContent(self, table):
+        return None
+
+    def setExternalContent(self, table):
+        return None
+
+    def getAssembly(self):
+        return self._assembly
+
+
 class MPxAssembly(MPxNode):
     """The base of an assembly node: the representations a scene switches between and the edits kept for them."""
 
