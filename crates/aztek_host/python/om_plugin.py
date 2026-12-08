@@ -2380,11 +2380,94 @@ class MPxSurfaceShape(MPxNode):
     kVTangent = 2
     kUVNTriad = 3
 
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._renderable = False
+
+    def type(self):
+        # The node kind a plug-in shape registers as: a surface shape.
+        return MPxNode.kSurfaceShape
+
     def isBounded(self):
         return False
 
     def boundingBox(self):
         return MBoundingBox()
+
+    def isRenderable(self):
+        """Whether the shape draws on its own: setRenderable writes the flag this reads."""
+        return bool(getattr(self, "_renderable", False))
+
+    def setRenderable(self, state):
+        self._renderable = bool(state)
+        return None
+
+    def evalNodeAffectsDrawDb(self, evaluationNode):
+        """The base shape has no draw-DB side effects, so evaluation may go on without it."""
+        return False
+
+    def transformUsing(self, mat, componentList, cachingMode=None, pointCache=None):
+        """A base shape leaves its geometry to its own compute, so the transform changes nothing here."""
+        return None
+
+    def tweakUsing(self, mat, componentList, cachingMode, pointCache, handle):
+        return None
+
+    def weightedTransformUsing(self, xform, space, componentList, cachingMode, pointCache, freezePlane):
+        return None
+
+    def weightedTweakUsing(self, xform, space, componentList, cachingMode, pointCache, freezePlane, handle):
+        return None
+
+    def vertexOffsetDirection(self, component, direction, mode, normalize):
+        """The base shape has no per-vertex offset, so the direction array stays empty and the answer is false."""
+        if isinstance(direction, MVectorArray):
+            direction.clear()
+        return False
+
+    def newControlPointComponent(self):
+        """The component that holds a new control point: none until a plug-in shape makes one."""
+        return MObject()
+
+    def getShapeSelectionMask(self):
+        return MSelectionMask()
+
+    def getComponentSelectionMask(self):
+        return MSelectionMask()
+
+    def renderGroupComponentType(self):
+        return MFn.kInvalid
+
+    def convertToTweakNodePlug(self, plug):
+        """A shape without a tweak node has no plug to convert to, so the plug is left alone."""
+        return False
+
+    def closestPoint(self, *args):
+        """The base shape has no surface to pick on: no closest point is found."""
+        if len(args) >= 3:
+            # closestPoint(raySource, rayDirection, theClosestPoint, theClosestNormal, findClosestOnMiss, tolerance)
+            theClosestPoint = args[2]
+            if len(args) >= 4 and isinstance(args[3], MVector):
+                args[3].x = args[3].y = args[3].z = 0.0
+            if isinstance(theClosestPoint, MPoint):
+                theClosestPoint.x = theClosestPoint.y = theClosestPoint.z = 0.0
+                theClosestPoint.w = 1.0
+        elif len(args) >= 2:
+            # closestPoint(toThisPoint, theClosestPoint, tolerance)
+            if isinstance(args[1], MPoint):
+                args[1].x = args[1].y = args[1].z = 0.0
+                args[1].w = 1.0
+        return False
+
+    def pointAtParm(self, atThisParm, evaluatedPoint):
+        if isinstance(evaluatedPoint, MPoint):
+            evaluatedPoint.x = evaluatedPoint.y = evaluatedPoint.z = 0.0
+            evaluatedPoint.w = 1.0
+        return False
+
+    def geometryIteratorSetup(self, *args):
+        """No geometry iterator is offered by the base shape."""
+        return None
 
     def geometryData(self):
         return MObject()
