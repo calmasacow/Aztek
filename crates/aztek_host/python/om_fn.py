@@ -4702,3 +4702,117 @@ def _standard_accessors():
 
 
 _standard_accessors()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Assemblies
+
+
+class MFnAssembly(MFnDagNode):
+    """An assembly node. The scene has no assembly type, so every representation call reports failure."""
+
+    # The node types an assembly can have: none of them exist in the scene, so every instance these wrap is rejected.
+    _ASSEMBLY_TYPES = ("assembly", "assemblyDefinition", "assemblyReference")
+
+    def _check(self, obj):
+        MFnDagNode._check(self, obj)
+        if _api("node.info", id=_check_node(obj))["type"] not in self._ASSEMBLY_TYPES:
+            _fail()
+
+    def type(self):
+        return MFn.kAssembly
+
+    def setObject(self, obj):
+        MFnDagNode.setObject(self, obj)
+        if isinstance(obj, MDagPath):
+            self._check(self._obj)
+        return self
+
+    @staticmethod
+    def getTopLevelAssemblies():
+        return MObjectArray()
+
+    def _representation(self):
+        """The assembly a representation call works on; without one the call fails the way the reference's does."""
+        if not isinstance(self._obj, MObject) or self._obj._kind != "node":
+            _fail(status="kFailure", message="Object does not exist")
+        _check_node(self._obj)
+        _fail(status="kFailure", message="The scene has no assemblies")
+
+    def createRepresentation(self, input, type, representation=None, undoRedo=None):
+        return self._representation()
+
+    def postLoad(self):
+        return self._representation()
+
+    def activate(self, representation):
+        return self._representation()
+
+    def getActive(self):
+        return self._representation()
+
+    def activateNonRecursive(self, representation):
+        return self._representation()
+
+    def canActivate(self):
+        return self._representation()
+
+    def isActive(self, representation):
+        return self._representation()
+
+    def getInitialRep(self):
+        return self._representation()
+
+    def getRepresentations(self):
+        return self._representation()
+
+    def getRepType(self, representation):
+        return self._representation()
+
+    def getRepLabel(self, representation):
+        return self._representation()
+
+    def repTypes(self):
+        return self._representation()
+
+    def deleteRepresentation(self, representation):
+        return self._representation()
+
+    def deleteAllRepresentations(self):
+        return self._representation()
+
+    def getRepNamespace(self):
+        return self._representation()
+
+    def setRepName(self, representation, newName):
+        return self._representation()
+
+    def setRepLabel(self, representation, label):
+        return self._representation()
+
+    def importFile(self, fileName, type=None, preserveReferences=False, nameSpace=None, ignoreVersion=False):
+        return self._representation()
+
+    def getAbsoluteRepNamespace(self):
+        return self._representation()
+
+    def isTopLevel(self):
+        return self._representation()
+
+    def supportsEdits(self):
+        return self._representation()
+
+    def supportsMemberChanges(self):
+        return self._representation()
+
+    def canRepApplyEdits(self, representation):
+        return self._representation()
+
+    def handlesAddEdits(self):
+        return self._representation()
+
+    def getParentAssembly(self):
+        return self._representation()
+
+    def getSubAssemblies(self):
+        return self._representation()

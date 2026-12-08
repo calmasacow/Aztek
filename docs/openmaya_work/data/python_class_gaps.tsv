@@ -68,7 +68,7 @@ MFnAmbientLight		missing class	11	0	11	(whole class)
 MFnAnisotropyShader		missing class	21	0	21	(whole class)		
 MFnAreaLight		missing class	5	0	5	(whole class)		
 MFnArrayAttrsData		missing class	17	0	17	(whole class)		
-MFnAssembly		missing class	31	0	31	(whole class)		
+MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
 MFnBlinnShader		missing class	9	0	9	(whole class)		
