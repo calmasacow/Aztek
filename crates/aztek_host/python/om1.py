@@ -3525,6 +3525,174 @@ def _ramp_entries(self, indices=None, positions=None, values=None, interps=None)
 
 MRampAttribute = _v1(_om2.MRampAttribute, {"getValueAtPosition": _ramp_value, "getColorAtPosition": _ramp_color, "getEntries": _ramp_entries})
 
+class _SmoothInt(int):
+    def __call__(self):
+        return int(self)
+
+
+class _SmoothFloat(float):
+    def __call__(self):
+        return float(self)
+
+
+class _SmoothBool(int):
+    def __call__(self):
+        return bool(self)
+
+    def __bool__(self):
+        return int(self) != 0
+
+    def __repr__(self):
+        return repr(bool(int(self)))
+
+    __str__ = __repr__
+
+
+class MMeshSmoothOptions(_om2.MMeshSmoothOptions):
+    """How a mesh is smoothed: subdivision count, smoothness, borders, hard edges and the OpenSubdiv switches."""
+
+    kInvalidSubdivision = -1
+    kCatmullClark = 0
+    kOpenSubdivCatmullClarkUniform = 2
+    kOpenSubdivCatmullClarkAdaptive = 3
+    kLastSubdivision = 4
+
+    kInvalid = -1
+    kLegacy = 0
+    kCreaseAll = 1
+    kCreaseEdge = 2
+    kLast = 3
+
+    kInvalidBoundary = -1
+    kNone = 0
+    kSharpEdgesAndCorners = 1
+    kSharpEdges = 2
+    kAlwaysSharp = 3
+    kLastBoundary = 4
+
+    kInvalidCreaseMethod = -1
+    kNormal = 0
+    kChaikin = 1
+    kLastCreaseMethod = 2
+
+    def __init__(self):
+        _om2.MMeshSmoothOptions.__init__(self)
+        self._v.update({
+            "divisions": 1, "smoothness": 0.0, "smoothUVs": True, "propagateEdgeHardness": False,
+            "keepBorder": False, "keepHardEdges": False, "boundaryRule": MMeshSmoothOptions.kLegacy,
+            "vertexBoundary": MMeshSmoothOptions.kSharpEdgesAndCorners,
+            "faceVaryingBoundary": MMeshSmoothOptions.kSharpEdgesAndCorners,
+            "smoothTriangles": False, "creaseMethod": MMeshSmoothOptions.kNormal, "subdivisionType": 0,
+        })
+
+    @staticmethod
+    def className():
+        return "MMeshSmoothOptions"
+
+    def setDivisions(self, numDivisions, ret=None):
+        n = int(numDivisions)
+        if 0 < n <= 10:
+            self._v["divisions"] = n
+
+    @property
+    def divisions(self):
+        return _SmoothInt(self._v["divisions"])
+
+    def setSmoothness(self, smoothness, ret=None):
+        s = float(smoothness)
+        if 0.0 <= s <= 1.0:
+            self._v["smoothness"] = s
+
+    @property
+    def smoothness(self):
+        return _SmoothFloat(self._v["smoothness"])
+
+    def setSmoothUVs(self, smoothUVs, ret=None):
+        self._v["smoothUVs"] = bool(smoothUVs)
+
+    @property
+    def smoothUVs(self):
+        return _SmoothBool(self._v["smoothUVs"])
+
+    def setPropEdgeHardness(self, propEdgeHardness, ret=None):
+        self._v["propagateEdgeHardness"] = bool(propEdgeHardness)
+
+    @property
+    def propEdgeHardness(self):
+        return _SmoothBool(self._v["propagateEdgeHardness"])
+
+    def setKeepBorderEdge(self, keepBorderEdge, ret=None):
+        self._v["keepBorder"] = bool(keepBorderEdge)
+
+    @property
+    def keepBorderEdge(self):
+        return _SmoothBool(self._v["keepBorder"])
+
+    def setKeepHardEdge(self, keepHardEdge, ret=None):
+        self._v["keepHardEdges"] = bool(keepHardEdge)
+
+    @property
+    def keepHardEdge(self):
+        return _SmoothBool(self._v["keepHardEdges"])
+
+    def setBoundaryRule(self, rule, ret=None):
+        if int(rule) in (MMeshSmoothOptions.kLegacy, MMeshSmoothOptions.kCreaseAll, MMeshSmoothOptions.kCreaseEdge):
+            self._v["boundaryRule"] = int(rule)
+
+    @property
+    def boundaryRule(self):
+        return _SmoothInt(self._v["boundaryRule"])
+
+    def setOpenSubdivVertexBoundary(self, rule, ret=None):
+        if int(rule) in (MMeshSmoothOptions.kNone, MMeshSmoothOptions.kSharpEdgesAndCorners, MMeshSmoothOptions.kSharpEdges, MMeshSmoothOptions.kAlwaysSharp):
+            self._v["vertexBoundary"] = int(rule)
+
+    @property
+    def openSubdivVertexBoundary(self):
+        return _SmoothInt(self._v["vertexBoundary"])
+
+    def setOpenSubdivFaceVaryingBoundary(self, smoothing, ret=None):
+        if int(smoothing) in (MMeshSmoothOptions.kNone, MMeshSmoothOptions.kSharpEdgesAndCorners, MMeshSmoothOptions.kSharpEdges, MMeshSmoothOptions.kAlwaysSharp):
+            self._v["faceVaryingBoundary"] = int(smoothing)
+
+    @property
+    def openSubdivFaceVaryingBoundary(self):
+        return _SmoothInt(self._v["faceVaryingBoundary"])
+
+    def setOpenSubdivSmoothTriangles(self, smoothTriangles, ret=None):
+        self._v["smoothTriangles"] = bool(smoothTriangles)
+
+    @property
+    def openSubdivSmoothTriangles(self):
+        return _SmoothBool(self._v["smoothTriangles"])
+
+    def setOpenSubdivCreaseMethod(self, method, ret=None):
+        if int(method) in (MMeshSmoothOptions.kNormal, MMeshSmoothOptions.kChaikin):
+            self._v["creaseMethod"] = int(method)
+
+    @property
+    def openSubdivCreaseMethod(self):
+        return _SmoothInt(self._v["creaseMethod"])
+
+    def setSubdivisionType(self, subdivision, ret=None):
+        # 1.0 names the Catmull-Clark forms; the mesh commands take their own numbering, uniform being 1 there.
+        mapped = {
+            MMeshSmoothOptions.kCatmullClark: 0,
+            MMeshSmoothOptions.kOpenSubdivCatmullClarkUniform: 1,
+            MMeshSmoothOptions.kOpenSubdivCatmullClarkAdaptive: 2,
+        }
+        if int(subdivision) in mapped:
+            self._v["subdivisionType"] = int(subdivision)
+            self._v["method"] = mapped[int(subdivision)]
+
+    @property
+    def subdivisionType(self):
+        return _SmoothInt(self._v["subdivisionType"])
+
+
+_V1[_om2.MMeshSmoothOptions] = MMeshSmoothOptions
+
+
 class MProfiler:
     """Process-wide timing events, categories and their recording, in the reference's units: nanosecond times."""
 
