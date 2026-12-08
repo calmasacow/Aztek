@@ -67,7 +67,7 @@ print("COUNT", len([n for n in dir(mpx.MPxEditData) if not n.startswith("_")]))
             "base has no answer",
             "True",
             "MPxEditData",
-            "COUNT 0",
+            "COUNT 5",
         ],
     );
 }

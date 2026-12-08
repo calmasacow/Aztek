@@ -206,7 +206,7 @@ MPxCommand	maya.OpenMayaMPx	present	26	23	5	commandString; isHistoryOn; setComma
 MPxComponentShape	maya.OpenMayaMPx	present	7	139	0			
 MPxCustomEvaluator	maya.OpenMayaMPx	present	18	16	0			
 MPxData	maya.OpenMayaMPx	present	9	10	0			
-MPxEditData		missing class	5	0	5	(whole class)		
+MPxEditData	maya.OpenMayaMPx	present	5	5	0			
 MPxFileResolver	maya.OpenMayaMPx	present	13	13	0			
 MPxFileTranslator	maya.OpenMayaMPx	present	13	27	0			kImport; kNone; kOpen; kOverwriteFile; kReference
 MPxGeometryData	maya.OpenMayaMPx	present	12	17	0			
