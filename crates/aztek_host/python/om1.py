@@ -921,6 +921,35 @@ class MString(str):
         return None
 
 
+class MStringResourceId:
+    """A plug-in string's identifier and default text."""
+
+    def __init__(self, *args):
+        if not args:
+            self._parts = ("", "", "")
+        elif len(args) == 1 and isinstance(args[0], MStringResourceId):
+            self.assign(args[0])
+        elif len(args) == 3 and all(isinstance(part, str) for part in args):
+            self._parts = tuple(str(part) for part in args)
+        else:
+            raise TypeError("Expected a resource ID or three strings")
+
+    def assign(self, other):
+        if not isinstance(other, MStringResourceId):
+            raise TypeError("Expected a resource ID")
+        self._parts = other._parts
+        return self
+
+    def __eq__(self, other):
+        if not isinstance(other, MStringResourceId):
+            return NotImplemented
+        return self._parts == other._parts
+
+    def __ne__(self, other):
+        equal = self.__eq__(other)
+        return NotImplemented if equal is NotImplemented else not equal
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
