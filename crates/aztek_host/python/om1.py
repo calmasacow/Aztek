@@ -4548,6 +4548,7 @@ MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData)
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData)
+MFnFloatArrayData = _v1(_om2.MFnFloatArrayData)
 MUserData = _v1(_om2.MUserData)
 
 
