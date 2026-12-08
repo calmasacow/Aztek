@@ -1,6 +1,7 @@
 # aztek.api.OpenAztek, function sets: nodes, transforms, meshes, curves, sets, attributes, data, components.
 import _aztek_main as _main
 import array as _array
+import math as _math
 
 
 class _CInt(int):
@@ -1162,12 +1163,514 @@ class MMeshIsectAccelParams:
     pass
 
 
+class MMeshSmoothOptions:
+    """The smooth-mesh display settings: subdivision method, levels and the border and crease rules."""
+
+    kCatmullClark = 0
+    kOpenSubdivCatmullClark = 1
+    kOpenSubdivCatmullClarkAdaptive = 2
+    kOpenSubdivLoop = 3
+
+    def __init__(self, other=None):
+        self._v = {
+            "divisions": 1, "smoothness": 1.0, "method": 1, "keepBorder": True, "keepHardEdges": True,
+            "propagateEdgeHardness": False, "keepMapBorders": 1, "smoothUVs": True, "subdivisionLevels": 1,
+        }
+        if isinstance(other, MMeshSmoothOptions):
+            self._v.update(other._v)
+
+    def _prop(name, default=None):
+        def get(self):
+            return self._v.get(name, default)
+
+        def put(self, value):
+            self._v[name] = value
+
+        return property(get, put)
+
+    divisions = _prop("divisions", 1)
+    smoothness = _prop("smoothness", 1.0)
+    method = _prop("method", 1)
+    keepBorder = _prop("keepBorder", True)
+    keepHardEdges = _prop("keepHardEdges", True)
+    propagateEdgeHardness = _prop("propagateEdgeHardness", False)
+    keepMapBorders = _prop("keepMapBorders", 1)
+    smoothUVs = _prop("smoothUVs", True)
+    subdivisionLevels = _prop("subdivisionLevels", 1)
+    del _prop
+
+    # The reference spells some of these as calls as well.
+    def getDivisions(self):
+        return self.divisions
+
+    def setDivisions(self, value):
+        self.divisions = value
+
+    def getSmoothness(self):
+        return self.smoothness
+
+    def setSmoothness(self, value):
+        self.smoothness = value
+
+    def getMethod(self):
+        return self.method
+
+    def setMethod(self, value):
+        self.method = value
+
+
+# Mesh facts the kernel keeps outside its geometry: colour and UV set descriptions, blind data types, text and binary
+# values, smooth display settings, locked normals, holes recorded for a face, and the intersection cache.
+_mesh_state = {}
+_MESH_STATE_MAX = 256
+
+
+def _mesh_facts(fn):
+    key = ("data", id(fn._obj)) if fn._is_data() else ("node", fn._id())
+    st = _mesh_state.get(key)
+    if st is None:
+        st = {
+            "color": {}, "uv": {}, "blind": {}, "blind_text": {}, "blind_binary": {}, "smooth": {},
+            "locked": set(), "locked_face": set(), "twice": True, "holes": {}, "accel": "",
+            "display_colors": None, "pin": {}, "families": {},
+        }
+        _mesh_state[key] = st
+        if len(_mesh_state) > _MESH_STATE_MAX:
+            for k in list(_mesh_state):
+                if k != key:
+                    del _mesh_state[k]
+    return st
+
+
+# Blind data types are scene-wide, not per mesh.
+_blind_types = {}
+
+
+def _blind_type(id):
+    return _blind_types.get(int(id))
+
+
+def _p3(p):
+    return (float(p[0]), float(p[1]), float(p[2]))
+
+
+def _p4(c):
+    if isinstance(c, (tuple, list)):
+        return (float(c[0]), float(c[1]), float(c[2]), float(c[3]) if len(c) > 3 else 1.0)
+    return (float(c.r), float(c.g), float(c.b), float(c.a))
+
+
+def _fill_arg(dst, values):
+    if dst is None:
+        return
+    values = list(values)
+    if isinstance(dst, list):
+        dst[:] = values
+    elif hasattr(dst, "v") and isinstance(getattr(dst, "v"), list):
+        dst.v[: len(values)] = values
+    elif hasattr(dst, "setLength"):
+        dst.setLength(len(values))
+        for i, v in enumerate(values):
+            dst.set(v, i)
+    else:
+        _copy_arg(dst, values[0] if values else None)
+
+
+def _fill_int(dst, values):
+    if dst is None:
+        return
+    if isinstance(dst, list):
+        dst[:] = [int(v) for v in values]
+    elif hasattr(dst, "setLength"):
+        dst.setLength(len(values))
+        for i, v in enumerate(values):
+            dst.set(int(v), i)
+    else:
+        _fill_arg(dst, [int(v) for v in values])
+
+
+def _fill_int_item(dst, index, value):
+    if dst is None:
+        return
+    try:
+        if isinstance(dst, list):
+            while len(dst) <= int(index):
+                dst.append(0)
+            dst[int(index)] = int(value)
+        else:
+            dst.set(int(value), int(index))
+    except (IndexError, TypeError, AttributeError):
+        pass
+
+
+def _fill_points(dst, values):
+    if dst is None:
+        return
+    if isinstance(dst, list):
+        dst[:] = [MPoint(v) if not isinstance(v, MPoint) else v for v in values]
+    elif hasattr(dst, "setLength"):
+        dst.setLength(len(values))
+        for i, v in enumerate(values):
+            dst.set(MPoint(v), i)
+    else:
+        _fill_arg(dst, values)
+
+
+def _fill_vectors(dst, values):
+    if dst is None:
+        return
+    if isinstance(dst, list):
+        dst[:] = [MVector(v) if not isinstance(v, MVector) else v for v in values]
+    elif hasattr(dst, "setLength"):
+        dst.setLength(len(values))
+        for i, v in enumerate(values):
+            dst.set(MVector(v), i)
+    else:
+        _fill_arg(dst, values)
+
+
+def _copy_arg(dst, value):
+    if dst is None or value is None:
+        return
+    if isinstance(dst, list):
+        dst[:] = [value]
+        return
+    copied = False
+    for name in ("x", "y", "z", "w", "r", "g", "b", "a", "u", "v"):
+        if hasattr(dst, name) and hasattr(value, name):
+            try:
+                setattr(dst, name, getattr(value, name))
+                copied = True
+            except (AttributeError, TypeError):
+                pass
+    if copied:
+        return
+    if hasattr(dst, "set"):
+        try:
+            dst.set(value, 0)
+            return
+        except (TypeError, AttributeError):
+            pass
+    d, src = getattr(dst, "__dict__", None), getattr(value, "__dict__", None)
+    if isinstance(d, dict) and isinstance(src, dict):
+        d.update(src)
+
+
+def _put_arg(dst, value):
+    if dst is None:
+        return
+    if isinstance(dst, list):
+        if dst:
+            dst[0] = value
+        else:
+            dst.append(value)
+    elif hasattr(dst, "v") and isinstance(getattr(dst, "v"), list):
+        if dst.v:
+            dst.v[0] = value
+        else:
+            dst.v.append(value)
+    elif hasattr(dst, "set"):
+        try:
+            dst.set(value, 0)
+        except (TypeError, AttributeError):
+            pass
+
+
+def _shape_object_named(name):
+    node = _node_id_named(name)
+    info = _api("node.info", id=node)
+    shape = node if "shape" in info["chain"] else _shape_below(node, "mesh")
+    return _node_object(shape)
+
+
+def _edge_state(shape):
+    try:
+        return _api("mesh.edge_state", id=shape)
+    except RuntimeError:
+        return {"hard": [], "crease": []}
+
+
+def _edge_is_hard(shape, edge):
+    return int(edge) in _edge_state(shape).get("hard", [])
+
+
+def _edge_angle(m, edge):
+    faces = m.edge_faces()[int(edge)]
+    if len(faces) < 2:
+        return 0.0
+    n0 = m.face_normal(faces[0])
+    n1 = m.face_normal(faces[1])
+    d = max(-1.0, min(1.0, n0 * n1))
+    return abs(_math.acos(d))
+
+
+def _corner_face(m, corner):
+    for f in range(m.num_faces):
+        a, b = m.face(f)
+        if a <= corner < b:
+            return f, corner - a
+    return -1, -1
+
+
+def _corner_colors(fn, color_set=""):
+    raw = fn._m().colors(color_set or "")["values"]
+    return [tuple(raw[i : i + 4]) for i in range(0, len(raw), 4)]
+
+
+def _set_exists(fn, color_set):
+    return color_set in fn.getColorSetNames()
+
+
+def _color_set_name(fn, color_set=""):
+    name = color_set or fn.getCurrentColorSetName()
+    if not name or not _set_exists(fn, name):
+        return ""
+    return name
+
+
+def _make_color_set(fn, color_set=""):
+    name = color_set or "colorSet1"
+    if not _set_exists(fn, name):
+        # The command returns its history node; the set keeps the name it was asked for.
+        _cmds.polyColorSet(fn._nm(), create=True, colorSet=name)
+    if not _set_exists(fn, name):
+        # A name already taken by another set comes back with a suffix.
+        names = fn.getColorSetNames()
+        if names:
+            name = names[-1]
+    _cmds.polyColorSet(fn._nm(), currentColorSet=True, colorSet=name)
+    return name
+
+
+def _write_corner_colors(fn, assignments, color_set=""):
+    if not assignments:
+        return
+    name = _color_set_name(fn, color_set)
+    if not name:
+        name = _make_color_set(fn, color_set)
+    elif name != fn.getCurrentColorSetName():
+        _cmds.polyColorSet(fn._nm(), currentColorSet=True, colorSet=name)
+    m = fn._m()
+    nm = fn._nm()
+    for corner, value in assignments:
+        f, local = _corner_face(m, int(corner))
+        if f < 0:
+            continue
+        v = m.connects[corner]
+        _cmds.polyColorPerVertex("%s.vtxFace[%d][%d]" % (nm, f, v), rgb=value[:3], a=value[3])
+    _mesh_cache.pop(m.shape, None)
+
+
+def _set_color_meta(fn, color_set, **kw):
+    st = _mesh_facts(fn)
+    meta = st["color"].setdefault(color_set, {"clamped": True, "rep": MFnMesh.kRGBA, "family": ""})
+    meta.update(kw)
+    return meta
+
+
+def _corner_uv_ids(fn, uv_set=""):
+    other = fn._other_set(uv_set)
+    if other is not None:
+        return list(other[0]), list(other[1])
+    m = fn._m()
+    return list(m.corner_maps), list(m.map_uvs)
+
+
+def _uv_count(fn, uv_set=""):
+    other = fn._other_set(uv_set)
+    if other is not None:
+        return len(other[1]) // 2
+    return fn._m().num_uvs
+
+
+def _assign_corner_uv(fn, assignments, uv_set=""):
+    """assignments: (corner, uvId) pairs. The UV values stay as they are; only the map moves."""
+    if not assignments:
+        return
+    ids, uvs = _corner_uv_ids(fn, uv_set)
+    for corner, uv_id in assignments:
+        if 0 <= corner < len(ids):
+            ids[corner] = int(uv_id)
+    name = uv_set or fn.getCurrentUVSetName()
+    us = [uvs[i * 2] for i in ids]
+    vs = [uvs[i * 2 + 1] for i in ids]
+    _cmds.setMeshUVs(fn._nm(), u=us, v=vs)
+    _mesh_cache.pop(fn._id(), None)
+
+
+def _set_component_colors(fn, faces, value, color_set=""):
+    m = fn._m()
+    out = []
+    for f in faces:
+        a, b = m.face(int(f))
+        out.extend((c, value) for c in range(a, b))
+    _write_corner_colors(fn, out, color_set)
+
+
+def _component_paths(fn, prefix, ids):
+    nm = fn._nm()
+    return ["%s.%s[%d]" % (nm, prefix, int(i)) for i in ids]
+
+
+def _modifier_queue(modifier, do, undo=None):
+    if modifier is not None and hasattr(modifier, "_queue"):
+        modifier._queue(do, undo or (lambda: None))
+    else:
+        do()
+
+
+def _blind_prefix(fn, comp_type):
+    if comp_type in (MFn.kMeshVertComponent,):
+        return "vtx"
+    if comp_type in (MFn.kMeshEdgeComponent,):
+        return "e"
+    return "f"
+
+
+def _blind_assoc(comp_type):
+    if comp_type in (MFn.kMeshVertComponent,):
+        return "vertex"
+    if comp_type in (MFn.kMeshEdgeComponent,):
+        return "edge"
+    return "face"
+
+
+def _blind_value(fn, comp_id, comp_type, data_id, attr):
+    typ = _blind_type(data_id) or {}
+    names = typ.get("long", []) + typ.get("short", [])
+    if attr not in names:
+        return None
+    long_name = attr
+    if attr in typ.get("short", []):
+        long_name = typ["long"][typ["short"].index(attr)]
+    st = _mesh_facts(fn)
+    key = (int(comp_id), int(comp_type), int(data_id), long_name)
+    if key in st["blind_text"]:
+        return st["blind_text"][key]
+    if key in st["blind_binary"]:
+        return st["blind_binary"][key]
+    paths = _component_paths(fn, _blind_prefix(fn, comp_type), [comp_id])
+    try:
+        got = _cmds.polyQueryBlindData(paths, typeId=int(data_id), longDataName=long_name, associationType=_blind_assoc(comp_type))
+    except RuntimeError:
+        return None
+    if isinstance(got, list):
+        for v in got:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                kind = typ.get("formats", [""] * len(typ.get("long", [])))
+                i = typ.get("long", []).index(long_name) if long_name in typ.get("long", []) else 0
+                fmt = kind[i] if i < len(kind) else "double"
+                if fmt in ("boolean", "bool"):
+                    return bool(v)
+                if fmt in ("int", "long"):
+                    return int(v)
+                return float(v)
+    return None
+
+
+def _blind_component_count(fn, comp_type):
+    m = fn._m()
+    if comp_type == MFn.kMeshVertComponent:
+        return m.num_vertices
+    if comp_type == MFn.kMeshEdgeComponent:
+        return m.num_edges
+    return m.num_faces
+
+
+def _blind_scan(fn, comp_type, data_id, attr):
+    typ = _blind_type(data_id) or {}
+    long_name = attr
+    if attr in typ.get("short", []):
+        long_name = typ["long"][typ["short"].index(attr)]
+    out = {}
+    if not long_name:
+        return out
+    st = _mesh_facts(fn)
+    for comp in range(_blind_component_count(fn, comp_type)):
+        key = (int(comp), int(comp_type), int(data_id), long_name)
+        if key in st["blind_text"]:
+            out[comp] = st["blind_text"][key]
+        elif key in st["blind_binary"]:
+            out[comp] = st["blind_binary"][key]
+    if out:
+        return out
+    prefix = _blind_prefix(fn, comp_type)
+    for comp in range(_blind_component_count(fn, comp_type)):
+        path = _component_paths(fn, prefix, [comp])[0]
+        try:
+            got = _cmds.polyQueryBlindData(path, typeId=int(data_id), longDataName=long_name, associationType=_blind_assoc(comp_type))
+        except RuntimeError:
+            continue
+        if isinstance(got, list):
+            for v in got:
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    out[comp] = v
+                    break
+    return out
+
+
+def _blind_clear(fn, comp_id, comp_type, data_id, attr=None):
+    typ = _blind_type(data_id) or {}
+    names = [attr] if attr else list(typ.get("long", []))
+    st = _mesh_facts(fn)
+    for name in names:
+        long_name = name
+        if name in typ.get("short", []):
+            long_name = typ["long"][typ["short"].index(name)]
+        key = (int(comp_id), int(comp_type), int(data_id), long_name)
+        st["blind_text"].pop(key, None)
+        st["blind_binary"].pop(key, None)
+        path = _component_paths(fn, _blind_prefix(fn, comp_type), [comp_id])[0]
+        try:
+            _cmds.polyBlindData(path, typeId=int(data_id), longDataName=long_name, associationType=_blind_assoc(comp_type), reset=True)
+        except RuntimeError:
+            pass
+    _mesh_cache.pop(fn._id(), None)
+
+
+def _blind_set(fn, comp_id, comp_type, data_id, attr, value):
+    typ = _blind_type(data_id)
+    if typ is None:
+        _fail(message="The blind data type %d is not known" % (int(data_id),))
+    long_name = attr
+    if attr in typ.get("short", []):
+        long_name = typ["long"][typ["short"].index(attr)]
+    if long_name not in typ.get("long", []):
+        _fail(message="The blind data type has no attribute %s" % (attr,))
+    idx = typ["long"].index(long_name)
+    fmt = typ["formats"][idx] if idx < len(typ.get("formats", [])) else "double"
+    st = _mesh_facts(fn)
+    key = (int(comp_id), int(comp_type), int(data_id), long_name)
+    if fmt in ("string", "binary"):
+        (st["blind_text"] if fmt == "string" else st["blind_binary"])[key] = value
+        return
+    path = _component_paths(fn, _blind_prefix(fn, comp_type), [comp_id])[0]
+    kw = {"typeId": int(data_id), "longDataName": long_name, "associationType": _blind_assoc(comp_type)}
+    if fmt in ("int", "long"):
+        kw["intData"] = int(value)
+    elif fmt in ("boolean", "bool"):
+        kw["booleanData"] = bool(value)
+    else:
+        kw["doubleData"] = float(value)
+    _cmds.polyBlindData(path, **kw)
+    _mesh_cache.pop(fn._id(), None)
+
+
 class MFnMesh(MFnDagNode):
     kIntersectTolerance = 1e-6
     kPointTolerance = 1e-10
     kAlphaColor = 1
     kRGBColor = 3
     kRGBAColor = 4
+    kAlpha = 1
+    kRGB = 3
+    kRGBA = 4
+    kOnEdge = 0
+    kInternalPoint = 1
+    kInvalid = 2
+    kUnion = 1
+    kDifference = 2
+    kIntersection = 3
 
     def __init__(self, obj=None):
         self._uv_pending = None
@@ -1207,6 +1710,10 @@ class MFnMesh(MFnDagNode):
                 _fail(message="The mesh data holds no mesh yet")
             return h.m
         return _mesh_data(self._id())
+
+    def _flush_for_edit(self):
+        _flush_points()
+        _mesh_cache.pop(self._id(), None)
 
     @staticmethod
     def autoUniformGridParams():
@@ -1672,6 +2179,1402 @@ class MFnMesh(MFnDagNode):
     def getClosestPointAndNormal(self, point, space=MSpace.kObject, accelParams=None):
         m, p, f = self._closest(point, space)
         return (p * m.world() if space == MSpace.kWorld else p, m.face_normal(f, space), f)
+
+    # Building and changing the mesh
+
+    def createInPlace(self, numVertices, numPolygons, vertexArray, polygonCounts, polygonConnects):
+        m = self._m()
+        if len(vertexArray) != numVertices or len(polygonCounts) != numPolygons:
+            return False
+        if list(polygonCounts) != list(m.counts) or list(polygonConnects) != list(m.connects):
+            # The kernel has no call to replace a node's topology; the points still go when the shape is the same.
+            return False
+        self.setPoints(MPointArray(vertexArray))
+        return True
+
+    def copyInPlace(self, source):
+        if not isinstance(source, MFnMesh):
+            source = MFnMesh(source)
+        mine, other = self._m(), source._m()
+        if mine.num_vertices != other.num_vertices or list(mine.counts) != list(other.counts) or list(mine.connects) != list(other.connects):
+            return False
+        self.setPoints(MPointArray([MPoint(other.points[i * 3], other.points[i * 3 + 1], other.points[i * 3 + 2]) for i in range(other.num_vertices)]))
+        for name in source.getUVSetNames():
+            if name not in self.getUVSetNames():
+                self.createUVSet(name)
+            ids, uvs = _corner_uv_ids(source, name)
+            _assign_corner_uv(self, list(enumerate(ids)), name)
+            self.setUVs(MFloatArray(uvs[0::2]), MFloatArray(uvs[1::2]), name)
+        for name in source.getColorSetNames():
+            if name not in self.getColorSetNames():
+                _make_color_set(self, name)
+            vals = _corner_colors(source, name)
+            _write_corner_colors(self, list(enumerate(vals)), name)
+        return True
+
+    def copy(self, source, parentOrOwner=None):
+        if isinstance(source, MFnMesh):
+            name = source._nm()
+        elif isinstance(source, MObject):
+            name = _api("node.info", id=_check_node(source))["path"]
+        else:
+            name = str(source)
+        made = _cmds.duplicate(name, rr=True)
+        made = made[0] if isinstance(made, list) else made
+        node = _node_id_named(made)
+        info = _api("node.info", id=node)
+        shape = node if "shape" in info["chain"] else _shape_below(node, "mesh")
+        return _node_object(shape)
+
+    def addPolygon(self, vertexArray, mergeVertices=True, pointTolerance=None, parentOrOwner=None, loopCounts=None, faceIndex=None):
+        # 1.0 spells an extra face index before the merge flags; accept both orders.
+        if isinstance(mergeVertices, int) and not isinstance(mergeVertices, bool):
+            # addPolygon(points, faceIndex): the second argument is where the new face's index goes.
+            faceIndex, mergeVertices = mergeVertices, True
+        if pointTolerance is None:
+            pointTolerance = self.kPointTolerance
+        before = self.numPolygons()
+        pts = [list(_p3(p)) for p in vertexArray]
+        if not pts:
+            _fail(status="kFailure", message="A polygon needs points")
+        self._flush_for_edit()
+        _cmds.polyAppend(self._nm(), p=pts)
+        f = before
+        if mergeVertices:
+            m = self._m()
+            a, b = m.face(f)
+            ids = sorted(set(m.connects[a:b]))
+            if ids:
+                try:
+                    _cmds.polyMergeVertex(_component_paths(self, "vtx", ids), distance=float(pointTolerance))
+                except RuntimeError:
+                    pass
+        if faceIndex is not None:
+            _put_arg(faceIndex, f)
+        return self.object()
+
+    def addHoles(self, faceIndex, vertexArray, loopCounts, mergeVertices=True, pointTolerance=None):
+        m = self._m()
+        m.face(faceIndex)
+        loops = [int(c) for c in loopCounts]
+        if sum(loops) != len(vertexArray):
+            return False
+        holes = _mesh_facts(self)["holes"].setdefault(int(faceIndex), [])
+        at = 0
+        for count in loops:
+            holes.append([_p3(p) for p in vertexArray[at : at + count]])
+            at += count
+        return True
+
+    def getHoles(self, holeInfoArray=None, holeVertexArray=None):
+        holes = _mesh_facts(self)["holes"]
+        info, verts = [], []
+        for f in sorted(holes):
+            info.append(f)
+            info.append(len(holes[f]))
+            for loop in holes[f]:
+                info.append(len(loop))
+                verts.extend(loop)
+        if holeInfoArray is not None:
+            _fill_int(holeInfoArray, info)
+            if holeVertexArray is not None:
+                _fill_points(holeVertexArray, verts)
+            return len(holes)
+        return (MIntArray(info), MPointArray(verts))
+
+    def deleteFace(self, index, modifier=None):
+        _modifier_queue(modifier, lambda: _cmds.polyDelFacet("%s.f[%d]" % (self._nm(), int(index))))
+        return self
+
+    def deleteEdge(self, index, modifier=None):
+        _modifier_queue(modifier, lambda: _cmds.polyDelEdge("%s.e[%d]" % (self._nm(), int(index)), cleanVertices=True))
+        return self
+
+    def deleteVertex(self, index, modifier=None):
+        _modifier_queue(modifier, lambda: _cmds.polyDelVertex("%s.vtx[%d]" % (self._nm(), int(index))))
+        return self
+
+    def collapseFaces(self, faceList):
+        if faceList:
+            _cmds.polyCollapseFacet(_component_paths(self, "f", faceList))
+        return self
+
+    def collapseEdges(self, edgeList):
+        if edgeList:
+            _cmds.polyCollapseEdge(_component_paths(self, "e", edgeList))
+        return self
+
+    def subdivideFaces(self, faceList, divisionCount=1):
+        if faceList:
+            _cmds.polySubdivideFacet(_component_paths(self, "f", faceList), divisions=int(divisionCount))
+        return self
+
+    def subdivideEdges(self, edgeList, divisionCount=1):
+        if edgeList:
+            _cmds.polySubdivideEdge(_component_paths(self, "e", edgeList), divisions=int(divisionCount))
+        return self
+
+    def extrudeFaces(self, faceList, extrusionCount=1, translation=None, extrudeTogether=False, thickness=0.0, offset=0.0):
+        kw = {"divisions": int(extrusionCount), "keepFacesTogether": bool(extrudeTogether), "thickness": float(thickness), "offset": float(offset)}
+        if translation is not None:
+            kw["translate"] = list(_p3(translation))
+        _cmds.polyExtrudeFacet(_component_paths(self, "f", faceList), **kw)
+        return self
+
+    def extrudeEdges(self, edgeList, extrusionCount=1, translation=None, extrudeTogether=False, thickness=0.0, offset=0.0):
+        kw = {"divisions": int(extrusionCount), "keepFacesTogether": bool(extrudeTogether), "thickness": float(thickness), "offset": float(offset)}
+        if translation is not None:
+            kw["translate"] = list(_p3(translation))
+        _cmds.polyExtrudeEdge(_component_paths(self, "e", edgeList), **kw)
+        return self
+
+    def duplicateFaces(self, faceList, translation=None):
+        kw = {"dup": True}
+        if translation is not None:
+            kw["translate"] = list(_p3(translation))
+        _cmds.polyChipOff(_component_paths(self, "f", faceList), **kw)
+        return self
+
+    def extractFaces(self, faceList, translation=None):
+        faces = sorted({int(f) for f in faceList}, reverse=True)
+        kw = {"dup": True}
+        if translation is not None:
+            kw["translate"] = list(_p3(translation))
+        _cmds.polyChipOff(_component_paths(self, "f", faces), **kw)
+        for f in faces:
+            _cmds.polyDelFacet("%s.f[%d]" % (self._nm(), f))
+        return self
+
+    def split(self, placements, edgeList, edgeFactors, internalPoints):
+        pairs = list(zip(edgeList, edgeFactors))
+        for i, (e, factor) in enumerate(pairs):
+            if not 0.0 <= float(factor) <= 1.0:
+                _fill_int_item(placements, i, self.kInvalid)
+                continue
+            try:
+                _cmds.polySplit("%s.e[%d]" % (self._nm(), int(e)), ep=[int(e), float(factor)])
+                _fill_int_item(placements, i, self.kOnEdge)
+            except RuntimeError:
+                _fill_int_item(placements, i, self.kInvalid)
+        return self
+
+    def booleanOp(self, op, mesh1, mesh2):
+        return self._boolean(op, [mesh1, mesh2], False)
+
+    def booleanOps(self, op, meshes, useLegacy=False):
+        return self._boolean(op, meshes, bool(useLegacy))
+
+    def _boolean(self, op, meshes, legacy):
+        names = [m._nm() if isinstance(m, MFnMesh) else _api("node.info", id=_check_node(m))["path"] for m in meshes]
+        if not names:
+            return False
+        try:
+            made = _cmds.polyCBoolOp(*names, operation=int(op), useCarveBooleans=bool(legacy))
+        except RuntimeError:
+            return False
+        made = made[0] if isinstance(made, list) else made
+        node = _node_id_named(made)
+        info = _api("node.info", id=node)
+        shape = node if "shape" in info["chain"] else _shape_below(node, "mesh")
+        result = MFnMesh(_node_object(shape))
+        # The result is a new node; this function set keeps its own mesh and takes the result's arrays when they fit.
+        if result.numVertices() == self.numVertices() and list(result._m().counts) == list(self._m().counts):
+            self.copyInPlace(result)
+        return self
+
+    def generateSmoothMesh(self, parentOrOwner=None, options=None):
+        opts = options if isinstance(options, MMeshSmoothOptions) else MMeshSmoothOptions()
+        kw = {
+            "divisions": int(opts.divisions), "method": int(opts.method),
+            "keepBorder": bool(opts.keepBorder), "keepHardEdge": bool(opts.keepHardEdges),
+            "propagateEdgeHardness": bool(opts.propagateEdgeHardness), "keepMapBorders": int(opts.keepMapBorders),
+            "smoothUVs": bool(opts.smoothUVs), "subdivisionLevels": int(opts.subdivisionLevels),
+        }
+        made = _cmds.polySmooth(self._nm(), **kw)
+        made = made[0] if isinstance(made, list) else made
+        node = _node_id_named(made)
+        info = _api("node.info", id=node)
+        shape = node if "shape" in info["chain"] else _shape_below(node, "mesh")
+        return _node_object(shape)
+
+    def getSmoothMeshDisplayOptions(self, options=None):
+        st = _mesh_facts(self)["smooth"]
+        out = options if isinstance(options, MMeshSmoothOptions) else MMeshSmoothOptions()
+        out._v.update(st)
+        return None if options is not None else out
+
+    def setSmoothMeshDisplayOptions(self, options):
+        st = _mesh_facts(self)["smooth"]
+        st.update(options._v if isinstance(options, MMeshSmoothOptions) else dict(options))
+        return self
+
+    def setCheckSamePointTwice(self, check=True):
+        _mesh_facts(self)["twice"] = bool(check)
+
+    def getCheckSamePointTwice(self):
+        return _mesh_facts(self)["twice"]
+
+    def updateSurface(self):
+        _flush_points()
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    # Raw arrays, triangulation and component names
+
+    def getRawPoints(self):
+        m = self._m()
+        return MFloatArray(m.points)
+
+    def getRawDoublePoints(self):
+        return MDoubleArray(self._m().points)
+
+    def getRawNormals(self):
+        return MFloatArray(self._m().corner_normals)
+
+    def getTriangleOffsets(self):
+        m = self._m()
+        counts = [max(0, len(m.face_vertices(f)) - 2) for f in range(m.num_faces)]
+        offsets, at = [], 0
+        for c in counts:
+            offsets.append(at)
+            at += c
+        return (MIntArray(counts), MIntArray(offsets))
+
+    @staticmethod
+    def polyTriangulate(points, holes=None, outerPointsCount=None, normals=None, triangles=None):
+        pts = [_p3(p) for p in points]
+        outer = len(pts) if outerPointsCount is None else int(outerPointsCount)
+        made = _cmds.polyCreateFacet(p=pts[:outer])
+        name = made[0] if isinstance(made, list) else made
+        try:
+            _cmds.polyTriangulate(name)
+            counts, verts = MFnMesh(_shape_object_named(name)).getTriangles()
+            ids = list(verts)
+        finally:
+            try:
+                _cmds.delete(name)
+            except RuntimeError:
+                pass
+        if triangles is not None:
+            _fill_int(triangles, ids)
+            return len(ids)
+        return (MIntArray([(outer - 2) if outer >= 3 else 0]), MIntArray(ids))
+
+    @staticmethod
+    def componentTypeName(compType):
+        names = {
+            MFn.kMeshVertComponent: "vertex", MFn.kMeshEdgeComponent: "edge", MFn.kMeshPolygonComponent: "face",
+            MFn.kMeshVtxFaceComponent: "vtxFace", MFn.kMeshMapComponent: "uv",
+        }
+        return names.get(compType, "")
+
+    @staticmethod
+    def componentTypeFromName(assocName):
+        names = {
+            "vertex": MFn.kMeshVertComponent, "vtx": MFn.kMeshVertComponent, "edge": MFn.kMeshEdgeComponent,
+            "face": MFn.kMeshPolygonComponent, "facet": MFn.kMeshPolygonComponent,
+            "vtxFace": MFn.kMeshVtxFaceComponent, "uv": MFn.kMeshMapComponent,
+        }
+        return names.get(str(assocName), MFn.kInvalid)
+
+    # Normals that are locked or set by hand
+
+    def setNormals(self, normals, space=MSpace.kObject):
+        m = self._m()
+        st = _mesh_facts(self)
+        for c, n in enumerate(normals):
+            f, local = _corner_face(m, c)
+            if f >= 0:
+                v = m.connects[c]
+                st["locked_face"].add((f, v))
+                _cmds.polyNormalPerVertex("%s.vtxFace[%d][%d]" % (self._nm(), f, v), xyz=list(_p3(n)), freezeNormal=True)
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    def setVertexNormal(self, normal, vertexIndex, space=MSpace.kObject, modifier=None):
+        def do():
+            _mesh_facts(self)["locked"].add(int(vertexIndex))
+            _cmds.polyNormalPerVertex("%s.vtx[%d]" % (self._nm(), int(vertexIndex)), xyz=list(_p3(normal)), freezeNormal=True)
+            _mesh_cache.pop(self._id(), None)
+        _modifier_queue(modifier, do)
+        return self
+
+    def setVertexNormals(self, normalArray, vertexList, space=MSpace.kObject, modifier=None):
+        def do():
+            for i, v in zip(vertexList, normalArray):
+                _mesh_facts(self)["locked"].add(int(i))
+                _cmds.polyNormalPerVertex("%s.vtx[%d]" % (self._nm(), int(i)), xyz=list(_p3(v)), freezeNormal=True)
+            _mesh_cache.pop(self._id(), None)
+        _modifier_queue(modifier, do)
+        return self
+
+    def setFaceVertexNormal(self, normal, faceIndex, vertexIndex, space=MSpace.kObject, modifier=None):
+        def do():
+            _mesh_facts(self)["locked_face"].add((int(faceIndex), int(vertexIndex)))
+            _cmds.polyNormalPerVertex("%s.vtxFace[%d][%d]" % (self._nm(), int(faceIndex), int(vertexIndex)), xyz=list(_p3(normal)), freezeNormal=True)
+            _mesh_cache.pop(self._id(), None)
+        _modifier_queue(modifier, do)
+        return self
+
+    def setFaceVertexNormals(self, normalArray, faceList, vertexList, space=MSpace.kObject):
+        st = _mesh_facts(self)
+        for n, f, v in zip(normalArray, faceList, vertexList):
+            st["locked_face"].add((int(f), int(v)))
+            _cmds.polyNormalPerVertex("%s.vtxFace[%d][%d]" % (self._nm(), int(f), int(v)), xyz=list(_p3(n)), freezeNormal=True)
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    def _normal_keys(self, faceList=None, vertexList=None):
+        if faceList is None:
+            return [(None, int(v)) for v in vertexList]
+        return [(int(f), int(v)) for f, v in zip(faceList, vertexList)]
+
+    def lockVertexNormals(self, vertexList):
+        st = _mesh_facts(self)
+        for v in vertexList:
+            st["locked"].add(int(v))
+            _cmds.polyNormalPerVertex("%s.vtx[%d]" % (self._nm(), int(v)), freezeNormal=True)
+        return self
+
+    def unlockVertexNormals(self, vertexList):
+        st = _mesh_facts(self)
+        for v in vertexList:
+            st["locked"].discard(int(v))
+            _cmds.polyNormalPerVertex("%s.vtx[%d]" % (self._nm(), int(v)), unFreezeNormal=True)
+        return self
+
+    def lockFaceVertexNormals(self, faceList, vertexList):
+        st = _mesh_facts(self)
+        for f, v in zip(faceList, vertexList):
+            st["locked_face"].add((int(f), int(v)))
+            _cmds.polyNormalPerVertex("%s.vtxFace[%d][%d]" % (self._nm(), int(f), int(v)), freezeNormal=True)
+        return self
+
+    def unlockFaceVertexNormals(self, faceList, vertexList):
+        st = _mesh_facts(self)
+        for f, v in zip(faceList, vertexList):
+            st["locked_face"].discard((int(f), int(v)))
+            _cmds.polyNormalPerVertex("%s.vtxFace[%d][%d]" % (self._nm(), int(f), int(v)), unFreezeNormal=True)
+        return self
+
+    def isNormalLocked(self, normalId):
+        st = _mesh_facts(self)
+        m = self._m()
+        f, local = _corner_face(m, int(normalId))
+        v = m.connects[int(normalId)] if f >= 0 else -1
+        return (f, v) in st["locked_face"] or v in st["locked"]
+
+    # Tangents and binormals
+
+    def getTangentId(self, faceIndex, vertexIndex):
+        m = self._m()
+        c = m.corner(int(faceIndex), int(vertexIndex))
+        return m.tangent_ids()[c]
+
+    def getTangents(self, normals=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        t = m.tangents(uvSet)
+        out = MFloatVectorArray()
+        for c in range(m.num_corners):
+            if c * 4 + 3 > len(t):
+                break
+            v = MVector(t[c * 4], t[c * 4 + 1], t[c * 4 + 2])
+            if space == MSpace.kWorld:
+                v = v.transformAsNormal(m.world()).normal()
+            list.append(out, MFloatVector(v))
+        if normals is not None:
+            _fill_vectors(normals, out)
+            return None
+        return out
+
+    def getFaceVertexTangent(self, faceIndex, vertexIndex, tangent=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        c = m.corner(int(faceIndex), int(vertexIndex))
+        t = m.tangent_at(c, uvSet)
+        if t is None:
+            return None
+        v = m.dir_out(t[0], t[1], t[2], space)
+        if tangent is not None:
+            _copy_arg(tangent, v)
+            return None
+        return v
+
+    def getFaceVertexTangents(self, faceIndex, tangents=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        a, b = m.face(int(faceIndex))
+        out = MFloatVectorArray()
+        for c in range(a, b):
+            t = m.tangent_at(c, uvSet)
+            v = MVector(0, 0, 0) if t is None else m.dir_out(t[0], t[1], t[2], space)
+            list.append(out, MFloatVector(v))
+        if tangents is not None:
+            _fill_vectors(tangents, out)
+            return None
+        return out
+
+    def getBinormals(self, normals=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        out = MFloatVectorArray()
+        t = m.tangents(uvSet)
+        for c in range(m.num_corners):
+            if c * 4 + 3 > len(t):
+                break
+            tangent = MVector(t[c * 4], t[c * 4 + 1], t[c * 4 + 2])
+            n = m.corner_normal(c)
+            b = (n ^ tangent) * t[c * 4 + 3]
+            if space == MSpace.kWorld:
+                b = b.transformAsNormal(m.world()).normal()
+            list.append(out, MFloatVector(b))
+        if normals is not None:
+            _fill_vectors(normals, out)
+            return None
+        return out
+
+    def getFaceVertexBinormal(self, faceIndex, vertexIndex, normal=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        c = m.corner(int(faceIndex), int(vertexIndex))
+        t = m.tangent_at(c, uvSet)
+        if t is None:
+            return None
+        b = (m.corner_normal(c) ^ MVector(t[0], t[1], t[2])) * t[3]
+        if space == MSpace.kWorld:
+            b = b.transformAsNormal(m.world()).normal()
+        if normal is not None:
+            _copy_arg(normal, b)
+            return None
+        return b
+
+    def getFaceVertexBinormals(self, faceIndex, normals=None, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        a, b = m.face(int(faceIndex))
+        out = MFloatVectorArray()
+        for c in range(a, b):
+            t = m.tangent_at(c, uvSet)
+            n = m.corner_normal(c)
+            v = MVector(0, 0, 0) if t is None else (n ^ MVector(t[0], t[1], t[2])) * t[3]
+            if space == MSpace.kWorld:
+                v = v.transformAsNormal(m.world()).normal()
+            list.append(out, MFloatVector(v))
+        if normals is not None:
+            _fill_vectors(normals, out)
+            return None
+        return out
+
+    def isRightHandedTangent(self, tangentId, uvSetName=None):
+        m = self._m()
+        t = m.tangents(uvSetName)
+        if 0 <= tangentId < len(t) // 4:
+            return t[tangentId * 4 + 3] >= 0.0
+        return False
+
+    # Edges, creases and invisible faces
+
+    def isEdgeSmooth(self, edgeId):
+        return not _edge_is_hard(self._id(), int(edgeId))
+
+    def setEdgeSmoothing(self, edgeId, smooth=True):
+        if smooth:
+            _cmds.polySoftEdge("%s.e[%d]" % (self._nm(), int(edgeId)), angle=180.0)
+        else:
+            _cmds.polySoftEdge("%s.e[%d]" % (self._nm(), int(edgeId)), angle=0.0)
+        return self
+
+    def setEdgeSmoothings(self, edgeIds, smooths):
+        if isinstance(smooths, int):
+            _cmds.polySoftEdge(_component_paths(self, "e", edgeIds), angle=180.0 if smooths else 0.0)
+            return self
+        smooth = [i for i, s in zip(edgeIds, smooths) if s]
+        hard = [i for i, s in zip(edgeIds, smooths) if not s]
+        if smooth:
+            _cmds.polySoftEdge(_component_paths(self, "e", smooth), angle=180.0)
+        if hard:
+            _cmds.polySoftEdge(_component_paths(self, "e", hard), angle=0.0)
+        return self
+
+    def cleanupEdgeSmoothing(self):
+        # A hard edge whose two faces meet flat is smooth again.
+        hard = set(_edge_state(self._id()).get("hard", []))
+        m = self._m()
+        ids = [e for e in sorted(hard) if _edge_angle(m, e) < 1e-6]
+        if ids:
+            _cmds.polySoftEdge(_component_paths(self, "e", ids), angle=180.0)
+        return self
+
+    def getCreaseEdges(self):
+        pairs = _edge_state(self._id()).get("crease", [])
+        return (MIntArray([int(p[0]) for p in pairs]), MDoubleArray([float(p[1]) for p in pairs]))
+
+    def setCreaseEdges(self, edgeIds, creaseData):
+        _cmds.polyCrease(_component_paths(self, "e", edgeIds), value=list(creaseData), operation=0)
+        return self
+
+    def getCreaseVertices(self):
+        verts = _mesh_facts(self).setdefault("crease_vertices", {})
+        return (MIntArray(sorted(verts)), MDoubleArray([verts[v] for v in sorted(verts)]))
+
+    def setCreaseVertices(self, vertexIds, creaseData):
+        verts = _mesh_facts(self).setdefault("crease_vertices", {})
+        for v, d in zip(vertexIds, creaseData):
+            if d:
+                verts[int(v)] = float(d)
+            else:
+                verts.pop(int(v), None)
+        try:
+            _cmds.polyCrease(_component_paths(self, "vtx", vertexIds), vertexValue=list(creaseData), operation=0)
+        except RuntimeError:
+            pass
+        return self
+
+    def getInvisibleFaces(self):
+        m = self._m()
+        out = []
+        for f in range(m.num_faces):
+            try:
+                hidden = _cmds.polyHole("%s.f[%d]" % (self._nm(), f), q=True, assignHole=True)
+            except RuntimeError:
+                hidden = False
+            if hidden:
+                out.append(f)
+        return MIntArray(out)
+
+    def setInvisibleFaces(self, faceIds, makeVisible=False):
+        ids = [int(f) for f in faceIds]
+        if not ids:
+            return self
+        _cmds.polyHole(_component_paths(self, "f", ids), assignHole=not makeVisible)
+        return self
+
+    # Intersection cache bookkeeping
+
+    @staticmethod
+    def globalIntersectionAcceleratorsInfo():
+        return ""
+
+    @staticmethod
+    def clearGlobalIntersectionAcceleratorInfo():
+        return None
+
+    def cachedIntersectionAcceleratorInfo(self):
+        return _mesh_facts(self)["accel"]
+
+    def freeCachedIntersectionAccelerator(self):
+        _mesh_facts(self)["accel"] = ""
+        return self
+
+    def sortIntersectionFaceTriIds(self, faceIds, triIds):
+        pairs = sorted(zip(list(faceIds), list(triIds)))
+        _fill_int(faceIds, [p[0] for p in pairs])
+        _fill_int(triIds, [p[1] for p in pairs])
+        return self
+
+    def intersect(self, raySource, rayDirection, points, tolerance=1e-10, space=MSpace.kObject, polygonIds=None):
+        hit_points, params, faces, tris, b1, b2 = self.allIntersections(
+            raySource, rayDirection, space, 1e30, False, None, None, False, None, True, tolerance
+        )
+        _fill_points(points, list(hit_points))
+        if polygonIds is not None:
+            _fill_int(polygonIds, list(faces))
+        return len(hit_points) > 0
+
+    # Metadata: the kernel has no association store behind a mesh, so these keep the documented empty answer.
+
+    def metadata(self):
+        return None
+
+    def setMetadata(self, associations):
+        return False
+
+    def validateMetadata(self, errors=None):
+        if errors is not None:
+            if isinstance(errors, list):
+                errors[:] = []
+            else:
+                _put_arg(errors, "")
+        return True
+
+    # Colour sets
+
+    def getColorSetNames(self, arr=None):
+        names = list(self._m().colors()["sets"])
+        if arr is not None:
+            _fill_arg(arr, names)
+            return None
+        return names
+
+    def getCurrentColorSetName(self, instance=-1):
+        name = self._m().colors()["current"]
+        return name or ""
+
+    def currentColorSetName(self, instance=-1):
+        return self.getCurrentColorSetName(instance)
+
+    def setCurrentColorSetName(self, name, modifier=None, currentSelection=None):
+        def do():
+            _cmds.polyColorSet(self._nm(), currentColorSet=True, colorSet=name)
+        _modifier_queue(modifier, do)
+        return self
+
+    def createColorSet(self, name=None, modifier=None, instances=None):
+        set_name = name or "colorSet1"
+        def do():
+            _make_color_set(self, set_name)
+            _set_color_meta(self, set_name)
+        _modifier_queue(modifier, do)
+        return set_name
+
+    def createColorSetWithName(self, colorSetName, modifier=None, instances=None, representation=None, clamped=None):
+        def do():
+            _make_color_set(self, colorSetName)
+            _set_color_meta(self, colorSetName, rep=int(representation or self.kRGBA), clamped=True if clamped is None else bool(clamped))
+        _modifier_queue(modifier, do)
+        return colorSetName
+
+    def deleteColorSet(self, colorSetName, modifier=None, currentSelection=None):
+        def do():
+            _cmds.polyColorSet(self._nm(), delete=True, colorSet=colorSetName)
+            _mesh_facts(self)["color"].pop(colorSetName, None)
+        _modifier_queue(modifier, do)
+        return self
+
+    def getColorSetFamilyNames(self, familyNames=None):
+        # The kernel's colour sets are one family; a family is recorded here only when a script names one.
+        names = sorted({m.get("family", "") for m in _mesh_facts(self)["color"].values() if m.get("family")})
+        if familyNames is not None:
+            _fill_arg(familyNames, names)
+            return None
+        return names
+
+    def getColorSetsInFamily(self, familyName, setNames=None):
+        got = [n for n, m in _mesh_facts(self)["color"].items() if m.get("family", "") == familyName]
+        if setNames is not None:
+            _fill_arg(setNames, got)
+            return None
+        return got
+
+    def isColorSetPerInstance(self, name):
+        return False
+
+    def getAssociatedColorSetInstances(self, setName, instances=None):
+        if instances is not None:
+            _fill_int(instances, [0])
+            return None
+        return MIntArray([0])
+
+    def isColorClamped(self, colorSet):
+        return _mesh_facts(self)["color"].get(colorSet, {}).get("clamped", True)
+
+    def setIsColorClamped(self, colorSet, clamped):
+        _set_color_meta(self, colorSet, clamped=bool(clamped))
+        return self
+
+    def getColorRepresentation(self, colorSet):
+        return _mesh_facts(self)["color"].get(colorSet, {}).get("rep", self.kRGBA)
+
+    def hasColorChannels(self, colorSet):
+        return bool(_corner_colors(self, colorSet))
+
+    def hasAlphaChannels(self, colorSet):
+        if self.getColorRepresentation(colorSet) == self.kRGBA:
+            return True
+        return any(v[3] != 1.0 for v in _corner_colors(self, colorSet))
+
+    def numColors(self, colorSet=""):
+        name = colorSet or self.getCurrentColorSetName()
+        if not name or not _set_exists(self, name):
+            return 0
+        return len(_corner_colors(self, name))
+
+    @property
+    def numColorSets(self):
+        return _CInt(len(self.getColorSetNames()))
+
+    @property
+    def isNumColorSets(self):
+        return _CInt(len(self.getColorSetNames()))
+
+    def getColors(self, colors=None, colorSet=None, defaultUnsetColor=None):
+        values = _corner_colors(self, colorSet or "")
+        out = MColorArray([MColor(v) for v in values])
+        if colors is not None:
+            _fill_arg(colors, out)
+            return None
+        return out
+
+    def getFaceVertexColors(self, colors=None, colorSet=None, defaultUnsetColor=None):
+        return self.getColors(colors, colorSet, defaultUnsetColor)
+
+    def getVertexColors(self, colors=None, colorSet=None, defaultUnsetColor=None):
+        m = self._m()
+        values = _corner_colors(self, colorSet or "")
+        out = MColorArray()
+        for v in range(m.num_vertices):
+            first = None
+            for f in m.vertex_faces()[v]:
+                a, b = m.face(f)
+                for c in range(a, b):
+                    if m.connects[c] == v:
+                        first = c
+                        break
+                if first is not None:
+                    break
+            list.append(out, MColor(values[first]) if first is not None and first < len(values) else MColor(1, 1, 1, 1))
+        if colors is not None:
+            _fill_arg(colors, out)
+            return None
+        return out
+
+    def getColorIndex(self, faceIndex, localVertexIndex, colorIndex=None, colorSet=None):
+        # The kernel keeps one colour per face corner, so a colour's id is its corner in face order.
+        m = self._m()
+        a, b = m.face(int(faceIndex))
+        if not 0 <= int(localVertexIndex) < b - a:
+            _fail(message="No such vertex on the polygon")
+        i = a + int(localVertexIndex)
+        if colorIndex is not None:
+            _put_arg(colorIndex, i)
+            return None
+        return i
+
+    def getFaceVertexColorIndex(self, faceIndex, localVertexIndex, colorIndex=None, colorSet=None):
+        return self.getColorIndex(faceIndex, localVertexIndex, colorIndex, colorSet)
+
+    def getColor(self, colorId, color=None, colorSet=None, defaultUnsetColor=None):
+        values = _corner_colors(self, colorSet or "")
+        i = int(colorId)
+        value = MColor(values[i]) if 0 <= i < len(values) else MColor(defaultUnsetColor) if defaultUnsetColor is not None else MColor(0, 0, 0, 1)
+        if color is not None:
+            _copy_arg(color, value)
+            return None
+        return value
+
+    def setColor(self, colorId, color, colorSet=None, representation=None):
+        _write_corner_colors(self, [(int(colorId), _p4(color))], colorSet or "")
+        return self
+
+    def setColors(self, colors, colorSet=None, representation=None):
+        _write_corner_colors(self, list(enumerate(_p4(c) for c in colors)), colorSet or "")
+        return self
+
+    def setSomeColors(self, colorIds, colors, colorSet=None, representation=None):
+        _write_corner_colors(self, [(int(i), _p4(c)) for i, c in zip(colorIds, colors)], colorSet or "")
+        return self
+
+    def setFaceColor(self, color, index, representation=None):
+        _set_component_colors(self, [index], _p4(color))
+        return self
+
+    def setFaceColors(self, colors, faceList, representation=None):
+        for f, c in zip(faceList, colors):
+            _set_component_colors(self, [f], _p4(c))
+        return self
+
+    def setVertexColor(self, color, index, modifier=None, representation=None):
+        m = self._m()
+        corners = []
+        for f in m.vertex_faces()[int(index)]:
+            a, b = m.face(f)
+            corners.extend(c for c in range(a, b) if m.connects[c] == int(index))
+        _write_corner_colors(self, [(c, _p4(color)) for c in corners])
+        return self
+
+    def setVertexColors(self, colors, vertexList, modifier=None, representation=None):
+        for v, c in zip(vertexList, colors):
+            self.setVertexColor(c, v, modifier=modifier)
+        return self
+
+    def setFaceVertexColor(self, color, faceIndex, vertexIndex, modifier=None, representation=None):
+        m = self._m()
+        c = m.corner(int(faceIndex), int(vertexIndex))
+        _write_corner_colors(self, [(c, _p4(color))])
+        return self
+
+    def setFaceVertexColors(self, colors, faceList, vertexList, modifier=None, representation=None):
+        for c, f, v in zip(colors, faceList, vertexList):
+            self.setFaceVertexColor(c, f, v, modifier=modifier)
+        return self
+
+    def assignColor(self, polygonId, vertexIndex, colorId, colorSet=None):
+        values = _corner_colors(self, colorSet or "")
+        i = int(colorId)
+        if not 0 <= i < len(values):
+            return False
+        m = self._m()
+        c = m.corner(int(polygonId), int(vertexIndex))
+        _write_corner_colors(self, [(c, tuple(values[i]))], colorSet or "")
+        return True
+
+    def assignColors(self, colorIds, colorSet=None):
+        values = _corner_colors(self, colorSet or "")
+        pairs = [(i, tuple(values[int(cid)])) for i, cid in enumerate(colorIds) if 0 <= int(cid) < len(values)]
+        _write_corner_colors(self, pairs, colorSet or "")
+        return self
+
+    def clearColors(self, colorSet=None):
+        n = self.numColors(colorSet or "")
+        _write_corner_colors(self, [(i, (1.0, 1.0, 1.0, 1.0)) for i in range(n)], colorSet or "")
+        return self
+
+    def removeFaceColors(self, faceList):
+        m = self._m()
+        pairs = []
+        for f in faceList:
+            a, b = m.face(int(f))
+            pairs.extend((c, (1.0, 1.0, 1.0, 1.0)) for c in range(a, b))
+        _write_corner_colors(self, pairs)
+        return self
+
+    def removeVertexColors(self, vertexList):
+        m = self._m()
+        pairs = []
+        for v in vertexList:
+            for f in m.vertex_faces()[int(v)]:
+                a, b = m.face(f)
+                pairs.extend((c, (1.0, 1.0, 1.0, 1.0)) for c in range(a, b) if m.connects[c] == int(v))
+        _write_corner_colors(self, pairs)
+        return self
+
+    def removeFaceVertexColors(self, faceList, vertexList):
+        m = self._m()
+        pairs = []
+        for f, v in zip(faceList, vertexList):
+            c = m.corner(int(f), int(v))
+            pairs.append((c, (1.0, 1.0, 1.0, 1.0)))
+        _write_corner_colors(self, pairs)
+        return self
+
+    def displayColors(self):
+        if _mesh_facts(self)["display_colors"] is not None:
+            return _mesh_facts(self)["display_colors"]
+        try:
+            return bool(_cmds.getAttr(self._nm() + ".displayColors"))
+        except RuntimeError:
+            return False
+
+    def setDisplayColors(self, enable):
+        _mesh_facts(self)["display_colors"] = bool(enable)
+        try:
+            _cmds.setAttr(self._nm() + ".displayColors", bool(enable))
+        except RuntimeError:
+            pass
+        return self
+
+    def getConnectedShaders(self, instanceNumber=0, shaders=None, indices=None):
+        found = _cmds.listConnections(self._nm(), type="shadingEngine") or []
+        objs = MObjectArray([_node_object(_node_id_named(s)) for s in dict.fromkeys(found)])
+        idx = MIntArray([0] * len(objs))
+        if shaders is not None:
+            _fill_arg(shaders, objs)
+            if indices is not None:
+                _fill_int(indices, idx)
+            return None
+        return (objs, idx)
+
+    # UV sets and values
+
+    def getUVSetFamilyNames(self, familyNames=None):
+        names = sorted({m.get("family", "") for m in _mesh_facts(self)["uv"].values() if m.get("family")})
+        if familyNames is not None:
+            _fill_arg(familyNames, names)
+            return None
+        return names
+
+    def getUVSetsInFamily(self, familyName, setNames=None):
+        got = [n for n, m in _mesh_facts(self)["uv"].items() if m.get("family", "") == familyName]
+        if setNames is not None:
+            _fill_arg(setNames, got)
+            return None
+        return got
+
+    def isUVSetPerInstance(self, name):
+        return False
+
+    def getAssociatedUVSetInstances(self, uvSetName, instances=None):
+        if instances is not None:
+            _fill_int(instances, [0])
+            return None
+        return MIntArray([0])
+
+    def getAssociatedUVSetTextures(self, uvSetName, textures=None):
+        # A UV set is a mesh layer here; no texture placement node points back at it.
+        out = MObjectArray()
+        if textures is not None:
+            _fill_arg(textures, out)
+            return None
+        return out
+
+    def getFaceUVSetNames(self, polygonId, setNames=None):
+        self._m().face(int(polygonId))
+        got = [self.getCurrentUVSetName()]
+        if setNames is not None:
+            _fill_arg(setNames, got)
+            return None
+        return got
+
+    def copyUVSetWithName(self, fromName, toName, modifier=None):
+        def do():
+            _cmds.polyUVSet(self._nm(), copy=True, uvSet=fromName, newUVSet=toName)
+        _modifier_queue(modifier, do)
+        return toName
+
+    def setUV(self, uvId, u, v, uvSet=None):
+        name = uvSet or self.getCurrentUVSetName()
+        ids, uvs = _corner_uv_ids(self, name)
+        i = int(uvId)
+        while len(uvs) <= i * 2 + 1:
+            uvs.extend((0.0, 0.0))
+        uvs[i * 2], uvs[i * 2 + 1] = float(u), float(v)
+        if len(ids) == len(uvs) // 2:
+            _cmds.setMeshUVs(self._nm(), u=uvs[0::2], v=uvs[1::2])
+        else:
+            self._uv_pending = (uvs[0::2], uvs[1::2])
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    def getUV(self, uvId, uvSet=None):
+        other = self._other_set(uvSet or "")
+        if other is not None:
+            uvs = other[1]
+        else:
+            uvs = self._m().map_uvs
+        i = int(uvId)
+        if not 0 <= i * 2 + 1 < len(uvs):
+            _fail(status="kFailure", message="UV index out of range")
+        return (uvs[i * 2], uvs[i * 2 + 1])
+
+    def setSomeUVs(self, uvIds, uArray, vArray, uvSet=None):
+        ids, uvs = _corner_uv_ids(self, uvSet or "")
+        for i, u, v in zip(uvIds, uArray, vArray):
+            k = int(i)
+            while len(uvs) <= k * 2 + 1:
+                uvs.extend((0.0, 0.0))
+            uvs[k * 2], uvs[k * 2 + 1] = float(u), float(v)
+        if len(ids) == len(uvs) // 2:
+            _cmds.setMeshUVs(self._nm(), u=uvs[0::2], v=uvs[1::2])
+        else:
+            self._uv_pending = (uvs[0::2], uvs[1::2])
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    def assignUV(self, polygonId, vertexIndex, uvId, uvSet=None):
+        m = self._m()
+        c = m.corner(int(polygonId), int(vertexIndex))
+        _assign_corner_uv(self, [(c, int(uvId))], uvSet or "")
+        return self
+
+    def clearUVs(self, uvSet=None):
+        name = uvSet or self.getCurrentUVSetName()
+        n = _uv_count(self, name)
+        _cmds.setMeshUVs(self._nm(), u=[0.0] * n, v=[0.0] * n)
+        _mesh_cache.pop(self._id(), None)
+        return self
+
+    def getClosestUVs(self, toThisUVPoint, uvIds=None, uvSet=None):
+        u, v = float(toThisUVPoint[0]), float(toThisUVPoint[1])
+        ids, uvs = _corner_uv_ids(self, uvSet or "")
+        best = None
+        order = []
+        for i in range(len(uvs) // 2):
+            d = (uvs[i * 2] - u) ** 2 + (uvs[i * 2 + 1] - v) ** 2
+            order.append((d, i))
+        order.sort()
+        for d, i in order:
+            if best is None or d <= best + 1e-12:
+                best = d
+            elif best is not None:
+                break
+        got = [i for d, i in order if d <= (best if best is not None else 0.0) + 1e-12]
+        if uvIds is not None:
+            _fill_int(uvIds, got)
+            return None
+        return MIntArray(got)
+
+    def intersectFaceAtUV(self, toThisUVPoint, uvSet=None):
+        u, v = float(toThisUVPoint[0]), float(toThisUVPoint[1])
+        m = self._m()
+        for f in range(m.num_faces):
+            a, b = m.face(f)
+            if b - a < 3:
+                continue
+            for t in range(1, b - a - 1):
+                u0, v0 = m.uv_of_corner(a)
+                u1, v1 = m.uv_of_corner(a + t)
+                u2, v2 = m.uv_of_corner(a + t + 1)
+                d = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)
+                if d == 0.0:
+                    continue
+                s1 = ((u - u0) * (v2 - v0) - (u2 - u0) * (v - v0)) / d
+                s2 = ((u1 - u0) * (v - v0) - (u - u0) * (v1 - v0)) / d
+                if s1 >= -1e-7 and s2 >= -1e-7 and s1 + s2 <= 1.0 + 1e-7:
+                    return f
+        return -1
+
+    def getPointsAtUV(self, polygonIds, points, uvPoint, space=MSpace.kObject, uvSet=None, tolerance=0.0):
+        u, v = float(uvPoint[0]), float(uvPoint[1])
+        ids, pts = [], []
+        for f in range(self._m().num_faces):
+            try:
+                p = self.getPointAtUV(f, u, v, space, uvSet or "", tolerance)
+            except RuntimeError:
+                continue
+            ids.append(f)
+            pts.append(p)
+        _fill_int(polygonIds, ids)
+        _fill_points(points, pts)
+        return None
+
+    def _uv_at_face_point(self, f, point):
+        m = self._m()
+        a, b = m.face(int(f))
+        for t in range(1, b - a - 1):
+            c0, c1, c2 = a, a + t, a + t + 1
+            p0, p1, p2 = m.point(m.connects[c0]), m.point(m.connects[c1]), m.point(m.connects[c2])
+            e1, e2 = p1 - p0, p2 - p0
+            d00, d01, d11 = e1 * e1, e1 * e2, e2 * e2
+            den = d00 * d11 - d01 * d01
+            if abs(den) < 1e-20:
+                continue
+            w = point - p0
+            d20, d21 = w * e1, w * e2
+            s1 = (d11 * d20 - d01 * d21) / den
+            s2 = (d00 * d21 - d01 * d20) / den
+            if s1 >= -1e-6 and s2 >= -1e-6 and s1 + s2 <= 1.0 + 1e-6:
+                u0, v0 = m.uv_of_corner(c0)
+                u1, v1 = m.uv_of_corner(c1)
+                u2, v2 = m.uv_of_corner(c2)
+                return (u0 + (u1 - u0) * s1 + (u2 - u0) * s2, v0 + (v1 - v0) * s1 + (v2 - v0) * s2)
+        return None
+
+    def getUVAtPoint(self, pt, uvPoint=None, space=MSpace.kObject, uvSet=None, closestPolygon=None):
+        m, p, f = self._closest(pt, space)
+        uv = self._uv_at_face_point(f, m.to_object(p, MSpace.kObject) if space == MSpace.kWorld else p)
+        if uv is None:
+            uv = (0.0, 0.0)
+        if closestPolygon is not None:
+            _put_arg(closestPolygon, f)
+        if uvPoint is not None:
+            _fill_arg(uvPoint, uv)
+            return None
+        return (uv[0], uv[1], f)
+
+    def getAxisAtPoint(self, pt, normal=None, uTangent=None, vTangent=None, space=MSpace.kObject, uvSet=None, closestPolygon=None):
+        m, p, f = self._closest(pt, space)
+        n = m.face_normal(f, space)
+        # The face's first edge gives the u direction, kept square to the normal; v closes the frame.
+        vs = m.face_vertices(f)
+        p0 = m.point(vs[0], space)
+        p1 = m.point(vs[1], space)
+        u = (p1 - p0) - n * ((p1 - p0) * n)
+        u = u.normal() if u.length() > 1e-12 else MVector(1, 0, 0)
+        v = (n ^ u).normal()
+        if closestPolygon is not None:
+            _put_arg(closestPolygon, f)
+        if normal is not None:
+            _copy_arg(normal, n)
+            _copy_arg(uTangent, u)
+            _copy_arg(vTangent, v)
+            return None
+        return (n, u, v, f)
+
+    def getUvShellsIds(self, uvShellIds=None, uvSet=None):
+        ids, uvs = _corner_uv_ids(self, uvSet or "")
+        m = self._m()
+        parent = list(range(max(1, len(uvs) // 2)))
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def union(a, b):
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        for f in range(m.num_faces):
+            a, b = m.face(f)
+            run = [ids[c] for c in range(a, b)]
+            for i in range(1, len(run)):
+                if 0 <= run[i - 1] < len(parent) and 0 <= run[i] < len(parent):
+                    union(run[i - 1], run[i])
+        roots = {}
+        out = []
+        for i in range(len(parent)):
+            r = find(i)
+            if r not in roots:
+                roots[r] = len(roots)
+            out.append(roots[r])
+        count = len(roots)
+        if uvShellIds is not None:
+            _fill_int(uvShellIds, out)
+            return count
+        return (MIntArray(out), count)
+
+    def isPolygonUVReversed(self, polygonId, uvSet=None):
+        m = self._m()
+        a, b = m.face(int(polygonId))
+        area = 0.0
+        for c in range(a, b):
+            u0, v0 = m.uv_of_corner(c)
+            u1, v1 = m.uv_of_corner(a + (c - a + 1) % (b - a))
+            area += u0 * v1 - u1 * v0
+        return area < 0.0
+
+    def getPinUVs(self, pinIds=None, pinData=None, uvSet=None):
+        ids = _mesh_facts(self)["pin"].get(uvSet or self.getCurrentUVSetName(), {})
+        order = sorted(ids)
+        values = [ids[i] for i in order]
+        if pinIds is not None:
+            _fill_int(pinIds, order)
+            if pinData is not None:
+                _fill_arg(pinData, values)
+            return None
+        return (MIntArray(order), MDoubleArray(values))
+
+    def setPinUVs(self, pinIds, pinData, uvSet=None):
+        name = uvSet or self.getCurrentUVSetName()
+        store = _mesh_facts(self)["pin"].setdefault(name, {})
+        pairs = list(zip(pinIds, pinData))
+        for i, value in pairs:
+            store[int(i)] = float(value)
+            try:
+                _cmds.polyPinUV("%s.map[%d]" % (self._nm(), int(i)), value=float(value), operation=1)
+            except RuntimeError:
+                pass
+        return self
+
+    # Blind data
+
+    def createBlindDataType(self, blindDataId, longNames, shortNames, formatNames):
+        longs, shorts, forms = list(longNames), list(shortNames), list(formatNames)
+        if not (len(longs) == len(shorts) == len(forms)):
+            _fail(message="Blind data names and formats must be the same length")
+        host = {"int": "int", "long": "int", "float": "float", "double": "double", "boolean": "boolean", "bool": "boolean", "string": "string", "binary": "binary"}
+        kinds = [host.get(str(f), "double") for f in forms]
+        _blind_types[int(blindDataId)] = {"long": longs, "short": shorts, "formats": [str(f) for f in forms]}
+        try:
+            _cmds.blindDataType(typeId=int(blindDataId), dataType=kinds, longDataName=longs, shortDataName=shorts)
+        except RuntimeError:
+            pass
+        return self
+
+    def isBlindDataTypeUsed(self, blindDataId):
+        for typ in (MFn.kMeshVertComponent, MFn.kMeshEdgeComponent, MFn.kMeshPolygonComponent):
+            for attr in (_blind_type(blindDataId) or {}).get("long", []):
+                if _blind_scan(self, typ, blindDataId, attr):
+                    return True
+        return False
+
+    def getBlindDataTypes(self, compType, blindDataIds=None):
+        ids = []
+        for data_id, typ in _blind_types.items():
+            for attr in typ.get("long", []):
+                if _blind_scan(self, compType, data_id, attr):
+                    ids.append(data_id)
+                    break
+        ids.sort()
+        if blindDataIds is not None:
+            _fill_int(blindDataIds, ids)
+            return None
+        return MIntArray(ids)
+
+    def getBlindDataAttrNames(self, blindDataId, longNames=None, shortNames=None, formatNames=None):
+        typ = _blind_type(blindDataId)
+        if typ is None:
+            typ = {"long": [], "short": [], "formats": []}
+            try:
+                typ["long"] = list(_cmds.blindDataType(q=True, typeId=int(blindDataId), longNames=True) or [])
+                typ["short"] = list(_cmds.blindDataType(q=True, typeId=int(blindDataId), shortNames=True) or [])
+                typ["formats"] = list(_cmds.blindDataType(q=True, typeId=int(blindDataId), typeNames=True) or [])
+            except RuntimeError:
+                pass
+            _blind_types[int(blindDataId)] = typ
+        if longNames is not None:
+            _fill_arg(longNames, typ["long"])
+            if shortNames is not None:
+                _fill_arg(shortNames, typ["short"])
+            if formatNames is not None:
+                _fill_arg(formatNames, typ["formats"])
+            return None
+        return (MStringArray(typ["long"]), MStringArray(typ["short"]), MStringArray(typ["formats"]))
+
+    def getFaceVertexBlindDataIndex(self, faceIndex, vertexIndex, blindDataIndex=None):
+        m = self._m()
+        c = m.corner(int(faceIndex), int(vertexIndex))
+        if blindDataIndex is not None:
+            _put_arg(blindDataIndex, c)
+            return None
+        return c
+
+    def getBlindDataFaceVertexIndices(self, blindDataIndex, faceIndex=None, vertexIndex=None):
+        m = self._m()
+        f, local = _corner_face(m, int(blindDataIndex))
+        if f < 0:
+            return False
+        if faceIndex is not None:
+            _put_arg(faceIndex, f)
+            _put_arg(vertexIndex, m.connects[int(blindDataIndex)])
+            return None
+        return (f, m.connects[int(blindDataIndex)])
+
+    def _is_component_type(self, value):
+        return value in (MFn.kMeshVertComponent, MFn.kMeshEdgeComponent, MFn.kMeshPolygonComponent, MFn.kMeshVtxFaceComponent)
+
+    def hasBlindData(self, *args):
+        if len(args) == 1:
+            return bool(self.getBlindDataTypes(args[0]))
+        if len(args) == 2:
+            if self._is_component_type(args[1]) and not self._is_component_type(args[0]):
+                comp, typ = args
+                return bool(self.getBlindDataTypes(typ))
+            typ, data_id = args
+            return data_id in list(self.getBlindDataTypes(typ))
+        if len(args) >= 3:
+            comp, typ, data_id = args[:3]
+            for attr in (_blind_type(data_id) or {}).get("long", []):
+                if _blind_value(self, comp, typ, data_id, attr) is not None:
+                    return True
+            return False
+        return False
+
+    def hasBlindDataComponentId(self, compID, compType, blindDataId=None):
+        if blindDataId is None:
+            return bool(self.getBlindDataTypes(compType))
+        return self.hasBlindData(compID, compType, blindDataId)
+
+    def _blind_get_any(self, compID, compType, blindDataId, attr, cast):
+        value = _blind_value(self, compID, compType, blindDataId, attr)
+        if value is None:
+            return None
+        if cast is bool:
+            return bool(value)
+        if cast is int:
+            return int(value)
+        if cast is str:
+            return value if isinstance(value, str) else str(value)
+        return float(value)
+
+    def _blind_from_args(self, args, cast):
+        if len(args) >= 4 and isinstance(args[3], str):
+            comp, typ, data_id, attr = args[:4]
+            value = self._blind_get_any(comp, typ, data_id, attr, cast)
+            out = args[4] if len(args) > 4 else None
+            if out is not None:
+                _put_arg(out, value if value is not None else (0 if cast is not bool and cast is not str else cast() if cast is str else False))
+                return None
+            return value
+        if len(args) >= 3 and isinstance(args[2], str):
+            typ, data_id, attr = args[:3]
+            comps, data = args[3], args[4]
+            scan = _blind_scan(self, typ, data_id, attr)
+            found = [c for c in comps if c in scan]
+            _fill_int(comps, found)
+            values = [scan[c] for c in found]
+            if cast is bool:
+                _fill_int(data, [1 if v else 0 for v in values])
+            elif cast is int:
+                _fill_int(data, [int(v) for v in values])
+            elif cast is str:
+                _fill_arg(data, [str(v) for v in values])
+            else:
+                _fill_arg(data, [float(v) for v in values])
+            return None
+        _fail()
+
+    def _blind_set_args(self, args, cast):
+        if len(args) >= 5 and isinstance(args[3], str):
+            comp, typ, data_id, attr, value = args[:5]
+            if cast is bool:
+                value = bool(value)
+            elif cast is int:
+                value = int(value)
+            elif cast is str:
+                value = str(value)
+            else:
+                value = float(value)
+            _blind_set(self, comp, typ, data_id, attr, value)
+            return self
+        if len(args) >= 4 and isinstance(args[2], str):
+            comps, typ, data_id, attr, data = args[:5]
+            values = list(data) if isinstance(data, (list, tuple)) else [data] * len(comps)
+            for comp, value in zip(comps, values):
+                if cast is bool:
+                    value = bool(value)
+                elif cast is int:
+                    value = int(value)
+                elif cast is str:
+                    value = str(value)
+                else:
+                    value = float(value)
+                _blind_set(self, comp, typ, data_id, attr, value)
+            return self
+        _fail()
+
+    def getIntBlindData(self, *args):
+        return self._blind_from_args(args, int)
+
+    def getFloatBlindData(self, *args):
+        return self._blind_from_args(args, float)
+
+    def getDoubleBlindData(self, *args):
+        return self._blind_from_args(args, float)
+
+    def getBoolBlindData(self, *args):
+        return self._blind_from_args(args, bool)
+
+    def getStringBlindData(self, *args):
+        return self._blind_from_args(args, str)
+
+    def getBinaryBlindData(self, *args):
+        return self._blind_from_args(args, str)
+
+    def setIntBlindData(self, *args):
+        return self._blind_set_args(args, int)
+
+    def setFloatBlindData(self, *args):
+        return self._blind_set_args(args, float)
+
+    def setDoubleBlindData(self, *args):
+        return self._blind_set_args(args, float)
+
+    def setBoolBlindData(self, *args):
+        return self._blind_set_args(args, bool)
+
+    def setStringBlindData(self, *args):
+        return self._blind_set_args(args, str)
+
+    def setBinaryBlindData(self, *args):
+        return self._blind_set_args(args, str)
+
+    def stringBlindDataComponentId(self, compID, compType, blindDataId, attrName):
+        value = _blind_value(self, compID, compType, blindDataId, attrName)
+        return "" if value is None else str(value)
+
+    def binaryBlindDataComponentId(self, compID, compType, blindDataId, attrName):
+        value = _blind_value(self, compID, compType, blindDataId, attrName)
+        return b"" if value is None else value
+
+    def clearBlindData(self, *args):
+        if len(args) >= 4 and isinstance(args[3], str):
+            comp, typ, data_id, attr = args[:4]
+            _blind_clear(self, comp, typ, data_id, attr)
+        elif len(args) >= 3 and isinstance(args[2], str):
+            typ, data_id, attr = args[:3]
+            for comp in range(_blind_component_count(self, typ)):
+                _blind_clear(self, comp, typ, data_id, attr)
+        elif len(args) >= 3 and not isinstance(args[1], str):
+            comp, typ, data_id = args[:3]
+            _blind_clear(self, comp, typ, data_id)
+        elif len(args) >= 2 and not isinstance(args[1], str):
+            typ, data_id = args[:2]
+            for comp in range(_blind_component_count(self, typ)):
+                _blind_clear(self, comp, typ, data_id)
+        elif args:
+            typ = args[0]
+            for data_id in list(_blind_types):
+                for comp in range(_blind_component_count(self, typ)):
+                    _blind_clear(self, comp, typ, data_id)
+        return self
 
 
 def _pending_write(m, index, q):
