@@ -6186,6 +6186,72 @@ class MFnNonExtendedLight(MFnDagNode):
         return self._write("dmapFocus", float(depth_map_focus), "double")
 
 
+class MFnPointLight(MFnNonExtendedLight):
+    """Create and attach to point light nodes in the scene."""
+
+    def __init__(self, obj=None, ret=None):
+        try:
+            super().__init__(obj)
+        except RuntimeError:
+            if ret is None:
+                raise
+            ret.set(False, MStatus.kInvalidParameter)
+        else:
+            if ret is not None:
+                ret.setSuccess()
+
+    @staticmethod
+    def className():
+        return "MFnPointLight"
+
+    def type(self):
+        return MFn.kPointLight
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or not obj.hasFn(MFn.kPointLight):
+            _fail(message="Expected a point light")
+        return super().setObject(obj)
+
+    def create(self, parent=None, UIvisible=True, wantTransform=False, ReturnStatus=None):
+        import maya.cmds as cmds
+
+        if isinstance(parent, bool):
+            if isinstance(UIvisible, MStatus):
+                ReturnStatus = UIvisible
+            parent = None
+        elif isinstance(wantTransform, MStatus):
+            ReturnStatus, wantTransform = wantTransform, False
+
+        try:
+            kwargs = {"skipSelect": True}
+            if parent is not None:
+                if not isinstance(parent, MObject):
+                    _fail(message="Expected a transform parent")
+                if parent.isNull() and not wantTransform:
+                    _fail(message="A point light shape needs a parent")
+                if not parent.isNull():
+                    if not parent.hasFn(MFn.kTransform):
+                        _fail(message="Expected a transform parent")
+                    if wantTransform:
+                        parent = MFnDagNode().create("transform", parent=parent)
+                    kwargs["parent"] = MFnDagNode(parent).fullPathName()
+            name = cmds.createNode("pointLight", **kwargs)
+            self.setObject(_to1(_om2._node_object(_om2._node_id_named(name))))
+        except RuntimeError:
+            if ReturnStatus is None:
+                raise
+            ReturnStatus.set(False, MStatus.kFailure)
+            return MObject()
+        if ReturnStatus is not None:
+            ReturnStatus.setSuccess()
+        return self.object()
+
+
 class _SmoothInt(int):
     def __call__(self):
         return int(self)

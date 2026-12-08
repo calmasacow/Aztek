@@ -117,7 +117,7 @@ MFnPhongShader		missing class	7	0	7	(whole class)
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData		missing class	10	0	10	(whole class)		
-MFnPointLight		missing class	5	0	5	(whole class)		
+MFnPointLight	maya.OpenMaya	present	5	5	0			
 MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader		missing class	12	0	12	(whole class)		
 MFnSet	maya.OpenMaya	present	19	57	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
