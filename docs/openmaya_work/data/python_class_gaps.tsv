@@ -109,7 +109,7 @@ MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault;
 MFnNumericData	maya.OpenMaya	present	26	30	0			
 MFnNurbsCurve	maya.OpenMaya	present	43	108	16	area; copy; createWithEditPoints; cv; cvs; distanceToPoint; getDerivativesAtParm; hasHistoryOnCreate; isPlanar; makeMultipleEndKnots; normal; rebuild; removeKnot; reverse; setKnot; setKnots		kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
-MFnNurbsSurface	maya.OpenMaya	present	86	130	54	assignUV; assignUVs; boundaryType; clearUVs; copy; cv; cvsInU; cvsInV; edge; getAssignedUVs; getConnectedShaders; getDataObject; getKnotDomain; getKnotsInU; getKnotsInV; getPatchUV; getPatchUVid; getPatchUVs; getTangents; getTrimBoundaries; getUV; getUVs; hasHistoryOnCreate; intersect; isBezier; isFlipNorm; isFoldedOnBispan; isKnotU; isKnotV; isPointInTrimmedRegion; isUniform; numBoundaries; numEdges; numNonZeroSpansInU; numNonZeroSpansInV; numRegions; numUVs; projectCurve; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; setCV; setCVs; setKnotInU; setKnotInV; setKnotsInU; setKnotsInV; setUV; setUVs; tesselate; trim; trimWithBoundaries; updateSurface		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
+MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
