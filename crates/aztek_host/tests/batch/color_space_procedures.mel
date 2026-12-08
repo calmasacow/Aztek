@@ -1,0 +1,98 @@
+// Colour-space Attribute Editor controls through the bundled startup script.
+
+source colorSpaceProcedures;
+
+if (size(getInputColorSpaceNames()) == 0)
+    error "the scene should offer at least one input colour space.";
+
+string $shape = `createNode file -n batchImage`;
+window -width 420 -height 520 batchColorWin;
+columnLayout batchColorColumn;
+
+AEcolorSpaceNew($shape + ".colorSpace");
+showWindow batchColorWin;
+
+string $base = "batchColorWin|batchColorColumn|colorSpaceColumnLayout|colorSpaceRowLayout|colorSpaceMenu";
+string $warning = "batchColorWin|batchColorColumn|colorSpaceColumnLayout|colorSpaceWarningText";
+if (!`button -query -exists $base`)
+    error "the colour-space button should exist.";
+if (`button -query -label $base` == "")
+    error "the colour-space button should show the current space.";
+
+updateColorSpaceFromMenuPopup($base, $warning, "Raw", ($shape + ".colorSpace"));
+if (`getAttr ($shape + ".colorSpace")` != "Raw")
+    error "choosing Raw should write the plug.";
+if (`button -query -label $base` != "Raw")
+    error "choosing Raw should relabel the button.";
+
+setAttr ($shape + ".colorSpace") -type "string" "sRGB";
+onColorSpaceProceduresAttributeChange($base, $warning, ($shape + ".colorSpace"));
+if (`button -query -label $base` != "sRGB")
+    error "the attribute change should refresh the button.";
+onColorSpaceProceduresConfigChange(($shape + ".colorSpace"), $base);
+onColorSpaceProceduresEnableChange(($shape + ".colorSpace"), $base);
+AEcolorSpaceReplace($shape + ".colorSpace");
+
+AEinvertViewNameUsedNew($shape + ".viewNameUsed");
+AEinvertViewNameStrNew($shape + ".viewNameStr");
+string $used = "batchColorWin|batchColorColumn|invertViewNameUsedColumnLayout|invertViewNameUsedRowLayout|invertViewNameUsedCheckBox";
+string $view = "batchColorWin|batchColorColumn|invertViewNameStrColumnLayout|invertViewNameStrRowLayout|invertViewNameStrOptionMenu";
+if (`optionMenu -query -value $view` != "<N/A>")
+    error "an unused view-name control should read not applicable.";
+
+checkBox -edit -value true $used;
+setViewNameUsedAttrCB($used, ($shape + ".viewNameUsed"));
+if (`optionVar -query ("csViewUsed_" + $shape)` != 1)
+    error "the use switch should be kept on.";
+updateInvertViewNameStrMenu(($shape + ".viewNameStr"), $view);
+string $picked = `optionMenu -query -value $view`;
+setViewNameStrAttrCB(($shape + ".viewNameStr"), $view);
+if (`optionVar -query ("csViewName_" + $shape)` != $picked)
+    error "the chosen view name should be stored.";
+checkBox -edit -value false $used;
+setViewNameUsedAttrCB($used, ($shape + ".viewNameUsed"));
+if (`optionVar -query ("csViewName_" + $shape)` != "<N/A>")
+    error "switching the use off should clear the name.";
+onViewNameUsedAttrEnable(($shape + ".viewNameUsed"), $used);
+onViewNameUsedAttrChange(($shape + ".viewNameUsed"), $used);
+onViewNameStrAttrEnable(($shape + ".viewNameStr"), $view);
+onViewNameStrAttrChange(($shape + ".viewNameStr"), $view);
+onInvertViewNameUsedWhenColorSpaceAttrChange(($shape + ".colorSpace"), ($shape + ".viewNameUsed"), $used);
+AEinvertViewNameUsedReplace($shape + ".viewNameUsed");
+AEinvertViewNameStrReplace($shape + ".viewNameStr");
+
+AEignoreColorSpaceNew($shape + ".ignoreColorSpaceFileRules");
+string $ignore = "batchColorWin|batchColorColumn|ignoreColorSpaceColumnLayout|ignoreColorSpaceRowLayout|ignoreColorSpaceCheckBox";
+checkBox -edit -value true $ignore;
+setIgnoreColorSpaceAttrCB(($shape + ".ignoreColorSpaceFileRules"), $ignore);
+if (!`getAttr ($shape + ".ignoreColorSpaceFileRules")`)
+    error "the ignore switch should be stored on the plug.";
+onIgnoreColorSpaceAttrEnable(($shape + ".ignoreColorSpaceFileRules"), $ignore);
+onIgnoreColorSpaceAttrChange(($shape + ".ignoreColorSpaceFileRules"), $ignore);
+AEignoreColorSpaceReplace($shape + ".ignoreColorSpaceFileRules");
+
+window batchColorWinA;
+columnLayout batchColorColA;
+PPcolorSpaceControl(($shape + ".colorSpace"), "Input Color", "");
+if (!`button -query -exists "batchColorWinA|batchColorColA|colorSpaceColumnLayout|colorSpaceRowLayout|colorSpaceMenu"`)
+    error "the custom colour-space entry point should build the control.";
+
+window batchColorWinB;
+columnLayout batchColorColB;
+PPinvertViewNameUsedControl(($shape + ".viewNameUsed"), "Use View", "");
+if (!`checkBox -query -exists "batchColorWinB|batchColorColB|invertViewNameUsedColumnLayout|invertViewNameUsedRowLayout|invertViewNameUsedCheckBox"`)
+    error "the custom view-used entry point should build the control.";
+
+window batchColorWinC;
+columnLayout batchColorColC;
+PPinvertViewNameStrControl(($shape + ".viewNameStr"), "View", "");
+if (!`optionMenu -query -exists "batchColorWinC|batchColorColC|invertViewNameStrColumnLayout|invertViewNameStrRowLayout|invertViewNameStrOptionMenu"`)
+    error "the custom view entry point should build the control.";
+
+window batchColorWinD;
+columnLayout batchColorColD;
+PPignoreColorSpaceControl(($shape + ".ignoreColorSpaceFileRules"), "Ignore", "");
+if (!`checkBox -query -exists "batchColorWinD|batchColorColD|ignoreColorSpaceColumnLayout|ignoreColorSpaceRowLayout|ignoreColorSpaceCheckBox"`)
+    error "the custom ignore entry point should build the control.";
+
+print "colorSpaceProcedures batch check passed.\n";
