@@ -676,6 +676,7 @@ the script uses it.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
+- OpenMayaMPx 1.0 MPxImagePlane: the host has no image plane node, so the documented attribute objects are class-level descriptions a plug-in replaces, `loadImageMap` reads the frame-numbered file through `MImage`, and `refreshImage`/`setImageDirty` only mark the base's own state because no node displays the picture.
 - OpenMaya 1.0 MItSubdFace: the host has no subdivision surface node, so the iterator walks the faces of the polygon cage `MFnSubd` builds and of the Catmull-Clark levels worked out from it; `index` is that level's global polygon id, as `MFnSubd.polygonCount` and `polygonIsValid` use it.
 - OpenMayaMPx 1.0 MPxAssembly: the host cannot register an assembly node, so the base carries the representation and activation sequence for a plug-in that overrides the pure calls; the edit builders (`addSetAttrEdit` and the rest) fail with kFailure because the host keeps no assembly edit store, and an unregistered instance's `typeName`, `name` and `thisMObject` answer with empty values.
 

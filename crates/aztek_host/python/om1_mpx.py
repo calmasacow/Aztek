@@ -6,6 +6,8 @@ import aztek.api.OpenAztek as _om2
 import aztek.api.OpenAztekUI as _omui2
 import aztek.OpenAztek as _om1
 import aztek.OpenAztekAnim as _oma1
+import os as _os
+import re as _re
 
 
 def _result_array_kind(items):
@@ -265,6 +267,92 @@ class MPxAssembly(MPxNode):
 
     def addParentEdit(self, targetAssembly, childNodeName, parentNodeName, parameters, editData=None):
         return self._no_edit_store()
+
+
+def _image_plane_file(name, frame):
+    """The file a frame number points at: the <f> token, a run of #s and %d are all filled in."""
+    if "<f>" in name:
+        return name.replace("<f>", "%d" % int(frame))
+    run = _re.search(r"#+", name)
+    if run is not None:
+        digits = "%0*d" % (len(run.group()), int(frame))
+        return name[: run.start()] + digits + name[run.end():]
+    if "%d" in name:
+        try:
+            return name % int(frame)
+        except TypeError:
+            return name
+    return name
+
+
+class MPxImagePlane(MPxNode):
+    """The base of an image plane node: loading its image and resolving its frame-numbered file name.
+
+    An image plane node is not a scene type the host has, so the class carries the documented attributes and the file
+    calls; refreshing the picture only marks the base's own state because no node displays it.
+    """
+
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._image_dirty = False
+        self._refreshes = 0
+
+    @staticmethod
+    def className():
+        return "MPxImagePlane"
+
+    def type(self):
+        return MPxNode.kImagePlaneNode
+
+    def loadImageMap(self, fileName, frame, image):
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="loadImageMap needs an MImage")
+        name = _image_plane_file(str(fileName), int(frame))
+        if not name or not _os.path.exists(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name or fileName,))
+        image.readFromFile(name)
+        self._image_dirty = False
+        return None
+
+    def getExactImageFile(self, refFileName, actualName=None):
+        name = self.exactImageFile(refFileName)
+        if isinstance(actualName, list):
+            actualName[:] = [name]
+        return bool(name)
+
+    def exactImageFile(self, refFileName):
+        import maya.cmds as cmds
+
+        try:
+            frame = int(round(float(cmds.currentTime(query=True))))
+        except Exception:
+            frame = 0
+        name = _image_plane_file(str(refFileName), frame)
+        return name if name and _os.path.exists(name) else ""
+
+    def refreshImage(self):
+        self._image_dirty = False
+        self._refreshes += 1
+        return None
+
+    def setImageDirty(self):
+        self._image_dirty = True
+        return None
+
+
+_IMAGE_PLANE_ATTRS = (
+    "imageType", "imageName", "useFrameExtension", "frameExtension", "coverage", "coverageX", "coverageY",
+    "coverageOrigin", "coverageOriginX", "coverageOriginY", "sourceTexture", "fit", "displayMode",
+    "displayOnlyIfCurrent", "colorGain", "colorGainR", "colorGainG", "colorGainB", "colorOffset", "colorOffsetR",
+    "colorOffsetG", "colorOffsetB", "alphaGain", "shadingSamplesOverride", "shadingSamples", "maxShadingSamples",
+    "lockedToCamera", "depth", "squeezeCorrection", "size", "sizeX", "sizeY", "offset", "offsetX", "offsetY",
+    "center", "centerX", "centerY", "centerZ", "width", "height", "visibleInReflections", "visibleInRefractions",
+    "rotate", "alreadyPremult", "useDepthMap", "composite", "depthOversample", "separateDepth", "depthFile",
+    "depthBias", "depthScale",
+)
+for _n in _IMAGE_PLANE_ATTRS:
+    setattr(MPxImagePlane, _n, _om2._builtin_attr(_n))
+del _n
 
 
 class cvar:
