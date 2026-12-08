@@ -49,7 +49,7 @@ MEdit		missing class	10	0	10	(whole class)
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance
 MEvaluationGraph		missing class	6	0	6	(whole class)		
 MEvaluationManager		missing class	4	0	4	(whole class)		
-MEvaluationNode		missing class	15	0	15	(whole class)		
+MEvaluationNode	maya.OpenMaya	present	15	15	0			
 MEvaluationNodeIterator		missing class	8	0	8	(whole class)		
 MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoAction
 MExternalContentInfoTable		missing class	7	0	7	(whole class)		
@@ -62,7 +62,7 @@ MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance
 MFloatPoint	maya.OpenMaya	present	22	12	1	setCast		kTolerance
 MFloatPointArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatVector	maya.OpenMaya	present	24	26	0			kTolerance; kWaxis; kXaxis; kYaxis; kZaxis
-MFloatVectorArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MFloatVectorArray	maya.OpenMaya	present	20	22	0			
 MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute; kAimMatrix; kAnd; kAngleToDoubleNode; kArubaTesselate; kAverage; kAxisFromMatrix; kBlendFalloff; kBlendMatrix; kCeil; kClampRange; kColumnFromMatrix; kComponentFalloff; kComponentMatch; kComposeMatrix; kCos; kCreaseSet; kCrossProduct; kDecomposeMatrix; kDeterminant; kDivide; kDotProduct; kDoubleToAngleNode; kEqual; kFalloffEval; kFloor; kGreaterThan; kInverseLinearInterpolation; kKeyingGroup; kLength; kLessThan; kLinearInterpolation; kLog; kMax; kMentalRayTexture; kMin; kModulo; kMultiply; kMultiplyPointByMatrix; kMultiplyVectorByMatrix; kNegate; kNormalize; kNot; kOpaqueAttribute; kOpenPBRSurface; kOr; kPIConstant; kParentMatrix; kPickMatrix; kPolyAxis; kPolyBevelCutback; kPolyCBoolOp; kPolyPassThru; kPolyReFormManip; kPolyReFormManipContainer; kPolySmartExtrude; kPolySmartExtrudeManip; kPolyUnsmooth; kPower; kPrimitiveFalloff; kProximityFalloff; kReForm; kReorderUVSet; kRotateVector; kRotationFromMatrix; kRound; kRowFromMatrix; kScaleFromMatrix; kSequenceManager; kSequencer; kShot; kShotLabel; kSin; kSmoothStep; kSubsetFalloff; kSubtract; kSum; kTan; kTransferFalloff; kTranslationFromMatrix; kTruncate; kUfeProxyTransform; kUniformFalloff; kWeightFunctionData
 MFnAmbientLight		missing class	11	0	11	(whole class)		
 MFnAnisotropyShader	maya.OpenMaya	present	21	21	0			
@@ -85,7 +85,7 @@ MFnDirectionalLight		missing class	9	0	9	(whole class)
 MFnDoubleArrayData		missing class	10	0	10	(whole class)		
 MFnDoubleIndexedComponent	maya.OpenMaya	present	11	18	2	getCompleteData; setCompleteData		
 MFnEnumAttribute	maya.OpenMaya	present	13	84	4	defaultValue; fieldIndex; getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
-MFnExpression		missing class	15	0	15	(whole class)		
+MFnExpression	maya.OpenMaya	present	15	15	0			
 MFnFalloffData		missing class	6	0	6	(whole class)		
 MFnFloatArrayData		missing class	10	0	10	(whole class)		
 MFnFloatVectorArrayData		missing class	10	0	10	(whole class)		
@@ -167,7 +167,7 @@ MItSurfaceCV		missing class	17	0	17	(whole class)
 MIteratorType		missing class	9	0	9	(whole class)		
 MLockMessage		missing class	4	0	4	(whole class)		
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
-MMatrixArray	maya.OpenMaya	present	19	18	4	begin; cbegin; cend; end		
+MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector		missing class	6	0	6	(whole class)		
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
 MMessage	maya.OpenMaya	present	8	7	3	registeringCallableScript; setRegisteringCallableScript; stopRegisteringCallableScript		
@@ -241,7 +241,7 @@ MSpinLock		missing class	5	0	5	(whole class)
 MStatus	maya.OpenMaya	present	13	14	3	pAPIerror; set; setSuccess		
 MStreamUtils		missing class	12	0	12	(whole class)		
 MString	maya.OpenMaya	present	40	77	0			
-MStringArray	maya.OpenMaya	present	20	19	4	begin; cbegin; cend; end		
+MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
 MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery		

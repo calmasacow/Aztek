@@ -581,6 +581,181 @@ def _make_dag(type_name, name, parent):
     return id
 
 
+class MEvaluationNodeIterator:
+    """Walks the dirty plugs of an evaluation node. The host evaluates its dependency graph directly, so there is
+    nothing to walk and every iterator starts finished."""
+
+    def __init__(self, node=None, status=None):
+        self._node = node
+
+    def plug(self):
+        return MPlug()
+
+    def isDone(self):
+        return True
+
+    def next(self):
+        return None
+
+    def reset(self):
+        return None
+
+    @staticmethod
+    def className():
+        return "MEvaluationNodeIterator"
+
+
+class MEvaluationNode:
+    """One node of an evaluation graph. The host has no separate evaluation graph, so a node is an empty placeholder:
+    counts are zero, relations come back empty and the queries answer false."""
+
+    __slots__ = ("_source",)
+
+    def __init__(self, src=None):
+        self._source = src if isinstance(src, MEvaluationNode) else None
+
+    def parentCount(self):
+        return 0
+
+    def childCount(self):
+        return 0
+
+    def parent(self, index):
+        return MEvaluationNode()
+
+    def child(self, index):
+        return MEvaluationNode()
+
+    def iterator(self, status=None):
+        return MEvaluationNodeIterator(self)
+
+    def dirtyPlugExists(self, attribute, status=None):
+        return False
+
+    def dirtyPlug(self, attribute, status=None):
+        return MPlug()
+
+    def dependencyNode(self, status=None):
+        return MObject()
+
+    def datablock(self, status=None):
+        return MDataBlock({}, {}, {}, MTime())
+
+    def connect(self, child, status=None):
+        return None
+
+    def skipEvaluation(self, attribute, allowSingleDownstreamDependency=False, status=None):
+        return None
+
+    def skippingEvaluation(self, attribute, status=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationNode"
+
+
+def _copy_object(dst, src):
+    """Puts what one MObject names into another, as an out argument is filled."""
+    if dst is None or src is None:
+        return
+    for slot in ("_kind", "_id", "_attr", "_comp", "_data", "_fn", "_source"):
+        setattr(dst, slot, getattr(src, slot, None))
+
+
+class MFnExpression(MFnDependencyNode):
+    """The expression node's function set. The node keeps its source, the object bare attribute names belong to and
+    its unit conversion mode; the host's expression evaluator does the rest."""
+
+    kAll = 0
+    kNone = 1
+    kAngularOnly = 2
+
+    def _check(self, obj):
+        super()._check(obj)
+        if obj._kind == "node" and obj.apiType() != MFn.kExpression:
+            _fail(message="Object is incompatible with this method")
+
+    def _object_name(self, obj):
+        if obj is None or not isinstance(obj, MObject) or obj.isNull():
+            return ""
+        return _api("node.info", id=_check_node(obj))["path"]
+
+    def create(self, expression, object=None, status=None):
+        kw = {"s": str(expression)}
+        name = self._object_name(object)
+        if name:
+            kw["o"] = name
+        made = _cmds.expression(**kw)
+        self._obj = _node_object(_node_id_named(made))
+        return MObject(self._obj)
+
+    def expression(self, status=None):
+        return _cmds.expression(self._nm(), q=True)
+
+    def setExpression(self, expression, status=None):
+        _cmds.expression(self._nm(), e=True, s=str(expression))
+        return None
+
+    def getExpression(self, expression, status=None):
+        text = self.expression()
+        if expression is not None:
+            if hasattr(expression, "set"):
+                expression.set(text)
+            elif isinstance(expression, list):
+                expression[:] = [text]
+        return None
+
+    def getDefaultObject(self, object, status=None):
+        name = _cmds.expression(self._nm(), q=True, object=True)
+        if name:
+            try:
+                _copy_object(object, _node_object(_node_id_named(name)))
+            except RuntimeError:
+                pass
+        return None
+
+    def setDefaultObject(self, object, status=None):
+        if object is None or not isinstance(object, MObject) or object.isNull():
+            _fail(status="kInvalidParameter", message="Unexpected Internal Failure")
+        _cmds.expression(self._nm(), e=True, o=self._object_name(object))
+        return None
+
+    def isAnimated(self, status=None):
+        return bool(_cmds.expression(self._nm(), q=True, animated=True))
+
+    def setAnimated(self, value=False, status=None):
+        _cmds.expression(self._nm(), e=True, animated=1 if value else 0)
+        return None
+
+    def evaluate(self, result, status=None):
+        values = _cmds.getAttr(self._nm() + ".output")
+        if not isinstance(values, (list, tuple)):
+            values = [values]
+        numbers = [float(v) for v in values]
+        if result is not None:
+            if hasattr(result, "setLength"):
+                result.setLength(len(numbers))
+                for i, v in enumerate(numbers):
+                    result.set(v, i)
+            elif isinstance(result, list):
+                result[:] = numbers
+        return None
+
+    _UNIT_NAMES = ("all", "none", "angularOnly")
+
+    def unitConversion(self, status=None):
+        name = _cmds.expression(self._nm(), q=True, unitConversion=True)
+        try:
+            return self._UNIT_NAMES.index(name)
+        except ValueError:
+            return MFnExpression.kAll
+
+    def setUnitConversion(self, conversion, status=None):
+        _cmds.expression(self._nm(), e=True, unitConversion=self._UNIT_NAMES[int(conversion) % 3])
+        return None
+
+
 class MFnDagNode(MFnDependencyNode):
     kNextPos = 0xFF
     kUseDefaultColor = 0
