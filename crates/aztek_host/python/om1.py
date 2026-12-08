@@ -1008,6 +1008,19 @@ def _array_body():
 
 
 MIntArray = _v1(_om2.MIntArray, _array_body())
+
+
+def _i64_set_length(self, length):
+    _om2.MInt64Array.setLength(self, length)
+    return None
+
+
+def _i64_copy(self, source):
+    _om2.MInt64Array.copy(self, source)
+    return None
+
+
+MInt64Array = _v1(_om2.MInt64Array, dict(_array_body(), setLength=_i64_set_length, copy=_i64_copy))
 MFloatArray = _v1(_om2.MFloatArray, _array_body())
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
 
