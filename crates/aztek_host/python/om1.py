@@ -1201,6 +1201,55 @@ class MScriptUtil:
         array[:] = [float(x) for x in values]
 
 
+class MAutoCLMem:
+    """A counted OpenCL memory handle. The host has no OpenCL device, so the handle a script brings is kept and the
+    documented empty and null answers are read from it; attach, detach and reset never allocate or free device memory."""
+
+    def __init__(self, value=None, noRef=None):
+        self._mem = value._mem if isinstance(value, MAutoCLMem) else value
+
+    def attach(self, value):
+        self._mem = value._mem if isinstance(value, MAutoCLMem) else value
+        return None
+
+    def detach(self):
+        held = self._mem
+        self._mem = None
+        return held
+
+    def reset(self):
+        self._mem = None
+        return None
+
+    def get(self):
+        return self._mem
+
+    def isNull(self):
+        return self._mem is None
+
+    def getReadOnlyRef(self):
+        return self._mem
+
+    def getReferenceForAssignment(self):
+        return self._mem
+
+    def __bool__(self):
+        return self._mem is not None
+
+    def _order(self):
+        return (0, 0) if self._mem is None else (1, id(self._mem))
+
+    def __eq__(self, other):
+        return self._mem == (other._mem if isinstance(other, MAutoCLMem) else other)
+
+    def __lt__(self, other):
+        return self._order() < (other._order() if isinstance(other, MAutoCLMem) else (0, 0))
+
+    def swap(self, other):
+        self._mem, other._mem = other._mem, self._mem
+        return None
+
+
 def _fill_rotation(out, rot):
     """An MEulerRotation or MQuaternion out argument, or a double[3]/[4] pointer, takes `rot` in its own kind."""
     if isinstance(out, _om2.MQuaternion):
