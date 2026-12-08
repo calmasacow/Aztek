@@ -76,6 +76,14 @@ d[0].setName("changed")
 print(c[0].name(), d[0].name())
 s = c[0:2]
 print(type(s).__name__, s.length(), [s[i].name() for i in range(s.length())])
+it = c.begin()
+print(it == c.cbegin(), next(it).name(), next(it).name())
+print(c.end() == c.cend(), c.begin() != c.end())
+try:
+    next(it)
+    print("more")
+except StopIteration:
+    print("done")
 "#,
         &[
             "MAttributeSpecArray 0 8 MAttributeSpecArray",
@@ -92,6 +100,9 @@ print(type(s).__name__, s.length(), [s[i].name() for i in range(s.length())])
             "2 True bar",
             "foo changed",
             "MAttributeSpecArray 2 ['foo', 'bar']",
+            "True foo bar",
+            "True True",
+            "done",
         ],
     );
 }

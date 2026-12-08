@@ -33,6 +33,9 @@ fn curves() {
     expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\ncmds.newScene()", &[]);
     expect(
         r#"
+doc = "type create createWithEditPoints copy reverse makeMultipleEndKnots cv getCV setCV form degree numCVs numSpans numKnots getKnotDomain getKnots setKnots setKnot cvs getCVs setCVs knot removeKnot isPointOnCurve getPointAtParam getParamAtPoint isParamOnCurve normal tangent getDerivativesAtParm isPlanar closestPoint distanceToPoint area length findParamFromLength findLengthFromParam hasHistoryOnCreate updateCurve rebuild className".split()
+print(all(hasattr(om.MFnNurbsCurve, n) for n in doc), [n for n in doc if not hasattr(om.MFnNurbsCurve, n)])
+
 def as_fn(name):
     sel = om.MSelectionList(); sel.add(name)
     dp = om.MDagPath(); sel.getDagPath(0, dp)
@@ -106,6 +109,7 @@ except RuntimeError as e:
     print("removeKnot", "(kNotImplemented)" in str(e))
 "#,
         &[
+            "True []",
             "12.5",
             "False True",
             "False 2 True",

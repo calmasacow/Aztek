@@ -161,6 +161,7 @@ cmds.delete(n)
 "#
         ),
         &[
+            "True []",
             "['handleProbeV1']",
             "kind True True 0",
             "addr 0 []",
