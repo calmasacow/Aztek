@@ -102,6 +102,9 @@ impl Prof {
     }
 
     fn cat_index(&self, name: &str) -> Option<usize> {
+        // The interface-events category was listed as "Maya Qt" before it took the product's name: saved profiler
+        // files and scripts may still ask for it by the old name.
+        let name = if name == "Maya Qt" { "Aztek Qt" } else { name };
         self.cats.iter().position(|c| c.as_ref().is_some_and(|c| c.name == name))
     }
 
