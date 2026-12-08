@@ -114,6 +114,56 @@ class MArgList:
         v = self._at(i)
         return MDoubleArray(v if isinstance(v, (list, tuple)) else [v])
 
+    def get(self, index, ret, numElements=3):
+        """Fills `ret` from the argument at `index`, for a number pointer, a string, a value, a matrix or an array."""
+        value = self._at(index)
+        slot = getattr(ret, "v", None)
+        if isinstance(slot, list):
+            cast = getattr(ret, "cast", None)
+            written = cast(value) if callable(cast) else value
+            if slot:
+                slot[0] = written
+            else:
+                slot.append(written)
+            return None
+        if isinstance(ret, list) and not hasattr(ret, "setLength"):
+            ret[:] = list(value) if isinstance(value, (list, tuple)) else [value]
+            return None
+        if hasattr(ret, "setLength") and hasattr(ret, "set"):
+            values = list(value) if isinstance(value, (list, tuple)) else [value]
+            ret.setLength(len(values))
+            for i, item in enumerate(values):
+                ret.set(item, i)
+            return None
+        if hasattr(ret, "set") and callable(ret.set):
+            try:
+                ret.set(value)
+                return None
+            except (TypeError, ValueError, RuntimeError):
+                pass
+        if hasattr(ret, "setElement") and callable(ret.setElement):
+            numbers = [float(v) for v in value] if hasattr(value, "__iter__") else [float(self._at(index + k)) for k in range(16)]
+            for r in range(4):
+                for c in range(4):
+                    ret.setElement(r, c, numbers[r * 4 + c])
+            return None
+        if all(hasattr(ret, axis) for axis in ("x", "y")):
+            count = max(2, int(numElements))
+            numbers = [float(v) for v in value][:count] if hasattr(value, "__iter__") else [float(self._at(index + k)) for k in range(count)]
+            ret.x, ret.y = numbers[0], numbers[1]
+            if hasattr(ret, "z") and count > 2:
+                ret.z = numbers[2]
+            if hasattr(ret, "w") and count > 3:
+                ret.w = numbers[3]
+            return None
+        if hasattr(ret, "setValue") and callable(ret.setValue):
+            ret.setValue(float(value))
+            return None
+        if hasattr(ret, "value"):
+            ret.value = float(value)
+            return None
+        return None
+
 
 class MSyntax:
     kInvalidArgType = 0
