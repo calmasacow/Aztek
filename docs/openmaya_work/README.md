@@ -39,11 +39,10 @@ not an implementation branch.
 ## Status
 
 - Five C++ modules listed: 271 + 53 + 33 + 120 + 65 class entries, with duplicates across modules.
-- C++ plug-in kit (08/12/2026): all 271 documented classes are present; 4,955 of 4,972 documented members are
-  implemented (99.7%). The 17 remaining members are on `MPlug`, which is in progress, and `MPoint`'s single
-  extra-overload record is being reconciled.
-- Python 1.0 (08/12/2026): 105 of the 271 documented classes are present across the three 1.0 modules — 2,005 of
-  2,855 documented member names (70.2%), with 850 member names and 61 constants still missing; the other 166 classes
+- C++ plug-in kit (08/12/2026): all 271 documented classes and all 4,972 documented members are present, with 0
+  missing and 0 unmatched overloads.
+- Python 1.0 (08/12/2026): 105 of the 271 documented classes are present across the three 1.0 modules — 2,221 of
+  2,855 documented member names (77.8%), with 634 member names and 44 constants still missing; the other 166 classes
   are absent.
 - Name mismatches: 24 confirmed 1.0-name aliases and no probable aliases. The confirmed rows include the reported
   `MItMeshFaceVertex.vertId` and `faceVertId` cases.
@@ -53,10 +52,11 @@ not an implementation branch.
 
 ### Completed in the current round (08/12/2026)
 
-- C++ kit: `MFileIO` and `MFnNurbsSurface` were verified complete against their documented surfaces.
-- Python 1.0: `MDGModifier`, `MFileObject`, `MFnAttribute`, `MItMeshVertex`, `MFnTransform`, `MArrayDataHandle` and
-  `MArgParser` were completed, each recorded with 0 missing members and 0 missing constants.
-- In progress: `MPlug` (C++), and `MFnMesh` and `MGlobal` (Python 1.0).
+- C++ kit: `MFileIO`, `MFnNurbsSurface` and `MPlug` were completed or verified; the kit now covers every documented
+  member.
+- Python 1.0: `MDGModifier`, `MFileObject`, `MFnAttribute`, `MItMeshVertex`, `MFnTransform`, `MArrayDataHandle`,
+  `MArgParser`, `MFnMesh` and `MGlobal` were completed, each recorded with 0 missing members and 0 missing constants.
+- The remaining Python work is the 634 member names on present classes and the 166 absent classes.
 
 ## How the lists were made
 

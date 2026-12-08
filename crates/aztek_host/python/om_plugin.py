@@ -476,6 +476,21 @@ class MPxCommand:
 # Nodes
 
 
+def _value_write(ptr, value):
+    """Puts a value through an out argument: an MScriptUtil pointer, an MStatus or a plain mutable slot."""
+    v = getattr(ptr, "v", None)
+    if isinstance(v, list):
+        if v:
+            v[0] = value
+        else:
+            v.append(value)
+    elif ptr is not None:
+        try:
+            ptr._code = value
+        except Exception:
+            pass
+
+
 class MDataHandle:
     def __init__(self, block, attr, value, element=None):
         self._block = block
@@ -485,6 +500,9 @@ class MDataHandle:
 
     def _unit(self):
         return self._block._units.get(self._attr)
+
+    def _spec(self):
+        return self._block._spec(self._attr)
 
     def _num(self):
         v = self._v
@@ -498,10 +516,41 @@ class MDataHandle:
     def asChar(self):
         return int(self._num())
 
+    def asUChar(self):
+        return int(self._num()) & 0xFF
+
     asShort = asChar
     asInt = asChar
     asLong = asChar
     asInt64 = asChar
+
+    def _axis(self, n):
+        v = self._v
+        if isinstance(v, (list, tuple)):
+            v = list(v)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            v = [v]
+        else:
+            v = []
+        return [v[i] if i < len(v) else (0.0 if any(isinstance(x, float) for x in v) else 0) for i in range(n)]
+
+    def asShort2(self):
+        return tuple(int(x) for x in self._axis(2))
+
+    asLong2 = asShort2
+    asInt2 = asShort2
+
+    def asFloat2(self):
+        return tuple(_f32(float(x)) for x in self._axis(2))
+
+    def asDouble2(self):
+        return tuple(float(x) for x in self._axis(2))
+
+    def asLong3(self):
+        return tuple(int(x) for x in self._axis(3))
+
+    def asDouble4(self):
+        return tuple(float(x) for x in self._axis(4))
 
     def asDouble(self):
         v = float(self._num())
@@ -546,6 +595,87 @@ class MDataHandle:
 
     def asFloatMatrix(self):
         return MFloatMatrix(self.asMatrix())
+
+    def numericType(self):
+        spec = self._spec()
+        if spec and spec.get("numeric") is not None:
+            return spec["numeric"]
+        v = self._v
+        if isinstance(v, bool):
+            return MFnNumericData.kBoolean
+        if isinstance(v, int):
+            return MFnNumericData.kLong
+        if isinstance(v, float):
+            return MFnNumericData.kDouble
+        if isinstance(v, (list, tuple)):
+            return {1: MFnNumericData.kDouble, 2: MFnNumericData.k2Double, 3: MFnNumericData.k3Double, 4: MFnNumericData.k4Double}.get(len(v), MFnNumericData.kInvalid)
+        return MFnNumericData.kInvalid
+
+    def type(self):
+        spec = self._spec()
+        kind = spec.get("type") if spec else None
+        if kind == "string":
+            return MFnData.kString
+        if kind == "matrix":
+            return MFnData.kMatrix
+        if kind == "mesh":
+            return MFnData.kMesh
+        if kind == "data":
+            return MFnData.kPlugin
+        if kind in ("compound", "message"):
+            return MFnData.kInvalid
+        if kind in ("bool", "int", "float", "vec3", "short", "long", "angle", "distance", "time"):
+            return MFnData.kNumeric
+        v = self._v
+        if isinstance(v, bool) or isinstance(v, (int, float)):
+            return MFnData.kNumeric
+        if isinstance(v, str):
+            return MFnData.kString
+        if isinstance(v, MPxData):
+            return MFnData.kPlugin
+        if isinstance(v, dict) and "$mesh" in v:
+            return MFnData.kMesh
+        if isinstance(v, (list, tuple)):
+            return MFnData.kMatrix if len(v) == 16 else MFnData.kNumeric
+        if isinstance(v, MObject):
+            return MFnData.kPlugin if v._fn == MFn.kPluginData else MFnData.kInvalid
+        return MFnData.kInvalid
+
+    def typeId(self):
+        spec = self._spec()
+        if spec and spec.get("dataType") in _data_classes:
+            return MTypeId(_data_classes[spec["dataType"]]["id"])
+        return MTypeId(0)
+
+    def acceptedTypeIds(self, out=None):
+        # The host's handles carry no list of accepted type ids; the array comes back empty.
+        if out is not None:
+            try:
+                out.clear()
+            except Exception:
+                out[:] = []
+        return out
+
+    def isGeneric(self, isNumeric=None, isNull=None):
+        # Generic attributes are not a host concept: every handle is concrete.
+        _value_write(isNumeric, False)
+        _value_write(isNull, False)
+        return False
+
+    def attribute(self):
+        node = getattr(self._block, "_node_id", None)
+        spec = self._spec()
+        if node is None or spec is None:
+            return MObject()
+        return _attr_object(node, spec.get("name", self._attr), spec.get("type", "float"))
+
+    def datablock(self, status=None):
+        _status_write(status, 0)
+        return self._block
+
+    def geometryTransformMatrix(self):
+        # Geometry handed to a compute is already in object space here.
+        return MMatrix()
 
     def child(self, attr):
         name = _attr_name(attr)
@@ -605,13 +735,105 @@ class MDataHandle:
 
     setMFloatVector = setMVector
 
+    def set2Short(self, x, y):
+        return self._write([int(x), int(y)])
+
+    set2Int = set2Short
+    set2Float = set2Short
+    set2Double = set2Short
+
+    def set4Double(self, x, y, z, w):
+        return self._write([float(x), float(y), float(z), float(w)])
+
     def setMMatrix(self, m):
         return self._write(list(m))
 
     setMFloatMatrix = setMMatrix
     setMatrix = setMMatrix
 
+    def set(self, *args):
+        if len(args) == 1:
+            v = args[0]
+            if isinstance(v, MObject):
+                return self.setMObject(v)
+            if isinstance(v, MPxData):
+                return self.setMPxData(v)
+            if isinstance(v, str):
+                return self.setString(v)
+            if isinstance(v, bool):
+                return self.setBool(v)
+            if isinstance(v, int):
+                return self.setInt(v)
+            if isinstance(v, float):
+                return self.setDouble(v)
+            if isinstance(v, MMatrix):
+                return self.setMMatrix(v)
+            if isinstance(v, MVector):
+                return self.setMVector(v)
+            if isinstance(v, MFloatVector):
+                return self.setMFloatVector(v)
+            if isinstance(v, MTime):
+                return self.setMTime(v)
+            if isinstance(v, MAngle):
+                return self.setMAngle(v)
+            if isinstance(v, MDistance):
+                return self.setMDistance(v)
+            if isinstance(v, (list, tuple)):
+                args = tuple(v)
+            else:
+                _fail(message="The value cannot be set on this handle")
+        if len(args) == 2:
+            return self.set2Double(*args)
+        if len(args) == 3:
+            return self.set3Double(*args)
+        if len(args) == 4:
+            return self.set4Double(*args)
+        _fail(message="set takes a value, a pair, a triple or a quadruple")
+
+    def asAddr(self):
+        # A handle here holds a value, not an address the caller can use.
+        return 0
+
+    def asGenericBool(self):
+        return bool(self._num())
+
+    def asGenericChar(self):
+        return int(self._num()) & 0xFF
+
+    def asGenericShort(self):
+        return int(self._num())
+
+    asGenericInt = asGenericShort
+    asGenericInt64 = asGenericShort
+
+    def asGenericFloat(self):
+        return _f32(float(self._num()))
+
+    def asGenericDouble(self):
+        return float(self._num())
+
+    def setGenericBool(self, value, force=False):
+        return self._write(bool(value))
+
+    def setGenericChar(self, value, force=False):
+        return self._write(int(value) & 0xFF)
+
+    def setGenericShort(self, value, force=False):
+        return self._write(int(value))
+
+    setGenericInt = setGenericShort
+    setGenericInt64 = setGenericShort
+
+    def setGenericFloat(self, value, force=False):
+        return self._write(_f32(float(value)))
+
+    def setGenericDouble(self, value, force=False):
+        return self._write(float(value))
+
     def copy(self, other):
+        return self._write(other._v)
+
+    def copyWritable(self, other):
         return self._write(other._v)
 
     # A plug-in's data (MPxData): the object itself, handed across by the host.
@@ -650,6 +872,26 @@ class MDataHandle:
 
     asMeshTransformed = asMesh
 
+    def _data_object(self):
+        if isinstance(self._v, MObject):
+            return self._v
+        return MObject()
+
+    def asNurbsCurve(self):
+        return self._data_object()
+
+    asNurbsCurveTransformed = asNurbsCurve
+
+    def asNurbsSurface(self):
+        return self._data_object()
+
+    asNurbsSurfaceTransformed = asNurbsSurface
+
+    def asSubdSurface(self):
+        return self._data_object()
+
+    asSubdSurfaceTransformed = asSubdSurface
+
     def setMObject(self, obj):
         if isinstance(obj, MObject) and obj._kind == "data" and obj._fn == MFn.kMeshData:
             if obj._data.key is None:
@@ -670,6 +912,23 @@ class MDataHandle:
 
     def isNumeric(self):
         return isinstance(self._v, (int, float))
+
+    def assign(self, other):
+        """The reference's operator=: this handle takes the other's value and attribute."""
+        if not isinstance(other, MDataHandle):
+            _fail()
+        self._v = other._v
+        self._attr = other._attr
+        self._element = other._element
+        return None
+
+    def asFalloffFunction(self):
+        # The host's generic attributes carry no falloff function; the empty answer is its first value.
+        return 0
+
+    @staticmethod
+    def className():
+        return "MDataHandle"
 
 
 class MArrayDataHandle:
@@ -783,11 +1042,32 @@ class MArrayDataHandle:
 class MArrayDataBuilder:
     """The array handle's elements under construction: add, remove, then hand back with set()."""
 
-    def __init__(self, block, attr, elements):
-        self._block = block
-        self._attr = attr
-        self._els = [[e[0], e[1]] for e in elements]
+    def __init__(self, block=None, attr=None, elements=None, ret=None):
+        # The array handle's builder, or a fresh one over an attribute. The reference's first form names the block
+        # and gives the element count; the second names the attribute alone.
+        self._block = block if isinstance(block, MDataBlock) else None
+        if self._block is not None:
+            self._attr = _attr_name(attr)
+            if isinstance(elements, list):
+                self._els = [[e[0], e[1]] for e in elements]
+                count = None
+            else:
+                count = elements if isinstance(elements, int) and not isinstance(elements, bool) else None
+                have = self._block._values.get(self._attr)
+                self._els = [[e[0], e[1]] for e in have] if isinstance(have, list) else []
+        else:
+            self._attr = _attr_name(block)
+            count = attr if isinstance(attr, int) and not isinstance(attr, bool) else None
+            self._els = []
+        if count is not None:
+            while len(self._els) < int(count):
+                at = max((e[0] for e in self._els), default=-1) + 1
+                self._els.append([at, self._value(False)])
         self._grow = 1
+
+    @staticmethod
+    def className():
+        return "MArrayDataBuilder"
 
     def __len__(self):
         return len(self._els)
@@ -798,6 +1078,8 @@ class MArrayDataBuilder:
     def _value(self, nested):
         if nested:
             return []
+        if self._block is None:
+            return 0.0
         kids = self._block._groups.get(self._attr)
         if kids:
             return {c: (h, d) for c, (h, d) in kids.items()}
@@ -807,10 +1089,10 @@ class MArrayDataBuilder:
         for e in self._els:
             if e[0] == i:
                 e[1] = value
-                return MDataHandle(self._block, self._attr, e[1], element=i)
+                return None if self._block is None else MDataHandle(self._block, self._attr, e[1], element=i)
         self._els.append([i, value])
         self._els.sort(key=lambda e: e[0])
-        return MDataHandle(self._block, self._attr, value, element=i)
+        return None if self._block is None else MDataHandle(self._block, self._attr, value, element=i)
 
     def addElement(self, i):
         return self._put(i, self._value(False))
@@ -839,15 +1121,25 @@ class MArrayDataBuilder:
 
 
 class MDataBlock:
-    def __init__(self, values, units, children, time):
+    def __init__(self, values, units, children, time, attrs=None, node_id=None):
         self._values = values
         self._units = units
         self._children = children
         self._out = {}
         self._time = time
         self._clean = set()
+        self._attrs = attrs or []
+        self._node_id = node_id
         # Arrays of compounds: group -> {child: (the host's name for it, its default)}.
         self._groups = {}
+
+    def _spec(self, attr):
+        for d in self._attrs:
+            if attr in (d.get("name"), d.get("short")):
+                return d
+            if attr in (d.get("children") or []) or attr in (d.get("childShort") or []):
+                return {"name": attr, "short": attr, "type": "float"}
+        return None
 
     def _name(self, a):
         if isinstance(a, MPlug):
@@ -1117,7 +1409,48 @@ def _instance(type_name, node_id):
     return inst
 
 
+_registering_callable_script = False
+
+
+def _ui_named(name):
+    """Whether a control or menu of this name is in the window, so addMenuItem can tell its two forms apart."""
+    try:
+        if _cmds.control(str(name), exists=True):
+            return True
+    except Exception:
+        pass
+    for command in (_cmds.menu, _cmds.menuItem):
+        try:
+            command(str(name), q=True, label=True)
+            return True
+        except Exception:
+            pass
+    return False
+
+
+def _status_write(ptr, code):
+    """Writes a status through the out argument the 1.0 layer hands in, when it handed one."""
+    v = getattr(ptr, "v", None)
+    if isinstance(v, list):
+        if v:
+            v[0] = code
+        else:
+            v.append(code)
+    elif ptr is not None:
+        try:
+            ptr._code = code
+        except Exception:
+            pass
+
+
 class MFnPlugin(MFnBase):
+    kImageFilePriorityDefault = 10
+    kImageFilePriorityHighest = 0
+    kImageFilePriorityHigh = 10
+    kImageFilePriorityLow = 20
+    kImageFilePriorityLowest = 30
+    kDefaultDataLocation = "data"
+
     def __init__(self, obj=None, vendor="Unknown", version="Unknown", apiVersion="Any"):
         self._obj = obj if isinstance(obj, MObject) else MObject()
         if self._obj._kind != "plugin":
@@ -1276,6 +1609,273 @@ class MFnPlugin(MFnBase):
                     self._p["nodes"].remove(name)
                 return self
         _fail(status="kFailure", message="No plug-in node has that id")
+
+    # A plug-in's other registrations. The host keeps only commands, nodes, data and translators as working things;
+    # the rest are listed here so that a query and a deregistration see what was registered, and are documented as
+    # not driving the host in docs/SCRIPT_GAPS.md.
+
+    def _entries(self, kind):
+        return self._p.setdefault("registrations", {}).setdefault(kind, {})
+
+    def _add(self, kind, name, value=None):
+        e = self._entries(kind)
+        if name in e:
+            _fail(status="kFailure", message="%s is already registered" % (name,))
+        e[name] = value
+        return self
+
+    def _drop(self, kind, name):
+        e = self._entries(kind)
+        if name not in e:
+            _fail(status="kFailure", message="%s is not registered" % (name,))
+        del e[name]
+        return self
+
+    def setVersion(self, newVersion):
+        self._p["version"] = str(newVersion)
+        return self
+
+    def registerUIStrings(self, registerMStringResources, pluginStringsProc):
+        self._p["uiStrings"] = (registerMStringResources, str(pluginStringsProc))
+        return self
+
+    def _command(self, kind, name, creator, syntaxCreator=None, extra=None):
+        self.registerCommand(name, creator, syntaxCreator)
+        _command_classes[name]["kind"] = kind
+        if extra is not None:
+            _command_classes[name]["extra"] = extra
+        return self
+
+    def registerControlCommand(self, name, creator):
+        return self._command("control", name, creator)
+
+    def deregisterControlCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerModelEditorCommand(self, name, creator, paneCreator):
+        return self._command("modelEditor", name, creator, extra={"pane": paneCreator})
+
+    def deregisterModelEditorCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerConstraintCommand(self, name, creator):
+        return self._command("constraint", name, creator)
+
+    def deregisterConstraintCommand(self, name):
+        self.deregisterCommand(name)
+        return self
+
+    def registerContextCommand(self, name, creator, toolCmdName=None, toolCmdCreator=None, toolCmdSyntax=None):
+        self._command("context", name, creator, extra={"tool": toolCmdName})
+        if toolCmdName is not None:
+            self.registerCommand(toolCmdName, toolCmdCreator, toolCmdSyntax)
+            _command_classes[toolCmdName]["kind"] = "contextTool"
+        return self
+
+    def deregisterContextCommand(self, name, toolCmdName=None):
+        entry = _command_classes.get(name)
+        tool = entry.get("extra", {}).get("tool") if entry else None
+        self.deregisterCommand(name)
+        other = toolCmdName if toolCmdName is not None else tool
+        if other is not None and other in _command_classes:
+            self.deregisterCommand(other)
+        return self
+
+    def registerEvaluator(self, name, priority, creator):
+        return self._add("evaluators", str(name), {"priority": int(priority), "creator": creator})
+
+    def deregisterEvaluator(self, name):
+        return self._drop("evaluators", str(name))
+
+    def registerTopologyEvaluator(self, name, priority, creator):
+        return self._add("topologyEvaluators", str(name), {"priority": int(priority), "creator": creator})
+
+    def deregisterTopologyEvaluator(self, name):
+        return self._drop("topologyEvaluators", str(name))
+
+    def registerTransform(self, name, typeId, creator, initialize, xformCreator, xformId, classification=None):
+        self._register(str(name), typeId, creator, initialize, _HOST_KINDS[MPxNode.kTransformNode], {"xform": xformCreator, "xformId": MTypeId(xformId)})
+        return self
+
+    def registerDevice(self, name, creator):
+        return self._add("devices", str(name), {"creator": creator})
+
+    def deregisterDevice(self, name):
+        return self._drop("devices", str(name))
+
+    def registerURIFileResolver(self, name, uriScheme, creator):
+        return self._add("uriResolvers", str(name), {"scheme": str(uriScheme), "creator": creator})
+
+    def deregisterURIFileResolver(self, name):
+        return self._drop("uriResolvers", str(name))
+
+    def registerIkSolver(self, name, creator):
+        return self._add("ikSolvers", str(name), {"creator": creator})
+
+    def deregisterIkSolver(self, name):
+        return self._drop("ikSolvers", str(name))
+
+    def registerCacheFormat(self, name, creator):
+        return self._add("cacheFormats", str(name), {"creator": creator})
+
+    def deregisterCacheFormat(self, name):
+        return self._drop("cacheFormats", str(name))
+
+    def registerDragAndDropBehavior(self, name, creator):
+        return self._add("dragAndDrop", str(name), {"creator": creator})
+
+    def deregisterDragAndDropBehavior(self, name):
+        return self._drop("dragAndDrop", str(name))
+
+    def registerImageFile(self, name, creator, extensions, priority=kImageFilePriorityDefault):
+        return self._add("imageFiles", str(name), {"creator": creator, "extensions": list(extensions), "priority": int(priority)})
+
+    def deregisterImageFile(self, name):
+        return self._drop("imageFiles", str(name))
+
+    def registerRenderPassImpl(self, passImplId, passDef, creator, overload=False):
+        return self._add("renderPassImpls", str(passImplId), {"definition": passDef, "creator": creator, "overload": bool(overload)})
+
+    def deregisterRenderPassImpl(self, passImplId):
+        return self._drop("renderPassImpls", str(passImplId))
+
+    def registerAttributePatternFactory(self, name, creator):
+        return self._add("attributePatterns", str(name), {"creator": creator})
+
+    def deregisterAttributePatternFactory(self, name):
+        return self._drop("attributePatterns", str(name))
+
+    def registerAnimCurveInterpolator(self, name, typeId, creator, flags=0):
+        return self._add("animCurveInterpolators", str(name), {"typeId": int(typeId), "creator": creator, "flags": int(flags)})
+
+    def deregisterAnimCurveInterpolator(self, name):
+        return self._drop("animCurveInterpolators", str(name))
+
+    def registerDisplayFilter(self, name, label, classification):
+        return self._add("displayFilters", str(name), {"label": str(label), "classification": str(classification)})
+
+    def deregisterDisplayFilter(self, name):
+        return self._drop("displayFilters", str(name))
+
+    def registerRenderer(self, name, creator):
+        return self._add("renderers", str(name), {"creator": creator})
+
+    def deregisterRenderer(self, name):
+        return self._drop("renderers", str(name))
+
+    def registerMaterialInfo(self, kind, factory):
+        return self._add("materialInfo", str(kind), {"factory": factory})
+
+    def unregisterMaterialInfo(self, name):
+        return self._drop("materialInfo", str(name))
+
+    def registerBakeEngine(self, name, factory):
+        return self._add("bakeEngines", str(name), {"factory": factory})
+
+    def unregisterBakeEngine(self, name):
+        return self._drop("bakeEngines", str(name))
+
+    def setCallableInfo(self, info):
+        self._callable_info = info
+        return self
+
+    def getCallableInfo(self):
+        return getattr(self, "_callable_info", None)
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        global _registering_callable_script
+        _registering_callable_script = True
+
+    @staticmethod
+    def registeringCallableScript():
+        return _registering_callable_script
+
+    @staticmethod
+    def findPlugin(pluginName):
+        p = _plugins.get(_plugin_key(str(pluginName)))
+        if p is None:
+            return MObject()
+        return p["object"]
+
+    @staticmethod
+    def isNodeRegistered(typeName):
+        name = str(typeName)
+        if name in _node_classes:
+            return True
+        try:
+            # The host's own node types count as registered, as the reference's do.
+            _cmds.nodeType(name, isTypeName=True)
+            return True
+        except Exception:
+            return False
+
+    def matrixTypeIdFromXformId(self, xformTypeId, status=None):
+        # The host has no matrix type alongside a transform type: the documented empty answer is a zero id.
+        _status_write(status, 0)
+        return MTypeId(0)
+
+    def addMenuItem(self, menuItemName, *args, **kwargs):
+        # Two documented forms. Four positional arguments or fewer are the one without a label; five or more, and
+        # any call naming menuItemLabel, are the one with it.
+        label = kwargs.pop("menuItemLabel", None)
+        parent = kwargs.pop("parentName", None)
+        command = kwargs.pop("commandName", None)
+        params = kwargs.pop("commandParams", "")
+        needBox = kwargs.pop("needOptionBox", False)
+        boxFn = kwargs.pop("optBoxFunction", None)
+        retStatus = kwargs.pop("retStatus", None)
+        extra = kwargs.pop("extraMenuItemParams", None)
+        args = list(args)
+        if parent is not None and command is not None:
+            pass
+        elif label is not None or len(args) >= 5:
+            label = str(args.pop(0)) if label is None else str(label)
+            parent, command = args[0], args[1]
+            params = args[2] if len(args) > 2 else ""
+            args = args[3:]
+        elif len(args) == 4 and _ui_named(args[1]) and not _ui_named(args[0]):
+            # Four arguments are the form without a label, unless the second names a menu and the first does not.
+            label, parent, command, params = str(args[0]), args[1], args[2], args[3]
+            args = []
+        else:
+            parent, command = args[0], args[1]
+            params = args[2] if len(args) > 2 else ""
+            label = str(menuItemName)
+            args = args[3:]
+        rest = args
+        for v in rest:
+            if isinstance(v, bool):
+                needBox = v
+            elif v is not None and not isinstance(v, str):
+                boxFn = v
+        text = str(command) if not params else "%s %s" % (command, params)
+        if extra:
+            text = "%s %s" % (text, extra)
+        made = MStringArray()
+        try:
+            name = _cmds.menuItem(str(menuItemName), label=label, command=text, parent=str(parent), optionBox=bool(needBox))
+            if name:
+                made.append(str(name))
+            if needBox and boxFn is not None:
+                boxName = _cmds.menuItem(str(menuItemName) + "Options", label="%s Options" % (label,), command=str(boxFn), parent=str(parent))
+                if boxName:
+                    made.append(str(boxName))
+        except Exception:
+            _status_write(retStatus, 1)
+            return made
+        _status_write(retStatus, 0)
+        return made
+
+    def removeMenuItem(self, menuItemNames):
+        for name in list(menuItemNames):
+            try:
+                _cmds.deleteUI(str(name))
+            except Exception:
+                pass
+        return self
 
 
 def _forget_cached_command(name):
@@ -1454,7 +2054,7 @@ class _Hooks:
         _compute_local.ctx = ctx
         try:
             inst = _instance(type_name, node_id)
-            block = MDataBlock(vals, e["units"], e["children"], time)
+            block = MDataBlock(vals, e["units"], e["children"], time, e["attrs"], node_id)
             block._groups = e.get("groups", {})
             for out in e["outputs"]:
                 inst.compute(MPlug._of(node_id, out), block)
@@ -1490,7 +2090,7 @@ class _Hooks:
         _compute_local.ctx = ctx
         try:
             inst = _instance(type_name, node_id)
-            block = MDataBlock(vals, e["units"], e["children"], time)
+            block = MDataBlock(vals, e["units"], e["children"], time, e["attrs"], node_id)
             block._groups = e.get("groups", {})
             block._az_weights = weights
             it = _DeformIterator([MPoint(pts[i], pts[i + 1], pts[i + 2]) for i in range(0, len(pts), 3)])

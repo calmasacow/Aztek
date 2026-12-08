@@ -659,6 +659,16 @@ the script uses it.
 - createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
 - createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
 - OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+- OpenMaya 1.0 MFnSubd: the host has no subdivision surface node, so a surface is a polygon cage on a mesh node and its finer levels are worked out from that cage; edits and creases are kept beside the cage, base-level position writes land on the mesh, `convertToNurbs` returns kFailure with an empty array, and `tessellateViaNurbs` hands back the cage mesh.
+- OpenMaya 1.0 MProfiler: events are timed in the Python process from the moment recording is switched on; the profiler window and GPU/worker sampling are not fed, `getEventTime`/`getEventDuration` are nanoseconds, and `saveRecording`/`loadRecording` use the host's own JSON layout rather than the reference's binary buffer.
+- OpenMaya 1.0 MMeshSmoothOptions: the value object is complete and its division, smoothness, border, hard-edge and UV switches reach `MFnMesh` smooth display and smoothing; the host's smoothing command takes only Catmull-Clark/OpenSubdiv method levels, so the boundary and crease rules, smooth-triangle flag and face-varying boundary are kept and read back but do not alter the generated mesh.
+- OpenMaya 1.0 MFnNonExtendedLight: `shadowRadius` is a dynamic double added to the light on first use because the host's non-ambient lights have no such attribute; the depth-map calls read and write the light's `dmap*` attributes, and size values are stored as the host's long attributes.
+- OpenMaya 1.0 MFnNumericData: the value holds its created type for `numericType`, and the typed `setDataN`/`getDataN` calls share one list of numbers, so a reader of another numeric width returns the stored values rather than failing on the width.
+- OpenMaya 1.0 MCurveAttribute: the host has no curve attribute type, so `createCurve` adds a dynamic double attribute to the node and keeps the indexed positions and values beside it in the process; a saved scene keeps the attribute but not its curve entries, and a curve made with `createCurveAttr` alone has no node to hold entries until `createCurve` runs.
+- OpenMaya 1.0 MFnArrayAttrsData: the value is an in-memory data object, not a scene node; the array calls hand back the stored arrays themselves, so appending through one function set is visible through another on the same object, but nothing is saved with the scene.
+- OpenMaya 1.0 MFnNumericAttribute: `createAddr` makes a numeric attribute of the address type with a numeric placeholder rather than a live C pointer; the compound `create` with child attributes keeps the children as attribute descriptions, so `child` and their defaults can be read back.
+- OpenMaya 1.0 MArrayDataBuilder: a builder made straight from an attribute and an element count has no data block behind it, so it tracks its elements but its add calls return no data handle; builders from `MArrayDataHandle.builder()` keep the block and hand handles back.
+- OpenMaya 1.0 MRichSelection: the symmetry list is the rich selection's head list, and the symmetry matrix and plane are the object-space reflection across the YZ plane; the host does not compute a per-node symmetry counterpart for the current selection.
 
 - OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
 - OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
@@ -731,8 +741,92 @@ the script uses it.
 - hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- crackShatter: (file): a NURBS surface is turned into a polygon mesh with nurbsToPoly before the crack; the shard objects are named after the cracked object and a number, and original-object option 4 parents them under the source with a shatter switch driving their visibility instead of the reference's expression.
 - createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
 - createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
 - createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.
+- colorSpaceProcedures: (file): needs per-node colour-management connections (the scene's cmEnabled setting stands in, and viewNameUsed/viewNameStr are kept in optionVar csViewUsed_<node> and csViewName_<node>)
+- colorSpaceProcedures: AEcolorSpaceNew/PPcolorSpaceControl/updateColorSpaceMenu: needs colorManagementPrefs -inputSpaceFamilies and -viewDisplayNames per colour space (a build that answers without the space gives one family group and its own view list)
+- colorSpaceProcedures: (file): needs the Attribute Editor display-string catalog (the controls carry plain English labels)
+- retargeter: (file): needs the CustomRigDefaultMappingNode type (each mapping is a transform carrying bodyPart, type, id, destinationRig and offsets, listed on the retargeter's mappingData attribute)
+- retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
+- retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
+- retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
+- AEmotionPathTemplate: (file): the native Attribute Editor does not build editorTemplate -callCustom rows or run their dimming callbacks, so the follow, world-up and parametric-length controls are correct when the template or the procedures are used directly but are not shown in that panel
+- AEmotionPathTemplate: AEmotionPathWorldUpObjectScriptJobProc/AEmotionPathWorldUpObjectControlProc: needs pathAnimation -query -worldUpObject to answer for a node with no up object (the connected worldUpMatrix source is used instead)
+
+- panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
+- panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
+- panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)
+- panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
+- panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
+- panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- SpreadSheetWindow: SpreadSheetWindow_showSelCol/SSERemember: needs spreadSheetEditor -query -allAttr and a settable column selection (the keyable channels of the selection are saved, and showing columns needs a selected column)
+- SpreadSheetWindow: SSEswitch: needs spreadSheetEditor -fixedAttrList to be read back (the chosen tab and the editor connection are what the window keeps)
+
+- AEpolyReduceTemplate: (file): needs polyReduce symmetryPlane (the symmetry plane is bound to the node's sx, sy, sz and sw channels)
+- AEpolyReduceTemplate: AEpolyReduceRecordTermResults/AEpolyReduceTermField: needs percentageAchieved, vertexCountAchieved and triangleCountAchieved (the last target values are cached in optionVar pe_<achieved>_<node>)
+- AEpolyReduceTemplate: AEpolyReduceHistoryNew/AEpolyReduceHistoryReplace: needs the legacy border, line and detail attributes (their sliders are left out when the node has no such channels)
+- AEpolyReduceTemplate: (file): the native Attribute Editor does not build the callCustom history rows, so the template records them but the procedures build and update the controls when called directly
+
+- lightning: (file): the reference bends a soft-body particle chain into the bolt; the host has no soft bodies, so the bolt is the swept surface alone, the particle mark stays empty and the spread and span are kept on the group and in lightningParticleShape_*, lightningSpread_*, lightningStart_* and lightningEnd_* option variables.
+- lightning: createLightningSelectHandleExpr/addLightningPointLight: the handle and light intensity follow the end points and the group's channels through expressions; the handle follows the straight line between the ends rather than the reference's hermite curve because the direction handles have no aim constraint to turn the curve by.
+- performVisualizeMetadataOptions: (file): needs the showMetadata command and the metadata streams it lists; the stream and member lists come from optionVar metadataVisualFallbackStreams (comma separated) and metadataVisualFallbackMembers ("name:type,..."), activation is kept in metadataVisualActivated, and the box builds the showMetadata command without running it when the command is absent. The option box labels are plain English because the display-string catalog has no keys for them, and the DefaultTemplate is applied only when the host has it.
+- rendRelPanel: (file): needs the lightListEditor command; without it the panel keeps a text list of lights or shading groups and the mode, single/multiple selection and all-shading-groups choices in optionVars rendRelPanelMode, rendRelPanelSingleSelection and rendRelPanelAllShadingGroups, and the menu labels are plain English because the display-string catalog has no keys for them.
+- rendRelPanel: deleteRendRelPanel: deleteUI -editor removes a panel's registration but not the outliner editor inside a scripted panel; the procedure also deletes the control and its frame so the panel contents are gone.
+- OpenMaya.MFnMesh: addHoles/getHoles: a hole's loops are recorded with the face for the session, but the kernel's faces have no interior loops, so the mesh keeps its solid face
+- OpenMaya.MFnMesh: metadata/setMetadata/validateMetadata: a mesh has no association store behind it, so metadata reads empty and a write is refused
+- OpenMaya.MFnMesh: getColorSetFamilyNames/getColorSetsInFamily/getUVSetFamilyNames/getUVSetsInFamily/getAssociatedUVSetTextures: colour and UV sets carry no family or texture-placement link, so these return empty lists
+- OpenMaya.MFnMesh: cachedIntersectionAcceleratorInfo: intersections use the kernel's own search, so there is no accelerator to describe and the info string is empty
+- OpenMaya.MFnMesh: createInPlace/copyInPlace: the kernel has no call to replace a node's topology; they replace the points, UVs and colours when the topology already matches
+- OpenMaya.MFnMesh: blind data text and binary values are held by the Python API for the session; the mesh stores numeric blind data only
+- OpenMaya.MGlobal: removeFromModel: a node is in the model while it exists in the scene, so the call reports failure instead of detaching it
+- OpenMaya.MGlobal: currentToolContext: the tool context is the viewport's, not a scene object, so the call returns a null object
+- OpenMaya.MGlobal: selectFromScreen: picking viewport pixels belongs to a view that a script call does not have here, so the call reports failure
+- OpenMaya.MGlobal: root/leaf/template selection modes and per-instance masks: the host has object and component modes, so these modes report object or component and appear as object masks
+- OpenMaya.MFnNurbsSurface: CV, knot and trim edits are not in Aztek yet; the calls report kNotImplemented. Surface UVs are held in the Python API for the session and are not written to the scene. Ray intersection has no solver and reports no hit.
+- OpenMaya.MFileIO: isReadingFile, isWritingFile, isOpeningFile, isNewingFile, isSavingReference, isImportingFile and isReferencingFile describe an operation started through MFileIO or the file class; a direct `file` command runs outside the class's view of the current stage
+- OpenMaya.MFileIO: beforeOpenUserFileTranslator and its four siblings have no Python translator object to hand back, so they return None; the before*Filename getters are filled
+- OpenMaya.MFileIO: metadata/setMetadata keep the Python object last given, because the scene has no adsk::Data association store behind the file
+- OpenMaya.MFnPlugin: evaluator, topology-evaluator, device, URI-resolver, IK-solver, cache-format, drag-and-drop, image-file, render-pass, attribute-pattern, anim-curve-interpolator, display-filter, renderer, material-info and bake-engine registrations are recorded and deregistered, but the host has no consumer for them
+- OpenMaya.MFnPlugin: matrixTypeIdFromXformId: the host has no matrix type beside a transform type, so the lookup answers the null id
+- OpenMaya.MFnPlugin: addMenuItem makes live menu items under a menu the window owns and removeMenuItem deletes them; a LOD or other menu parameter outside the host's menu flags is ignored
+- OpenMaya.MFnAssembly: assembly nodes and representations: the scene has no assembly node type, so the function set rejects every node and the representation calls report failure; getTopLevelAssemblies is empty
+- OpenMaya.MFnGeometryData: the geometry conversion matrix is kept with the geometry data value for the session, because the scene holds no matrix on geometry
+- OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
+- OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
+- OpenMaya.MTrimBoundaryArray: getMergedBoundary hands back the one curve a boundary holds; several curves have no merged curve in the host, so the result is a null object
+- OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
+- OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
+- OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
+- OpenMaya.MDataHandle: asNurbsCurve/asNurbsSurface/asSubdSurface and their transformed forms return the handle's object when it carries one and a null object otherwise; typed attributes for those data kinds are not a host attribute type
+- OpenMaya.MDataHandle: generic attributes are not a host concept, so isGeneric reports false and the generic getters and setters read and write the concrete numeric value
+- OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation
+- OpenMaya.MItDependencyGraph: kEvaluationGraph walks the same node connections as kDependsOn, because the host has one dependency graph and no separate evaluation graph
+- OpenMaya.MItDependencyGraph: setTraversalOverWorldSpaceDependents keeps its flag, but there are no world-space dependent edges to walk
+- OpenMaya.MItDependencyGraph: plug-level traversal follows the plugs of each node's connections; pruning on filter applies to the node an item belongs to
+- OpenMaya.MString: wide characters are Python text, so asWChar/setWChar/substringW/indexW/rindexW are the narrow calls on the same text
+- OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
+- OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
+- OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
+- OpenMaya.MCacheFormatDescription: the description holds its distribution, frame time, notes and channels and answers from them, but the host's cache read and write paths do not consume a description yet; the reference exposes no public constructor, so construction here is an extra way to fill one
+- OpenMaya.MFnVolumeLight: colorRamp and penumbraRamp are compound attributes added to the shape the first time they are asked for; the host's own volume-light render path reads the ramp lines a scene file stores, so a live ramp is for scripts and round-trips through the node, not through the renderer
+- OpenMaya.MFnVolumeLight: shadowAngle and faceAxis are added as dynamic attributes on first use, because the host volume light carries neither
+- OpenMaya.MFnVolumeLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
+- OpenMaya.MFnNurbsCurve: cv and cvs return a null object: the host has no object that stands for a CV or a CV range
+- OpenMaya.MFnNurbsCurve: setKnot, setKnots and removeKnot report not implemented: the host cannot rewrite a curve's knot vector in place; rebuild, reverse and makeMultipleEndKnots go through the curve edit commands
+- OpenMaya.MFnNurbsCurve: createWithEditPoints accepts the edit points and form, while create2D, createRational and uniformParam have no host effect; the host builds a non-rational interpolating curve
+- OpenMaya.MFnNurbsCurve: area, normal, getDerivativesAtParm and isPlanar measure the curve from sampled points rather than from an exact analytic form
+- OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
+- OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
+- OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+- OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
+
+- OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
+- OpenMaya.MDagPath: matchTransform combines the three paths' world matrices; the offset parent matrix and pivot flags are accepted but the host matrix has no separate offset or pivot fields to preserve
+- OpenMaya.MDagPath: pathCount and getAllPathsBelow follow the host's paths, which do not yet represent instanced shapes more than once
+- OpenMaya.MDataHandle: asFalloffFunction returns 0; the host's generic attributes carry no falloff function, so the first value is the empty answer
+- OpenMaya.MDagPath: getDisplayStatus answers 0 invisible, 1 visible or 2 template from the path's own visibility and template flags; the other display states have no host equivalent
+- OpenMaya.MDagPath: matchLocalMatrix takes the requested world matrix and the path's parent matrix; the offset parent matrix flag is accepted but the host matrix has no separate offset field
 
 - scriptNodes: the Script Nodes window edits before and after text. It creates on-demand MEL nodes and preserves the source and trigger types on existing nodes. The window does not expose trigger, source type or reference-edit controls.
