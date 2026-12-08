@@ -821,6 +821,9 @@ the script uses it.
 - OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
 - OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+- OpenMaya.MFnDependencyNode: node aliases, icons, flags, UUIDs and the do-not-write state are held by the Python API for the session; the host node has no such fields, so they are not saved with the scene.
+- OpenMaya.MFnDependencyNode: metadata and external content have no store behind the node; the calls keep their empty form and a metadata write is a no-op.
+- OpenMaya.MFnDependencyNode: the DG timer calls record on/off/reset for the session and report a zero duration; the host has no per-node timer counters. `classification` covers the host's common node types and returns an empty string for the rest.
 - OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
 
 - OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
