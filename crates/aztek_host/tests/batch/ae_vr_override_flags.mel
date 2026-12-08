@@ -1,0 +1,73 @@
+// AEVROverrideFlags through the bundled scripts, with no display: the added override attributes, the Add Controls
+// button, the edge-weight preset and slider, the enable state and the page layout.
+
+source AEVROverrideFlags;
+
+if (!`window -exists aeVRBatchWindow`)
+    window aeVRBatchWindow;
+
+string $mesh[] = `polyCube -name VRBatchCube`;
+if (`vrAddOverrideAttributes("VRBatchCube")` != 9)
+    error "vrAddOverrideAttributes did not add every attribute.";
+if (`vrAddOverrideAttributes("VRBatchCube")` != 0)
+    error "vrAddOverrideAttributes added the attributes twice.";
+for ($attribute in {"vrOverwriteDefaults", "vrFillObject", "vrEdgeStyle", "vrEdgeColor", "vrHiddenEdges",
+    "vrHiddenEdgesOnTransparent", "vrOutlinesAtIntersections", "vrEdgePriority", "vrEdgeWeight"}) {
+    if (!`attributeExists $attribute VRBatchCube`)
+        error ("The added attributes miss " + $attribute + ".");
+}
+
+VRCreateAttributes("VRBatchCube");
+if (!`button -exists VRattrButton`)
+    error "VRCreateAttributes did not build the Add Controls button.";
+if (`button -q -enable VRattrButton`)
+    error "The Add Controls button is enabled when the attributes exist.";
+VRLoadAttributes("VRBatchCube");
+
+VRCreateEdgeWeightPresetUI("VRBatchCube");
+if (!`optionMenuGrp -exists omEdgeWeightPresets`)
+    error "VRCreateEdgeWeightPresetUI did not build the preset menu.";
+if (size(`optionMenuGrp -q -itemListShort omEdgeWeightPresets`) != 15)
+    error "The preset menu does not hold the presets and Custom.";
+if (`optionMenuGrp -q -select omEdgeWeightPresets` != 2)
+    error "The preset menu did not take the hairline default.";
+setAttr VRBatchCube.vrEdgeWeight 0.5;
+VRReplaceEdgeWeightPresetUI("VRBatchCube");
+if (`optionMenuGrp -q -select omEdgeWeightPresets` != 3)
+    error "The preset menu did not follow the edge weight.";
+VRCreateEdgeWeightControlUI("VRBatchCube");
+if (!`floatSliderGrp -exists fsEdgeWeightCtrl`)
+    error "VRCreateEdgeWeightControlUI did not build the slider.";
+
+select -r VRBatchCube;
+optionMenuGrp -e -select 3 omEdgeWeightPresets;
+VRChangeEdgeWeights();
+if (`getAttr VRBatchCube.vrEdgeWeight` != 0.5)
+    error "VRChangeEdgeWeights did not set the edge weight.";
+VRSetEdgeWeight("VRBatchCube");
+if (`optionMenuGrp -q -select omEdgeWeightPresets` != 15)
+    error "VRSetEdgeWeight did not move the preset to Custom.";
+
+setAttr VRBatchCube.vrOverwriteDefaults 1;
+VREnableUI("VRBatchCube");
+if (`optionVar -q VRVectorOverridesOn` != 1)
+    error "VREnableUI did not record the enabled state.";
+if (!`optionMenuGrp -q -enable omEdgeWeightPresets`)
+    error "VREnableUI did not enable the preset menu.";
+setAttr VRBatchCube.vrOverwriteDefaults 0;
+VREnableUI("VRBatchCube");
+if (`optionVar -q VRVectorOverridesOn` != 0 || `optionMenuGrp -q -enable omEdgeWeightPresets`)
+    error "VREnableUI did not follow the disabled state.";
+
+setAttr VRBatchCube.vrOverwriteDefaults 1;
+setAttr VRBatchCube.vrEdgeStyle 3;
+VREdgeStyleControl("VRBatchCube");
+VREnableEdgeStyleOps("VRBatchCube", 1);
+setAttr VRBatchCube.vrFillObject 6;
+VRFillObjectUIChanged("VRBatchCube");
+if (`getAttr VRBatchCube.vrFillObject` != 6)
+    error "VRFillObjectUIChanged changed a fill without a vector renderer.";
+
+AEVROverrideFlags("VRBatchCube");
+if (!`exists AEVROverrideFlags`)
+    error "AEVROverrideFlags did not build the page.";

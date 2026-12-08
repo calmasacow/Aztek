@@ -1,0 +1,727 @@
+// skinClusterInflMenu: the influence list of the paint skin weights tool. It collects the joints and other
+// transforms a skinCluster uses, shows them as a tree or a plain list, and handles their colour, lock and
+// pin state. The skin weights themselves are read and written with skinCluster and skinPercent.
+
+// Every influence tree shares one pin list: an item pinned here stays pinned in the next tree the tool builds.
+global string $skinClusterInflPinList[];
+
+// The influence whose colour is drawn as the main selection in the tree, if the tool sets one.
+global string $gAartSkinCurrentInfluence;
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+proc int sclinOn(int $value)
+{
+    return $value != 0;
+}
+
+proc string sclinLongName(string $node)
+{
+    if (`objExists $node`)
+        return `longNameOf $node`;
+    return $node;
+}
+
+proc int sclinSame(string $a, string $b)
+{
+    return sclinLongName($a) == sclinLongName($b);
+}
+
+// The node above $node, or "" at the top of the hierarchy.
+proc string sclinParentNode(string $node)
+{
+    string $parents[] = `listRelatives -parent $node`;
+    if (size($parents) > 0)
+        return $parents[0];
+    return "";
+}
+
+// The index of $name in $names, or -1.
+proc int sclinIndexOf(string $names[], string $name)
+{
+    int $at;
+    for ($at = 0; $at < size($names); $at++) {
+        if (sclinSame($names[$at], $name))
+            return $at;
+    }
+    return -1;
+}
+
+// The ancestors of $node below $stop, top first. $stop itself and the world are left out.
+proc string[] sclinAncestorsBelow(string $node, string $stop)
+{
+    string $chain[];
+    string $walk = sclinParentNode($node);
+    while ($walk != "" && !sclinSame($walk, $stop)) {
+        $chain[size($chain)] = $walk;
+        $walk = sclinParentNode($walk);
+    }
+    string $topFirst[];
+    int $at;
+    for ($at = size($chain) - 1; $at >= 0; $at--)
+        $topFirst[size($topFirst)] = $chain[$at];
+    return $topFirst;
+}
+
+// The influences of one cluster or of several, with duplicates removed.
+proc string[] sclinClusterInfluences(string $clusters[])
+{
+    string $all[];
+    for ($cluster in $clusters) {
+        string $found[] = `skinCluster -query -inf $cluster`;
+        for ($node in $found) {
+            if (sclinIndexOf($all, $node) < 0)
+                $all[size($all)] = $node;
+        }
+    }
+    return $all;
+}
+
+// The influences ordered the way their full DAG paths read, so a parent comes before its children.
+proc string[] sclinPathOrder(string $nodes[])
+{
+    string $paths[];
+    for ($node in $nodes)
+        $paths[size($paths)] = sclinLongName($node);
+    string $sorted[] = `sortStringArray $paths`;
+    string $out[];
+    for ($path in $sorted) {
+        for ($node in $nodes) {
+            if (sclinLongName($node) == $path) {
+                $out[size($out)] = $node;
+                break;
+            }
+        }
+    }
+    return $out;
+}
+
+// The closest earlier node in $nodes that is an ancestor of $nodes[$at], or -1.
+proc int sclinParentIndex(string $nodes[], int $at)
+{
+    string $walk = sclinParentNode($nodes[$at]);
+    while ($walk != "") {
+        int $found = sclinIndexOf($nodes, $walk);
+        if ($found >= 0 && $found < $at)
+            return $found;
+        $walk = sclinParentNode($walk);
+    }
+    return -1;
+}
+
+// A short, readable name: the leaf of a DAG path. Two influences with the same leaf keep their full names so the
+// user can tell them apart.
+proc string[] sclinShortNames(string $nodes[])
+{
+    string $short[];
+    for ($node in $nodes) {
+        string $parts[];
+        int $count = `tokenize $node "|" $parts`;
+        $short[size($short)] = ($count == 0 ? $node : $parts[$count - 1]);
+    }
+    int $at;
+    int $other;
+    for ($at = 0; $at < size($short); $at++) {
+        if (sclinSame($short[$at], $nodes[$at]))
+            continue;
+        for ($other = $at + 1; $other < size($short); $other++) {
+            if ($short[$at] == $short[$other]) {
+                $short[$at] = $nodes[$at];
+                $short[$other] = $nodes[$other];
+            }
+        }
+    }
+    return $short;
+}
+
+// Which pin control sits above a tree, when the tree was built by skinClusterInflBuildList.
+proc string sclinPinControl(string $tree)
+{
+    if (!`treeView -exists $tree`)
+        return "";
+    string $parentLayout = `treeView -query -parent $tree`;
+    if ($parentLayout == "" || !`layout -exists $parentLayout`)
+        return "";
+    string $pin = $parentLayout + "|pinButton";
+    if (`iconTextCheckBox -exists $pin`)
+        return $pin;
+    return "";
+}
+
+// Which filter field sits above a tree, when the tree was built by skinClusterInflBuildList.
+proc string sclinFilterField(string $tree)
+{
+    if (!`treeView -exists $tree`)
+        return "";
+    string $parentLayout = `treeView -query -parent $tree`;
+    if ($parentLayout == "" || !`layout -exists $parentLayout`)
+        return "";
+    string $oldParent = `setParent -query`;
+    string $children[] = `layout -query -childArray $parentLayout`;
+    setParent $oldParent;
+    if (size($children) > 1 && `layout -exists $children[1]`)
+        return $children[1];
+    return "";
+}
+
+// Hide the items that the pin list does not name, or let the filter field do its work.
+proc sclinApplyFilter(string $tree)
+{
+    global string $skinClusterInflPinList[];
+    string $pin = sclinPinControl($tree);
+    if ($pin == "" || !`iconTextCheckBox -query -value $pin`) {
+        if (`exists filterUIRefreshView`)
+            filterUIRefreshView $tree;
+        return;
+    }
+    string $items[] = `treeView -query -children "" $tree`;
+    for ($item in $items) {
+        int $visible = 0;
+        for ($pinned in $skinClusterInflPinList) {
+            if ($pinned == $item) {
+                $visible = 1;
+                break;
+            }
+        }
+        treeView -edit -itemVisible $item $visible $tree;
+    }
+}
+
+// A palette window for an influence's object colour. The host has no shared object colour picker, so this keeps the
+// same choice in a small window and writes objectColor before running the refresh callback.
+proc sclinColorWindow(string $tree, string $item)
+{
+    global string $scInflColorItem;
+    global string $scInflColorTree;
+    if (`window -exists scInflColorWindow`)
+        deleteUI -window scInflColorWindow;
+
+    int $index = `getAttr ($item + ".objectColor")`;
+    if ($index < 1)
+        $index = 1;
+
+    window -title ("Influence Colour: " + $item) -width 190 -height 90 scInflColorWindow;
+    columnLayout -adjustableColumn true;
+    colorIndexSliderGrp -min 1 -max 31 -value $index -label "Colour" -cc ("sclinColorChosen #1");
+    button -label "Close" -command "deleteUI -window scInflColorWindow";
+    showWindow scInflColorWindow;
+    $scInflColorItem = $item;
+    $scInflColorTree = $tree;
+}
+
+global proc sclinColorChosen(int $index)
+{
+    global string $scInflColorItem;
+    if ($scInflColorItem == "" || !`objExists $scInflColorItem`)
+        return;
+    setAttr ($scInflColorItem + ".objectColor") $index;
+    global string $scInflColorTree;
+    skinClusterInflMenuColorPostCallBack($scInflColorTree, $scInflColorItem);
+}
+
+// The clusters a paint selection belongs to, or the ones given, so a rebuild can fill the list again.
+proc string[] sclinSelectedClusters()
+{
+    string $clusters[];
+    string $found = "";
+    if (`exists artSkinClusterOfSelection`)
+        $found = artSkinClusterOfSelection();
+    if ($found != "")
+        $clusters[0] = $found;
+    return $clusters;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The influence tree's state
+
+// Remember the last cluster set and restore the collapsed items that belong to it.
+global proc setupSkinClusterTreeViewState(string $tree, string $clusters[])
+{
+    optionVar -init false -category "Rigging.Skin" -transient
+        -stringArray artAttrSkinInflClusters
+        -stringArray artAttrSkinInflCollapsed;
+
+    string $saved[] = `optionVar -query artAttrSkinInflClusters`;
+    string $reused[] = `stringArrayIntersection $saved $clusters`;
+
+    if (size($reused) == 0)
+        optionVar -clearArray artAttrSkinInflCollapsed;
+
+    optionVar -clearArray artAttrSkinInflClusters;
+    for ($cluster in $clusters)
+        optionVar -stringValueAppend artAttrSkinInflClusters $cluster;
+
+    string $collapsed[] = `optionVar -query artAttrSkinInflCollapsed`;
+    for ($item in $collapsed) {
+        if (`treeView -query -itemExists $item $tree`)
+            treeView -edit -expandItem $item 0 $tree;
+    }
+}
+
+global proc skinClusterInflUpdateSelectionColors(string $tree)
+{
+    global string $gAartSkinCurrentInfluence;
+    float $main[];
+    $main[0] = 0.40;
+    $main[1] = 0.55;
+    $main[2] = 0.70;
+    float $soft[];
+    $soft[0] = 0.29;
+    $soft[1] = 0.32;
+    $soft[2] = 0.34;
+
+    if (!`treeView -exists $tree`)
+        return;
+    string $selected[] = `treeView -query -selectItem $tree`;
+    for ($item in $selected) {
+        if ($item == $gAartSkinCurrentInfluence)
+            treeView -edit -selectionColor $item $main[0] $main[1] $main[2] $tree;
+        else
+            treeView -edit -selectionColor $item $soft[0] $soft[1] $soft[2] $tree;
+    }
+}
+
+// The public entry points -------------------------------------------------------------------------------------------
+
+// Collect the influences of every named cluster into four parallel arrays: full name, short name, parent index and
+// kind (0 joint, 1 other influence, 2 intermediate node kept for the hierarchy). $sort 1 is alphabetical, 2 is
+// hierarchical and 3 is flat.
+global proc skinClusterInflFindInfluenceNodes(
+    string $clusters[],
+    string $influences[],
+    string $shortNames[],
+    int $parents[],
+    int $kinds[],
+    int $sort)
+{
+    $influences = sclinClusterInfluences($clusters);
+
+    if ($sort == 2) {
+        $influences = sclinPathOrder($influences);
+        string $ordered[];
+        int $orderedParents[];
+        int $orderedKinds[];
+        int $at;
+        for ($at = 0; $at < size($influences); $at++) {
+            string $node = $influences[$at];
+            int $parentAt = sclinParentIndex($influences, $at);
+            int $walkParent = ($parentAt >= 0 ? sclinIndexOf($ordered, $influences[$parentAt]) : -1);
+            if ($parentAt >= 0) {
+                string $between[] = sclinAncestorsBelow($node, $influences[$parentAt]);
+                for ($walk in $between) {
+                    int $already = sclinIndexOf($ordered, $walk);
+                    if ($already >= 0) {
+                        $walkParent = $already;
+                        continue;
+                    }
+                    $ordered[size($ordered)] = $walk;
+                    $orderedParents[size($orderedParents)] = $walkParent;
+                    $orderedKinds[size($orderedKinds)] = 2;
+                    $walkParent = size($ordered) - 1;
+                }
+            }
+            int $kind = 1;
+            if (`objectType -isType "joint" $node`)
+                $kind = 0;
+            $ordered[size($ordered)] = $node;
+            $orderedParents[size($orderedParents)] = $walkParent;
+            $orderedKinds[size($orderedKinds)] = $kind;
+        }
+        $influences = $ordered;
+        $parents = $orderedParents;
+        $kinds = $orderedKinds;
+    }
+    else {
+        int $at;
+        for ($at = 0; $at < size($influences); $at++) {
+            $parents[$at] = -1;
+            $kinds[$at] = (`objectType -isType "joint" $influences[$at]`) ? 0 : 1;
+        }
+    }
+
+    $shortNames = sclinShortNames($influences);
+
+    if ($sort == 1) {
+        int $order[] = `sortStringArray -indexArray $shortNames`;
+        string $sortedNames[];
+        string $sortedShort[];
+        int $sortedParents[];
+        int $sortedKinds[];
+        for ($at = 0; $at < size($order); $at++) {
+            int $from = $order[$at];
+            $sortedNames[size($sortedNames)] = $influences[$from];
+            $sortedShort[size($sortedShort)] = $shortNames[$from];
+            $sortedParents[size($sortedParents)] = $parents[$from];
+            $sortedKinds[size($sortedKinds)] = $kinds[$from];
+        }
+        $influences = $sortedNames;
+        $shortNames = $sortedShort;
+        $parents = $sortedParents;
+        $kinds = $sortedKinds;
+    }
+}
+
+// Fill a tree with the influences of the named clusters, keeping the selection, the scroll position and the
+// collapsed items that were there before.
+global proc skinClusterInflPopulate(string $clusters[], string $tree)
+{
+    global string $gAartSkinCurrentInfluence;
+    string $keepSelected[];
+    int $keepScroll = 0;
+    if (`treeView -exists $tree`) {
+        $keepSelected = `treeView -query -selectItem $tree`;
+        $keepScroll = `treeView -query -verticalScrollPosition $tree`;
+    }
+
+    if (size($clusters) == 0) {
+        if (`treeView -exists $tree`)
+            treeView -edit -removeAll $tree;
+        return;
+    }
+
+    treeView -edit -removeAll $tree;
+
+    string $influences[];
+    string $shortNames[];
+    int $parents[];
+    int $kinds[];
+    int $sort = 2;
+    if (`optionVar -exists sortSkinPaintList`)
+        $sort = `optionVar -query sortSkinPaintList`;
+
+    skinClusterInflFindInfluenceNodes($clusters, $influences, $shortNames, $parents, $kinds, $sort);
+
+    int $at;
+    for ($at = 0; $at < size($influences); $at++) {
+        string $parent = "";
+        if ($parents[$at] >= 0)
+            $parent = $influences[$parents[$at]];
+        treeView -edit -addItem $influences[$at] $parent $tree;
+    }
+    for ($at = 0; $at < size($influences); $at++) {
+        if ($shortNames[$at] != "")
+            treeView -edit -displayLabel $influences[$at] $shortNames[$at] $tree;
+    }
+
+    setupSkinClusterTreeViewState($tree, $clusters);
+
+    for ($at = 0; $at < size($influences); $at++) {
+        string $influence = $influences[$at];
+        if ($kinds[$at] <= 1) {
+            if ($at == 0)
+                $gAartSkinCurrentInfluence = $influence;
+            if (`exists artSkinLockRefreshUI`)
+                artSkinLockRefreshUI($influence);
+        }
+        else {
+            treeView -edit -enableButton $influence 1 0 -buttonVisible $influence 1 0 $tree;
+        }
+    }
+
+    for ($at = 0; $at < size($influences); $at++) {
+        string $influence = $influences[$at];
+        if ($kinds[$at] == 0) {
+            treeView -edit -buttonTextIcon $influence 2 " " $tree;
+            if (`attributeQuery -n $influence -exists objectColor`) {
+                int $colour = `getAttr ($influence + ".objectColor")`;
+                if ($colour >= 1 && $colour <= 31) {
+                    float $rgb[] = `colorIndex -query $colour`;
+                    treeView -edit -buttonTransparencyColor $influence 2 $rgb[0] $rgb[1] $rgb[2] $tree;
+                }
+            }
+        }
+        else {
+            treeView -edit -enableButton $influence 2 0 -buttonVisible $influence 2 0 $tree;
+        }
+    }
+
+    sclinApplyFilter($tree);
+
+    for ($item in $keepSelected) {
+        if (`treeView -query -itemExists $item $tree`)
+            treeView -edit -selectItem $item 1 $tree;
+    }
+    treeView -edit -verticalScrollPosition $keepScroll $tree;
+    skinClusterInflUpdateSelectionColors($tree);
+}
+
+// A menu for the influence tree's right button.
+global proc int artAttrSkinBuildPopupMenu(string $parentMenu, string $item)
+{
+    popupMenu -edit -deleteAllItems $parentMenu;
+    setParent -menu $parentMenu;
+
+    menuItem -label "Lock Selected Influences"
+        -command "artSkinLockInf artAttrSkinPaintCtx 1";
+    menuItem -label "Unlock Selected Influences"
+        -command "artSkinLockInf artAttrSkinPaintCtx 0";
+    menuItem -label "Lock Unselected Influences"
+        -command "artSkinInvLockInf artAttrSkinPaintCtx 1";
+    menuItem -label "Unlock Unselected Influences"
+        -command "artSkinInvLockInf artAttrSkinPaintCtx 0";
+    menuItem -label "Select Vertices of Selected Influences"
+        -command "artSkinSelectVertices(\"artAttrSkinPaintCtx\",0,0);";
+    menuItem -label "Add Vertices of Selected Influences"
+        -command "artSkinSelectVertices(\"artAttrSkinPaintCtx\",1,0);";
+    menuItem -label "Remove Vertices of Selected Influences"
+        -command "artSkinSelectVertices(\"artAttrSkinPaintCtx\",0,1);";
+    return 1;
+}
+
+// The plain list of clusters used by the paint weights tool.
+global proc string skinClusterBuildList(int $width, int $height)
+{
+    string $layout = `formLayout`;
+    string $list = `textScrollList
+        -width $width
+        -height $height
+        -allowMultiSelection true
+        -selectCommand "skinClusterSelectCallback"
+        skinClusterPaintList`;
+    formLayout -edit
+        -attachForm $list "top" 6
+        -attachForm $list "bottom" 6
+        -attachForm $list "left" 22
+        -attachForm $list "right" 22
+        $layout;
+    setParent ..;
+    return $list;
+}
+
+// The influence list with its sorting controls, filter field and pin button.
+global proc string skinClusterInflBuildList(int $width, int $height, string $refresh)
+{
+    string $outer = `formLayout`;
+    string $sortLayout = `formLayout`;
+
+    text -label "Sort Influences" skinPaintSortRadioLabel;
+    radioCollection;
+    radioButton -label "Alphabetically" skinPaintSortRadioAlphabetical;
+    radioButton -label "By Hierarchy" skinPaintSortRadioHierarchy;
+    radioButton -label "Flat" skinPaintSortRadioFlat;
+
+    if (!`optionVar -exists skinClusterInflRowIncrement`)
+        optionVar -intValue skinClusterInflRowIncrement 2;
+
+    int $listHeight = $height;
+    if (`optionVar -exists skinClusterInflListSize`)
+        $listHeight = `optionVar -query skinClusterInflListSize`;
+
+    string $defaultButton = `iconTextButton -width 20 -height 20 -annotation "Default List"`;
+    string $increaseButton = `iconTextButton -width 20 -height 20 -annotation "Expand List"`;
+    popupMenu;
+    menuItem -label "Row Increment" -command "inflRowIncrementDialogCallback";
+    string $decreaseButton = `iconTextButton -width 20 -height 20 -annotation "Shrink List"`;
+    popupMenu;
+    menuItem -label "Row Increment" -command "inflRowIncrementDialogCallback";
+
+    formLayout -edit
+        -attachForm skinPaintSortRadioLabel "left" 4
+        -attachForm skinPaintSortRadioLabel "top" 3
+        -attachForm skinPaintSortRadioLabel "bottom" 3
+        -attachControl skinPaintSortRadioAlphabetical "left" 4 skinPaintSortRadioLabel
+        -attachForm skinPaintSortRadioAlphabetical "top" 3
+        -attachForm skinPaintSortRadioAlphabetical "bottom" 3
+        -attachControl skinPaintSortRadioHierarchy "left" 2 skinPaintSortRadioAlphabetical
+        -attachForm skinPaintSortRadioHierarchy "top" 3
+        -attachForm skinPaintSortRadioHierarchy "bottom" 3
+        -attachControl skinPaintSortRadioFlat "left" 2 skinPaintSortRadioHierarchy
+        -attachForm skinPaintSortRadioFlat "top" 3
+        -attachForm skinPaintSortRadioFlat "bottom" 3
+        -attachForm $decreaseButton "top" 3
+        -attachForm $decreaseButton "right" 0
+        -attachForm $increaseButton "top" 3
+        -attachControl $increaseButton "right" 0 $decreaseButton
+        -attachForm $defaultButton "top" 3
+        -attachControl $defaultButton "right" 0 $increaseButton
+        $sortLayout;
+    setParent ..;
+
+    string $frame = `frameLayout -collapsable false -labelVisible false -marginHeight 5`;
+    string $filterAndList = `formLayout`;
+    string $influences = `treeView -width $width -height $listHeight -numberOfButtons 2 -allowHiddenParents true "theSkinClusterInflList"`;
+    treeView -edit -expandCollapseCommand "artSkinInflCollapseCB" $influences;
+    string $popup = `popupMenu -button 3 -allowOptionBoxes false`;
+    treeView -edit -contextMenuCommand ("artAttrSkinBuildPopupMenu \"" + $popup + "\"") $influences;
+    treeView -edit -enableKeys 1 $influences;
+    string $filterField = "";
+    if (`exists filterUICreateField`)
+        $filterField = filterUICreateField($influences, $filterAndList);
+    string $pin = `iconTextCheckBox -parent $filterAndList -width 20 -height 20 pinButton`;
+    setParent ..;
+
+    formLayout -edit
+        -attachOppositeForm $pin "left" -20
+        -attachForm $pin "top" 0
+        -attachForm $pin "right" 0
+        -attachForm $influences "left" 0
+        -attachForm $influences "right" 0
+        -attachForm $influences "bottom" 0
+        $filterAndList;
+    if ($filterField != "") {
+        formLayout -edit
+            -attachForm $filterField "left" 0
+            -attachControl $filterField "right" 2 $pin
+            -attachForm $filterField "top" 0
+            -attachNone $filterField "bottom"
+            -attachControl $influences "top" 0 $filterField
+            $filterAndList;
+    }
+    setParent ..;
+
+    formLayout -edit
+        -attachForm $sortLayout "left" 0
+        -attachForm $sortLayout "top" 0
+        -attachForm $sortLayout "right" 0
+        -attachForm $frame "right" 0
+        -attachForm $frame "left" 0
+        -attachForm $frame "bottom" 0
+        -attachControl $frame "top" 0 $sortLayout
+        $outer;
+    setParent ..;
+
+    iconTextCheckBox -edit
+        -onCommand ("skinClusterInflPinCallback " + $pin + " " + $influences + " true")
+        -offCommand ("skinClusterInflPinCallback " + $pin + " " + $influences + " false")
+        $pin;
+
+    int $sort = 3;
+    if (`optionVar -exists sortSkinPaintList`)
+        $sort = `optionVar -query sortSkinPaintList`;
+    if ($sort == 1)
+        radioButton -edit -select skinPaintSortRadioAlphabetical;
+    else if ($sort == 2)
+        radioButton -edit -select skinPaintSortRadioHierarchy;
+    else
+        radioButton -edit -select skinPaintSortRadioFlat;
+
+    treeView -edit -pressCommand 1 ("skinClusterInflMenuLockCallBack (\"" + $influences + "\")") $influences;
+    treeView -edit -pressCommand 2 ("skinClusterInflMenuColorCallBack (\"" + $influences + "\")") $influences;
+
+    radioButton -edit -onCommand ("optionVar -intValue sortSkinPaintList 1;" + $refresh) skinPaintSortRadioAlphabetical;
+    radioButton -edit -onCommand ("optionVar -intValue sortSkinPaintList 2;" + $refresh) skinPaintSortRadioHierarchy;
+    radioButton -edit -onCommand ("optionVar -intValue sortSkinPaintList 3;" + $refresh) skinPaintSortRadioFlat;
+
+    iconTextButton -edit -command ("skinClusterInflResizeList " + $influences + " " + $height + " 0") $defaultButton;
+    iconTextButton -edit -command ("skinClusterInflResizeList " + $influences + " " + $height + " 1") $increaseButton;
+    iconTextButton -edit -command ("skinClusterInflResizeList " + $influences + " " + $height + " 2") $decreaseButton;
+
+    return $influences;
+}
+
+// Grow or shrink the influence tree by the saved row increment, never below its default height.
+global proc skinClusterInflResizeList(string $tree, int $defaultHeight, int $change)
+{
+    int $increment = 1;
+    if (`optionVar -exists skinClusterInflRowIncrement`)
+        $increment = `optionVar -query skinClusterInflRowIncrement`;
+    if ($increment <= 0) {
+        $increment = 1;
+        optionVar -intValue skinClusterInflRowIncrement $increment;
+    }
+    if (!`treeView -exists $tree`)
+        return;
+
+    int $current = `treeView -query -height $tree`;
+    if (`exists mayaDpiSetting`) {
+        float $scale = `mayaDpiSetting -query -relativeScaleValue`;
+        if ($scale > 0)
+            $current = (int)($current / $scale);
+    }
+    int $step = $increment * 20;
+    int $newHeight = $defaultHeight;
+    if ($change == 1)
+        $newHeight = $current + $step;
+    else if ($change == 2 && $current - $step >= $defaultHeight)
+        $newHeight = $current - $step;
+    treeView -edit -height $newHeight $tree;
+    optionVar -intValue skinClusterInflListSize $newHeight;
+}
+
+global proc skinClusterInflMenuColorPostCallBack(string $tree, string $influence)
+{
+    if (!`treeView -exists $tree` || !`objExists $influence`)
+        return;
+    int $index = `getAttr ($influence + ".objectColor")`;
+    if ($index < 1 || $index > 31)
+        return;
+    float $rgb[] = `colorIndex -query $index`;
+    treeView -edit -buttonTransparencyColor $influence 2 $rgb[0] $rgb[1] $rgb[2] $tree;
+}
+
+global proc skinClusterInflMenuColorCallBack(string $tree, string $item, int $buttonState)
+{
+    sclinColorWindow($tree, $item);
+}
+
+global proc skinClusterInflMenuLockCallBack(string $tree, string $item, int $buttonState)
+{
+    int $lock = 0;
+    if (`attributeQuery -n $item -exists liw`)
+        $lock = (`getAttr ($item + ".liw")`) ? 0 : 1;
+    if (`exists artSkinLockInfPassedIn`)
+        artSkinLockInfPassedIn($item, $lock);
+
+    string $selected[] = `treeView -query -selectItem $tree`;
+    for ($one in $selected) {
+        if ($one == $item && $one != $selected[0] && `exists artSkinLockInfPassedIn`)
+            artSkinLockInfPassedIn($one, $lock);
+    }
+}
+
+global proc skinClusterInflPinCallback(string $pinButton, string $tree, int $pressed)
+{
+    global string $skinClusterInflPinList[];
+    if ($pressed)
+        $skinClusterInflPinList = `treeView -query -selectItem $tree`;
+
+    string $filter = sclinFilterField($tree);
+    if ($filter != "" && `layout -exists $filter`)
+        layout -edit -enable (!$pressed) $filter;
+
+    sclinApplyFilter($tree);
+
+    if (`iconTextCheckBox -exists $pinButton`)
+        iconTextCheckBox -edit -image "" $pinButton;
+}
+
+global proc inflRowIncrementDialogCallback()
+{
+    int $done = false;
+    while (!$done) {
+        string $result = `promptDialog
+            -title "Influence List"
+            -message "Rows to add or remove:"
+            -text "2"
+            -button "OK"
+            -button "Cancel"
+            -defaultButton "OK"
+            -cancelButton "Cancel"
+            -dismissString "Cancel"`;
+        if ($result == "OK") {
+            int $rows = `promptDialog -query -text`;
+            if ($rows >= 1 && $rows <= 5) {
+                optionVar -intValue skinClusterInflRowIncrement $rows;
+                $done = true;
+            }
+        }
+        else {
+            $done = true;
+        }
+    }
+}
+
+// What happens when an influence's row is picked in the cluster list.
+global proc skinClusterSelectCallback()
+{
+    if (`exists artAttrSkinJointMenuRebuild`)
+        artAttrSkinJointMenuRebuild("artAttrSkinPaintCtx");
+    else if (`treeView -exists "theSkinClusterInflList"`)
+        skinClusterInflPopulate(sclinSelectedClusters(), "theSkinClusterInflList");
+}
+
+global proc skinClusterInflMenu()
+{
+    // Nothing to do at load: the paint weights tool builds the lists when it opens.
+}

@@ -1,0 +1,306 @@
+// AEVROverrideFlags: the Attribute Editor page for a shape's vector-render overrides. The page offers the overwrite
+// switch, fill object, edge style, edge colour, hidden-edge switches, edge priority and the edge-weight preset and
+// slider, and adds the override attributes to a shape that lacks them. The host's renderer is Harold, so the
+// attributes only record the choices; the limitation is in docs/SCRIPT_GAPS.md.
+
+proc string vrMainNode(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    return (size($parts) > 0) ? $parts[0] : $nodeAttr;
+}
+
+// The node whose channel the page is showing: the selection when the callback has no node.
+proc string vrCurrentNode(string $fallback)
+{
+    if ($fallback != "" && `objExists $fallback`)
+        return $fallback;
+    string $selected[] = `ls -selection`;
+    return (size($selected) > 0) ? $selected[0] : "";
+}
+
+proc vrDim(string $node, string $attribute, int $dim)
+{
+    catchQuiet(`editorTemplate -dimControl $node $attribute ($dim != 0)`);
+}
+
+proc vrStore(string $key, string $value)
+{
+    optionVar -stringValue $key $value;
+}
+
+global proc VRSetEdgeWeight(string $strNodeName)
+{
+    float $weight = 0.0;
+    if (`floatSliderGrp -exists fsEdgeWeightCtrl`)
+        catchQuiet($weight = `floatSliderGrp -query -value fsEdgeWeightCtrl`);
+    else if (`optionVar -exists VREdgeWeight`)
+        catchQuiet($weight = `optionVar -query VREdgeWeight`);
+    string $node = vrMainNode($strNodeName);
+    if ($node != "" && `attributeExists "vrEdgeWeight" $node`)
+        catchQuiet(`setAttr ($node + ".vrEdgeWeight") $weight`);
+    optionVar -floatValue VREdgeWeight $weight;
+    if (`optionMenuGrp -exists omEdgeWeightPresets`)
+        catchQuiet(`optionMenuGrp -edit -select 15 omEdgeWeightPresets`);
+}
+
+global proc VRCreateEdgeWeightControl(int $nCreateUI, string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    if (!`attributeExists "vrOverwriteDefaults" $node`)
+        return;
+    int $exists = `floatSliderGrp -exists fsEdgeWeightCtrl`;
+    if (! $exists) {
+        catchQuiet(`floatSliderGrp -label "Edge Weight" fsEdgeWeightCtrl`);
+    }
+    if (`floatSliderGrp -exists fsEdgeWeightCtrl`)
+        catchQuiet(`floatSliderGrp -edit -changeCommand ("VRSetEdgeWeight \"" + $node + "\"") fsEdgeWeightCtrl`);
+    if (! $nCreateUI) {
+        float $weight = 0.0;
+        if (`attributeExists "vrEdgeWeight" $node`)
+            catchQuiet($weight = `getAttr ($node + ".vrEdgeWeight")`);
+        if (`floatSliderGrp -exists fsEdgeWeightCtrl`)
+            catchQuiet(`floatSliderGrp -edit -value $weight fsEdgeWeightCtrl`);
+    }
+}
+
+global proc VRCreateEdgeWeightControlUI(string $strNodeName)
+{
+    VRCreateEdgeWeightControl(1, $strNodeName);
+}
+
+global proc VRReplaceEdgeWeightControlUI(string $strNodeName)
+{
+    VRCreateEdgeWeightControl(0, $strNodeName);
+}
+
+global proc VRChangeEdgeWeights()
+{
+    int $selection = 1;
+    if (`optionMenuGrp -exists omEdgeWeightPresets`)
+        catchQuiet($selection = `optionMenuGrp -query -select omEdgeWeightPresets`);
+    float $presets[] = {-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0};
+    float $weight = 0.0;
+    if ($selection == 1)
+        $weight = -1.0;
+    else if ($selection == 2)
+        $weight = 0.0;
+    else if ($selection >= 2 && $selection <= size($presets))
+        $weight = $presets[$selection - 1];
+
+    string $node = vrCurrentNode("");
+    if ($node != "" && `attributeExists "vrEdgeWeight" $node`)
+        catchQuiet(`setAttr ($node + ".vrEdgeWeight") $weight`);
+    optionVar -floatValue VREdgeWeight $weight;
+    if (`floatSliderGrp -exists fsEdgeWeightCtrl`)
+        catchQuiet(`floatSliderGrp -edit -value $weight fsEdgeWeightCtrl`);
+}
+
+global proc VRCreateEdgeWeightPreset(int $nCreateUI, string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    if (!`attributeExists "vrOverwriteDefaults" $node`)
+        return;
+    if (!`optionMenuGrp -exists omEdgeWeightPresets`) {
+        optionMenuGrp -label "Edge Weight Presets" -changeCommand "VRChangeEdgeWeights" omEdgeWeightPresets;
+        float $presets[] = {-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0};
+        for ($value in $presets) {
+            if ($value == -1.0)
+                menuItem -label "Default";
+            else if ($value == 0.0)
+                menuItem -label "Hairline";
+            else
+                menuItem -label ($value + "pt.");
+        }
+        menuItem -label "Custom";
+    }
+    float $weight = 0.0;
+    if (`attributeExists "vrEdgeWeight" $node`)
+        catchQuiet($weight = `getAttr ($node + ".vrEdgeWeight")`);
+    int $selection = 15;
+    float $presets[] = {-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0};
+    if ($weight == -1.0)
+        $selection = 1;
+    else if ($weight == 0.0)
+        $selection = 2;
+    else {
+        int $i;
+        for ($i = 2; $i < size($presets); $i++)
+            if ($weight == $presets[$i])
+                $selection = $i + 1;
+    }
+    if (`optionMenuGrp -exists omEdgeWeightPresets`)
+        catchQuiet(`optionMenuGrp -edit -select $selection omEdgeWeightPresets`);
+    if (! $nCreateUI && `floatSliderGrp -exists fsEdgeWeightCtrl`)
+        catchQuiet(`floatSliderGrp -edit -value $weight fsEdgeWeightCtrl`);
+}
+
+global proc VRCreateEdgeWeightPresetUI(string $strNodeName)
+{
+    VRCreateEdgeWeightPreset(1, $strNodeName);
+}
+
+global proc VRReplaceEdgeWeightPresetUI(string $strNodeName)
+{
+    VRCreateEdgeWeightPreset(0, $strNodeName);
+}
+
+global proc VREnableEdgeStyleOps(string $strNodeName, int $nEnable)
+{
+    string $node = vrMainNode($strNodeName);
+    for ($attribute in {"vrEdgeColor", "vrHiddenEdges", "vrHiddenEdgesOnTransparent",
+        "vrOutlinesAtIntersections", "vrEdgePriority"})
+        vrDim($node, $attribute, ($nEnable == 0));
+}
+
+global proc VREdgeStyleControl(string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    if (!`attributeExists "vrEdgeStyle" $node`)
+        return;
+    int $overwrite = 0;
+    if (`attributeExists "vrOverwriteDefaults" $node`)
+        $overwrite = `getAttr ($node + ".vrOverwriteDefaults")`;
+    if ($overwrite) {
+        int $style = `getAttr ($node + ".vrEdgeStyle")`;
+        VREnableEdgeStyleOps($node, ($style != 3));
+    }
+}
+
+global proc VREnableUI(string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    int $on = 0;
+    if (`attributeExists "vrOverwriteDefaults" $node`)
+        $on = `getAttr ($node + ".vrOverwriteDefaults")`;
+    optionVar -intValue VRVectorOverridesOn $on;
+    for ($attribute in {"vrFillObject", "vrEdgeWeight", "vrEdgeStyle"})
+        vrDim($node, $attribute, ($on == 0));
+    if ($on)
+        VREdgeStyleControl($node);
+    else
+        VREnableEdgeStyleOps($node, 0);
+    if (`optionMenuGrp -exists omEdgeWeightPresets`)
+        catchQuiet(`optionMenuGrp -edit -enable $on omEdgeWeightPresets`);
+    if (`floatSliderGrp -exists fsEdgeWeightCtrl`)
+        catchQuiet(`floatSliderGrp -edit -enable $on fsEdgeWeightCtrl`);
+}
+
+global proc VRCreateUI(int $nCreateButton, string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    if ($nCreateButton) {
+        formLayout VRattrForm;
+        button -label "Add Vector Render Attributes" -command ("vrAddOverrideAttributes \"" + $node + "\"") VRattrButton;
+        catchQuiet(`formLayout -edit
+            -attachForm VRattrButton "top" 5
+            -attachPosition VRattrButton "left" 5 25
+            -attachForm VRattrButton "bottom" 5
+            -attachPosition VRattrButton "right" 5 75
+            VRattrForm`);
+        setParent ..;
+    } else if (`button -exists VRattrButton`) {
+        catchQuiet(`button -edit -command ("vrAddOverrideAttributes \"" + $node + "\"") VRattrButton`);
+    }
+    if (`button -exists VRattrButton`) {
+        int $have = `attributeExists "vrOverwriteDefaults" $node`;
+        catchQuiet(`button -edit -enable (!$have) VRattrButton`);
+    }
+}
+
+global proc VRFillObjectUIChanged(string $strNodeName)
+{
+    string $node = vrMainNode($strNodeName);
+    int $overwrite = 0;
+    if (`attributeExists "vrOverwriteDefaults" $node`)
+        $overwrite = `getAttr ($node + ".vrOverwriteDefaults")`;
+    if (! $overwrite || !`attributeExists "vrFillObject" $node`)
+        return;
+    int $fill = `getAttr ($node + ".vrFillObject")`;
+    if ($fill != 6 && $fill != 7)
+        return;
+    int $format = 0;
+    if (`objExists vectorRenderGlobals`)
+        catchQuiet($format = `getAttr vectorRenderGlobals.imageFormat`);
+    if ($format == 1 || $format == 2) {
+        warning "Area and mesh gradients cannot be written in EPS or Illustrator format; using a solid fill.";
+        catchQuiet(`setAttr ($node + ".vrFillObject") 5`);
+    }
+}
+
+global proc VRCreateAttributes(string $strNodeName)
+{
+    VRCreateUI(1, $strNodeName);
+}
+
+global proc VRLoadAttributes(string $strNodeName)
+{
+    VRCreateUI(0, $strNodeName);
+}
+
+global proc AEVROverrideFlags(string $node)
+{
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    editorTemplate -beginLayout "Vector Renderer Control" -collapse true;
+    editorTemplate -callCustom "VRCreateAttributes" "VRLoadAttributes" $node;
+    editorTemplate -label "Overwrite Default Values" -addDynamicControl "vrOverwriteDefaults" "VREnableUI";
+    editorTemplate -label "Fill Object" -addDynamicControl "vrFillObject" "VRFillObjectUIChanged";
+    editorTemplate -callCustom "VRCreateEdgeWeightPresetUI" "VRReplaceEdgeWeightPresetUI" $node;
+    editorTemplate -callCustom "VRCreateEdgeWeightControlUI" "VRReplaceEdgeWeightControlUI" $node;
+    editorTemplate -label "Edge Style" -addDynamicControl "vrEdgeStyle" "VREdgeStyleControl";
+    editorTemplate -label "Edge Color" -addDynamicControl "vrEdgeColor";
+    editorTemplate -label "Hidden Edges" -addDynamicControl "vrHiddenEdges";
+    editorTemplate -label "Hidden Edges on Transparent" -addDynamicControl "vrHiddenEdgesOnTransparent";
+    editorTemplate -label "Outlines at Intersections" -addDynamicControl "vrOutlinesAtIntersections";
+    editorTemplate -label "Edge Priority" -addDynamicControl "vrEdgePriority";
+    editorTemplate -suppress "vrEdgeWeight";
+    editorTemplate -endLayout;
+    if (`uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+}
+
+// Adds the override attributes the page edits to a shape that lacks them. Returns how many were added.
+global proc int vrAddOverrideAttributes(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $added = 0;
+    if (!`attributeExists "vrOverwriteDefaults" $node`) {
+        catchQuiet(`addAttr -longName "vrOverwriteDefaults" -attributeType bool -defaultValue 1 $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrFillObject" $node`) {
+        catchQuiet(`addAttr -longName "vrFillObject" -attributeType long -defaultValue 0 $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrEdgeStyle" $node`) {
+        catchQuiet(`addAttr -longName "vrEdgeStyle" -attributeType long -defaultValue 0 $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrEdgeColor" $node`) {
+        catchQuiet(`addAttr -longName "vrEdgeColor" -attributeType float3 -defaultValue 0 0 0 $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrHiddenEdges" $node`) {
+        catchQuiet(`addAttr -longName "vrHiddenEdges" -attributeType bool -defaultValue false $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrHiddenEdgesOnTransparent" $node`) {
+        catchQuiet(`addAttr -longName "vrHiddenEdgesOnTransparent" -attributeType bool -defaultValue false $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrOutlinesAtIntersections" $node`) {
+        catchQuiet(`addAttr -longName "vrOutlinesAtIntersections" -attributeType bool -defaultValue false $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrEdgePriority" $node`) {
+        catchQuiet(`addAttr -longName "vrEdgePriority" -attributeType long -defaultValue 0 $node`);
+        $added += 1;
+    }
+    if (!`attributeExists "vrEdgeWeight" $node`) {
+        catchQuiet(`addAttr -longName "vrEdgeWeight" -attributeType float -defaultValue 0 $node`);
+        $added += 1;
+    }
+    return $added;
+}

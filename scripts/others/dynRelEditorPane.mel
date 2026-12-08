@@ -1,0 +1,564 @@
+// dynRelEditorPane: the dynamics relationship editor panel. It pairs every selected dynamic body with the fields,
+// colliders and emitters it can connect to, and clicking an item connects or disconnects it with connectDynamic. The
+// outliner, the tree, the solver filter and the buttons are the host's own controls; where the host has no per-body
+// collision query the solver that the body and the collider share stands in, and the limitation is in
+// docs/SCRIPT_GAPS.md.
+
+global int $gDynRelEditorPaneScriptJob = -1;
+global string $gDynRelEditor = "";
+global string $gCurrDynConnections[];
+
+source "findTypeInHistory.mel";
+
+proc string _dreShape(string $obj)
+{
+    string $shapes[] = `listRelatives -path -shapes $obj`;
+    return (size($shapes) > 0) ? $shapes[0] : "";
+}
+
+proc string _dreTransform(string $obj)
+{
+    string $parents[] = `listRelatives -path -parent $obj`;
+    return (size($parents) == 1) ? $parents[0] : "";
+}
+
+proc string _dreChildOfType(string $obj, string $kind)
+{
+    string $children[] = `listRelatives -path $obj`;
+    for ($child in $children) {
+        if (`nodeType $child` == $kind)
+            return $child;
+    }
+    return "";
+}
+
+proc string _dreSolverOf(string $obj)
+{
+    string $solvers[];
+    catchQuiet($solvers = `listConnections -source true -destination false -type nucleus ($obj + ".solver")`);
+    if (size($solvers) == 0) {
+        string $shape = `_dreShape($obj)`;
+        if ($shape != "")
+            catchQuiet($solvers = `listConnections -source true -destination false -type nucleus ($shape + ".solver")`);
+    }
+    if (size($solvers) == 0) {
+        string $found = findTypeInHistory($obj, "nCloth", 1, 0);
+        if ($found == "")
+            $found = findTypeInHistory($obj, "collider", 1, 0);
+        if ($found != "")
+            catchQuiet($solvers = `listConnections -source true -destination false -type nucleus ($found + ".solver")`);
+    }
+    return (size($solvers) > 0) ? $solvers[0] : "";
+}
+
+proc int _dreHasField(string $obj, string $field)
+{
+    string $drivers[];
+    catchQuiet($drivers = `listConnections -source true -destination false ($obj + ".inputForce")`);
+    string $shape = `_dreShape($obj)`;
+    if ($shape != "") {
+        string $more[];
+        catchQuiet($more = `listConnections -source true -destination false ($shape + ".inputForce")`);
+        $drivers = stringArrayCatenate($drivers, $more);
+    }
+    return stringArrayContains($field, $drivers);
+}
+
+proc int _dreHasEmitter(string $obj, string $emitter)
+{
+    string $drivers[];
+    catchQuiet($drivers = `listConnections -source true -destination false ($obj + ".newParticles")`);
+    string $shape = `_dreShape($obj)`;
+    if ($shape != "") {
+        string $more[];
+        catchQuiet($more = `listConnections -source true -destination false ($shape + ".newParticles")`);
+        $drivers = stringArrayCatenate($drivers, $more);
+    }
+    return stringArrayContains($emitter, $drivers);
+}
+
+proc int _dreIsRigid(string $obj)
+{
+    if ($obj == "")
+        return 0;
+    string $children[] = `listRelatives -path $obj`;
+    for ($child in $children) {
+        if (`nodeType $child` == "rigidBody")
+            return 1;
+    }
+    return 0;
+}
+
+proc string _dreClothMesh(string $obj)
+{
+    if ($obj == "")
+        return "";
+    string $children[] = `listRelatives -path $obj`;
+    for ($child in $children) {
+        if (`nodeType $child` == "nCloth") {
+            string $out[] = `listConnections ($child + ".outputMesh")`;
+            if (size($out) > 0)
+                return $out[0];
+        }
+    }
+    return "";
+}
+
+proc string _dreObjectType(string $obj)
+{
+    if (`_dreIsRigid($obj)`)
+        return "rigidBody";
+    string $shape = `_dreShape($obj)`;
+    return ($shape != "") ? `nodeType $shape` : "";
+}
+
+// ---- Scene lists ---------------------------------------------------------------------------------------------------
+
+global proc string[] getAllFields()
+{
+    string $fields[] = `ls -type field`;
+    string $fluids[] = `ls -type fluidShape`;
+    for ($fluid in $fluids)
+        $fields[size($fields)] = $fluid;
+    return $fields;
+}
+
+global proc string[] getAllEmitters()
+{
+    string $emitters[] = `ls -type pointEmitter`;
+    string $ours[] = `ls -type emitter`;
+    return stringArrayRemoveDuplicates(stringArrayCatenate($emitters, $ours));
+}
+
+global proc string[] getAllColliders()
+{
+    string $colliders[];
+    string $connectors[] = `ls -type geoConnector`;
+    for ($connector in $connectors) {
+        string $geom[] = `listConnections -shapes true ($connector + ".owner")`;
+        if (size($geom) > 0)
+            $colliders[size($colliders)] = $geom[0];
+    }
+    if (size($colliders) == 0) {
+        string $nodes[] = `ls -type collider`;
+        for ($node in $nodes) {
+            string $geom[] = `listConnections -source true -destination false -type mesh ($node + ".inputMesh")`;
+            for ($g in $geom)
+                $colliders[size($colliders)] = $g;
+        }
+    }
+    return stringArrayRemoveDuplicates($colliders);
+}
+
+// ---- Solver menu ---------------------------------------------------------------------------------------------------
+
+global proc int nucleusSolverFilterScript(string $name)
+{
+    string $selected = "";
+    if (`textField -query -exists solverMenuSelection`)
+        $selected = `textField -q -text solverMenuSelection`;
+    else
+        catchQuiet($selected = `optionVar -q dynRelSolverFilter`);
+    if ($selected == "All" || $selected == "")
+        return 1;
+
+    string $type = `nodeType $name`;
+    string $solver = "";
+    if ($type == "transform" || $type == "mesh") {
+        string $cloth = findTypeInHistory($name, "nCloth", ($type == "mesh"), 1);
+        if ($cloth != "")
+            $solver = findTypeInHistory($cloth, "nucleus", 1, 0);
+    } else {
+        $solver = findTypeInHistory($name, "nucleus", 1, 0);
+    }
+    return ($solver == "" || $solver == $selected);
+}
+
+global proc refreshSolverMenu(string $outliner)
+{
+    global string $gDynRelEditor;
+    catchQuiet(`popupMenu -edit -deleteAllItems solverMenuGrp`);
+    catchQuiet(`menuItem -parent solverMenuGrp -label "All" -command ("refreshNucleusSolverFilter \"" + $outliner + "\" \"All\"") allMenuItem`);
+    string $nucleus[] = `ls -type nucleus`;
+    for ($solver in $nucleus) {
+        string $name = ($solver + "MenuItem");
+        catchQuiet(`menuItem -parent solverMenuGrp -label $solver -command ("refreshNucleusSolverFilter \"" + $outliner + "\" \"" + $solver + "\"") $name`);
+    }
+}
+
+global proc refreshNucleusSolverFilter(string $outliner, string $menuItem)
+{
+    if ($menuItem == "All") {
+        catchQuiet(`textField -edit -text "All" solverMenuSelection`);
+        catchQuiet(`outlinerEditor -edit -filter "" $outliner`);
+        optionVar -stringValue dynRelSolverFilter "All";
+    } else {
+        catchQuiet(`textField -edit -text $menuItem solverMenuSelection`);
+        catchQuiet(`outlinerEditor -edit -filter "nucleusFilter" $outliner`);
+        optionVar -stringValue dynRelSolverFilter $menuItem;
+    }
+    string $nucleus[] = `ls -type nucleus`;
+    if (size($nucleus) > 1)
+        catchQuiet(`outlinerEditor -edit -updateMainConnection $outliner`);
+}
+
+// ---- Panel ---------------------------------------------------------------------------------------------------------
+
+global proc dynRelEditorPane(string $panelName)
+{
+    global string $gMainPane;
+    if (!`scriptedPanelType -exists dynRelEdPanel`) {
+        scriptedPanelType
+            -createCallback "createDynREPanel"
+            -addCallback "addDynREPanel"
+            -removeCallback "removeDynREPanel"
+            dynRelEdPanel;
+        if (`exists $gMainPane` && $gMainPane != "")
+            catchQuiet(`setParent $gMainPane`);
+    }
+    catchQuiet(`scriptedPanel -unParent -type "dynRelEdPanel" $panelName`);
+}
+
+global proc buildDynREContextHelpItems(string $nameRoot, string $menuParent)
+{
+    catchQuiet(`menuItem -label "Help on Dynamic Relationships" -enableCommandRepeat false -command "showHelp DynamicRelationship"`);
+}
+
+global proc createDynREPanel(string $whichPanel)
+{
+    string $outlineEd = $whichPanel + "dynRelOutlinerEditor";
+    catchQuiet(`outlinerEditor -unParent -mainListConnection worldList -selectionConnection modelList -highlightActive true $outlineEd`);
+    catchQuiet(`addContextHelpProc $whichPanel "buildDynREContextHelpItems"`);
+}
+
+global proc addDynREPanel(string $whichPanel)
+{
+    global string $gDynRelEditor;
+    global int $gDynRelEditorPaneScriptJob;
+
+    string $outlineEd = $whichPanel + "dynRelOutlinerEditor";
+    $gDynRelEditor = $whichPanel + "dynRelEditor";
+    string $outlineForm = $whichPanel + "OutlineEdForm";
+    string $relForm = $whichPanel + "DynRelEdForm";
+
+    catchQuiet(`source "createOutlinerPanelMenu.mel"`);
+    catchQuiet(`source "filterUI.mel"`);
+    string $menuParent = `setParent -query`;
+    if (`exists createOutlinerDisplayMenu`)
+        catchQuiet(`createOutlinerDisplayMenu($outlineEd, true, $menuParent, 0)`);
+    if (`exists filterUICreateMenu`)
+        catchQuiet(`filterUICreateMenu($outlineEd, $menuParent)`);
+
+    string $edParent = "";
+    catchQuiet($edParent = `paneLayout -configuration "vertical2" -paneSize 1 35 100 ($whichPanel + "DynREPaneLayout")`);
+    formLayout -parent $edParent $outlineForm;
+    catchQuiet(`outlinerEditor -edit -parent $outlineForm $outlineEd`);
+
+    formLayout -parent $edParent $relForm;
+    treeView -parent $relForm -numberOfButtons 0 $gDynRelEditor;
+    catchQuiet(`treeView -edit -selectCommand "setDynamicConnection" $gDynRelEditor`);
+
+    string $buttonForm = `formLayout`;
+    string $title = `text -label "Selection Modes"`;
+    string $row = `rowLayout -numberOfColumns 4 -columnWidth4 75 75 75 75`;
+    radioCollection ($gDynRelEditor + "ButtonCollection");
+    string $fieldsButton = `radioButton -label "Fields" -onCommand "refreshDynRelEdConnections" ($gDynRelEditor + "FieldButton")`;
+    radioButton -label "Collisions" -onCommand "refreshDynRelEdConnections" ($gDynRelEditor + "CollisionButton");
+    radioButton -label "Emitters" -onCommand "refreshDynRelEdConnections" ($gDynRelEditor + "EmitterButton");
+    radioButton -label "All" -onCommand "refreshDynRelEdConnections" ($gDynRelEditor + "AllButton");
+    setParent ..;
+
+    string $separator = `separator -style "single"`;
+    formLayout -edit
+        -attachForm $title "top" 0
+        -attachForm $title "left" 0
+        -attachNone $title "bottom"
+        -attachNone $title "right"
+        -attachControl $row "top" 0 $title
+        -attachForm $row "left" 0
+        -attachNone $row "bottom"
+        -attachNone $row "right"
+        -attachControl $separator "top" 0 $row
+        -attachForm $separator "left" 0
+        -attachNone $separator "bottom"
+        -attachForm $separator "right" 0
+        $buttonForm;
+    catchQuiet(`radioButton -edit -select $fieldsButton`);
+
+    formLayout -edit
+        -attachForm $buttonForm "top" 0
+        -attachForm $buttonForm "left" 0
+        -attachNone $buttonForm "bottom"
+        -attachForm $buttonForm "right" 0
+        -attachControl $gDynRelEditor "top" 0 $buttonForm
+        -attachForm $gDynRelEditor "left" 0
+        -attachForm $gDynRelEditor "bottom" 0
+        -attachForm $gDynRelEditor "right" 0
+        $relForm;
+
+    if ($gDynRelEditorPaneScriptJob >= 0)
+        catchQuiet(`scriptJob -kill $gDynRelEditorPaneScriptJob`);
+    $gDynRelEditorPaneScriptJob = `scriptJob -compressUndo true -event "SelectionChanged" ("refreshDynRelEdSelection")`;
+
+    string $solverRow = `rowLayout -parent $outlineForm -numberOfColumns 3 -columnWidth3 35 100 10`;
+    text -label "Solver" -align "left";
+    textField -editable false solverMenuSelection;
+    catchQuiet(`iconTextButton -style "iconOnly" -image "Tree_Expanded_Down.png"`);
+    catchQuiet(`popupMenu -parent $solverRow -button 1 -postMenuCommand ("refreshSolverMenu \"" + $outlineEd + "\"") solverMenuGrp`);
+
+    string $filterField = "";
+    if (`exists filterUICreateField`)
+        catchQuiet($filterField = `filterUICreateField($outlineEd, $outlineForm)`);
+
+    if (!`itemFilter -exists nucleusFilter`)
+        catchQuiet(`itemFilter -byScript nucleusSolverFilterScript nucleusFilter`);
+
+    formLayout -edit
+        -attachForm $solverRow "left" 0
+        -attachForm $solverRow "top" 0
+        -attachNone $solverRow "right"
+        -attachControl $filterField "top" 0 $solverRow
+        -attachForm $filterField "left" 0
+        -attachForm $filterField "right" 0
+        -attachControl $outlineEd "top" 0 $filterField
+        -attachForm $outlineEd "left" 0
+        -attachForm $outlineEd "right" 0
+        -attachForm $outlineEd "bottom" 0
+        $outlineForm;
+
+    refreshNucleusSolverFilter($outlineEd, "All");
+    refreshDynRelEdSelection();
+}
+
+global proc removeDynREPanel(string $whichPanel)
+{
+    global int $gDynRelEditorPaneScriptJob;
+    if ($gDynRelEditorPaneScriptJob >= 0) {
+        catchQuiet(`scriptJob -kill $gDynRelEditorPaneScriptJob`);
+        $gDynRelEditorPaneScriptJob = -1;
+    }
+    catchQuiet(`outlinerEditor -edit -unParent ($whichPanel + "dynRelOutlinerEditor")`);
+}
+
+// ---- Listing the connections ---------------------------------------------------------------------------------------
+
+proc int _dreAddRoot(string $obj)
+{
+    global string $gDynRelEditor;
+    int $exists = `treeView -q -itemExists $obj $gDynRelEditor`;
+    string $parent = "";
+    if ($exists)
+        catchQuiet($parent = `treeView -q -itemParent $obj $gDynRelEditor`);
+    if (!$exists || $parent != "") {
+        string $mesh = `_dreClothMesh($obj)`;
+        catchQuiet(`treeView -edit -addItem $obj "" $gDynRelEditor`);
+        if ($mesh != "")
+            catchQuiet(`treeView -edit -displayLabel $obj ($obj + " (" + $mesh + ")") $gDynRelEditor`);
+        string $mode = `radioCollection -q -select ($gDynRelEditor + "ButtonCollection")`;
+        `_dreShowConnections($obj, $mode)`;
+        return 1;
+    }
+    return 0;
+}
+
+proc _dreAddItem(string $obj, string $child, string $mode)
+{
+    global string $gDynRelEditor;
+    string $itemName = $obj + " " + $child;
+    catchQuiet(`treeView -edit -addItem $itemName $obj $gDynRelEditor`);
+    catchQuiet(`treeView -edit -displayLabel $itemName $child $gDynRelEditor`);
+    if ($mode == "field" && `_dreHasField($obj, $child)`)
+        catchQuiet(`treeView -edit -selectItem $itemName true $gDynRelEditor`);
+    if ($mode == "emitter" && `_dreHasEmitter($obj, $child)`)
+        catchQuiet(`treeView -edit -selectItem $itemName true $gDynRelEditor`);
+    if ($mode == "collision" && `_dreSolverOf($obj)` != "" && `_dreSolverOf($obj)` == `_dreSolverOf($child)`)
+        catchQuiet(`treeView -edit -selectItem $itemName true $gDynRelEditor`);
+}
+
+proc _dreShowConnections(string $obj, string $selectionMode)
+{
+    global string $gDynRelEditor;
+    string $type = `_dreObjectType($obj)`;
+    int $all = ($selectionMode == ($gDynRelEditor + "AllButton"));
+
+    if ($selectionMode == ($gDynRelEditor + "FieldButton") || $all) {
+        string $fields[] = `getAllFields`;
+        for ($field in $fields)
+            `_dreAddItem($obj, $field, "field")`;
+    }
+    if (($selectionMode == ($gDynRelEditor + "CollisionButton") || $all) && $type != "nParticle" && $type != "nCloth" && $type != "rigidBody" && $type != "mesh" && $type != "nurbsSurface") {
+        string $colliders[] = `getAllColliders`;
+        for ($collider in $colliders)
+            `_dreAddItem($obj, $collider, "collision")`;
+    }
+    if (($selectionMode == ($gDynRelEditor + "EmitterButton") || $all) && $type != "hairSystem" && $type != "nCloth" && $type != "rigidBody" && $type != "mesh" && $type != "nurbsSurface") {
+        string $emitters[] = `getAllEmitters`;
+        for ($emitter in $emitters)
+            `_dreAddItem($obj, $emitter, "emitter")`;
+    }
+}
+
+global proc int addToDynRelEdList(string $obj)
+{
+    return `_dreAddRoot($obj)`;
+}
+
+// ---- Selection refresh ---------------------------------------------------------------------------------------------
+
+proc int _dreHandleClothOrRigid(string $obj)
+{
+    string $node = findTypeInHistory($obj, "nCloth", 1, 0);
+    if ($node == "")
+        $node = findTypeInHistory($obj, "cloth", 1, 0);
+    if ($node == "")
+        $node = findTypeInHistory($obj, "collider", 1, 0);
+    if ($node == "")
+        $node = findTypeInHistory($obj, "nRigid", 1, 0);
+    if ($node == "")
+        return 0;
+    string $kind = `nodeType $node`;
+    if ($kind == "nParticle")
+        return 0;
+    string $selectMe = "";
+    if ($kind == "nCloth") {
+        $selectMe = `_dreTransform($node)`;
+    } else if ($kind == "cloth") {
+        string $mesh[];
+        catchQuiet($mesh = `listConnections -source true -destination false ($node + ".inputMesh")`);
+        if (size($mesh) > 0)
+            $selectMe = `_dreTransform($mesh[0])`;
+    } else {
+        string $inputs[];
+        catchQuiet($inputs = `listConnections ($node + ".inputMesh")`);
+        if (size($inputs) == 1)
+            $selectMe = $inputs[0];
+    }
+    if ($selectMe == "")
+        return 0;
+    return `addToDynRelEdList($selectMe)`;
+}
+
+proc int _dreHandleSoftBody(string $obj)
+{
+    if (!`exists soft`)
+        return 0;
+    int $isSoft = 0;
+    catchQuiet($isSoft = `soft -q $obj`);
+    if (!$isSoft)
+        return 0;
+    string $children[] = `listRelatives -path $obj`;
+    for ($child in $children) {
+        if (`nodeType $child` == "transform") {
+            string $softChildren[] = `listRelatives -path $child`;
+            for ($softChild in $softChildren) {
+                if (`nodeType $softChild` == "particle")
+                    return `addToDynRelEdList($child)`;
+            }
+        }
+    }
+    return 0;
+}
+
+global proc refreshDynRelEdSelection()
+{
+    global string $gDynRelEditor;
+    catchQuiet(`treeView -edit -removeAll $gDynRelEditor`);
+    string $selected[] = `ls -selection`;
+    for ($obj in $selected) {
+        if (`nodeType $obj` != "transform")
+            continue;
+        int $done = 0;
+        string $children[] = `listRelatives -path $obj`;
+        for ($child in $children) {
+            string $kind = `nodeType $child`;
+            if ($kind == "particle" || $kind == "particles" || $kind == "fluidShape" || $kind == "hairSystem" || $kind == "nParticle" || $kind == "rigidBody") {
+                `addToDynRelEdList($obj)`;
+                $done = 1;
+                break;
+            }
+        }
+        if ($done)
+            continue;
+        if (`_dreHandleClothOrRigid($obj)`)
+            continue;
+        if (`_dreHandleSoftBody($obj)`)
+            continue;
+        for ($child in $children) {
+            string $kind = `nodeType $child`;
+            if ($kind == "mesh" || $kind == "nurbsSurface") {
+                string $parent = `_dreTransform($obj)`;
+                int $auto = 1;
+                catchQuiet($auto = `dynPref -q -autoCreate`);
+                if ($auto == 1 && `_dreIsRigid($parent)` == 0) {
+                    `addToDynRelEdList($obj)`;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+global proc refreshDynRelEdConnections()
+{
+    global string $gDynRelEditor;
+    string $allItems[] = `treeView -q -children "" $gDynRelEditor`;
+    string $roots[];
+    for ($item in $allItems) {
+        string $parent = "";
+        catchQuiet($parent = `treeView -q -itemParent $item $gDynRelEditor`);
+        if ($parent == "")
+            $roots[size($roots)] = $item;
+    }
+    catchQuiet(`treeView -edit -removeAll $gDynRelEditor`);
+    for ($root in $roots)
+        `addToDynRelEdList($root)`;
+}
+
+// ---- Clicking an item ----------------------------------------------------------------------------------------------
+
+global proc int setDynamicConnection(string $itemName, int $clickedState)
+{
+    global string $gDynRelEditor;
+    global string $gCurrDynConnections[];
+    string $parts[];
+    tokenize $itemName " " $parts;
+    if (size($parts) < 2)
+        return 0;
+    string $obj = $parts[0];
+    string $item = $parts[1];
+
+    if ($clickedState) {
+        string $parent = "";
+        catchQuiet($parent = `treeView -q -itemParent $itemName $gDynRelEditor`);
+        if ($parent == "") {
+            clear $gCurrDynConnections;
+            return 0;
+        }
+        string $kind = `nodeType $item`;
+        optionVar -stringValue __dreDbg ($obj + "|" + $item + "|" + $kind);
+        if ($kind == "field" || `endsWith $kind "Field"` || $kind == "fluidShape") {
+            eval ("connectDynamic -fields " + $item + " " + $obj);
+        } else if (`endsWith $kind "Emitter"` || $kind == "emitter") {
+            catchQuiet(`eval ("connectDynamic -emitters " + $item + " " + $obj)`);
+        } else {
+            catchQuiet(`eval ("connectDynamic -collisions " + $item + " " + $obj)`);
+        }
+        clear $gCurrDynConnections;
+        return 1;
+    }
+
+    if (stringArrayContains($itemName, $gCurrDynConnections) == 1) {
+        string $kind = `nodeType $item`;
+        if ($kind == "field" || `endsWith $kind "Field"` || $kind == "fluidShape") {
+            catchQuiet(`eval ("connectDynamic -delete -fields " + $item + " " + $obj)`);
+        } else if (`endsWith $kind "Emitter"` || $kind == "emitter") {
+            catchQuiet(`eval ("connectDynamic -delete -emitters " + $item + " " + $obj)`);
+        } else {
+            catchQuiet(`eval ("connectDynamic -delete -collisions " + $item + " " + $obj)`);
+        }
+        clear $gCurrDynConnections;
+        return 1;
+    }
+    stringArrayInsertAtIndex(size($gCurrDynConnections), $gCurrDynConnections, $itemName);
+    return 0;
+}

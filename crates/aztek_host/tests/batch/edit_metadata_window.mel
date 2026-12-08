@@ -1,0 +1,57 @@
+// editMetadataWindow through the bundled scripts, with no display: the stream and member lists, the value fields,
+// boolean validation, applying and closing.
+
+source editMetadataWindow;
+
+polyCube -n EmwBox;
+dataStructure -fmt raw -asString "name=emwStruct:int32=count:string=label:bool=flag:float=weight";
+addMetadata -structure emwStruct -streamName emwStream EmwBox.vtx[0];
+editMetadata -streamName emwStream -memberName count -value 3 EmwBox.vtx[0];
+
+createEditMetadataWindow("EmwBox.vtx[0]");
+if (!`window -exists editMetadataWindow`)
+    error "createEditMetadataWindow did not make the window.";
+if (`optionMenuGrp -q -numberOfItems $gStreamListWidgetInEditMetadataWindow` < 2)
+    error "The stream list did not get the stream.";
+if (`getCurrentSelectedStream()` != "None")
+    error "The window did not start on None.";
+
+optionMenuGrp -edit -select 2 $gStreamListWidgetInEditMetadataWindow;
+switchStreamInEditMetadataWindow();
+if (`getCurrentSelectedStream()` != "emwStream")
+    error "switchStreamInEditMetadataWindow missed the stream.";
+string $memberType[] = `getCurrentSelectedMemberAndType()`;
+if (size($memberType) != 2 || $memberType[0] != "count" || $memberType[1] != "int32")
+    error "getCurrentSelectedMemberAndType missed the member.";
+
+createValueWidget($gMainColumnLayout, "int32");
+if (`size($gMetadataValueWidgets)` != 1)
+    error "createValueWidget made the wrong number of fields.";
+intField -edit -value 9 $gMetadataValueWidgets[0];
+applyMetadataInEditWindow("EmwBox.vtx[0]");
+string $stored[] = `getMetadata -streamName emwStream -memberName count EmwBox.vtx[0]`;
+if (size($stored) == 0 || $stored[0] != 9)
+    error "applyMetadataInEditWindow did not write the value.";
+
+createValueWidget($gMainColumnLayout, "bool");
+textField -edit -text "yes" $gMetadataValueWidgets[0];
+validateBoolWidgetInEditWindow($gMetadataValueWidgets[0]);
+if (`textField -q -text $gMetadataValueWidgets[0]` != "true")
+    error "validateBoolWidgetInEditWindow missed an accepted value.";
+textField -edit -text "maybe" $gMetadataValueWidgets[0];
+validateBoolWidgetInEditWindow($gMetadataValueWidgets[0]);
+if (`textField -q -text $gMetadataValueWidgets[0]` != "false")
+    error "validateBoolWidgetInEditWindow missed an invalid value.";
+
+switchMemberInEditMetadataWindow();
+switchMetadataVisualization("None", {"None", "None"});
+if (`optionVar -q metadataVisualCurrentStreamMember` != "")
+    error "switchMetadataVisualization did not turn the visualization off.";
+resetEditMetadataWindow();
+updateEditMetadataWindow();
+updateApplyCommand();
+applyAndCloseMetadataEditWindow("EmwBox.vtx[0]");
+if (`window -exists editMetadataWindow`)
+    error "applyAndCloseMetadataEditWindow left the window.";
+
+print "editMetadataWindow ok\n";

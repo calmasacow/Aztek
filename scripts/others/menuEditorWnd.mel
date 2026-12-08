@@ -1,0 +1,992 @@
+// menuEditorWnd: the marking menu editor. A menu's name, file name and flags are kept in option variables; its cells
+// are kept one option variable per field, so the editor works without the host's menuEditor widget. Menus can be
+// exported to the Hotkey Editor as press/release named commands, and placed in a Hotbox region and mouse button.
+
+global string $gHbuLastEditWindow = "";
+global string $gHbuLastAnnField = "";
+
+proc string[] hbuPositions()
+{
+    return {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+}
+
+proc string[] hbuRegions()
+{
+    return {"N", "S", "E", "W", "C"};
+}
+
+proc int hbuIndexOf(string $radialPosition, int $overflowRow)
+{
+    string $positions[] = hbuPositions();
+    if ($radialPosition == "None")
+        return 7 + $overflowRow;
+    int $at = 0;
+    for ($position in $positions) {
+        if ($position == $radialPosition)
+            return $at;
+        $at += 1;
+    }
+    return 0;
+}
+
+proc string hbuHotboxVar(string $region, int $button)
+{
+    return "nameOfHotBox" + $region + $button + "MarkingMenu";
+}
+
+proc string[] hbuStrings(string $name)
+{
+    string $values[] = {};
+    if (`optionVar -exists $name`)
+        catchQuiet($values = `optionVar -query $name`);
+    return $values;
+}
+
+proc int[] hbuInts(string $name)
+{
+    int $values[] = {};
+    if (`optionVar -exists $name`)
+        catchQuiet($values = `optionVar -query $name`);
+    return $values;
+}
+
+proc hbuSetStrings(string $name, string $values[])
+{
+    if (`optionVar -exists $name`)
+        optionVar -remove $name;
+    optionVar -stringArray $name;
+    for ($value in $values)
+        optionVar -stringValueAppend $name $value;
+}
+
+proc hbuSetInts(string $name, int $values[])
+{
+    if (`optionVar -exists $name`)
+        optionVar -remove $name;
+    optionVar -intArray $name;
+    for ($value in $values)
+        optionVar -intValueAppend $name $value;
+}
+
+proc hbuSetStringAt(string $name, int $index, string $value)
+{
+    string $values[] = hbuStrings($name);
+    if ($index < 0 || $index >= size($values))
+        return;
+    $values[$index] = $value;
+    hbuSetStrings($name, $values);
+}
+
+proc hbuSetIntAt(string $name, int $index, int $value)
+{
+    int $values[] = hbuInts($name);
+    if ($index < 0 || $index >= size($values))
+        return;
+    $values[$index] = $value;
+    hbuSetInts($name, $values);
+}
+
+proc string hbuFileNameFor(string $annotation)
+{
+    return "menu_" + $annotation;
+}
+
+proc string hbuCellKey(string $menu, string $position, int $row, string $field)
+{
+    return "hbuCell_" + $menu + "_" + $position + "_" + $row + "_" + $field;
+}
+
+proc string hbuCellString(string $menu, string $position, int $row, string $field)
+{
+    string $key = hbuCellKey($menu, $position, $row, $field);
+    return (`optionVar -exists $key`) ? `optionVar -query $key` : "";
+}
+
+proc int hbuCellInt(string $menu, string $position, int $row, string $field)
+{
+    string $key = hbuCellKey($menu, $position, $row, $field);
+    return (`optionVar -exists $key`) ? `optionVar -query $key` : 0;
+}
+
+proc int hbuCheckValue(string $control, int $button)
+{
+    if (($control == "") || !`checkBoxGrp -exists $control`)
+        return 0;
+    int $value = 0;
+    string $flag = "v" + $button;
+    catchQuiet($value = eval("checkBoxGrp -query -" + $flag + " \"" + $control + "\""));
+    return $value;
+}
+
+proc hbuSetCell(string $menu, string $position, int $row, string $field, string $value, int $isInt)
+{
+    string $key = hbuCellKey($menu, $position, $row, $field);
+    if ($isInt)
+        optionVar -intValue $key $value;
+    else
+        optionVar -stringValue $key $value;
+}
+
+proc hbuClearCell(string $menu, string $position, int $row)
+{
+    for ($field in {"label", "icon", "command", "language", "type", "check", "optionBox", "optionCommand"}) {
+        string $key = hbuCellKey($menu, $position, $row, $field);
+        if (`optionVar -exists $key`)
+            optionVar -remove $key;
+    }
+}
+
+proc string hbuCellLabel(string $menu, string $position, int $row)
+{
+    return hbuCellString($menu, $position, $row, "label");
+}
+
+proc string hbuCellType(string $menu, string $position, int $row)
+{
+    string $type = hbuCellString($menu, $position, $row, "type");
+    return ($type == "") ? "item" : $type;
+}
+
+proc string hbuCellTitle(string $menu, string $position, int $row)
+{
+    string $label = hbuCellLabel($menu, $position, $row);
+    string $type = hbuCellType($menu, $position, $row);
+    if ($type == "separator")
+        return "--- separator ---";
+    if ($label == "")
+        return "(empty)";
+    return $label;
+}
+
+proc hbuRenameCellKeys(string $oldMenu, string $newMenu)
+{
+    if ($oldMenu == "" || $newMenu == "" || $oldMenu == $newMenu)
+        return;
+    string $positions[] = hbuPositions();
+    for ($position in $positions) {
+        int $row = 0;
+        while ($row < 4) {
+            for ($field in {"label", "icon", "command", "language", "type", "check", "optionBox", "optionCommand"}) {
+                string $oldKey = hbuCellKey($oldMenu, $position, $row, $field);
+                if (`optionVar -exists $oldKey`) {
+                    string $value = `optionVar -query $oldKey`;
+                    optionVar -stringValue (hbuCellKey($newMenu, $position, $row, $field)) $value;
+                    optionVar -remove $oldKey;
+                }
+            }
+            $row += 1;
+        }
+    }
+}
+
+// The menus whose option variable arrays hold their names.
+proc int hbuMenuCount()
+{
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    return size($names);
+}
+
+proc int hbuMenuIndex(string $annotation)
+{
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    int $at = 0;
+    for ($name in $names) {
+        if ($name == $annotation)
+            return $at;
+        $at += 1;
+    }
+    return -1;
+}
+
+proc int hbuSelectedIndex(string $scroll)
+{
+    int $selected[] = {};
+    if (($scroll != "") && `textScrollList -exists $scroll`)
+        catchQuiet($selected = `textScrollList -query -selectIndexedItem $scroll`);
+    return (size($selected) > 0) ? $selected[0] - 1 : -1;
+}
+
+proc string hbuSelectedAnnotation(string $scroll)
+{
+    int $index = hbuSelectedIndex($scroll);
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    return ($index >= 0 && $index < size($names)) ? $names[$index] : "";
+}
+
+proc string hbuMappingText(string $annotation)
+{
+    if ($annotation == "")
+        return "";
+    string $regions[] = hbuRegions();
+    for ($region in $regions) {
+        string $buttons = "";
+        int $button = 1;
+        while ($button <= 3) {
+            string $var = hbuHotboxVar($region, $button);
+            if (`optionVar -exists $var` && `optionVar -query $var` == $annotation) {
+                if ($button == 1)
+                    $buttons += "Left ";
+                else if ($button == 2)
+                    $buttons += "Middle ";
+                else
+                    $buttons += "Right ";
+            }
+            $button += 1;
+        }
+        if ($buttons != "")
+            return $region + " " + $buttons;
+    }
+    return "";
+}
+
+// Fills the menu list, one line per menu, with where it is used.
+proc hbuRefreshList(string $scroll, string $settings1, string $settings2, string $settings3, string $settings4, string $settings5, string $settings6, int $select)
+{
+    if (($scroll == "") || !`textScrollList -exists $scroll`)
+        return;
+    textScrollList -edit -removeAll $scroll;
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    int $at = 0;
+    for ($name in $names) {
+        string $line = $name;
+        int $isNamed = ($at < size($named)) ? $named[$at] : 0;
+        if ($isNamed)
+            $line += "    Hotkey Editor";
+        else {
+            string $mapping = hbuMappingText($name);
+            if ($mapping != "")
+                $line += "    Hotbox " + $mapping;
+        }
+        textScrollList -edit -append $line $scroll;
+        $at += 1;
+    }
+    if ($select >= 0 && size($names) > 0) {
+        textScrollList -edit -selectIndexedItem ((($select < size($names)) ? $select : size($names) - 1) + 1) $scroll;
+        markingMenuEditorUpdateMappingInfo($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6);
+    } else {
+        textScrollList -edit -deselectAll $scroll;
+    }
+}
+
+proc hbuResetSettings(string $settings1, string $settings2, string $settings3, string $settings4, string $settings5, string $settings6)
+{
+    if (($settings1 != "") && `optionMenu -exists $settings1`)
+        optionMenu -edit -select 3 $settings1;
+    if (($settings6 != "") && `tabLayout -exists $settings6`)
+        tabLayout -edit -selectTabIndex 3 $settings6;
+    for ($control in {$settings2, $settings3, $settings4})
+        if (($control != "") && `radioButtonGrp -exists $control`)
+            radioButtonGrp -edit -select 0 $control;
+    if (($settings5 != "") && `checkBoxGrp -exists $settings5`)
+        checkBoxGrp -edit -v1 false -v2 false -v3 false $settings5;
+}
+
+proc hbuValidMenuName(string $name)
+{
+    if ($name == "")
+        return "Enter a menu name.";
+    if (`match " " $name` != "")
+        return "A menu name cannot contain spaces.";
+    if (`match "[^0-9a-zA-Z_-]" $name` != "")
+        return "Use only letters, digits, underscore and dash in a menu name.";
+    return "";
+}
+
+proc hbuDeleteRuntime(string $name)
+{
+    if (`runTimeCommand -exists $name`)
+        catchQuiet(`runTimeCommand -del $name`);
+}
+
+// Builds a popup menu from a menu's stored cells, for the Hotkey Editor press command.
+global proc hbuShowMenu(string $annotation)
+{
+    string $positions[] = hbuPositions();
+    string $parent = "";
+    if (`exists findPanelPopupParent`)
+        catchQuiet($parent = `findPanelPopupParent`);
+    if (`popupMenu -exists tempMM`)
+        deleteUI tempMM;
+    if ($parent != "")
+        catchQuiet(`popupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent $parent -mm 1 tempMM`);
+    else
+        catchQuiet(`popupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -mm 1 tempMM`);
+    if (!`popupMenu -exists tempMM`)
+        return;
+    int $at = 0;
+    for ($position in $positions) {
+        string $label = hbuCellLabel($annotation, $position, 0);
+        string $type = hbuCellType($annotation, $position, 0);
+        if ($label != "") {
+            if ($type == "separator")
+                catchQuiet(`menuItem -divider true`);
+            else if ($type == "submenu")
+                catchQuiet(`menuItem -rp $position -label $label -subMenu true`);
+            else {
+                string $command = hbuCellString($annotation, $position, 0, "command");
+                string $args = " -rp " + $position + " -label \"" + $label + "\"";
+                if (hbuCellString($annotation, $position, 0, "check") == "check")
+                    $args += " -checkBox true";
+                else if (hbuCellString($annotation, $position, 0, "check") == "radio")
+                    $args += " -radioButton true";
+                if ($command != "")
+                    $args += " -command \"" + $command + "\"";
+                catchQuiet(eval("menuItem " + $args));
+            }
+        }
+        $at += 1;
+    }
+    int $row = 0;
+    while ($row < 4) {
+        string $label = hbuCellLabel($annotation, "None", $row);
+        if ($label == "")
+            break;
+        string $type = hbuCellType($annotation, "None", $row);
+        if ($type == "separator")
+            catchQuiet(`menuItem -divider true`);
+        else if ($type == "submenu")
+            catchQuiet(`menuItem -label $label -subMenu true`);
+        else
+            catchQuiet(`menuItem -label $label`);
+        $row += 1;
+    }
+    setParent -menu ..;
+}
+
+global proc int hotkeyEditor_doesMarkingMenuExist(string $markingMenuName)
+{
+    if ($markingMenuName == "")
+        return 0;
+    if (`runTimeCommand -exists ($markingMenuName + "_Press")`)
+        return 1;
+    return `runTimeCommand -exists ($markingMenuName + "_Release")`;
+}
+
+global proc int hotkeyEditor_createMarkingMenu(string $markingMenuName, string $pressCommandString, string $releaseCommandString)
+{
+    if ($markingMenuName == "" || hotkeyEditor_doesMarkingMenuExist($markingMenuName)) {
+        if ($markingMenuName != "")
+            warning ("A marking menu named " + $markingMenuName + " already exists.");
+        return 0;
+    }
+    string $pressName = $markingMenuName + "_Press";
+    string $releaseName = $markingMenuName + "_Release";
+    catchQuiet(`runTimeCommand $pressName`);
+    catchQuiet(`runTimeCommand -edit -command $pressCommandString -category "Other items.User Marking Menus" -annotation ("Press: " + $markingMenuName) $pressName`);
+    catchQuiet(`runTimeCommand $releaseName`);
+    catchQuiet(`runTimeCommand -edit -command $releaseCommandString -category "Other items.User Marking Menus" -annotation ("Release: " + $markingMenuName) $releaseName`);
+    return (`runTimeCommand -exists $pressName` && `runTimeCommand -exists $releaseName`) ? 1 : 0;
+}
+
+global proc hotkeyEditor_deleteMarkingMenu(string $markingMenuName)
+{
+    if ($markingMenuName == "")
+        return;
+    hbuDeleteRuntime($markingMenuName + "_Press");
+    hbuDeleteRuntime($markingMenuName + "_Release");
+}
+
+global proc int hotkeyEditor_renameMarkingMenu(string $oldMarkingMenuName, string $newMarkingMenuName, string $newPressCommandString, string $newReleaseCommandString)
+{
+    if ($oldMarkingMenuName == $newMarkingMenuName)
+        return 1;
+    if (!hotkeyEditor_createMarkingMenu($newMarkingMenuName, $newPressCommandString, $newReleaseCommandString))
+        return 0;
+    hotkeyEditor_deleteMarkingMenu($oldMarkingMenuName);
+    return 1;
+}
+
+proc hbuEditSelectedFromList(string $list, string $nameField, string $menuName)
+{
+    int $index = hbuSelectedIndex($list);
+    if ($index < 0)
+        return;
+    string $menu = $menuName;
+    if ($menu == "" && ($nameField != "") && `textFieldGrp -exists $nameField`)
+        $menu = `textFieldGrp -query -text $nameField`;
+    if ($menu == "") {
+        warning "Name the menu before editing its cells.";
+        return;
+    }
+    string $positions[] = hbuPositions();
+    string $position = "None";
+    int $row = 0;
+    if ($index < size($positions))
+        $position = $positions[$index];
+    else
+        $row = $index - size($positions);
+    menuEditorCreateMenuItemEditDialog($menu, $position, $row, "Cell");
+}
+
+proc hbuFillCellList(string $list, string $menu)
+{
+    if (($list == "") || !`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    string $positions[] = hbuPositions();
+    for ($position in $positions) {
+        string $label = hbuCellTitle($menu, $position, 0);
+        textScrollList -edit -append ($position + "    " + $label) $list;
+    }
+    int $row = 0;
+    while ($row < 4) {
+        string $label = hbuCellTitle($menu, "None", $row);
+        textScrollList -edit -append ("Overflow " + ($row + 1) + "    " + $label) $list;
+        $row += 1;
+    }
+}
+
+// A submenu's cells as a list: the eight radial positions and the overflow rows.
+global proc menuEditorCreateSubMenu(string $theMenuEditor, string $radialPosition, int $overflowRow)
+{
+    string $windowName = "subMenuEditor_" + $radialPosition + "_" + $overflowRow;
+    if (`window -exists $windowName`) {
+        showWindow $windowName;
+        return;
+    }
+    window -title ("Submenu " + $radialPosition) -widthHeight 380 300 $windowName;
+    columnLayout;
+    string $list = `textScrollList`;
+    hbuFillCellList($list, $theMenuEditor);
+    rowLayout -numberOfColumns 2;
+    button -label "Edit Cell" -command ("hbuEditSelectedFromList(\"" + $list + "\", \"\", \"" + $theMenuEditor + "\")");
+    button -label "Close" -command ("deleteUI " + $windowName);
+    setParent ..;
+    setParent ..;
+    textScrollList -edit -doubleClickCommand ("hbuEditSelectedFromList(\"" + $list + "\", \"\", \"" + $theMenuEditor + "\")") $list;
+    showWindow $windowName;
+}
+
+global proc menuEditorSaveEditInfo(
+    string $window,
+    string $theMenuEditor,
+    string $radialPosition,
+    int $overflowRow,
+    string $labelField,
+    string $iconField,
+    string $commandField,
+    string $checkOrRadio,
+    string $optionBoxCheckBox,
+    string $optBoxCmdField,
+    string $isLanguageMel,
+    int $isSubmenuItem)
+{
+    string $label = `textFieldGrp -query -text $labelField`;
+    if ($label == "") {
+        warning "Enter a label for the menu item.";
+        return;
+    }
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "label", $label, 0);
+    if ($isSubmenuItem) {
+        hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "type", "submenu", 0);
+        if (`window -exists $window`)
+            deleteUI $window;
+        return;
+    }
+    string $icon = ($iconField != "") ? `textFieldGrp -query -fileName $iconField` : "";
+    string $command = ($commandField != "") ? `scrollField -query -text $commandField` : "";
+    int $language = ($isLanguageMel != "") ? `radioButtonGrp -query -select $isLanguageMel` : 1;
+    int $check = ($checkOrRadio != "") ? `radioButtonGrp -query -select $checkOrRadio` : 3;
+    int $optionBox = ($optionBoxCheckBox != "") ? `checkBox -query -value $optionBoxCheckBox` : 0;
+    string $optionCommand = ($optBoxCmdField != "") ? `scrollField -query -text $optBoxCmdField` : "";
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "icon", $icon, 0);
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "command", $command, 0);
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "language", ($language == 1 ? 1 : 0), 1);
+    string $type = "item";
+    if ($check == 1)
+        $type = "check";
+    else if ($check == 2)
+        $type = "radio";
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "type", $type, 0);
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "check", (($check == 1) ? "check" : (($check == 2) ? "radio" : "")), 0);
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "optionBox", $optionBox, 1);
+    hbuSetCell($theMenuEditor, $radialPosition, $overflowRow, "optionCommand", $optionCommand, 0);
+    if (`window -exists $window`)
+        deleteUI $window;
+}
+
+global proc menuEditorCreateMenuItemEditDialog(string $theMenuEditor, string $radialPosition, int $overflowRow, string $menuTitle)
+{
+    int $isSubmenuItem = (hbuCellType($theMenuEditor, $radialPosition, $overflowRow) == "submenu");
+    string $windowName = "menuEditorItem_" + $theMenuEditor + "_" + $radialPosition + "_" + $overflowRow;
+    if (`window -exists $windowName`) {
+        showWindow $windowName;
+        return;
+    }
+    window -title ("Edit " + $menuTitle) -widthHeight 430 500 $windowName;
+    columnLayout -adjustableColumn true;
+    string $labelField = `textFieldGrp -label "Label" -text (hbuCellLabel($theMenuEditor, $radialPosition, $overflowRow)) menuEditorLabelField`;
+    string $iconField = `textFieldGrp -label "Icon File" -fileName (hbuCellString($theMenuEditor, $radialPosition, $overflowRow, "icon")) menuEditorIconField`;
+    string $language = `radioButtonGrp -label "Language" -numberOfRadioButtons 2 -label1 "MEL" -label2 "Python" menuEditorLanguage`;
+    if (hbuCellInt($theMenuEditor, $radialPosition, $overflowRow, "language") == 1)
+        radioButtonGrp -edit -select 1 $language;
+    else
+        radioButtonGrp -edit -select 2 $language;
+    text -align "left" -label "Command";
+    string $commandField = `scrollField -height 100 -wordWrap false -text (hbuCellString($theMenuEditor, $radialPosition, $overflowRow, "command")) menuEditorCommandField`;
+    string $checkOrRadio = `radioButtonGrp -numberOfRadioButtons 3 -label1 "Check Box" -label2 "Radio Button" -label3 "Neither" menuEditorCheckRadio`;
+    string $check = hbuCellString($theMenuEditor, $radialPosition, $overflowRow, "check");
+    radioButtonGrp -edit -select (($check == "check") ? 1 : (($check == "radio") ? 2 : 3)) $checkOrRadio;
+    string $optionBox = `checkBox -label "Has Option Box" menuEditorOptionCheck`;
+    if (hbuCellInt($theMenuEditor, $radialPosition, $overflowRow, "optionBox") == 1)
+        checkBox -edit -value true $optionBox;
+    string $optionCommand = `scrollField -height 80 -wordWrap false -text (hbuCellString($theMenuEditor, $radialPosition, $overflowRow, "optionCommand")) menuEditorOptionCommand`;
+    rowLayout -numberOfColumns 2;
+    button -label "Save" -command ("menuEditorSaveEditInfo(\"" + $windowName + "\",\"" + $theMenuEditor + "\",\"" + $radialPosition + "\"," + $overflowRow
+        + ",\"" + $labelField + "\",\"" + $iconField + "\",\"" + $commandField + "\",\"" + $checkOrRadio + "\",\"" + $optionBox + "\",\"" + $optionCommand + "\",\"" + $language + "\"," + $isSubmenuItem + ")");
+    button -label "Close" -command ("deleteUI " + $windowName);
+    setParent ..;
+    setParent ..;
+    showWindow $windowName;
+}
+
+global proc createMenuEditorCellMenu(string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow)
+{
+    if (($parentIcon == "") || !`control -exists $parentIcon`)
+        return;
+    string $menu = `popupMenu -parent $parentIcon`;
+    menuItem -label $menuTitle -enable false;
+    menuItem -divider true;
+    menuItem -label "Edit Item" -command ("menuEditorCreateMenuItemEditDialog(\"" + $theMenuEditor + "\",\"" + $radialPosition + "\"," + $overflowRow + ",\"" + $menuTitle + "\")");
+    if ($radialPosition == "None")
+        menuItem -label "Insert Separator" -command ("hbuSetCell(\"" + $theMenuEditor + "\",\"" + $radialPosition + "\"," + $overflowRow + ",\"type\",\"separator\",0)");
+    menuItem -label "Delete Item" -command ("hbuClearCell(\"" + $theMenuEditor + "\",\"" + $radialPosition + "\"," + $overflowRow + ")");
+    menuItem -label "Popup Submenu" -command ("menuEditorCreateSubMenu(\"" + $theMenuEditor + "\",\"" + $radialPosition + "\"," + $overflowRow + ")");
+    setParent -menu ..;
+}
+
+global proc markingMenuEditorSaveChanges(
+    int $isEdit,
+    string $oldAnnotation,
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $windowName,
+    string $theMenu,
+    string $annField,
+    string $markingMenuEditorWindowPrefix)
+{
+    if (($annField == "") || !`textFieldGrp -exists $annField`)
+        return;
+    string $annotation = `textFieldGrp -query -text $annField`;
+    string $problem = hbuValidMenuName($annotation);
+    if ($problem != "") {
+        warning $problem;
+        return;
+    }
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    int $index = $isEdit ? hbuMenuIndex($oldAnnotation) : -1;
+    int $at = 0;
+    for ($name in $names) {
+        if ((!$isEdit || $at != $index) && $name == $annotation) {
+            warning ("A marking menu named " + $annotation + " already exists.");
+            return;
+        }
+        $at += 1;
+    }
+
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    int $wasNamed = ($index >= 0 && $index < size($named)) ? $named[$index] : 0;
+    int $displayAsMM = 1;
+    if (($theMenu != "") && `popupMenu -exists $theMenu`)
+        catchQuiet($displayAsMM = `popupMenu -query -mm $theMenu`);
+    if (`optionVar -exists hbuEditDisplayAsMM`)
+        catchQuiet($displayAsMM = `optionVar -query hbuEditDisplayAsMM`);
+
+    if ($isEdit && $index >= 0 && $wasNamed && $oldAnnotation != $annotation) {
+        if (!hotkeyEditor_renameMarkingMenu($oldAnnotation, $annotation, ("hbuShowMenu \"" + $annotation + "\""), "if (`popupMenu -exists tempMM`) deleteUI tempMM;")) {
+            warning "The menu could not be renamed in the Hotkey Editor.";
+            return;
+        }
+    }
+
+    string $files[] = hbuStrings("markingMenuEditorFilenames");
+    string $displays[] = hbuStrings("markingMenuEditorDisplayAsMMFlags");
+    int $displaysInt[] = hbuInts("markingMenuEditorDisplayAsMMFlags");
+    if ($isEdit && $index >= 0) {
+        string $oldName = $names[$index];
+        hbuRenameCellKeys($oldName, $annotation);
+        hbuSetStringAt("markingMenuEditorFilenames", $index, (hbuFileNameFor($annotation)));
+        hbuSetStringAt("markingMenuEditorAnnotations", $index, $annotation);
+        hbuSetIntAt("markingMenuEditorDisplayAsMMFlags", $index, $displayAsMM);
+    } else {
+        optionVar -stringValueAppend markingMenuEditorFilenames (hbuFileNameFor($annotation));
+        optionVar -stringValueAppend markingMenuEditorAnnotations $annotation;
+        optionVar -intValueAppend markingMenuEditorDisplayAsMMFlags $displayAsMM;
+        optionVar -intValueAppend markingMenuEditorIsNamedCommandFlags 0;
+        $index = size($names);
+    }
+
+    // Store the current mapping choice from the settings controls.
+    int $choice = (($settings1 != "") && `optionMenu -exists $settings1`) ? `optionMenu -query -select $settings1` : 3;
+    for ($region in hbuRegions()) {
+        int $button = 1;
+        while ($button <= 3) {
+            string $var = hbuHotboxVar($region, $button);
+            if (`optionVar -exists $var` && `optionVar -query $var` == $annotation)
+                optionVar -stringValue $var "";
+            $button += 1;
+        }
+    }
+    if ($choice == 1) {
+        string $region = "";
+        if (($settings2 != "") && `radioButtonGrp -exists $settings2` && `radioButtonGrp -query -select $settings2` == 1)
+            $region = "N";
+        else if (($settings4 != "") && `radioButtonGrp -exists $settings4` && `radioButtonGrp -query -select $settings4` == 1)
+            $region = "S";
+        else if (($settings3 != "") && `radioButtonGrp -exists $settings3`) {
+            int $side = `radioButtonGrp -query -select $settings3`;
+            $region = ($side == 1) ? "W" : (($side == 2) ? "C" : (($side == 3) ? "E" : ""));
+        }
+        if ($region != "") {
+            int $button = 1;
+            while ($button <= 3) {
+                if (hbuCheckValue($settings5, $button))
+                    optionVar -stringValue (hbuHotboxVar($region, $button)) $annotation;
+                $button += 1;
+            }
+        }
+    }
+
+    if (($windowName != "") && `window -exists $windowName`)
+        deleteUI $windowName;
+    hbuRefreshList($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, $index);
+}
+
+global proc hbuStoreDisplayChoice(string $control)
+{
+    if (($control != "") && `checkBox -exists $control`)
+        optionVar -intValue hbuEditDisplayAsMM (`checkBox -query -value $control`);
+}
+
+global proc markingMenuEditorOpenEditWnd(
+    int $isEdit,
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $markingMenuEditorWindowPrefix)
+{
+    string $annotation = "";
+    int $index = -1;
+    if ($isEdit) {
+        $index = hbuSelectedIndex($scroll);
+        if ($index < 0)
+            return;
+        string $names[] = hbuStrings("markingMenuEditorAnnotations");
+        $annotation = $names[$index];
+    }
+    string $windowName = $isEdit ? ($markingMenuEditorWindowPrefix + $annotation) : "";
+    if ($isEdit && `window -exists $windowName`) {
+        showWindow $windowName;
+        return;
+    }
+    string $madeWindow = "";
+    if ($isEdit)
+        $madeWindow = `window -title "Edit Marking Menu" -widthHeight 460 560 $windowName`;
+    else
+        $madeWindow = `window -title "Create Marking Menu" -widthHeight 460 560`;
+    if ($windowName == "")
+        $windowName = $madeWindow;
+    columnLayout -adjustableColumn true;
+    string $annField = `textFieldGrp -label "Menu Name" -text $annotation menuEditorAnnField`;
+    string $displayCheck = `checkBox -label "Display as a Marking Menu" -value true menuEditorDisplayCheck`;
+    string $cells = `textScrollList menuEditorCellList`;
+    hbuFillCellList($cells, ($isEdit ? $annotation : "draft"));
+    rowLayout -numberOfColumns 3;
+    button -label "Edit Cell" -command ("hbuEditSelectedFromList(\"" + $cells + "\",\"" + $annField + "\",\"\")");
+    button -label "Save" -command ("markingMenuEditorSaveChanges(" + $isEdit + ",\"" + $annotation + "\",\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"" + $windowName + "\",\"\",\"" + $annField + "\",\"" + $markingMenuEditorWindowPrefix + "\")");
+    button -label "Close" -command ("deleteUI " + $windowName);
+    setParent ..;
+    setParent ..;
+    textScrollList -edit -doubleClickCommand ("hbuEditSelectedFromList(\"" + $cells + "\",\"" + $annField + "\",\"\")") $cells;
+    checkBox -edit -changeCommand ("hbuStoreDisplayChoice \"" + $displayCheck + "\"") $displayCheck;
+    global string $gHbuLastEditWindow;
+    global string $gHbuLastAnnField;
+    $gHbuLastEditWindow = $windowName;
+    $gHbuLastAnnField = $annField;
+    showWindow $windowName;
+}
+
+global proc markingMenuEditorDeleteMM(
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $markingMenuEditorWindowPrefix)
+{
+    int $index = hbuSelectedIndex($scroll);
+    if ($index < 0)
+        return;
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    string $annotation = $names[$index];
+    if (`window -exists ($markingMenuEditorWindowPrefix + $annotation)`) {
+        warning "Close the edit window before deleting its menu.";
+        return;
+    }
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    if ($index < size($named) && $named[$index])
+        hotkeyEditor_deleteMarkingMenu($annotation);
+    for ($region in hbuRegions()) {
+        int $button = 1;
+        while ($button <= 3) {
+            string $var = hbuHotboxVar($region, $button);
+            if (`optionVar -exists $var` && `optionVar -query $var` == $annotation)
+                optionVar -stringValue $var "";
+            $button += 1;
+        }
+    }
+    for ($position in hbuPositions()) {
+        int $row = 0;
+        while ($row < 4) {
+            hbuClearCell($annotation, $position, $row);
+            $row += 1;
+        }
+    }
+    optionVar -removeFromArray markingMenuEditorFilenames $index;
+    optionVar -removeFromArray markingMenuEditorAnnotations $index;
+    optionVar -removeFromArray markingMenuEditorDisplayAsMMFlags $index;
+    optionVar -removeFromArray markingMenuEditorIsNamedCommandFlags $index;
+    hbuRefreshList($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, $index);
+}
+
+global proc markingMenuEditorUpdateMappingInfo(
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6)
+{
+    int $index = hbuSelectedIndex($scroll);
+    if ($index < 0) {
+        hbuResetSettings($settings1, $settings2, $settings3, $settings4, $settings5, $settings6);
+        return;
+    }
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    string $annotation = $names[$index];
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    if ($index < size($named) && $named[$index]) {
+        if (($settings1 != "") && `optionMenu -exists $settings1`)
+            optionMenu -edit -select 2 $settings1;
+        if (($settings6 != "") && `tabLayout -exists $settings6`)
+            tabLayout -edit -selectTabIndex 2 $settings6;
+        return;
+    }
+    string $mapping = hbuMappingText($annotation);
+    if ($mapping == "") {
+        hbuResetSettings($settings1, $settings2, $settings3, $settings4, $settings5, $settings6);
+        return;
+    }
+    if (($settings1 != "") && `optionMenu -exists $settings1`)
+        optionMenu -edit -select 1 $settings1;
+    if (($settings6 != "") && `tabLayout -exists $settings6`)
+        tabLayout -edit -selectTabIndex 1 $settings6;
+    string $region = substring($mapping, 1, 1);
+    if (($settings2 != "") && `radioButtonGrp -exists $settings2`)
+        radioButtonGrp -edit -select (($region == "N") ? 1 : 0) $settings2;
+    if (($settings4 != "") && `radioButtonGrp -exists $settings4`)
+        radioButtonGrp -edit -select (($region == "S") ? 1 : 0) $settings4;
+    if (($settings3 != "") && `radioButtonGrp -exists $settings3`)
+        radioButtonGrp -edit -select (($region == "W") ? 1 : (($region == "C") ? 2 : (($region == "E") ? 3 : 0))) $settings3;
+    if (($settings5 != "") && `checkBoxGrp -exists $settings5`)
+        checkBoxGrp -edit -v1 (`match "Left" $mapping` != "") -v2 (`match "Middle" $mapping` != "") -v3 (`match "Right" $mapping` != "") $settings5;
+}
+
+global proc markingMenuEditorApplySettings(
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $markingMenuEditorWindowPrefix)
+{
+    int $index = hbuSelectedIndex($scroll);
+    if ($index < 0)
+        return;
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    string $annotation = $names[$index];
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    int $wasNamed = ($index < size($named)) ? $named[$index] : 0;
+
+    for ($region in hbuRegions()) {
+        int $button = 1;
+        while ($button <= 3) {
+            string $var = hbuHotboxVar($region, $button);
+            if (`optionVar -exists $var` && `optionVar -query $var` == $annotation)
+                optionVar -stringValue $var "";
+            $button += 1;
+        }
+    }
+    int $choice = (($settings1 != "") && `optionMenu -exists $settings1`) ? `optionMenu -query -select $settings1` : 3;
+    if ($choice == 1) {
+        string $region = "";
+        if (($settings2 != "") && `radioButtonGrp -exists $settings2` && `radioButtonGrp -query -select $settings2` == 1)
+            $region = "N";
+        else if (($settings4 != "") && `radioButtonGrp -exists $settings4` && `radioButtonGrp -query -select $settings4` == 1)
+            $region = "S";
+        else if (($settings3 != "") && `radioButtonGrp -exists $settings3`) {
+            int $side = `radioButtonGrp -query -select $settings3`;
+            $region = ($side == 1) ? "W" : (($side == 2) ? "C" : (($side == 3) ? "E" : ""));
+        }
+        if ($region == "") {
+            warning "Choose a Hotbox region.";
+            return;
+        }
+        int $any = 0;
+        int $button = 1;
+        while ($button <= 3) {
+            int $on = hbuCheckValue($settings5, $button);
+            if ($on) {
+                optionVar -stringValue (hbuHotboxVar($region, $button)) $annotation;
+                $any = 1;
+            }
+            $button += 1;
+        }
+        if (!$any) {
+            warning "Choose at least one mouse button.";
+            return;
+        }
+        hbuSetIntAt("markingMenuEditorDisplayAsMMFlags", $index, 1);
+        if ($wasNamed) {
+            hotkeyEditor_deleteMarkingMenu($annotation);
+            hbuSetIntAt("markingMenuEditorIsNamedCommandFlags", $index, 0);
+        }
+    } else if ($choice == 2) {
+        if (hotkeyEditor_createMarkingMenu($annotation, ("hbuShowMenu \"" + $annotation + "\""), "if (`popupMenu -exists tempMM`) deleteUI tempMM;"))
+            hbuSetIntAt("markingMenuEditorIsNamedCommandFlags", $index, 1);
+    } else {
+        if ($wasNamed) {
+            hotkeyEditor_deleteMarkingMenu($annotation);
+            hbuSetIntAt("markingMenuEditorIsNamedCommandFlags", $index, 0);
+        }
+    }
+    hbuRefreshList($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, $index);
+}
+
+global proc markingMenuEditorUndoSettings(
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $markingMenuEditorWindowPrefix)
+{
+    if (($settings1 != "") && `optionMenu -exists $settings1`)
+        optionMenu -edit -select 3 $settings1;
+    if (($settings6 != "") && `tabLayout -exists $settings6`)
+        tabLayout -edit -selectTabIndex 3 $settings6;
+    markingMenuEditorApplySettings($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, $markingMenuEditorWindowPrefix);
+}
+
+global proc markingMenuEditorRestoreDefaultMenus(
+    string $scroll,
+    string $settings1,
+    string $settings2,
+    string $settings3,
+    string $settings4,
+    string $settings5,
+    string $settings6,
+    string $markingMenuEditorWindowPrefix)
+{
+    string $names[] = hbuStrings("markingMenuEditorAnnotations");
+    int $named[] = hbuInts("markingMenuEditorIsNamedCommandFlags");
+    int $at = 0;
+    for ($name in $names) {
+        int $isNamed = ($at < size($named)) ? $named[$at] : 0;
+        if ($isNamed)
+            hotkeyEditor_deleteMarkingMenu($name);
+        for ($position in hbuPositions()) {
+            int $row = 0;
+            while ($row < 4) {
+                hbuClearCell($name, $position, $row);
+                $row += 1;
+            }
+        }
+        $at += 1;
+    }
+    for ($varName in {"markingMenuEditorFilenames", "markingMenuEditorAnnotations", "markingMenuEditorDisplayAsMMFlags", "markingMenuEditorIsNamedCommandFlags"})
+        if (`optionVar -exists $varName`)
+            optionVar -remove $varName;
+    for ($region in hbuRegions()) {
+        int $button = 1;
+        while ($button <= 3) {
+            string $var = hbuHotboxVar($region, $button);
+            if (`optionVar -exists $var`)
+                optionVar -remove $var;
+            $button += 1;
+        }
+    }
+    hbuRefreshList($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, 0);
+}
+
+global proc menuEditorWnd()
+{
+    if (`window -exists markingMenuEditorWnd`) {
+        showWindow markingMenuEditorWnd;
+        return;
+    }
+    window -title "Marking Menus" -widthHeight 520 580 markingMenuEditorWnd;
+    columnLayout -adjustableColumn true;
+    string $scroll = `textScrollList -allowMultiSelection false`;
+    rowLayout -numberOfColumns 3;
+    string $editBtn = `button -label "Edit"`;
+    string $newBtn = `button -label "Create"`;
+    string $deleteBtn = `button -label "Delete"`;
+    setParent ..;
+    frameLayout -label "Settings" -labelIndent 8 settingsFrame;
+    columnLayout -adjustableColumn true;
+    string $settings1 = `optionMenu -label "Use in"`;
+    menuItem -label "Hotbox";
+    menuItem -label "Hotkey Editor";
+    menuItem -label "Not Set";
+    setParent -menu ..;
+    string $settings6 = `tabLayout -tabsVisible false`;
+    formLayout;
+    string $settings2 = `radioButtonGrp -numberOfRadioButtons 1 -label1 "North"`;
+    string $settings3 = `radioButtonGrp -numberOfRadioButtons 3 -label "Hotbox Region" -label1 "West" -label2 "Center" -label3 "East"`;
+    string $settings4 = `radioButtonGrp -numberOfRadioButtons 1 -label1 "South"`;
+    string $settings5 = `checkBoxGrp -numberOfCheckBoxes 3 -label "Mouse Buttons" -label1 "Left" -label2 "Middle" -label3 "Right"`;
+    setParent ..;
+    formLayout;
+    text -label "The marking menu is created as a press and release pair of named commands.";
+    setParent ..;
+    formLayout;
+    text -label "Choose a Hotbox region and mouse buttons, or the Hotkey Editor.";
+    setParent ..;
+    setParent ..;
+    setParent ..;
+    rowLayout -numberOfColumns 4;
+    button -label "Apply" -command ("markingMenuEditorApplySettings(\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")");
+    button -label "Undo" -command ("markingMenuEditorUndoSettings(\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")");
+    button -label "Restore Defaults" -command ("markingMenuEditorRestoreDefaultMenus(\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")");
+    button -label "Close" -command "deleteUI markingMenuEditorWnd";
+    setParent ..;
+    setParent ..;
+    textScrollList -edit
+        -selectCommand ("markingMenuEditorUpdateMappingInfo(\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\")")
+        -doubleClickCommand ("markingMenuEditorOpenEditWnd(1,\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")")
+        $scroll;
+    button -edit -command ("markingMenuEditorOpenEditWnd(1,\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")") $editBtn;
+    button -edit -command ("markingMenuEditorOpenEditWnd(0,\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")") $newBtn;
+    button -edit -command ("markingMenuEditorDeleteMM(\"" + $scroll + "\",\"" + $settings1 + "\",\"" + $settings2 + "\",\"" + $settings3 + "\",\"" + $settings4 + "\",\"" + $settings5 + "\",\"" + $settings6 + "\",\"MMEditorWnd_\")") $deleteBtn;
+    optionMenu -edit -changeCommand ("tabLayout -edit -selectTabIndex `optionMenu -query -select \"" + $settings1 + "\"` \"" + $settings6 + "\"") $settings1;
+    hbuRefreshList($scroll, $settings1, $settings2, $settings3, $settings4, $settings5, $settings6, 0);
+    showWindow markingMenuEditorWnd;
+}

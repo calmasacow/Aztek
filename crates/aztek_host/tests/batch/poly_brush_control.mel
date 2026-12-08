@@ -1,0 +1,121 @@
+// polyBrushControl through the bundled script, with no display: the tables, the option variables, the masks, the
+// marking menus, the operations and the tools.
+
+source polyBrushControl;
+
+optionVar -remove polyBrushOperation;
+optionVar -remove polyUVBrushOperation;
+optionVar -remove polyBrushMMModKeys;
+optionVar -remove polyUVBrushMMModKeys;
+
+polyBrushControl -5 0;
+if (`optionVar -query polyBrushOperation` != 19 || `optionVar -query polyUVBrushOperation` != 8)
+    error "the brush operations should start at the selection operations.";
+if (`polyBrushControl -4 0` != 1)
+    error "the default mesh operation has an option box.";
+
+pbEdgeMask();
+if (!`selectType -query -polymeshEdge` || `selectType -query -polymeshFace`)
+    error "the edge mask should pick only edges.";
+pbFacetMask();
+if (!`selectType -query -polymeshFace` || `selectType -query -polymeshEdge`)
+    error "the face mask should pick only faces.";
+pbVertexMask();
+if (!`selectType -query -polymeshVertex` || `selectType -query -polymeshFace`)
+    error "the vertex mask should pick only vertices.";
+pbUVMask();
+if (!`selectType -query -polymeshUV`)
+    error "the UV mask should pick UVs.";
+pbVertexFaceMask();
+if (!`selectType -query -polymeshVtxFace`)
+    error "the vertex-face mask should pick vertex faces.";
+
+polyBrushControl -5 5;
+polyUVBrushControl -5 3;
+if (`optionVar -query polyBrushMMModKeys` != 5 || `optionVar -query polyUVBrushMMModKeys` != 3)
+    error "the marking menu modifier keys are not kept.";
+
+window -title "Brush Menus" pbBrushMenuWindow;
+polyBrushControl -1 0;
+if (!`popupMenu -exists tempMM` || !`popupMenu -exists tempMM2`)
+    error "both marking menus should be built.";
+if (`menu -query -numberOfItems tempMM` < 6 || `menu -query -numberOfItems tempMM2` < 4)
+    error "the marking menus should hold their submenus.";
+deleteUI tempMM;
+deleteUI tempMM2;
+deleteUI pbBrushMenuWindow;
+
+pbSetCurrentOperation(5);
+if (`optionVar -query polyBrushOperation` != 5)
+    error "the current mesh operation is not kept.";
+if (`polyBrushControl -4 0` != 1)
+    error "smoothing has an option box.";
+polyBrushControl -2 0;
+if (!`selectType -query -polymeshFace`)
+    error "the current operation's mask should run.";
+
+polyCube -name brushMesh;
+select -r brushMesh.f[0];
+polyBrushControl -2 1;
+string $smooth[] = `ls -type polySmoothFace`;
+if (size($smooth) == 0)
+    error "the post-stroke command should smooth the picked face.";
+
+select -r brushMesh;
+pbHarden();
+string $hard[] = `ls -type polySoftEdge`;
+if (size($hard) == 0)
+    error "hardening should make a polySoftEdge node.";
+select -r brushMesh;
+pbSoften();
+string $soft[] = `ls -type polySoftEdge`;
+if (size($soft) < 2)
+    error "softening should make its own polySoftEdge node.";
+select -r brushMesh.f[0];
+pbReverseNormal(4);
+string $reversed[] = `ls -type polyNormal`;
+if (size($reversed) == 0)
+    error "reversing and propagating should make a polyNormal node.";
+
+pbUVSetCurrentOperation(8);
+if (`optionVar -query polyUVBrushOperation` != 8)
+    error "the current UV operation is not kept.";
+if (`polyUVBrushControl -4 0` != 1)
+    error "the planar projection has an option box.";
+select -r brushMesh.f[0];
+polyUVBrushControl -2 1;
+string $planar[] = `ls -type polyPlanarProj`;
+if (size($planar) == 0)
+    error "the planar projection should make a polyPlanarProj node.";
+
+select -r brushMesh.f[0];
+pbUVCameraProjection();
+string $cameraPlanar[] = `ls -type polyPlanarProj`;
+if (size($cameraPlanar) <= size($planar))
+    error "the camera projection should make its own planar projection.";
+
+select -clear;
+string $before[] = `ls -type polySoftEdge`;
+polyBrushControl 1 1;
+string $after[] = `ls -type polySoftEdge`;
+if (size($after) != size($before))
+    error "a post-stroke command should do nothing without a selection.";
+
+polyBrushControl -3 0;
+if (!`artSelectCtx -exists pbPolyBrushContext`)
+    error "the mesh brush should make its paint selection context.";
+polyUVBrushControl -3 0;
+if (!`artSelectCtx -exists pbPolyUVBrushContext`)
+    error "the UV brush should make its paint selection context.";
+
+pbColorPaint 0;
+if (!`artAttrPaintVertexCtx -exists pbVertexColorContext`)
+    error "the vertex colour tool should be entered through its context.";
+pbSculpt 0;
+if (!`optionVar -exists meshSculptToolSettings`)
+    error "the sculpting brush should be set up.";
+pb3dPaint 0;
+pb3dPaint 1;
+pbSelectionConstraints 0;
+
+print "polyBrushControl batch check passed.\n";
