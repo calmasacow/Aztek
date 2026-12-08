@@ -90,7 +90,7 @@ MFnFalloffData		missing class	6	0	6	(whole class)
 MFnFloatArrayData		missing class	10	0	10	(whole class)		
 MFnFloatVectorArrayData		missing class	10	0	10	(whole class)		
 MFnGenericAttribute	maya.OpenMaya	present	11	82	6	addAccept; addDataAccept; addNumericDataAccept; removeAccept; removeDataAccept; removeNumericDataAccept		kDelete; kNothing; kNothingChanged; kReset
-MFnGeometryData	maya.OpenMaya	present	32	7	25	addComponentTag; addObjectGroup; addObjectGroupComponent; changeObjectGroupId; componentTagCategory; componentTagContents; componentTagExpressionSubsetState; componentTagType; copyObjectGroups; getMatrix; hasObjectGroup; matrixIsIdentity; matrixIsNotIdentity; objectGroup; objectGroupComponent; objectGroupCount; objectGroupSubsetState; objectGroupType; removeComponentTag; removeObjectGroup; removeObjectGroupComponent; renameComponentTag; setComponentTagContents; setMatrix; setObjectGroupComponent		
+MFnGeometryData	maya.OpenMaya	present	32	32	0			
 MFnIntArrayData		missing class	10	0	10	(whole class)		
 MFnLambertShader		missing class	27	0	27	(whole class)		
 MFnLatticeData		missing class	6	0	6	(whole class)		
