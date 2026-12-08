@@ -1025,11 +1025,32 @@ class MArrayDataHandle:
 class MArrayDataBuilder:
     """The array handle's elements under construction: add, remove, then hand back with set()."""
 
-    def __init__(self, block, attr, elements):
-        self._block = block
-        self._attr = attr
-        self._els = [[e[0], e[1]] for e in elements]
+    def __init__(self, block=None, attr=None, elements=None, ret=None):
+        # The array handle's builder, or a fresh one over an attribute. The reference's first form names the block
+        # and gives the element count; the second names the attribute alone.
+        self._block = block if isinstance(block, MDataBlock) else None
+        if self._block is not None:
+            self._attr = _attr_name(attr)
+            if isinstance(elements, list):
+                self._els = [[e[0], e[1]] for e in elements]
+                count = None
+            else:
+                count = elements if isinstance(elements, int) and not isinstance(elements, bool) else None
+                have = self._block._values.get(self._attr)
+                self._els = [[e[0], e[1]] for e in have] if isinstance(have, list) else []
+        else:
+            self._attr = _attr_name(block)
+            count = attr if isinstance(attr, int) and not isinstance(attr, bool) else None
+            self._els = []
+        if count is not None:
+            while len(self._els) < int(count):
+                at = max((e[0] for e in self._els), default=-1) + 1
+                self._els.append([at, self._value(False)])
         self._grow = 1
+
+    @staticmethod
+    def className():
+        return "MArrayDataBuilder"
 
     def __len__(self):
         return len(self._els)
@@ -1040,6 +1061,8 @@ class MArrayDataBuilder:
     def _value(self, nested):
         if nested:
             return []
+        if self._block is None:
+            return 0.0
         kids = self._block._groups.get(self._attr)
         if kids:
             return {c: (h, d) for c, (h, d) in kids.items()}
@@ -1049,10 +1072,10 @@ class MArrayDataBuilder:
         for e in self._els:
             if e[0] == i:
                 e[1] = value
-                return MDataHandle(self._block, self._attr, e[1], element=i)
+                return None if self._block is None else MDataHandle(self._block, self._attr, e[1], element=i)
         self._els.append([i, value])
         self._els.sort(key=lambda e: e[0])
-        return MDataHandle(self._block, self._attr, value, element=i)
+        return None if self._block is None else MDataHandle(self._block, self._attr, value, element=i)
 
     def addElement(self, i):
         return self._put(i, self._value(False))

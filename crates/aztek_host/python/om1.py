@@ -469,7 +469,12 @@ class MAttributeSpec:
     def __eq__(self, other):
         if not isinstance(other, MAttributeSpec):
             return NotImplemented
-        return self._name == other._name and len(self._dimensions) == len(other._dimensions)
+        if self._name != other._name or len(self._dimensions) != len(other._dimensions):
+            return False
+        return all(
+            (a._type, a._value, a._lower, a._upper) == (b._type, b._value, b._lower, b._upper)
+            for a, b in zip(self._dimensions, other._dimensions)
+        )
 
     def __ne__(self, other):
         r = self.__eq__(other)
@@ -1640,7 +1645,38 @@ MGlobal = _v1(
 )
 
 MSelectionMask = _v1(_om2.MSelectionMask)
-MRichSelection = _v1(_om2.MRichSelection)
+def _rich_symmetry(self, dest=None):
+    if dest is None:
+        return MSelectionList(self._head)
+    dest.copy(self._head)
+    return MStatus(MStatus.kSuccess)
+
+
+def _rich_symmetry_matrix(self, *args):
+    # The reference's two forms: (matrix, space*) and (path, space, matrix).
+    mat = args[2] if len(args) > 2 else args[0]
+    space = args[1] if len(args) > 2 else (args[1] if len(args) > 1 else None)
+    _copy(mat, MMatrix([-1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]))
+    if isinstance(space, _Ptr):
+        _put(space, MSpace.kObject)
+    return MStatus(MStatus.kSuccess)
+
+
+def _rich_symmetry_plane(self, path, space, plane):
+    plane.setPlane(1.0, 0.0, 0.0, 0.0)
+    return MStatus(MStatus.kSuccess)
+
+
+MRichSelection = _v1(
+    _om2.MRichSelection,
+    {
+        "className": staticmethod(lambda: "MRichSelection"),
+        "clear": lambda self: (self._selection.clear(), self._head.clear(), MStatus(MStatus.kSuccess))[2],
+        "getSymmetry": _rich_symmetry,
+        "getSymmetryMatrix": _rich_symmetry_matrix,
+        "getSymmetryPlane": _rich_symmetry_plane,
+    },
+)
 
 MDGModifier = _v1(_om2.MDGModifier)
 MDagModifier = _v1(_om2.MDagModifier)
