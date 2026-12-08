@@ -2145,6 +2145,7 @@ MFnDependencyNode = _v1(
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
+MFnExpression = _v1(_om2.MFnExpression)
 
 
 class MFnAnisotropyShader(MFnDependencyNode):

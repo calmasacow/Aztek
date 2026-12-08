@@ -85,7 +85,7 @@ MFnDirectionalLight		missing class	9	0	9	(whole class)
 MFnDoubleArrayData		missing class	10	0	10	(whole class)		
 MFnDoubleIndexedComponent	maya.OpenMaya	present	11	18	2	getCompleteData; setCompleteData		
 MFnEnumAttribute	maya.OpenMaya	present	13	84	4	defaultValue; fieldIndex; getDefault; setDefault		kDelete; kNothing; kNothingChanged; kReset
-MFnExpression		missing class	15	0	15	(whole class)		
+MFnExpression	maya.OpenMaya	present	15	15	0			
 MFnFalloffData		missing class	6	0	6	(whole class)		
 MFnFloatArrayData		missing class	10	0	10	(whole class)		
 MFnFloatVectorArrayData		missing class	10	0	10	(whole class)		
