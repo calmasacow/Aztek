@@ -50,11 +50,11 @@ fn the_categories_are_listed() {
     assert_eq!(ok(&mut c, "mayaNumNodeCategories();"), json!(14));
     assert_eq!(
         ok(&mut c, "mayaGetNodeCategory(3);"),
-        json!(["Aztek/2D Textures", "texture/2d", "-as2DTexture", ""])
+        json!(["Maya/2D Textures", "texture/2d", "-as2DTexture", ""])
     );
     assert_eq!(
         ok(&mut c, "mayaGetNodeCategory(0);"),
-        json!(["Aztek/Surface", "shader/surface", "-asShader", "surfaceShader"])
+        json!(["Maya/Surface", "shader/surface", "-asShader", "surfaceShader"])
     );
 }
 
@@ -62,11 +62,13 @@ fn the_categories_are_listed() {
 fn the_tree_is_filled_by_classification() {
     let mut c = Core::new();
     ok(&mut c, "source renderCreateBarUI; window -title \"Bar\" rbWin; columnLayout rbCol; string $tree = `treeView`;");
-    ok(&mut c, "addToRenderNodeTreeLister($tree, \"\", \"Aztek/Surface\", \"shader/surface\", \"-asShader\", \"surfaceShader\");");
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek\" $tree;"), json!(true));
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek/Surface\" $tree;"), json!(true));
+    ok(&mut c, "addToRenderNodeTreeLister($tree, \"\", \"Maya/Surface\", \"shader/surface\", \"-asShader\", \"surfaceShader\");");
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya\" $tree;"), json!(true));
+    assert_eq!(ok(&mut c, "treeView -q -displayLabel \"Maya\" $tree;"), json!("Aztek"));
+    assert_eq!(ok(&mut c, "treeView -q -displayLabel \"Maya/Surface\" $tree;"), json!("Aztek/Surface"));
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/Surface\" $tree;"), json!(true));
     let tree = ok(&mut c, "$tree;").as_str().unwrap().to_string();
-    let leaf = first_child(&mut c, &tree, "Aztek/Surface");
+    let leaf = first_child(&mut c, &tree, "Maya/Surface");
     assert!(!leaf.is_empty(), "a shader type was listed");
     ok(&mut c, &format!("treeView -e -selectItem \"{leaf}\" 1 $tree;"));
     ok(&mut c, "menu rbMenu; renderCreateBarPopupMenuCB($tree, \"rbMenu\");");
@@ -80,12 +82,14 @@ fn a_lister_and_its_filter_build() {
     ok(&mut c, "source renderCreateBarUI; window -title \"Bar\" rbWin; columnLayout rbCol;");
     ok(&mut c, "string $lister = createRenderNodeTreeLister(\"\", \"shader/surface\");");
     assert_eq!(ok(&mut c, "treeView -exists $lister;"), json!(true));
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek/Surface\" $lister;"), json!(true));
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek/2D Textures\" $lister;"), json!(false));
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/Surface\" $lister;"), json!(true));
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/2D Textures\" $lister;"), json!(false));
     ok(&mut c, "refreshRenderNodeTreeLister($lister, \"\", \"shader/surface\");");
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek/Surface\" $lister;"), json!(true));
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/Surface\" $lister;"), json!(true));
     ok(&mut c, "string $all = createRenderNodeTreeLister(\"\", \"\");");
-    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Aztek/2D Textures\" $all;"), json!(true));
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/2D Textures\" $all;"), json!(true));
+    ok(&mut c, "addToRenderNodeTreeLister($all, \"\", \"Aztek/Alias Test\", \"no/such/class\", \"-asShader\", \"\");");
+    assert_eq!(ok(&mut c, "treeView -q -itemExists \"Maya/Alias Test\" $all;"), json!(true), "the Aztek spelling still finds the reference item");
     ok(&mut c, "deleteUI -window rbWin;");
 }
 
@@ -97,7 +101,7 @@ fn favourites_have_a_default_set() {
     let favs = favs.as_array().unwrap();
     assert_eq!(favs.len(), 18, "nine path and type pairs");
     assert_eq!(favs[1], json!("standardSurface"));
-    assert!(favs[0].as_str().unwrap().starts_with("Aztek/Surface/"), "{favs:?}");
+    assert!(favs[0].as_str().unwrap().starts_with("Maya/Surface/"), "{favs:?}");
     assert_eq!(ok(&mut c, "renderCreateBarFavorites();"), json!(favs));
 }
 
@@ -107,7 +111,7 @@ fn a_two_d_texture_gets_its_create_options() {
     ok(&mut c, "source renderCreateBarUI; window -title \"Bar\" rbWin; columnLayout rbCol;");
     ok(&mut c, "string $lister = createRenderNodeTreeLister(\"\", \"texture/2d\");");
     let lister = ok(&mut c, "$lister;").as_str().unwrap().to_string();
-    let leaf = first_child(&mut c, &lister, "Aztek/2D Textures");
+    let leaf = first_child(&mut c, &lister, "Maya/2D Textures");
     assert!(!leaf.is_empty());
     ok(&mut c, &format!("treeView -e -selectItem \"{leaf}\" 1 $lister; menu rbTextureMenu;"));
     ok(&mut c, "renderCreateBarPopupMenuCB($lister, \"rbTextureMenu\");");

@@ -27,6 +27,11 @@ fn the_view_menu_and_workspace_lists_work() {
     assert!(ok(&mut c, "menu -query -numberOfItems viewActions;").as_i64().unwrap() >= 4);
     ok(&mut c, "menu viewList; rebuildWorkspaceList(\"viewList\", 1, 1);");
     assert!(ok(&mut c, "menu -query -numberOfItems viewList;").as_i64().unwrap() >= 2);
+    ok(&mut c, "optionVar -stringValue viewWorkspaceNames \"\";");
+    assert_eq!(ok(&mut c, "_viewWorkspaces();"), json!(["Maya Classic"]), "the stored layout keeps the reference name");
+    assert_eq!(ok(&mut c, "_viewWorkspaceLabel(\"Maya Classic\");"), json!("Aztek Classic"), "the menu shows the product name");
+    assert_eq!(ok(&mut c, "_viewWorkspaceLabel(\"Layout A\");"), json!("Layout A"));
+    ok(&mut c, "optionVar -stringValue viewWorkspaceNames \"Layout A|Layout B\";");
     ok(&mut c, "updateWorkspaceDeleteMenu(); updateWorkspaceResetMenu(1);");
     assert_eq!(ok(&mut c, "optionVar -query viewWorkspaceResetUpdates;"), json!(1));
 }

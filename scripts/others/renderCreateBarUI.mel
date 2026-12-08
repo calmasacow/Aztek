@@ -69,7 +69,18 @@ proc string rbItemType(string $lister, string $path)
     return $gRenderBarTypes[$at];
 }
 
-// The tree's item for a path, making the groups above it as it goes.
+// Scripts may pass the label the window shows; the tree keeps the reference's names.
+proc string rbCompatPath(string $path)
+{
+    if ($path == "Aztek")
+        return "Maya";
+    if (startsWith($path, "Aztek/"))
+        return "Maya/" + `substring $path 7 (size($path))`;
+    return $path;
+}
+
+// The tree's item for a path, making the groups above it as it goes. The items keep the reference's names so scripts
+// and saved layouts keep working; the window shows the product's label instead.
 proc rbEnsureTreePath(string $lister, string $path)
 {
     if (!`treeView -exists $lister`)
@@ -83,6 +94,13 @@ proc rbEnsureTreePath(string $lister, string $path)
         $built = ($at == 0) ? $parts[0] : ($built + "/" + $parts[$at]);
         if (!`treeView -query -itemExists $built $lister`)
             treeView -edit -addItem $built $parent $lister;
+        string $shown = "";
+        if ($built == "Maya")
+            $shown = "Aztek";
+        else if (startsWith($built, "Maya/"))
+            $shown = "Aztek/" + `substring $built 6 (size($built))`;
+        if ($shown != "")
+            treeView -edit -displayLabel $built $shown $lister;
         $parent = $built;
     }
 }
@@ -169,7 +187,7 @@ global proc initializeMayaNodeTypeInfo()
     int $at = 0;
     int $row;
     for ($row = 0; $row < size($rows); $row += 4) {
-        $gMayaNodeTypeInfo[$at++] = "Aztek/" + rbClassificationLabel($rows[$row]);
+        $gMayaNodeTypeInfo[$at++] = "Maya/" + rbClassificationLabel($rows[$row]);
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 1];
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 2];
         $gMayaNodeTypeInfo[$at++] = $rows[$row + 3];
@@ -206,6 +224,7 @@ global proc addToRenderNodeTreeLister(
     if (!`treeView -exists $lister`)
         return;
 
+    $frame = rbCompatPath($frame);
     rbEnsureTreePath($lister, $frame);
 
     string $nodes[];
@@ -307,7 +326,7 @@ global proc string[] renderCreateBarFavorites()
     if (size($gRenderBarFavorites) == 0) {
         string $types[] = { "standardSurface", "lambert", "blinn", "layeredShader", "phong", "phongE", "rampShader", "surfaceShader", "useBackground" };
         for ($type in $types) {
-            $gRenderBarFavorites[size($gRenderBarFavorites)] = "Aztek/" + rbClassificationLabel("Surface") + "/" + rbNiceNodeType($type);
+            $gRenderBarFavorites[size($gRenderBarFavorites)] = "Maya/" + rbClassificationLabel("Surface") + "/" + rbNiceNodeType($type);
             $gRenderBarFavorites[size($gRenderBarFavorites)] = $type;
         }
     }
