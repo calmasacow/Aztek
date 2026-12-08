@@ -6682,6 +6682,52 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
+- 07/12/2026: hikCharacterControlsUtils (17 procedures): the character controls helpers. It reads the solver, FK,
+  pinning, effector and property state nodes of a definition, returns the rig's IK effectors, moves pull and stiffness
+  channels to the property state, adds the rig to an animation layer, connects state objects, reports whether the
+  character drives its joints, makes the world-space state for a custom rig, renames the skeleton, rig and writer
+  nodes, and deletes every node a character owns. The host keeps its Humanoid IK connections at node level and has no
+  retargeter family, no pinning or effector state inputs on the solver and no `hikIKEffector` nodes, so those lookups
+  answer with an empty list and the remaining state is kept in the scene; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_hik_character_controls_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_character_controls_utils.mel`. Unchecked against the reference.
+
+- 07/12/2026: createATOMTemplate (16 procedures): the Create ATOM Template option box and the command it builds. The
+  directory, file name, hierarchy, view and channel choices live in option variables, the directory and file widgets
+  read and write them, the Channel Box supplies the attribute list, and the assembled command carries the hierarchy,
+  keyable or Channel Box channels and the optional view. The host has no container templates and `containerTemplate`
+  is out of scope, so applying keeps the command in an option variable and says so; the box itself is built through the
+  shared option box. The limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_create_atom_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/create_atom_template.mel`. Unchecked against the reference.
+
+- 07/12/2026: componentEditorWindow (17 procedures): the Component Editor window and its callbacks. It builds the form,
+  tab strip, options and layout menus, value slider and range fields, auto-normalization choice and Load/Close buttons,
+  remembers and removes custom layouts as sets with their tab name and base tab, restores them when a scene opens,
+  reports the skin clusters' normalization mode, forces a reload, and follows the shared options in option variables.
+  The host's Component Editor control answers no operation labels and has no precision prompt, so the seven default tabs
+  and custom tab order come from option variables, precision stays as set, and the remaining limitations are in
+  docs/SCRIPT_GAPS.md. The window is the host's own Component Editor when it is present, and the scripted form
+  otherwise. Tests are `crates/aztek_host/tests/procs_component_editor_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/component_editor_window.mel`. Unchecked against the reference.
+
+- 07/12/2026: AEdynParticleInstancerNew (16 procedures): the particle instancer Attribute Editor page. It builds the
+  General, Rotation and Cycle groups of attribute menus, lists the instancers the particle knows, maps the menu labels
+  and command values both ways, reports each menu's command flag, stores a changed choice, and follows the selected
+  instancer's cycle to enable the object-index or cycle-start and age menus. The host has no particle instancer node or
+  command and no particle attribute lister, so an instancer list and changed choices are kept in option variables and
+  the menus offer the usual particle attributes; the limitations are in docs/SCRIPT_GAPS.md. The particle instancer
+  command is out of scope under the unified dynamics. Tests are
+  `crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_dyn_particle_instancer_new.mel`. Unchecked against the reference.
+
+- 07/12/2026: AEVROverrideFlags (16 procedures): the vector renderer override Attribute Editor page. It adds the
+  override attributes to a shape, offers the overwrite switch, fill object, edge style, edge colour, hidden-edge
+  switches, edge priority and the edge-weight preset and slider, and follows the overwrite and edge-style switches when
+  it dims the controls. The host renders with Harold and has no vector renderer or vector render globals, so the
+  attributes only record the choices and the fill compatibility warning has nothing to read; the limitations are in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ae_vr_override_flags.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_vr_override_flags.mel`. Unchecked against the reference.
 
 ## Evaluation Manager HUD
 
@@ -6698,3 +6744,162 @@ scenes: the same picture but for line edges.
 ## Multi-mesh UV layout
 
 07/12/2026. The multi-mesh layout option box saves packing, spacing and region placement and runs the existing multi-mesh packer. The modern layout callbacks update map size, rotation and packing-region controls. The repair prompt warns before laying out non-manifold geometry.
+
+
+## Paint skin weights influence list
+
+07/12/2026. The influence list groups a skin cluster's joints and other influences by hierarchy, alphabetically or flat, inserts the transforms between them, and shows the result in a tree with colour, lock, pin, filter and resize actions. A plain cluster list builds beside it. The object colour is chosen from a small palette window because the host has no shared object colour picker; the rest of the missing pieces are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs` and the batch script `crates/aztek_host/tests/batch/skin_cluster_infl_menu.mel`.
+
+## Polygon brush
+
+07/12/2026. `polyBrushControl` and `polyUVBrushControl` drive one mesh or UV operation from a paint-selection stroke: two
+operation tables carry each operation's menu label, component mask and post-stroke command, six submenus make the
+left-button mesh menu and four the middle-button UV menu, and the operation and modifier keys are kept in option
+variables. `pbSetCurrentOperation` and `pbUVSetCurrentOperation` switch operations, `pbHarden`, `pbSoften`,
+`pbReverseNormal`, `pbUVCameraProjection` and `pbSelectionConstraints` run their commands, and the five mask procedures
+set the selection type. The vertex-colour and sculpting operations enter the host's own paint and sculpt tools; the 3D
+texture paint and a few operations with no host command warn and do nothing, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_poly_brush_control.rs` and the batch script
+`crates/aztek_host/tests/batch/poly_brush_control.mel`.
+
+
+
+## Hypershade bins
+
+07/12/2026. `hyperShadeBinsUI` builds the bins toolbar and the scrolling grid of bin buttons, marks the chosen bins,
+and refreshes after a drop, a rename or a bin-list change. `addNewBinUI`, `findOneBinUI`, `markOneBinUI` and
+`hyperShadeBinSelect` manage the buttons and their selection, `hyperShadeBinButtonDrop` reorders them, and
+`hyperShadeRenameCallback`, `renameBinInHyperShadeBinList`, `renameBinForNodes` and `renameWordInList` rename a bin and
+its members. `hyperShadeGetNodesInBins`, `hyperShadeGetSelectedNodes` and `hyperShadeAddNodeAndUpstreamNodesToBin`
+read and fill the bins from `binMembership`. `promptForNewBinName` asks for a free name. The bin list and the chosen
+bins live in an option variable and a script global, so the UI works without the render-globals bin list, which is not
+a string here; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs` and the batch script
+`crates/aztek_host/tests/batch/hyper_shade_bins_ui.mel`.
+
+
+## Humanoid IK input sources
+
+07/12/2026. `hikInputSourceUtils` (15 procedures) reads and sets what drives a Humanoid IK character: the stance, the
+control rig, another character directly, a retargeting layer and a live input. It reports the input type and answers the
+type questions, lists a character's retarget sources with their layers, builds and finds the retargeter, property state
+and live client the input needs, and switches the active solver. The scene's solver, retargeter, state and layer nodes
+carry the state; a live input without a client node is kept in an option variable, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_hik_input_source_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_input_source_utils.mel`.
+
+## Namespace Editor callbacks
+
+07/12/2026. The scripted Namespace Editor keeps its tree selection, makes a selected namespace current, restores the stored selection after a refresh, renames through the tree helper, and enables its buttons from the selection. The Options menu carries the relative-names item and the Help menu its entry. The editor window remains Aztek's native one; the relative-names preference is answered by the namespace command. Tests are `crates/aztek_host/tests/procs_namespace_editor.rs` and the batch script `crates/aztek_host/tests/batch/namespace_editor.mel`.
+
+## Humanoid IK rig creation
+
+07/12/2026. `hikDoCreateControlRig` builds a character's control rig and records its scale; `hikCreateControlRigNode` and
+`hikCreateControlRigWithScale` make the set and use the current character. `hikAddFkToControlRig` and
+`hikAddIkToControlRig` link controls and effectors to their slots, lock their channels and add the effector channels the
+solve reads. `hikBuildFKFromState`, `hikBuildStateFromFK`, `hikBuildStateFromEffector`,
+`hikBuildEffectorFromCharacterState` and `hikBuildFKIKSyncFromState` make the state readers and writers, and
+`hikControlRigAddAlignSupport` and `hikControlRigAddDoubleEvalSupport` add the alignment and double-evaluation links.
+`hikCreateAuxEffector`, `hikCreateAuxPivot` and their `FromNode` forms make and attach auxiliary effectors and pivots,
+and `hikGetEffectorFromCharacterStateFromCharacter` finds a solver's effector readers. Host state channels and
+connectors that are absent are recorded in option variables or message links, as `docs/SCRIPT_GAPS.md` says. Tests are
+`crates/aztek_host/tests/procs_hik_rig_creation_utils.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_rig_creation_utils.mel`.
+
+
+
+## Emitter painting
+
+07/12/2026. The script paint tool's emitter mode keeps a slot per painted surface and makes the emitter group, the particle shape and one emitter per painted grid point. It removes them again, paints the emitter and particle attributes, and switches the particle render type on one render type operation. The tool window holds the grid, operation, attribute and creation controls. The host lacks the paint tool's creation-range flags on the emitter command, so the ranges are written after creation; the other differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_emitter_paint.rs` and the batch script `crates/aztek_host/tests/batch/emitter_paint.mel`.
+
+## Marking menu editor
+
+07/12/2026. `menuEditorWnd` lists the marking menus and their Hotbox or Hotkey Editor use, and
+`markingMenuEditorOpenEditWnd`, `markingMenuEditorSaveChanges`, `markingMenuEditorDeleteMM` and
+`markingMenuEditorRestoreDefaultMenus` create, edit, remove and clear them. A menu's cells are kept field by field in
+option variables, and `menuEditorCreateMenuItemEditDialog`, `menuEditorSaveEditInfo`, `menuEditorCreateSubMenu` and
+`createMenuEditorCellMenu` edit them and open submenu and cell menus. `markingMenuEditorApplySettings`,
+`markingMenuEditorUndoSettings` and `markingMenuEditorUpdateMappingInfo` place a menu in a Hotbox region and mouse
+button or export it to the Hotkey Editor. `hotkeyEditor_createMarkingMenu`, `hotkeyEditor_deleteMarkingMenu`,
+`hotkeyEditor_renameMarkingMenu` and `hotkeyEditor_doesMarkingMenuExist` keep the press and release named commands.
+Without the host's menuEditor widget and menu files, the cells live in option variables and the exported command builds
+the menu from them; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_menu_editor_wnd.rs` and the batch script
+`crates/aztek_host/tests/batch/menu_editor_wnd.mel`.
+
+## Humanoid IK definition operations
+
+07/12/2026. `hikDefinitionOperations` (14 procedures) locks and checks a character definition, maps the skeleton's
+joints to its slots by name, reworks and resets the property state, renames or deletes the current character, exports
+the definition and its mapping, refreshes the bone assignments and the character list, and opens the character and
+property pages. The character, solver, property and joint nodes carry the work; the characterisation window's list and
+mirror configuration are kept in option variables, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_hik_definition_operations.rs` and the batch script
+`crates/aztek_host/tests/batch/hik_definition_operations.mel`.
+## Humanoid IK rig display
+
+07/12/2026. `hikSetRigLookAndFeel`, `hikSetRigFkLookAndFeel` and `hikSetRigIkLookAndFeel` give the FK controls and IK
+effectors a look, radius, offset and colour, with `hikGetRigStyleName`, `getRigStyleColorRGB`,
+`hikGetLastSelectedRigStyle` and `hikSetLastSelectedRigStyle` naming and remembering it. `hikShowHideRigFkNodes`,
+`hikShowHideRigIKNodes`, `hikShowHideSkeletonNodes`, `hikShowHideRigAuxiliaryNodes` and
+`hikShowHideSkOrRigOnSourceInput` show and hide the rig, its auxiliary effectors and pivots, and the skeleton, and
+`hikIsRigFKVisible`, `hikIsRigIKVisible`, `hikIsCharacterSkeletonVisible` and `hikIsRigAuxiliaryNodesVisible` report
+it. The built-in looks stand in for the style files, and the input type is kept in an option variable;
+`docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_hik_rig_display_utils.rs` and the
+batch script `crates/aztek_host/tests/batch/hik_rig_display_utils.mel`.
+
+
+
+## Render node creation bar
+
+07/12/2026. The Hypershade's render creation bar lists the render node types by classification in a tree, with their creation commands, display names, the default favourites and the 2D texture create options. The bar sits in a managed form and can be shown or hidden. The host has no nodeTreeLister or treeLister control, so the bar uses a tree control and keeps item commands beside it; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_render_create_bar_ui.rs` and the batch script `crates/aztek_host/tests/batch/render_create_bar_ui.mel`.
+
+## Edit Metadata window
+
+07/12/2026. `editMetadataWindow` (14 procedures) builds the window that edits a metadata stream's members on the selected
+components. It lists the scene shapes' streams, lists the selected stream's members with their types, makes value fields
+for the member's type and quantity, validates boolean text, applies the values through `editMetadata`, and closes the
+window. The stream and member being shown are kept in an option variable because the host has no metadata display
+command; the limitation is in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_edit_metadata_window.rs` and the batch script
+`crates/aztek_host/tests/batch/edit_metadata_window.mel`.
+
+## Dynamics relationship editor
+
+07/12/2026. `dynRelEditorPane` (14 procedures) builds the dynamics relationship editor: an outliner filtered by the
+nucleus solver, the solver and selection-mode menus, and a tree that pairs each selected dynamic body with the fields,
+colliders and emitters it can use. Clicking an item connects or disconnects it through `connectDynamic`, and the
+selection and mode changes rebuild the tree. The collider list comes from the collider nodes' input meshes and a shared
+solver stands in for the per-body collision query; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs` and the batch script
+`crates/aztek_host/tests/batch/dyn_rel_editor_pane.mel`.
+
+## Hypergraph editing callbacks
+
+07/12/2026. The simple Hypergraph editing hooks register node, edge and connect callbacks. A node drop connects through the navigation rule, a double click shows the node, and an edge double click opens the Connect window on its plugs. The Connect window's two picks break the old connection and make the picked one. The host's Hypergraph is a native panel with no callback command, so the registration is kept in option variables and the native Connect window stands in; the differences are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hyper_user_init.rs` and the batch script `crates/aztek_host/tests/batch/hyper_user_init.mel`.
+
+## Create Node panel
+
+07/12/2026. `createNodePanel` (14 procedures) declares and builds the Create Node panel. Its tree lists the node types by
+category, the Options menu keeps the shading-group and placement defaults, the library switch rebuilds the tree, and a
+plug-in load or unload refreshes every open panel. The host has no node tree lister, so the panel uses a tree view filled
+by the render bar's tree content and keeps its library in an option variable; the limitation is in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_create_node_panel.rs` and the batch script
+`crates/aztek_host/tests/batch/create_node_panel.mel`.
+
+## Colour-space Attribute Editor controls
+
+08/12/2026. `AEcolorSpaceNew`, `PPcolorSpaceControl` and `AEcolorSpaceReplace` build and refresh the input colour-space
+menu from `getInputColorSpaceNames()`, group its entries by space family, show the description, mark a missing or
+inactive space, and keep the menu in step with the configuration and the scene's colour management through
+`onColorSpaceProceduresConfigChange`, `onColorSpaceProceduresAttributeChange`,
+`onColorSpaceProceduresEnableChange` and `setColorSpaceAttrCB`. `AEinvertViewNameUsedNew` and
+`AEinvertViewNameStrNew` (with their `Imp` and `PP` entry points and `Replace` refreshes) add the use switch and the
+view-name menu, and `onViewNameUsedAttrEnable`, `onViewNameUsedAttrChange`, `onInvertViewNameUsedWhenColorSpaceAttrChange`,
+`onViewNameStrAttrEnable`, `onViewNameStrAttrChange`, `updateInvertViewNameStrMenu`, `setViewNameUsedAttrCB` and
+`setViewNameStrAttrCB` keep them consistent. `AEignoreColorSpaceNew`, `PPignoreColorSpaceControl`,
+`AEignoreColorSpaceReplace`, `onIgnoreColorSpaceAttrEnable`, `onIgnoreColorSpaceAttrChange` and
+`setIgnoreColorSpaceAttrCB` cover the file-rule switch. The per-node switches and the per-space family/view queries are
+not stored here, so the scene setting and option variables stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_color_space_procedures.rs` and the batch script
+`crates/aztek_host/tests/batch/color_space_procedures.mel`.

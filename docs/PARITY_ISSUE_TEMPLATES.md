@@ -83,6 +83,33 @@ OpenMaya 1.0 working set: read `docs/openmaya_work/README.md` and `docs/openmaya
 before starting. Claim the issue first, then branch `om/openmaya/<topic>` from `main`, one worktree.
 ```
 
+## OpenMaya Python 1.0 class issue
+
+Title: `OpenMaya Python 1.0: <Class> remaining members`
+
+```markdown
+`maya.OpenMaya.<Class>` lives in `crates/aztek_host/python/<file>` and exposes <p> members. It does not yet expose the
+whole documented Python 1.0 surface; `data/python_class_gaps.tsv` lists these names as missing:
+
+- `<member>` ...
+
+Constants missing: `<constant>` ...
+
+Work: add each missing member with its documented arguments, defaults and return form, operating on the existing host
+state. Queries read the current value; setters write it; helpers follow the same rules as their neighbours in the
+module. Where the host has no matching concept, keep the name callable, return the documented empty or failure form,
+and record the limitation in `docs/SCRIPT_GAPS.md`; the audit row still moves to complete.
+
+Acceptance: every name above is present and callable on the live class, and the row for `<Class>` in
+`data/python_class_gaps.tsv` records **0 missing members and 0 missing constants**. A Python test exercises each new
+name and checks its result, not just its presence.
+
+Tests: a focused test beside the existing Python API tests, plus `cargo test -p aztek_host --test python_api_v1`.
+Existing `maya.cmds` behaviour stays unchanged.
+
+Issue check (<date>): searched issues and pull requests for `<Class>` in Python; no open issue covers these members.
+```
+
 ## Notes
 
 - The only process text is the claim/branch/worktree instruction, which points at the repository's existing

@@ -13,7 +13,8 @@ Requests waiting or in progress, newest detail kept. Move to Done with the date 
 - Unified dynamics: in (see docs/DYNAMICS.md). Left: speed at 20,000 vertices with self collision (contact search
   dominates), cloth springy under heavy rigid bodies, per particle expressions not run, dynamic constraints from files
   not rebuilt, rigid bodies follow their object by name, `.mcx` caches not read.
-- C++ plug-in kit (agent).
+- C++ plug-in kit (agent): all 271 documented classes are present; 4,955 of 4,972 members implemented (08/12/2026).
+  The last 17 members are on `MPlug`, in progress.
 
 ## Waiting
 - Viewport reflections and refraction (#302, 25/11/2026): screen-space reflections for objects, a mirrored draw for the

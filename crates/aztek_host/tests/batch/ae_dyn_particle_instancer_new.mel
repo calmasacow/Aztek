@@ -1,0 +1,65 @@
+// AEdynParticleInstancerNew through the bundled scripts, with no display: the page, its three groups, the instancer
+// list, the label and flag maps, the stored choices and the cycle watcher.
+
+source AEdynParticleInstancerNew;
+
+if (!`window -exists aeDynBatchWindow`)
+    window aeDynBatchWindow;
+
+string $made[] = `particle`;
+AEdynParticleInstancerNew("particle1.position");
+if (!`columnLayout -exists ParticleInstancerColumn` || !`checkBoxGrp -exists AEdisplayAllTypes`)
+    error "AEdynParticleInstancerNew did not build the page.";
+for ($menu in {"AEPositionOM", "AEScaleOM", "AEShearOM", "AERotationOM", "AEAimWorldUpOM",
+    "AECycleStartObjectOM", "AEAgeOM", "AEdynInstancerNodeOM"}) {
+    if (!`optionMenuGrp -exists $menu`)
+        error ("The page misses " + $menu + ".");
+}
+if (`optionMenuGrp -q -v AEPositionOM` != "World Position")
+    error "The Position menu did not take its default.";
+if (`AEparticleInstancerCmdFlag("Position")` != "-position" || `AEparticleInstancerCmdFlag("Age")` != "-age")
+    error "AEparticleInstancerCmdFlag gave another flag.";
+if (`instancerMenuLabels_melToUI("AimDirection")` != "Aim Direction"
+    || `instancerMenuLabels_uiToMel("Aim Direction")` != "AimDirection")
+    error "The label map does not round-trip.";
+if (`instancerMenuAttrs_melToUI("rgbPP")` != "Rgb PP" || `instancerMenuAttrs_uiToMel("Rgb PP")` != "rgbPP")
+    error "The attribute map does not round-trip.";
+
+optionVar -stringValueAppend AEdynInstancerNodes_particle1 MyInstancer;
+AEdynParticleInstancerReplace("particle1.position");
+if (!`menuItem -exists particle1_MyInstancer`)
+    error "AEdynParticleInstancerReplace did not list the instancer.";
+if (`optionMenuGrp -q -v AEdynInstancerNodeOM` != "MyInstancer")
+    error "The instancer menu did not take the node.";
+AEchangeInstancerMenuItem("Scale", "acceleration");
+if (`optionMenuGrp -q -v AEScaleOM` != "Acceleration")
+    error "AEchangeInstancerMenuItem did not set the menu.";
+AEparticleAttrChanged("Scale");
+if (`optionVar -q AEdynInstancer_particle1_Scale` != "acceleration")
+    error "AEparticleAttrChanged did not store the choice.";
+optionVar -stringValue AEdynInstancer_particle1_Rotation velocity;
+AEchangeInstancerOptionMenus("particle1");
+if (`optionMenuGrp -q -v AERotationOM` != "Velocity")
+    error "AEchangeInstancerOptionMenus did not read the choice.";
+AEinstancerNodeChanged("particle1");
+
+string $choices[] = {"position", "velocity"};
+AEcreateInstancerMenuItem($choices, "Shear", "velocity");
+if (`optionMenuGrp -q -v AEShearOM` != "Velocity")
+    error "AEcreateInstancerMenuItem did not select the default.";
+AEeditInstancerMenuItem($choices, "Shear", 9);
+AEeditInstancerMenuItem($choices, "Shear", 9);
+
+string $fake[] = `createNode transform -name FakeInstancer`;
+addAttr -longName cycle -attributeType long FakeInstancer;
+setAttr FakeInstancer.cycle 0;
+optionVar -stringValue AEdynInstancerNodes_particle1 FakeInstancer;
+AEdynParticleInstancerReplace("particle1.position");
+AEparticleInstWatchCycleAttribute();
+if (!`optionMenuGrp -q -enable AEObjectIndexOM` || `optionMenuGrp -q -enable AECycleStartObjectOM`)
+    error "The cycle watcher did not follow the off cycle.";
+setAttr FakeInstancer.cycle 1;
+AEparticleInstWatchCycleAttribute();
+if (`optionMenuGrp -q -enable AEObjectIndexOM` || !`optionMenuGrp -q -enable AECycleStartObjectOM`
+    || !`optionMenuGrp -q -enable AEAgeOM`)
+    error "The cycle watcher did not follow the on cycle.";

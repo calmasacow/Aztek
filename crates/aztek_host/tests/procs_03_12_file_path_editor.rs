@@ -62,7 +62,8 @@ fn paths_are_listed_selected_and_fixed() {
     ok(&mut c, "FPERepathRepathBtnCB 1 0;");
     assert_eq!(text(&mut c, "getAttr tex.fileTextureName;"), "missing/unique.png");
     ok(&mut c, "FPERepathRepathBtnCB 0 0;");
-    assert!(text(&mut c, "getAttr tex.fileTextureName;").ends_with("textures/unique.png"));
+    // The resolved path may keep the platform's separators; the file it names is what matters.
+    assert!(text(&mut c, "getAttr tex.fileTextureName;").replace('\\', "/").ends_with("textures/unique.png"));
 
     // Replace in a path that is still unresolved.
     ok(&mut c, "setAttr -type \"string\" tex.fileTextureName \"old/oldTex.png\"; FPERefreshCB; FPEselectAllCB;");
@@ -78,7 +79,8 @@ fn paths_are_listed_selected_and_fixed() {
     ok(&mut c, "FPEAutoResolveCB 1 0;");
     assert_eq!(text(&mut c, "getAttr tex.fileTextureName;"), "missing/unique.png");
     ok(&mut c, "FPEAutoResolveCB 0 0;");
-    assert!(text(&mut c, "getAttr tex.fileTextureName;").ends_with("textures/unique.png"));
+    // The resolved path may keep the platform's separators; the file it names is what matters.
+    assert!(text(&mut c, "getAttr tex.fileTextureName;").replace('\\', "/").ends_with("textures/unique.png"));
 }
 
 #[test]

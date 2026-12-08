@@ -1,0 +1,55 @@
+// createNodePanel through the bundled scripts, with no display: the panel type, the tree of node types, the Options
+// menu, the library switch, plugins and cleanup.
+
+source createNodePanel;
+
+window -title "Create Node Batch" cnbWin;
+formLayout cnbForm;
+createNodeCreateCallback("cnbTest");
+createNodeAddCallback("cnbTest");
+if (!`treeView -exists cnbTestCreateNodeEd`)
+    error "createNodeAddCallback did not make the tree.";
+if (`size(`treeView -q -children "" cnbTestCreateNodeEd`)` == 0)
+    error "createNodeAddCallback left the tree empty.";
+if (`optionVar -q createNodeLibrary_cnbTestCreateNodeEd` != "Hypershade")
+    error "The default library is not Hypershade.";
+
+changeNodeLibrary("cnbTestCreateNodeEd", "Surface", 1);
+if (`optionVar -q createNodeLibrary_cnbTestCreateNodeEd` != "Surface")
+    error "changeNodeLibrary did not change the library.";
+refreshListerContent("cnbTestCreateNodeEd");
+createNodeInitCallback("cnbTest");
+if (`size(`treeView -q -children "" cnbTestCreateNodeEd`)` == 0)
+    error "refreshListerContent emptied the tree.";
+if (!`startsWith(`createNodeSaveStateCallback("cnbTest")`, "createNodeLibrary_")`)
+    error "createNodeSaveStateCallback lost the library.";
+
+optionVar -intValue createMaterialsWithShadingGroup 1;
+createNodeSyncMenus("cnbTestCreateNodeEd");
+if (!`menuItem -q -checkBox cnbTestCreateNodeEdISGI`)
+    error "createNodeSyncMenus missed the shading group item.";
+popupMenu cnbHelp;
+createNodeBuildContextHelpItems("cnbTest", "cnbHelp");
+if (`menu -q -numberOfItems cnbHelp` == 0)
+    error "createNodeBuildContextHelpItems made no item.";
+createNodeLoadPluginCallback("noSuchPlugin");
+createNodeUnloadPluginCallback("noSuchPlugin");
+
+createNodeRemoveCallback("cnbTest");
+if (`treeView -exists cnbTestCreateNodeEd`)
+    error "createNodeRemoveCallback left the tree.";
+formLayout cnbForm2;
+createNodeAddCallback("cnbTest");
+createNodeDeleteCallback("cnbTest");
+if (`treeView -exists cnbTestCreateNodeEd`)
+    error "createNodeDeleteCallback left the tree.";
+
+window -title "Create Node Panel" cnbTypeWin;
+formLayout cnbTypeForm;
+createNodePanel("cnbType");
+if (!`scriptedPanelType -exists createNodePanel`)
+    error "createNodePanel did not declare the panel type.";
+if (!`scriptedPanel -exists cnbType`)
+    error "createNodePanel did not make the panel.";
+
+print "createNodePanel ok\n";

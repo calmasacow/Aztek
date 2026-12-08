@@ -1,0 +1,438 @@
+// hikCharacterControlsUtils: the character-level helpers the character controls window calls. They read the state
+// nodes around a character definition, move channels between effectors and the property state, add a rig to an
+// animation layer, and delete or rename the nodes a character owns. The scene's own HIK node types and connections
+// are the source of truth; where the host has no node or attribute for a step, the procedure still answers and the
+// limitation is in docs/SCRIPT_GAPS.md.
+
+// Keeps a plug's incoming animation on a new source. A driver connection moves; a plain value is copied.
+proc hcMoveAnimSource(string $target, string $plug)
+{
+    float $value = 0;
+    catchQuiet($value = `getAttr $plug`);
+    string $drivers[] = `listConnections -source true -destination false -plugs true $plug`;
+    if (size($drivers) > 0) {
+        catchQuiet(`disconnectAttr $drivers[0] $plug`);
+        catchQuiet(`connectAttr -force $drivers[0] $target`);
+    } else {
+        catchQuiet(`setAttr $target $value`);
+    }
+    catchQuiet(`connectAttr -force $target $plug`);
+}
+
+// The state nodes that hang off a character's solver, in the order they are deleted.
+proc hcAddSolverStateNodes(string $character, string $nodes[])
+{
+    string $solverList[] = `listConnections -source false -destination true -type HIKSolverNode $character`;
+    if (size($solverList) == 0)
+        return;
+    string $solver = $solverList[0];
+    string $first[];
+    string $second[];
+    $first = `listConnections -source true -destination false -type HIKProperty2State $solver`;
+    for ($node in $first) $nodes[size($nodes)] = $node;
+    $first = `listConnections -source true -destination false -type HIKFK2State $solver`;
+    for ($node in $first) $nodes[size($nodes)] = $node;
+    $first = `listConnections -source true -destination false -type HIKPinning2State $solver`;
+    for ($node in $first) {
+        $nodes[size($nodes)] = $node;
+        $second = `listConnections -source true -destination false -type HIKEffector2State $node`;
+        for ($inner in $second) $nodes[size($nodes)] = $inner;
+    }
+    $first = `listConnections -source false -destination true -type HIKState2SK $solver`;
+    for ($node in $first) $nodes[size($nodes)] = $node;
+    $first = `listConnections -source false -destination true -type HIKState2FK $solver`;
+    for ($node in $first) $nodes[size($nodes)] = $node;
+    $first = `listConnections -source false -destination true -type HIKEffectorFromCharacter $solver`;
+    for ($node in $first) $nodes[size($nodes)] = $node;
+    $nodes[size($nodes)] = $solver;
+}
+
+// The state nodes a retargeter owns on the side that belongs to this character.
+proc hcAddRetargeterStateNodes(string $character, string $nodes[])
+{
+    string $retargeters[] = `listConnections -source false -destination true -type HIKRetargeterNode $character`;
+    for ($retargeter in $retargeters) {
+        string $src[] = `listConnections -source true -destination false -type HIKSK2State ($retargeter + ".InputCharacterState")`;
+        for ($node in $src) $nodes[size($nodes)] = $node;
+        string $outs[] = `listConnections -source false -destination true ($retargeter + ".OutputCharacterState")`;
+        for ($node in $outs) {
+            $nodes[size($nodes)] = $node;
+            if (`nodeType $node` == "HIKEffectorFromCharacter") {
+                string $eff[] = `listConnections -source false -destination true -type HIKState2Effector ($node + ".OutputEffectorState")`;
+                if (size($eff) > 0) $nodes[size($nodes)] = $eff[0];
+            }
+        }
+        $nodes[size($nodes)] = $retargeter;
+    }
+}
+
+proc hcDetachRetargeterSource(string $retargeter)
+{
+    string $characterPlug = $retargeter + ".InputCharacterDefinitionSrc";
+    string $characters[] = `listConnections -source true -destination false -plugs true -type HIKCharacterNode $characterPlug`;
+    if (size($characters) > 0)
+        catchQuiet(`disconnectAttr $characters[0] $characterPlug`);
+    string $statePlug = $retargeter + ".InputCharacterState";
+    string $states[] = `listConnections -source true -destination false -plugs true $statePlug`;
+    if (size($states) > 0)
+        catchQuiet(`disconnectAttr $states[0] $statePlug`);
+}
+
+proc hcRenameLayerBlends(string $characterName, string $oldName, string $rigNode)
+{
+    string $blends[] = `listConnections -source true -destination false -type animBlendNodeBase $rigNode`;
+    for ($blend in $blends) {
+        string $next = `substitute $oldName $blend $characterName`;
+        catchQuiet(`rename $blend $next`);
+    }
+}
+
+// Whether a character currently takes its pose from an input character.
+proc hcHasCharacterInput(string $character)
+{
+    string $source = "";
+    catchQuiet($source = `mayaHIKgetInputCharacter($character)`);
+    return $source != "";
+}
+
+global proc string[] hikGetRigIkNodes(string $pCharacter)
+{
+    string $nodes[];
+    string $rig = hikGetControlRig($pCharacter);
+    if ($rig == "")
+        return $nodes;
+    string $slots[] = `listAttr -string "*Effector" $rig`;
+    if (size($slots) > 0) {
+        int $i;
+        for ($i = 0; $i < size($slots); $i++) {
+            string $node = hikGetIKEffectorNode($pCharacter, $i);
+            if ($node != "")
+                $nodes[size($nodes)] = $node;
+        }
+        return $nodes;
+    }
+    // A rig kept without a control set answers through the legacy slot names.
+    int $i;
+    for ($i = 0; $i < 5; $i++) {
+        string $node = hikGetIKEffectorNode($pCharacter, $i);
+        if ($node != "")
+            $nodes[size($nodes)] = $node;
+    }
+    return $nodes;
+}
+
+global proc string hikGetPinning2StateFromCharacter(string $pCharacter)
+{
+    string $nodes[];
+    if (!`objExists $pCharacter`)
+        return "";
+    string $solvers[] = hikGetSolverFromCharacter($pCharacter);
+    if (size($solvers) > 0)
+        $nodes = `listConnections -source true -destination false -type HIKPinning2State $solvers[0]`;
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc string hikGetFK2StateFromCharacter(string $pCharacter)
+{
+    string $nodes[];
+    if (!`objExists $pCharacter`)
+        return "";
+    string $solvers[] = hikGetSolverFromCharacter($pCharacter);
+    if (size($solvers) > 0)
+        $nodes = `listConnections -source true -destination false -type HIKFK2State $solvers[0]`;
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc string hikGetEff2StateFromCharacter(string $pCharacter)
+{
+    string $pin = hikGetPinning2StateFromCharacter($pCharacter);
+    string $nodes[];
+    if ($pin != "")
+        $nodes = `listConnections -source true -destination false -type HIKEffector2State ($pin + ".InputEffectorState")`;
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc string hikGetProperty2StateFromCharacter(string $pCharacter)
+{
+    if (!`objExists $pCharacter`)
+        return "";
+    string $nodes[] = `listConnections -source true -destination false -type HIKProperty2State ($pCharacter + ".propertyState")`;
+    if (size($nodes) == 0) {
+        string $solvers[] = hikGetSolverFromCharacter($pCharacter);
+        if (size($solvers) > 0)
+            $nodes = `listConnections -source true -destination false -type HIKProperty2State $solvers[0]`;
+    }
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+// Every joint-to-state node that reads the character's definition.
+global proc string[] hikGetState2SKFromCharacter(string $pCharacter)
+{
+    if (!`objExists $pCharacter`)
+        return {};
+    return `listConnections -source false -destination true -type HIKState2SK ($pCharacter + ".OutputCharacterDefinition")`;
+}
+
+global proc string hikGetSolverNodeFromCharacter(string $pCharacter)
+{
+    if (!`objExists $pCharacter`)
+        return "";
+    string $nodes[] = `listConnections -source false -destination true -type HIKSolverNode $pCharacter`;
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc hikConnectCharacterStateObject(string $pOutput, string $pInput)
+{
+    connectAttr -force ($pOutput + ".OutputCharacterState") ($pInput + ".InputCharacterState");
+}
+
+global proc hikConnectEffectorStateObject(string $pOutput, string $pInput)
+{
+    catchQuiet(`connectAttr -force ($pOutput + ".OutputEffectorState") ($pInput + ".InputEffectorState")`);
+    if (`attributeExists "OutputEffectorStateNoAux" $pOutput`) {
+        catchQuiet(`connectAttr -force ($pOutput + ".OutputEffectorStateNoAux") ($pInput + ".InputEffectorStateNoAux")`);
+    }
+}
+
+global proc hikDeleteCharacter(string $pCharacter)
+{
+    global string $gHikCurrentCharacter;
+    if ($gHikCurrentCharacter == $pCharacter) {
+        string $remaining[] = hikGetSceneCharacters();
+        int $at = -1;
+        int $i;
+        for ($i = 0; $i < size($remaining); $i++) {
+            if ($remaining[$i] == $pCharacter) {
+                $at = $i;
+                break;
+            }
+        }
+        if ($at >= 0 && size($remaining) > 1)
+            $gHikCurrentCharacter = ($at < size($remaining) - 1) ? $remaining[$at + 1] : $remaining[$at - 1];
+        else
+            $gHikCurrentCharacter = "";
+    }
+
+    string $doomed[];
+    string $fk[] = hikGetRigFKNodes($pCharacter, 1);
+    for ($node in $fk) $doomed[size($doomed)] = $node;
+    string $ik[] = hikGetRigIkNodes($pCharacter);
+    for ($node in $ik) $doomed[size($doomed)] = $node;
+    hcAddSolverStateNodes($pCharacter, $doomed);
+    hcAddRetargeterStateNodes($pCharacter, $doomed);
+    $doomed[size($doomed)] = $pCharacter;
+
+    string $retargeters[] = `listConnections -source false -destination true -type HIKRetargeterNode $pCharacter`;
+    if (size($retargeters) > 0)
+        hcDetachRetargeterSource($retargeters[0]);
+
+    for ($node in $doomed) {
+        if (`objExists $node`)
+            catchQuiet(`delete $node`);
+    }
+    print ("Character " + $pCharacter + " deleted.\n");
+}
+
+global proc hikBindEffectors2PropState(string $pControlSet, string $pPropState)
+{
+    // The property state's pull and stiffness channels, in effector order. An empty entry has no counterpart.
+    string $pull[] = {
+        "CtrlResistHipsPosition", "CtrlPullLeftFoot", "CtrlPullRightFoot", "CtrlChestPullLeftHand",
+        "CtrlChestPullRightHand", "CtrlPullLeftKnee", "CtrlPullRightKnee", "CtrlPullLeftElbow",
+        "CtrlPullRightElbow", "", "CtrlResistChestPosition", "CtrlPullLeftToeBase", "CtrlPullRightToeBase",
+        "", "", "CtrlPullHead", "", "", "CtrlPullLeftFingerBase", "CtrlPullRightFingerBase"
+    };
+    string $stiff[] = {
+        "CtrlResistHipsOrientation", "", "", "", "", "CtrlResistLeftKnee", "CtrlResistRightKnee",
+        "CtrlResistLeftElbow", "CtrlResistRightElbow", "ParamCtrlSpineStiffness", "CtrlResistChestOrientation",
+        "", "", "CtrlResistLeftCollar", "CtrlResistRightCollar", "ParamCtrlNeckStiffness"
+    };
+
+    int $count = 0;
+    if (`exists GetHIKEffectorCount`)
+        catchQuiet($count = `GetHIKEffectorCount`);
+    if ($count == 0) {
+        // No effector index command: the rig's effector slots stand in, in their own order.
+        string $slots[] = `listAttr -string "*Effector" $pControlSet`;
+        $count = size($slots);
+        for ($i = 0; $i < $count; $i++) {
+            string $wired[] = `listConnections -source true -destination false -type "hikIKEffector" ($pControlSet + "." + $slots[$i])`;
+            if (size($wired) == 0)
+                continue;
+            if ($i < size($pull) && $pull[$i] != "")
+                hcMoveAnimSource($wired[0] + ".pull", $pPropState + "." + $pull[$i]);
+            if ($i < size($stiff) && $stiff[$i] != "")
+                hcMoveAnimSource($wired[0] + ".stiffness", $pPropState + "." + $stiff[$i]);
+        }
+        return;
+    }
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        string $name = "";
+        catchQuiet($name = `GetHIKEffectorName($i)`);
+        if ($name == "")
+            continue;
+        string $wired[] = `listConnections -source true -destination false -type "hikIKEffector" ($pControlSet + "." + $name)`;
+        if (size($wired) == 0)
+            continue;
+        if ($i < size($pull) && $pull[$i] != "")
+            hcMoveAnimSource($wired[0] + ".pull", $pPropState + "." + $pull[$i]);
+        if ($i < size($stiff) && $stiff[$i] != "")
+            hcMoveAnimSource($wired[0] + ".stiffness", $pPropState + "." + $stiff[$i]);
+    }
+}
+
+global proc hikAddCharacterToLayer(string $pCharacter, string $controlRigLayerName, int $addExtraAttributes)
+{
+    string $rig = hikGetControlRig($pCharacter);
+    if ($rig == "")
+        return;
+    if ($controlRigLayerName == "")
+        $controlRigLayerName = `animLayer ($pCharacter + "_Layer")`;
+    else {
+        int $there = 0;
+        catchQuiet($there = `animLayer -query -exists $controlRigLayerName`);
+        if (! $there)
+            $controlRigLayerName = `animLayer $controlRigLayerName`;
+    }
+
+    string $set = ($rig == "" || `nodeType $rig` != "HIKControlSetNode") ? "" : $rig;
+    int $count = `hikGetNodeCount`;
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        string $slot = `GetHIKNodeName($i)`;
+        string $node = "";
+        if ($set != "") {
+            string $links[] = `listConnections -source true -destination false ($set + "." + $slot)`;
+            if (size($links) > 0)
+                $node = $links[0];
+        } else if (`objExists ($pCharacter + "_Ctrl_" + $slot)`) {
+            $node = $pCharacter + "_Ctrl_" + $slot;
+        }
+        if ($node == "")
+            continue;
+        if (! hikIsRotateOnlyFK($i)) {
+            catchQuiet(`animLayer -edit -attribute ($node + ".translateX") $controlRigLayerName`);
+            catchQuiet(`animLayer -edit -attribute ($node + ".translateY") $controlRigLayerName`);
+            catchQuiet(`animLayer -edit -attribute ($node + ".translateZ") $controlRigLayerName`);
+        }
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateX") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateY") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateZ") $controlRigLayerName`);
+    }
+
+    string $ikNodes[] = hikGetIkNodesFromControlRig($rig, 1);
+    for ($node in $ikNodes) {
+        catchQuiet(`animLayer -edit -attribute ($node + ".translateX") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".translateY") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".translateZ") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateX") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateY") $controlRigLayerName`);
+        catchQuiet(`animLayer -edit -attribute ($node + ".rotateZ") $controlRigLayerName`);
+        if ($addExtraAttributes) {
+            if (`attributeExists "reachTranslation" $node`)
+                catchQuiet(`animLayer -edit -attribute ($node + ".reachTranslation") $controlRigLayerName`);
+            if (`attributeExists "reachRotation" $node`)
+                catchQuiet(`animLayer -edit -attribute ($node + ".reachRotation") $controlRigLayerName`);
+        }
+    }
+
+    if (`attributeExists "rotationAccumulationMode" $controlRigLayerName`)
+        catchQuiet(`setAttr ($controlRigLayerName + ".rotationAccumulationMode") 1`);
+}
+
+global proc hikRenameConnectedNodes(string $newCharacterName, string $origName)
+{
+    string $joints[] = `hikGetSkeletonNodes($newCharacterName)`;
+    for ($joint in $joints) {
+        string $next = `substitute $origName $joint $newCharacterName`;
+        catchQuiet(`rename $joint $next`);
+    }
+
+    string $rig = hikGetControlRig($newCharacterName);
+    if ($rig != "") {
+        string $next = `substitute $origName $rig $newCharacterName`;
+        catchQuiet(`rename $rig $next`);
+    }
+
+    string $fk[] = hikGetRigFKNodes($newCharacterName, 1);
+    for ($node in $fk) {
+        hcRenameLayerBlends($newCharacterName, $origName, $node);
+        string $next = `substitute $origName $node $newCharacterName`;
+        catchQuiet(`rename $node $next`);
+    }
+
+    string $ik[] = hikGetRigIkNodes($newCharacterName);
+    for ($node in $ik) {
+        hcRenameLayerBlends($newCharacterName, $origName, $node);
+        string $next = `substitute $origName $node $newCharacterName`;
+        catchQuiet(`rename $node $next`);
+    }
+
+    string $packed = "";
+    catchQuiet($packed = `container -query -findContainer $newCharacterName`);
+    if ($packed != "" && `exists hikCharacterPackage`)
+        catchQuiet(`hikCharacterPackage($newCharacterName)`);
+}
+
+global proc string hikGetStateToGlobalSk(string $pCharacter, int $pCreate)
+{
+    if (!`objExists $pCharacter`)
+        return "";
+    string $found[] = `listConnections -source false -destination true -type HIKState2GlobalSK ($pCharacter + ".OutputCharacterDefinition")`;
+    if (size($found) > 0)
+        return $found[0];
+    if (! $pCreate)
+        return "";
+
+    // A custom rig drives the bones itself, so the character is switched off before the world-space state is added.
+    hikEnableCharacter($pCharacter, 0);
+    string $made[] = `createNode "HIKState2GlobalSK"`;
+    if (size($made) == 0)
+        return "";
+    string $node = $made[0];
+    catchQuiet(`connectAttr ($pCharacter + ".OutputCharacterDefinition") ($node + ".InputCharacterDefinition")`);
+
+    string $writers[] = `listConnections -source false -destination true -type HIKState2SK ($pCharacter + ".OutputCharacterDefinition")`;
+    if (size($writers) > 0) {
+        string $sources[] = `listConnections -source true -destination false -plugs true ($writers[0] + ".InputCharacterState")`;
+        if (size($sources) > 0)
+            catchQuiet(`connectAttr $sources[0] ($node + ".InputCharacterState")`);
+    }
+    return $node;
+}
+
+global proc int hikIsCharacterEnabled(string $pCharacter)
+{
+    string $world = hikGetStateToGlobalSk($pCharacter, 0);
+    if ($world != "") {
+        if (`exists RetargeterGetName` && `exists RetargeterIsConnected`) {
+            string $name = "";
+            catchQuiet($name = `RetargeterGetName($pCharacter)`);
+            return `RetargeterIsConnected($name)`;
+        }
+        return hcHasCharacterInput($pCharacter);
+    }
+
+    // Without a custom rig the hips rotation shows whether the character drives the joints.
+    string $slot = `GetHIKNodeName(1)`;
+    string $driven[] = `listConnections -source true -destination false ($pCharacter + "." + $slot)`;
+    if (size($driven) > 0) {
+        string $writers[] = hikGetState2SKFromCharacter($pCharacter);
+        if (size($writers) > 0) {
+            if (`isConnected ($writers[0] + "." + $slot + "Rx") ($driven[0] + ".rotateX")`)
+                return 1;
+            string $blends[] = `listConnections -source false -destination true -type "pairBlend" ($writers[0] + "." + $slot + "R")`;
+            if (size($blends) > 0)
+                return 1;
+        }
+    }
+    return hcHasCharacterInput($pCharacter);
+}
+
+global proc int hikIsBaseAnimationLayer(string $layer)
+{
+    string $parents[] = {};
+    catchQuiet($parents = `animLayer -query -parent $layer`);
+    return size($parents) > 0;
+}
