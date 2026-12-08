@@ -1,4 +1,930 @@
-global proc string panelConfig_melToUI(string $panelConfig)
+// Panel Editor: the panels list, saved layouts, layout contents and panel history.
+// Saved layouts live in panelConfiguration objects; where a panel or history command is missing,
+// the editor keeps the usable part in option variables (see docs/SCRIPT_GAPS.md).
+
+// ---------------------------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------------------------
+
+proc int peExists(string $what)
+{
+    return `exists $what`;
+}
+
+proc string peWindow()
+{
+    return "panelArrangementWin";
+}
+
+proc string peLayoutLabel()
+{
+    return localizedPanelLabel("Current Layout");
+}
+
+proc string peTextOf(string $control)
+{
+    string $value[];
+    catchQuiet($value = `textFieldGrp -query -text $control`);
+    return size($value) ? $value[0] : "";
+}
+
+proc string peSelectedOf(string $list)
+{
+    string $value[];
+    catchQuiet($value = `textScrollList -query -selectItem $list`);
+    return size($value) ? $value[0] : "";
+}
+
+proc string peConfigOf(string $label)
+{
+    if ($label == "")
+        return "";
+    string $name = "";
+    catchQuiet($name = `getPanel -cwl $label`);
+    if ($name == "")
+        catchQuiet($name = `getPanel -configWithLabel $label`);
+    if (peConfigDeleted($name))
+        return "";
+    return $name;
+}
+
+proc string peEnsureConfig(string $label)
+{
+    string $name = peConfigOf($label);
+    if ($name == "" || peConfigDeleted($name))
+        return "";
+    return $name;
+}
+
+proc string peMakeConfig(string $label)
+{
+    string $name = peConfigOf($label);
+    if ($name != "")
+        return $name;
+    $name = `panelConfiguration -sceneConfig false -userCreated true`;
+    peForgetConfigDeleted($name);
+    panelConfiguration -edit -label $label $name;
+    return $name;
+}
+
+proc int peSceneConfig(string $config)
+{
+    if ($config == "")
+        return 0;
+    int $scene = 0;
+    catchQuiet($scene = `panelConfiguration -query -sceneConfig $config`);
+    return $scene;
+}
+
+proc string pePanelLabel(string $panel)
+{
+    string $label = "";
+    catchQuiet($label = `panel -query -label $panel`);
+    return $label;
+}
+
+proc string pePanelType(string $panel)
+{
+    string $type = "";
+    catchQuiet($type = `getPanel -typeOf $panel`);
+    return $type;
+}
+
+proc string pePanePanel(int $index)
+{
+    string $panel = "";
+    switch ($index) {
+    case 1: catchQuiet($panel = `paneLayout -query -pane1 mainPane`); break;
+    case 2: catchQuiet($panel = `paneLayout -query -pane2 mainPane`); break;
+    case 3: catchQuiet($panel = `paneLayout -query -pane3 mainPane`); break;
+    case 4: catchQuiet($panel = `paneLayout -query -pane4 mainPane`); break;
+    }
+    return $panel;
+}
+
+proc string[] pePanels()
+{
+    string $all[] = `getPanel -allPanels`;
+    string $out[];
+    for ($panel in $all)
+        if (pePanelType($panel) != "emptyPanel")
+            $out[size($out)] = $panel;
+    return $out;
+}
+
+proc string[] peMayaTypes()
+{
+    if (peExists("getMayaPanelTypes"))
+        return `getMayaPanelTypes false`;
+    string $types[] = `getPanel -allTypes`;
+    return $types;
+}
+
+proc string[] peScriptedTypes()
+{
+    if (peExists("getMayaPanelTypes"))
+        return `getMayaPanelTypes true`;
+    string $types[] = `getPanel -allScriptedTypes`;
+    return $types;
+}
+
+proc int peSkipType(string $type)
+{
+    return ($type == "setEditor" || $type == "shadingGroupEditor");
+}
+
+proc string peTypeLabel(string $type)
+{
+    return localizedPanelLabel(`interToUI $type`);
+}
+
+proc string pePanelLabelOfType(string $type)
+{
+    if ($type == "modelPanel")
+        return localizedPanelLabel("Model Panel");
+    string $panels[] = `getPanel -type $type`;
+    if (size($panels) > 0)
+        return pePanelLabel($panels[0]);
+    string $scripted[] = `getPanel -scriptType $type`;
+    if (size($scripted) > 0)
+        return pePanelLabel($scripted[0]);
+    string $label = "";
+    if (peExists("scriptedPanelType")) {
+        int $there = 0;
+        catchQuiet($there = `scriptedPanelType -exists $type`);
+        if ($there)
+            catchQuiet($label = `scriptedPanelType -query -label $type`);
+    }
+    return $label;
+}
+
+proc string[] peDeletedConfigs()
+{
+    string $stored = "";
+    catchQuiet($stored = `optionVar -query peDeletedConfigs`);
+    string $out[];
+    if ($stored != "")
+        tokenize $stored "|" $out;
+    return $out;
+}
+
+proc int peConfigDeleted(string $name)
+{
+    return (`stringArrayContains $name (peDeletedConfigs())`);
+}
+
+proc peMarkConfigDeleted(string $name)
+{
+    if ($name == "" || peConfigDeleted($name))
+        return;
+    string $stored = "";
+    catchQuiet($stored = `optionVar -query peDeletedConfigs`);
+    optionVar -stringValue peDeletedConfigs (($stored == "") ? $name : ($stored + "|" + $name));
+}
+
+proc peForgetConfigDeleted(string $name)
+{
+    string $keep = "";
+    for ($one in peDeletedConfigs())
+        if ($one != $name)
+            $keep = ($keep == "") ? $one : ($keep + "|" + $one);
+    optionVar -stringValue peDeletedConfigs $keep;
+}
+
+proc string[] peConfigs()
+{
+    string $out[];
+    for ($config in `getPanel -allConfigs`)
+        if (!peConfigDeleted($config))
+            $out[size($out)] = $config;
+    return $out;
+}
+
+proc string peAlert(string $title, string $message)
+{
+    string $answer = "OK";
+    if (`about -batch`)
+        return $answer;
+    catchQuiet($answer = `confirmDialog -title $title -message $message -button "OK" -defaultButton "OK" -parent (peWindow())`);
+    return $answer;
+}
+
+proc int peConfirm(string $title, string $message)
+{
+    if (`about -batch`)
+        return 1;
+    string $answer = `confirmDialog -title $title -message $message -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel" -parent (peWindow())`;
+    return ($answer == "OK");
+}
+
+proc peStoreLayout(string $label)
+{
+    if ($label == "")
+        return;
+    if (peExists("updatePanelLayoutFromCurrent")) {
+        catchQuiet(eval("updatePanelLayoutFromCurrent \"" + $label + "\""));
+        return;
+    }
+
+    string $config = peMakeConfig($label);
+    panelConfiguration -edit -removeAllPanels $config;
+    for ($index = 1; $index <= 4; $index++) {
+        string $panel = pePanePanel($index);
+        if ($panel == "")
+            continue;
+        string $type = pePanelType($panel);
+        string $create = "";
+        string $edit = "";
+        catchQuiet($create = `panel -query -createString $panel`);
+        catchQuiet($edit = `panel -query -editString $panel`);
+        panelConfiguration -edit -addPanel false (pePanelLabel($panel)) $type $create $edit $config;
+    }
+    panelConfiguration -edit -sceneConfig true $config;
+}
+
+proc peApplyLayout(string $label)
+{
+    if ($label == "")
+        return;
+    if (peExists("setNamedPanelLayout")) {
+        catchQuiet(eval("setNamedPanelLayout \"" + $label + "\""));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Window
+// ---------------------------------------------------------------------------------------------
+
+global proc panelEditor(string $whichTab)
+{
+    global string $gPanelEditorWnd;
+    $gPanelEditorWnd = peWindow();
+
+    waitCursor -state on;
+    if (!`window -exists $gPanelEditorWnd`) {
+        window -title (localizedPanelLabel("Panels")) -menuBar true -iconName (localizedPanelLabel("Panels")) $gPanelEditorWnd;
+
+        menu -label (localizedPanelLabel("Help")) -helpMenu true;
+        menuItem -label (localizedPanelLabel("Panel Editor Help")) -enableCommandRepeat false -command "showHelp PanelEditor";
+
+        string $form = `formLayout`;
+        string $tabs = `tabLayout`;
+
+        // Panels tab.
+        setParent $tabs;
+        formLayout pePanelsForm;
+            textScrollList -numberOfRows 10 -allowMultiSelection false -selectCommand "panelEd_PanelSelectionChanged" PanelEditorPanelsScrollList;
+            textFieldGrp -label (localizedPanelLabel("Label")) -columnWidth 1 50 -adjustableColumn 2 -changeCommand "panelEd_RenamePanel" PanelEditorPanelsTextFieldGrp;
+            button -label (localizedPanelLabel("Delete")) -command "panelEd_DeletePanel";
+
+        // New Panel tab.
+        setParent $tabs;
+        formLayout peNewPanelForm;
+            textScrollList -numberOfRows 10 -allowMultiSelection false PanelEditorNewPanelScrollList;
+            button -label (localizedPanelLabel("Make New Panel")) -command "panelEd_NewPanel";
+            panelEd_GenerateLayoutTypes;
+
+        // Layouts tab.
+        setParent $tabs;
+        formLayout peLayoutsForm;
+            textScrollList -numberOfRows 10 -allowMultiSelection false -selectCommand "panelEd_LayoutSelectionChanged" PanelEditorLayoutsScrollList;
+            textFieldGrp -label (localizedPanelLabel("Name")) -columnWidth 1 50 -adjustableColumn 2 -changeCommand "panelEd_LayoutNameChanged" PanelEditorLayoutsTextFieldGrp;
+            rowLayout -numberOfColumns 3;
+                button -label (localizedPanelLabel("Add to Shelf")) -command "putCurrentNamedLayoutOnShelf" PanelEditorLayoutsAddToShelfButton;
+                button -label (localizedPanelLabel("New Layout")) -command "saveCurrentAsNamedLayout";
+                button -label (localizedPanelLabel("Delete")) -command "deleteNamedPanelLayout";
+            setParent ..;
+            panelEd_UpdateLayoutTab;
+            if (`textScrollList -query -numberOfItems PanelEditorLayoutsScrollList` > 0) {
+                textScrollList -edit -selectIndexedItem 1 PanelEditorLayoutsScrollList;
+                string $first[] = `textScrollList -query -selectItem PanelEditorLayoutsScrollList`;
+                textFieldGrp -edit -text $first[0] PanelEditorLayoutsTextFieldGrp;
+            }
+
+        // Edit Layouts tab.
+        setParent $tabs;
+        formLayout peEditForm;
+            tabLayout peEditTabs;
+                // Configurations.
+                setParent peEditTabs;
+                formLayout peConfigForm;
+                    optionMenu -label (localizedPanelLabel("Configuration")) -changeCommand "panelEd_ConfigChange" PanelEditorConfigurationOptionMenu;
+                    for ($label in {"Single Pane", "Two Panes Stacked", "Two Panes Side by Side", "Three Panes Split Top", "Three Panes Split Left", "Three Panes Split Bottom", "Three Panes Split Right", "Three Panes Stacked", "Three Panes Side by Side", "Four Panes", "Four Panes Split Top", "Four Panes Split Left", "Four Panes Split Bottom", "Four Panes Split Right", "Four Panes Stacked", "Four Panes Side by Side"})
+                        menuItem -label (localizedPanelLabel($label));
+                    text -label (localizedPanelLabel("Arrangement Name")) -align "center" PanelEditorConfigurationArrangementLabel;
+                    frameLayout -labelVisible false;
+                        paneLayout -separatorMovedCommand "panelEd_PaneSeparatorChanged" PanelEditorConfigurationPanes;
+                        for ($pane = 1; $pane <= 4; $pane++) {
+                            frameLayout -labelVisible false -collapsable false -collapse false;
+                                text -label ($pane) -align "center";
+                            setParent ..;
+                        }
+                    setParent ..;
+
+                // Contents.
+                setParent peEditTabs;
+                formLayout peContentsForm;
+                    radioButtonGrp -numberOfRadioButtons 2 -onCommand1 "panelEd_LayoutDependenceChange false" -onCommand2 "panelEd_LayoutDependenceChange true" -label "" -labelArray2 (localizedPanelLabel("Scene Independent")) (localizedPanelLabel("Associate with Scene")) -columnWidth3 1 150 150 PanelEditorContentsSceneRadioButtonGrp;
+                    text -label (localizedPanelLabel("Select Panel by Name")) -align "left" PanelEditorContentsSelectLabel;
+                    for ($index = 0; $index < 4; $index++) {
+                        rowLayout -numberOfColumns 3 -columnWidth3 250 80 50 -columnAlign3 "left" "left" "center";
+                            optionMenu -label ($index + 1) -changeCommand ("panelEd_PanelOptMenuChanged " + $index) ("PanelEditorContentsOptionMenu" + $index);
+                            checkBox -label (localizedPanelLabel("Fix State")) -changeCommand ("panelEd_LayoutEditFixedChange " + $index) ("PanelEditorContentsStateCheckBox" + $index);
+                            button -label (localizedPanelLabel("Update")) -command ("panelEd_LayoutEditUpdateBtnAction " + $index) ("PanelEditorContentsUpdateButton" + $index);
+                        setParent ..;
+                    }
+                tabLayout -edit -tabLabelIndex 1 (localizedPanelLabel("Configurations")) -tabLabelIndex 2 (localizedPanelLabel("Contents")) peEditTabs;
+
+        // History tab.
+        setParent $tabs;
+        formLayout peHistoryForm;
+            int $depth = 10;
+            int $wrap = 1;
+            if (peExists("panelHistory")) {
+                catchQuiet($depth = `panelHistory -query -historyDepth mainPanelHistory`);
+                catchQuiet($wrap = `panelHistory -query -wrap mainPanelHistory`);
+            }
+            intFieldGrp -label (localizedPanelLabel("History Depth")) -numberOfFields 1 -value1 $depth -changeCommand "panelEd_HistoryDepth" PanelEditorHistoryDepthField;
+            checkBoxGrp -label (localizedPanelLabel("Wrap History")) -numberOfCheckBoxes 1 -label1 "" -value1 $wrap -changeCommand1 "panelEd_HistoryWrap" PanelEditorHistoryWrapGrp;
+            rowLayout -numberOfColumns 3;
+                button -label (localizedPanelLabel("Clear History")) -command "panelEd_HistoryClear";
+                button -label (localizedPanelLabel("Previous Layout")) -command "panelEd_HistoryBack";
+                button -label (localizedPanelLabel("Next Layout")) -command "panelEd_HistoryForward";
+            setParent ..;
+
+        tabLayout -edit
+            -tabLabelIndex 1 (localizedPanelLabel("Panels"))
+            -tabLabelIndex 2 (localizedPanelLabel("New Panel"))
+            -tabLabelIndex 3 (localizedPanelLabel("Layouts"))
+            -tabLabelIndex 4 (localizedPanelLabel("Edit Layouts"))
+            -tabLabelIndex 5 (localizedPanelLabel("History"))
+            $tabs;
+
+        setParent $form;
+        button -label (localizedPanelLabel("Close")) -command ("evalDeferred \"deleteUI " + $gPanelEditorWnd + "\"");
+
+        formLayout -edit -attachForm $tabs "top" 0 -attachForm $tabs "left" 0 -attachForm $tabs "right" 0 -attachForm $tabs "bottom" 20 $form;
+
+        if ($whichTab == localizedPanelLabel("Layouts"))
+            tabLayout -edit -selectTabIndex 3 $tabs;
+        else if ($whichTab == localizedPanelLabel("New Panel"))
+            tabLayout -edit -selectTabIndex 2 $tabs;
+    }
+
+    peStoreLayout(peLayoutLabel());
+    panelEd_UpdateLayoutTab;
+    if (`textScrollList -query -numberOfItems PanelEditorLayoutsScrollList` > 0 && peSelectedOf("PanelEditorLayoutsScrollList") == "") {
+        textScrollList -edit -selectIndexedItem 1 PanelEditorLayoutsScrollList;
+        panelEd_UpdateLayoutTextField;
+    }
+    panelEd_UpdatePanelTab;
+    panelEd_UpdateOptMenuPanelItems;
+    panelEd_PanelSelectionChanged;
+    panelEd_LayoutSelectionChanged;
+    waitCursor -state off;
+    showWindow $gPanelEditorWnd;
+}
+
+// ---------------------------------------------------------------------------------------------
+// History buttons
+// ---------------------------------------------------------------------------------------------
+
+global proc panelEd_HistoryDepth()
+{
+    int $depth = `intFieldGrp -query -value1 PanelEditorHistoryDepthField`;
+    optionVar -intValue peHistoryDepth $depth;
+    if (peExists("panelHistory"))
+        catchQuiet(eval("panelHistory -edit -historyDepth " + $depth + " mainPanelHistory"));
+}
+
+global proc panelEd_HistoryWrap()
+{
+    int $wrap = `checkBoxGrp -query -value1 PanelEditorHistoryWrapGrp`;
+    optionVar -intValue peHistoryWrap $wrap;
+    if (peExists("panelHistory"))
+        catchQuiet(eval("panelHistory -edit -wrap " + $wrap + " mainPanelHistory"));
+}
+
+global proc panelEd_HistoryClear()
+{
+    if (peExists("panelHistory"))
+        catchQuiet(eval("panelHistory -edit -clear mainPanelHistory"));
+}
+
+global proc panelEd_HistoryBack()
+{
+    if (peExists("panelHistory"))
+        catchQuiet(eval("panelHistory -edit -back mainPanelHistory"));
+}
+
+global proc panelEd_HistoryForward()
+{
+    if (peExists("panelHistory"))
+        catchQuiet(eval("panelHistory -edit -forward mainPanelHistory"));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Panel list
+// ---------------------------------------------------------------------------------------------
+
+global proc panelEd_UpdatePanelTab()
+{
+    setParent (peWindow());
+    textScrollList -edit -removeAll PanelEditorPanelsScrollList;
+    string $labels[];
+    for ($panel in pePanels())
+        $labels[size($labels)] = pePanelLabel($panel);
+    for ($label in $labels)
+        textScrollList -edit -append $label PanelEditorPanelsScrollList;
+    if (size($labels) > 0)
+        textScrollList -edit -selectIndexedItem 1 PanelEditorPanelsScrollList;
+}
+
+global proc panelEd_UpdateLayoutTab()
+{
+    setParent (peWindow());
+    textScrollList -edit -removeAll PanelEditorLayoutsScrollList;
+    for ($config in peConfigs()) {
+        string $label = "";
+        catchQuiet($label = `panelConfiguration -query -label $config`);
+        textScrollList -edit -append $label PanelEditorLayoutsScrollList;
+    }
+}
+
+global proc saveCurrentAsNamedLayout()
+{
+    setParent (peWindow());
+    string $config = `panelConfiguration -sceneConfig false -userCreated true`;
+    panelConfiguration -edit -label (localizedPanelLabel(interToUI($config))) $config;
+    peStoreLayout(`panelConfiguration -query -label $config`);
+
+    string $labels[] = `panelConfiguration -query -labelStrings $config`;
+    for ($i = 0; $i < size($labels); $i++) {
+        if (localizedPanelLabel("Persp View") == $labels[$i] || localizedPanelLabel("Top View") == $labels[$i] ||
+            localizedPanelLabel("Side View") == $labels[$i] || localizedPanelLabel("Front View") == $labels[$i])
+            panelConfiguration -edit -replaceFixedState ($i + 1) true $config;
+    }
+
+    panelEd_UpdateLayoutTab;
+    textScrollList -edit -selectItem `panelConfiguration -query -label $config` PanelEditorLayoutsScrollList;
+    panelEd_LayoutSelectionChanged;
+}
+
+global proc panelEd_UpdateLayoutTextField()
+{
+    setParent (peWindow());
+    string $selected[] = `textScrollList -query -selectItem PanelEditorLayoutsScrollList`;
+    textFieldGrp -edit -text (size($selected) ? $selected[0] : "") PanelEditorLayoutsTextFieldGrp;
+}
+
+global proc panelEd_LayoutNameChanged()
+{
+    setParent (peWindow());
+    string $old = peSelectedOf("PanelEditorLayoutsScrollList");
+    string $new = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    if ($old == "")
+        return;
+
+    if ($old == peLayoutLabel()) {
+        peAlert("Alert", "The current layout cannot be renamed.");
+        textFieldGrp -edit -text $old PanelEditorLayoutsTextFieldGrp;
+        return;
+    }
+    if ($new == "") {
+        peAlert("Alert", "A layout needs a name.");
+        textFieldGrp -edit -text $old PanelEditorLayoutsTextFieldGrp;
+        return;
+    }
+    for ($config in peConfigs()) {
+        string $label = `panelConfiguration -query -label $config`;
+        if ($label == $new) {
+            peAlert("Alert", "That layout name is already used.");
+            textFieldGrp -edit -text $old PanelEditorLayoutsTextFieldGrp;
+            return;
+        }
+    }
+
+    string $config = peConfigOf($old);
+    if ($config != "")
+        panelConfiguration -edit -label $new $config;
+    if (`optionVar -query newScenePanelConfiguration` == $old)
+        optionVar -stringValue newScenePanelConfiguration $new;
+
+    string $selected[] = `textScrollList -query -selectIndexedItem PanelEditorLayoutsScrollList`;
+    textScrollList -edit -deselectAll PanelEditorLayoutsScrollList;
+    if (size($selected) > 0) {
+        textScrollList -edit -removeIndexedItem $selected[0] PanelEditorLayoutsScrollList;
+        textScrollList -edit -appendPosition $selected[0] $new -selectIndexedItem $selected[0] PanelEditorLayoutsScrollList;
+    }
+    panelEd_UpdateLayoutEditTab;
+}
+
+global proc applyNamedPanelLayout()
+{
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    if ($label != "")
+        peApplyLayout($label);
+}
+
+global proc deleteNamedPanelLayout()
+{
+    setParent (peWindow());
+    string $list = "PanelEditorLayoutsScrollList";
+    if (`textScrollList -query -numberOfItems $list` == 0)
+        return;
+
+    string $old = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    int $selected[] = `textScrollList -query -selectIndexedItem $list`;
+    if ($old == peLayoutLabel()) {
+        peAlert("Alert", "The current layout cannot be deleted.");
+        return;
+    }
+    if (`optionVar -query newScenePanelConfiguration` == $old) {
+        peAlert("Alert", "The layout used for new scenes cannot be deleted.");
+        return;
+    }
+    if (!peConfirm("Confirm", "Delete the layout " + $old + "?"))
+        return;
+
+    if (size($selected) > 0)
+        textScrollList -edit -removeIndexedItem $selected[0] $list;
+    string $config = peConfigOf($old);
+    if ($config != "") {
+        peMarkConfigDeleted($config);
+        catchQuiet(`deleteUI -panelConfig $config`);
+    }
+
+    if (size($selected) > 0) {
+        int $index = $selected[0];
+        if ($index > `textScrollList -query -numberOfItems $list`)
+            $index = $index - 1;
+        if ($index > 0)
+            textScrollList -edit -selectIndexedItem $index $list;
+    }
+    panelEd_UpdateLayoutTab;
+    panelEd_LayoutSelectionChanged;
+}
+
+global proc panelEd_PanelSelectionChanged()
+{
+    setParent (peWindow());
+    string $label = peSelectedOf("PanelEditorPanelsScrollList");
+    textFieldGrp -edit -text $label PanelEditorPanelsTextFieldGrp;
+}
+
+global proc panelEd_LayoutSelectionChanged()
+{
+    setParent (peWindow());
+    string $label = peSelectedOf("PanelEditorLayoutsScrollList");
+    panelEd_UpdateLayoutTextField;
+    if ("" != $label)
+        applyNamedPanelLayout;
+    panelEd_UpdateLayoutEditTab;
+    button -edit -enable ($label != peLayoutLabel()) PanelEditorLayoutsAddToShelfButton;
+}
+
+// ---------------------------------------------------------------------------------------------
+// New, rename and delete panels
+// ---------------------------------------------------------------------------------------------
+
+global proc panelEd_GenerateLayoutTypes()
+{
+    setParent (peWindow());
+    string $list = "PanelEditorNewPanelScrollList";
+    textScrollList -edit -removeAll $list;
+    for ($type in peScriptedTypes())
+        if (!peSkipType($type))
+            textScrollList -edit -append (peTypeLabel($type)) $list;
+    for ($type in peMayaTypes())
+        if (!peSkipType($type))
+            textScrollList -edit -append (peTypeLabel($type)) $list;
+}
+
+global proc panelEd_NewPanel()
+{
+    setParent (peWindow());
+    string $wanted = peSelectedOf("PanelEditorNewPanelScrollList");
+    string $dest = `getPanel -withFocus`;
+    int $made = 0;
+
+    for ($type in peMayaTypes()) {
+        if ($wanted != peTypeLabel($type))
+            continue;
+        string $existing[] = `getPanel -type $type`;
+        if (size($existing) == 1) {
+            int $unique = 0;
+            catchQuiet($unique = eval($type + " -query -isUnique " + $existing[0]));
+            if ($unique) {
+                peAlert("Alert", "There is already one " + $wanted + ".");
+                return;
+            }
+        }
+        if (peExists("makeNewPanel")) {
+            catchQuiet(eval("makeNewPanel \"" + $type + "\" \"\" \"" + $dest + "\""));
+            $made = 1;
+        } else if ($type == "modelPanel") {
+            catchQuiet(eval("modelPanel -unParent"));
+            $made = 1;
+        } else {
+            optionVar -stringValue peRequestedPanelType $type;
+            $made = 1;
+        }
+        break;
+    }
+
+    if (!$made) {
+        for ($type in peScriptedTypes()) {
+            if ($wanted != peTypeLabel($type))
+                continue;
+            if (peExists("makeNewPanel")) {
+                catchQuiet(eval("makeNewPanel \"scriptedPanel\" \"" + $type + "\" \"" + $dest + "\""));
+                $made = 1;
+            } else {
+                optionVar -stringValue peRequestedPanelType $type;
+                $made = 1;
+            }
+            break;
+        }
+    }
+
+    if ($made) {
+        panelEd_UpdatePanelTab;
+        int $count = `textScrollList -query -numberOfItems PanelEditorPanelsScrollList`;
+        if ($count > 0)
+            textScrollList -edit -selectIndexedItem $count PanelEditorPanelsScrollList;
+        panelEd_PanelSelectionChanged;
+        panelEd_UpdateOptMenuPanelItems;
+    }
+}
+
+global proc panelEd_DeletePanel()
+{
+    setParent (peWindow());
+    string $label = peSelectedOf("PanelEditorPanelsScrollList");
+    int $selected[] = `textScrollList -query -selectIndexedItem PanelEditorPanelsScrollList`;
+    if ($label == "")
+        return;
+
+    string $panel = `getPanel -withLabel $label`;
+    if ($panel != "") {
+        catchQuiet(eval("deletePanel \"" + $panel + "\""));
+        if (peExists("deletePanel"))
+            deletePanel($panel);
+    }
+    panelEd_UpdatePanelTab;
+    if (size($selected) > 0) {
+        int $index = $selected[0];
+        int $count = `textScrollList -query -numberOfItems PanelEditorPanelsScrollList`;
+        if ($index > $count)
+            $index = $count;
+        if ($index > 0)
+            textScrollList -edit -selectIndexedItem $index PanelEditorPanelsScrollList;
+    }
+    panelEd_UpdateOptMenuPanelItems;
+    panelEd_UpdateLayoutEditTab;
+    panelEd_PanelSelectionChanged;
+}
+
+global proc panelEd_RenamePanel()
+{
+    setParent (peWindow());
+    string $old = peSelectedOf("PanelEditorPanelsScrollList");
+    string $new = peTextOf("PanelEditorPanelsTextFieldGrp");
+    if ($old == "")
+        return;
+
+    for ($view in {localizedPanelLabel("Persp View"), localizedPanelLabel("Top View"), localizedPanelLabel("Side View"), localizedPanelLabel("Front View")}) {
+        if ($old == $view) {
+            peAlert("Alert", "That panel name is reserved.");
+            textFieldGrp -edit -text $old PanelEditorPanelsTextFieldGrp;
+            return;
+        }
+    }
+    if ($new == "") {
+        peAlert("Alert", "A panel needs a name.");
+        textFieldGrp -edit -text $old PanelEditorPanelsTextFieldGrp;
+        return;
+    }
+    for ($panel in pePanels()) {
+        if (pePanelLabel($panel) == $new) {
+            peAlert("Alert", "That panel name is already used.");
+            textFieldGrp -edit -text $old PanelEditorPanelsTextFieldGrp;
+            return;
+        }
+    }
+
+    string $panel = `getPanel -withLabel $old`;
+    if ($panel == "")
+        return;
+    panel -edit -label $new $panel;
+
+    for ($config in peConfigs()) {
+        string $labels[] = `panelConfiguration -query -labelStrings $config`;
+        for ($i = 0; $i < size($labels); $i++)
+            if ($labels[$i] == $old)
+                panelConfiguration -edit -replaceLabel ($i + 1) $new $config;
+    }
+
+    int $selected[] = `textScrollList -query -selectIndexedItem PanelEditorPanelsScrollList`;
+    textScrollList -edit -deselectAll PanelEditorPanelsScrollList;
+    if (size($selected) > 0) {
+        textScrollList -edit -removeIndexedItem $selected[0] PanelEditorPanelsScrollList;
+        textScrollList -edit -appendPosition $selected[0] $new -selectIndexedItem $selected[0] PanelEditorPanelsScrollList;
+    }
+    panelEd_UpdateOptMenuPanelItems;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Layouts
+// ---------------------------------------------------------------------------------------------
+
+global proc panelEd_ConfigChange()
+{
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    string $config = peConfigOf($label);
+    if ($config == "")
+        return;
+
+    string $menu = `optionMenu -query -value PanelEditorConfigurationOptionMenu`;
+    string $type = "";
+    if ($menu == localizedPanelLabel("Single Pane")) $type = "single";
+    else if ($menu == localizedPanelLabel("Two Panes Stacked")) $type = "horizontal2";
+    else if ($menu == localizedPanelLabel("Two Panes Side by Side")) $type = "vertical2";
+    else if ($menu == localizedPanelLabel("Three Panes Split Top")) $type = "top3";
+    else if ($menu == localizedPanelLabel("Three Panes Split Left")) $type = "left3";
+    else if ($menu == localizedPanelLabel("Three Panes Split Bottom")) $type = "bottom3";
+    else if ($menu == localizedPanelLabel("Three Panes Split Right")) $type = "right3";
+    else if ($menu == localizedPanelLabel("Three Panes Stacked")) $type = "horizontal3";
+    else if ($menu == localizedPanelLabel("Three Panes Side by Side")) $type = "vertical3";
+    else if ($menu == localizedPanelLabel("Four Panes")) $type = "quad";
+    else if ($menu == localizedPanelLabel("Four Panes Split Top")) $type = "top4";
+    else if ($menu == localizedPanelLabel("Four Panes Split Left")) $type = "left4";
+    else if ($menu == localizedPanelLabel("Four Panes Split Bottom")) $type = "bottom4";
+    else if ($menu == localizedPanelLabel("Four Panes Split Right")) $type = "right4";
+    else if ($menu == localizedPanelLabel("Four Panes Stacked")) $type = "horizontal4";
+    else if ($menu == localizedPanelLabel("Four Panes Side by Side")) $type = "vertical4";
+
+    if ($type != "") {
+        if (peExists("switchPanes"))
+            catchQuiet(eval("switchPanes \"" + $type + "\" 0"));
+        if (peExists("updateToolbox"))
+            catchQuiet(eval("updateToolbox"));
+    }
+    peStoreLayout($label);
+    panelEd_UpdateLayoutEditTab;
+}
+
+global proc panelEd_UpdateOptMenuPanelItems()
+{
+    setParent (peWindow());
+    string $config = peConfigOf(peTextOf("PanelEditorLayoutsTextFieldGrp"));
+    int $scene = peSceneConfig($config);
+    string $items[];
+
+    if ($scene) {
+        for ($panel in pePanels())
+            $items[size($items)] = pePanelLabel($panel);
+    } else {
+        $items = {localizedPanelLabel("Top Panel"), localizedPanelLabel("Front Panel"), localizedPanelLabel("Side Panel"), localizedPanelLabel("Persp Panel")};
+        for ($type in peMayaTypes())
+            if (!peSkipType($type))
+                $items[size($items)] = peTypeLabel($type);
+        for ($type in peScriptedTypes())
+            if (!peSkipType($type))
+                $items[size($items)] = peTypeLabel($type);
+    }
+
+    for ($which = 0; $which < 4; $which++) {
+        string $menu = "PanelEditorContentsOptionMenu" + $which;
+        string $old[] = `optionMenu -query -itemListLong $menu`;
+        for ($i = 0; $i < size($items); $i++) {
+            if ($i < size($old))
+                menuItem -edit -label $items[$i] $old[$i];
+            else
+                menuItem -parent $menu -label $items[$i];
+        }
+        for ($i = size($items); $i < size($old); $i++)
+            deleteUI -menuItem $old[$i];
+    }
+}
+
+global proc panelEd_PanelOptMenuChanged(int $whichMenu)
+{
+    global string $gMainPane;
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    string $config = peConfigOf($label);
+    string $item = `optionMenu -query -value ("PanelEditorContentsOptionMenu" + $whichMenu)`;
+    int $scene = peSceneConfig($config);
+    string $panel = "";
+    string $type = "";
+
+    if ($scene) {
+        $panel = `getPanel -withLabel $item`;
+        if ($panel != "") {
+            string $camera = "";
+            if ($item == localizedPanelLabel("Top View")) catchQuiet($camera = `findStartUpCamera top`);
+            else if ($item == localizedPanelLabel("Persp View")) catchQuiet($camera = `findStartUpCamera persp`);
+            else if ($item == localizedPanelLabel("Side View")) catchQuiet($camera = `findStartUpCamera side`);
+            else if ($item == localizedPanelLabel("Front View")) catchQuiet($camera = `findStartUpCamera front`);
+            if ($camera != "")
+                catchQuiet(`modelPanel -edit -camera $camera $panel`);
+        }
+    } else {
+        for ($candidate in peMayaTypes()) {
+            if ($item == localizedPanelLabel("Top Panel")) { $panel = `getPanel -withLabel (localizedPanelLabel("Top View"))`; $type = "modelPanel"; }
+            else if ($item == localizedPanelLabel("Persp Panel")) { $panel = `getPanel -withLabel (localizedPanelLabel("Persp View"))`; $type = "modelPanel"; }
+            else if ($item == localizedPanelLabel("Side Panel")) { $panel = `getPanel -withLabel (localizedPanelLabel("Side View"))`; $type = "modelPanel"; }
+            else if ($item == localizedPanelLabel("Front Panel")) { $panel = `getPanel -withLabel (localizedPanelLabel("Front View"))`; $type = "modelPanel"; }
+            else if ($item == peTypeLabel($candidate)) {
+                string $found[] = `getPanel -type $candidate`;
+                $panel = size($found) ? $found[0] : "";
+                $type = $candidate;
+            }
+        }
+        for ($candidate in peScriptedTypes()) {
+            if ($item == peTypeLabel($candidate)) {
+                string $found[] = `getPanel -scriptType $candidate`;
+                $panel = size($found) ? $found[0] : "";
+                $type = "scriptedPanel";
+            }
+        }
+
+        if ($panel == "" && $type != "") {
+            if ($type == "modelPanel")
+                catchQuiet($panel = `modelPanel -unParent`);
+            else if ($type != "scriptedPanel")
+                catchQuiet($panel = eval($type + " -unParent"));
+            if ($panel == "")
+                optionVar -stringValue peRequestedPanelType $type;
+        }
+        if ($panel != "" && peSceneConfig($config) == 0)
+            panelConfiguration -edit -replaceFixedState ($whichMenu + 1) false $config;
+    }
+
+    if ("" != $panel) {
+        string $control = "";
+        switch ($whichMenu) {
+        case 0: catchQuiet($control = `paneLayout -query -pane1 $gMainPane`); break;
+        case 1: catchQuiet($control = `paneLayout -query -pane2 $gMainPane`); break;
+        case 2: catchQuiet($control = `paneLayout -query -pane3 $gMainPane`); break;
+        case 3: catchQuiet($control = `paneLayout -query -pane4 $gMainPane`); break;
+        }
+        string $dest = "";
+        catchQuiet($dest = `getPanel -containing $control`);
+        if ($dest != "" && $dest != $panel)
+            catchQuiet(eval(pePanelType($panel) + " -edit -replacePanel " + $dest + " " + $panel));
+        else if ($dest == "")
+            catchQuiet(eval("paneLayout -edit -setPane " + $panel + " " + ($whichMenu + 1) + " " + $gMainPane));
+    }
+
+    peStoreLayout($label);
+    panelEd_UpdateLayoutEditTab;
+}
+
+global proc panelEd_PaneSeparatorChanged()
+{
+    global string $gMainPane;
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    if ($label == "")
+        return;
+
+    int $sizes[] = `paneLayout -query -paneSize PanelEditorConfigurationPanes`;
+    int $panes = size($sizes) / 2;
+    string $cmd = "paneLayout -edit ";
+    for ($i = 0; $i < $panes; $i++)
+        $cmd += ("-paneSize " + ($i + 1) + " " + $sizes[2 * $i] + " " + $sizes[2 * $i + 1] + " ");
+    catchQuiet(eval($cmd + $gMainPane + ";"));
+    peStoreLayout($label);
+}
+
+global proc putCurrentNamedLayoutOnShelf()
+{
+    global string $gShelfTopLevel;
+    setParent (peWindow());
+    string $label = peSelectedOf("PanelEditorLayoutsScrollList");
+    if ($label == "" || $label == peLayoutLabel())
+        return;
+
+    if (!peExists("tabLayout") || !`tabLayout -exists $gShelfTopLevel`) {
+        optionVar -stringValue peShelfLayoutRequest $label;
+        return;
+    }
+
+    string $current = `tabLayout -query -selectTab $gShelfTopLevel`;
+    int $style = 1;
+    int $width = 35;
+    int $height = 35;
+    catchQuiet($style = `shelfLayout -query -style $current`);
+    catchQuiet($width = `shelfLayout -query -cellWidth $current`);
+    catchQuiet($height = `shelfLayout -query -cellHeight $current`);
+    catchQuiet(`shelfButton -parent ($gShelfTopLevel + "|" + $current) -image1 "commandButton.png" -label $label -style $style -width $width -height $height -command ("setNamedPanelLayout \"" + $label + "\";")`);
+}
+
+global proc panelConfig_melToUI(string $panelConfig)
 {
     switch ($panelConfig) {
         case "horizontal2": return localizedPanelLabel("Two Panes Stacked");
@@ -18,4 +944,193 @@ global proc string panelConfig_melToUI(string $panelConfig)
         case "right4": return localizedPanelLabel("Four Panes Split Right");
     }
     return localizedPanelLabel("Single Pane");
+}
+
+global proc panelEd_UpdateLayoutEditTab()
+{
+    global string $gMainPane;
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    string $config = peConfigOf($label);
+
+    string $configuration = "single";
+    catchQuiet($configuration = `paneLayout -query -configuration $gMainPane`);
+    catchQuiet(`paneLayout -edit -configuration $configuration PanelEditorConfigurationPanes`);
+    int $sizes[] = `paneLayout -query -paneSize $gMainPane`;
+    for ($i = 0; $i < size($sizes) / 2; $i++)
+        catchQuiet(`paneLayout -edit -paneSize ($i + 1) $sizes[2 * $i] $sizes[2 * $i + 1] PanelEditorConfigurationPanes`);
+    optionMenu -edit -value (panelConfig_melToUI($configuration)) PanelEditorConfigurationOptionMenu;
+    text -edit -label $label PanelEditorConfigurationArrangementLabel;
+
+    int $nPanes = 1;
+    catchQuiet($nPanes = `paneLayout -query -numberOfVisiblePanes PanelEditorConfigurationPanes`);
+    for ($i = 0; $i < 4; $i++) {
+        int $on = ($i < $nPanes);
+        optionMenu -edit -enable $on ("PanelEditorContentsOptionMenu" + $i);
+        checkBox -edit -enable $on ("PanelEditorContentsStateCheckBox" + $i);
+        button -edit -enable $on ("PanelEditorContentsUpdateButton" + $i);
+    }
+
+    int $nPanels = 0;
+    int $fixed[] = {};
+    if ($config != "") {
+        catchQuiet($nPanels = `panelConfiguration -query -numberOfPanels $config`);
+        catchQuiet($fixed = `panelConfiguration -query -isFixedState $config`);
+    }
+    for ($i = 0; $i < 4; $i++) {
+        int $shown = ($i < $nPanels);
+        checkBox -edit -visible $shown ("PanelEditorContentsStateCheckBox" + $i);
+        if ($shown && $i < size($fixed))
+            checkBox -edit -value $fixed[$i] ("PanelEditorContentsStateCheckBox" + $i);
+    }
+    panelEd_LayoutDependenceUpdate($config, false);
+}
+
+global proc panelEd_LayoutDependenceChange(int $isSceneDependant)
+{
+    setParent (peWindow());
+    string $label = peTextOf("PanelEditorLayoutsTextFieldGrp");
+    string $config = peConfigOf($label);
+    if ($config == "")
+        return;
+
+    panelConfiguration -edit -sceneConfig $isSceneDependant $config;
+    if (!$isSceneDependant) {
+        string $labels[] = `panelConfiguration -query -labelStrings $config`;
+        for ($i = 0; $i < size($labels); $i++) {
+            string $create = "";
+            string $edit = "";
+            if ($labels[$i] == localizedPanelLabel("Top View")) {
+                $create = "modelPanel -unParent -label \"" + localizedPanelLabel("Top View") + "\" -cam `findStartUpCamera top`";
+                $edit = "modelPanel -edit -label \"" + localizedPanelLabel("Top View") + "\" -cam `findStartUpCamera top` $panelName";
+            } else if ($labels[$i] == localizedPanelLabel("Side View")) {
+                $create = "modelPanel -unParent -label \"" + localizedPanelLabel("Side View") + "\" -cam `findStartUpCamera side`";
+                $edit = "modelPanel -edit -label \"" + localizedPanelLabel("Side View") + "\" -cam `findStartUpCamera side` $panelName";
+            } else if ($labels[$i] == localizedPanelLabel("Front View")) {
+                $create = "modelPanel -unParent -label \"" + localizedPanelLabel("Front View") + "\" -cam `findStartUpCamera front`";
+                $edit = "modelPanel -edit -label \"" + localizedPanelLabel("Front View") + "\" -cam `findStartUpCamera front` $panelName";
+            } else if ($labels[$i] == localizedPanelLabel("Persp View")) {
+                $create = "modelPanel -unParent -label \"" + localizedPanelLabel("Persp View") + "\" -cam `findStartUpCamera persp`";
+                $edit = "modelPanel -edit -label \"" + localizedPanelLabel("Persp View") + "\" -cam `findStartUpCamera persp` $panelName";
+            }
+            if ($create != "")
+                panelConfiguration -edit -replacePanel ($i + 1) true $labels[$i] "modelPanel" $create $edit $config;
+        }
+    }
+    panelEd_LayoutDependenceUpdate($config, true);
+}
+
+global proc panelEd_LayoutDependenceUpdate(string $configName, int $forceUpdate)
+{
+    if ($configName == "")
+        return;
+
+    global string $gMainPane;
+    setParent (peWindow());
+    int $scene = peSceneConfig($configName);
+    string $radio = "PanelEditorContentsSceneRadioButtonGrp";
+    string $text = "PanelEditorContentsSelectLabel";
+    int $selection = 1;
+    catchQuiet($selection = `radioButtonGrp -query -select $radio`);
+
+    int $fixed[] = `panelConfiguration -query -isFixedState $configName`;
+    for ($i = 0; $i < 4 && $i < size($fixed); $i++)
+        checkBox -edit -value $fixed[$i] ("PanelEditorContentsStateCheckBox" + $i);
+    for ($i = 0; $i < 4; $i++) {
+        checkBox -edit -visible $scene ("PanelEditorContentsStateCheckBox" + $i);
+        int $on = 0;
+        catchQuiet($on = `checkBox -query -value ("PanelEditorContentsStateCheckBox" + $i)`);
+        button -edit -visible $scene -enable $on ("PanelEditorContentsUpdateButton" + $i);
+    }
+
+    if ($forceUpdate || ($scene && $selection == 1) || (!$scene && $selection == 2))
+        panelEd_UpdateOptMenuPanelItems;
+
+    string $panels[];
+    if ($scene) {
+        radioButtonGrp -edit -select 2 $radio;
+        text -edit -label (localizedPanelLabel("Select Panel Name")) $text;
+        for ($panel in pePanels())
+            $panels[size($panels)] = $panel;
+    } else {
+        radioButtonGrp -edit -select 1 $radio;
+        text -edit -label (localizedPanelLabel("Select Panel by Type")) $text;
+        $panels = {"topPanel", "frontPanel", "sidePanel", "perspPanel"};
+        for ($type in peMayaTypes())
+            if (!peSkipType($type))
+                $panels[size($panels)] = $type;
+        for ($type in peScriptedTypes())
+            if (!peSkipType($type))
+                $panels[size($panels)] = $type;
+    }
+
+    for ($index = 1; $index <= 4; $index++) {
+        string $panel = pePanePanel($index);
+        if ($panel == "")
+            continue;
+        string $key = $panel;
+        if (!$scene) {
+            string $type = pePanelType($panel);
+            if ($type == "modelPanel") {
+                if (pePanelLabel($panel) == localizedPanelLabel("Top View")) $key = "topPanel";
+                else if (pePanelLabel($panel) == localizedPanelLabel("Persp View")) $key = "perspPanel";
+                else if (pePanelLabel($panel) == localizedPanelLabel("Side View")) $key = "sidePanel";
+                else if (pePanelLabel($panel) == localizedPanelLabel("Front View")) $key = "frontPanel";
+            } else if ($type == "scriptedPanel") {
+                catchQuiet($key = `scriptedPanel -query -type $panel`);
+            } else {
+                $key = $type;
+            }
+        }
+        for ($i = 0; $i < size($panels); $i++)
+            if ($panels[$i] == $key)
+                catchQuiet(`optionMenu -edit -select ($i + 1) ("PanelEditorContentsOptionMenu" + ($index - 1))`);
+    }
+}
+
+global proc panelEd_LayoutEditFixedChange(int $whichPane)
+{
+    setParent (peWindow());
+    string $config = peConfigOf(peTextOf("PanelEditorLayoutsTextFieldGrp"));
+    if ($config == "")
+        return;
+    int $fixed = `checkBox -query -value ("PanelEditorContentsStateCheckBox" + $whichPane)`;
+    panelConfiguration -edit -replaceFixedState ($whichPane + 1) $fixed $config;
+    button -edit -enable $fixed ("PanelEditorContentsUpdateButton" + $whichPane);
+}
+
+global proc panelEd_LayoutEditUpdateBtnAction(int $whichPane)
+{
+    setParent (peWindow());
+    string $config = peConfigOf(peTextOf("PanelEditorLayoutsTextFieldGrp"));
+    if ($config == "")
+        return;
+
+    int $fixed[] = `panelConfiguration -query -isFixedState $config`;
+    string $labels[] = `panelConfiguration -query -labelStrings $config`;
+    string $types[] = `panelConfiguration -query -typeStrings $config`;
+    string $create[] = `panelConfiguration -query -createStrings $config`;
+    string $edit[] = `panelConfiguration -query -editStrings $config`;
+    if ($whichPane >= size($labels))
+        return;
+
+    string $panel = `getPanel -withLabel $labels[$whichPane]`;
+    if ($panel != "") {
+        catchQuiet($create[$whichPane] = `panel -query -createString $panel`);
+        catchQuiet($edit[$whichPane] = `panel -query -editString $panel`);
+    }
+
+    if ($types[$whichPane] == "modelPanel") {
+        string $camera = "";
+        if ($labels[$whichPane] == localizedPanelLabel("Persp View")) $camera = "-cam `findStartUpCamera persp`";
+        else if ($labels[$whichPane] == localizedPanelLabel("Top View")) $camera = "-cam `findStartUpCamera top`";
+        else if ($labels[$whichPane] == localizedPanelLabel("Side View")) $camera = "-cam `findStartUpCamera side`";
+        else if ($labels[$whichPane] == localizedPanelLabel("Front View")) $camera = "-cam `findStartUpCamera front`";
+        if ($camera != "") {
+            catchQuiet($edit[$whichPane] = substitute("-cam[a-z]*[ ][^ ^;]*", $edit[$whichPane], $camera));
+            catchQuiet($create[$whichPane] = substitute("-cam[a-z]*[ ][^ ^;]*", $create[$whichPane], $camera));
+        }
+    }
+
+    panelConfiguration -edit -replacePanel ($whichPane + 1) $fixed[$whichPane] $labels[$whichPane] $types[$whichPane] $create[$whichPane] $edit[$whichPane] $config;
 }

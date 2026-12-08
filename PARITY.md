@@ -6918,3 +6918,18 @@ offsets. `RetargeterConnect` and `RetargeterDisconnect` report the connection st
 plain nodes with the channels the procedures use, and the file bridge is a plain line per mapping;
 `docs/SCRIPT_GAPS.md` records the rest. Tests are `crates/aztek_host/tests/procs_retargeter.rs` and the batch script
 `crates/aztek_host/tests/batch/retargeter.mel`.
+
+## Panel Editor
+
+08/12/2026. `panelEditor` builds the tabbed window with the panels, new-panel, layouts, edit-layouts and history tabs,
+and `panelEd_UpdatePanelTab`, `panelEd_UpdateLayoutTab`, `panelEd_UpdateLayoutTextField`, `panelEd_UpdateOptMenuPanelItems`
+and `panelEd_UpdateLayoutEditTab` fill and refresh it. `saveCurrentAsNamedLayout`, `applyNamedPanelLayout`,
+`deleteNamedPanelLayout`, `panelEd_LayoutNameChanged`, `panelConfig_melToUI`, `panelEd_ConfigChange` and
+`panelEd_PaneSeparatorChanged` keep the named layouts, their configuration and pane sizes;
+`panelEd_LayoutDependenceChange` and `panelEd_LayoutDependenceUpdate` handle the scene-dependent switch and the fixed
+states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnAction` change one pane. `panelEd_NewPanel`,
+`panelEd_RenamePanel`, `panelEd_DeletePanel`, `panelEd_PanelSelectionChanged`, `panelEd_LayoutSelectionChanged`,
+`panelEd_PanelOptMenuChanged`, `panelEd_GenerateLayoutTypes` and `putCurrentNamedLayoutOnShelf` cover the panel list and
+the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
+where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
