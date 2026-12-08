@@ -55,7 +55,7 @@ MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoA
 MExternalContentInfoTable		missing class	7	0	7	(whole class)		
 MExternalContentLocationTable		missing class	6	0	6	(whole class)		
 MFcurveEdit		missing class	4	0	4	(whole class)		
-MFileIO		missing class	66	0	66	(whole class)		
+MFileIO	maya.OpenMaya	present	66	66	0			
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MFloatMatrix	maya.OpenMaya	present	24	15	0			kTolerance

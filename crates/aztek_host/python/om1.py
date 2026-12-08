@@ -1876,6 +1876,7 @@ MDGContext = _v1(_om2.MDGContext)
 MFnPlugin = _v1(_om2.MFnPlugin)
 
 # Messages, files, UUIDs, plug-in data and NURBS surfaces.
+MFileIO = _v1(_om2.MFileIO)
 MFileObject = _v1(_om2.MFileObject)
 MUuid = _v1(_om2.MUuid)
 MCallbackIdArray = _v1(_om2.MCallbackIdArray, _array_body())
