@@ -34,6 +34,7 @@ the script uses it.
 - expressionEditor: expressionEditor/EEdisplayNoExpression: needs EEonlyLaunchEditor/EEonlyLaunchParticleEditor/EEonlyLaunchScriptEditor/EElaunchEditor/EElaunchParticleEditor (outside text editor); warns instead
 - expressionEditor: EEaddNodeToList etc.: needs expressionEditorListen (skipped)
 - expressionEditor: EEgetCurrTypeList/EEattrIsInList/EEgetAttrFromNode: needs listAttr -multi as the reference's (each element listed too); Aztek's takes it as a filter, so it's left out; needs ls -dependencyNodes (plain ls used)
+- scriptNodes: the Script Nodes window edits before and after text. It creates on-demand MEL nodes and preserves the source and trigger types on existing nodes. The window does not expose trigger, source type or reference-edit controls.
 - expressionEdCallbacks: EEapplyCB and EEdeleteCB: expressions are made and edited through expression and dynExpression; a control is touched only when it exists. EEnodeRemoved, EEnodeNameChanged and EEexpressionCreated skip expressionEditorListen for a node that has already gone (the listener rejects it)
 - hotkeyEditorWindow: hotkeyEditorWindow: needs HotkeyPreferencesWindow headless (only registered by the app)
 - nodeEditorWindow: createTearOffNodeEditor/createTearOffNodeEditorFrom: needs more than one Node Editor window and a way to place it (-topLeftCorner/-widthHeight on Aztek's window); opens the one Node Editor
@@ -796,6 +797,7 @@ the script uses it.
 - OpenMaya.MFnGeometryData: object groups are numbered component sets kept with the geometry data value for the session; component tags are the scene-held component sets and are read and written through the tag commands
 - OpenMaya.MItMeshPolygon: isHoled reports false: a polygon in the kernel has one boundary loop, with no interior holes to describe
 - OpenMaya.MTrimBoundaryArray: getMergedBoundary hands back the one curve a boundary holds; several curves have no merged curve in the host, so the result is a null object
+- OpenMaya.MFnDagNode: isInstancedAttribute reports false: every attribute of a node is shared by its instances here; model reports failure because the scene has no model node above the DAG
 - OpenMaya.MDataHandle: typeId and acceptedTypeIds: the host stores values, not data-type ids, so the id is the null id and the accepted list comes back empty
 - OpenMaya.MDataHandle: asAddr returns 0: a handle holds a value, not a caller-usable address
 - OpenMaya.MDataHandle: geometryTransformMatrix is the identity: geometry reaches a compute already in object space
@@ -809,6 +811,7 @@ the script uses it.
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
 - OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light
 - OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
+- OpenMaya 1.0 MFnCamera: the film-back settings the host has no channel for (vertical lock, tumble pivot, use-pivot-as-local, near and far focus) are kept as hidden attributes on the camera shape; projection and post-projection matrices, the film frustum and depth of field are computed from the camera's focal length, apertures and f-stop, with a fixed 0.001-inch circle of confusion and no lens distortion.
 - OpenMaya.MCacheFormatDescription: the description holds its distribution, frame time, notes and channels and answers from them, but the host's cache read and write paths do not consume a description yet; the reference exposes no public constructor, so construction here is an extra way to fill one
 - OpenMaya.MFnVolumeLight: colorRamp and penumbraRamp are compound attributes added to the shape the first time they are asked for; the host's own volume-light render path reads the ramp lines a scene file stores, so a live ramp is for scripts and round-trips through the node, not through the renderer
 - OpenMaya.MFnVolumeLight: shadowAngle and faceAxis are added as dynamic attributes on first use, because the host volume light carries neither
@@ -820,6 +823,9 @@ the script uses it.
 - OpenMaya.MFnLayeredShader: hardwareColor and hardwareShader are added as dynamic colour attributes when the shader is created or first asked for, because the host layeredShader type carries only its layers and compositing flag
 - OpenMaya.MFnLayeredShader: create ignores UIvisible, because the host has no separate invisible creation state for a shader
 - OpenMaya.MAngle: the documented `as` is a Python keyword, so it is on the class under that name but only reachable through getattr; asUnits is the same conversion
+- OpenMaya.MFnDependencyNode: node aliases, icons, flags, UUIDs and the do-not-write state are held by the Python API for the session; the host node has no such fields, so they are not saved with the scene.
+- OpenMaya.MFnDependencyNode: metadata and external content have no store behind the node; the calls keep their empty form and a metadata write is a no-op.
+- OpenMaya.MFnDependencyNode: the DG timer calls record on/off/reset for the session and report a zero duration; the host has no per-node timer counters. `classification` covers the host's common node types and returns an empty string for the rest.
 - OpenMaya.MFnGenericAttribute: the accepted data types, numeric types and type ids are recorded on the attribute, but the host keeps a generic attribute as its float placeholder and does not use that set to check what connects to it
 
 - OpenMaya.MDagPath: getDrawOverrideInfo returns None: draw overrides belong to the viewport here, not to a scene path
@@ -828,5 +834,5 @@ the script uses it.
 - OpenMaya.MDataHandle: asFalloffFunction returns 0; the host's generic attributes carry no falloff function, so the first value is the empty answer
 - OpenMaya.MDagPath: getDisplayStatus answers 0 invisible, 1 visible or 2 template from the path's own visibility and template flags; the other display states have no host equivalent
 - OpenMaya.MDagPath: matchLocalMatrix takes the requested world matrix and the path's parent matrix; the offset parent matrix flag is accepted but the host matrix has no separate offset field
-
-- scriptNodes: the Script Nodes window edits before and after text. It creates on-demand MEL nodes and preserves the source and trigger types on existing nodes. The window does not expose trigger, source type or reference-edit controls.
+- OpenMaya.MImage: file reads and writes go through the image codecs Qt provides (PNG, JPEG, BMP, TGA, TIFF); the default IFF format has no writer, so a path that asks for it reports failure. A depth map written with writeToFileWithDepth is a sidecar `<name>_depth.png` rather than a channel in the same file. `filter` implements the height-field to normal-map pair; the other filter pairs report failure.
+- OpenMaya.MFnLight: lightIntensity, lightDirection, lightAmbient, lightDiffuse and lightSpecular are derived from the light's type, colour, intensity and world matrix because the host leaves those output plugs at zero; a script that drives an output plug itself is not reflected. opticalFXvisibility is held by the Python API for the session because the host marks it read-only in the scene.
