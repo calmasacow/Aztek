@@ -187,7 +187,7 @@ MPaintMessage		missing class	2	0	2	(whole class)
 MParentingEdit		missing class	6	0	6	(whole class)		
 MPlane	maya.OpenMaya	present	6	5	0			
 MPlug	maya.OpenMaya	present	90	91	0			
-MPlugArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
+MPlugArray	maya.OpenMaya	present	20	22	0			
 MPluginCallableInfo		missing class	0	0	0	(whole class)		
 MPoint	maya.OpenMaya	present	21	12	0			kTolerance
 MPointArray	maya.OpenMaya	present	20	22	0			
