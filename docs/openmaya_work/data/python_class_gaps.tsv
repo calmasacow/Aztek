@@ -67,7 +67,7 @@ MFn	maya.OpenMaya	present	1	1215	0		kLast	kACos; kASin; kATan; kATan2; kAbsolute
 MFnAmbientLight		missing class	11	0	11	(whole class)		
 MFnAnisotropyShader	maya.OpenMaya	present	21	21	0			
 MFnAreaLight		missing class	5	0	5	(whole class)		
-MFnArrayAttrsData		missing class	17	0	17	(whole class)		
+MFnArrayAttrsData	maya.OpenMaya	present	17	17	0			
 MFnAssembly	maya.OpenMaya	present	31	31	0			
 MFnAttribute	maya.OpenMaya	present	59	91	0			kNothingChanged
 MFnBase	maya.OpenMaya	present	8	4	0			
@@ -89,7 +89,7 @@ MFnExpression		missing class	15	0	15	(whole class)
 MFnFalloffData		missing class	6	0	6	(whole class)		
 MFnFloatArrayData		missing class	10	0	10	(whole class)		
 MFnFloatVectorArrayData		missing class	10	0	10	(whole class)		
-MFnGenericAttribute	maya.OpenMaya	present	11	82	6	addAccept; addDataAccept; addNumericDataAccept; removeAccept; removeDataAccept; removeNumericDataAccept		kDelete; kNothing; kNothingChanged; kReset
+MFnGenericAttribute	maya.OpenMaya	present	11	88	0			kDelete; kNothing; kNothingChanged; kReset
 MFnGeometryData	maya.OpenMaya	present	32	32	0			
 MFnIntArrayData		missing class	10	0	10	(whole class)		
 MFnLambertShader	maya.OpenMaya	present	27	27	0			
@@ -107,7 +107,7 @@ MFnNonAmbientLight		missing class	6	0	6	(whole class)
 MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
 MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault; getSoftMax; getSoftMin; hasSoftMax; hasSoftMin; unitType		kDelete; kNothing; kNothingChanged; kReset
 MFnNumericData	maya.OpenMaya	present	26	30	0			
-MFnNurbsCurve	maya.OpenMaya	present	43	108	16	area; copy; createWithEditPoints; cv; cvs; distanceToPoint; getDerivativesAtParm; hasHistoryOnCreate; isPlanar; makeMultipleEndKnots; normal; rebuild; removeKnot; reverse; setKnot; setKnots		kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
+MFnNurbsCurve	maya.OpenMaya	present	43	124	0			kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
 MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
@@ -146,7 +146,7 @@ MIffFile		missing class	15	0	15	(whole class)
 MIffTag		missing class	3	0	3	(whole class)		
 MImage		missing class	29	0	29	(whole class)		
 MImageFileInfo		missing class	10	0	10	(whole class)		
-MInt64Array		missing class	20	0	20	(whole class)		
+MInt64Array	maya.OpenMaya	present	20	20	0			
 MIntArray	maya.OpenMaya	present	20	18	4	begin; cbegin; cend; end		
 MItCurveCV		missing class	14	0	14	(whole class)		
 MItDag	maya.OpenMaya	present	20	18	3	getType; traverseUnderWorld; willTraverseUnderWorld		

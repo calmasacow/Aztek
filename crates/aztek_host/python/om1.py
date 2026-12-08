@@ -1008,6 +1008,19 @@ def _array_body():
 
 
 MIntArray = _v1(_om2.MIntArray, _array_body())
+
+
+def _i64_set_length(self, length):
+    _om2.MInt64Array.setLength(self, length)
+    return None
+
+
+def _i64_copy(self, source):
+    _om2.MInt64Array.copy(self, source)
+    return None
+
+
+MInt64Array = _v1(_om2.MInt64Array, dict(_array_body(), setLength=_i64_set_length, copy=_i64_copy))
 MFloatArray = _v1(_om2.MFloatArray, _array_body())
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
 
@@ -3461,6 +3474,176 @@ MMeshIsectAccelParams = _v1(_om2.MMeshIsectAccelParams)
 MMeshSmoothOptions = _v1(_om2.MMeshSmoothOptions)
 
 
+def _curve_shape_object(name):
+    path = _om2.MSelectionList().add(str(name)).getDagPath(0)
+    if path.hasFn(_om2.MFn.kTransform):
+        path.extendToShape()
+    return path.node()
+
+
+def _curve_samples(self, count=256, space=MSpace.kObject):
+    lo, hi = _om2.MFnNurbsCurve.knotDomain.fget(self)
+    step = (hi - lo) / count if count else 0.0
+    pts = []
+    for i in range(count + 1):
+        pts.append(_om2.MFnNurbsCurve.getPointAtParam(self, lo + step * i, space))
+    return pts
+
+
+def _curve_plane_normal(points):
+    n = MVector(0.0, 0.0, 0.0)
+    for i, p in enumerate(points):
+        q = points[(i + 1) % len(points)]
+        n = n + MVector(p.y * q.z - p.z * q.y, p.z * q.x - p.x * q.z, p.x * q.y - p.y * q.x)
+    return n
+
+
+def _c_area(self, tolerance=1e-3, status=None):
+    pts = _curve_samples(self)
+    _put(status, 0)
+    return _curve_plane_normal(pts).length() * 0.5
+
+
+def _c_copy(self, source, parent=None, status=None):
+    src = _om2.MFnNurbsCurve(source)
+    made = _om2.MFnNurbsCurve.create(self, src.cvPositions(), src.knots(), src.degree, src.form, False, False, parent)
+    _put(status, 0)
+    return _to1(made)
+
+
+def _c_create_with_edit_points(self, points, degree, form, is2D=False, rational=False, uniform=False, parent=None, status=None):
+    pts = [[p.x, p.y, p.z] for p in points]
+    periodic = int(form) == 3
+    name = _om2._cmds.curve(ep=pts, d=int(degree), per=periodic)
+    name = name[0] if isinstance(name, list) else name
+    if parent is not None and not parent.isNull() and parent._kind == "node":
+        _om2._cmds.parent(_om2._api("node.info", id=_om2._node_id_named(name))["path"], _om2._api("node.info", id=parent._id)["path"])
+    node = _curve_shape_object(name)
+    self._obj = node
+    _put(status, 0)
+    return _to1(node)
+
+
+def _c_cv(self, index, status=None):
+    _om2._fail(status="kNotImplemented", message="The host has no object that stands for a single CV")
+    _put(status, 6)
+    return MObject()
+
+
+def _c_cvs(self, start, end, status=None):
+    _om2._fail(status="kNotImplemented", message="The host has no object that stands for a CV range")
+    _put(status, 6)
+    return MObject()
+
+
+def _c_distance(self, point, space=MSpace.kObject, status=None):
+    p, _ = _om2.MFnNurbsCurve.closestPoint(self, point, False, 1e-6, space)
+    _put(status, 0)
+    return p.distanceTo(MPoint(point))
+
+
+def _c_derivatives(self, param, pos, d_u, space=MSpace.kObject, d_uu=None):
+    h = 1e-4
+    lo, hi = _om2.MFnNurbsCurve.knotDomain.fget(self)
+    a = max(lo, float(param) - h)
+    b = min(hi, float(param) + h)
+    step = b - a
+    if step <= 0.0:
+        step = h
+    p0 = _om2.MFnNurbsCurve.getPointAtParam(self, a, space)
+    p1 = _om2.MFnNurbsCurve.getPointAtParam(self, (a + b) * 0.5, space)
+    p2 = _om2.MFnNurbsCurve.getPointAtParam(self, b, space)
+    _copy(pos, p1)
+    _copy(d_u, MVector((p2 - p0) / step))
+    if d_uu is not None:
+        _copy(d_uu, MVector((p2 - p1 * 2.0 + p0) / (step * step * 0.25)))
+    return None
+
+
+def _c_has_history(self, status=None):
+    _put(status, 0)
+    try:
+        history = _om2._cmds.listHistory(_om2.MFnDependencyNode.name(self)) or []
+    except Exception:
+        return False
+    own = _om2.MFnDependencyNode.name(self)
+    for name in history:
+        if name != own and not str(name).startswith(own):
+            return True
+    return False
+
+
+def _c_is_planar(self, plane_normal=None, status=None):
+    pts = _curve_samples(self)
+    n = _curve_plane_normal(pts)
+    length = n.length()
+    if length <= 1e-12:
+        if plane_normal is not None:
+            _copy(plane_normal, MVector(0.0, 0.0, 0.0))
+        _put(status, 0)
+        return True
+    unit = n / length
+    if plane_normal is not None:
+        _copy(plane_normal, unit)
+    p0 = pts[0]
+    flat = all(abs(MVector(q.x - p0.x, q.y - p0.y, q.z - p0.z) * unit) <= 1e-3 for q in pts)
+    _put(status, 0)
+    return flat
+
+
+def _c_normal(self, param, space=MSpace.kObject, status=None):
+    h = 1e-4
+    lo, hi = _om2.MFnNurbsCurve.knotDomain.fget(self)
+    a = max(lo, float(param) - h)
+    b = min(hi, float(param) + h)
+    step = b - a
+    if step <= 0.0:
+        _put(status, 1)
+        return MVector(0.0, 0.0, 0.0)
+    p0 = _om2.MFnNurbsCurve.getPointAtParam(self, a, space)
+    p1 = _om2.MFnNurbsCurve.getPointAtParam(self, (a + b) * 0.5, space)
+    p2 = _om2.MFnNurbsCurve.getPointAtParam(self, b, space)
+    second = MVector((p2 - p1 * 2.0 + p0) / (step * step * 0.25))
+    _put(status, 0)
+    if second.length() <= 1e-12:
+        return MVector(0.0, 0.0, 0.0)
+    return second.normal()
+
+
+def _c_rebuild(self, spans, degree=3, keepRange=1, endKnots=0, keepEndPoints=True, keepTangents=True, keepControlPoints=False, tolerance=0.01, status=None):
+    res = _om2._cmds.rebuildCurve(
+        _om2.MFnDependencyNode.name(self), ch=False, spans=int(spans), degree=int(degree), keepRange=int(keepRange),
+        endKnots=int(endKnots), keepEndPoints=bool(keepEndPoints), keepTangents=bool(keepTangents),
+        keepControlPoints=bool(keepControlPoints), tolerance=float(tolerance), rebuildType=0,
+    )
+    name = res[0] if isinstance(res, list) else res
+    _put(status, 0)
+    return _to1(_curve_shape_object(name))
+
+
+def _c_reverse(self, constructionHistory=False, status=None):
+    _om2._cmds.reverseCurve(_om2.MFnDependencyNode.name(self), ch=bool(constructionHistory))
+    _put(status, 0)
+    return None
+
+
+def _c_make_multiple_end_knots(self, status=None):
+    degree = _om2.MFnNurbsCurve.degree.fget(self)
+    _om2._cmds.rebuildCurve(
+        _om2.MFnDependencyNode.name(self), ch=False, spans=0, degree=int(degree), keepRange=1, endKnots=1,
+        keepEndPoints=True, keepTangents=True, rebuildType=3,
+    )
+    _put(status, 0)
+    return None
+
+
+def _c_no_knot_edit(self, *args, **kwargs):
+    status = kwargs.get("status")
+    _om2._fail(status="kNotImplemented", message="The host cannot rewrite a curve's knot vector in place")
+    _put(status, 6)
+    return None
+
+
 def _c_get_cvs(self, arr=None, space=MSpace.kObject):
     if isinstance(arr, int) and not isinstance(arr, bool):
         arr, space = None, arr
@@ -3515,8 +3698,24 @@ MFnNurbsCurve = _v1(
         "getParamAtPoint": _c_param_at_point,
         "closestPoint": _c_closest_point,
         "getKnots": _c_knots,
-        "getKnotDomain": lambda self, a, b: (lambda d: (_put(a, d[0]), _put(b, d[1])))(_om2.MFnNurbsCurve.knotDomain(self)),
+        "getKnotDomain": lambda self, a, b: (lambda d: (_put(a, d[0]), _put(b, d[1])))(_om2.MFnNurbsCurve.knotDomain.fget(self)),
         "setObject": _status_of(_om2.MFnNurbsCurve.setObject),
+        "area": _c_area,
+        "copy": _c_copy,
+        "createWithEditPoints": _c_create_with_edit_points,
+        "cv": _c_cv,
+        "cvs": _c_cvs,
+        "distanceToPoint": _c_distance,
+        "getDerivativesAtParm": _c_derivatives,
+        "hasHistoryOnCreate": _c_has_history,
+        "isPlanar": _c_is_planar,
+        "makeMultipleEndKnots": _c_make_multiple_end_knots,
+        "normal": _c_normal,
+        "rebuild": _c_rebuild,
+        "removeKnot": _c_no_knot_edit,
+        "reverse": _c_reverse,
+        "setKnot": _c_no_knot_edit,
+        "setKnots": _c_no_knot_edit,
     },
 )
 
@@ -3651,6 +3850,114 @@ MFnNumericData = _v1(
 )
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
+
+
+class MFnArrayAttrsData(MFnData):
+    """The named vector, double, int and string arrays of a dynamics array-attrs value."""
+
+    kVectorArray = 1
+    kDoubleArray = 2
+    kIntArray = 3
+    kStringArray = 4
+
+    def __init__(self, obj=None, ret=None):
+        self._obj = MObject()
+        self._path = None
+        if obj is not None:
+            self.setObject(obj)
+
+    @staticmethod
+    def className():
+        return "MFnArrayAttrsData"
+
+    def setObject(self, obj):
+        if isinstance(obj, MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, MObject):
+            _fail()
+        self._check(obj)
+        self._obj = MObject(obj)
+        return self
+
+    def object(self):
+        return MObject(self._obj)
+
+    def type(self):
+        return getattr(MFn, "kDynArrayAttrsData", MFn.kBase)
+
+    def create(self, ret=None):
+        o = MObject()
+        o._kind, o._fn, o._data = "data", MFn.kDynArrayAttrsData, {}
+        self._obj = o
+        return MObject(o)
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kDynArrayAttrsData:
+            _fail()
+
+    def _items(self):
+        return self._obj._data
+
+    def clear(self):
+        self._items().clear()
+        return MStatus(MStatus.kSuccess)
+
+    def count(self):
+        return len(self._items())
+
+    def list(self, ret=None):
+        out = MStringArray()
+        for name in sorted(self._items()):
+            out.append(name)
+        return out
+
+    def checkArrayExist(self, attrName, arrayType=None, ret=None):
+        arr = self._items().get(str(attrName))
+        if arr is None:
+            return False
+        kind = {
+            MVectorArray: MFnArrayAttrsData.kVectorArray,
+            MDoubleArray: MFnArrayAttrsData.kDoubleArray,
+            MIntArray: MFnArrayAttrsData.kIntArray,
+            MStringArray: MFnArrayAttrsData.kStringArray,
+        }.get(type(arr), 0)
+        for base, value in ((_om2.MVectorArray, 1), (_om2.MDoubleArray, 2), (_om2.MIntArray, 3), (_om2.MStringArray, 4)):
+            if isinstance(arr, base):
+                kind = value
+        if isinstance(arrayType, _Ptr):
+            _put(arrayType, kind)
+        return True
+
+    def _array(self, attrName, cls):
+        items = self._items()
+        name = str(attrName)
+        if name not in items or not isinstance(items[name], cls):
+            items[name] = cls()
+        return items[name]
+
+    def vectorArray(self, attrName, ret=None):
+        return self._array(attrName, MVectorArray)
+
+    def doubleArray(self, attrName, ret=None):
+        return self._array(attrName, MDoubleArray)
+
+    def intArray(self, attrName, ret=None):
+        return self._array(attrName, MIntArray)
+
+    def stringArray(self, attrName, ret=None):
+        return self._array(attrName, MStringArray)
+
+    def getVectorData(self, attrName, ret=None):
+        return self.vectorArray(attrName)
+
+    def getDoubleData(self, attrName, ret=None):
+        return self.doubleArray(attrName)
+
+    def getIntData(self, attrName, ret=None):
+        return self.intArray(attrName)
+
+    def getStringData(self, attrName, ret=None):
+        return self.stringArray(attrName)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Iterators
