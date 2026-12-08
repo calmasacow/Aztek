@@ -6943,11 +6943,29 @@ def _component_selector(fn, ids):
 
 
 class MFnMeshData(MFnBase):
-    def create(self):
+    """The data object a mesh is stored in: created empty, then filled through MFnMesh."""
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kMeshData:
+            _fail(message="(kInvalidParameter): the object is not mesh data")
+
+    def create(self, status=None):
         o = MObject()
         o._kind, o._fn, o._data = "data", MFn.kMeshData, _MeshValue()
         self._obj = o
+        _put_arg(status, 0)
         return MObject(o)
+
+    def type(self):
+        return MFnData.kMesh
+
+    @staticmethod
+    def className():
+        return "MFnMeshData"
+
+
+
+
 
 
 class MFnSphereData(MFnBase):
