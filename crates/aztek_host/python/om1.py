@@ -9949,6 +9949,37 @@ class MFnBlinnShader(MFnLambertShader):
         return "MFnBlinnShader"
 
 
+class MFnPhongShader(MFnReflectShader):
+    """The phong material: the reflect channels plus its cosine power for the highlight."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhong):
+            _om2._fail(message="The object is not a phong shader")
+
+    def type(self):
+        return MFn.kPhong
+
+    def create(self, UIvisible=True, status=None):
+        self._obj = _om2._node_object(_om2._node_id_named(_om2._cmds.shadingNode("phong", asShader=True)))
+        _put(status, 0)
+        return _to1(self.object())
+
+    def cosPower(self, status=None):
+        _ns_status(status)
+        return float(_om2._shader_number(self, "cosinePower"))
+
+    def setCosPower(self, cos_power):
+        _om2._shader_set_number(self, "cosinePower", float(cos_power))
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnPhongShader"
+
+
 class MFnPartition(MFnDependencyNode):
     """A partition: the sets that share no member."""
 

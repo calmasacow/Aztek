@@ -113,7 +113,7 @@ MFnNurbsSurface	maya.OpenMaya	present	86	184	0			kExtensionAttr; kInvalidAttr; k
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
 MFnPartition	maya.OpenMaya	present	8	8	0			
 MFnPhongEShader	maya.OpenMaya	present	11	11	0			
-MFnPhongShader		missing class	7	0	7	(whole class)		
+MFnPhongShader	maya.OpenMaya	present	7	69	0			
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData	maya.OpenMaya	present	10	13	0			
