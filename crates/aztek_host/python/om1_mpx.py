@@ -1213,4 +1213,57 @@ class MPxCacheFormat:
     def writeDescription(self, description, descriptionFileLocation, baseFileName):
         return _bad(_om1.MStatus.kNotImplemented)
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Geometry data
+
+
+class MPxGeometryData(MPxData):
+    """A plug-in geometry value: a component iterator and a matrix, over the plug-in data base.
+
+    The host has no geometry iterator to hand out, so the default iterator is empty, as the reference's base class
+    is. A subclass that holds real geometry replaces it. copy, typeId and name are pure in the reference, so the base
+    raises until a subclass supplies them.
+    """
+
+    def __init__(self):
+        MPxData.__init__(self)
+        self._matrix = _om1.MMatrix()
+
+    def iterator(self, componentList, component, useComponents, world=False):
+        return None
+
+    def updateCompleteVertexGroup(self, component):
+        return False
+
+    def deleteComponent(self, compList):
+        return False
+
+    def deleteComponentsFromGroups(self, compList, groupIdArray, groupComponentArray):
+        return False
+
+    def smartCopy(self, srcGeom):
+        if isinstance(srcGeom, MPxGeometryData):
+            self._matrix = _om1.MMatrix(srcGeom._matrix)
+            return True
+        return False
+
+    def copy(self, src):
+        MPxData.copy(self, src)
+
+    def typeId(self):
+        return MPxData.typeId(self)
+
+    def name(self):
+        return MPxData.name(self)
+
+    def setMatrix(self, matrix):
+        self._matrix = _om1.MMatrix(matrix)
+        return None
+
+    def matrix(self, out=None):
+        if out is None:
+            return _om1.MMatrix(self._matrix)
+        _om1._copy(out, self._matrix)
+        return True
+
 
