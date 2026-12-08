@@ -732,3 +732,19 @@ the script uses it.
 - hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
 - hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
 - crackShatter: (file): a NURBS surface is turned into a polygon mesh with nurbsToPoly before the crack; the shard objects are named after the cracked object and a number, and original-object option 4 parents them under the source with a shatter switch driving their visibility instead of the reference's expression.
+- createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
+- createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
+- createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.
+- colorSpaceProcedures: (file): needs per-node colour-management connections (the scene's cmEnabled setting stands in, and viewNameUsed/viewNameStr are kept in optionVar csViewUsed_<node> and csViewName_<node>)
+- colorSpaceProcedures: AEcolorSpaceNew/PPcolorSpaceControl/updateColorSpaceMenu: needs colorManagementPrefs -inputSpaceFamilies and -viewDisplayNames per colour space (a build that answers without the space gives one family group and its own view list)
+- colorSpaceProcedures: (file): needs the Attribute Editor display-string catalog (the controls carry plain English labels)
+- retargeter: (file): needs the CustomRigDefaultMappingNode type (each mapping is a transform carrying bodyPart, type, id, destinationRig and offsets, listed on the retargeter's mappingData attribute)
+- retargeter: RetargeterConnect/RetargeterDisconnect: needs the python retargeter bridge that builds the live network (only the connected flag is kept and reported)
+- retargeter: RetargeterReadFromFile/RetargeterWriteToFile: needs the retargeter file format (a plain text body|type|rig|id|offset line per mapping is written and read instead)
+- retargeter: RetargeterCreate: needs hikGetStateToGlobalSk to hand back a source state node (the source connection is left empty when it does not)
+- panelEditor: (file): needs panelHistory, updatePanelLayoutFromCurrent, makeNewPanel, getMayaPanelTypes and updateToolbox (layout contents are stored through panelConfiguration, a requested panel type is kept in optionVar peRequestedPanelType, and history depth and wrap in optionVars)
+- panelEditor: panelEd_NewPanel: needs makeNewPanel for editors with no command of their own (a model panel is made directly; the requested type is recorded)
+- panelEditor: panelEd_PanelOptMenuChanged: needs the panel type commands' -unParent and paneLayout reparenting (an existing panel of the type is used, otherwise the request is recorded)
+- panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
+- panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
+- panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)

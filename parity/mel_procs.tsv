@@ -608,8 +608,8 @@ AEcolorRemap		string $targetname	AEcolorRemap.mel	missing
 AEcolorRemapNew		string $outColor	AEcolorRemapNew.mel	missing	
 AEcolorRemapPointer		string $outColor	AEcolorRemapNew.mel	missing	
 AEcolorRemapReplace		string $outColor	AEcolorRemapNew.mel	missing	
-AEcolorSpaceNew		string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
-AEcolorSpaceReplace		string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
+AEcolorSpaceNew		string $colorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEcolorSpaceReplace		string $colorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 AEcolumnFromMatrixDLTemplate		string $nodeName	AEcolumnFromMatrixDLTemplate.mel	missing	
 AEcolumnFromMatrixTemplate		string $nodeName	AEcolumnFromMatrixTemplate.mel	missing	
 AEcomponentTagBaseTemplate		string $nodeName	AEcomponentTagBaseTemplate.mel	missing	
@@ -1175,8 +1175,8 @@ AEhyperLayoutUpdateImageName		string $fileAttribute	AEhyperLayoutTemplate.mel	mi
 AEhyperViewDescriptionNew		string $description	AEhyperViewTemplate.mel	missing	
 AEhyperViewDescriptionReplace		string $description	AEhyperViewTemplate.mel	missing	
 AEhyperViewTemplate		string $nodeName	AEhyperViewTemplate.mel	missing	
-AEignoreColorSpaceNew		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	missing	
-AEignoreColorSpaceReplace		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	missing	
+AEignoreColorSpaceNew		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEignoreColorSpaceReplace		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 AEikEffectorTemplate		string $nodeName	AEikEffectorTemplate.mel	missing	
 AEikHandleSolverNew		string $ikSolver	AEikHandleTemplate.mel	done	scripts/AETemplates/AEikHandleTemplate.mel; crates/aztek_host/tests/procs_ae_ik_handle_template.rs
 AEikHandleSolverReplace		string $ikSolver	AEikHandleTemplate.mel	done	scripts/AETemplates/AEikHandleTemplate.mel; crates/aztek_host/tests/procs_ae_ik_handle_template.rs
@@ -1302,12 +1302,12 @@ AEintersectSurfaceTemplate		string $nodeName	AEintersectSurfaceTemplate.mel	miss
 AEinverseLerpDLTemplate		string $nodeName	AEinverseLerpDLTemplate.mel	missing	
 AEinverseLerpTemplate		string $nodeName	AEinverseLerpTemplate.mel	missing	
 AEinverseMatrixTemplate		string $nodeName	AEinverseMatrixTemplate.mel	missing	
-AEinvertViewNameStrNew		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	missing	
-AEinvertViewNameStrNewImp		string $viewNameStrAttr, string $label	colorSpaceProcedures.mel	missing	
-AEinvertViewNameStrReplace		string $viewNameStrAttr	colorSpaceProcedures.mel	missing	
-AEinvertViewNameUsedNew		string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
-AEinvertViewNameUsedNewImp		string $viewNameUsedAttr, string $label	colorSpaceProcedures.mel	missing	
-AEinvertViewNameUsedReplace		string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
+AEinvertViewNameStrNew		string $ignoreColorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEinvertViewNameStrNewImp		string $viewNameStrAttr, string $label	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEinvertViewNameStrReplace		string $viewNameStrAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEinvertViewNameUsedNew		string $viewNameUsedAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEinvertViewNameUsedNewImp		string $viewNameUsedAttr, string $label	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+AEinvertViewNameUsedReplace		string $viewNameUsedAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 AEinvokeFitFilmGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEinvokeFitRezGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEinvokeProj		string $projectionNode	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
@@ -3054,10 +3054,10 @@ PIupdateDynamicAttributeOptionVar		string $name	dynCreateLayout.mel	done	scripts
 PIwatchCycleOption			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 PPRefreshUvTilesUI		string $node	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 PPattrNavigationControlGrp		string $plug, string $label, string $annot	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
-PPcolorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
-PPignoreColorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
-PPinvertViewNameStrControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
-PPinvertViewNameUsedControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
+PPcolorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+PPignoreColorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+PPinvertViewNameStrControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+PPinvertViewNameUsedControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 PPmirrorU		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPmirrorV		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPpresetButton		string $node, string $parent	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
@@ -3117,32 +3117,32 @@ RenShadowingSelectLights			RenShadowingSelectLights.mel	done	scripts/startup/Ren
 RenShadowingSelectObjects			RenShadowingSelectObjects.mel	done	scripts/startup/RenShadowingSelectObjects.mel; crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs
 RenStereoMenu		string $parent	RenStereoMenu.mel	missing	
 RenTexturingMenu		string $parent	RenTexturingMenu.mel	missing	
-RetargeterAddMapping	int	string $retargeter, string $body, string $type, string $rig, string $id	retargeter.mel	missing	
-RetargeterAssignedElementIndices	int[]	string $retargeter	retargeter.mel	missing	
-RetargeterConnect	int	string $retargeter	retargeter.mel	missing	
-RetargeterCreate	string	string $dest	retargeter.mel	missing	
-RetargeterDelete		string $retargeter	retargeter.mel	missing	
-RetargeterDeleteAllMappings		string $retargeter	retargeter.mel	missing	
-RetargeterDeleteMapping		string $retargeter, string $body, string $type	retargeter.mel	missing	
-RetargeterDestinationAttributes	string[]	string $retargeter	retargeter.mel	missing	
-RetargeterDisconnect	int	string $retargeter	retargeter.mel	missing	
-RetargeterExists	int	string $retargeter	retargeter.mel	missing	
-RetargeterGetCharacter	string	string $retargeter	retargeter.mel	missing	
-RetargeterGetDestination	string	string $retargeter	retargeter.mel	missing	
-RetargeterGetDestinationsForMapping	string[]	string $retargeter, string $body	retargeter.mel	missing	
-RetargeterGetMappingOffsets	float[]	string $retargeter, string $body, string $type	retargeter.mel	missing	
-RetargeterGetMappings	string[]	string $retargeter	retargeter.mel	missing	
-RetargeterGetName	string	string $character	retargeter.mel	missing	
-RetargeterGetNumMappings	int	string $retargeter	retargeter.mel	missing	
-RetargeterGetSource	string	string $retargeter	retargeter.mel	missing	
-RetargeterHasMapping	int	string $retargeter, string $body	retargeter.mel	missing	
-RetargeterIsConnected	int	string $retargeter	retargeter.mel	missing	
-RetargeterReadFromFile	int	string $retargeter, string $filename	retargeter.mel	missing	
-RetargeterRemoveInvalidMappings		string $name, string $bodies[]	retargeter.mel	missing	
-RetargeterSetMappingOffsets		string $retargeter, string $body, string $type, string $x, string $y, string $z	retargeter.mel	missing	
-RetargeterTypeEnumToString	string	int $i	retargeter.mel	done	scripts/others/retargeter.mel
-RetargeterValidateMapping	int	string $name, string $body, string $type, string $dest	retargeter.mel	missing	
-RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	missing	
+RetargeterAddMapping	int	string $retargeter, string $body, string $type, string $rig, string $id	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterAssignedElementIndices	int[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterConnect	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterCreate	string	string $dest	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDelete		string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDeleteAllMappings		string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDeleteMapping		string $retargeter, string $body, string $type	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDestinationAttributes	string[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterDisconnect	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterExists	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetCharacter	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetDestination	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetDestinationsForMapping	string[]	string $retargeter, string $body	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetMappingOffsets	float[]	string $retargeter, string $body, string $type	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetMappings	string[]	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetName	string	string $character	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetNumMappings	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterGetSource	string	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterHasMapping	int	string $retargeter, string $body	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterIsConnected	int	string $retargeter	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterReadFromFile	int	string $retargeter, string $filename	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterRemoveInvalidMappings		string $name, string $bodies[]	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterSetMappingOffsets		string $retargeter, string $body, string $type, string $x, string $y, string $z	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterTypeEnumToString	string	int $i	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterValidateMapping	int	string $name, string $body, string $type, string $dest	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
+RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	done	scripts/others/retargeter.mel; crates/aztek_host/tests/procs_retargeter.rs; crates/aztek_host/tests/batch/retargeter.mel
 RoundCurrentTimeAndPlaybackAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 SMPAttrsFromCustomControlsUI		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPAttrsFromMapBordersUI		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
@@ -3635,7 +3635,7 @@ applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	done	scripts/others/dynApplyClipEffectsCallback.mel; crates/aztek_host/tests/procs_dyn_apply_clip_effects_callback.rs
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
 applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyNamedPanelLayout			panelEditor.mel	missing	
+applyNamedPanelLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyOnCameras		string $attr, string $val	applyOnCameras.mel	missing	
 applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -5161,7 +5161,7 @@ changeMayaSoftwareResolution			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of
 changeMayaSoftwareUseCustomExtension			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeMenuSetName			menuSetEditor.mel	done	scripts/others/menuSetEditor.mel; crates/aztek_host/tests/procs_menu_set_editor.rs
 changeNParticleInput		string $nParticle, string $attr, int $newVal	changeNParticleInput.mel	missing	
-changeNodeLibrary		string $ned, string $library, int $force	createNodePanel.mel	missing	
+changeNodeLibrary		string $ned, string $library, int $force	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 changeObjColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 changeObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 changeObjRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
@@ -6045,18 +6045,18 @@ createNoConnectionNoLocalHelpPrompt		string $showHelpCmd	initHelp.mel	done	scrip
 createNoHelpFoundAtCustomPathPrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoLocalHelpInDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoLocalHelpInNonDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
-createNodeAddCallback		string $panelName	createNodePanel.mel	missing	
-createNodeBuildContextHelpItems		string $nameRoot, string $menuParent	createNodePanel.mel	missing	
-createNodeBuildListerContent		string $ned	createNodePanel.mel	missing	
-createNodeCreateCallback		string $panelName	createNodePanel.mel	missing	
-createNodeDeleteCallback		string $panelName	createNodePanel.mel	missing	
-createNodeInitCallback		string $panelName	createNodePanel.mel	missing	
-createNodeLoadPluginCallback		string $plugin	createNodePanel.mel	missing	
-createNodePanel		string $panelName	createNodePanel.mel	missing	
-createNodeRemoveCallback		string $panelName	createNodePanel.mel	missing	
-createNodeSaveStateCallback	string	string $panelName	createNodePanel.mel	missing	
-createNodeSyncMenus		string $ned	createNodePanel.mel	missing	
-createNodeUnloadPluginCallback		string $plugin	createNodePanel.mel	missing	
+createNodeAddCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeBuildContextHelpItems		string $nameRoot, string $menuParent	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeBuildListerContent		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeCreateCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeDeleteCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeInitCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeLoadPluginCallback		string $plugin	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodePanel		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeRemoveCallback		string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeSaveStateCallback	string	string $panelName	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeSyncMenus		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
+createNodeUnloadPluginCallback		string $plugin	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 createNodeWindow	string		createNodeWindow.mel	missing	
 createNodeWindowClosed		string $whichPanel	createNodeWindow.mel	missing	
 createNormalSurfaceManip	string	string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV	createNormalSurfaceManip.mel	done	scripts/others/createNormalSurfaceManip.mel; crates/aztek_host/tests/procs_create_normal_surface_manip.rs
@@ -6660,7 +6660,7 @@ deleteIfNotReferenced	int	string $nodeToDelete	deleteIfNotReferenced.mel	done	sc
 deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	done	scripts/others/deleteInternalValence2Verts.mel
 deleteInvalidNurbs	int	int $activeOnly	deleteInvalidNurbs.mel	missing	
 deleteMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
-deleteNamedPanelLayout			panelEditor.mel	missing	
+deleteNamedPanelLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 deleteNclothCacheCallback		string $parent, int $doIt	performDeleteNclothCache.mel	missing	
 deleteNclothCacheFramesCallback		string $parent, int $doIt	performDeleteNclothCacheFrames.mel	missing	
 deleteNclothCacheFramesEnabling			performDeleteNclothCacheFrames.mel	missing	
@@ -8035,7 +8035,7 @@ getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/o
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	done	colorSpaceProcedures.mel and color_prefs test
+getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
 getLastSelectedComboShape	string		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
@@ -10578,14 +10578,14 @@ onColorMgtTransformOptionMenuChange		string $menu, string $type, string $cancelP
 onColorMgtUserPrefsChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onColorMgtUserTransformPathBrowse			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onColorMgtUserTransformPathTextFieldChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-onColorSpaceProceduresAttributeChange		string $menu, string $warningText, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
-onColorSpaceProceduresConfigChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
-onColorSpaceProceduresEnableChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
+onColorSpaceProceduresAttributeChange		string $menu, string $warningText, string $colorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onColorSpaceProceduresConfigChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onColorSpaceProceduresEnableChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 onFloatingPointRenderTargetAttributeChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onFloatingPointRenderTargetEnabledCheckboxChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
-onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
-onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
+onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 onPassContributionMapChange			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 onPreferredRendererChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -10602,10 +10602,10 @@ onTrustCenterPathAddButton			createPrefWndUI.mel	done	scripts/startup/createPref
 onTrustCenterPathRemoveButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onUVEditorColorMgtEnabledChanged			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onUVEditorColorMgtViewTransformChanged			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-onViewNameStrAttrChange		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	missing	
-onViewNameStrAttrEnable		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	missing	
-onViewNameUsedAttrChange		string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
-onViewNameUsedAttrEnable		string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
+onViewNameStrAttrChange		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onViewNameStrAttrEnable		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onViewNameUsedAttrChange		string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+onViewNameUsedAttrEnable		string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 onWorkspaceSelection			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 oneClickConstraintTargetValidation		string $constraintsToIgnore[]	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 oneClickDefaultSendEntireScene	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
@@ -10687,27 +10687,27 @@ panZoomValues		string $toolName	panZoomValues.mel	missing
 panePop			panePop.mel	missing	
 panePopAt		int $x, int $y	panePopAt.mel	missing	
 paneSizeAttrEd			showEditor.mel	done	scripts/others/showEditor.mel
-panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel
-panelEd_ConfigChange			panelEditor.mel	missing	
-panelEd_DeletePanel			panelEditor.mel	missing	
-panelEd_GenerateLayoutTypes			panelEditor.mel	missing	
-panelEd_LayoutDependenceChange		int $isSceneDependant	panelEditor.mel	missing	
-panelEd_LayoutDependenceUpdate		string $configName, int $forceUpdate	panelEditor.mel	missing	
-panelEd_LayoutEditFixedChange		int $whichPane	panelEditor.mel	missing	
-panelEd_LayoutEditUpdateBtnAction		int $whichPane	panelEditor.mel	missing	
-panelEd_LayoutNameChanged			panelEditor.mel	missing	
-panelEd_LayoutSelectionChanged			panelEditor.mel	missing	
-panelEd_NewPanel			panelEditor.mel	missing	
-panelEd_PaneSeparatorChanged			panelEditor.mel	missing	
-panelEd_PanelOptMenuChanged		int $whichMenu	panelEditor.mel	missing	
-panelEd_PanelSelectionChanged			panelEditor.mel	missing	
-panelEd_RenamePanel			panelEditor.mel	missing	
-panelEd_UpdateLayoutEditTab			panelEditor.mel	missing	
-panelEd_UpdateLayoutTab			panelEditor.mel	missing	
-panelEd_UpdateLayoutTextField			panelEditor.mel	missing	
-panelEd_UpdateOptMenuPanelItems			panelEditor.mel	missing	
-panelEd_UpdatePanelTab			panelEditor.mel	missing	
-panelEditor		string $whichTab	panelEditor.mel	missing	
+panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_ConfigChange			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_DeletePanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_GenerateLayoutTypes			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutDependenceChange		int $isSceneDependant	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutDependenceUpdate		string $configName, int $forceUpdate	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutEditFixedChange		int $whichPane	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutEditUpdateBtnAction		int $whichPane	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutNameChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_LayoutSelectionChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_NewPanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PaneSeparatorChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PanelOptMenuChanged		int $whichMenu	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_PanelSelectionChanged			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_RenamePanel			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutEditTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateLayoutTextField			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdateOptMenuPanelItems			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEd_UpdatePanelTab			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
+panelEditor		string $whichTab	panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 panelTearOff		string $paneType, string $panelName	buildPanelPopupMenu.mel	missing	
 parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 parentConstraintSetup		string $parent, int $forceFactorySettings	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
@@ -12321,7 +12321,7 @@ publishRootTransformCallback		string $parent, int $doIt	performPublishRootTransf
 publishRootTransformSetup		string $parent, int $forceFactorySettings	performPublishRootTransform.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 publishTheAttr		string $plug, string $container, string $prePublished[], int $namingConvention, string $customName	doPublishAttribute.mel	missing	
 purgeShardList	string[]	string $shardList[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel; crates/aztek_host/tests/procs_include_shatter_effects_globals.rs
-putCurrentNamedLayoutOnShelf			panelEditor.mel	missing	
+putCurrentNamedLayoutOnShelf			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 pv_basename	string	string $fileName	pv_basename.mel	done	scripts/others/pv_basename.mel
 pv_goDirectory	int	string $dirPath	fileBrowser.mel	done	scripts/others/fileBrowser.mel
 pv_performAction	int	string $theFile, string $fileType	pv_performAction.mel	done	scripts/others/pv_performAction.mel
@@ -12463,7 +12463,7 @@ refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	d
 refreshIprImage			refreshIprImage.mel	missing	
 refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshLightsItem			ModCreateMenu.mel	missing	
-refreshListerContent		string $ned	createNodePanel.mel	missing	
+refreshListerContent		string $ned	createNodePanel.mel	done	scripts/others/createNodePanel.mel; crates/aztek_host/tests/procs_create_node_panel.rs; #905
 refreshMapCharWindow		int $force	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 refreshModelPanelMenu		string $camera	createModelPanelMenu.mel	missing	
 refreshModelingGenerateMenu			ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
@@ -12935,7 +12935,7 @@ saveCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scrip
 saveComponentEditorPanel	string	string $whichPanel	componentEditorPanel.mel	missing	
 saveComponentMaskToShelf			saveComponentMaskToShelf.mel	missing	
 saveContentBrowserSettings			contentBrowserPanel.mel	done	scripts/others/contentBrowserPanel.mel; crates/aztek_host/tests/procs_content_browser_panel.rs
-saveCurrentAsNamedLayout			panelEditor.mel	missing	
+saveCurrentAsNamedLayout			panelEditor.mel	done	scripts/startup/panelEditor.mel; crates/aztek_host/tests/procs_panel_editor.rs; crates/aztek_host/tests/batch/panel_editor.mel
 saveCurrentPanelLayout	string		saveCurrentPanelLayout.mel	missing	
 saveCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 saveCurrentWorkspaceLayoutAs			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
@@ -13264,7 +13264,7 @@ setClipEdTrackHeight		int $height	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.
 setCollisionControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setCollisionOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
 setColorProfileTypeAttrCB		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
-setColorSpaceAttrCB		string $menu, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
+setColorSpaceAttrCB		string $menu, string $colorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 setCommandExecuterSpacesPerTab		int $newVal	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 setCommandLineVisible		int $visible	setCommandLineVisible.mel	missing	
 setCommandReporterFilter		string $filter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -13414,7 +13414,7 @@ setHikDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup
 setHyperGraphOpenMode		string $parent, string $type	hyperGraphOptions.mel	missing	
 setHyperShadePaneSizes		string $panel, string $workAreaPane	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: form panes are not script-resizable; optionVar sizes
 setIKFKJointRotations		string $handle, float $rot[]	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
-setIgnoreColorSpaceAttrCB		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
+setIgnoreColorSpaceAttrCB		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 setImageFormat			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setImageOptionVars			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 setImageSizePercent		float $percent	setImageSizePercent.mel	missing	
@@ -13699,8 +13699,8 @@ setUpAxis		string $axis	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI
 setUpIKSelectionScriptJob		string $menu	setUpIKSelectionScriptJob.mel	done	scripts/others/setUpIKSelectionScriptJob.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 setVertexSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setViewAxisVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setViewNameStrAttrCB		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	missing	
-setViewNameUsedAttrCB		string $menu, string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
+setViewNameStrAttrCB		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
+setViewNameUsedAttrCB		string $menu, string $viewNameUsedAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 setViewportRendererVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setVolumeAxisCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setVolumeAxisControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
@@ -15198,7 +15198,7 @@ updateColorPerVertexToolControls		string $paintChannel	artAttrColorPerVertexValu
 updateColorPrefUI			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateColorProfileMenu		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 updateColorSetEditor			colorSetEditor.mel	missing	
-updateColorSpaceFromMenuPopup		string $menu, string $warningText, string $selection, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
+updateColorSpaceFromMenuPopup		string $menu, string $warningText, string $selection, string $colorSpaceAttr	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 updateCommonColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateComponentEditorSliderRange		string $slider, string $minField, string $maxField	componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel; crates/aztek_host/tests/procs_component_editor_window.rs
 updateComponentSelectionMasks			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
@@ -15287,7 +15287,7 @@ updateImageWindow		int $reason	imageWindowPanel.mel	done	scripts/others/imageWin
 updateImageWindowControls		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 updateInteractiveShadingOptions		string $procArgs[]	interactiveShadingOptions.mel	missing	
 updateInvertRampCheckbox			spriteWizard.mel	partial	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs; docs/SCRIPT_GAPS.md
-updateInvertViewNameStrMenu		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	missing	
+updateInvertViewNameStrMenu		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 updateIsolateMenu		string $parentMenu, string $editor, string $panel	createModelPanelMenu.mel	missing	
 updateIsolateSelectAutoAddScriptJob			createModelPanelMenu.mel	partial	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs; removing the job without a live isolated view is exercised, creating it with one is not
 updateKeyButton			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs

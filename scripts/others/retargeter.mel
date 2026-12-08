@@ -1,8 +1,551 @@
-// Retargeter mapping type lookup. Mapping and rig operations still need the custom rig retargeter.
+// Retargeter bookkeeping: one node per custom-rig retargeter, one small node per body-part mapping.
+// The retargeter's state lives on its node so it saves with the scene; the live solve network is not
+// built here, which docs/SCRIPT_GAPS.md records.
+
+// ---------------------------------------------------------------------------------------------
+// Node helpers
+// ---------------------------------------------------------------------------------------------
+
+proc rtAddAttr(string $node, string $attr, string $kind)
+{
+    if (`attributeExists $attr $node`)
+        return;
+    if ($kind == "message")
+        addAttr -longName $attr -attributeType "message" $node;
+    else if ($kind == "messageArray")
+        addAttr -longName $attr -attributeType "message" -multi $node;
+    else if ($kind == "bool")
+        addAttr -longName $attr -attributeType bool $node;
+    else if ($kind == "int")
+        addAttr -longName $attr -attributeType long $node;
+    else if ($kind == "float")
+        addAttr -longName $attr -attributeType double $node;
+    else
+        addAttr -longName $attr -dataType "string" $node;
+}
+
+proc string rtFirstConnection(string $node, string $attr)
+{
+    string $plug = $node + "." + $attr;
+    if (!`objExists $plug`)
+        return "";
+    string $list[] = `listConnections $plug`;
+    return size($list) ? $list[0] : "";
+}
+
+proc string rtDestinationOf(string $retargeter)
+{
+    return rtFirstConnection($retargeter, "destination");
+}
+
+proc string rtRetargeterNodeType()
+{
+    return "CustomRigRetargeterNode";
+}
+
+proc rtPrepareRetargeter(string $retargeter)
+{
+    rtAddAttr($retargeter, "source", "message");
+    rtAddAttr($retargeter, "destination", "message");
+    rtAddAttr($retargeter, "mappingData", "string");
+    rtAddAttr($retargeter, "connected", "bool");
+    rtAddAttr($retargeter, "pythonVar", "string");
+}
+
+proc rtIsMapping(string $node)
+{
+    return (`objExists $node` && `attributeExists "referenceMapping" $node`);
+}
+
+proc rtPrepareMapping(string $node)
+{
+    rtAddAttr($node, "referenceMapping", "bool");
+    rtAddAttr($node, "bodyPart", "string");
+    rtAddAttr($node, "type", "int");
+    rtAddAttr($node, "id", "int");
+    rtAddAttr($node, "destinationRig", "message");
+    rtAddAttr($node, "destinationRigName", "string");
+    rtAddAttr($node, "offsetX", "float");
+    rtAddAttr($node, "offsetY", "float");
+    rtAddAttr($node, "offsetZ", "float");
+    setAttr ($node + ".referenceMapping") true;
+}
+
+proc string rtBodyOf(string $mapping)
+{
+    return `getAttr ($mapping + ".bodyPart")`;
+}
+
+proc string rtTypeOf(string $mapping)
+{
+    return (`getAttr ($mapping + ".type")` == 0) ? "T" : "R";
+}
+
+proc int rtIdOf(string $mapping)
+{
+    return `getAttr ($mapping + ".id")`;
+}
+
+proc string rtRigOf(string $mapping)
+{
+    string $connected = rtFirstConnection($mapping, "destinationRig");
+    if ($connected != "")
+        return $connected;
+    return `getAttr ($mapping + ".destinationRigName")`;
+}
+
+proc rtSetOffset(string $mapping, float $x, float $y, float $z)
+{
+    setAttr ($mapping + ".offsetX") $x;
+    setAttr ($mapping + ".offsetY") $y;
+    setAttr ($mapping + ".offsetZ") $z;
+}
+
+proc float[] rtOffsetOf(string $mapping)
+{
+    return {`getAttr ($mapping + ".offsetX")`, `getAttr ($mapping + ".offsetY")`, `getAttr ($mapping + ".offsetZ")`};
+}
+
+// Attach a mapping node to the retargeter's ordered list.
+proc rtAttachMapping(string $retargeter, string $mapping)
+{
+    string $data = `getAttr ($retargeter + ".mappingData")`;
+    if ($data == "")
+        setAttr ($retargeter + ".mappingData") -type "string" $mapping;
+    else
+        setAttr ($retargeter + ".mappingData") -type "string" ($data + "|" + $mapping);
+}
+
+proc string rtNewMapping(string $retargeter, string $body, string $type, string $rig, int $id)
+{
+    string $mapping = `createNode transform -n "retargetMapping#"`;
+    rtPrepareMapping($mapping);
+    setAttr ($mapping + ".bodyPart") -type "string" $body;
+    setAttr ($mapping + ".type") (($type == "T") ? 0 : 1);
+    setAttr ($mapping + ".id") $id;
+    setAttr ($mapping + ".destinationRigName") -type "string" $rig;
+    if ($rig != "" && `objExists $rig`)
+        connectAttr ($rig + ".message") ($mapping + ".destinationRig");
+    rtAttachMapping($retargeter, $mapping);
+    return $mapping;
+}
+
+// Locked-channel checks; a missing channel counts as unlocked.
+proc int rtLocked(string $channel, string $dest)
+{
+    if (!`objExists $dest` || !`attributeExists $channel $dest`)
+        return 0;
+    if (`getAttr -lock ($dest + "." + $channel)`)
+        return 1;
+    for ($axis in {"X", "Y", "Z"}) {
+        string $plug = $dest + "." + $channel + $axis;
+        if (`attributeExists ($channel + $axis) $dest` && `getAttr -lock $plug`)
+            return 1;
+    }
+    return 0;
+}
+
+proc rtUnlock(string $channel, string $dest)
+{
+    if (!`objExists $dest`)
+        return;
+    if (`attributeExists $channel $dest`)
+        setAttr -lock 0 ($dest + "." + $channel);
+    for ($axis in {"X", "Y", "Z"}) {
+        if (`attributeExists ($channel + $axis) $dest`)
+            setAttr -lock 0 ($dest + "." + $channel + $axis);
+    }
+}
+
+proc int rtLockedChoice(string $dest, string $what[])
+{
+    string $message = "";
+    if (size($what) > 1)
+        $message = "The " + $what[0] + " and " + $what[1] + " channels are locked on " + $dest + ".";
+    else
+        $message = "The " + $what[0] + " channel is locked on " + $dest + ".";
+
+    string $answer = `confirmDialog -title "Locked channels" -message $message -button "Ignore" -button "Unlock All" -button "Cancel"`;
+    if ($answer == "Cancel")
+        return 0;
+    if ($answer == "Unlock All") {
+        rtUnlock("translate", $dest);
+        rtUnlock("rotate", $dest);
+        return 3;
+    }
+    if (size($what) > 1)
+        return 0;
+    if ($what[0] == "translate")
+        return 1;
+    if ($what[0] == "rotate")
+        return 2;
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Queries
+// ---------------------------------------------------------------------------------------------
+
+global proc string[] RetargeterGetMappings(string $retargeter)
+{
+    string $list[];
+    if (RetargeterExists($retargeter)) {
+        string $data = `getAttr ($retargeter + ".mappingData")`;
+        if ($data != "")
+            tokenize $data "|" $list;
+    }
+    return $list;
+}
+
+global proc string RetargeterGetSource(string $retargeter)
+{
+    return RetargeterExists($retargeter) ? rtFirstConnection($retargeter, "source") : "";
+}
+
+global proc string RetargeterGetDestination(string $retargeter)
+{
+    return RetargeterExists($retargeter) ? rtDestinationOf($retargeter) : "";
+}
+
+global proc int RetargeterGetNumMappings(string $retargeter)
+{
+    return RetargeterExists($retargeter) ? size(RetargeterGetMappings($retargeter)) : 0;
+}
+
 global proc string RetargeterTypeEnumToString(int $i)
 {
-    string $channels[] = {"T", "R"};
-    if ($i >= 0 && $i < size($channels))
-        return $channels[$i];
-    error "The retargeter mapping type must be 0 (translate) or 1 (rotate).";
+    if ($i < 0 || $i > 1)
+        error "The mapping type is 0 for translate or 1 for rotate.";
+    return ($i == 0) ? "T" : "R";
+}
+
+global
+proc string RetargeterGetName(string $character)
+{
+    if (size($character) == 0 || !`objExists $character`)
+        return "";
+
+    for ($node in `ls -type (rtRetargeterNodeType())`) {
+        if (rtDestinationOf($node) == $character)
+            return $node;
+    }
+    return "";
+}
+
+global
+proc string RetargeterGetCharacter(string $retargeter)
+{
+    return RetargeterGetDestination($retargeter);
+}
+
+global
+proc int RetargeterExists(string $retargeter)
+{
+    if (size($retargeter) == 0 || !`objExists $retargeter`)
+        return 0;
+    return (`nodeType $retargeter` == rtRetargeterNodeType());
+}
+
+global
+proc int RetargeterIsConnected(string $retargeter)
+{
+    if (!RetargeterExists($retargeter))
+        return 0;
+    return `getAttr ($retargeter + ".connected")`;
+}
+
+global proc int RetargeterHasMapping(string $retargeter, string $body)
+{
+    for ($m in RetargeterGetMappings($retargeter))
+        if (rtBodyOf($m) == $body)
+            return 1;
+    return 0;
+}
+
+global proc string[] RetargeterDestinationAttributes(string $retargeter)
+{
+    string $out[];
+    for ($m in RetargeterGetMappings($retargeter)) {
+        string $channel = (rtTypeOf($m) == "T") ? ".translate" : ".rotate";
+        string $rig = rtRigOf($m);
+        if ($rig != "" && `objExists $rig`)
+            $out[size($out)] = $rig + $channel;
+    }
+    return $out;
+}
+
+global proc int[] RetargeterAssignedElementIndices(string $retargeter)
+{
+    int $out[];
+    for ($m in RetargeterGetMappings($retargeter))
+        $out[size($out)] = rtIdOf($m);
+    return $out;
+}
+
+global proc string[] RetargeterGetDestinationsForMapping(string $retargeter, string $body)
+{
+    string $out[] = {"", ""};
+    if (size($body) == 0)
+        return $out;
+    for ($m in RetargeterGetMappings($retargeter)) {
+        if (rtBodyOf($m) != $body)
+            continue;
+        if (rtTypeOf($m) == "T")
+            $out[0] = rtRigOf($m);
+        else
+            $out[1] = rtRigOf($m);
+    }
+    return $out;
+}
+
+global proc float[] RetargeterGetMappingOffsets(string $retargeter, string $body, string $type)
+{
+    for ($m in RetargeterGetMappings($retargeter))
+        if (rtBodyOf($m) == $body && rtTypeOf($m) == $type)
+            return rtOffsetOf($m);
+    return {};
+}
+
+// ---------------------------------------------------------------------------------------------
+// Creation, connection and removal
+// ---------------------------------------------------------------------------------------------
+
+global proc string RetargeterCreate(string $dest)
+{
+    if (size($dest) == 0 || !`objExists $dest` || `nodeType $dest` != "HIKCharacterNode")
+        error "A retargeter needs an existing character as its destination.";
+
+    string $retargeter = `createNode (rtRetargeterNodeType())`;
+    rtPrepareRetargeter($retargeter);
+    connectAttr ($dest + ".message") ($retargeter + ".destination");
+    setAttr ($retargeter + ".connected") false;
+    setAttr ($retargeter + ".pythonVar") -type "string" "";
+
+    string $state = "";
+    if (`exists hikGetStateToGlobalSk`)
+        catchQuiet($state = `hikGetStateToGlobalSk $dest 1`);
+    if ($state != "" && `objExists $state`)
+        connectAttr ($state + ".message") ($retargeter + ".source");
+    return $retargeter;
+}
+
+global proc int RetargeterConnect(string $retargeter)
+{
+    if (RetargeterExists($retargeter) && !RetargeterIsConnected($retargeter))
+        setAttr ($retargeter + ".connected") true;
+    return RetargeterIsConnected($retargeter);
+}
+
+global proc int RetargeterDisconnect(string $retargeter)
+{
+    if (RetargeterExists($retargeter) && RetargeterIsConnected($retargeter)) {
+        setAttr ($retargeter + ".connected") false;
+        setAttr ($retargeter + ".pythonVar") -type "string" "";
+    }
+    return RetargeterIsConnected($retargeter);
+}
+
+global proc RetargeterDelete(string $retargeter)
+{
+    if (!RetargeterExists($retargeter))
+        return;
+
+    RetargeterDisconnect($retargeter);
+    for ($m in RetargeterGetMappings($retargeter))
+        if (rtIsMapping($m))
+            delete $m;
+    if (`objExists $retargeter`)
+        delete $retargeter;
+}
+
+global proc int RetargeterValidateMapping(string $name, string $body, string $type, string $dest)
+{
+    if (!RetargeterExists($name))
+        return 0;
+
+    if (size($dest) == 0) {
+        string $other = ($type == "T") ? "R" : "T";
+        for ($m in RetargeterGetMappings($name))
+            if (rtBodyOf($m) == $body && rtTypeOf($m) == $other) {
+                $dest = rtRigOf($m);
+                break;
+            }
+    }
+    if (size($dest) == 0)
+        return 3;
+
+    int $tLocked = rtLocked("translate", $dest);
+    int $rLocked = rtLocked("rotate", $dest);
+    if (!$tLocked && !$rLocked)
+        return 3;
+    if (!$rLocked && $type == "R")
+        return 1;
+    if (!$tLocked && $type == "T")
+        return 2;
+
+    string $what[];
+    if ($tLocked && ($type == "TR" || $type == "T"))
+        $what[size($what)] = "translate";
+    if ($rLocked && ($type == "TR" || $type == "R"))
+        $what[size($what)] = "rotate";
+    return rtLockedChoice($dest, $what);
+}
+
+global proc int RetargeterAddMapping(string $retargeter, string $body, string $type, string $rig, string $id)
+{
+    if (!RetargeterExists($retargeter))
+        return 0;
+
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    if (size($rig) == 0) {
+        string $other = ($type == "T") ? "R" : "T";
+        for ($m in RetargeterGetMappings($retargeter))
+            if (rtBodyOf($m) == $body && rtTypeOf($m) == $other) {
+                $rig = rtRigOf($m);
+                break;
+            }
+    }
+
+    int $answer = RetargeterValidateMapping($retargeter, $body, $type, $rig);
+    if ($answer == 3 || ($answer == 1 && $type == "R") || ($answer == 2 && $type == "T"))
+        rtNewMapping($retargeter, $body, $type, $rig, $id);
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+    return 1;
+}
+
+global proc RetargeterDeleteMapping(string $retargeter, string $body, string $type)
+{
+    if (!RetargeterExists($retargeter))
+        return;
+
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    string $found = "";
+    for ($m in RetargeterGetMappings($retargeter))
+        if (rtBodyOf($m) == $body && rtTypeOf($m) == $type) {
+            $found = $m;
+            break;
+        }
+
+    if ($found != "") {
+        delete $found;
+        string $keep = "";
+        for ($m in RetargeterGetMappings($retargeter))
+            if ($m != $found && `objExists $m`)
+                $keep = ($keep == "") ? $m : ($keep + "|" + $m);
+        setAttr ($retargeter + ".mappingData") -type "string" $keep;
+    }
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+}
+
+global proc RetargeterDeleteAllMappings(string $retargeter)
+{
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    for ($m in RetargeterGetMappings($retargeter))
+        delete $m;
+    setAttr ($retargeter + ".mappingData") -type "string" "";
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+}
+
+global proc RetargeterSetMappingOffsets(string $retargeter, string $body, string $type, string $x, string $y, string $z)
+{
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    for ($m in RetargeterGetMappings($retargeter))
+        if (rtBodyOf($m) == $body && rtTypeOf($m) == $type) {
+            rtSetOffset($m, $x, $y, $z);
+            break;
+        }
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------------------------
+
+global proc RetargeterWriteToFile(string $retargeter, string $filename)
+{
+    if (size($filename) == 0 || !RetargeterExists($retargeter))
+        return;
+
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    int $file = `fopen $filename "w"`;
+    if (!$file)
+        return;
+    fprint $file ("retargeter " + RetargeterGetDestination($retargeter) + "\n");
+    for ($m in RetargeterGetMappings($retargeter)) {
+        float $off[] = rtOffsetOf($m);
+        fprint $file (rtBodyOf($m) + "|" + rtTypeOf($m) + "|" + rtRigOf($m) + "|" + rtIdOf($m) + "|" + $off[0] + "|" + $off[1] + "|" + $off[2] + "\n");
+    }
+    fclose $file;
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+}
+
+global proc int RetargeterReadFromFile(string $retargeter, string $filename)
+{
+    if (size($filename) == 0 || !RetargeterExists($retargeter) || !`filetest -e $filename`)
+        return 0;
+
+    int $wasConnected = RetargeterIsConnected($retargeter);
+    if ($wasConnected)
+        RetargeterDisconnect($retargeter);
+
+    int $file = `fopen $filename "r"`;
+    if (!$file)
+        return 0;
+
+    RetargeterDeleteAllMappings($retargeter);
+    while (!`feof $file`) {
+        string $line = `fgetline $file`;
+        string $field[];
+        tokenize $line "|" $field;
+        if (size($field) < 4 || $field[0] == "retargeter")
+            continue;
+        string $m = rtNewMapping($retargeter, $field[0], $field[1], $field[2], $field[3]);
+        if (size($field) >= 7)
+            rtSetOffset($m, $field[4], $field[5], $field[6]);
+    }
+    fclose $file;
+
+    if ($wasConnected)
+        RetargeterConnect($retargeter);
+    return 1;
+}
+
+global proc RetargeterRemoveInvalidMappings(string $name, string $bodies[])
+{
+    for ($body in $bodies) {
+        string $dest[] = RetargeterGetDestinationsForMapping($name, $body);
+        for ($one in $dest) {
+            if ($one == "" || `objExists $one`)
+                continue;
+            warning ("The mapping for " + $body + " points at " + $one + ", which is gone.");
+            RetargeterDeleteMapping($name, $body, "T");
+            RetargeterDeleteMapping($name, $body, "R");
+            break;
+        }
+    }
 }
