@@ -7,6 +7,8 @@
 import math as _math
 import os as _os
 import struct as _struct
+import sys as _sys
+import time as _time
 
 import aztek.api.OpenAztek as _om2
 
@@ -178,6 +180,47 @@ class MStatus:
 
 
 kUnknownParameter = MStatus.kUnknownParameter
+
+
+class MTimer:
+    """An elapsed-time meter: beginTimer starts it, endTimer stops it, and elapsedTime answers the span in seconds."""
+
+    def __init__(self, other=None):
+        self._start = None
+        self._elapsed = 0.0
+        if isinstance(other, MTimer):
+            self._start = other._start
+            self._elapsed = other._elapsed
+
+    def beginTimer(self):
+        self._start = _time.perf_counter()
+        self._elapsed = 0.0
+        return None
+
+    def endTimer(self):
+        if self._start is not None:
+            self._elapsed = _time.perf_counter() - self._start
+            self._start = None
+        return None
+
+    def elapsedTime(self):
+        if self._start is not None:
+            return _time.perf_counter() - self._start
+        return self._elapsed
+
+    def clear(self):
+        self._start = None
+        self._elapsed = 0.0
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MTimer) and self._elapsed == other._elapsed
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._elapsed)
 
 
 class MTesselationParams:
@@ -1026,6 +1069,15 @@ def _get(ptr, i=0):
     return ptr
 
 
+def _st(status, code=MStatus.kSuccess):
+    """Tells the MStatus a caller passed how a call ended; a pointer or a plain value is left alone."""
+    if isinstance(status, MStatus):
+        status._code = int(code)
+    elif isinstance(status, _Ptr):
+        _put(status, int(code))
+    return int(code)
+
+
 def _bool(v):
     return bool(v)
 
@@ -1348,6 +1400,329 @@ class MAutoCLEvent:
 
     def swap(self, other):
         self._event, other._event = other._event, self._event
+class MAutoCLMem:
+    """A counted OpenCL memory handle. The host has no OpenCL device, so the handle a script brings is kept and the
+    documented empty and null answers are read from it; attach, detach and reset never allocate or free device memory."""
+
+    def __init__(self, value=None, noRef=None):
+        self._mem = value._mem if isinstance(value, MAutoCLMem) else value
+
+    def attach(self, value):
+        self._mem = value._mem if isinstance(value, MAutoCLMem) else value
+        return None
+
+    def detach(self):
+        held = self._mem
+        self._mem = None
+        return held
+
+    def reset(self):
+        self._mem = None
+        return None
+
+    def get(self):
+        return self._mem
+
+    def isNull(self):
+        return self._mem is None
+
+    def getReadOnlyRef(self):
+        return self._mem
+
+    def getReferenceForAssignment(self):
+        return self._mem
+
+    def __bool__(self):
+        return self._mem is not None
+
+    def _order(self):
+        return (0, 0) if self._mem is None else (1, id(self._mem))
+
+    def __eq__(self, other):
+        return self._mem == (other._mem if isinstance(other, MAutoCLMem) else other)
+
+    def __lt__(self, other):
+        return self._order() < (other._order() if isinstance(other, MAutoCLMem) else (0, 0))
+
+    def swap(self, other):
+        self._mem, other._mem = other._mem, self._mem
+        return None
+
+
+class MStreamUtils:
+    """The stream helpers: text by default, native packed numbers when the binary flag is set."""
+
+    @staticmethod
+    def stdErrorStream():
+        return _sys.stderr
+
+    @staticmethod
+    def stdOutStream():
+        return _sys.stdout
+
+    @staticmethod
+    def _write(out, data):
+        try:
+            out.write(data)
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def _char_bytes(value):
+        if isinstance(value, int):
+            return bytes([value & 0xFF])
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value)[:1]
+        return str(value)[:1].encode("latin-1", "replace")
+
+    @staticmethod
+    def _char_text(value):
+        if isinstance(value, int):
+            return chr(value & 0xFF)
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value)[:1].decode("latin-1")
+        return str(value)[:1]
+
+    @staticmethod
+    def writeChar(out, value, binary=False):
+        return MStreamUtils._write(out, MStreamUtils._char_bytes(value) if binary else MStreamUtils._char_text(value))
+
+    @staticmethod
+    def writeCharBuffer(out, value, binary=False):
+        data = value if isinstance(value, (bytes, bytearray)) else str(value)
+        if binary and not isinstance(data, (bytes, bytearray)):
+            data = data.encode()
+        if not binary and isinstance(data, (bytes, bytearray)):
+            data = bytes(data).decode("latin-1", "replace")
+        return MStreamUtils._write(out, data)
+
+    @staticmethod
+    def writeInt(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@i", int(value)))
+        return MStreamUtils._write(out, str(int(value)))
+
+    @staticmethod
+    def writeFloat(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@f", float(value)))
+        return MStreamUtils._write(out, format(float(value), "g"))
+
+    @staticmethod
+    def writeDouble(out, value, binary=False):
+        if binary:
+            return MStreamUtils._write(out, _struct.pack("@d", float(value)))
+        return MStreamUtils._write(out, format(float(value), "g"))
+
+    @staticmethod
+    def _read(inp, count):
+        try:
+            return inp.read(count)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _out(out, value):
+        if out is None:
+            return
+        try:
+            if isinstance(out, _Ptr):
+                if isinstance(value, str) and len(value) == 1:
+                    _put(out, ord(value))
+                elif isinstance(value, (bytes, bytearray)):
+                    _put(out, *list(bytes(value)))
+                elif isinstance(value, (list, tuple)):
+                    _put(out, *value)
+                else:
+                    _put(out, value)
+            elif isinstance(out, bytearray):
+                out[:] = value if isinstance(value, (bytes, bytearray)) else str(value).encode("latin-1", "replace")
+            elif isinstance(out, list):
+                if isinstance(value, (list, tuple, bytes, bytearray)):
+                    out[:] = list(value)
+                else:
+                    out[:] = [value]
+        except Exception:
+            pass
+
+    @staticmethod
+    def _read_token(inp):
+        chars = []
+        while True:
+            ch = inp.read(1)
+            if not ch:
+                break
+            if isinstance(ch, (bytes, bytearray)):
+                ch = bytes(ch).decode("latin-1")
+            if not chars and ch.isspace():
+                continue
+            if ch.isspace():
+                break
+            chars.append(ch)
+        return "".join(chars)
+
+    @staticmethod
+    def _read_number(inp, width, binary, pack, cast):
+        if binary:
+            raw = MStreamUtils._read(inp, width)
+            if raw is None or len(raw) < width:
+                return None
+            return cast(_struct.unpack(pack, raw)[0])
+        token = MStreamUtils._read_token(inp)
+        if not token:
+            return None
+        try:
+            return cast(token)
+        except Exception:
+            return None
+
+    @staticmethod
+    def readChar(inp, value=None, binary=False):
+        raw = MStreamUtils._read(inp, 1)
+        if not raw:
+            return MStatus(MStatus.kFailure) if value is not None else None
+        if binary or isinstance(raw, (bytes, bytearray)):
+            got = raw[0] if isinstance(raw, (bytes, bytearray)) else int(raw)
+        else:
+            got = raw
+        if value is None:
+            return got
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readCharBuffer(inp, value=None, length=0, binary=False):
+        raw = MStreamUtils._read(inp, int(length))
+        if raw is None:
+            raw = b"" if binary else ""
+        if value is None:
+            return raw
+        MStreamUtils._out(value, raw)
+        return MStatus()
+
+    @staticmethod
+    def readInt(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 4, binary, "@i", int)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readFloat(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 4, binary, "@f", float)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+    @staticmethod
+    def readDouble(inp, value=None, binary=False):
+        got = MStreamUtils._read_number(inp, 8, binary, "@d", float)
+        if value is None:
+            return got
+        if got is None:
+            return MStatus(MStatus.kFailure)
+        MStreamUtils._out(value, got)
+        return MStatus()
+
+
+class MOpenCLInfo:
+    """The OpenCL entry points. The host creates no OpenCL context, so the context, queue, device and kernel calls
+    answer their empty forms; the message and error helpers work on their arguments."""
+
+    @staticmethod
+    def getOpenCLContext():
+        return None
+
+    @staticmethod
+    def getMayaDefaultOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def createOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def getOpenCLDeviceId():
+        return None
+
+    @staticmethod
+    def getOpenCLKernel(sourceFilePath, kernelName):
+        return None
+
+    @staticmethod
+    def getOpenCLKernelFromString(programSource, programName, kernelName):
+        return None
+
+    @staticmethod
+    def releaseOpenCLKernel(kernel):
+        return False
+
+    @staticmethod
+    def checkCLErrorStatus(err):
+        if int(err) != 0:
+            raise RuntimeError("(kFailure): OpenCL error %d" % int(err))
+        return None
+
+    @staticmethod
+    def appendMessage(messages, format, *args):
+        text = str(format)
+        if args:
+            try:
+                text = text % args
+            except Exception:
+                text = " ".join([text] + [str(value) for value in args])
+        if messages is not None:
+            messages.append(text)
+        return None
+
+    @staticmethod
+    def supportsDoublePrecision():
+        return False
+
+
+class MOpenCLBuffer:
+    """A device buffer. The host has no OpenCL context, so construction records the flags and size it was given,
+    uploads and resizes answer CL_DEVICE_NOT_FOUND, and the buffer and event calls answer their null forms."""
+
+    def __init__(self, gpuContext=None, flags=0, size=0, hostPtr=None, err=None):
+        if isinstance(gpuContext, MOpenCLBuffer):
+            other = gpuContext
+            self._context = other._context
+            self._flags = other._flags
+            self._size = other._size
+            self._host = other._host
+            return
+        self._context = gpuContext
+        self._flags = int(flags or 0)
+        self._size = int(size or 0)
+        self._host = hostPtr
+        if err is not None:
+            _put(err, -1)
+
+    def reset(self):
+        self._context = None
+        self._flags = 0
+        self._size = 0
+        self._host = None
+        return None
+
+    def uploadDataToGPU(self, gpuQueue=None, blockingWrite=0, offset=0, size=0, hostPtr=None, numEvents=0, events=None):
+        return -1
+
+    def ensureBufferSize(self, size):
+        return -1
+
+    def buffer(self):
+        return MAutoCLMem()
+
+    def bufferReadyEvent(self):
         return None
 
 
@@ -2776,6 +3151,8 @@ MFnDagNode = _v1(
 
 
 MFnLambertShader = _v1(_om2.MFnLambertShader)
+MFnReflectShader = _v1(_om2.MFnReflectShader)
+MFnPhongEShader = _v1(_om2.MFnPhongEShader)
 MFnSpotLight = _v1(_om2.MFnSpotLight)
 MFnVolumeLight = _v1(_om2.MFnVolumeLight)
 MFnLayeredShader = _v1(_om2.MFnLayeredShader)
@@ -3855,6 +4232,190 @@ class MFnSubd(MFnDagNode):
         return MStatus.kSuccess
 
 
+class _MItSubdBase:
+    """The walk over one subdivision surface's vertices or edges at a level."""
+
+    def __init__(self, subdObject, ret=None):
+        self._fn = MFnSubd()
+        self._valid = False
+        self._level = 0
+        self._at = 0
+        self._count = 0
+        try:
+            self._fn.setObject(subdObject)
+            self._valid = True
+            self._measure()
+        except Exception:
+            self._valid = False
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _measure(self):
+        try:
+            self._fn._level(self._level)
+            self._count = self._items_at(self._level)
+        except Exception:
+            self._valid = False
+            self._count = 0
+        if self._at > self._count:
+            self._at = self._count
+
+    def _items_at(self, level):
+        raise NotImplementedError
+
+    def _global_index(self, st):
+        raise NotImplementedError
+
+    def _check(self, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return False
+        return True
+
+    def reset(self):
+        self._at = 0
+        return MStatus(MStatus.kSuccess)
+
+    def next(self):
+        if not self._valid:
+            return MStatus(MStatus.kInvalidParameter)
+        self._at += 1
+        return MStatus(MStatus.kSuccess)
+
+    def isDone(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return (not self._valid) or self._at >= self._count
+
+    def isValid(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._valid
+
+    def level(self, ret=None):
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        if not self._valid:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        new = int(level)
+        try:
+            self._fn._level(new)
+        except Exception:
+            _put(ret, MStatus.kInvalidParameter)
+            return None
+        self._level = new
+        self._at = 0
+        self._measure()
+        _put(ret, MStatus.kSuccess if self._valid else MStatus.kInvalidParameter)
+        return None
+
+    def index(self, ret=None):
+        if not self._check(ret):
+            return 0
+        st = self._fn._state()
+        return self._global_index(st)
+
+
+class MItSubdVertex(_MItSubdBase):
+    """Walk the vertices of a subdivision surface, by their MUint64 ids."""
+
+    def _items_at(self, level):
+        return self._fn.vertexCount(level)
+
+    def _global_index(self, st):
+        return _subd_vertex_id(st, self._level, self._at)
+
+
+class MItSubdEdge(_MItSubdBase):
+    """Walk the edges of a subdivision surface, and read or set their sharpness."""
+
+    def _items_at(self, level):
+        return self._fn.edgeCount(level)
+
+    def _global_index(self, st):
+        _subd_ensure(st, self._level)
+        return self._fn._global_edge(st, self._level, self._at)
+
+    def isSharp(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self.index() in self._fn._state()["creased_e"]
+
+    def setSharpness(self, sharp, ret=None):
+        if not self._check(ret):
+            return None
+        st = self._fn._state()
+        gid = self.index()
+        if sharp:
+            st["creased_e"].add(gid)
+        else:
+            st["creased_e"].discard(gid)
+        _put(ret, MStatus.kSuccess)
+        return None
+
+    def isBoundary(self, ret=None):
+        if not self._check(ret):
+            return False
+        return self._fn.edgeIsBoundary(self.index())
+class MItSubdFace:
+    """Walks the faces of a subdivision surface at one level, in that level's face order."""
+
+    def __init__(self, subdObject, ret=None):
+        if isinstance(subdObject, MFnSubd):
+            self._fn = subdObject
+        else:
+            self._fn = MFnSubd(subdObject)
+        self._level = 0
+        self._index = 0
+
+    @staticmethod
+    def className():
+        return "MItSubdFace"
+
+    def _state(self):
+        return self._fn._level(self._level)
+
+    def reset(self):
+        self._index = 0
+        return self
+
+    def next(self):
+        self._index += 1
+        return self
+
+    def isDone(self, ret=None):
+        st = self._state()
+        return self._index >= len(st["levels"][self._level]["faces"])
+
+    def isValid(self, ret=None):
+        if not 0 <= self._level <= _SUBD_MAX_LEVEL:
+            return False
+        try:
+            self._state()
+        except RuntimeError:
+            return False
+        return True
+
+    def level(self, ret=None):
+        return self._level
+
+    def setLevel(self, level, ret=None):
+        self._level = int(level)
+        self._index = 0
+        self._state()
+        return self
+
+    def index(self, ret=None):
+        if self.isDone():
+            _fail(message="The iterator is past the last face")
+        st = self._state()
+        return st["poly_offsets"][self._level] + self._index
+
+
 def _tf_get_rotation(self, out, space=MSpace.kTransform, *rest):
     if isinstance(out, _om2.MQuaternion):
         _copy(out, _om2.MFnTransform.rotation(self, space, True))
@@ -4500,6 +5061,114 @@ MFnDoubleIndexedComponent = _v1(
     _om2.MFnDoubleIndexedComponent,
     {"getElements": _dic_elements, "getElement": _dic_element, "getCompleteData": _dic_complete},
 )
+
+
+class MFnUint64SingleIndexedComponent:
+    """A component list of 64-bit indices: its elements, its complete range and the created component object."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        self._obj = _om2.MObject()
+        if obj is not None:
+            self.setObject(obj)
+        _st(status)
+
+    @staticmethod
+    def className():
+        return "MFnUint64SingleIndexedComponent"
+
+    def setObject(self, obj):
+        if isinstance(obj, _om2.MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, _om2.MObject) or obj._kind != "comp":
+            _om2._fail()
+        self._obj = _om2.MObject(obj)
+        return self
+
+    def object(self):
+        return _to1(_om2.MObject(self._obj))
+
+    def hasObj(self, obj):
+        return True
+
+    def type(self):
+        return self._obj.apiType() if not self._obj.isNull() else MFn.kInvalid
+
+    def create(self, compType, status=None):
+        made = _om2._component_object(int(compType), [])
+        made._state["uint64"] = True
+        self._obj = made
+        _st(status)
+        return _to1(made)
+
+    def addElement(self, element):
+        self._obj._comp.append(int(element))
+        return MStatus()
+
+    def addElements(self, elements):
+        self._obj._comp.extend(int(element) for element in elements)
+        return MStatus()
+
+    def element(self, index, status=None):
+        i = int(index)
+        ids = self._obj._comp
+        if i < 0 or i >= len(ids):
+            _st(status, MStatus.kFailure)
+            return 0
+        _st(status)
+        return int(ids[i])
+
+    def getElements(self, elements, status=None):
+        elements[:] = list(self._obj._comp)
+        _st(status)
+        return MStatus()
+
+    def setCompleteData(self, numElements):
+        self._obj._comp = list(range(int(numElements)))
+        return MStatus()
+
+    def getCompleteData(self, numElements=None, status=None):
+        count = len(self._obj._comp)
+        _st(status)
+        if numElements is None:
+            return count
+        _put(numElements, count)
+        return MStatus()
+
+
+def _tic_elements(self, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElements(self)
+    if s_out is None:
+        return _to1(got)
+    _arr_fill(s_out, got[0])
+    _arr_fill(t_out, got[1])
+    _arr_fill(u_out, got[2])
+
+
+def _tic_element(self, i, s_out=None, t_out=None, u_out=None):
+    got = _om2.MFnTripleIndexedComponent.getElement(self, i)
+    if s_out is None:
+        return got
+    _put(s_out, got[0])
+    _put(t_out, got[1])
+    _put(u_out, got[2])
+
+
+def _tic_complete(self, s_out=None, t_out=None, u_out=None):
+    s, t, u = _om2.MFnTripleIndexedComponent.getCompleteData(self)
+    if s_out is None and t_out is None and u_out is None:
+        return (s, t, u)
+    _put(s_out, s)
+    _put(t_out, t)
+    _put(u_out, u)
+    return None
+
+
+MFnTripleIndexedComponent = _v1(
+    _om2.MFnTripleIndexedComponent,
+    {"getElements": _tic_elements, "getElement": _tic_element, "getCompleteData": _tic_complete},
+)
 MFnAttribute = _v1(_om2.MFnAttribute)
 def _na_child(self, index, ret=None):
     spec = _om2.MFnNumericAttribute._spec(self)
@@ -4658,7 +5327,182 @@ MFnComponentListData = _v1(
         "clear": _status_of(_om2.MFnComponentListData.clear),
     },
 )
+
+
+class _FnArrayData:
+    """A data object holding an integer array: created empty or from an array, read and written in place."""
+
+    _fn = MFn.kData
+    _array_type = MIntArray
+
+    def __init__(self, obj=None, status=None):
+        self._obj = _om2.MObject()
+        if obj is not None:
+            self.setObject(obj)
+        _st(status)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def setObject(self, obj):
+        if isinstance(obj, _om2.MDagPath):
+            obj = obj.node()
+        if not isinstance(obj, _om2.MObject) or not obj.hasFn(self._fn):
+            _om2._fail()
+        self._obj = _om2.MObject(obj)
+        return self
+
+    def object(self):
+        return _to1(_om2.MObject(self._obj))
+
+    def hasObj(self, obj):
+        return True
+
+    def type(self):
+        return self._fn if not self._obj.isNull() else MFn.kInvalid
+
+    def _items(self):
+        if self._obj.isNull():
+            return []
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def _cast(self, value):
+        return int(value)
+
+    def length(self, status=None):
+        count = len(self._items())
+        _st(status, MStatus.kFailure if self._obj.isNull() else MStatus.kSuccess)
+        return count
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        return self._items()[index]
+
+    def __setitem__(self, index, value):
+        self._items()[index] = self._cast(value)
+
+    def array(self, status=None):
+        got = self._array_type([self._cast(value) for value in self._items()])
+        _st(status, MStatus.kFailure if self._obj.isNull() else MStatus.kSuccess)
+        return got
+
+    def copyTo(self, out, status=None):
+        out[:] = [self._cast(value) for value in self._items()]
+        failed = self._obj.isNull()
+        _st(status, MStatus.kFailure if failed else MStatus.kSuccess)
+        return MStatus(MStatus.kFailure if failed else MStatus.kSuccess)
+
+    def set(self, first, second=None, status=None):
+        if self._obj.isNull():
+            _st(status, MStatus.kFailure)
+            return MStatus(MStatus.kFailure)
+        if second is None:
+            self._items()[:] = [self._cast(value) for value in first]
+            _st(status)
+            return MStatus()
+        items = self._items()
+        index = int(second)
+        if index < 0 or index >= len(items):
+            _st(status, MStatus.kFailure)
+            return MStatus(MStatus.kFailure)
+        items[index] = self._cast(first)
+        _st(status)
+        return MStatus()
+
+    def create(self, data=None, status=None):
+        values = [] if data is None else [self._cast(value) for value in data]
+        made = _om2.MObject()
+        made._kind = "data"
+        made._fn = self._fn
+        made._data = values
+        made._state = {}
+        self._obj = made
+        _st(status)
+        return _to1(made)
+
+
+class MFnUintArrayData(_FnArrayData):
+    """The unsigned int array data function set: 32-bit elements, an MUintArray and kUintArrayData."""
+
+    _fn = MFn.kUintArrayData
+    _array_type = MUintArray
+
+    def _cast(self, value):
+        return int(value) & 0xFFFFFFFF
+
+
+class MFnIntArrayData(_FnArrayData):
+    """The int array data function set: 32-bit elements, an MIntArray and the kIntArrayData data object."""
+
+    _fn = MFn.kIntArrayData
+    _array_type = MIntArray
+
+
+
+
+def _adata_set(self, element, index=None):
+    """1.0's set: a whole array, or one element at an index."""
+    if index is None:
+        _om2._MFnArrayData.set(self, element)
+    else:
+        items = _om2._MFnArrayData._items(self)
+        i = int(index)
+        if i < 0 or i >= len(items):
+            _fail(message="(kInvalidParameter): index is outside the array")
+        items[i] = _om2._MFnArrayData._item(self, element)
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_length(self, ret=None):
+    return _om2._MFnArrayData.length(self)
+
+
+def _adata_array(self, ret=None):
+    return _to1(_om2._MFnArrayData.array(self))
+
+
+def _adata_copy_to(self, out, ret=None):
+    _arr_fill(out, _om2._MFnArrayData._items(self))
+    return MStatus(MStatus.kSuccess)
+
+
+def _adata_create(self, array=None, ret=None):
+    if isinstance(array, _Ptr) and ret is None:
+        ret, array = array, None
+    made = _om2._MFnArrayData.create(self, array)
+    _put(ret, 0)
+    return _to1(made)
+
+
+def _adata_getitem(self, i):
+    return _to1(_om2._MFnArrayData._items(self)[i])
+
+
+def _adata_setitem(self, i, value):
+    _om2._MFnArrayData._items(self)[i] = _om2._MFnArrayData._item(self, value)
+
+
+_ADATA_1 = {
+    "set": _adata_set,
+    "length": _adata_length,
+    "array": _adata_array,
+    "copyTo": _adata_copy_to,
+    "create": _adata_create,
+    "__getitem__": _adata_getitem,
+    "__setitem__": _adata_setitem,
+}
+
+
+MFnFloatVectorArrayData = _v1(_om2.MFnFloatVectorArrayData, _ADATA_1)
+MFnUInt64ArrayData = _v1(_om2.MFnUInt64ArrayData, _ADATA_1)
+MFnFloatArrayData = _v1(_om2.MFnFloatArrayData)
 MUserData = _v1(_om2.MUserData)
+MWeight = _om2.MWeight
 
 
 def _nd_values(self):
@@ -4744,6 +5588,7 @@ MFnNumericData = _v1(
 )
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
+MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
 class MFnArrayAttrsData(MFnData):
@@ -5359,6 +6204,59 @@ MItCurveCV = _v1(
         "updateCurve": _status_of(_om2.MItCurveCV.updateCurve),
     },
 )
+class MIteratorType:
+    """What an iterator admits: one MFn type or a filter list, and the kind of object it hands back."""
+
+    kMObject = 0
+    kMDagPathObject = 1
+    kMPlugObject = 2
+
+    def __init__(self, other=None, status=None):
+        self._filter_type = MFn.kInvalid
+        self._filter_list = []
+        self._list_enabled = False
+        self._object_type = MIteratorType.kMObject
+        if isinstance(other, MIteratorType):
+            self._filter_type = other._filter_type
+            self._filter_list = list(other._filter_list)
+            self._list_enabled = other._list_enabled
+            self._object_type = other._object_type
+        elif isinstance(other, MStatus):
+            status = other
+        _st(status)
+
+    def setFilterType(self, filterType, status=None):
+        self._filter_type = int(filterType)
+        self._list_enabled = False
+        _st(status)
+        return None
+
+    def setFilterList(self, listOfFilters, status=None):
+        self._filter_list = [int(value) for value in listOfFilters]
+        self._list_enabled = True
+        _st(status)
+        return None
+
+    def setObjectType(self, objectType, status=None):
+        self._object_type = int(objectType)
+        _st(status)
+        return None
+
+    def getFilterType(self, status=None):
+        _st(status)
+        return self._filter_type
+
+    def getFilterList(self, listOfFilters, status=None):
+        listOfFilters[:] = list(self._filter_list)
+        _st(status)
+        return MStatus()
+
+    def getObjectType(self, status=None):
+        _st(status)
+        return self._object_type
+
+    def filterListEnabled(self):
+        return self._list_enabled
 
 
 def _isl_dag_path(self, path=None, comp=None):

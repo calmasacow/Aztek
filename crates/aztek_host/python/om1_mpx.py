@@ -3,11 +3,14 @@
 # MPxIkSolverNode.
 
 import math as _math
+import struct as _struct
 
 import aztek.api.OpenAztek as _om2
 import aztek.api.OpenAztekUI as _omui2
 import aztek.OpenAztek as _om1
 import aztek.OpenAztekAnim as _oma1
+import os as _os
+import re as _re
 
 
 def _result_array_kind(items):
@@ -79,6 +82,321 @@ MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
 MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
+
+
+class MPxRepresentation:
+    """One representation of an assembly: its name and type, and how it is switched in and out.
+
+    A plug-in subclasses this and implements activate() and getType(). The base keeps the assembly it belongs to and
+    its name; inactivating, applying edits and the external content tables answer with their documented defaults.
+    """
+
+    def __init__(self, assembly, name):
+        if not isinstance(assembly, MPxAssembly):
+            _om1._fail(message="MPxRepresentation needs the MPxAssembly it represents")
+        self._assembly = assembly
+        self._name = str(name)
+
+    def __del__(self):
+        self._assembly = None
+
+    def activate(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.activate must be implemented by the representation")
+
+    def inactivate(self):
+        return False
+
+    def getType(self):
+        _om2._fail(status="kNotImplemented", message="MPxRepresentation.getType must be implemented by the representation")
+
+    def getName(self):
+        return self._name
+
+    def canApplyEdits(self):
+        return False
+
+    def getExternalContent(self, table):
+        return None
+
+    def setExternalContent(self, table):
+        return None
+
+    def getAssembly(self):
+        return self._assembly
+
+
+class MPxAssembly(MPxNode):
+    """The base of an assembly node: the representations a scene switches between and the edits kept for them."""
+
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._type_name = ""
+        self._rep_namespace = ""
+        self._active_rep = ""
+        self._activating = False
+        self._exist_in = True
+        self._exist_out = True
+
+    @staticmethod
+    def className():
+        return "MPxAssembly"
+
+    def type(self):
+        return MPxNode.kAssembly
+
+    def typeName(self):
+        return getattr(self, "_type_name", "")
+
+    def typeId(self):
+        return _om1.MTypeId(0) if not getattr(self, "_type_name", "") else MPxNode.typeId(self)
+
+    def name(self):
+        return MPxNode.name(self) if getattr(self, "_node_id", 0) else ""
+
+    def thisMObject(self):
+        return MPxNode.thisMObject(self) if getattr(self, "_node_id", 0) else _om1.MObject.kNullObj
+
+    # The representations are the plug-in's own: the base reports them as not implemented.
+
+    def createRepresentation(self, input, type, representation, undoRedo=None):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.createRepresentation must be implemented by the node")
+
+    def getActive(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getActive must be implemented by the node")
+
+    def getRepresentations(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepresentations must be implemented by the node")
+
+    def getRepType(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepType must be implemented by the node")
+
+    def getRepLabel(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.getRepLabel must be implemented by the node")
+
+    def repTypes(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.repTypes must be implemented by the node")
+
+    def deleteRepresentation(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.deleteRepresentation must be implemented by the node")
+
+    def deleteAllRepresentations(self):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.deleteAllRepresentations must be implemented by the node")
+
+    def setRepName(self, representation, newName):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.setRepName must be implemented by the node")
+
+    def setRepLabel(self, representation, label):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.setRepLabel must be implemented by the node")
+
+    def activateRep(self, representation):
+        _om2._fail(status="kNotImplemented", message="MPxAssembly.activateRep must be implemented by the node")
+
+    # The activation sequence, shared by every assembly.
+
+    def activate(self, representation):
+        return self.performActivate(representation)
+
+    def isActive(self, representation):
+        return self._active_rep == str(representation)
+
+    def performActivate(self, representation):
+        if self._activating:
+            return False
+        self._activating = True
+        try:
+            activated = bool(self.activateRep(representation))
+        finally:
+            self._activating = False
+        if activated:
+            self._active_rep = str(representation)
+            self.postActivateRep(representation)
+        return activated
+
+    def performInactivate(self):
+        inactivated = bool(self.inactivateRep())
+        if inactivated:
+            self._active_rep = ""
+        return inactivated
+
+    def inactivateRep(self):
+        return True
+
+    def postActivateRep(self, representation):
+        return None
+
+    def activating(self):
+        return self._activating
+
+    def getRepNamespace(self):
+        return self._rep_namespace
+
+    def updateRepNamespace(self, repNamespace):
+        self._rep_namespace = str(repNamespace)
+
+    def supportsEdits(self):
+        return False
+
+    def supportsMemberChanges(self):
+        return False
+
+    def canRepApplyEdits(self, representation):
+        return False
+
+    def handlesAddEdits(self):
+        return False
+
+    def addEdits(self):
+        return None
+
+    def beforeSave(self):
+        return None
+
+    def postLoad(self):
+        return None
+
+    def memberAdded(self, member):
+        return None
+
+    def memberRemoved(self, member):
+        return None
+
+    def preApplyEdits(self):
+        return None
+
+    def preUnapplyEdits(self):
+        return None
+
+    def postApplyEdits(self):
+        return None
+
+    def postUnapplyEdits(self):
+        return None
+
+    def getInitialRep(self, assembly, hasInitialRep=None, status=None):
+        if isinstance(hasInitialRep, list):
+            hasInitialRep[:] = [False]
+        return ""
+
+    def setExistWithoutInConnections(self, flag):
+        self._exist_in = bool(flag)
+        return None
+
+    def existWithoutInConnections(self, status=None):
+        return self._exist_in
+
+    def setExistWithoutOutConnections(self, flag):
+        self._exist_out = bool(flag)
+        return None
+
+    def existWithoutOutConnections(self, status=None):
+        return self._exist_out
+
+    def _no_edit_store(self):
+        _om2._fail(status="kFailure", message="The host keeps no assembly edit store")
+
+    def addSetAttrEdit(self, targetAssembly, plugName, parameters, editData=None):
+        return self._no_edit_store()
+
+    def addConnectAttrEdit(self, targetAssembly, srcPlugName, dstPlugName, editData=None):
+        return self._no_edit_store()
+
+    def addDisconnectAttrEdit(self, targetAssembly, srcPlugName, dstPlugName, editData=None):
+        return self._no_edit_store()
+
+    def addDeleteAttrEdit(self, targetAssembly, nodeName, attributeName, editData=None):
+        return self._no_edit_store()
+
+    def addAddAttrEdit(self, targetAssembly, nodeName, longAttributeName, shortAttributeName, parameters, editData=None):
+        return self._no_edit_store()
+
+    def addParentEdit(self, targetAssembly, childNodeName, parentNodeName, parameters, editData=None):
+        return self._no_edit_store()
+
+
+def _image_plane_file(name, frame):
+    """The file a frame number points at: the <f> token, a run of #s and %d are all filled in."""
+    if "<f>" in name:
+        return name.replace("<f>", "%d" % int(frame))
+    run = _re.search(r"#+", name)
+    if run is not None:
+        digits = "%0*d" % (len(run.group()), int(frame))
+        return name[: run.start()] + digits + name[run.end():]
+    if "%d" in name:
+        try:
+            return name % int(frame)
+        except TypeError:
+            return name
+    return name
+
+
+class MPxImagePlane(MPxNode):
+    """The base of an image plane node: loading its image and resolving its frame-numbered file name.
+
+    An image plane node is not a scene type the host has, so the class carries the documented attributes and the file
+    calls; refreshing the picture only marks the base's own state because no node displays it.
+    """
+
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._image_dirty = False
+        self._refreshes = 0
+
+    @staticmethod
+    def className():
+        return "MPxImagePlane"
+
+    def type(self):
+        return MPxNode.kImagePlaneNode
+
+    def loadImageMap(self, fileName, frame, image):
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="loadImageMap needs an MImage")
+        name = _image_plane_file(str(fileName), int(frame))
+        if not name or not _os.path.exists(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name or fileName,))
+        image.readFromFile(name)
+        self._image_dirty = False
+        return None
+
+    def getExactImageFile(self, refFileName, actualName=None):
+        name = self.exactImageFile(refFileName)
+        if isinstance(actualName, list):
+            actualName[:] = [name]
+        return bool(name)
+
+    def exactImageFile(self, refFileName):
+        import maya.cmds as cmds
+
+        try:
+            frame = int(round(float(cmds.currentTime(query=True))))
+        except Exception:
+            frame = 0
+        name = _image_plane_file(str(refFileName), frame)
+        return name if name and _os.path.exists(name) else ""
+
+    def refreshImage(self):
+        self._image_dirty = False
+        self._refreshes += 1
+        return None
+
+    def setImageDirty(self):
+        self._image_dirty = True
+        return None
+
+
+_IMAGE_PLANE_ATTRS = (
+    "imageType", "imageName", "useFrameExtension", "frameExtension", "coverage", "coverageX", "coverageY",
+    "coverageOrigin", "coverageOriginX", "coverageOriginY", "sourceTexture", "fit", "displayMode",
+    "displayOnlyIfCurrent", "colorGain", "colorGainR", "colorGainG", "colorGainB", "colorOffset", "colorOffsetR",
+    "colorOffsetG", "colorOffsetB", "alphaGain", "shadingSamplesOverride", "shadingSamples", "maxShadingSamples",
+    "lockedToCamera", "depth", "squeezeCorrection", "size", "sizeX", "sizeY", "offset", "offsetX", "offsetY",
+    "center", "centerX", "centerY", "centerZ", "width", "height", "visibleInReflections", "visibleInRefractions",
+    "rotate", "alreadyPremult", "useDepthMap", "composite", "depthOversample", "separateDepth", "depthFile",
+    "depthBias", "depthScale",
+)
+for _n in _IMAGE_PLANE_ATTRS:
+    setattr(MPxImagePlane, _n, _om2._builtin_attr(_n))
+del _n
 
 
 class cvar:
@@ -1186,3 +1504,668 @@ class MPxMotionPathNode(MPxNode):
             rows[2][0], rows[2][1], rows[2][2], 0.0,
             0.0, 0.0, 0.0, 1.0,
         ])
+# Geometry iterators and file resolvers
+
+
+class MPxGeometryIterator:
+    """A geometry iterator as a plug-in shapes it: a component list, a point cursor and its user geometry.
+
+    The base forms are the documented defaults: the cursor walks the component list, point() is the origin and
+    setPoint() has nowhere to write. A subclass overrides the geometry calls for the shape it iterates.
+    """
+
+    def __init__(self, userGeometry=None, components=None):
+        self._geometry = userGeometry
+        self._components = _component_list(components)
+        self._object = None
+        self._current = 0
+        self._max = len(self._components)
+
+    @staticmethod
+    def className():
+        return "MPxGeometryIterator"
+
+    def isDone(self):
+        return self._current >= self._max
+
+    def next(self):
+        if self._current < self._max:
+            self._current += 1
+        return _om1.MStatus()
+
+    def reset(self):
+        self._current = 0
+
+    def component(self, component):
+        if not self._components:
+            return None
+        at = min(self._current, len(self._components) - 1)
+        try:
+            _om1._copy(component, self._components[at])
+        except Exception:
+            pass
+        return None
+
+    def hasPoints(self):
+        return True
+
+    def iteratorCount(self):
+        return self._max
+
+    def point(self):
+        return _om1.MPoint(0.0, 0.0, 0.0)
+
+    def setPoint(self, point):
+        return None
+
+    def setPointGetNext(self, point):
+        at = self._current
+        self.setPoint(point)
+        self.next()
+        return at
+
+    def index(self):
+        return self._current
+
+    def hasNormals(self):
+        return False
+
+    def indexUnsimplified(self):
+        return self._current
+
+    def currentPoint(self):
+        return self._current
+
+    def setCurrentPoint(self, point):
+        self._current = int(point)
+        return None
+
+    def maxPoints(self):
+        return self._max
+
+    def setMaxPoints(self, count):
+        self._max = int(count)
+        return None
+
+    def setObject(self, shape):
+        self._object = shape
+        return None
+
+    def geometry(self):
+        return self._geometry
+
+
+def _component_list(components):
+    """The iterator's components as a plain list, from an MObjectArray, one MObject or any sequence."""
+    if components is None:
+        return []
+    if isinstance(components, _om2.MObject):
+        return [components]
+    try:
+        return list(components)
+    except TypeError:
+        return [components]
+
+
+# A resolver instance handed out by name or scheme is kept so that the same registration answers the same object.
+_URI_RESOLVER_INSTANCES = {}
+
+
+def _uri_resolver_registrations():
+    """Every registered URI resolver, as (name, scheme, creator), across the plug-ins the host has loaded."""
+    found = []
+    plugins = getattr(_om2, "_plugins", {}) or {}
+    for plugin in plugins.values():
+        entries = (plugin.get("registrations") or {}).get("uriResolvers") or {}
+        for name, entry in entries.items():
+            found.append((str(name), str(entry.get("scheme", "")), entry.get("creator")))
+    return found
+
+
+def _uri_resolver_instance(name, scheme, creator):
+    key = (name, scheme)
+    held = _URI_RESOLVER_INSTANCES.get(key)
+    if isinstance(held, MPxFileResolver):
+        return held
+    made = None
+    if isinstance(creator, MPxFileResolver):
+        made = creator
+    elif callable(creator):
+        try:
+            made = creator()
+        except Exception:
+            made = None
+    if not isinstance(made, MPxFileResolver):
+        return None
+    made._resolver_name = name
+    _URI_RESOLVER_INSTANCES[key] = made
+    return made
+
+
+class MPxFileResolver:
+    """A URI's file resolver. The host has no URI resolver in its file path, so the base calls answer the empty
+    string and the registry only reports what a plug-in registered."""
+
+    kNone = 1 << 0
+    kInput = 1 << 1
+
+    def __init__(self):
+        self._resolver_name = ""
+
+    @staticmethod
+    def className():
+        return "MPxFileResolver"
+
+    def resolveURI(self, uriValue, mode=None, status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def resolveURIWithContext(self, uriValue, mode=None, contextNodeFullName="", status=None):
+        if status is not None:
+            _om1._st(status)
+        return ""
+
+    def uriScheme(self):
+        return ""
+
+    def resolverName(self):
+        return self._resolver_name
+
+    def performAfterSaveURI(self, uriValue, resolvedFullPath):
+        return None
+
+    @staticmethod
+    def findURIResolverByScheme(uriScheme):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if scheme == str(uriScheme):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def findURIResolverByName(resolverName):
+        for name, scheme, creator in _uri_resolver_registrations():
+            if name == str(resolverName):
+                return _uri_resolver_instance(name, scheme, creator)
+        return None
+
+    @staticmethod
+    def getURIResolversByScheme():
+        return _om1.MStringArray([scheme for _, scheme, _ in _uri_resolver_registrations() if scheme])
+
+    @staticmethod
+    def getURIResolversByName():
+        return _om1.MStringArray([name for name, _, _ in _uri_resolver_registrations()])
+
+    @staticmethod
+    def numURIResolvers():
+        return len(_uri_resolver_registrations())
+# ---------------------------------------------------------------------------------------------------------------------
+# Cache formats
+
+
+def _ok():
+    return _om1.MStatus(_om1.MStatus.kSuccess)
+
+
+def _bad(code=None):
+    return _om1.MStatus(_om1.MStatus.kFailure if code is None else code)
+
+
+def _fill_string(out, text):
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [text]
+    else:
+        _om1._copy(out, _om1.MString(text))
+
+
+class MPxCacheFormat:
+    """A geometry cache file format: the stream, its header, chunks, times, arrays and channel names.
+
+    The host keeps a real stream in the layout this base class defines, so a script can write a cache file with the
+    documented calls and read it back. A format that carries its own layout subclasses this and replaces the calls it
+    needs. Description files are not part of a host cache read, so the description calls report failure.
+    """
+
+    kRead = 0
+    kWrite = 1
+    kReadWrite = 2
+
+    _MAGIC = b"AZCACHE1\0"
+
+    def __init__(self):
+        self._stream = None
+        self._mode = None
+        self._name = ""
+        self._version = ""
+        self._start = 0.0
+        self._end = 0.0
+        self._last_size = 0
+
+    @staticmethod
+    def className():
+        return "MPxCacheFormat"
+
+    def open(self, fileName, mode):
+        self.close()
+        path = str(fileName)
+        mode = int(mode)
+        try:
+            if mode == MPxCacheFormat.kRead:
+                stream = open(path, "rb")
+            elif mode == MPxCacheFormat.kWrite:
+                stream = open(path, "wb")
+            elif mode == MPxCacheFormat.kReadWrite:
+                import os
+
+                stream = open(path, "r+b") if os.path.exists(path) else open(path, "w+b")
+            else:
+                return _bad(_om1.MStatus.kInvalidParameter)
+        except OSError:
+            return _bad()
+        self._stream = stream
+        self._mode = mode
+        self._name = path
+        return _ok()
+
+    def close(self):
+        if self._stream is not None:
+            try:
+                self._stream.close()
+            except OSError:
+                pass
+        self._stream = None
+        self._mode = None
+        return None
+
+    def isValid(self):
+        if self._stream is None or self._stream.closed:
+            return _bad()
+        return _ok()
+
+    def rewind(self):
+        if self._stream is None:
+            return _bad()
+        try:
+            self._stream.seek(0)
+        except OSError:
+            return _bad()
+        return _ok()
+
+    def extension(self):
+        return ""
+
+    # Stream helpers
+
+    def _write(self, data):
+        if self._stream is None:
+            return False
+        try:
+            self._stream.write(data)
+            return True
+        except OSError:
+            return False
+
+    def _read(self, size):
+        if self._stream is None:
+            return None
+        try:
+            data = self._stream.read(size)
+        except OSError:
+            return None
+        return data if len(data) == size else None
+
+    def _tag(self):
+        return self._read(1)
+
+    def _write_string(self, text):
+        raw = str(text).encode("utf-8")
+        return self._write(_struct.pack("<I", len(raw)) + raw)
+
+    def _read_string(self):
+        head = self._read(4)
+        if head is None:
+            return None
+        size = _struct.unpack("<I", head)[0]
+        raw = self._read(size)
+        if raw is None:
+            return None
+        return raw.decode("utf-8")
+
+    def _skip(self, tag):
+        if tag in (b"T", b"i"):
+            return self._read(8 if tag == b"T" else 4) is not None
+        if tag in (b"D", b"F", b"I", b"C"):
+            head = self._read(4)
+            if head is None:
+                return False
+            count = _struct.unpack("<I", head)[0]
+            size = {b"D": 8, b"F": 4, b"I": 4, b"C": 1}[tag] * count
+            return self._read(size) is not None
+        if tag in (b"V", b"W"):
+            head = self._read(4)
+            if head is None:
+                return False
+            count = _struct.unpack("<I", head)[0]
+            return self._read((24 if tag == b"V" else 12) * count) is not None
+        return tag in (b"B", b"E")
+
+    # Header and chunks
+
+    def writeHeader(self, version, startTime, endTime):
+        self._version = str(version)
+        self._start = float(startTime.value if hasattr(startTime, "value") else startTime)
+        self._end = float(endTime.value if hasattr(endTime, "value") else endTime)
+        if not self._write(MPxCacheFormat._MAGIC):
+            return _bad()
+        if not self._write_string(self._version):
+            return _bad()
+        if not self._write(_struct.pack("<dd", self._start, self._end)):
+            return _bad()
+        return _ok()
+
+    def readHeader(self):
+        if self._read(len(MPxCacheFormat._MAGIC)) != MPxCacheFormat._MAGIC:
+            return _bad()
+        version = self._read_string()
+        times = self._read(16)
+        if version is None or times is None:
+            return _bad()
+        self._version = version
+        self._start, self._end = _struct.unpack("<dd", times)
+        return _ok()
+
+    def beginWriteChunk(self):
+        self._write(b"B")
+        return None
+
+    def endWriteChunk(self):
+        self._write(b"E")
+        return None
+
+    def beginReadChunk(self):
+        return _ok() if self._tag() == b"B" else _bad(_om1.MStatus.kEndOfFile)
+
+    def endReadChunk(self):
+        return _ok() if self._tag() == b"E" else _bad(_om1.MStatus.kEndOfFile)
+
+    # Times
+
+    def writeTime(self, time):
+        value = float(time.value if hasattr(time, "value") else time)
+        return _ok() if self._write(b"T" + _struct.pack("<d", value)) else _bad()
+
+    def readTime(self, time):
+        if self._tag() != b"T":
+            return _bad(_om1.MStatus.kEndOfFile)
+        raw = self._read(8)
+        if raw is None:
+            return _bad(_om1.MStatus.kEndOfFile)
+        _om1._put_time(time, _struct.unpack("<d", raw)[0])
+        return _ok()
+
+    def findTime(self, time, foundTime):
+        target = float(time.value if hasattr(time, "value") else time)
+        while True:
+            at = self._stream.tell() if self._stream is not None else 0
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kEndOfFile)
+            if tag == b"T":
+                raw = self._read(8)
+                if raw is None:
+                    return _bad(_om1.MStatus.kEndOfFile)
+                value = _struct.unpack("<d", raw)[0]
+                if value >= target:
+                    self._stream.seek(at)
+                    _om1._put_time(foundTime, value)
+                    return _ok()
+            elif not self._skip(tag):
+                return _bad(_om1.MStatus.kEndOfFile)
+
+    def readNextTime(self, foundTime):
+        while True:
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kEndOfFile)
+            if tag == b"T":
+                raw = self._read(8)
+                if raw is None:
+                    return _bad(_om1.MStatus.kEndOfFile)
+                _om1._put_time(foundTime, _struct.unpack("<d", raw)[0])
+                return _ok()
+            if not self._skip(tag):
+                return _bad(_om1.MStatus.kEndOfFile)
+
+    def readArraySize(self):
+        return self._last_size
+
+    # Arrays
+
+    def _write_values(self, tag, values, fmt, each):
+        values = list(values)
+        self._last_size = len(values)
+        if not self._write(tag + _struct.pack("<I", len(values))):
+            return _bad()
+        if not values:
+            return _ok()
+        flat = [x for value in values for x in value] if each > 1 else values
+        if not self._write(_struct.pack("<%d%s" % (len(flat), fmt), *flat)):
+            return _bad()
+        return _ok()
+
+    def writeDoubleArray(self, array):
+        return self._write_values(b"D", array, "d", 1)
+
+    def writeFloatArray(self, array):
+        return self._write_values(b"F", array, "f", 1)
+
+    def writeIntArray(self, array):
+        return self._write_values(b"I", array, "i", 1)
+
+    def writeDoubleVectorArray(self, array):
+        return self._write_values(b"V", [[v[0], v[1], v[2]] for v in array], "d", 3)
+
+    def writeFloatVectorArray(self, array):
+        return self._write_values(b"W", [[v[0], v[1], v[2]] for v in array], "f", 3)
+
+    def writeInt32(self, value):
+        return _ok() if self._write(b"i" + _struct.pack("<i", int(value))) else _bad()
+
+    def _read_array(self, tag, fmt, each, size):
+        if self._tag() != tag:
+            return None
+        head = self._read(4)
+        if head is None:
+            return None
+        count = _struct.unpack("<I", head)[0]
+        self._last_size = count
+        if count != int(size):
+            self._read((_struct.calcsize(fmt)) * each * count)
+            return None
+        raw = self._read(_struct.calcsize(fmt) * each * count)
+        if raw is None:
+            return None
+        values = list(_struct.unpack("<%d%s" % (count * each, fmt), raw))
+        if each == 1:
+            return values
+        return [values[i : i + each] for i in range(0, len(values), each)]
+
+    def readDoubleArray(self, array, size):
+        values = self._read_array(b"D", "d", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readFloatArray(self, array, size):
+        values = self._read_array(b"F", "f", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readIntArray(self, array, size):
+        values = self._read_array(b"I", "i", 1, size)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, values)
+        return _ok()
+
+    def readDoubleVectorArray(self, array, arraySize):
+        values = self._read_array(b"V", "d", 3, arraySize)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, [_om1.MVector(v[0], v[1], v[2]) for v in values])
+        return _ok()
+
+    def readFloatVectorArray(self, array, arraySize):
+        values = self._read_array(b"W", "f", 3, arraySize)
+        if values is None:
+            return _bad()
+        _om1._arr_fill(array, [_om1.MFloatVector(v[0], v[1], v[2]) for v in values])
+        return _ok()
+
+    def readInt32(self):
+        if self._tag() != b"i":
+            return 0
+        raw = self._read(4)
+        return 0 if raw is None else _struct.unpack("<i", raw)[0]
+
+    # Channel names
+
+    def writeChannelName(self, name):
+        if not self._write(b"C"):
+            return _bad()
+        return _ok() if self._write_string(name) else _bad()
+
+    def findChannelName(self, name):
+        wanted = str(name)
+        while True:
+            at = self._stream.tell() if self._stream is not None else 0
+            tag = self._tag()
+            if tag is None:
+                return _bad(_om1.MStatus.kNotFound)
+            if tag == b"C":
+                found = self._read_string()
+                if found is None:
+                    return _bad(_om1.MStatus.kNotFound)
+                if found == wanted:
+                    self._stream.seek(at)
+                    return _ok()
+            elif not self._skip(tag):
+                return _bad(_om1.MStatus.kNotFound)
+
+    def readChannelName(self, name):
+        if self._tag() != b"C":
+            return _bad(_om1.MStatus.kEndOfFile)
+        found = self._read_string()
+        if found is None:
+            return _bad(_om1.MStatus.kEndOfFile)
+        _fill_string(name, found)
+        return _ok()
+
+    # Descriptions
+
+    def handlesDescription(self):
+        return False
+
+    def readDescription(self, description, descriptionFileLocation, baseFileName):
+        return _bad(_om1.MStatus.kNotImplemented)
+
+    def writeDescription(self, description, descriptionFileLocation, baseFileName):
+        return _bad(_om1.MStatus.kNotImplemented)
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Geometry data
+
+
+class MPxGeometryData(MPxData):
+    """A plug-in geometry value: a component iterator and a matrix, over the plug-in data base.
+
+    The host has no geometry iterator to hand out, so the default iterator is empty, as the reference's base class
+    is. A subclass that holds real geometry replaces it. copy, typeId and name are pure in the reference, so the base
+    raises until a subclass supplies them.
+    """
+
+    def __init__(self):
+        MPxData.__init__(self)
+        self._matrix = _om1.MMatrix()
+
+    def iterator(self, componentList, component, useComponents, world=False):
+        return None
+
+    def updateCompleteVertexGroup(self, component):
+        return False
+
+    def deleteComponent(self, compList):
+        return False
+
+    def deleteComponentsFromGroups(self, compList, groupIdArray, groupComponentArray):
+        return False
+
+    def smartCopy(self, srcGeom):
+        if isinstance(srcGeom, MPxGeometryData):
+            self._matrix = _om1.MMatrix(srcGeom._matrix)
+            return True
+        return False
+
+    def copy(self, src):
+        MPxData.copy(self, src)
+
+    def typeId(self):
+        return MPxData.typeId(self)
+
+    def name(self):
+        return MPxData.name(self)
+
+    def setMatrix(self, matrix):
+        self._matrix = _om1.MMatrix(matrix)
+        return None
+
+    def matrix(self, out=None):
+        if out is None:
+            return _om1.MMatrix(self._matrix)
+        _om1._copy(out, self._matrix)
+        return True
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Topology evaluation
+
+
+class MPxTopologyEvaluator:
+    """A topology evaluator's active flag and its evaluation hooks.
+
+    The host builds no evaluation graph of its own, so the hooks take the graph and cluster the caller passes and do
+    nothing; a subclass replaces them with the work it wants done.
+    """
+
+    def __init__(self):
+        self._active = False
+
+    @staticmethod
+    def className():
+        return "MPxTopologyEvaluator"
+
+    def active(self, ret=None):
+        _om1._put(ret, _om1.MStatus.kSuccess)
+        return self._active
+
+    def setActive(self, isNowActive, ret=None):
+        self._active = bool(isNowActive)
+        _om1._put(ret, _om1.MStatus.kSuccess)
+        return None
+
+    def markIfSupported(self, node):
+        return node is None or isinstance(node, _om2.MEvaluationNode)
+
+    def preMakeTopology(self, graph):
+        return None
+
+    def makeTopology(self, cluster):
+        return False
+
+    def postMakeTopology(self, graph):
+        return None
