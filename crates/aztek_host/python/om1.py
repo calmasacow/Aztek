@@ -5625,6 +5625,51 @@ MFnStringData = _v1(_om2.MFnStringData)
 MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
+class MFnLatticeData(MFnGeometryData):
+    """Lattice geometry as a value.
+
+    The host has no latticeData channel on a node, so create() makes a data object held by the Python API for the
+    session. It carries no lattice geometry, so lattice() answers the null object.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kLatticeData:
+            return
+        _fail(message="(kInvalidParameter): Object is not lattice data")
+
+    def type(self):
+        return MFn.kLatticeData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn, o._data = "data", _om2.MFn.kLatticeData, None
+        self._obj = o
+        return MObject(o)
+
+    def lattice(self, status=None):
+        _ns_status(status)
+        self._check(self._obj)
+        held = getattr(self._obj, "_data", None)
+        if isinstance(held, _om2.MObject) and not held.isNull():
+            return held
+        return MObject()
+
+    @staticmethod
+    def className():
+        return "MFnLatticeData"
+
+
 class MFnArrayAttrsData(MFnData):
     """The named vector, double, int and string arrays of a dynamics array-attrs value."""
 

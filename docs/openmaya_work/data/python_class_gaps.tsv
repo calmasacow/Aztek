@@ -93,7 +93,7 @@ MFnGenericAttribute	maya.OpenMaya	present	11	88	0			kDelete; kNothing; kNothingC
 MFnGeometryData	maya.OpenMaya	present	32	32	0			
 MFnIntArrayData	maya.OpenMaya	present	10	10	0			
 MFnLambertShader	maya.OpenMaya	present	27	27	0			
-MFnLatticeData		missing class	6	0	6	(whole class)		
+MFnLatticeData	maya.OpenMaya	present	6	45	0			
 MFnLayeredShader	maya.OpenMaya	present	17	17	0			
 MFnLight	maya.OpenMaya	present	25	25	0			
 MFnLightDataAttribute		missing class	8	0	8	(whole class)		
