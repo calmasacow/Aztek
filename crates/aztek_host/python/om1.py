@@ -1265,6 +1265,126 @@ MFnDependencyNode = _v1(
 )
 
 
+class MFnAnisotropyShader(MFnDependencyNode):
+    """The anisotropic material: its highlight direction, spread and refraction."""
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if obj._kind == "node" and obj.apiType() != _om2.MFn.kAnisotropy:
+            _om2._fail(message="Object is not an anisotropic shader")
+
+    def _node(self):
+        return _om2.MFnDependencyNode(self._obj).name()
+
+    def _exists(self, attr):
+        try:
+            _om2._cmds.getAttr(self._node() + "." + attr)
+            return True
+        except Exception:
+            return False
+
+    def _add(self, attr, short, color=False, kind="double"):
+        if self._exists(attr):
+            return
+        n = _om2.MFnNumericAttribute()
+        if color:
+            a = n.createColor(attr, short)
+        elif kind == "bool":
+            a = n.create(attr, short, _om2.MFnNumericData.kBoolean, False)
+        else:
+            a = n.create(attr, short, _om2.MFnNumericData.kDouble, 0.0)
+        _om2.MFnDependencyNode(self._obj).addAttribute(a)
+
+    def _ensure(self):
+        for attr, short, color, kind in (
+            ("tangentUCamera", "tuc", True, "double"),
+            ("tangentVCamera", "tvc", True, "double"),
+            ("correlationX", "cx", False, "double"),
+            ("correlationY", "cy", False, "double"),
+            ("anisotropicReflectivity", "ar", False, "bool"),
+        ):
+            self._add(attr, short, color, kind)
+        if not self._exists("angle"):
+            self._add("angle", "a")
+
+    def _get(self, attr, default=0.0):
+        try:
+            return _om2._cmds.getAttr(self._node() + "." + attr)
+        except Exception:
+            return default
+
+    def _set(self, attr, *value):
+        self._ensure()
+        _om2._cmds.setAttr(self._node() + "." + attr, *value)
+
+    def create(self, UIvisible=True, status=None):
+        name = _om2._cmds.createNode("anisotropic", skipSelect=True)
+        self._obj = _om2.MSelectionList().add(name).getDependNode(0)
+        self._ensure()
+        _put(status, 0)
+        return _to1(self._obj)
+
+    def tangentUCamera(self, status=None):
+        _put(status, 0)
+        return _to1(_om2.MColor(*self._get("tangentUCamera", [0.0, 0.0, 0.0])))
+
+    def setTangentUCamera(self, value):
+        self._set("tangentUCamera", value.r, value.g, value.b)
+
+    def tangentVCamera(self, status=None):
+        _put(status, 0)
+        return _to1(_om2.MColor(*self._get("tangentVCamera", [0.0, 0.0, 0.0])))
+
+    def setTangentVCamera(self, value):
+        self._set("tangentVCamera", value.r, value.g, value.b)
+
+    def correlationX(self, status=None):
+        _put(status, 0)
+        return float(self._get("correlationX", 0.0))
+
+    def setCorrelationX(self, value):
+        self._set("correlationX", float(value))
+
+    def correlationY(self, status=None):
+        _put(status, 0)
+        return float(self._get("correlationY", 0.0))
+
+    def setCorrelationY(self, value):
+        self._set("correlationY", float(value))
+
+    def roughness(self, status=None):
+        _put(status, 0)
+        return float(self._get("roughness", 0.7))
+
+    def setRoughness(self, value):
+        self._set("roughness", float(value))
+
+    def rotateAngle(self, status=None):
+        _put(status, 0)
+        return float(self._get("angle", 0.0))
+
+    def setRotateAngle(self, value):
+        self._set("angle", float(value))
+
+    def refractiveIndex(self, status=None):
+        _put(status, 0)
+        return float(self._get("refractiveIndex", 1.0))
+
+    def setRefractiveIndex(self, value):
+        self._set("refractiveIndex", float(value))
+
+    def anisotropicReflectivity(self, status=None):
+        _put(status, 0)
+        return bool(self._get("anisotropicReflectivity", False))
+
+    def setAnisotropicReflectivity(self, value):
+        self._set("anisotropicReflectivity", bool(value))
+
+    @staticmethod
+    def className():
+        return "MFnAnisotropyShader"
+
+
 def _dag_get_path(self, path=None):
     p = _om2.MFnDagNode.getPath(self)
     if path is None:

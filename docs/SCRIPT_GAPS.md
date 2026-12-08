@@ -790,3 +790,4 @@ the script uses it.
 - OpenMaya.MTesselationParams: the class holds every fitting setting and copies them, but the host's surface tesselation reads its own options, so the settings do not yet drive MFnNurbsSurface tesselation
 - OpenMaya.MString: wide characters are Python text, so asWChar/setWChar/substringW/indexW/rindexW are the narrow calls on the same text
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
+- OpenMaya.MFnAnisotropyShader: rotateAngle is the host anisotropic material's angle attribute; tangentUCamera, tangentVCamera, correlationX, correlationY and anisotropicReflectivity are added as dynamic attributes when a shader is created and are kept, but the host shader does not read them
