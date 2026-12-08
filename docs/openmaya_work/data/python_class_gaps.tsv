@@ -243,7 +243,7 @@ MStreamUtils	maya.OpenMaya	present	12	12	0
 MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource		missing class	4	0	4	(whole class)		
-MStringResourceId		missing class	5	0	5	(whole class)		
+MStringResourceId	maya.OpenMaya	present	5	4	0			
 MSyntax	maya.OpenMaya	present	18	32	0			
 MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		

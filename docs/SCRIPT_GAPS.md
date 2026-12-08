@@ -913,3 +913,4 @@ the script uses it.
 - OpenMaya.MGraphNodeIterator: the host has no evaluation manager or evaluator clusters, so the walk is finished from the start and the current node is empty; next and reset do nothing.
 - OpenMaya.MFnLatticeData: the host has no latticeData channel on a node, so create() makes a data object held by the Python API for the session; it carries no lattice geometry, so lattice() answers the null object.
 - OpenMaya.MEvaluationGraph: the host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value with a false partialEvaluation and a fresh graph from ownerGraph.
+- OpenMaya.MStringResourceId: the host has no string-resource catalogue, so the id, key and default text are only the name a script passes on; equality compares all three fields.

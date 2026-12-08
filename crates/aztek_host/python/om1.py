@@ -1044,6 +1044,56 @@ class MUniqueString:
         return "MUniqueString(%r)" % (self._s,)
 
 
+class MStringResourceId:
+    """What names one string resource: its plug-in id, its key and the default text.
+
+    Two ids are equal when all three fields are, as the reference compares them. The host has no string-resource
+    catalogue, so the value is only the name a script passes on.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, plugin_id=None, key_string=None, default_value=None):
+        if isinstance(plugin_id, MStringResourceId):
+            self._plugin = plugin_id._plugin
+            self._key = plugin_id._key
+            self._default = plugin_id._default
+            return
+        self._plugin = "" if plugin_id is None else str(plugin_id)
+        self._key = "" if key_string is None else str(key_string)
+        self._default = "" if default_value is None else str(default_value)
+
+    def pluginId(self):
+        return self._plugin
+
+    def keyString(self):
+        return self._key
+
+    def defaultValue(self):
+        return MString(self._default)
+
+    def __eq__(self, other):
+        if not isinstance(other, MStringResourceId):
+            return NotImplemented
+        return (self._plugin, self._key, self._default) == (other._plugin, other._key, other._default)
+
+    def __ne__(self, other):
+        r = self.__eq__(other)
+        return r if r is NotImplemented else not r
+
+    def __hash__(self):
+        return hash((self._plugin, self._key, self._default))
+
+    def __repr__(self):
+        return "MStringResourceId(%r, %r, %r)" % (self._plugin, self._key, self._default)
+
+    @staticmethod
+    def className():
+        return "MStringResourceId"
+
+
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
