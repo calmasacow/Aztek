@@ -747,3 +747,7 @@ the script uses it.
 - panelEditor: putCurrentNamedLayoutOnShelf: needs a shelf top level (the layout label is kept in optionVar peShelfLayoutRequest when there is none)
 - panelEditor: panelEd_UpdateLayoutEditTab/panelEd_LayoutEditUpdateBtnAction: needs paneLayout configuration and pane size queries on the main pane (the preview falls back to a single pane)
 - panelEditor: deleteNamedPanelLayout: needs a way to remove a panelConfiguration (the name is kept in optionVar peDeletedConfigs and left out of the lists)
+- AEpolyReduceTemplate: (file): needs polyReduce symmetryPlane (the symmetry plane is bound to the node's sx, sy, sz and sw channels)
+- AEpolyReduceTemplate: AEpolyReduceRecordTermResults/AEpolyReduceTermField: needs percentageAchieved, vertexCountAchieved and triangleCountAchieved (the last target values are cached in optionVar pe_<achieved>_<node>)
+- AEpolyReduceTemplate: AEpolyReduceHistoryNew/AEpolyReduceHistoryReplace: needs the legacy border, line and detail attributes (their sliders are left out when the node has no such channels)
+- AEpolyReduceTemplate: (file): the native Attribute Editor does not build the callCustom history rows, so the template records them but the procedures build and update the controls when called directly

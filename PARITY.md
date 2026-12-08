@@ -6933,3 +6933,17 @@ states, and `panelEd_LayoutEditFixedChange` and `panelEd_LayoutEditUpdateBtnActi
 the shelf. Layouts use `panelConfiguration` objects; history, new panels and the shelf fall back to option variables
 where the host has no command; `docs/SCRIPT_GAPS.md` records the rest. Tests are
 `crates/aztek_host/tests/procs_panel_editor.rs` and the batch script `crates/aztek_host/tests/batch/panel_editor.mel`.
+
+## polyReduce Attribute Editor
+
+08/12/2026. `AEpolyReduceTemplate` records the custom history row and suppresses the channels the panel replaces;
+`AEpolyReduceHistoryNew` and `AEpolyReduceHistoryReplace` build and reattach the version menu, both algorithms' rows,
+termination, shape, feature preservation, advanced options and legacy sliders. `AEpolyReduceVersionChanged` shows one
+algorithm at a time, `AEpolyReduceTriangulateChanged` and `AEpolyReduceUpdateSymmetry` set the dependent enable states,
+`AEpolyReduceTermField`, `AEpolyReduceTerminationChanged`, `AEpolyReduceTermUIChanged`, `AEpolyReduceTermAttrChanged` and
+`AEpolyReduceRecordTermResults` keep the termination target and its last result, `AEpolyReduceCheckBoxSliderEnable` the
+preservation sliders, and `polyReduceStringControlGrpUIChanged`/`polyReduceStringControlGrpAttrChanged` the vertex map
+name. The achieved counts and the legacy channels are not on the node here, so option variables and the sx/sy/sz/sw
+channels stand in; `docs/SCRIPT_GAPS.md` records the rest. Tests are
+`crates/aztek_host/tests/procs_poly_reduce_template.rs` and the batch script
+`crates/aztek_host/tests/batch/poly_reduce_template.mel`.
