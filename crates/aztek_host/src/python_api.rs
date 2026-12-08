@@ -212,6 +212,7 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
                     "parent": g.parent(id),
                     "children": g.children(id),
                     "intermediate": dag && n.bool(DagNode::INTERMEDIATE_OBJECT),
+                    "referenced": n.reference_id() != 0,
                 })
             }
             "node.attrs" => {
@@ -246,6 +247,17 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
                 let p = g.plug(text_of(a, "name")?).map_err(|e| e.to_string())?;
                 json!(g.existing_elements(&p))
             }
+            "plug.default" => {
+                let p = g.plug(text_of(a, "name")?).map_err(|e| e.to_string())?;
+                let value = g.peek(&p).ok_or_else(|| "(kInvalidParameter): no such plug".to_string())?;
+                let stored = g.attr(&p).stored_default().clone();
+                let default = if p.component >= 0 {
+                    aztek_scene::plug::PlugValue::Float(stored.as_vec3()[p.component as usize])
+                } else {
+                    stored
+                };
+                json!(value == default)
+            }
             "dag.matrices" => {
                 let id = id_of(a)?;
                 let n = g.node(id).ok_or("(kInvalidParameter): Object does not exist")?;
@@ -262,13 +274,16 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
             _ => unreachable!(),
         })
     };
-    const READS: &[&str] = &["node.find", "node.exists", "node.all", "node.roots", "node.info", "node.attrs", "node.connections", "plug.info", "plug.connections", "plug.elements", "dag.matrices"];
+    const READS: &[&str] = &["node.find", "node.exists", "node.all", "node.roots", "node.info", "node.attrs", "node.connections", "plug.info", "plug.connections", "plug.elements", "plug.default", "dag.matrices"];
     READS.contains(&op).then(r)
 }
 
 pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
     let g = &mut core.s.graph;
     if op == "dag.matrices" {
+        g.evaluate();
+    }
+    if op == "plug.default" && a.get("evaluate").and_then(Value::as_bool).unwrap_or(true) {
         g.evaluate();
     }
     if let Some(r) = read_query(g, op, a) {
