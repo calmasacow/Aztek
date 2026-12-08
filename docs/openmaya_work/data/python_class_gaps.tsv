@@ -114,7 +114,7 @@ MFnNurbsSurfaceData		missing class	5	0	5	(whole class)
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
 MFnPhongShader		missing class	7	0	7	(whole class)		
-MFnPlugin	maya.OpenMaya	present	70	20	50	addMenuItem; deregisterAnimCurveInterpolator; deregisterAttributePatternFactory; deregisterCacheFormat; deregisterConstraintCommand; deregisterContextCommand; deregisterControlCommand; deregisterDevice; deregisterDisplayFilter; deregisterDragAndDropBehavior; deregisterEvaluator; deregisterIkSolver; deregisterImageFile; deregisterModelEditorCommand; deregisterRenderPassImpl; deregisterRenderer; deregisterTopologyEvaluator; deregisterURIFileResolver; findPlugin; getCallableInfo; isNodeRegistered; matrixTypeIdFromXformId; registerAnimCurveInterpolator; registerAttributePatternFactory; registerBakeEngine; registerCacheFormat; registerConstraintCommand; registerContextCommand; registerControlCommand; registerDevice; registerDisplayFilter; registerDragAndDropBehavior; registerEvaluator; registerIkSolver; registerImageFile; registerMaterialInfo; registerModelEditorCommand; registerRenderPassImpl; registerRenderer; registerTopologyEvaluator; registerTransform; registerUIStrings; registerURIFileResolver; registeringCallableScript; removeMenuItem; setCallableInfo; setRegisteringCallableScript; setVersion; unregisterBakeEngine; unregisterMaterialInfo		
+MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	7	1	constData		
 MFnPointArrayData		missing class	10	0	10	(whole class)		
 MFnPointLight		missing class	5	0	5	(whole class)		
