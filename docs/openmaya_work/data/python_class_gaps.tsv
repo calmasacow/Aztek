@@ -170,7 +170,7 @@ MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector		missing class	6	0	6	(whole class)		
 MMeshSmoothOptions	maya.OpenMaya	present	27	27	0			
-MMessage	maya.OpenMaya	present	8	7	3	registeringCallableScript; setRegisteringCallableScript; stopRegisteringCallableScript		
+MMessage	maya.OpenMaya	present	8	10	0			
 MModelMessage		missing class	6	0	6	(whole class)		
 MMutexLock		missing class	5	0	5	(whole class)		
 MNamespace		missing class	18	0	18	(whole class)		
