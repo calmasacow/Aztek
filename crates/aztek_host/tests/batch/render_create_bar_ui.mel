@@ -1,0 +1,48 @@
+// renderCreateBarUI through the bundled script, with no display: the categories, the node tree, the favourites, the
+// 2D texture options and the managed form.
+
+source renderCreateBarUI;
+
+if (`mayaNumNodeCategories` != 14)
+    error "The category count is wrong.";
+string $category[] = `mayaGetNodeCategory(3)`;
+if ($category[1] != "texture/2d")
+    error "The 2D texture category is wrong.";
+
+window -title "Bar" rbBatchWin;
+columnLayout rbBatchCol;
+formLayout rbBatchParent;
+string $bar = renderCreateBarUI("rbBatchParent");
+if (!`formLayout -query -manage $bar`)
+    error "The bar is not managed.";
+renderCreateBarUIManage($bar, 0);
+if (`renderCreateBarUIIsManaged($bar)` != 0)
+    error "The bar was not hidden.";
+
+string $lister = createRenderNodeTreeLister("", "shader/surface");
+if (!`treeView -query -itemExists "Maya/Surface" $lister`)
+    error "The surface category was not listed.";
+string $shaderTypes[] = `treeView -query -children "Maya/Surface" $lister`;
+if (size($shaderTypes) == 0)
+    error "No shader type was listed.";
+
+refreshRenderNodeTreeLister($lister, "", "");
+if (!`treeView -query -itemExists "Maya/2D Textures" $lister`)
+    error "The refresh did not list every category.";
+
+string $favourites[] = `renderCreateBarFavorites()`;
+if (size($favourites) != 18)
+    error "The default favourites are wrong.";
+
+string $textureLister = createRenderNodeTreeLister("", "texture/2d");
+string $textureTypes[] = `treeView -query -children "Maya/2D Textures" $textureLister`;
+if (size($textureTypes) == 0)
+    error "No 2D texture type was listed.";
+treeView -edit -selectItem $textureTypes[0] 1 $textureLister;
+menu rbBatchTextureMenu;
+renderCreateBarPopupMenuCB($textureLister, "rbBatchTextureMenu");
+if (`menu -query -numberOfItems rbBatchTextureMenu` != 3)
+    error "The 2D texture menu is incomplete.";
+renderCreateBarPopupCreate2DTexture($textureTypes[0], $textureLister, "stencil");
+
+deleteUI -window rbBatchWin;

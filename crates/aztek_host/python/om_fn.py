@@ -413,7 +413,7 @@ class MFnDependencyNode(MFnBase):
 
     @property
     def isLocked(self):
-        return _CBool(False)
+        return _CBool(_api("node.info", id=self._id())["locked"])
 
     @property
     def isShared(self):
@@ -533,6 +533,8 @@ def _add_dynamic(node, spec, parent=None):
         kw["multi"] = True
     if spec.get("nice"):
         kw["niceName"] = spec["nice"]
+    if spec.get("categories"):
+        kw["category"] = list(spec["categories"])
     if spec.get("default") is not None and t in ("float", "int", "bool", "enum"):
         kw["defaultValue"] = spec["default"]
     for k, f in (("min", "minValue"), ("max", "maxValue"), ("softMin", "softMinValue"), ("softMax", "softMaxValue")):
@@ -817,6 +819,41 @@ def _set_vec_attr(name, v):
 
 class MFnTransform(MFnDagNode):
     kScaleMinLimit = 0
+    kScaleMinX = 0
+    kScaleMaxX = 1
+    kScaleMinY = 2
+    kScaleMaxY = 3
+    kScaleMinZ = 4
+    kScaleMaxZ = 5
+    kShearMinXY = 6
+    kShearMaxXY = 7
+    kShearMinXZ = 8
+    kShearMaxXZ = 9
+    kShearMinYZ = 10
+    kShearMaxYZ = 11
+    kRotateMinX = 12
+    kRotateMaxX = 13
+    kRotateMinY = 14
+    kRotateMaxY = 15
+    kRotateMinZ = 16
+    kRotateMaxZ = 17
+    kTranslateMinX = 18
+    kTranslateMaxX = 19
+    kTranslateMinY = 20
+    kTranslateMaxY = 21
+    kTranslateMinZ = 22
+    kTranslateMaxZ = 23
+
+    _limit_attr = "aztekTransformLimits"
+    _rest_attr = "aztekRestTransform"
+
+    # The 24 limits in enum order: a value each, then whether each is on.
+    _limit_defaults = (
+        [0.001, 1000.0, 0.001, 1000.0, 0.001, 1000.0]
+        + [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0]
+        + [-360.0, 360.0, -360.0, 360.0, -360.0, 360.0]
+        + [-100000.0, 100000.0, -100000.0, 100000.0, -100000.0, 100000.0]
+    )
 
     def _check(self, obj):
         if not obj.hasFn(MFn.kTransform):
@@ -833,6 +870,12 @@ class MFnTransform(MFnDagNode):
 
     def _has(self, a):
         return _node_has_attr(self._nm(), a)
+
+    def _hidden_array(self, name):
+        if not self._has(name):
+            _cmds.addAttr(self._nm(), longName=name, dataType="doubleArray", hidden=True)
+        v = _cmds.getAttr(self._attr(name))
+        return [float(x) for x in v] if isinstance(v, (list, tuple)) else []
 
     def _parent_matrix(self):
         return MMatrix(_api("dag.matrices", id=self._id())["parent"])
@@ -854,6 +897,9 @@ class MFnTransform(MFnDagNode):
         if space == MSpace.kWorld:
             return MVector(MPoint(t) * self._parent_matrix())
         return MVector(t)
+
+    def getTranslation(self, space=MSpace.kTransform):
+        return self.translation(space)
 
     def setTranslation(self, vector, space=MSpace.kTransform):
         v = vector
@@ -921,6 +967,9 @@ class MFnTransform(MFnDagNode):
         cur = self._euler().asQuaternion()
         out = q * cur if space in (MSpace.kObject, MSpace.kPreTransform) else cur * q
         return self.setRotation(out)
+
+    def rotateByQuaternion(self, x, y, z, w, space=MSpace.kTransform):
+        return self.rotateBy(MQuaternion(x, y, z, w), space)
 
     def rotateOrientation(self, space=MSpace.kTransform):
         if not self._has("rotateAxis"):
@@ -1028,8 +1077,73 @@ class MFnTransform(MFnDagNode):
         _set_vec_attr(self._attr("scalePivotTranslate"), tm._spt)
         return self
 
-    def resetFromRestPosition(self):
+    def set(self, transform):
+        return self.setTransformation(transform)
+
+    # Rest position, limits
+
+    def restPosition(self):
+        if not self._has(self._rest_attr):
+            return self.transformation()
+        v = self._hidden_array(self._rest_attr)
+        if len(v) != 16:
+            return self.transformation()
+        return MTransformationMatrix(MMatrix(v))
+
+    def setRestPosition(self, matrix):
+        if not isinstance(matrix, MTransformationMatrix):
+            _fail()
+        if not self._has(self._rest_attr):
+            _cmds.addAttr(self._nm(), longName=self._rest_attr, dataType="doubleArray", hidden=True)
+        _cmds.setAttr(self._attr(self._rest_attr), list(matrix.asMatrix()), type="doubleArray")
         return self
+
+    def resetFromRestPosition(self):
+        if not self._has(self._rest_attr):
+            return self
+        return self.setTransformation(self.restPosition())
+
+    def clearRestPosition(self):
+        if self._has(self._rest_attr):
+            _cmds.deleteAttr(self._attr(self._rest_attr))
+        return self
+
+    def _limit_state(self):
+        v = self._hidden_array(self._limit_attr) if self._has(self._limit_attr) else []
+        if len(v) != 2 * len(self._limit_defaults):
+            return list(self._limit_defaults) + [0.0] * len(self._limit_defaults)
+        return v
+
+    def _store_limit_state(self, v):
+        if not self._has(self._limit_attr):
+            _cmds.addAttr(self._nm(), longName=self._limit_attr, dataType="doubleArray", hidden=True)
+        _cmds.setAttr(self._attr(self._limit_attr), list(v), type="doubleArray")
+        return self
+
+    def _limit_slot(self, kind):
+        n = len(self._limit_defaults)
+        if not isinstance(kind, int) or isinstance(kind, bool) or not 0 <= kind < n:
+            _fail(message="Unknown limit type")
+        return kind
+
+    def isLimited(self, kind):
+        v = self._limit_state()
+        return v[len(self._limit_defaults) + self._limit_slot(kind)] != 0.0
+
+    def limitValue(self, kind):
+        return self._limit_state()[self._limit_slot(kind)]
+
+    def setLimit(self, kind, value):
+        slot = self._limit_slot(kind)
+        v = self._limit_state()
+        v[slot] = float(value)
+        return self._store_limit_state(v)
+
+    def enableLimit(self, kind, flag):
+        slot = self._limit_slot(kind)
+        v = self._limit_state()
+        v[len(self._limit_defaults) + slot] = 1.0 if flag else 0.0
+        return self._store_limit_state(v)
 
 
 def _strip_scale(m):
@@ -1837,10 +1951,11 @@ class MFnAttribute(MFnBase):
                     spec.update(
                         short=i["short"], type=i["type"], array=i["array"], input=i["input"] or not i["output"],
                         keyable=i["keyable"], storable=i["storable"], hidden=i["hidden"], channelBox=i["channelBox"],
-                        color=i["color"], nice=i["nice"] or "", dynamic=i["user"],
+                        color=i["color"], nice=i["nice"] or "", dynamic=i["user"], extension=i.get("extension", False),
                     )
                     if i.get("children"):
                         spec["children"] = list(i["children"])
+            self._obj._attr = spec
             s = spec
         return s
 
@@ -1871,6 +1986,142 @@ class MFnAttribute(MFnBase):
     indeterminant = _attr_prop("indeterminant", False)
     dynamic = _attr_prop("dynamic", False)
     niceName = _attr_prop("nice", "")
+    internal = _attr_prop("internal", False)
+
+    def setInternal(self, state):
+        self._spec()["internal"] = bool(state)
+        return self
+
+    def isProxyAttribute(self):
+        return bool(self._spec().get("proxy", False))
+
+    def setProxyAttribute(self, state):
+        self._spec()["proxy"] = bool(state)
+        return self
+
+    def isExtension(self):
+        return bool(self._spec().get("extension", False))
+
+    def isChannelBoxFlagSet(self):
+        return bool(self._spec().get("channelBox", False))
+
+    def accepts(self, item):
+        spec = self._spec()
+        kind = spec.get("type", "float")
+        if isinstance(item, MTypeId):
+            if item.id() == 0:
+                return False
+            if kind == "data" and spec.get("dataType"):
+                entry = _data_classes.get(spec["dataType"])
+                return bool(entry and entry["id"] == item.id())
+            return spec.get("typeId") == item.id()
+        code = int(item)
+        if code == MFnData.kInvalid:
+            return False
+        if kind in ("float", "int", "bool", "enum", "vec3"):
+            return code == MFnData.kNumeric
+        if kind == "matrix":
+            return code == MFnData.kMatrix
+        if kind == "string":
+            return code == MFnData.kString
+        if kind == "mesh":
+            return code == MFnData.kMesh
+        if kind == "data":
+            return code == spec.get("data", MFnData.kPlugin)
+        return False
+
+    def acceptsAttribute(self, attribute):
+        mine, other = self._spec(), attribute._spec()
+        a, b = mine.get("type", "float"), other.get("type", "float")
+        numbers = ("float", "int", "bool", "enum")
+        if a in numbers or a == "vec3":
+            if b not in numbers and b != "vec3":
+                return False
+            return (a == "vec3") == (b == "vec3")
+        if a != b:
+            return False
+        if a == "data":
+            return mine.get("data", MFnData.kPlugin) == other.get("data", MFnData.kPlugin)
+        return True
+
+    def parent(self):
+        parent = self._spec().get("parent")
+        if not parent:
+            return MObject()
+        node = self._obj._data
+        if isinstance(node, int) and not isinstance(node, bool):
+            try:
+                for d in _api("node.attrs", id=node):
+                    if d["long"] == parent:
+                        return _attr_object(node, parent, d["type"])
+            except RuntimeError:
+                pass
+        o = MObject()
+        o._kind = "attr"
+        o._attr = {"name": parent, "short": "", "type": "compound"}
+        o._fn = MFn.kCompoundAttribute
+        return o
+
+    _CMD_TYPES = {"float": "double", "int": "long", "bool": "bool", "enum": "enum", "vec3": "double3", "matrix": "matrix"}
+
+    def getAddAttrCmd(self, useLongName=False):
+        s = self._spec()
+        kind = s.get("type", "float")
+        short, long = s.get("short", ""), s["name"]
+        f = (lambda long, short: "-" + long) if useLongName else (lambda long, short: "-" + short)
+        parts = ["\taddAttr"]
+        if s.get("cached", True):
+            parts += [f("cachedInternally", "ci"), "true"]
+        if s.get("keyable"):
+            parts += [f("keyable", "k"), "true"]
+        if s.get("hidden"):
+            parts += [f("hidden", "h"), "true"]
+        if s.get("array"):
+            parts += [f("multi", "m"), "true"]
+        if short:
+            parts += [f("shortName", "sn"), '"%s"' % short]
+        parts += [f("longName", "ln"), '"%s"' % long]
+        for category in s.get("categories") or []:
+            parts += [f("category", "ct"), '"%s"' % category]
+        if s.get("nice"):
+            parts += [f("niceName", "nn"), '"%s"' % s["nice"]]
+        if kind in self._CMD_TYPES:
+            parts += [f("attributeType", "at"), '"%s"' % self._CMD_TYPES[kind]]
+        elif kind in ("string", "mesh", "data"):
+            parts += [f("dataType", "dt"), '"%s"' % (s.get("dataType") or kind)]
+        if s.get("usedAsColor"):
+            parts += [f("usedAsColor", "uac"), "true"]
+        if s.get("usedAsFilename"):
+            parts += [f("usedAsFilename", "uaf"), "true"]
+        default = s.get("default")
+        if default is not None and kind in ("float", "int", "bool", "enum"):
+            parts += [f("defaultValue", "dv"), str(default)]
+        for key, names in (("min", ("minValue", "min")), ("max", ("maxValue", "max")), ("softMin", ("softMinValue", "smn")), ("softMax", ("softMaxValue", "smx"))):
+            if s.get(key) is not None:
+                parts += [f(*names), str(s[key])]
+        if kind == "enum" and s.get("enum"):
+            parts += [f("enumName", "en"), '"%s"' % ":".join(s["enum"])]
+        return " ".join(parts) + ";"
+
+    def hasCategory(self, category):
+        return category in (self._spec().get("categories") or [])
+
+    def addToCategory(self, category):
+        categories = self._spec().setdefault("categories", [])
+        if category not in categories:
+            categories.append(category)
+        return self
+
+    def removeFromCategory(self, category):
+        categories = self._spec().get("categories") or []
+        if category not in categories:
+            _fail(message="Cannot find item of required type")
+        categories.remove(category)
+        return self
+
+    def getCategories(self, categories):
+        categories[:] = list(self._spec().get("categories") or [])
+        return self
 
     @property
     def storable(self):

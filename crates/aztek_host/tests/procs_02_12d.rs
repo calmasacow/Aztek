@@ -219,12 +219,15 @@ fn add_and_remove_influence() {
 #[test]
 fn window_procedures_open_aztek_windows() {
     let mut c = Core::new();
+    // Without the interface they only warn.
+    ok(&mut c, "namespaceEditor;");
     let _ = aztek_host::take_ui_requests_for_tests();
     // The shell hands its runtime commands to the host at start.
-    let names = ["ComponentEditor", "SpreadSheetEditor", "ShelfEditor", "PreferencesWindow", "HypergraphDGWindow", "HypergraphHierarchyWindow", "RenderGlobalsWindow"];
+    let names = ["NamespaceEditor", "ComponentEditor", "SpreadSheetEditor", "ShelfEditor", "PreferencesWindow", "HypergraphDGWindow", "HypergraphHierarchyWindow", "RenderGlobalsWindow"];
     let list: Vec<serde_json::Value> = names.iter().map(|n| json!([n, "", "Windows"])).collect();
     aztek_host::ui_cmds::register_ui_names(&mut c.s, &json!(list));
     for (call, want) in [
+        ("namespaceEditor;", "NamespaceEditor"),
         ("componentEditorWindow;", "ComponentEditor"),
         ("SpreadSheetWindow;", "SpreadSheetEditor"),
         ("shelfEditorDialog;", "ShelfEditor"),

@@ -952,6 +952,20 @@ fn namespaces() {
 }
 
 #[test]
+fn new_scene_clears_the_previous_namespace() {
+    let mut s = Session::new();
+    run(&mut s, "namespace", json!({"add": "rig"}));
+    run(&mut s, "namespace", json!({"add": "controls", "parent": ":rig"}));
+    run(&mut s, "namespace", json!({"set": ":rig:controls"}));
+
+    run(&mut s, "file", json!({"newFile": true, "force": true}));
+
+    assert_eq!(run(&mut s, "namespaceInfo", json!({"cur": true})), ":");
+    assert_eq!(run(&mut s, "namespace", json!({"ex": ":rig"})), false);
+    assert_eq!(run(&mut s, "createNode", json!({"args": ["transform"], "n": "newObject"})), "newObject");
+}
+
+#[test]
 fn uuids() {
     let mut s = Session::new();
     run(&mut s, "polyCube", json!({"name": "a"}));

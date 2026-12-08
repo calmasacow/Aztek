@@ -12,7 +12,7 @@ class QCheckBox;
 namespace az {
 
 // A window by id: spreadSheet, componentEditor, connectionEditor, hypergraphHierarchy, hypergraphConnections,
-// channelControl, modelingToolkit, shapeEditor, expressionEditor, polySelectConstraint, alignObjects,
+// namespaceEditor, channelControl, modelingToolkit, shapeEditor, expressionEditor, polySelectConstraint, alignObjects,
 // searchReplace, addAttribute, editAttribute, deleteAttribute, gridOptions. Null for an id it doesn't know.
 QWidget* make_editor_window(const QString& id, QWidget* parent);
 

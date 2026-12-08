@@ -1,53 +1,143 @@
+//! The Namespace Editor's scripted callbacks: tree selection, the current namespace, rename and refresh, the
+//! button states and the options menu.
+
 use aztek_host::Core;
 use serde_json::{json, Value};
 
-fn mel(core: &mut Core, script: &str) -> Value {
-    core.mel_checked(script).unwrap_or_else(|error| panic!("{script}: {error}"))
+fn ok(c: &mut Core, src: &str) -> Value {
+    c.mel_checked(src).unwrap_or_else(|e| panic!("{src}: {e}"))
+}
+
+fn ledger_names() -> Vec<String> {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../parity/mel_procs.tsv"
+    ))
+    .unwrap();
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            (f.len() >= 4 && f[3] == "namespaceEditor.mel").then(|| f[0].to_string())
+        })
+        .collect()
+}
+
+fn editor(c: &mut Core) {
+    ok(c, "source namespaceTreeView; source namespaceEditor;");
+    ok(
+        c,
+        "window -title \"Namespaces\" neWin; columnLayout neCol;
+         button -label \"Set Current\" setCurrentNamespaceButton;
+         button -label \"Delete\" deleteButton;
+         button -label \"Collapse\" collapseButton;
+         button -label \"Add\" addButton;
+         button -label \"Select\" selectButton;
+         button -label \"List\" listButton;
+         global string $gEditorNamespaceTreeViewName;
+         $gEditorNamespaceTreeViewName = namespaceTreeView(1, \"editorRenameTreeViewItem\", \"treeViewChangeSelectCallback\");
+         menu neOptionsMenu;",
+    );
+    ok(c, "namespace -set \":\"; namespace -add alpha; namespace -set \":\"; namespace -add beta; namespace -set \":\";");
+    ok(c, "updateNamespaceEditor;");
 }
 
 #[test]
-fn namespace_editor_restores_selection_and_updates_menu_state() {
+fn every_ledger_procedure_is_defined() {
     let mut c = Core::new();
-    mel(&mut c, "namespace -add outer; namespace -add inner -parent :outer; namespaceEditor;");
-    assert_eq!(mel(&mut c, "window -exists namespaceEditor;"), json!(true));
-    assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:"));
-    assert_eq!(mel(&mut c, "button -q -enable deleteButton;"), json!(false));
-    assert_eq!(mel(&mut c, "menu -q -numberOfItems namespaceEditorHelp;"), json!(1));
+    ok(&mut c, "source namespaceEditor;");
+    let names = ledger_names();
+    assert_eq!(names.len(), 16, "the ledger lists the file's procedures");
+    for name in names {
+        assert_eq!(ok(&mut c, &format!("exists {name};")), json!(1), "{name}");
+    }
+}
 
-    let tree = "$gEditorNamespaceTreeViewName";
-    mel(&mut c, &format!("selectNamespaceTreeViewItem({tree}, {{\":noSuchNamespace\", \":outer:inner\", \":outer\"}});"));
-    assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:outer:inner|:outer"));
-    assert_eq!(mel(&mut c, "inManuallySelectSetting();"), json!(0));
-    assert_eq!(mel(&mut c, "button -q -enable setCurrentNamespaceButton;"), json!(false));
-    assert_eq!(mel(&mut c, "button -q -enable deleteButton;"), json!(true));
-    mel(&mut c, "updateNamespaceEditor;");
-    assert_eq!(mel(&mut c, &format!("treeView -q -selectItem {tree};")), json!([":outer", ":outer:inner"]));
+#[test]
+fn selection_state_round_trips() {
+    let mut c = Core::new();
+    ok(&mut c, "source namespaceEditor;");
+    ok(&mut c, "beginManuallySetSelect();");
+    assert_eq!(ok(&mut c, "inManuallySelectSetting();"), json!(1));
+    ok(&mut c, "endManuallySetSelect();");
+    assert_eq!(ok(&mut c, "inManuallySelectSetting();"), json!(0));
 
-    mel(&mut c, &format!("selectNamespaceTreeViewItem({tree}, {{\":outer:inner\"}}); setCurrentNamespace({tree});"));
-    assert_eq!(mel(&mut c, "namespaceInfo -currentNamespace -absoluteName;"), json!(":outer:inner"));
-    assert_eq!(mel(&mut c, "button -q -enable addButton;"), json!(false));
-    mel(&mut c, "string $name = `createNode transform -n testContents`; select -r $name;");
-    c.idle();
-    assert_eq!(mel(&mut c, "button -q -enable addButton;"), json!(true));
+    ok(&mut c, "setCurrentSelectedNamespaces(\"|:alpha|:beta\");");
+    assert_eq!(ok(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:alpha|:beta"));
+    assert_eq!(
+        ok(&mut c, "getCurrentSelectedNamespacesFromArray({\":alpha\", \":beta\"});"),
+        json!("|:alpha|:beta")
+    );
+    assert_eq!(ok(&mut c, "getCurrentSelectedNamespacesFromArray({});"), json!(""));
+}
 
-    mel(&mut c, "buildNamespaceEditorOptionsMenu namespaceEditorOptions; buildNamespaceEditorOptionsMenu namespaceEditorOptions;");
-    assert_eq!(mel(&mut c, "menu -q -numberOfItems namespaceEditorOptions;"), json!(1));
-    mel(&mut c, "menuItem -e -checkBox true checkBoxRelativeNamespace; setRelativeNamespaceFromUI checkBoxRelativeNamespace;");
-    mel(&mut c, "buildNamespaceEditorOptionsMenu namespaceEditorOptions;");
-    assert_eq!(mel(&mut c, "menuItem -q -checkBox checkBoxRelativeNamespace;"), json!(true));
-    mel(&mut c, "editorRenameTreeViewItem(\":outer:inner\");");
-    assert_eq!(mel(&mut c, "namespace -exists :outer:inner;"), json!(true));
+#[test]
+fn the_tree_is_updated_and_selected() {
+    let mut c = Core::new();
+    editor(&mut c);
+    assert_eq!(ok(&mut c, "window -exists neWin;"), json!(true));
+    let tree = ok(&mut c, "$gEditorNamespaceTreeViewName;").as_str().unwrap().to_string();
+    assert_eq!(ok(&mut c, &format!("treeView -q -itemExists \":\" \"{tree}\";")), json!(true));
+    assert_eq!(ok(&mut c, &format!("treeView -q -itemExists \":alpha\" \"{tree}\";")), json!(true));
+    assert_eq!(ok(&mut c, &format!("treeView -q -itemExists \":beta\" \"{tree}\";")), json!(true));
 
-    mel(&mut c, "file -new -force;");
-    c.idle();
-    assert_eq!(mel(&mut c, "namespaceInfo -currentNamespace -absoluteName;"), json!(":"));
-    assert_eq!(mel(&mut c, &format!("treeView -q -itemExists \":outer\" {tree};")), json!(false));
-    assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:"));
-    let new_button = mel(&mut c, "button -q -fullPathName newButton;");
-    c.ui_event(&json!({"path": new_button, "fire": ["command"]}));
-    assert_eq!(mel(&mut c, "namespace -exists :NewNamespace1;"), json!(true));
-    assert_eq!(mel(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:NewNamespace1"));
+    ok(&mut c, &format!("selectNamespaceTreeViewItem(\"{tree}\", {{\":alpha\"}});"));
+    assert_eq!(ok(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:alpha"));
+    assert_eq!(
+        ok(&mut c, &format!("treeView -q -selectItem \"{tree}\";")),
+        json!([":alpha"])
+    );
 
-    mel(&mut c, "deleteUI -window namespaceEditor; updateNamespaceEditor;");
-    assert_eq!(mel(&mut c, "window -exists namespaceEditor;"), json!(false));
+    ok(&mut c, &format!("setCurrentNamespace(\"{tree}\");"));
+    assert_eq!(ok(&mut c, "namespace -query;"), json!(":alpha"));
+
+    ok(&mut c, &format!("setCurrentSelectedNamespaces(\"|:beta\"); postUpdateTreeView(\"{tree}\");"));
+    assert_eq!(ok(&mut c, &format!("treeView -q -selectItem \"{tree}\";")), json!([":beta"]));
+
+    ok(&mut c, &format!("selectNamespaceTreeViewItem(\"{tree}\", {{\":alpha\", \":beta\"}});"));
+    assert_eq!(ok(&mut c, "getCurrentSelectedNamaespaces();"), json!("|:alpha|:beta"));
+    ok(&mut c, &format!("treeViewChangeSelectCallback();"));
+    assert_eq!(ok(&mut c, "button -q -enable setCurrentNamespaceButton;"), json!(false));
+    ok(&mut c, &format!("selectNamespaceTreeViewItem(\"{tree}\", {{\":alpha\"}}); treeViewChangeSelectCallback();"));
+    assert_eq!(ok(&mut c, "button -q -enable setCurrentNamespaceButton;"), json!(true));
+    assert_eq!(ok(&mut c, "button -q -enable deleteButton;"), json!(true));
+    ok(&mut c, "deleteUI -window neWin;");
+}
+
+#[test]
+fn the_options_and_help_menus_are_built() {
+    let mut c = Core::new();
+    ok(&mut c, "source namespaceEditor;");
+    ok(&mut c, "window -title \"Namespaces\" namespaceEditor; columnLayout neCol2; menu neHelpMenu; menu neOptionsMenu;");
+    ok(&mut c, "buildNamespaceEditorContextHelpItems(\"namespaceEditor\", \"neHelpMenu\");");
+    assert_eq!(ok(&mut c, "menu -q -numberOfItems neHelpMenu;"), json!(1));
+    ok(&mut c, "buildNamespaceEditorOptionsMenu(\"neOptionsMenu\");");
+    assert_eq!(ok(&mut c, "menu -q -numberOfItems neOptionsMenu;"), json!(1));
+    assert_eq!(ok(&mut c, "menuItem -q -checkBox checkBoxRelativeNamespace;"), json!(false));
+    ok(&mut c, "menuItem -e -checkBox true checkBoxRelativeNamespace; setRelativeNamespaceFromUI(\"checkBoxRelativeNamespace\");");
+    assert_eq!(ok(&mut c, "namespace -q -relativeNames;"), json!(false), "the host keeps no relative-names setting");
+    ok(&mut c, "deleteUI -window namespaceEditor;");
+}
+
+#[test]
+fn the_native_editor_is_asked_for() {
+    let mut c = Core::new();
+    ok(&mut c, "source namespaceEditor;");
+    let list = vec![json!(["NamespaceEditor", "", "Windows"])];
+    aztek_host::ui_cmds::register_ui_names(&mut c.s, &json!(list));
+    ok(&mut c, "namespaceEditor;");
+    let asked = aztek_host::take_ui_requests_for_tests();
+    assert!(
+        asked.as_array().unwrap().contains(&json!("NamespaceEditor")),
+        "{asked}"
+    );
+}
+
+#[test]
+fn batch_check() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/batch/namespace_editor.mel"
+    );
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
 }

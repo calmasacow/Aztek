@@ -1,0 +1,460 @@
+// hikDefinitionOperations: the definition-level actions of a Humanoid IK character. It locks and checks a
+// definition, renames and deletes one, maps joints to slots, reworks the property state, exports a definition or its
+// mapping, and opens the definition's pages. The scene's character, solver, property, retargeter and joint nodes carry
+// the work; where the host has no characterisation window, the list and configuration are kept in option variables and
+// the limitations are in docs/SCRIPT_GAPS.md.
+
+// ---- Lookups -------------------------------------------------------------------------------------------------------
+
+// The current character as the scene and this script's current character agree on it.
+proc string _hdoCurrent()
+{
+    string $current = `hikGetCurrentCharacter`;
+    if ($current != "" && `objExists $current`)
+        return $current;
+    string $selected[] = `ls -sl`;
+    for ($node in $selected) {
+        if (`objExists $node` && `nodeType $node` == "HIKCharacterNode") {
+            catchQuiet(`hikSetCurrentCharacter $node`);
+            return $node;
+        }
+    }
+    string $characters[] = `ls -type HIKCharacterNode`;
+    if (size($characters) > 0) {
+        string $newest = $characters[size($characters) - 1];
+        catchQuiet(`hikSetCurrentCharacter $newest`);
+        return $newest;
+    }
+    return "";
+}
+
+proc int _hdoLocked(string $character)
+{
+    int $locked = 0;
+    if ($character != "" && `objExists $character`)
+        catchQuiet($locked = `getAttr ($character + ".InputCharacterizationLock")`);
+    return $locked;
+}
+
+proc string _hdoPropertyState(string $character)
+{
+    if (!`objExists $character`)
+        return "";
+    string $found[] = `listConnections -source true -destination false -type HIKProperty2State ($character + ".propertyState")`;
+    if (size($found) > 0)
+        return $found[0];
+    string $solver[] = `listConnections -source false -destination true -type HIKSolverNode ($character + ".OutputCharacterDefinition")`;
+    if (size($solver) > 0)
+        $found = `listConnections -source true -destination false -type HIKProperty2State ($solver[0] + ".InputPropertySetState")`;
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc string[] _hdoSkeleton(string $character)
+{
+    string $nodes[];
+    if (!`objExists $character`)
+        return $nodes;
+    int $count = `hikGetNodeCount`;
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        string $joint = `hikGetSkNode $character $i`;
+        if ($joint != "")
+            $nodes[size($nodes)] = $joint;
+    }
+    return $nodes;
+}
+
+proc int _hdoReferenced(string $node)
+{
+    int $answer = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($answer = `referenceQuery -isNodeReferenced $node`);
+    return $answer;
+}
+
+// The property state has to exist and the solver has to follow the character.
+proc _hdoEnsureNetwork(string $character)
+{
+    if (!`objExists $character`)
+        return;
+    string $property = `_hdoPropertyState($character)`;
+    if ($property == "") {
+        catchQuiet($property = `createNode HIKProperty2State`);
+        if ($property != "")
+            catchQuiet(`connectAttr ($property + ".message") ($character + ".propertyState")`);
+    }
+    catchQuiet(`aztekHikEnsureSolver $character`);
+}
+
+// ---- Property values -----------------------------------------------------------------------------------------------
+
+proc float _hdoRoll(string $character, string $slot, float $fallback)
+{
+    int $id = `hikGetNodeIdFromName($slot)`;
+    if ($id < 0)
+        return $fallback;
+    string $joint = `hikGetSkNode $character $id`;
+    return ($joint == "") ? 1.0 : $fallback;
+}
+
+proc float _hdoOffset(string $character, string $slot, string $axis)
+{
+    string $joint = "";
+    int $id = `hikGetNodeIdFromName($slot)`;
+    if ($id >= 0)
+        $joint = `hikGetSkNode $character $id`;
+    if ($joint == "")
+        return 0.0;
+    float $v[] = `getAttr ($character + "." + $slot + $axis)`;
+    return $v[0];
+}
+
+// Writes the property values a locked definition starts with. The values come from the mapped joints where the host
+// exposes their offsets, and from the proportions the page documents otherwise.
+proc _hdoAdjustProperties(string $character)
+{
+    if (`_hdoLocked($character)` == 0)
+        return;
+    string $property = `_hdoPropertyState($character)`;
+    if ($property == "")
+        return;
+
+    float $v = `_hdoRoll($character, "LeftForeArmRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".LeftForeArmRollEx") $v`);
+    $v = `_hdoRoll($character, "RightForeArmRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".RightForeArmRollEx") $v`);
+    $v = `_hdoRoll($character, "LeftArmRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".LeftArmRollEx") $v`);
+    $v = `_hdoRoll($character, "RightArmRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".RightArmRollEx") $v`);
+    $v = `_hdoRoll($character, "LeftUpLegRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".LeftUpLegRollEx") $v`);
+    $v = `_hdoRoll($character, "LeftLegRoll", 0.8)`;
+    catchQuiet(`setAttr ($property + ".LeftLegRollEx") $v`);
+    $v = `_hdoRoll($character, "RightLegRoll", 0.8)`;
+    catchQuiet(`setAttr ($property + ".RightLegRollEx") $v`);
+    $v = `_hdoRoll($character, "RightUpLegRoll", 0.4)`;
+    catchQuiet(`setAttr ($property + ".RightUpLegRollEx") $v`);
+
+    catchQuiet(`setAttr ($property + ".leftElbowRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".rightElbowRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".leftShoulderRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".rightShoulderRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".leftHipRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".rightHipRoll") 0.0`);
+    catchQuiet(`setAttr ($property + ".leftKneeRoll") 0.6`);
+    catchQuiet(`setAttr ($property + ".rightKneeRoll") 0.6`);
+
+    float $hipX = `_hdoOffset($character, "LeftUpLeg", "Tx")`;
+    float $hipY = `_hdoOffset($character, "LeftUpLeg", "Ty")`;
+    float $hipZ = `_hdoOffset($character, "LeftUpLeg", "Tz")`;
+    float $footX = `_hdoOffset($character, "LeftFoot", "Tx")`;
+    float $footY = `_hdoOffset($character, "LeftFoot", "Ty")`;
+    float $footZ = `_hdoOffset($character, "LeftFoot", "Tz")`;
+    float $legLength = sqrt(($footX - $hipX) * ($footX - $hipX) + ($footY - $hipY) * ($footY - $hipY) + ($footZ - $hipZ) * ($footZ - $hipZ));
+
+    float $ankle = $footY;
+    if ($ankle < 0)
+        $ankle = abs($footY - `_hdoOffset($character, "LeftToeBase", "Ty")`);
+
+    float $footLength = $legLength / 3.0;
+    int $toe = `hikGetNodeIdFromName("LeftToeBase")`;
+    if ($toe >= 0 && `hikGetSkNode $character $toe` != "")
+        $footLength = abs(2.0 * (`_hdoOffset($character, "LeftToeBase", "Tz")` - `_hdoOffset($character, "LeftFoot", "Tz")`));
+
+    catchQuiet(`setAttr ($property + ".FootBottomToAnkle") abs($ankle)`);
+    catchQuiet(`setAttr ($property + ".FootBackToAnkle") ($footLength / 4.0)`);
+    catchQuiet(`setAttr ($property + ".FootMiddleToAnkle") ($footLength / 2.0)`);
+    catchQuiet(`setAttr ($property + ".FootFrontToMiddle") ($footLength / 4.0)`);
+    catchQuiet(`setAttr ($property + ".FootInToAnkle") ($footLength / 4.0)`);
+    catchQuiet(`setAttr ($property + ".FootOutToAnkle") ($footLength / 4.0)`);
+    catchQuiet(`setAttr ($property + ".CtrlPullLeftFoot") 0.0`);
+    catchQuiet(`setAttr ($property + ".CtrlPullRightFoot") 0.0`);
+
+    float $handHeight = $legLength / 25.0;
+    catchQuiet(`setAttr ($property + ".HandBottomToWrist") (($handHeight > 0.5) ? $handHeight : 0.5)`);
+    catchQuiet(`setAttr ($property + ".HandBackToWrist") 0.01`);
+
+    float $handLength = $footLength * 0.66;
+    int $finger = `hikGetNodeIdFromName("LeftFingerBase")`;
+    if ($finger >= 0 && `hikGetSkNode $character $finger` != "")
+        $handLength = abs(2.0 * (`_hdoOffset($character, "LeftHand", "Tx")` - `_hdoOffset($character, "LeftFingerBase", "Tx")`));
+    catchQuiet(`setAttr ($property + ".HandMiddleToWrist") ($handLength / 2.0)`);
+    catchQuiet(`setAttr ($property + ".HandFrontToMiddle") ($handLength / 2.0)`);
+    catchQuiet(`setAttr ($property + ".HandInToWrist") ($handLength / 2.0)`);
+    catchQuiet(`setAttr ($property + ".HandOutToWrist") ($handLength / 2.0)`);
+    catchQuiet(`setAttr ($property + ".CtrlChestPullLeftHand") 0.0`);
+    catchQuiet(`setAttr ($property + ".CtrlChestPullRightHand") 0.0`);
+
+    float $tip = $legLength * 0.0125;
+    string $sides[] = {"Left", "Right"};
+    string $members[] = {"Foot", "Hand"};
+    string $digits[] = {"Thumb", "Index", "Middle", "Ring", "Pinky", "ExtraFinger"};
+    for ($side in $sides) {
+        for ($member in $members) {
+            for ($digit in $digits)
+                catchQuiet(`setAttr ($property + "." + $side + $member + $digit + "Tip") $tip`);
+        }
+    }
+}
+
+proc _hdoResetProperties(string $property)
+{
+    if ($property == "" || !`objExists $property`)
+        return;
+    string $attrs[] = `listAttr -keyable $property`;
+    for ($attr in $attrs) {
+        float $default = 0.0;
+        catchQuiet($default = `attributeQuery -n $property -defaultValue $attr`);
+        if (`attributeQuery -n $property -exists $attr`)
+            catchQuiet(`setAttr ($property + "." + $attr) $default`);
+    }
+}
+
+// ---- Renaming and deletion -----------------------------------------------------------------------------------------
+
+proc _hdoRenameUnder(string $node, string $oldPrefix, string $newPrefix)
+{
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $short = `substring $node (size($oldPrefix) + 1) (size($node))`;
+    if (`startsWith $node $oldPrefix` && !`objExists ($newPrefix + $short)`)
+        catchQuiet(`rename $node ($newPrefix + $short)`);
+}
+
+proc _hdoDeleteCharacter(string $character)
+{
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $doomed[];
+    string $retargeters[] = `listConnections -source false -destination true -type HIKRetargeterNode ($character + ".OutputCharacterDefinition")`;
+    string $solvers[] = `listConnections -source false -destination true -type HIKSolverNode ($character + ".OutputCharacterDefinition")`;
+    for ($node in $retargeters)
+        $doomed[size($doomed)] = $node;
+    for ($node in $solvers) {
+        $doomed[size($doomed)] = $node;
+        string $states[] = `listConnections -source false -destination true -type HIKState2SK ($character + ".OutputCharacterDefinition")`;
+        for ($state in $states)
+            $doomed[size($doomed)] = $state;
+        string $fk[] = `listConnections -source false -destination true -type HIKFK2State ($node + ".OutputCharacterState")`;
+        for ($f in $fk)
+            $doomed[size($doomed)] = $f;
+    }
+    string $property = `_hdoPropertyState($character)`;
+    if ($property != "")
+        $doomed[size($doomed)] = $property;
+    $doomed[size($doomed)] = $character;
+    for ($node in $doomed) {
+        if (`objExists $node`)
+            catchQuiet(`delete $node`);
+    }
+    global string $gHikCurrentCharacter;
+    if ($gHikCurrentCharacter == $character)
+        $gHikCurrentCharacter = "";
+}
+
+// ---- Global procedures ---------------------------------------------------------------------------------------------
+
+global proc int hikCheckDefinitionLocked(string $character)
+{
+    if (!`objExists $character`)
+        return 0;
+    if (`_hdoLocked($character)`)
+        return 1;
+    string $previous = `_hdoCurrent`;
+    catchQuiet(`hikSetCurrentCharacter $character`);
+    catchQuiet(`hikToggleLockDefinition`);
+    int $locked = `_hdoLocked($character)`;
+    if ($previous != "" && `objExists $previous`)
+        catchQuiet(`hikSetCurrentCharacter $previous`);
+    return $locked;
+}
+
+global proc hikDeleteDefinition()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    if (`_hdoReferenced($character)`) {
+        warning "The character is referenced and its definition is not deleted.";
+        return;
+    }
+    `_hdoDeleteCharacter($character)`;
+    catchQuiet(`hikUpdateCharacterList`);
+    catchQuiet(`hikUpdateContextualUI`);
+}
+
+global proc hikRenameDefinition()
+{
+    string $current = `_hdoCurrent`;
+    if ($current == "" || !`objExists $current`)
+        return;
+    string $newName = "";
+    if (`optionVar -exists hikDefinitionRenameTo`) {
+        $newName = `optionVar -q hikDefinitionRenameTo`;
+        optionVar -remove hikDefinitionRenameTo;
+    } else {
+        string $result = `promptDialog -title "Rename Character" -message "Enter a name for the character:" -text $current -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+        if ($result != "OK")
+            return;
+        $newName = `promptDialog -query -text`;
+    }
+    if ($newName == "" || $newName == $current)
+        return;
+    string $renamed = "";
+    catchQuiet($renamed = `rename $current $newName`);
+    if ($renamed == "")
+        return;
+    string $oldPrefix = $current;
+    string $newPrefix = $renamed;
+    string $nodes[] = `_hdoSkeleton($renamed)`;
+    for ($node in $nodes)
+        `_hdoRenameUnder($node, $oldPrefix, $newPrefix)`;
+    string $roots[] = {($current + "_Ctrl_Reference"), ($current + "_ControlRig")};
+    for ($root in $roots) {
+        if (`objExists $root`) {
+            string $short = `substring $root (size($oldPrefix) + 1) (size($root))`;
+            catchQuiet(`rename $root ($newPrefix + $short)`);
+        }
+    }
+    catchQuiet(`hikSetCurrentCharacter $renamed`);
+    catchQuiet(`hikUpdateCharacterList`);
+    catchQuiet(`hikUpdateSourceList`);
+    catchQuiet(`hikUpdateContextualUI`);
+}
+
+global proc hikHIKDefinition()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    catchQuiet(`select -r $character`);
+    catchQuiet(`AttributeEditor`);
+}
+
+global proc hikEditDefinition()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    `_hdoEnsureNetwork($character)`;
+    string $property = `_hdoPropertyState($character)`;
+    if ($property == "")
+        return;
+    catchQuiet(`select -r $property`);
+    catchQuiet(`AttributeEditor`);
+}
+
+global proc hikResetDefinition()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    `_hdoEnsureNetwork($character)`;
+    string $property = `_hdoPropertyState($character)`;
+    if ($property == "") {
+        string $made = "";
+        catchQuiet($made = `createNode HIKProperty2State`);
+        if ($made != "")
+            catchQuiet(`connectAttr ($made + ".message") ($character + ".propertyState")`);
+        $property = $made;
+    }
+    if ($property != "")
+        `_hdoResetProperties($property)`;
+    `_hdoAdjustProperties($character)`;
+}
+
+global proc hikNameMatching()
+{
+    if (`_hdoCurrent` == "")
+        return;
+    `hikMapBones`;
+}
+
+global proc hikConfigureMirrorMatching()
+{
+    optionVar -intValue hikMirrorMatchingByJointName 1;
+    optionVar -intValue hikMirrorMatchingConfigured 1;
+    catchQuiet(`hikUpdateDefinitionButtonState`);
+}
+
+global proc hikMapBones()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $joints[] = `ls -type joint`;
+    if (size($joints) == 0)
+        return;
+    catchQuiet(`select -r $joints`);
+    catchQuiet(`hikNameMatch -character $character`);
+}
+
+global proc hikExtractMapTemplate()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $file = "";
+    if (`optionVar -exists hikDefinitionMappingFile`) {
+        $file = `optionVar -q hikDefinitionMappingFile`;
+        optionVar -remove hikDefinitionMappingFile;
+    } else {
+        string $picked[] = `fileDialog2 -mode 0 -fileFilter "*.xml" -caption "Extract Mapping Template"`;
+        if (size($picked) > 0)
+            $file = $picked[0];
+    }
+    if ($file != "")
+        catchQuiet(`hikSaveTemplate $file $character`);
+}
+
+global proc hikExportDefinition()
+{
+    string $character = `_hdoCurrent`;
+    if ($character == "" || !`objExists $character`)
+        return;
+    string $file = "";
+    if (`optionVar -exists hikDefinitionExportFile`) {
+        $file = `optionVar -q hikDefinitionExportFile`;
+        optionVar -remove hikDefinitionExportFile;
+    } else {
+        string $picked[] = `fileDialog2 -mode 0 -fileFilter "*.xml" -caption "Export Character Definition"`;
+        if (size($picked) > 0)
+            $file = $picked[0];
+    }
+    if ($file != "")
+        catchQuiet(`hikSaveTemplate $file $character`);
+}
+
+global proc hikDefinitionUpdateBones()
+{
+    string $characters[] = `hikGetSceneCharacters`;
+    for ($character in $characters) {
+        string $previous = `_hdoCurrent`;
+        catchQuiet(`hikSetCurrentCharacter $character`);
+        `hikMapBones`;
+        catchQuiet(`hikSetCurrentCharacter $previous`);
+    }
+}
+
+global proc hikDefinitionUpdateCharacterLists()
+{
+    string $characters[] = `hikGetSceneCharacters`;
+    string $joined = "";
+    for ($character in $characters) {
+        if ($joined != "")
+            $joined += ";";
+        $joined += $character;
+    }
+    optionVar -stringValue hikDefinitionCharacterList $joined;
+    optionVar -stringValue hikDefinitionCurrentCharacter (`_hdoCurrent`);
+    catchQuiet(`hikUpdateCharacterList`);
+}
+
+global proc hikPostCharacterisationStep(string $pCharacter)
+{
+    if (!`objExists $pCharacter`)
+        return;
+    `_hdoEnsureNetwork($pCharacter)`;
+    `_hdoAdjustProperties($pCharacter)`;
+}

@@ -618,6 +618,119 @@ the script uses it.
 
 - polyCutUVValues: the native Tool Settings has no scripted sheet, so the procedure opens a separate settings window when called without a sheet. Steady stroke, loop speed, texture borders, border colour and UV shell colouring are retained by the context. The native tool does not apply those settings. Topological symmetry uses a selected seam edge in place of launching an edge picker.
 
-- namespaceEditor: the namespace tree uses a text suffix to mark the current namespace. The Relative Namespace checkbox keeps its state in an option variable until the host supports relative name resolution. Context Help goes through Aztek's documentation resolver. Rename uses the shared namespace prompt, which defaults to Cancel in batch.
+- namespaceEditCmd: the bundled callbacks act on MEL namespace trees. Aztek's native Namespace Editor uses its own controls.
 
 - performPolyLayoutUV: the modern layout callbacks update controls supplied by callers. The bundled option box exposes the legacy multi-mesh layout controls. The non-manifold layout warning asks the user to repair the mesh before packing.
+- OpenMaya.MDGModifier: setMetadata: needs adsk::Data::Associations, which the Python API does not expose; the call raises kNotImplemented. deleteMetadata on a node with no associations succeeds and changes nothing
+- OpenMaya.MDGModifier: addExtensionAttribute/removeExtensionAttribute/removeExtensionAttributeIfUnset: take the node type by name (a string), because maya.OpenMaya has no MNodeClass class; the call applies to the type and every node of it
+- OpenMaya.MDGModifier: linkExtensionAttributeToPlugin/unlinkExtensionAttributeFromPlugin: the host keeps no plug-in-to-extension link; both calls are accepted and queue nothing
+
+- skinClusterInflMenu: (file): needs the paint skin weights tool's own joint-menu rebuild and Python influence-menu updater; the tree is rebuilt from the current selection when no rebuild procedure exists
+- skinClusterInflMenu: skinClusterInflMenuColorCallBack: needs the shared object colour palette command; a small palette window writes objectColor and refreshes the tree button
+- skinClusterInflMenu: skinClusterInflMenuLockCallBack, setupSkinClusterTreeViewState: needs the paint tool's lock checkbox and its collapsed-item store in the host; the lock is written through artSkinLockInfPassedIn when the paint callbacks are loaded, and setupSkinClusterTreeViewState keeps the cluster and collapsed lists in optionVars
+- skinClusterInflMenu: skinClusterInflBuildList: needs the reference's filter field and pin layouts; the filter field is built by filterUICreateField when the filter UI is loaded and the pin state stands in
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs artSelectCtx before/after stroke hooks (-bsc/-asc) so a stroke runs the mask and its command; the control procedures run them instead, and the tool is entered without per-stroke callbacks
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs popupMenu parent (-p) and findPanelPopupParent; the marking menus are made in the current window, and nothing is made when there is no window
+- polyBrushControl: polyBrushControl/polyUVBrushControl: needs setComponentPickMask; the masks are set through selectType -allComponents false and the one component kind
+- polyBrushControl: pb3dPaint: needs Art3dPaintTool and Art3dPaintToolOptions; the 3D texture paint operation does nothing when they are absent
+- polyBrushControl: pbColorPaint: needs PaintVertexColorTool and PaintVertexColorToolOptions; the built-in artAttrPaintVertexCtx context and the tool settings window stand in
+- polyBrushControl: pbSculpt: needs SculptGeometryTool and SculptGeometryToolOptions; setMeshSculptTool and the tool settings window stand in
+- polyBrushControl: pbUVCameraProjection: needs polyProjection -md p (camera-plane projection); -md c projects through the current camera instead
+- polyBrushControl: table operations: needs DeleteEdge, SplitPolygonTool, BestPlaneTexturingTool, setPolyColorKeyframe, performPrelight, performApplyColor, performPolyForceUV, performPolyUntangleUV, ConvertSelectionToUVs and polySoftEdgeWin; an operation that needs one warns and does nothing
+
+- hikCharacterControlsUtils: hikGetPinning2StateFromCharacter/hikGetEff2StateFromCharacter: needs a pinning input and an effector-state input on the solver (the host solver has the character and property inputs only, so these answer with an empty name)
+- hikCharacterControlsUtils: hikBindEffectors2PropState: needs hikIKEffector nodes with pull and stiffness channels and the GetHIKEffectorCount/GetHIKEffectorName pair (the host control sets drive plain transforms, so no channel is moved)
+- hikCharacterControlsUtils: hikIsCharacterEnabled/hikGetStateToGlobalSk: needs the RetargeterGetName/RetargeterIsConnected family (a custom rig reports whether it has an input character instead)
+- hikCharacterControlsUtils: hikAddCharacterToLayer: needs reachTranslation and reachRotation on the effector controls (they are skipped when the control set does not have them)
+- hikCharacterControlsUtils: hikRenameConnectedNodes: needs container -findContainer and hikCharacterPackage for a packed character (the container query is attempted and the repack is skipped when the helper is absent)
+- OpenMaya 1.0 MItMeshVertex: `setUV` and `setUVs` write the mesh's current UV set; a named `uvSet` argument is accepted but the host keeps one editable UV layer, so the point lands in the current set.
+- hyperShadeBinsUI: hyperShadeBinsUI: needs defaultRenderGlobals.hyperShadeBinList as a string (it is an int here); the hyperShadeBins option variable holds the names
+- hyperShadeBinsUI: hyperShadeGetNodesInBins/hyperShadeGetSelectedNodes: needs itemFilter -byBin and DefaultAllShadingNodesFilter (membership comes from binMembership -listBins, and a node is taken as a shading node when the filter is absent)
+- hyperShadeBinsUI: findOneBinUI: needs gridLayout -query -gridOrder (the buttons are read through -query -childArray)
+- hyperShadeBinsUI: addNewBinUI: needs the bin icon images and popupMenu postMenuCommand running when a menu opens (a colour shows the chosen bin; menu items are made with the button)
+- hyperShadeBinsUI: hyperShadeBinsUI: needs hyperShadeMultiBinOperationMenu and hyperShadeMasterBinMultiBinOperationMenu (toolbar buttons and a master menu stand in, and the refresh follows the hyperShadeBins option variable)
+- hyperShadeBinsUI: hyperShadeBinButtonDrop: needs gridLayoutRowDragAndDrop (the order in the hyperShadeBins option variable is changed instead)
+- hyperShadeBinsUI: promptForNewBinName: in batch it answers with the first free default name because there is no one to answer the dialog
+- hyperShadeBinsUI: hyperShadeUpdateBinsUISceneOpenCallback: needs an open Hypershade panel layout (it does nothing without one; hyperShadePanelName and hyperShadeBinUIForm are used when present)
+- hyperShadeBinsUI: hyperShadeBinSelect: needs modifier keys from a real event (getModifiers answers 0 without one)
+- hyperShadeBinsUI: hyperShadeRenameCallback: needs labelEditingCallback to fire from the button (it is called directly where the host has no inline rename)
+
+- createATOMTemplate: createATOMTemplate: needs containerTemplate (the command is out of scope, so the assembled text is kept in optionVar atomTemplatePendingCommand and a warning says the file was not written)
+- createATOMTemplate: atomTemplateGetChannelAttributes: needs live mainChannelBox channels (without one the list is empty and the warning says so; the template command then carries no -at attributes)
+- createATOMTemplate: atomTemplateBrowseForFile: needs fileDialog2 (without a chosen file the widget and option variables are left as they were)
+- OpenMaya 1.0 MFnTransform: limit values and rest positions are kept per node and read back through `isLimited`, `limitValue` and `restPosition`; an enabled limit does not clamp later transform edits, and a rest position is restored from its matrix.
+
+- OpenMaya 1.0 MArgParser: `getFlagArgument` and `getCommandArgument` return the argument text as it arrived; pass an `MScriptUtil` pointer to receive a number, since the host does not choose one of the typed overloads on its own.
+- OpenMaya 1.0 MArrayDataHandle: nested array elements are not stored as a separate layer, so `inputArrayValue` and `outputArrayValue` return an empty handle for ordinary elements, and an array added with `addElementArray`/`addLastArray` keeps no inner values.
+
+- hikInputSourceUtils: hikSetLiveCharacterInput: the host has no HIKCharacterStateClient node type, so the live state is kept in the option variable hikInputLive_<character> and the last solver keeps driving the joints; hikGetInputType still answers the live code.
+- hikInputSourceUtils: hikSetInactiveStanceInput: hikEnableCharacter takes only on or off, so the inactive stance enables the character with the stance held instead of using a separate inactive state.
+
+
+- namespaceEditor: setRelativeNamespaceFromUI, buildNamespaceEditorOptionsMenu: the namespace command accepts -relativeNames but the host keeps no relative-names preference and answers false; the menu item is built and the call is made, and the item reads back unchecked
+- namespaceEditor: (file): the editor window is the native Namespace Editor; the tree selection, rename, refresh and button callbacks work with scripted namespace trees
+
+- OpenMaya.MFileObject: kDirMap, kReferenceMappings, kRelative and kBaseName resolution: the host keeps no dirmap or reference-mapping table, so a non-kNone resolve method accepts only a file found at the expanded or workspace-expanded path
+- componentEditorWindow: buildComponentEditorControls/buildComponentEditorTab/setTabOpType/componentEditorRemember/componentEditorRemoveTab/componentEditorSceneCB: needs componentEditor -q -operationLabels, -operationCount and -newTab/removeTab (the host control answers no labels, so the seven default tabs and the custom tab order are kept in option variables CEdefaultOperationLabels and CEcustomTabOrder)
+- componentEditorWindow: compEdPrecisionPrompt: needs precisionPrompt (without it the precision is left as set and a warning says where to change it)
+- componentEditorWindow: compEdMenuCmd/OptionMenuSelectionChangeCB/ceSyncWindowToOptionVars: needs componentEditor -normalizeWeights and the per-editor option queries (the mode is kept in optionVar CEAutoNormalization and the menu state in the CE* option variables)
+
+- hikRigCreationUtils: (file): needs the state nodes' generated channels (GX, ReachT, ReachR, Pivot) and control links (rigAlignOut, alternateGX, useAlternateGX); the writers connect what the host has and keep the rest in option variables
+- hikRigCreationUtils: hikDoCreateControlRig: uses the host's control-rig builder; hikPostCharacterisationStep and hikSetRigInput are absent, so the scale and rig input are recorded in option variables
+- hikRigCreationUtils: hikAddFkToControlRig/hikAddIkToControlRig: needs GetHIKNodeName/GetHIKEffectorName for every slot (known slots are read with listAttr and the effector ID is stored)
+- hikRigCreationUtils: hikBuildFKIKSyncFromState/hikControlRigAddAlignSupport/hikControlRigAddDoubleEvalSupport: needs the character-state connectors from the character controls utilities (message links and option variables stand in when they are not sourced)
+- hikRigCreationUtils: hikCreateAuxEffector/hikCreateAuxPivot: needs keyingGroup duplication and animLayer membership (the copied node keeps its channels and the layer name is recorded)
+- hikRigCreationUtils: hikGetEffectorFromCharacterStateFromCharacter: needs a solver's OutputCharacterState (returns an empty list until a solver is made)
+- menuEditorWnd: (file): needs the menuEditor widget (cells are kept as option variables and edited through dialogs, and the editor lists them)
+- menuEditorWnd: markingMenuEditorSaveChanges/markingMenuEditorOpenEditWnd: needs saveMenu and the user marking menu folder (menus stay in option variables; the Hotkey Editor commands build them from those cells)
+- menuEditorWnd: menuEditorWnd/markingMenuEditorRestoreDefaultMenus: needs the Hotbox menu builders and the file scan for unregistered menus (the default menus and files are not restored; the list is cleared)
+- menuEditorWnd: hotkeyEditor_deleteMarkingMenu/hotkeyEditor_renameMarkingMenu: needs deleteRunTimeCommand (runTimeCommand -del removes the pair)
+- menuEditorWnd: menuEditorCreateSubMenu: needs menuEditor submenu editors (a list of the eight radial cells and the overflow rows stands in)
+- menuEditorWnd: createMenuEditorCellMenu: needs findPanelPopupParent for a menu shown from a hotkey (the saved menu opens from the focused panel when there is one)
+- menuEditorWnd: markingMenuEditorApplySettings: needs buildHotboxMenus and hotBox -updateMenus (the mapping option variables are written, but the Hotbox is not rebuilt)
+- menuEditorWnd: menuEditorWnd: needs the Hotkey Editor's warning dialogs after a save or rename (the save is silent)
+- OpenMaya.MFnAttribute: internal/setInternal and isProxyAttribute/setProxyAttribute: an ordinary node attribute has no internal-set or proxy flag in the host, so the values are kept with the attribute description; extension attributes keep their own switches in the host
+- OpenMaya.MFnAttribute: getCategories/addToCategory/removeFromCategory: categories changed after the attribute is on a node are kept with the attribute description, not written back to the node's attribute definition
+
+- AEdynParticleInstancerNew: AEdynParticleInstancerNew/AEdynParticleInstancerReplace/AEinstancerNodeChanged/AEchangeInstancerOptionMenus: needs particleInstancer -q -name and -q per attribute (the instancer list and choices are kept in optionVars AEdynInstancerNodes_ and AEdynInstancer_)
+- AEdynParticleInstancerNew: AEcreateInstancerMenuItem/AEeditInstancerMenuItem/AEparticleAttrChanged: needs particleInstancer -edit per attribute (the choice is stored; nothing is written to an instancer)
+- AEdynParticleInstancerNew: AEcreateInstancerOptionMenus/AEeditInstancerOptionMenus: needs listParticleAttrs (the usual vector and double particle attribute names are offered instead)
+
+- emitterPaint: (file): the emitter command has no min-distance and max-distance flags; the attributes are written after creation, and the values are kept in optionVars when an attribute is absent
+- emitterPaint: createEmitter: the surface kind is read from the shape; subdivision surfaces are treated as meshes, and a NURBS emitter's point-on-surface node connects direction through the shape's vector attribute
+- emitterPaint: setEmitterAttr, setParticlesAttr, getEmitterAttr, getParticlesAttr: the painted attributes live on the emitter or particle shape, so the procedures write and read the shape under the named transform; missing particle attributes (opacity, line width, tail fade, tail size, multi count, multi radius) are added to the shape
+- emitterPaint: epBuildWindow: the reference paints through the artisan context's extra command fields; the host context takes the initialize, finalize, cleanup, set-value and get-value commands only
+
+- hikDefinitionOperations: hikConfigureMirrorMatching and hikDefinitionUpdateCharacterLists: needs characterizationToolUICmd -configuremirrormatch and -characterlist (the mirror configuration and the character list are kept in option variables hikMirrorMatching* and hikDefinitionCharacterList).
+- hikDefinitionOperations: hikExtractMapTemplate and hikExportDefinition: needs the characterisation tool's own export (the mapping is written as XML through hikSaveTemplate, to a chosen file or the path in optionVar hikDefinitionMappingFile or hikDefinitionExportFile).
+- hikDefinitionOperations: hikDeleteDefinition: needs characterizationToolUICmd -deletecurrentchar (the character and its Humanoid IK state, solver, retargeter and property nodes are deleted directly and the skeleton joints stay).
+- hikDefinitionOperations: hikRenameDefinition: needs the characterisation tool's prompt (a path in optionVar hikDefinitionRenameTo stands in for the prompt, and the skeleton, rig and writer nodes are renamed with the character).
+ HEAD
+- hikRigDisplayUtils: (file): needs the rig style files (RigFkStyle*.txt and RigIkStyle*.txt); the looks use built-in style, radius, offset and colour values instead
+- hikRigDisplayUtils: hikSetRigFkLookAndFeel/hikSetRigIkLookAndFeel: needs the FK joints to be hikFKJoint nodes with look, radius, scaleOffset, translateOffset and rotateOffset (the channels are added to whatever control the rig holds)
+- hikRigDisplayUtils: hikIsRigFKVisible/hikShowHideRigFkNodes: needs hikGetSkNode to accept a control set (the rig's FK controls are read with hikGetRigFKNodes)
+- hikRigDisplayUtils: hikShowHideSkOrRigOnSourceInput: needs hikGetInputType and the enabled state (the input type is kept in hikInputType_<character> and decides on its own)
+- hikRigDisplayUtils: hikIsRigAuxiliaryNodesVisible/hikShowHideRigAuxiliaryNodes: needs the control set's effector slots to list every set (hikGetIkNodesFromControlRig lists them)
+- AEVROverrideFlags: AEVROverrideFlags: needs the vector renderer's attribute customisations (the page adds the attributes and lays out the controls, but editorTemplate records no custom interface here)
+- AEVROverrideFlags: VRFillObjectUIChanged: needs defaultRenderGlobals.ren and a vectorRenderGlobals image format (without a vector renderer the fill is left as set)
+- AEVROverrideFlags: VREnableUI/VREnableEdgeStyleOps: needs editorTemplate dimming on a live Attribute Editor (the dim state is recorded when a template is present; the edge-weight menu and slider take the enable state directly)
+- AEVROverrideFlags: VRCreateEdgeWeightControl/VRSetEdgeWeight: needs a floatSliderGrp with min, max, value, step and change command (the host's slider keeps its label; the weight is kept in optionVar VREdgeWeight and applied to the shape) origin/main
+- editMetadataWindow: switchMetadataVisualization and updateEditMetadataWindow: needs showMetadata (the chosen stream and member are kept in optionVar metadataVisualCurrentStreamMember and no viewport metadata display is switched on or off).
+- editMetadataWindow: applyMetadataInEditWindow: needs compound metadata members; the value fields write one -value flag per component and the host's editMetadata stores the member's value per index.
+
+- dynRelEditorPane: displayDynRelEdConnections: needs collision -q per body and soft -q (the colliders come from the collider nodes' input meshes and a body is marked as colliding when it shares the collider's solver; soft bodies have no query and are skipped).
+- dynRelEditorPane: addDynREPanel: needs createOutlinerDisplayMenu and filterUICreateField (the outliner, tree, solver menu and selection modes are built with the host's controls; the display menu and filter field are made when those scripts are present).
+- dynRelEditorPane: nucleusSolverFilterScript and refreshNucleusSolverFilter: the item filter records the script, and the outliner applies it where the host's outliner supports a named filter.
+- renderCreateBarUI: (file): needs nodeTreeLister and treeLister; the bar builds a tree control and keeps each item's creation command and display name in script arrays
+- renderCreateBarUI: addToRenderNodeTreeLister, buildRenderNodeTreeListerContent: the renderNodeClassification, provideClassificationExclusionStrings, createRenderNodeCommand and buildRenderNodeTreeListerContent hook results are used when callbacks is there; the tree otherwise lists every type in the classification
+- renderCreateBarUI: renderCreateBarCreateNode: the category flags are not shadingNode's; the node is made with createNode by its type and the post command is run
+- renderCreateBarUI: buildRenderNodeTreeListerContent: needs the asset list and a favourites store attached to the lister; the favourites are kept in a script array and the asset list is not built
+- renderCreateBarUI: renderCreateBarPopupMenuCB: needs treeLister -resultsPathUnderCursor and -itemScript; the selected tree item and its stored command stand in, and third-party right-click items are not added
+- renderCreateBarUI: renderCreateBarPopupCreate2DTexture: needs treeLister -executeItem; the stored command is run, and refreshCreateNodeUI is called when it exists
+- hyperUserInit: (file): needs the hyperGraph editor command and its node, edge and connect callback flags; the registration is kept in hyperUserInit* optionVars and the native Connect window (connectWindow) stands in for the attribute outliner
+- hyperUserInit: nodeConnectCallback, edgeDblClickCallback, inSelected, outSelected: the graph supplies fromAttr and toAttr through hyperGraph; the stored plug globals and the Connect window's own lists stand in, and the host window is left open instead of a separate hyperConnectWin
+- hyperUserInit: nodeDblClickCallback: the graph's single Attribute Editor mode is not scripted; the node is selected and the native Attribute Editor shown
+- hyperUserInit: edgeDblClickCallback, edgeDimmedDblClickCallback: minorNodesWindow is not in the host; the Connect window opens in its place
+- createNodePanel: changeNodeLibrary/refreshListerContent/createNodeAddCallback/createNodeBuildListerContent: needs nodeTreeLister (the panel uses a treeView filled by buildRenderNodeTreeListerContent, and the library is kept in optionVar createNodeLibrary_<control>).
+- createNodePanel: createNodeRemoveCallback/createNodeDeleteCallback: needs callPython and the favorite store module (the delete runs, and the store detach is skipped when the module is absent).
+- createNodePanel: createNodeSyncMenus: the shading-group and placement items write their option variables and refresh the tree where refreshCreateNodeUI is present.

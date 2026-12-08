@@ -352,6 +352,42 @@ QWidget* hypergraph_connections(QWidget* parent) {
     return win;
 }
 
+QWidget* namespace_editor(QWidget* parent) {
+    auto* win = window_shell(parent, "Namespace Editor", 360, 320);
+    auto* v = new QVBoxLayout(win);
+    v->addWidget(new QLabel(":", win));
+    auto* list = new QListWidget(win);
+    v->addWidget(list, 1);
+    auto refresh = [list] {
+        list->clear();
+        QJsonObject names = editors_query(QJsonObject{{"what", "namespaces"}}).toObject();
+        for (auto it = names.begin(); it != names.end(); ++it) list->addItem(QString("%1  (%2)").arg(it.key()).arg(it.value().toInt()));
+    };
+    bool can = has_command_named("namespace");
+    auto* row = new QHBoxLayout();
+    auto* add = new QPushButton("New", win);
+    auto* del = new QPushButton("Delete", win);
+    add->setEnabled(can);
+    del->setEnabled(can);
+    if (!can) add->setToolTip("Not available yet: the namespace command");
+    QObject::connect(add, &QPushButton::clicked, win, [win] {
+        QLineEdit* e = win->findChild<QLineEdit*>();
+        if (e && !e->text().isEmpty()) exec("namespace", QJsonObject{{"add", e->text()}});
+    });
+    QObject::connect(del, &QPushButton::clicked, win, [list] {
+        if (auto* it = list->currentItem()) exec("namespace", QJsonObject{{"removeNamespace", it->text().section(' ', 0, 0)}});
+    });
+    auto* name = new QLineEdit(win);
+    name->setEnabled(can);
+    row->addWidget(name, 1);
+    row->addWidget(add);
+    row->addWidget(del);
+    v->addLayout(row);
+    refresh();
+    follow_scene(win, refresh);
+    return win;
+}
+
 QWidget* channel_control(QWidget* parent) {
     auto* win = window_shell(parent, "Channel Control", 520, 460);
     auto* v = new QVBoxLayout(win);
@@ -1197,6 +1233,7 @@ QWidget* make_editor_window(const QString& id, QWidget* parent) {
     if (id == "connectionEditor") return connection_editor(parent);
     if (id == "hypergraphHierarchy") return hypergraph_hierarchy(parent);
     if (id == "hypergraphConnections") return hypergraph_connections(parent);
+    if (id == "namespaceEditor") return namespace_editor(parent);
     if (id == "channelControl") return channel_control(parent);
     if (id == "shapeEditor") return shape_editor(parent);
     if (id == "humanIK") return human_ik(parent);

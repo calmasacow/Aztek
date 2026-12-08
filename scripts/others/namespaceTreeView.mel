@@ -116,47 +116,52 @@ global proc namespaceTreeView_update(string $control, string $updateCallback)
     ntvValid($control, 1);
 
     string $namespaces[] = ntvAllNamespaces();
-    int $rootExpanded = 1;
-    if (`treeView -query -itemExists ":" $control`)
-        $rootExpanded = `treeView -query -isItemExpanded ":" $control`;
-    string $expanded[];
-    for ($ns in $namespaces) {
-        if (!`treeView -query -itemExists $ns $control`)
-            continue;
-        if (`treeView -query -isItemExpanded $ns $control`)
-            $expanded[size($expanded)] = $ns;
-    }
+    if (size($namespaces)) {
+        treeView -edit -removeAll $control;
+        treeView -edit -addItem ":" "" $control;
+        ntvPlainItem($control, ":");
+        treeView -edit -displayLabel ":" ":(root)" $control;
 
-    treeView -edit -removeAll $control;
-    treeView -edit -addItem ":" "" $control;
-    ntvPlainItem($control, ":");
-    treeView -edit -displayLabel ":" ":(root)" -expandItem ":" $rootExpanded $control;
-
-    for ($ns in $namespaces) {
-        if (isInternalNamespace($ns))
-            continue;
-        string $parts[];
-        tokenize $ns ":" $parts;
-        string $parent = ":";
-        for ($p in $parts) {
-            string $item = ($parent == ":") ? (":" + $p) : ($parent + ":" + $p);
-            if (!`treeView -query -itemExists $item $control`) {
-                treeView -edit -addItem $item $parent -displayLabel $item $p $control;
-                ntvPlainItem($control, $item);
+        for ($ns in $namespaces) {
+            if (isInternalNamespace($ns))
+                continue;
+            string $parts[];
+            tokenize $ns ":" $parts;
+            string $parent = ":";
+            string $item = "";
+            for ($p in $parts) {
+                $item = ($parent == ":") ? (":" + $p) : ($parent + ":" + $p);
+                if (!`treeView -query -itemExists $item $control`) {
+                    treeView -edit -addItem $item $parent $control;
+                    ntvPlainItem($control, $item);
+                    treeView -edit -displayLabel $item $p $control;
+                }
+                $parent = $item;
             }
-            $parent = $item;
         }
     }
-    for ($ns in $expanded)
-        treeView -edit -expandItem $ns true $control;
 
     string $current = `namespaceInfo -currentNamespace -absoluteName`;
     if (`treeView -query -itemExists $current $control`) {
-        treeView -edit -displayLabelSuffix $current " (current)" $control;
-        string $parent = `treeView -query -itemParent $current $control`;
-        while ($parent != "") {
-            treeView -edit -expandItem $parent true $control;
-            $parent = `treeView -query -itemParent $parent $control`;
+        treeView -edit
+            -buttonVisible $current 1 1
+            -enableButton $current 1 1
+            -buttonTransparencyColor $current 1 0.18 0.18 0.18
+            -ignoreButtonClick $current 1 1
+            -image $current 1 "currentNamespace.png"
+            -buttonTooltip $current 1 "The current namespace"
+            $control;
+        // The namespaces above it get a lighter mark; their buttons stay as they were enabled.
+        string $up = `treeView -query -itemParent $current $control`;
+        while ($up != "" && $up != ":") {
+            treeView -edit
+                -buttonVisible $up 1 1
+                -buttonTooltip $up 1 "The current namespace is below this one"
+                -buttonTransparencyColor $up 1 0.18 0.18 0.18
+                -image $up 1 "currentNamespaceParent.png"
+                -ignoreButtonClick $up 1 1
+                $control;
+            $up = `treeView -query -itemParent $up $control`;
         }
     }
 
