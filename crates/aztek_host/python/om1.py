@@ -1372,7 +1372,7 @@ MTime = _v1(_om2.MTime)
 # same field, and so assigning to it still sets it.
 MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
 MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
-MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime)))
+MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime), **_array_iter_body()))
 def _bb_corner(which):
     def call(self):
         p = getattr(self, which)
