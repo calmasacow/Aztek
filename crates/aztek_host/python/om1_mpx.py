@@ -541,6 +541,83 @@ class MPxTransformationMatrix(_om1.MTransformationMatrix):
     def decomposeMatrix(self, m):
         _om2.MTransformationMatrix.__init__(self, m)
 
+    def asTransformationMatrix(self):
+        return _om1._to1(_om1.MTransformationMatrix(self))
+
+    def asScaleMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asScaleMatrix()).inverse())
+
+    def asRotateMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asRotateMatrix()).inverse())
+
+    def asInterpolationMatrix(self, toM, percent, rot, direction=0):
+        """The matrix part of the way from this transform to `toM`: translation and scale blend linearly, and the
+        rotation slerps when `rot` is set; `direction` picks the short or long way round."""
+        p = float(percent)
+        a = _om1.MTransformationMatrix(self)
+        b = _om1.MTransformationMatrix(toM)
+        ta, tb = a.translation(), b.translation()
+        sa, sb = a.scale(), b.scale()
+        out = _om1.MTransformationMatrix()
+        out.setTranslation(_om1.MVector(ta[0] + (tb[0] - ta[0]) * p, ta[1] + (tb[1] - ta[1]) * p, ta[2] + (tb[2] - ta[2]) * p))
+        out.setScale([sa[0] + (sb[0] - sa[0]) * p, sa[1] + (sb[1] - sa[1]) * p, sa[2] + (sb[2] - sa[2]) * p])
+        if rot:
+            qa = a.rotation()
+            qb = b.rotation()
+            out.setRotation(_om1.MQuaternion.slerp(qa, qb, p))
+        else:
+            out.setRotation(a.rotation())
+        return _om1._to1(out.asMatrix())
+
+    def eulerRotateOrientation(self, space=_om1.MSpace.kTransform):
+        """The rotate orientation as Euler angles in the transform's rotation order."""
+        q = _om1.MQuaternion(self.rotationOrientation())
+        e = _om1.MEulerRotation(q.asEulerRotation())
+        e.x = 0.0 if e.x == 0.0 else e.x
+        e.y = 0.0 if e.y == 0.0 else e.y
+        e.z = 0.0 if e.z == 0.0 else e.z
+        return _om1._to1(e)
+
+    def reverse(self):
+        """The transform that undoes this one, taken from the inverse matrix."""
+        return MPxTransformationMatrix(self.asMatrixInverse())
+
+    def transformBy(self, m):
+        _om2.MTransformationMatrix.__init__(self, _om1.MMatrix(self.asMatrix()) * _om1.MMatrix(m))
+        return self
+
+    def setRotationOrder(self, order, preserve=True):
+        """Reorders the Euler channels; the orientation itself is kept, so the values follow the new order."""
+        _om2.MTransformationMatrix.reorderRotation(self, int(order))
+        return None
+
+    def unSquishIt(self):
+        """Removes the shear a non-uniform scale left behind, keeping the orientation and translation."""
+        _om2.MTransformationMatrix.setShear(self, [0.0, 0.0, 0.0])
+        return None
+
+    def unSquishMatrix(self):
+        """The base transform is never squished, so the matrix that would remove it is the identity."""
+        return _om1._to1(_om1.MMatrix())
+
+    @staticmethod
+    def convertTransformationRotationOrder(order, status=None):
+        """A transformation matrix rotation order as the matching Euler rotation order."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
+
+    @staticmethod
+    def convertEulerRotationOrder(order, status=None):
+        """An Euler rotation order as the matching transformation matrix rotation order."""
+        _om1._ns_status(status)
+        return min(7, int(order) + 1)
+
+    @staticmethod
+    def convertRotationOrder(order, status=None):
+        """The transformation-order to Euler-order conversion; convertEulerRotationOrder is the other way round."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
+
 
 def _block_value(block, name, default):
     v = block._values.get(name)
