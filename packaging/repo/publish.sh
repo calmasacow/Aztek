@@ -32,6 +32,17 @@ export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 export AWS_DEFAULT_REGION=auto
 S3=(aws --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" s3)
 
+# R2 occasionally fails a multipart upload partway through. A fresh attempt is safe: every key is written in full.
+s3_upload() {
+  local attempt
+  for attempt in 1 2 3; do
+    "${S3[@]}" "$@" && return 0
+    log "S3 command failed (attempt $attempt/3)"
+    sleep $((attempt * 5))
+  done
+  return 1
+}
+
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -84,7 +95,7 @@ IN="$WORK/in"
 mkdir -p "$IN"
 mapfile -t ASSETS < <(
   gh release view "$TAG" --json assets --jq '.assets[].name' \
-    | grep -E '^(aztek_.*ubuntu(24\.04|26\.04).*\.deb|aztek-.*\.el[0-9]+\..*\.rpm)$'
+    | grep -E '^(aztek_.*ubuntu(24\.04|26\.04).*\.deb|aztek-.*\.el[0-9]+\..*\.rpm|aztek-.*\.pkg\.tar\.zst)$'
 )
 [ "${#ASSETS[@]}" -ge 4 ] ||
   die "expected at least 4 packages in $TAG, found ${#ASSETS[@]}: ${ASSETS[*]:-none}"
@@ -103,6 +114,12 @@ done
 RPM_EL10=$(find "$IN" -name '*.el10.*.rpm' -print -quit)
 [ -n "$RPM_EL10" ] || RPM_EL10=$RPM_EL9
 
+# Arch Linux is the one package manager whose repository index is built per architecture. x86_64 is required; the ARM
+# package is added when the release has one.
+ARCH_X86=$(find "$IN" -name '*-x86_64.pkg.tar.zst' -print -quit)
+ARCH_ARM=$(find "$IN" -name '*-aarch64.pkg.tar.zst' -print -quit)
+[ -n "$ARCH_X86" ] || die "no x86_64 Arch package in $TAG"
+
 # rpm --addsign has no way to pass a passphrase, but it signs through gpg-agent. A first signature with the passphrase
 # caches it in the agent, so the rpm calls below do not try to prompt.
 if [ -n "${REPO_GPG_PASSPHRASE:-}" ]; then
@@ -118,6 +135,12 @@ for rpmfile in $(printf '%s\n' "$RPM_EL8" "$RPM_EL9" "$RPM_EL10" | sort -u); do
   rpm --addsign --define "__gpg $GPG_BIN" --define "_gpg_name $REPO_GPG_KEY_ID" "$rpmfile" >/dev/null
 done
 
+log "signing Arch packages"
+for pkgfile in "$ARCH_X86" "$ARCH_ARM"; do
+  [ -n "$pkgfile" ] || continue
+  "${GPG[@]}" --detach-sign --yes "$pkgfile"
+done
+
 # ---------------------------------------------------------------------- stage
 STAGE="$WORK/stage"
 mkdir -p "$STAGE/pool/$VERSION" "$STAGE/el/8/Packages" "$STAGE/el/9/Packages" "$STAGE/el/10/Packages"
@@ -125,6 +148,9 @@ cp "$DEB_NOBLE" "$DEB_RESOLUTE" "$STAGE/pool/$VERSION/"
 cp "$RPM_EL8" "$STAGE/el/8/Packages/"
 cp "$RPM_EL9" "$STAGE/el/9/Packages/"
 cp "$RPM_EL10" "$STAGE/el/10/Packages/"
+mkdir -p "$STAGE/arch/x86_64" "$STAGE/arch/aarch64"
+cp "$ARCH_X86" "$ARCH_X86.sig" "$STAGE/arch/x86_64/"
+[ -z "$ARCH_ARM" ] || cp "$ARCH_ARM" "$ARCH_ARM.sig" "$STAGE/arch/aarch64/"
 
 KEEP=("$VERSION")
 # The version to carry over: the newest stored one that is not this one (they differ when FORCE re-publishes).
@@ -136,8 +162,12 @@ if [ -n "$PREV" ] && [ "$PREV" != "$VERSION" ]; then
     [ -n "$key" ] || continue
     mkdir -p "$STAGE/$(dirname "$key")"
     "${S3[@]}" cp "s3://$R2_BUCKET/$key" "$STAGE/$key"
+    # Carry the Arch package signature over too, so a re-publish can never leave a package without one.
+    case "$key" in
+      arch/*.pkg.tar.zst) "${S3[@]}" cp "s3://$R2_BUCKET/$key.sig" "$STAGE/$key.sig" 2>/dev/null || true ;;
+    esac
   done < <(jq -r --arg v "$PREV" \
-    '(.versions[$v].deb // {}), (.versions[$v].rpm // {}) | .[]' "$MANIFEST")
+    '(.versions[$v].deb // {}), (.versions[$v].rpm // {}), (.versions[$v].arch // {}) | .[]' "$MANIFEST")
 fi
 
 # ----------------------------------------------------------------- apt indexes
@@ -181,6 +211,36 @@ for el in 8 9 10; do
   ( cd "$STAGE/el/$el" && "${GPG[@]}" -abs -o repodata/repomd.xml.asc repodata/repomd.xml )
 done
 
+# ---------------------------------------------------------------- arch indexes
+# repo-add is not packaged for Ubuntu, so fall back to the Arch image the build already uses. The databases are signed
+# here rather than with repo-add --sign so that the passphrase handling is the same as everywhere else in this script.
+repo_add() {
+  local dir=$1
+  if command -v repo-add >/dev/null 2>&1; then
+    ( cd "$dir" && repo-add -q aztek.db.tar.gz ./*.pkg.tar.zst )
+  else
+    docker run --rm -v "$dir:/repo:Z" -w /repo "$ARCH_IMAGE" \
+      bash -ec 'repo-add -q aztek.db.tar.gz ./*.pkg.tar.zst'
+  fi
+}
+ARCH_IMAGE=${ARCH_IMAGE:-archlinux:base}
+for arch in x86_64 aarch64; do
+  dir="$STAGE/arch/$arch"
+  [ -d "$dir" ] || continue
+  compgen -G "$dir/*.pkg.tar.zst" >/dev/null || { rmdir "$dir"; continue; }
+  log "indexing Arch Linux $arch"
+  repo_add "$dir"
+  for db in aztek.db.tar.gz aztek.files.tar.gz; do
+    [ -f "$dir/$db" ] || continue
+    ( cd "$dir" && "${GPG[@]}" --detach-sign --yes "$db" )
+    base=${db%%.tar.gz}
+    # R2 has no symlinks: pacman asks for aztek.db, so the same bytes live under both names.
+    rm -f "$dir/$base" "$dir/$base.sig"
+    cp "$dir/$db" "$dir/$base"
+    cp "$dir/$db.sig" "$dir/$base.sig"
+  done
+done
+
 gpg --armor --export "$REPO_GPG_KEY_ID" > "$STAGE/aztek.gpg"
 
 # ------------------------------------------------------------------- manifest
@@ -188,17 +248,23 @@ log "updating manifest"
 cp "$MANIFEST" "$WORK/manifest.old.json"
 printf '%s\n' "${KEEP[@]}" | sort -Vr > "$WORK/order.txt"
 ORDER_JSON=$(jq -R . "$WORK/order.txt" | jq -s .)
+ARCH_ARM_KEY=
+[ -z "$ARCH_ARM" ] || ARCH_ARM_KEY="arch/aarch64/$(basename "$ARCH_ARM")"
 jq --arg v "$VERSION" \
    --arg noble "pool/$VERSION/$(basename "$DEB_NOBLE")" \
    --arg resolute "pool/$VERSION/$(basename "$DEB_RESOLUTE")" \
    --arg el8 "el/8/Packages/$(basename "$RPM_EL8")" \
    --arg el9 "el/9/Packages/$(basename "$RPM_EL9")" \
    --arg el10 "el/10/Packages/$(basename "$RPM_EL10")" \
+   --arg archx86 "arch/x86_64/$(basename "$ARCH_X86")" \
+   --arg archarm "$ARCH_ARM_KEY" \
    --argjson order "$ORDER_JSON" \
    '.order = $order
     | .versions[$v] = {
         deb: { noble: $noble, resolute: $resolute },
-        rpm: { "8": $el8, "9": $el9, "10": $el10 }
+        rpm: { "8": $el8, "9": $el9, "10": $el10 },
+        arch: ({ "x86_64": $archx86 }
+               + (if $archarm == "" then {} else { "aarch64": $archarm } end))
       }
     | .versions = (.versions | with_entries(select(.key as $k | $order | index($k))))' \
    "$MANIFEST" > "$WORK/manifest.new.json"
@@ -206,13 +272,16 @@ mv "$WORK/manifest.new.json" "$MANIFEST"
 
 # --------------------------------------------------------------------- upload
 log "uploading packages"
-"${S3[@]}" sync "$STAGE/pool" "s3://$R2_BUCKET/pool" --only-show-errors
-"${S3[@]}" sync "$STAGE/el" "s3://$R2_BUCKET/el" --only-show-errors
+s3_upload sync "$STAGE/pool" "s3://$R2_BUCKET/pool" --only-show-errors
+s3_upload sync "$STAGE/el" "s3://$R2_BUCKET/el" --only-show-errors
+# Arch packages first, then the databases that point at them.
+s3_upload sync "$STAGE/arch" "s3://$R2_BUCKET/arch" --exclude 'aztek.*' --only-show-errors
 
 log "uploading indexes"
-"${S3[@]}" sync "$STAGE/dists" "s3://$R2_BUCKET/dists" --only-show-errors
-"${S3[@]}" cp "$MANIFEST" "s3://$R2_BUCKET/manifest.json" --only-show-errors
-"${S3[@]}" cp "$STAGE/aztek.gpg" "s3://$R2_BUCKET/aztek.gpg" --only-show-errors
+s3_upload sync "$STAGE/dists" "s3://$R2_BUCKET/dists" --only-show-errors
+s3_upload sync "$STAGE/arch" "s3://$R2_BUCKET/arch" --exclude '*' --include 'aztek.*' --only-show-errors
+s3_upload cp "$MANIFEST" "s3://$R2_BUCKET/manifest.json" --only-show-errors
+s3_upload cp "$STAGE/aztek.gpg" "s3://$R2_BUCKET/aztek.gpg" --only-show-errors
 
 # ---------------------------------------------------------------------- prune
 mapfile -t DROPPED < <(
@@ -226,7 +295,9 @@ for v in "${DROPPED[@]:-}"; do
   while IFS= read -r key; do
     [ -n "$key" ] || continue
     "${S3[@]}" rm "s3://$R2_BUCKET/$key" --only-show-errors || true
-  done < <(jq -r --arg v "$v" '.versions[$v].rpm // {} | .[]' "$WORK/manifest.old.json")
+    "${S3[@]}" rm "s3://$R2_BUCKET/$key.sig" --only-show-errors || true
+  done < <(jq -r --arg v "$v" '(.versions[$v].rpm // {}), (.versions[$v].arch // {}) | .[]' \
+    "$WORK/manifest.old.json")
 done
 
 log "done: $VERSION is stable; kept ${KEEP[*]}"

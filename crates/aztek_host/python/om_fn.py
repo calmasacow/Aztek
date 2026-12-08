@@ -1175,6 +1175,76 @@ class MFnLambertShader(MFnDependencyNode):
         _shader_set_number(self, "hideSource", bool(on))
 
 
+class MFnReflectShader(MFnLambertShader):
+    """A lambert with a highlight and reflections: its specular colour, reflectivity and reflection map."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kReflect):
+            _fail(message="The object is not a reflective shader")
+
+    def type(self):
+        return MFn.kReflect
+
+    def reflectedRayDepthLimit(self, status=None):
+        return int(_shader_number(self, "reflectionLimit"))
+
+    def setReflectedRayDepthLimit(self, limit):
+        _shader_set_number(self, "reflectionLimit", int(limit))
+
+    def specularColor(self, status=None):
+        return _shader_colour(self, "specularColor")
+
+    def setSpecularColor(self, colour):
+        _shader_set_colour(self, "specularColor", colour)
+
+    def reflectivity(self, status=None):
+        return float(_shader_number(self, "reflectivity"))
+
+    def setReflectivity(self, value):
+        _shader_set_number(self, "reflectivity", float(value))
+
+    def reflectedColor(self, status=None):
+        return _shader_colour(self, "reflectedColor")
+
+    def setReflectedColor(self, colour):
+        _shader_set_colour(self, "reflectedColor", colour)
+
+
+class MFnPhongEShader(MFnDependencyNode):
+    """The phong E material: its roughness, its highlight size and the colour of its highlight."""
+
+    def _check(self, obj):
+        MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhongExplorer):
+            _fail(message="The object is not a phong E shader")
+
+    def type(self):
+        return MFn.kPhongExplorer
+
+    def create(self, UIvisible=True):
+        self._obj = _node_object(_node_id_named(_cmds.shadingNode("phongE", asShader=True)))
+        return self.object()
+
+    def roughness(self, status=None):
+        return float(_shader_number(self, "roughness"))
+
+    def setRoughness(self, value):
+        _shader_set_number(self, "roughness", float(value))
+
+    def highlightSize(self, status=None):
+        return float(_shader_number(self, "highlightSize"))
+
+    def setHighlightSize(self, value):
+        _shader_set_number(self, "highlightSize", float(value))
+
+    def whiteness(self, status=None):
+        return _shader_colour(self, "whiteness")
+
+    def setWhiteness(self, colour):
+        _shader_set_colour(self, "whiteness", colour)
+
+
 def _light_shape(name):
     """The shape of a light command's answer, whether it named the shape or its transform."""
     id = _node_id_named(name)
@@ -6014,6 +6084,26 @@ class MFnDoubleArrayData(_MFnArrayData):
     def _item(self, v):
         return float(v)
 
+    def create(self, array=None, status=None):
+        return _MFnArrayData.create(self, array)
+
+    def array(self, status=None):
+        return _MFnArrayData.array(self)
+
+    def copyTo(self, array, status=None):
+        return _MFnArrayData.copyTo(self, array)
+
+    def length(self, status=None):
+        return _MFnArrayData.length(self)
+
+    def set(self, *args):
+        if len(args) == 2 and isinstance(args[1], int) and not isinstance(args[1], bool):
+            self._items()[args[1]] = self._item(args[0])
+            return self
+        if len(args) != 1:
+            _fail(message="(kInvalidParameter): set takes an array, or one element and its index")
+        return _MFnArrayData.set(self, args[0])
+
 
 class MFnIntArrayData(_MFnArrayData):
     _fn = MFn.kIntArrayData
@@ -6029,6 +6119,164 @@ class MFnPointArrayData(_MFnArrayData):
 
     def _item(self, v):
         return MPoint(v)
+
+    def create(self, array=None, status=None):
+        return _MFnArrayData.create(self, array)
+
+    def array(self, status=None):
+        return _MFnArrayData.array(self)
+
+    def copyTo(self, array, status=None):
+        return _MFnArrayData.copyTo(self, array)
+
+    def length(self, status=None):
+        return _MFnArrayData.length(self)
+
+    def set(self, *args):
+        if len(args) == 2 and isinstance(args[1], int) and not isinstance(args[1], bool):
+            self._items()[args[1]] = self._item(args[0])
+            return self
+        if len(args) != 1:
+            _fail(message="(kInvalidParameter): set takes an array, or one element and its index")
+        return _MFnArrayData.set(self, args[0])
+
+
+class MFnComponentListData(MFnBase):
+    """A data object holding components: added, removed and indexed in place."""
+
+    _fn = MFn.kComponentListData
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kComponentListData:
+            _fail()
+
+    def _items(self):
+        if self._obj.isNull():
+            _fail(message="(kInvalidParameter): no data object")
+        if self._obj._data is None:
+            self._obj._data = []
+        return self._obj._data
+
+    def create(self, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kComponentListData
+        o._data = []
+        self._obj = o
+        return MObject(o)
+
+    def length(self, status=None):
+        return len(self._items())
+
+    def has(self, obj, status=None):
+        return any(item == obj for item in self._items())
+
+    def __len__(self):
+        return len(self._items())
+
+    def __getitem__(self, index):
+        if not 0 <= int(index) < len(self._items()):
+            raise IndexError("MFnComponentListData index out of range")
+        return MObject(self._items()[int(index)])
+
+    def add(self, obj):
+        if not isinstance(obj, MObject) or obj._kind != "comp":
+            _fail(message="(kInvalidParameter): The object is not a component")
+        self._items().append(MObject(obj))
+        return self
+
+    def remove(self, which):
+        items = self._items()
+        if isinstance(which, int) and not isinstance(which, bool):
+            if not 0 <= which < len(items):
+                _fail(message="(kInvalidParameter): Index out of range")
+            del items[which]
+            return self
+        for i, item in enumerate(items):
+            if item == which:
+                del items[i]
+                return self
+        _fail(message="(kInvalidParameter): The component is not in the list")
+
+    def clear(self):
+        self._items().clear()
+        return self
+
+    @staticmethod
+    def className():
+        return "MFnComponentListData"
+
+
+class MFnFloatVectorArrayData(_MFnArrayData):
+    _fn = MFn.kFloatVectorArrayData
+    _array = MFloatVectorArray
+
+    def _item(self, v):
+        return MFloatVector(v)
+
+
+class MFnUInt64ArrayData(_MFnArrayData):
+    _fn = MFn.kUInt64ArrayData
+    _array = MUint64Array
+
+    def _item(self, v):
+        return int(v) & 0xFFFFFFFFFFFFFFFF
+class MFnFloatArrayData(_MFnArrayData):
+    """A data object holding a float array: made with create(), read and written in place."""
+
+    _fn = MFn.kFloatArrayData
+    _array = MFloatArray
+
+    def _item(self, v):
+        return _f32(v)
+
+    def set(self, *args):
+        items = self._items()
+        if len(args) == 1:
+            items[:] = [self._item(v) for v in args[0]]
+            return None
+        if len(args) != 2:
+            _fail(message="set takes the whole array, or one element and its index")
+        element, index = args
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(items):
+            _fail(status="kFailure", message="The index is outside the array")
+        items[index] = self._item(element)
+        return None
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(self._item(v))
+        return None
+
+
+class MFnStringArrayData(_MFnArrayData):
+    """A data object holding a string array: made with create(), read and written in place."""
+
+    _fn = MFn.kStringArrayData
+    _array = MStringArray
+
+    def _item(self, v):
+        return str(v)
+
+    def set(self, *args):
+        items = self._items()
+        if len(args) == 1:
+            items[:] = [self._item(v) for v in args[0]]
+            return None
+        if len(args) != 2:
+            _fail(message="set takes the whole array, or one string and its index")
+        element, index = args
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(items):
+            _fail(status="kFailure", message="The index is outside the array")
+        items[index] = self._item(element)
+        return None
+
+    def copyTo(self, array):
+        array.clear()
+        for v in self._items():
+            array.append(self._item(v))
+        return None
 
 
 # The array data types plugs hold, by their data type names.
@@ -6761,12 +7009,16 @@ class MFnStringData(MFnBase):
 # Components
 
 
-class _ComponentWeight:
+class MWeight:
     """The two numbers a component keeps per element: its influence and the seam share of it."""
 
     __slots__ = ("_influence", "_seam")
 
     def __init__(self, influence=0.0, seam=0.0):
+        if isinstance(influence, MWeight):
+            self._influence = influence._influence
+            self._seam = influence._seam
+            return
         self._influence = _f32(influence)
         self._seam = _f32(seam)
 
@@ -6788,8 +7040,21 @@ class _ComponentWeight:
     def className():
         return "MWeight"
 
+    def __eq__(self, other):
+        return isinstance(other, MWeight) and self._influence == other._influence and self._seam == other._seam
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash((self._influence, self._seam))
+
     def __repr__(self):
         return "MWeight(%s, %s)" % (_num(self._influence), _num(self._seam))
+
+
+# The component function sets name the same value.
+_ComponentWeight = MWeight
 
 
 def _weight_numbers(value):
@@ -6937,6 +7202,39 @@ class MFnDoubleIndexedComponent(MFnComponent):
 
     def getCompleteData(self):
         return self._obj._state.get("complete", (0, 0))
+
+
+class MFnTripleIndexedComponent(MFnComponent):
+    def create(self, fn):
+        self._obj = _component_object(fn, [])
+        return self._obj
+
+    def addElement(self, s, t, u):
+        self._obj._comp.append((int(s), int(t), int(u)))
+        return self
+
+    def addElements(self, s, t, u):
+        self._obj._comp.extend((int(a), int(b), int(c)) for a, b, c in zip(s, t, u))
+        return self
+
+    def getElement(self, i):
+        return self._obj._comp[i]
+
+    def getElements(self):
+        return (
+            MIntArray([a for a, _, _ in self._obj._comp]),
+            MIntArray([b for _, b, _ in self._obj._comp]),
+            MIntArray([c for _, _, c in self._obj._comp]),
+        )
+
+    def setCompleteData(self, maxS, maxT, maxU):
+        s, t, u = int(maxS), int(maxT), int(maxU)
+        self._obj._comp = [(a, b, c) for a in range(s) for b in range(t) for c in range(u)]
+        self._obj._state["complete"] = (s, t, u)
+        return self
+
+    def getCompleteData(self):
+        return self._obj._state.get("complete", (0, 0, 0))
 
 
 # ---------------------------------------------------------------------------------------------------------------------

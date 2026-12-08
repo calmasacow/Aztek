@@ -17,9 +17,18 @@ dists/resolute/{Release,InRelease,Release.gpg,main/binary-amd64/Packages*}
 el/8/repodata/...
 el/9/repodata/...
 el/10/repodata/...
+arch/x86_64/aztek-<version>-1-x86_64.pkg.tar.zst
+arch/x86_64/aztek-<version>-1-x86_64.pkg.tar.zst.sig
+arch/x86_64/{aztek.db,aztek.files}{,.tar.gz,.sig}
+arch/aarch64/aztek-<version>-1-aarch64.pkg.tar.zst
+arch/aarch64/aztek-<version>-1-aarch64.pkg.tar.zst.sig
+arch/aarch64/{aztek.db,aztek.files}{,.tar.gz,.sig}
 aztek.gpg
 manifest.json
 ```
+
+`arch/` holds one pacman repository per architecture. R2 has no symlinks, so each database is stored twice: as
+`aztek.db.tar.gz` and as the `aztek.db` name pacman asks for.
 
 `el/10` carries the el9 build: it runs unchanged on EL10, and a release that
 ships a native `el10` RPM is used for that tree instead.
@@ -35,9 +44,9 @@ demand). `publish.sh`:
 
 1. picks the newest `v*` GitHub Release (or the tag given to a manual run);
 2. reads `manifest.json` from R2 and exits if the release is not newer;
-3. downloads the four packages, signs the RPMs, stages them with the previous
-   version already in R2;
-4. regenerates apt and dnf indexes and signs them;
+3. downloads the packages, signs the RPMs and Arch packages, stages them with
+   the previous version already in R2;
+4. regenerates the apt, dnf and pacman indexes and signs them;
 5. uploads packages, then indexes, then the manifest;
 6. deletes the version that fell out of the two-version window.
 
@@ -106,9 +115,26 @@ EOF
 sudo dnf install aztek
 ```
 
+Arch Linux and Arch Linux ARM:
+
+```sh
+curl -fsSL https://HOST/aztek.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 3D863352B08AE34832FE546DBBC12A206539009E
+sudo tee /etc/pacman.d/aztek.conf >/dev/null <<'EOF'
+[aztek]
+SigLevel = Required DatabaseRequired
+Server = https://HOST/arch/$arch
+EOF
+grep -qxF 'Include = /etc/pacman.d/aztek.conf' /etc/pacman.conf ||
+  echo 'Include = /etc/pacman.d/aztek.conf' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu aztek
+```
+
+The key id is `REPO_GPG_KEY_ID`; `$arch` is `x86_64` or `aarch64`.
+
 ## Notes
 
-- Metadata is cached for 60s (`dists/`, `repodata/`), packages forever.
+- Metadata is cached for 60s (`dists/`, `repodata/`, `arch/*.db`), packages forever.
 - The Worker does not edge-cache responses by default; add the Cache API if R2
   reads become a cost. Direct R2 custom domain caching is the simpler upgrade.
 - `repo_gpgcheck=1` uses the signed `repomd.xml.asc`; RPM packages are also
