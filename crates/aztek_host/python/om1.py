@@ -5871,7 +5871,17 @@ MDagMessage = _om2._msg_v1(_om2.MDagMessage, "MDagMessage")
 MNodeMessage = _om2._msg_v1(_om2.MNodeMessage, "MNodeMessage")
 MEventMessage = _om2._msg_v1(_om2.MEventMessage, "MEventMessage")
 MModelMessage = _om2._msg_v1(_om2.MModelMessage, "MModelMessage")
+
+
+def _condition_names(names=None):
+    values = _om2.MConditionMessage.getConditionNames()
+    if names is None:
+        return values
+    _arr_fill(names, values)
+
+
 MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
+MConditionMessage.getConditionNames = staticmethod(_condition_names)
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")

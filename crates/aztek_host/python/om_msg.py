@@ -896,6 +896,10 @@ class MConditionMessage(MMessage):
     def getConditionState(condition):
         return bool(_cmds.isTrue(str(condition)))
 
+    @staticmethod
+    def className():
+        return "MConditionMessage"
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # MAnimMessage and the keyframe deltas
