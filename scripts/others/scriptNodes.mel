@@ -1,0 +1,233 @@
+// Script-node callbacks for the Expression Editor. Editing writes scene attributes;
+// Test is the explicit action that evaluates the current MEL text.
+
+global proc string[] EEgetScriptList()
+{
+    return `ls -type "script"`;
+}
+
+global proc int EEisScriptNode(string $nodeName)
+{
+    return $nodeName != "" && `objExists $nodeName` && `nodeType $nodeName` == "script";
+}
+
+global proc int EEscriptNameExists(string $scriptName)
+{
+    return EEisScriptNode($scriptName);
+}
+
+global proc int EEcheckValidScriptName(string $scriptName)
+{
+    global string $gEEcurrExpressionName;
+    if (!EEscriptNameExists($scriptName))
+        return 1;
+    warning ("There is already a script node named " + $scriptName + ".");
+    if (`textField -exists EEexprNameT`)
+        textField -edit -text $gEEcurrExpressionName EEexprNameT;
+    return 0;
+}
+
+global proc string EEgetFullScriptName(string $scriptNode)
+{
+    if ($scriptNode == "" || `gmatch $scriptNode "*.*"`)
+        return $scriptNode;
+    if (`radioButtonGrp -exists EEscriptRBG` && `radioButtonGrp -query -select EEscriptRBG` == 2)
+        return $scriptNode + ".after";
+    return $scriptNode + ".before";
+}
+
+proc eeScriptSetEditorText(string $source)
+{
+    if (`scrollField -exists EEmultiText`)
+        scrollField -edit -text $source EEmultiText;
+}
+
+proc eeScriptRefreshList(string $node)
+{
+    if (!`textScrollList -exists EEnodeList`)
+        return;
+    string $nodes[] = EEgetScriptList();
+    textScrollList -edit -removeAll EEnodeList;
+    for ($name in $nodes)
+        textScrollList -edit -append $name EEnodeList;
+    if ($node != "")
+        textScrollList -edit -selectItem $node EEnodeList;
+}
+
+global proc EEdisplayScript(string $scriptNode)
+{
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+    global string $gEEcurrSelectedNode;
+    if (!EEisScriptNode($scriptNode))
+        return;
+    $gEEcurrExpressionName = $scriptNode;
+    $gEEorigExpressionName = $scriptNode;
+    $gEEcurrSelectedNode = $scriptNode;
+    if (`textField -exists EEexprNameT`)
+        textField -edit -text $scriptNode -editable false EEexprNameT;
+    if (`textFieldGrp -exists EEselScriptNodeNameT`)
+        textFieldGrp -edit -text $scriptNode EEselScriptNodeNameT;
+    eeScriptSetEditorText(`getAttr (EEgetFullScriptName($scriptNode))`);
+    EEsetEditMode("Editing Script Node");
+}
+
+global proc EEscriptListChanged(string $scriptNode)
+{
+    EEdisplayScript($scriptNode);
+}
+
+global proc EErestoreScript()
+{
+    global string $gEEorigExpressionName;
+    EEdisplayScript($gEEorigExpressionName);
+}
+
+proc string eeScriptCreate(string $name, string $source, string $side, int $ignoreReferenceEdits)
+{
+    if ($name != "" && !EEcheckValidScriptName($name))
+        return "";
+    if ($name == "")
+        $name = "script#";
+    if ($side == "after")
+        return `scriptNode -name $name -scriptType 0 -ignoreReferenceEdits $ignoreReferenceEdits -afterScript $source`;
+    return `scriptNode -name $name -scriptType 0 -ignoreReferenceEdits $ignoreReferenceEdits -beforeScript $source`;
+}
+
+global proc string EEapplyScript(string $script)
+{
+    global int $gEEcreateMode;
+    global string $gEEcurrExpressionName;
+    if (!$gEEcreateMode) {
+        if (EEisScriptNode($gEEcurrExpressionName))
+            setAttr -type "string" (EEgetFullScriptName($gEEcurrExpressionName)) $script;
+        return "";
+    }
+    string $name = $gEEcurrExpressionName;
+    if (`textField -exists EEexprNameT`)
+        $name = `textField -query -text EEexprNameT`;
+    string $side = "before";
+    if (EEgetFullScriptName("node") == "node.after")
+        $side = "after";
+    int $ignoreReferenceEdits = 0;
+    if (`radioButtonGrp -exists EEscriptNodeRefEditsRBG`)
+        $ignoreReferenceEdits = (`radioButtonGrp -query -select EEscriptNodeRefEditsRBG` == 2);
+    string $made = eeScriptCreate($name, $script, $side, $ignoreReferenceEdits);
+    if ($made != "") {
+        eeScriptRefreshList($made);
+        EEdisplayScript($made);
+    }
+    return $made;
+}
+
+global proc EEupdateFileScript(string $fileName, string $script, int $isCurrent)
+{
+    global string $gEEcurrFiles[];
+    global string $gEEcurrFileExprName[];
+    global int $gEEcurrFileCreateMode[];
+    global int $gEEeditedInEditor;
+    for ($i = 0; $i < size($gEEcurrFiles); $i++) {
+        if ($gEEcurrFiles[$i] != $fileName)
+            continue;
+        if ($gEEcurrFileCreateMode[$i]) {
+            if ($script == "")
+                return;
+            string $target[];
+            tokenize $gEEcurrFileExprName[$i] "." $target;
+            string $name = "";
+            string $side = "before";
+            if (size($target))
+                $name = $target[0];
+            if (size($target) > 1)
+                $side = $target[1];
+            string $newNode = eeScriptCreate($name, $script, $side, 0);
+            if ($newNode != "") {
+                $gEEcurrFileExprName[$i] = $newNode + "." + $side;
+                $gEEcurrFileCreateMode[$i] = 0;
+                eeScriptRefreshList($newNode);
+                if ($isCurrent)
+                    EEdisplayScript($newNode);
+            }
+        } else {
+            string $plug = $gEEcurrFileExprName[$i];
+            if ($plug != "" && `objExists $plug`) {
+                setAttr -type "string" $plug $script;
+                if ($isCurrent) {
+                    $gEEeditedInEditor = 1;
+                    eeScriptSetEditorText($script);
+                }
+            }
+        }
+        return;
+    }
+}
+
+global proc EEselectedScriptCB()
+{
+    if (!`textScrollList -exists EEnodeList`)
+        return;
+    string $selected[] = `textScrollList -query -selectItem EEnodeList`;
+    if (size($selected))
+        EEdisplayScript($selected[0]);
+}
+
+global proc EEbeforeAfterScriptCB()
+{
+    global string $gEEcurrExpressionName;
+    if (EEisScriptNode($gEEcurrExpressionName))
+        EEdisplayScript($gEEcurrExpressionName);
+}
+
+global proc EEscriptNodeTestCB()
+{
+    if (`scrollField -exists EEmultiText`) {
+        string $source = `scrollField -query -text EEmultiText`;
+        if ($source != "")
+            eval($source);
+    }
+}
+
+global proc EEnewScriptNode()
+{
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+    global string $gEEcurrSelectedNode;
+    $gEEcurrExpressionName = "";
+    $gEEorigExpressionName = "";
+    $gEEcurrSelectedNode = "";
+    textScrollList -edit -deselectAll EEnodeList;
+    textField -edit -text "" -editable true EEexprNameT;
+    textFieldGrp -edit -text "" EEselScriptNodeNameT;
+    eeScriptSetEditorText("");
+    EEsetCreateMode("Creating Script Node");
+}
+
+global proc EEshowScriptNodes(string $node, string $side)
+{
+    global string $gEEnodeMode;
+    $gEEnodeMode = "scriptNode";
+    if (!`window -exists aztekScriptNodeEditor`) {
+        window -title "Script Nodes" -widthHeight 540 540 aztekScriptNodeEditor;
+        columnLayout -adjustableColumn true -rowSpacing 6;
+        textScrollList -height 105 -selectCommand "EEselectedScriptCB;" EEnodeList;
+        textField -placeholderText "Script node name" EEexprNameT;
+        textFieldGrp -visible false EEselScriptNodeNameT;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Script" -labelArray2 "Before" "After"
+            -select 1 -changeCommand "EEbeforeAfterScriptCB;" EEscriptRBG;
+        scrollField -height 220 -wordWrap false EEmultiText;
+        rowLayout -numberOfColumns 4;
+        button -label "New" -command "EEnewScriptNode;";
+        button -label "Save" -command "EEapplyScript(`scrollField -query -text EEmultiText`);";
+        button -label "Restore" -command "EErestoreScript;";
+        button -label "Test MEL" -command "EEscriptNodeTestCB;";
+        setParent "..";
+        EEnewScriptNode();
+    }
+    eeScriptRefreshList($node);
+    if (EEisScriptNode($node)) {
+        if ($side == "after" || $side == "before")
+            radioButtonGrp -edit -select ($side == "after" ? 2 : 1) EEscriptRBG;
+        EEdisplayScript($node);
+    }
+    showWindow aztekScriptNodeEditor;
+}

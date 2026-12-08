@@ -493,6 +493,11 @@ QWidget* expression_editor(QWidget* parent) {
     auto* row = new QHBoxLayout();
     auto* create = new QPushButton("Create", win);
     auto* clear = new QPushButton("Clear", win);
+    auto* script_nodes = new QPushButton("Script Nodes", win);
+    QObject::connect(script_nodes, &QPushButton::clicked, win, [] {
+        mel("expressionEditor(\"scriptNode\", \"\", \"\");");
+    });
+    row->addWidget(script_nodes);
     row->addWidget(create);
     row->addWidget(clear);
     v->addLayout(row);

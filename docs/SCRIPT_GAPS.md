@@ -34,6 +34,7 @@ the script uses it.
 - expressionEditor: expressionEditor/EEdisplayNoExpression: needs EEonlyLaunchEditor/EEonlyLaunchParticleEditor/EEonlyLaunchScriptEditor/EElaunchEditor/EElaunchParticleEditor (outside text editor); warns instead
 - expressionEditor: EEaddNodeToList etc.: needs expressionEditorListen (skipped)
 - expressionEditor: EEgetCurrTypeList/EEattrIsInList/EEgetAttrFromNode: needs listAttr -multi as the reference's (each element listed too); Aztek's takes it as a filter, so it's left out; needs ls -dependencyNodes (plain ls used)
+- scriptNodes: the Script Nodes window edits before and after text. It creates on-demand MEL nodes and preserves the source and trigger types on existing nodes. The window does not expose trigger, source type or reference-edit controls.
 - expressionEdCallbacks: EEapplyCB and EEdeleteCB: expressions are made and edited through expression and dynExpression; a control is touched only when it exists. EEnodeRemoved, EEnodeNameChanged and EEexpressionCreated skip expressionEditorListen for a node that has already gone (the listener rejects it)
 - hotkeyEditorWindow: hotkeyEditorWindow: needs HotkeyPreferencesWindow headless (only registered by the app)
 - nodeEditorWindow: createTearOffNodeEditor/createTearOffNodeEditorFrom: needs more than one Node Editor window and a way to place it (-topLeftCorner/-widthHeight on Aztek's window); opens the one Node Editor

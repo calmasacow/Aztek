@@ -291,6 +291,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/expressions.mel", include_str!("../../../../scripts/others/expressions.mel")),
     ("others/exportAnimSharedOptions.mel", include_str!("../../../../scripts/others/exportAnimSharedOptions.mel")),
     ("others/expressionEdCallbacks.mel", include_str!("../../../../scripts/others/expressionEdCallbacks.mel")),
+    ("others/scriptNodes.mel", include_str!("../../../../scripts/others/scriptNodes.mel")),
     ("others/expressionEdTextEditor.mel", include_str!("../../../../scripts/others/expressionEdTextEditor.mel")),
     ("others/expressionEditor.mel", include_str!("../../../../scripts/others/expressionEditor.mel")),
     ("others/extendCurvePreset.mel", include_str!("../../../../scripts/others/extendCurvePreset.mel")),
