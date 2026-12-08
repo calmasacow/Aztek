@@ -810,6 +810,7 @@ the script uses it.
 - OpenMaya.MItDependencyGraph: kEvaluationGraph walks the same node connections as kDependsOn, because the host has one dependency graph and no separate evaluation graph
 - OpenMaya.MItDependencyGraph: setTraversalOverWorldSpaceDependents keeps its flag, but there are no world-space dependent edges to walk
 - OpenMaya.MItDependencyGraph: plug-level traversal follows the plugs of each node's connections; pruning on filter applies to the node an item belongs to
+- OpenMaya.MItEdits: the host keeps no edit records for an object, so the iterator starts done, its edit string is empty, its edit type is kNullEdit, the typed edit getters return None and removeCurrentEdit reports false.
 - OpenMaya.MString: wide characters are Python text, so asWChar/setWChar/substringW/indexW/rindexW are the narrow calls on the same text
 - OpenMaya.MString: it stays a Python str, so the in-place setters keep the changed text for its own calls and comparisons; a consumer that reads the underlying str storage directly sees the value the object was made with
 - OpenMaya.MFnSpotLight: create ignores UIvisible, because the host has no separate invisible creation state for a light

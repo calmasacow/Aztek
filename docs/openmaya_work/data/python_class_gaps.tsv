@@ -152,7 +152,7 @@ MItCurveCV		missing class	14	0	14	(whole class)
 MItDag	maya.OpenMaya	present	20	21	0			
 MItDependencyGraph	maya.OpenMaya	present	38	43	0			
 MItDependencyNodes	maya.OpenMaya	present	8	5	0			
-MItEdits		missing class	16	0	16	(whole class)		
+MItEdits	maya.OpenMaya	present	16	16	0			
 MItGeometry	maya.OpenMaya	present	18	15	0			
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
