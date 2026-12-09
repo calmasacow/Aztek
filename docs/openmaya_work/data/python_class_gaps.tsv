@@ -101,7 +101,7 @@ MFnMatrixArrayData	maya.OpenMaya	present	10	10	0
 MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	9	0			
 MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
-MFnMeshData	maya.OpenMaya	present	5	3	0			
+MFnMeshData		missing class	5	0	5	(whole class)		
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight	maya.OpenMaya	present	6	4	0			
 MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
@@ -117,7 +117,7 @@ MFnPhongShader		missing class	7	0	7	(whole class)
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData	maya.OpenMaya	present	10	13	0			
-MFnPointLight	maya.OpenMaya	present	5	3	0			
+MFnPointLight		missing class	5	0	5	(whole class)		
 MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader	maya.OpenMaya	present	12	12	0			
 MFnSet	maya.OpenMaya	present	19	57	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn

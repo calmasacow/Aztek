@@ -5319,7 +5319,6 @@ MFnData = _v1(_om2.MFnData)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData, {"set": _status_of(_om2.MFnDoubleArrayData.set), "copyTo": _status_of(_om2.MFnDoubleArrayData.copyTo)})
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
-MFnMeshData = _v1(_om2.MFnMeshData)
 MFnSphereData = _v1(_om2.MFnSphereData)
 MFnComponentListData = _v1(
     _om2.MFnComponentListData,
@@ -8656,36 +8655,6 @@ class MFnNonAmbientLight(MFnLight):
     @staticmethod
     def className():
         return "MFnNonAmbientLight"
-
-
-class MFnPointLight(MFnNonExtendedLight):
-    """A point light: the non-extended light settings on a pointLight shape."""
-
-    def type(self):
-        return MFn.kPointLight
-
-    def create(self, *args):
-        parent, UIvisible, wantTransform = None, True, False
-        if args:
-            if isinstance(args[0], bool):
-                UIvisible = args[0]
-            else:
-                parent = args[0]
-                if len(args) > 1:
-                    UIvisible = args[1]
-                if len(args) > 2:
-                    wantTransform = args[2]
-        import maya.cmds as cmds
-
-        shape = _om2._light_shape(cmds.pointLight())
-        _om2._light_parent(shape, parent, wantTransform)
-        self._obj = _om2._node_object(shape)
-        self._path = None
-        return _to1(self.object())
-
-    @staticmethod
-    def className():
-        return "MFnPointLight"
 
 
 class MFnCameraSet(MFnDependencyNode):
