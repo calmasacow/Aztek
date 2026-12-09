@@ -86,3 +86,10 @@ fn lifespan_soft_body_and_geometry_controls_keep_state() {
     assert_eq!(ok(&mut c, &format!("optionVar -q (\"AEParticle_{shape}_targetGeometrySpace\");")), json!("Object"));
     ok(&mut c, "AEdeformPosReplace(\"deformPosition\");");
 }
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/ae_particle_layout.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

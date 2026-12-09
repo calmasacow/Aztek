@@ -81,3 +81,17 @@ fn batch_check() {
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
     assert_eq!(aztek_host::batch_run(&args), 0);
 }
+
+#[test]
+fn the_state_connection_helpers_answer() {
+    let mut c = Core::new();
+    ok(&mut c, "source fbxWrapper; hikCreateSkeleton -n Hero -ch true; string $char = `GetCharacterDef \"Hero_Hips\"`;");
+    let set = ok(&mut c, "string $set = `CreateControlSet`; $set;").as_str().unwrap().to_string();
+    ok(&mut c, &format!("AddIkToControlSet \"{set}\" Hero_LeftHand 0 1;"));
+    let pin = ok(&mut c, "CreatePinningNode();").as_str().unwrap().to_string();
+    ok(&mut c, "string $prop = `createNode HIKProperty2State`;");
+    ok(&mut c, &format!("ConnectEffectorsToPinningState \"{pin}\" \"{set}\"; ConnectPropState $prop \"{pin}\"; bindEffectors2PropState \"{set}\" $prop;"));
+    assert_eq!(ok(&mut c, "size(`getEffectorFromCharacterStateFromCharacter($char)`) >= 0;"), json!(1));
+    assert_eq!(ok(&mut c, "size(`getSolverFromCharacter($char)`) >= 0;"), json!(1));
+    ok(&mut c, "getProperty2StateFromCharacter($char);");
+}

@@ -180,28 +180,28 @@ MNurbsIntersector	maya.OpenMaya	present	8	6	0
 MObject	maya.OpenMaya	present	9	6	0			
 MObjectArray	maya.OpenMaya	present	20	22	0			
 MObjectHandle	maya.OpenMaya	present	11	7	0			
-MObjectSetMessage		missing class	2	0	2	(whole class)		
+MObjectSetMessage	maya.OpenMaya	present	2	12	0			
 MOpenCLBuffer	maya.OpenMaya	present	8	5	0			
 MOpenCLInfo	maya.OpenMaya	present	10	10	0			
-MPaintMessage		missing class	2	0	2	(whole class)		
+MPaintMessage	maya.OpenMaya	present	2	12	0			
 MParentingEdit	maya.OpenMaya	present	6	20	0			
 MPlane	maya.OpenMaya	present	6	5	0			
 MPlug	maya.OpenMaya	present	90	91	0			
 MPlugArray	maya.OpenMaya	present	20	22	0			
-MPluginCallableInfo		missing class	0	0	0	(whole class)		
+MPluginCallableInfo	maya.OpenMaya	present	0	0	0			
 MPoint	maya.OpenMaya	present	21	12	0			kTolerance
 MPointArray	maya.OpenMaya	present	20	22	0			
 MPointOnMesh	maya.OpenMaya	present	6	5	0			
 MPolyMessage	maya.OpenMaya	present	6	26	0			
 MProfiler	maya.OpenMaya	present	33	33	0			
 MProfilingScope		missing class	3	0	3	(whole class)		
-MPxAnimCurveInterpolator		missing class	4	0	4	(whole class)		
+MPxAnimCurveInterpolator	maya.OpenMayaMPx	present	4	6	0			
 MPxAssembly	maya.OpenMayaMPx	present	52	52	0			
 MPxAttributePatternFactory	maya.OpenMayaMPx	present	6	4	0			
 MPxBakeEngine	maya.OpenMayaMPx	present	5	3	0			
-MPxCacheConfigRuleFilter		missing class	3	0	3	(whole class)		
+MPxCacheConfigRuleFilter	maya.OpenMayaMPx	present	3	3	0			
 MPxCacheFormat	maya.OpenMayaMPx	present	37	38	0			
-MPxCameraSet		missing class	4	0	4	(whole class)		
+MPxCameraSet	maya.OpenMayaMPx	present	4	88	0			
 MPxCommand	maya.OpenMayaMPx	present	26	28	0			
 MPxComponentShape	maya.OpenMayaMPx	present	7	139	0			
 MPxCustomEvaluator	maya.OpenMayaMPx	present	18	16	0			
@@ -215,7 +215,7 @@ MPxImageFile	maya.OpenMayaMPx	present	6	4	0
 MPxImagePlane	maya.OpenMayaMPx	present	9	9	0			
 MPxMaterialInformation	maya.OpenMayaMPx	present	7	9	0			
 MPxMayaAsciiFilter	maya.OpenMayaMPx	present	6	47	0			
-MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)		
+MPxMayaAsciiFilterOutput	maya.OpenMayaMPx	present	1	1	0			
 MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			
 MPxMultiPolyTweakUVCommand	maya.OpenMayaMPx	present	6	28	0			
 MPxNode	maya.OpenMayaMPx	present	49	84	0			kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
@@ -226,9 +226,9 @@ MPxRepresentation	maya.OpenMayaMPx	present	8	8	0
 MPxSurfaceShape	maya.OpenMayaMPx	present	41	137	0			kAssembly; kBlendShape; kCameraSetNode; kClientDeviceNode; kConstraintNode; kDeformerNode; kDependNode; kEmitterNode; kEvaluatedDirectly; kEvaluatedIndirectly; kFieldNode; kFluidEmitterNode; kGeometryFilter; kHardwareShader; kHwShaderNode; kIkSolverNode; kImagePlaneNode; kLast; kLeaveDirty; kLocatorNode; kManipContainer; kManipulatorNode; kMotionPathNode; kObjectSet; kParticleAttributeMapperNode; kPostEvaluationTypeLast; kSkinCluster; kSpringNode; kSurfaceShape; kThreadedDeviceNode; kTransformNode
 MPxTopologyEvaluator	maya.OpenMayaMPx	present	9	7	0			
 MPxTransform	maya.OpenMayaMPx	present	53	160	0			kAssembly; kBlendShape; kCameraSetNode; kClientDeviceNode; kConstraintNode; kDeformerNode; kDependNode; kEmitterNode; kEvaluatedDirectly; kEvaluatedIndirectly; kFieldNode; kFluidEmitterNode; kGeometryFilter; kHardwareShader; kHwShaderNode; kIkSolverNode; kImagePlaneNode; kLast; kLeaveDirty; kLocatorNode; kManipContainer; kManipulatorNode; kMotionPathNode; kObjectSet; kParticleAttributeMapperNode; kPostEvaluationTypeLast; kSkinCluster; kSpringNode; kSurfaceShape; kThreadedDeviceNode; kTransformNode
-MPxTransformPreRotation		missing class	4	0	4	(whole class)		
+MPxTransformPreRotation	maya.OpenMayaMPx	present	4	198	0			
 MPxTransformationMatrix	maya.OpenMayaMPx	present	50	78	0			kInvalid; kLast; kTolerance; kXYZ; kXZY; kYXZ; kYZX; kZXY; kZYX
-MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
+MPxTransformationMatrixPreRotation	maya.OpenMayaMPx	present	3	79	0			
 MQuaternion	maya.OpenMaya	present	30	29	0			
 MRampAttribute	maya.OpenMaya	present	25	26	0			
 MRichSelection	maya.OpenMaya	present	9	10	0			

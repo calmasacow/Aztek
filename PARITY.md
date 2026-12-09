@@ -7049,6 +7049,68 @@ the panel keeps a text list and the choices in option variables; the limitation 
 
 Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.
 
+## Display, animation and render layer editor
+
+09/12/2026. `layerEditor.mel` is complete: all 164 procedures declare the reference's names and arguments. The display
+layer list, visibility, playback hiding, labels and ordering use the display layer commands; animation layer create,
+copy, merge, extract, weight, key and selection use `animLayer`; the render layer list and contribution maps use
+`renderLayer` nodes and option variables, and the editor menus and windows build their controls from those lists. The
+host has no render layer member, contribution map or render layer globals command, so those actions keep their state in
+option variables and the `renderLayer` attributes; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_layer_editor.rs` and the batch script
+`crates/aztek_host/tests/batch/layer_editor.mel`.
+
+## 3D paint tool helpers
+
+09/12/2026. `art3dPaintCallback.mel` is complete: the 35 procedures declare the reference's names and arguments. The
+brush radius and lower radius, colour, blur, opacity, pressure, flood and erase state, paint mode and operation are
+kept per paint command and mirrored onto the controls a script builds; a paint context that answers a flag is read and
+edited through it. The file-texture assignment window, the stamp profile dialog and the file-format and file-size
+controls keep their values, and `art3dPaintGetConnectedTexture` walks upstream to the file nodes feeding a shading
+network. The host has no 3D paint context or image writer, so no pixels are painted or saved; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_art3d_paint.rs` and the batch script
+`crates/aztek_host/tests/batch/art3d_paint_callback.mel`.
+
+## Model panel menus
+
+09/12/2026. `createModelPanelMenu.mel` is complete: the 46 procedures declare the reference's names and arguments. The
+shading, show, lighting, camera, isolate and renderer menus build their items with the current panel's state, the
+panel switches change `modelEditor`, `isolateSelect` and the panel's camera, the camera lock, line width and textured
+option boxes keep their state, and the isolate-select auto-add list adds selected objects to each isolated view. The
+host draws its own viewport menus, so these procedures fill a menu a script made and act on the panel state; the camera
+lock and line width are option variables because the host has no camera-lock or line-width flag. The limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_model_panel_menu.rs` and the batch script
+`crates/aztek_host/tests/batch/create_model_panel_menu.mel`.
+
+## Attribute Editor script surface
+
+09/12/2026. `showEditor.mel` is complete: all 63 procedures declare the reference's names and arguments. The window,
+tab, custom-row, copy and rebuild helpers make their own MEL layouts and windows, the node, view, preset and relation
+helpers work over the host's selection and templates, and the add, delete and rename attribute windows are built. The
+host's Attribute Editor is native, so it draws its own real templates and tab page and the MEL helpers stand in for the
+reference's scripted page; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_03_12_show_editor.rs` and the batch script `crates/aztek_host/tests/batch/show_editor.mel`.
+
+## FBX and Humanoid IK wrapper
+
+09/12/2026. `fbxWrapper.mel` is complete: all 50 procedures declare the reference's names and arguments. Characters,
+control sets, FK/IK state objects, pinning and property-state connections, keying groups, offsets, auxiliary effectors
+and pivots, and the HIK character wrappers use the host's HIK commands, `HIKControlSetNode` and session maps. The host
+has no FBX state graph or character offset store beyond those commands, so the connection helpers link matching HIK
+attributes when they exist and keep the connection in a session map otherwise; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_03_12_fbx_wrapper.rs` and the batch script
+`crates/aztek_host/tests/batch/fbx_wrapper.mel`.
+
+## Particle Attribute Editor layout
+
+09/12/2026. `AEparticleLayout.mel` is complete: all 26 procedures declare the reference's names and arguments. The
+layout records its Render Attributes, Per Particle Attributes, Lifespan, Soft Body and Geometry sections, the colour
+and opacity callbacks add the per-particle attributes, the dynamic attribute window lists and counts the built-ins,
+and the lifespan, soft-body and input/target geometry controls keep their state. The host's Attribute Editor builds its
+own particle page and has no arbitrary dynamic attributes, soft-body mode or particle geometry target, so the layout is
+recorded through `editorTemplate` and the choices are kept in option variables; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_ae_particle_layout.rs` and the batch script
+`crates/aztek_host/tests/batch/ae_particle_layout.mel`.
 ## MEL parity: PSD windows, character controls and the collision event editor
 
 09/12/2026. The remaining rows of nine bundled MEL files, with their windows driven through the script-UI path.

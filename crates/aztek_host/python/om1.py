@@ -3245,6 +3245,13 @@ class MEvaluationGraph:
         return "MEvaluationGraph"
 
 
+class MPluginCallableInfo:
+    """Information about a plug-in callable. The reference class has no members of its own; an instance is a value
+    a script can hold and pass on."""
+
+    __module__ = "aztek.OpenAztek"
+
+
 class MGraphNodeIterator:
     """Walks the evaluation nodes of a custom evaluator's cluster.
 
@@ -7416,6 +7423,8 @@ def _mm_node_callbacks(node, ids=None):
 
 MMessage = _om2._msg_v1(_om2.MMessage, "MMessage")
 MMessage.nodeCallbacks = staticmethod(_mm_node_callbacks)
+MObjectSetMessage = _om2._msg_v1(_om2.MObjectSetMessage, "MObjectSetMessage", MMessage)
+MPaintMessage = _om2._msg_v1(_om2.MPaintMessage, "MPaintMessage", MMessage)
 MSceneMessage = _om2._msg_v1(_om2.MSceneMessage, "MSceneMessage")
 MDGMessage = _om2._msg_v1(_om2.MDGMessage, "MDGMessage")
 MDagMessage = _om2._msg_v1(_om2.MDagMessage, "MDagMessage")
@@ -7433,7 +7442,7 @@ MLockMessage = _om2._msg_v1(_om2.MLockMessage, "MLockMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, _MAnimMessage1, _MUiMessage1, MCameraMessage, MTimerMessage):
+for _c in (MMessage, MObjectSetMessage, MPaintMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, MCameraMessage, MTimerMessage):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c

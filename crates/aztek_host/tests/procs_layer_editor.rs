@@ -426,3 +426,64 @@ fn the_remaining_editor_actions_answer() {
     ok(&mut c, "deleteUI -window layerEditorQuickEditWindow;");
     ok(&mut c, "deleteUI -window remWin;");
 }
+
+#[test]
+fn the_export_and_contribution_map_actions_keep_their_state() {
+    let mut c = Core::new();
+    ok(&mut c, "source layerEditor;");
+    ok(&mut c, "polyCube -n expA; polyCube -n expB; layerEditorCreateRenderLayer 0;");
+    ok(&mut c, "select -r expA expB; renderLayerEditorAddObjects \"\" \"renderLayer1\";");
+    assert_eq!(
+        ok(&mut c, "optionVar -q renderLayerMembers_renderLayer1;"),
+        json!("expA|expB")
+    );
+    ok(&mut c, "select -r expA; renderLayerEditorRemoveObjects \"\" \"renderLayer1\";");
+    assert_eq!(
+        ok(&mut c, "optionVar -q renderLayerMembers_renderLayer1;"),
+        json!("expB")
+    );
+
+    ok(&mut c, "renderLayerEditorCreateContMap \"\" \"renderLayer1\" 0;");
+    ok(&mut c, "select -r expA; renderLayerEditorAlterObjectsInContMap \"\" \"renderLayer1\" \"contributionMap1\" 1;");
+    assert_eq!(
+        ok(&mut c, "optionVar -q contMapMembers_contributionMap1;"),
+        json!("expA")
+    );
+    ok(&mut c, "renderLayerEditorAlterObjectsInContMap \"\" \"renderLayer1\" \"contributionMap1\" 0;");
+    assert_eq!(
+        ok(&mut c, "optionVar -q contMapMembers_contributionMap1;"),
+        json!("")
+    );
+    ok(&mut c, "renderLayerEditorAssocContMap \"\" {\"renderLayer1\"} \"contributionMap1\";");
+    assert_eq!(
+        ok(&mut c, "optionVar -q contMapLayer_contributionMap1;"),
+        json!("renderLayer1")
+    );
+    ok(&mut c, "renderLayerEditorEmptyContMap \"contributionMap1\";");
+    ok(&mut c, "renderLayerEditorDeleteContMap \"\" \"contributionMap1\";");
+    assert!(!ok(&mut c, "optionVar -q layerEditorContMaps;")
+        .as_str()
+        .unwrap()
+        .split_whitespace()
+        .any(|m| m == "contributionMap1"));
+
+    ok(&mut c, "animLayersExport({\"renderLayer1\"}, 1);");
+    assert_eq!(
+        ok(&mut c, "optionVar -q layerEditorExportLayers;"),
+        json!("renderLayer1")
+    );
+    assert_eq!(ok(&mut c, "optionVar -q layerEditorExportBranch;"), json!(1));
+    ok(&mut c, "animLayersSaveExportClbc \"/tmp/layers.json\" \"json\";");
+    assert_eq!(
+        ok(&mut c, "optionVar -q layerEditorExportFile;"),
+        json!("/tmp/layers.json")
+    );
+    ok(&mut c, "updateLayerEditorColorType(); updateLayerOrderByType(); updateLayersByType();");
+}
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/layer_editor.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

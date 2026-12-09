@@ -1,0 +1,58 @@
+// AEparticleLayout through the bundled script, with no display: the render controls, per-particle colour and opacity,
+// the dynamic attribute window, lifespan, soft body and geometry spaces.
+
+source AEparticleLayout;
+window partBatchWin;
+columnLayout partBatchCol;
+particle -n partBatchNode -p 0 0 0 -p 1 0 0;
+string $shape = `particle -q -shapeName partBatchNode`;
+AEparticleLayout($shape);
+
+addParticleColorCB($shape);
+floatField -value 0.2 AEparticleColorR;
+floatField -value 0.4 AEparticleColorG;
+floatField -value 0.6 AEparticleColorB;
+particleColorAddAttrCB($shape);
+addParticleOpacityCB($shape);
+floatField -value 0.5 AEparticleOpacity;
+particleOpacityAddAttrCB($shape);
+particleSelColorAttrCB();
+particleSelColorShaderCB();
+particleExpressionEditor("rgbPP");
+if (`optionVar -q ("AEParticle_" + $shape + "_expressionAttr")` != "rgbPP")
+    error "particleExpressionEditor did not keep the attribute.";
+
+if (`checkAddDynamicAttrButtonStatus($shape)` != 1)
+    error "checkAddDynamicAttrButtonStatus did not answer.";
+checkDynamicAttributes($shape);
+AEparticleAddDynamicAttrWnd($shape);
+if (!`window -exists AEparticleAddDynamicAttrWindow`)
+    error "AEparticleAddDynamicAttrWnd did not make its window.";
+particleSetAddCheckboxes("AEparticleAddDynamicAttrWindow", "partBatchNode", "AEparticlePerObject", "AEparticlePerParticle", "AEparticleAddButton", "AEparticleAddButton");
+resetParticleAddButton("AEparticlePerObject", "AEparticlePerParticle", "AEparticleAddButton", "partBatchNode");
+AEparticleAddDynamicRenderAttr($shape);
+AEaddDynamicAttrNew("1");
+AEaddDynamicAttrReplace("2");
+AEparticleAddAttrNew("multiPoint");
+AEparticleAddAttrReplace("multiPoint");
+
+setAttr ($shape + ".lifespanMode") 3;
+if (`checkParticleUseLifespanPP($shape)` != 1)
+    error "checkParticleUseLifespanPP did not answer.";
+dimLifespanControls($shape);
+if (`checkForSoftBody($shape)` != 1)
+    error "checkForSoftBody did not answer.";
+AEinputGeometrySpaceNew("inputGeometrySpace");
+optionMenu -edit -select 2 AEparticleInputGeometrySpace;
+AEinputGeometrySpaceReplace("inputGeometrySpace");
+if (`optionVar -q ("AEParticle_" + $shape + "_inputGeometrySpace")` != "Object")
+    error "AEinputGeometrySpaceReplace did not keep the space.";
+AEtargetGeometrySpaceNew("targetGeometrySpace");
+optionMenu -edit -select 2 AEparticleTargetGeometrySpace;
+AEtargetGeometrySpaceReplace("targetGeometrySpace");
+if (`optionVar -q ("AEParticle_" + $shape + "_targetGeometrySpace")` != "Object")
+    error "AEtargetGeometrySpaceReplace did not keep the space.";
+AEdeformPosReplace("deformPosition");
+
+deleteUI -window AEparticleAddDynamicAttrWindow;
+deleteUI -window partBatchWin;

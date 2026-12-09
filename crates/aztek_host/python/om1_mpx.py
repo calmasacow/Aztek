@@ -3169,3 +3169,94 @@ class MPxPolyTweakUVCommand(MPxCommand):
 
     def getTweakedUVs(self, mesh, uvList, uPos, vPos):
         _om2._fail(status="kNotImplemented", message="The host has no tweak UV command; a subclass supplies getTweakedUVs()")
+class MPxTransformationMatrixPreRotation(MPxTransformationMatrix):
+    """A transformation matrix with a pre-rotation: the quaternion applied before the main rotation."""
+
+    def __init__(self, *args):
+        MPxTransformationMatrix.__init__(self, *args)
+
+    def preRotation(self):
+        return _om1.MQuaternion(self.rotation())
+
+class MPxTransformPreRotation(MPxTransform):
+    """A transform whose transformation matrix keeps a pre-rotation, as getPreRotation answers."""
+
+    def __init__(self, *args):
+        MPxTransform.__init__(self, *args)
+
+    def createTransformationMatrix(self):
+        return MPxTransformationMatrixPreRotation()
+
+    def getPreRotation(self):
+        return _om1.MQuaternion(self._matrix().preRotation())
+
+class MPxMayaAsciiFilterOutput:
+    """The stream a Maya ASCII filter's write hooks append to: `<<` adds text and `text()` reads it back."""
+
+    def __init__(self):
+        self._data = ""
+
+    def __lshift__(self, data):
+        self._data += str(data)
+        return self
+
+    def text(self):
+        return self._data
+
+class MPxCameraSet(MPxNode):
+    """A camera set node base: its layer, camera, scene data, active flag and order are the set's attributes."""
+
+    cameraLayer = _om1.MObject(_om2._builtin_attr("cameraLayer"))
+    camera = _om1.MObject(_om2._builtin_attr("camera"))
+    sceneData = _om1.MObject(_om2._builtin_attr("sceneData"))
+    active = _om1.MObject(_om2._builtin_attr("active"))
+    order = _om1.MObject(_om2._builtin_attr("order"))
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def type(self):
+        return MPxNode.kCameraSetNode
+
+    @staticmethod
+    def className():
+        return "MPxCameraSet"
+
+class MPxCacheConfigRuleFilter:
+    """A cache configuration rule filter. The host keeps no cache rule list, so the hooks do nothing and a rule
+    matches nothing unless a subclass answers isMatch."""
+
+    def preRulesExecution(self):
+        return None
+
+    def postRulesExecution(self):
+        return None
+
+    def isMatch(self, evalNode):
+        return False
+
+class MPxAnimCurveInterpolator:
+    """A custom animation-curve interpolator. `initialize` keeps the curve and key it is asked about; `evaluate` is
+    pure in the reference, so the base reports not implemented and a subclass supplies the value."""
+
+    kEvaluateAtKey = 0x001
+    kLockType = 0x002
+
+    def __init__(self):
+        self._anim_curve = None
+        self._key_index = 0
+
+    def initialize(self, animCurve, keyIndex):
+        self._anim_curve = animCurve
+        self._key_index = int(keyIndex)
+        return None
+
+    def evaluate(self, val):
+        _om2._fail(status="kNotImplemented", message="A custom interpolator supplies evaluate()")
+
+    def typeId(self):
+        return _oma1.MFnAnimCurve.kTangentFixed
+
+    def typeName(self):
+        return ""
+

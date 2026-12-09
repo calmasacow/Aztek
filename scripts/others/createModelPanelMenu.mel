@@ -307,3 +307,423 @@ global proc updatePlayblastMenus(string $pbOptionVar, string $pbMenuItem)
         $at++;
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The menu contents and the panel switches behind them. Aztek's own viewport draws its menus, so these build a menu
+// a script made and keep the panel state the items act on.
+
+global string $gModelPanelMenuPanels[];
+
+proc string _cmpmMenuFor(string $panel, string $editor)
+{
+    if (`menu -exists $panel`)
+        return $panel;
+    if (`menu -exists $editor`)
+        return $editor;
+    return "";
+}
+
+proc _cmpmClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+}
+
+proc int _cmpmOptionInt(string $name)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return 0;
+}
+
+proc float _cmpmOptionFloat(string $name, float $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc _cmpmShadingState(string $panel)
+{
+    if ($panel == "" || !`modelEditor -exists $panel`)
+        return "smoothShaded";
+    return `modelEditor -query -displayAppearance $panel`;
+}
+
+global proc buildRendererMenu(string $parent, string $panel)
+{
+    _cmpmClear($parent);
+    if ($parent == "")
+        return;
+    int $vp2 = 1;
+    if (`optionVar -exists modelPanelRenderer`)
+        $vp2 = `optionVar -query modelPanelRenderer`;
+    setParent -menu $parent;
+    menuItem -label "Viewport 2.0" -checkBox $vp2 -command "optionVar -intValue modelPanelRenderer 1;";
+    menuItem -label "High Quality Rendering" -checkBox (!$vp2) -command "optionVar -intValue modelPanelRenderer 0;";
+    optionVar -stringValue ("modelPanelRendererPanel_" + $panel) ($vp2 ? "Viewport 2.0" : "High Quality Rendering");
+}
+
+global proc updateShadingMenu(string $menu, string $ed)
+{
+    _cmpmClear($menu);
+    if ($menu == "")
+        return;
+    string $panel = ($ed != "" && `modelEditor -exists $ed`) ? $ed : cmpmPanel($ed);
+    string $state = `_cmpmShadingState($panel)`;
+    setParent -menu $menu;
+    menuItem -label "Wireframe" -checkBox ($state == "wireframe") -command ("modelEditor -edit -displayAppearance \"wireframe\" \"" + $panel + "\";");
+    menuItem -label "Smooth Shade All" -checkBox ($state == "smoothShaded") -command ("modelEditor -edit -displayAppearance \"smoothShaded\" \"" + $panel + "\";");
+    menuItem -label "Flat Shade All" -checkBox ($state == "flatShaded") -command ("modelEditor -edit -displayAppearance \"flatShaded\" \"" + $panel + "\";");
+    menuItem -label "Bounding Box" -checkBox ($state == "boundingBox") -command ("modelEditor -edit -displayAppearance \"boundingBox\" \"" + $panel + "\";");
+    menuItem -divider true;
+    menuItem -label "Wireframe on Shaded" -checkBox (`modelEditor -query -wireframeOnShaded $panel`) -command ("toggleWireframeOnShadedOption();");
+    menuItem -label "X-Ray" -checkBox (`modelEditor -query -xray $panel`) -command ("setXrayOption(" + (!`modelEditor -query -xray $panel`) + ", \"" + $panel + "\");");
+    int $interactive = `_cmpmOptionInt("modelPanelInteractiveShading_" + $panel)`;
+    menuItem -label "Interactive Shading" -checkBox $interactive -command ("toggleInteractiveShading(" + (!$interactive) + ", \"" + $panel + "\");");
+    optionVar -stringValue ("modelPanelShading_" + $panel) $state;
+}
+
+global proc updateShowMenu(string $menu, string $ed, string $panel, string $playBlastMenu)
+{
+    _cmpmClear($menu);
+    if ($menu == "")
+        return;
+    string $view = ($panel != "") ? $panel : (($ed != "" && `modelEditor -exists $ed`) ? $ed : cmpmPanel($ed));
+    string $labels[] = {"Polygons", "NURBS Curves", "NURBS Surfaces", "Cameras", "Lights", "Joints", "Locators", "Deformers", "Image Planes", "Grid"};
+    string $flags[] = {"polymeshes", "nurbsCurves", "nurbsSurfaces", "cameras", "lights", "joints", "locators", "deformers", "imagePlane", "grid"};
+    setParent -menu $menu;
+    int $at = 0;
+    while ($at < size($labels)) {
+        int $on = 1;
+        catchQuiet($on = `modelEditor -query ("-" + $flags[$at]) $view`);
+        menuItem -label $labels[$at] -checkBox $on -command ("modelEditor -edit -" + $flags[$at] + " " + (!$on) + " \"" + $view + "\";");
+        $at++;
+    }
+    menuItem -divider true;
+    menuItem -label "Show All" -command ("modelEditor -edit -allObjects true \"" + $view + "\";");
+    menuItem -label "Hide All" -command ("modelEditor -edit -allObjects false \"" + $view + "\";");
+    if ($playBlastMenu != "" && $playBlastMenu != $menu && `menu -exists $playBlastMenu`) {
+        _cmpmClear($playBlastMenu);
+        setParent -menu $playBlastMenu;
+        $at = 0;
+        while ($at < size($labels)) {
+            menuItem -label $labels[$at] -checkBox true -command ("optionVar -intValue playblastShow" + $labels[$at] + " 1;");
+            $at++;
+        }
+    }
+}
+
+global proc updateLightingMenu(string $menu, string $ed)
+{
+    _cmpmClear($menu);
+    if ($menu == "")
+        return;
+    string $panel = ($ed != "" && `modelEditor -exists $ed`) ? $ed : cmpmPanel($ed);
+    string $current = `modelEditor -query -displayLights $panel`;
+    setParent -menu $menu;
+    string $labels[] = {"Use Default Lighting", "Use All Lights", "Use Selected Lights", "Use Flat Lighting"};
+    string $values[] = {"default", "all", "selected", "flat"};
+    int $at = 0;
+    while ($at < size($labels)) {
+        menuItem -label $labels[$at] -checkBox ($current == $values[$at]) -command ("modelEditor -edit -displayLights \"" + $values[$at] + "\" \"" + $panel + "\";");
+        $at++;
+    }
+    menuItem -divider true;
+    menuItem -label "Two Sided Lighting" -checkBox (`modelEditor -query -twoSidedLighting $panel`) -command ("modelEditor -edit -twoSidedLighting " + (!`modelEditor -query -twoSidedLighting $panel`) + " \"" + $panel + "\";");
+    menuItem -label "Shadows" -checkBox (`modelEditor -query -shadows $panel`) -command ("modelEditor -edit -shadows " + (!`modelEditor -query -shadows $panel`) + " \"" + $panel + "\";");
+}
+
+global proc updateCameraMenu(string $parentMenu, string $panel, string $editor, int $isCustomView)
+{
+    _cmpmClear($parentMenu);
+    if ($parentMenu == "")
+        return;
+    string $view = ($panel != "") ? $panel : $editor;
+    string $camera = `getPanelCurrentCamera($view)`;
+    setParent -menu $parentMenu;
+    if ($isCustomView) {
+        menuItem -label ("Custom View: " + $editor) -checkBox true;
+        return;
+    }
+    string $cameras[] = `ls -type camera`;
+    for ($shape in $cameras) {
+        string $parents[] = `listRelatives -parent $shape`;
+        string $name = (size($parents) > 0) ? $parents[0] : $shape;
+        menuItem -label $name -checkBox ($camera == $name) -command ("lookThru \"" + $name + "\" \"" + $view + "\";");
+    }
+    menuItem -divider true;
+    menuItem -label "Lock Camera" -checkBox (`isCameraLocked($view)`) -command ("changeCameraLockStatus(\"" + $view + "\");");
+}
+
+global proc updateIsolateMenu(string $parentMenu, string $editor, string $panel)
+{
+    _cmpmClear($parentMenu);
+    if ($parentMenu == "")
+        return;
+    string $view = ($panel != "") ? $panel : $editor;
+    int $on = 0;
+    catchQuiet($on = `isolateSelect -query -state $view`);
+    setParent -menu $parentMenu;
+    menuItem -label "View Selected" -checkBox $on -command ("enableIsolateSelect(\"" + $view + "\", " + (!$on) + ");");
+    menuItem -label "Remove Selected Objects" -command ("removeSelectedFromEditor(\"" + $view + "\");");
+    menuItem -label "Add Selected Objects" -command ("isolateSelect -addSelected \"" + $view + "\";");
+    menuItem -label "Update Isolate" -command ("isolateSelect -update \"" + $view + "\";");
+}
+
+global proc updatePlayblastPluginMenus()
+{
+    global string $gPbDisplayMenus[];
+    int $count = 0;
+    for ($name in $gPbDisplayMenus) {
+        if (!`menu -exists $name`)
+            continue;
+        setParent -menu $name;
+        menuItem -label "Plugin Objects" -checkBox true;
+        $count++;
+    }
+    optionVar -intValue playblastPluginMenusUpdated $count;
+    playblastOverrideToggledUpdate();
+}
+
+global proc togglePlayblastMenuItem(string $filter, int $enable)
+{
+    optionVar -intValue ("playblastMenu_" + $filter) $enable;
+    global string $gPbDisplayMenus[];
+    for ($name in $gPbDisplayMenus) {
+        string $item = $name + "|" + $filter;
+        if (`menu -exists $name` && `menuItem -exists $item`) {
+            catchQuiet(`menuItem -edit -checkBox $enable $item`);
+            catchQuiet(`menuItem -edit -enable $enable $item`);
+        }
+    }
+}
+
+global proc updateAllModelEditorsToShadingSetting(string $menu, string $ed)
+{
+    string $shading = "smoothShaded";
+    if (`optionVar -exists modelPanelShading`)
+        $shading = `optionVar -query modelPanelShading`;
+    string $panels[] = `getPanel -type "modelPanel"`;
+    for ($panel in $panels)
+        catchQuiet(`modelEditor -edit -displayAppearance $shading $panel`);
+    optionVar -stringValue modelPanelShading $shading;
+}
+
+global proc refreshModelPanelMenu(string $camera)
+{
+    string $panels[] = `getPanel -type "modelPanel"`;
+    int $count = 0;
+    for ($panel in $panels) {
+        if (`getPanelCurrentCamera($panel)` != $camera && $camera != "")
+            continue;
+        optionVar -stringValue ("modelPanelMenuCamera_" + $panel) `getPanelCurrentCamera($panel)`;
+        $count++;
+    }
+    optionVar -intValue modelPanelMenusRefreshed $count;
+}
+
+global proc createModelPanelMenu(string $panel)
+{
+    global string $gModelPanelMenuPanels[];
+    string $view = cmpmPanel($panel);
+    if ($view == "")
+        return;
+    if (!stringArrayContains($view, $gModelPanelMenuPanels))
+        $gModelPanelMenuPanels[size($gModelPanelMenuPanels)] = $view;
+    optionVar -intValue ("modelPanelMenuCreated_" + $view) 1;
+    string $camera = `getPanelCurrentCamera($view)`;
+    if ($camera != "")
+        refreshModelPanelMenu($camera);
+}
+
+global proc createModelPanelMenuDoIt(string $panel, string $ed, string $subset[], string $extra[], string $extraCmd[])
+{
+    string $menu = `_cmpmMenuFor($panel, $ed)`;
+    optionVar -intValue ("modelPanelMenuSubset_" + $panel) (size($subset));
+    optionVar -intValue ("modelPanelMenuExtra_" + $panel) (size($extra));
+    if ($menu == "")
+        return;
+    setParent -menu $menu;
+    for ($label in $subset)
+        menuItem -label $label;
+    int $at = 0;
+    for ($label in $extra) {
+        string $command = ($at < size($extraCmd)) ? $extraCmd[$at] : "";
+        if ($command == "")
+            menuItem -label $label;
+        else
+            menuItem -label $label -command $command;
+        $at++;
+    }
+}
+
+global proc switchDisplayMode()
+{
+    string $panel = cmpmPanel("");
+    if ($panel == "")
+        return;
+    string $current = `modelEditor -query -displayAppearance $panel`;
+    string $next = "wireframe";
+    if ($current == "wireframe")
+        $next = "smoothShaded";
+    else if ($current == "smoothShaded")
+        $next = "flatShaded";
+    catchQuiet(`modelEditor -edit -displayAppearance $next $panel`);
+}
+
+global proc changeCameraLockStatus(string $panel)
+{
+    string $view = cmpmPanel($panel);
+    if ($view == "")
+        return;
+    int $locked = `isCameraLocked($view)`;
+    optionVar -intValue ("modelPanelCameraLocked_" + $view) (!$locked);
+    string $camera = `getPanelCurrentCamera($view)`;
+    if ($camera != "" && `attributeExists lock $camera`)
+        catchQuiet(`setAttr ($camera + ".lock") (!$locked)`);
+}
+
+global proc int isCameraLocked(string $panel)
+{
+    string $view = cmpmPanel($panel);
+    if ($view == "" || !`optionVar -exists ("modelPanelCameraLocked_" + $view)`)
+        return 0;
+    return `optionVar -query ("modelPanelCameraLocked_" + $view)`;
+}
+
+global proc postModelEditorSelectCamera(string $editor, string $panel, int $customView)
+{
+    string $view = cmpmPanel($panel);
+    if ($view == "" || $editor == "")
+        return;
+    if ($customView)
+        optionVar -stringValue ("modelPanelCustomCamera_" + $view) $editor;
+    else
+        catchQuiet(`lookThru $editor $view`);
+}
+
+global proc postModelEditorViewMenuCmd(string $menu, string $panel, string $editor, int $isCustomView)
+{
+    string $view = cmpmPanel($panel);
+    string $item = $menu + "|" + $editor;
+    if (`menu -exists $menu` && `menuItem -exists $item`) {
+        string $command = `menuItem -query -command $item`;
+        if ($command != "")
+            catchQuiet(`eval $command`);
+        return;
+    }
+    if ($view != "")
+        optionVar -stringValue ("modelPanelView_" + $view) $editor;
+}
+
+global proc postModelEditorViewMenuCmd_Old(string $menu, string $panel, string $editor, int $isCustomView)
+{
+    postModelEditorViewMenuCmd($menu, $panel, $editor, $isCustomView);
+}
+
+global proc setLineWidth(string $panel)
+{
+    string $view = cmpmPanel($panel);
+    float $width = 1.0;
+    if (`optionVar -exists modelPanelLineWidth`)
+        $width = `optionVar -query modelPanelLineWidth`;
+    optionVar -floatValue ("modelPanelLineWidth_" + $view) $width;
+}
+
+global proc lineWidthReset(string $panel)
+{
+    string $view = cmpmPanel($panel);
+    optionVar -floatValue modelPanelLineWidth 1.0;
+    optionVar -floatValue ("modelPanelLineWidth_" + $view) 1.0;
+    if (`floatField -exists modelPanelLineWidthField`)
+        catchQuiet(`floatField -edit -value 1.0 modelPanelLineWidthField`);
+}
+
+proc _cmpmApplyLineWidth()
+{
+    if (`floatField -exists modelPanelLineWidthField`) {
+        optionVar -floatValue modelPanelLineWidth (`floatField -query -value modelPanelLineWidthField`);
+        setLineWidth("");
+    }
+    if (`window -exists modelPanelLineWidthWindow`)
+        deleteUI -window modelPanelLineWidthWindow;
+}
+
+global proc displayLineWidthOptionBox(string $panel)
+{
+    optionVar -stringValue modelPanelLineWidthPanel (cmpmPanel($panel));
+    if (!`window -exists modelPanelLineWidthWindow`) {
+        window -title "Line Width" modelPanelLineWidthWindow;
+        columnLayout modelPanelLineWidthLayout;
+        float $width = `_cmpmOptionFloat("modelPanelLineWidth", 1.0)`;
+        floatField -value $width modelPanelLineWidthField;
+        rowLayout -numberOfColumns 2;
+        button -label "Apply" -command "_cmpmApplyLineWidth";
+        button -label "Reset" -command "lineWidthReset(\"\"); _cmpmApplyLineWidth();";
+    }
+    showWindow modelPanelLineWidthWindow;
+}
+
+proc _cmpmApplyTexturedOptions()
+{
+    string $panel = `optionVar -query modelPanelTexturedPanel`;
+    int $on = `checkBox -query -value modelPanelTexturedCheck`;
+    if ($panel != "")
+        catchQuiet(`modelEditor -edit -displayTextures $on $panel`);
+    optionVar -intValue ("modelPanelTextured_" + $panel) $on;
+    if (`window -exists modelPanelTexturedWindow`)
+        deleteUI -window modelPanelTexturedWindow;
+}
+
+global proc displayTexturedOptionBox(string $panel)
+{
+    string $view = cmpmPanel($panel);
+    optionVar -stringValue modelPanelTexturedPanel $view;
+    if (!`window -exists modelPanelTexturedWindow`) {
+        window -title "Textured" modelPanelTexturedWindow;
+        columnLayout modelPanelTexturedLayout;
+        checkBox -label "Display Textures" -value 1 modelPanelTexturedCheck;
+        rowLayout -numberOfColumns 2;
+        button -label "Apply" -command "_cmpmApplyTexturedOptions";
+        button -label "Close" -command "deleteUI -window modelPanelTexturedWindow";
+    }
+    showWindow modelPanelTexturedWindow;
+}
+
+global proc toggleInteractiveShading(int $val, string $panel)
+{
+    string $view = cmpmPanel($panel);
+    optionVar -intValue ("modelPanelInteractiveShading_" + $view) $val;
+    if ($val) {
+        catchQuiet(`modelEditor -edit -displayAppearance "smoothShaded" $view`);
+        catchQuiet(`modelEditor -edit -twoSidedLighting true $view`);
+    }
+}
+
+global proc togglePrimTransparencySorting(int $val, string $panel)
+{
+    string $view = cmpmPanel($panel);
+    optionVar -intValue ("modelPanelSortTransparency_" + $view) $val;
+    catchQuiet(`modelEditor -edit -sortTransparent $val $view`);
+}
+
+global proc isolateSelectAddObject(string $object)
+{
+    global string $gIsolateSelectAutoAddEditors[];
+    global int $gIsolateSelectAutoAddEnabled[];
+    int $at = 0;
+    while ($at < size($gIsolateSelectAutoAddEditors)) {
+        string $editor = $gIsolateSelectAutoAddEditors[$at];
+        if ($gIsolateSelectAutoAddEnabled[$at] && `modelEditor -exists $editor` && `modelEditor -query -viewSelected $editor`)
+            catchQuiet(`isolateSelect -addDagObject $object $editor`);
+        $at++;
+    }
+}
+
+global proc isolateSelectAutoAddCallback()
+{
+    string $objects[] = `ls -selection`;
+    for ($object in $objects)
+        isolateSelectAddObject($object);
+}
