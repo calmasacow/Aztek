@@ -3420,7 +3420,7 @@ addSelectedAEFilter			addSelectedAEFilter.mel	missing
 addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/addSelectedToEditor.mel
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
-addSelectedToIsolation			dagMenuProc.mel	missing	
+addSelectedToIsolation			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
 addShelfSeparator			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
@@ -5096,7 +5096,7 @@ cameraViewCheckPanZoom		string $nodeName	AEcameraViewTemplate.mel	missing
 canAddMultiSkinClustersDialog	int[]		canAddMultiSkinClustersDialog.mel	missing	
 canAddToChannelSet	int	string $selection[], string $targetSet	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 canFilterCopySkinWeights	int		doCopySkinWeightsArgList.mel	done	scripts/others/doCopySkinWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
-canMakeLive	int	string $obj	dagMenuProc.mel	missing	
+canMakeLive	int	string $obj	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 canSavePrefsChanges	int		preferencesWnd.mel	missing	
 cancelBatchRender			cancelBatchRender.mel	missing	
 cancelPrefsChanges			preferencesWnd.mel	missing	
@@ -5780,7 +5780,7 @@ createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scri
 createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
 createATOMTemplate	string	int $action	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
-createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveComponentColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -5801,7 +5801,7 @@ createAnimCurvesParamPopup			propModProperties.mel	missing
 createAnimCurvesPopup			propModProperties.mel	missing	
 createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createAnnotation		string $annotation	createAnnotation.mel	done	scripts/others/createAnnotation.mel; crates/aztek_host/tests/procs_04_12_annotation.rs
-createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 createAttachmentTab		string $tabs	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -5859,7 +5859,7 @@ createColorManagementSection	string[]	string $modelEditor, string $parent, strin
 createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
-createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
+createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 createCommonColorMgt			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createCommonResolution			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5939,7 +5939,7 @@ createFluidEmitFromObjectLayout		string $parent	dynCreateFluidLayout.mel	n/a	out
 createFluidEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFluidsOptions		string $type, int $createFlag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFontPopup		string $popupArgs, string $command, string $extraArg, string $layout	createFontPopup.mel	missing	
-createFutureMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createFutureMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createFuturePopup			createFuturePopup.mel	missing	
 createGeneral3dViewsColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGeneralAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -5970,7 +5970,7 @@ createHairOutputDimControl			performCreateHair.mel	missing
 createHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHardwareRenderQuality		string $parent	createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createHistoryPopup			createHistoryPopup.mel	missing	
 createHistorySwitch	string	string $shape, int $wantTweakNode	createHistorySwitch.mel	missing	
 createHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
@@ -6012,11 +6012,11 @@ createMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/create
 createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	missing	
+createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 createMeshNode	string		createMeshNode.mel	done	scripts/others/createMeshNode.mel
 createMeshNodeUnder	string	string $name, string $parent	createMeshNodeUnder.mel	done	scripts/others/createMeshNodeUnder.mel
-createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createMissingPlaceHolderNamespaceDialog		string $rootPlaceHolderNS, string $ns	missingPlaceHolderNamespaceDialog.mel	missing	
 createMissingReferenceDialog		string $filename	missingReferenceDialog.mel	missing	
 createModelEditorMenu		string $panel, string $editor, string $subset[], string $extra[], string $extraCmd[]	createModelEditorMenu.mel	missing	
@@ -6195,14 +6195,14 @@ createResolutionMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out o
 createRigidLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRigidSolverList	string	string $parent	DynFieldsSolverMenu.mel	missing	
 createSVGCallback			ModCreateMenu.mel	missing	
-createSceneAssemblyMenuItems		string $parent	dagMenuProc.mel	missing	
+createSceneAssemblyMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 createSearchAndReplaceWindow			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 createSelectBorderEdgesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createSelectCharMenu		string $parent	AniKeyMenu.mel	missing	
 createSelectCharNodesMenu		string $parent	AniKeyMenu.mel	missing	
 createSelectCreaseSetsMenu		string $parent	PolygonsBuildMenu.mel	missing	
-createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	missing	
+createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createSelectMeshOrFacesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
@@ -6231,7 +6231,7 @@ createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others
 createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 createSpringLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createSpriteExpressions	string[]	string $particleShape, string $fileTexture	applySpriteWizard.mel	missing	
-createStreamList		string $parent, string $item	dagMenuProc.mel	missing	
+createStreamList		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createSubCharacterCallback		string $parent, int $doIt	performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
 createSubCharacterOptions			performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
 createSubCharacterSetup		string $parent, int $forceFactorySettings	performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
@@ -6252,15 +6252,15 @@ createSuitesInteractionModeDialog			createSuitesInteractionModeDialog.mel	missin
 createSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSurfaceSampleBakeSet	string	string $shader, int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 createSurfaceShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	missing	
+createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createTabUI		string $deformerName, string $tabLayout	deformerOptionsTemplate.mel	missing	
 createTearOffNodeEditor	string	int $xPos, int $yPos, int $width, int $height	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 createTearOffNodeEditorFrom	string	string $fromNE, int $xPos, int $yPos	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 createTextureToGeom	string[]	string $inputFile, string $name, string $valueAssign, int $fitToSel	createTextureToGeom.mel	missing	
 createTextureWindow		string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 createTimeEditor		string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-createTimeEditorMenuItems		string $parent	dagMenuProc.mel	missing	
-createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	missing	
+createTimeEditorMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
+createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createTimeOptionString	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 createTraversalMenuItems		string $parent, string $item	createTraversalMenuItems.mel	missing	
 createTurbulenceField	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
@@ -6275,11 +6275,11 @@ createUIComponentDockControl	string	string $name, string $label, string $uiScrip
 createUIComponentToolBar	string	string $name, string $label, string $uiScript, string $area, int $tabbed	UIComponents.mel	done	scripts/startup/UIComponents.mel
 createUVShellAlongBorder			createUVShellAlongBorder.mel	missing	
 createUVToolkitDockControl			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
-createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
+createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createUniformLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createUrchinOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
-createViewCubeMenuItems		string $parent	dagMenuProc.mel	missing	
+createViewCubeMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createViewport20OptionsUI			createViewport20OptionsUI.mel	missing	
 createVisorPanel		string $panel	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
 createVolumeAxisLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -6554,7 +6554,7 @@ dR_validSymmetrySelection	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_validateSymMesh			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_vertExtrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
 dR_xpmToPng	string	string $xpmFileStr	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
-dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing	
+dagMenuProc		string $parent, string $object	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 deactivateCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 deactivatePanZoom			deactivatePanZoom.mel	missing	
@@ -6990,7 +6990,7 @@ doMenuComponentSelectionExt		string $item, string $mask, int $defaultItem	dagMen
 doMenuLatticeComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 doMenuNURBComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 doMenuParticleComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
-doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
+doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 doMergeCache	string[]	int $version, string $args[]	doMergeCache.mel	missing	
 doMergeClipArgList		string $version, string $args[]	doMergeClipArgList.mel	missing	
 doMirrorDeformerWeightsArgList	int	string $version, string $args[]	doMirrorDeformerWeightsArgList.mel	missing	
@@ -7874,7 +7874,7 @@ geometryConstraintSetup		string $parent, int $forceFactorySettings	performGeomet
 geometryPaint		string $context	geometryPaint.mel	missing	
 geometryPaintAlignToSrfCB		int $align	geometryPaint.mel	missing	
 getActiveFluidShapes	string[]		getFluidShape.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-getActiveModelPanel			dagMenuProc.mel	missing	
+getActiveModelPanel			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 getActiveNucleusNode	string	int $selectExisting, int $createNew	getActiveNucleusNode.mel	missing	
 getActiveShot	string	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getActiveSoftMod	string[]		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
@@ -9936,7 +9936,7 @@ main_surfaceFlowRamps	string[]	string $object	includeSurfaceFlowGlobals.mel	done
 main_surfaceFlowReferenceSurface	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 main_surfaceFlowResolutionPlanes	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 main_surfaceFlowsDrivingParticle	string[]	string $particle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
-maintainActiveChangeSelectMode		string $item, int $defaultItem	dagMenuProc.mel	missing	
+maintainActiveChangeSelectMode		string $item, int $defaultItem	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 makeBrushSpring		float $defStiff, float $defDamp, float $defTravel, int $startFrame	makeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 makeBrushSpringCallback		string $parent, int $doIt	performMakeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 makeBrushSpringSetup		string $parent, int $forceFactorySettings	performMakeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10680,7 +10680,7 @@ paintRandom		int $udensity, int $vdensity, float $strokeLength, float $randOffse
 paintRandomCallback		string $parent, int $doIt	performPaintRandom.mel	missing	
 paintRandomSetup		string $parent, int $forceFactorySettings	performPaintRandom.mel	missing	
 paintSculptMap		string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
-paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	missing	
+paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 paintToonAttribute		string $attr, string $attrName	paintToonAttribute.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 panZoomProperties			panZoomProperties.mel	missing	
 panZoomValues		string $toolName	panZoomValues.mel	missing	
@@ -11904,7 +11904,7 @@ pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel
 pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 popFix			popFix.mel	missing	
 populateConnectWindow			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
-populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
+populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 populateRenderTargetMenu			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 portableString	string	string $str	portableString.mel	missing	
 poseAddCallback		string $parent, int $doIt	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
@@ -13907,7 +13907,7 @@ showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showReuseDmap		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 showReuseDmapChange		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
-showSG		string $item	dagMenuProc.mel	missing	
+showSG		string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 showScriptEditorPanel			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showSelectedCmdHelp		int $quickHelp	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showShadingGroupAE		string $shader	createAndAssignShader.mel	missing	
@@ -13955,8 +13955,8 @@ skinClusterListSelectCopySource			skinClusterList.mel	done	scripts/others/skinCl
 skinClusterListUpdateOptionVars		string $operation	skinClusterList.mel	done	scripts/others/skinClusterList.mel
 skinClusterSelectCallback			skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 skinClusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
-skinPaintUseColorFeedback			dagMenuProc.mel	missing	
-skinPaintXrayJoints			dagMenuProc.mel	missing	
+skinPaintUseColorFeedback			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
+skinPaintXrayJoints			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 smartDupChangeGeoType		string $parent	smartDupValues.mel	missing	
 smartDupEnableGeoType		string $parent	smartDupValues.mel	missing	
 smartDupProperties		int $collapsed	smartDupProperties.mel	missing	
@@ -14840,7 +14840,7 @@ threePointArcValues		string $toolName	threePointArcValues.mel	missing
 timeDragger			timeDragger.mel	missing	
 timeEditorExportAnimSource		string $animSource	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 timeEditorInViewMessage		string $msg	timeEditorInViewMessage.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-timeEditorSelect		int $matchType, int $includeParent	dagMenuProc.mel	missing	
+timeEditorSelect		int $matchType, int $includeParent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 timeSliderClearKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 timeSliderCopyKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 timeSliderCutKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
@@ -14932,7 +14932,7 @@ toggleRenderIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; c
 toggleRenderTargetForceDependenciesRender			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 toggleRenderViewExposure			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 toggleRenderViewGamma			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
-toggleRightClickMenuMetadataCheckbox			dagMenuProc.mel	missing	
+toggleRightClickMenuMetadataCheckbox			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 toggleSMPState			polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 toggleSelMode			toggleSelMode.mel	done	scripts/others/toggleSelMode.mel
 toggleSelectMaskIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs

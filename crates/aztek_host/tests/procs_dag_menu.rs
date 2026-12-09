@@ -62,3 +62,68 @@ fn only_meshes_have_uv_and_colour_set_menus() {
     assert_eq!(ok(&mut c, "objectHandlesUvSets(\"setJoint\");"), json!(""));
     assert_eq!(ok(&mut c, "objectHandlesColorSets(\"setJoint\");"), json!(""));
 }
+
+fn ledger_names() -> Vec<String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/mel_procs.tsv")).unwrap();
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            (f.len() >= 4 && f[3] == "dagMenuProc.mel" && f[4] == "done").then(|| f[0].to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn every_ledger_procedure_is_defined() {
+    let mut c = Core::new();
+    ok(&mut c, "source dagMenuProc;");
+    for name in ledger_names() {
+        assert_eq!(ok(&mut c, &format!("exists {name};")), json!(1), "{name}");
+    }
+}
+
+#[test]
+fn the_right_click_menu_lists_the_object_items() {
+    let mut c = Core::new();
+    ok(&mut c, "source dagMenuProc; polyCube -n menuCube; polyColorSet -create -colorSet \"menuColors\" menuCube; polyUVSet -create -uvSet \"menuUvs\" menuCube;");
+    ok(&mut c, "window -title \"dag\" dagWin; popupMenu dagTestMenu; dagMenuProc(\"dagTestMenu\", \"menuCube\");");
+    let count = ok(&mut c, "menu -q -numberOfItems dagTestMenu;").as_i64().unwrap();
+    assert!(count >= 6, "only {count} items");
+    assert_eq!(ok(&mut c, "canMakeLive();"), json!(1));
+    ok(&mut c, "polySphere -n notLive; select -clear;");
+    assert_eq!(ok(&mut c, "canMakeLive();"), json!(0));
+    ok(&mut c, "window -title \"dag\" dagWin2; popupMenu dagSelectMenu; createSelectMenuItems(\"dagSelectMenu\", \"menuCube\", 0);");
+    let items = ok(&mut c, "menu -q -numberOfItems dagSelectMenu;").as_i64().unwrap();
+    assert!(items >= 8, "only {items} select items");
+    ok(&mut c, "window -title \"dag\" dagWin3; popupMenu dagSetMenu; createColorSetMenuItems(\"dagSetMenu\", \"menuCube\", \"\"); createUVsetMenuItems(\"dagSetMenu\", \"menuCube\", \"\");");
+    let sets = ok(&mut c, "menu -q -numberOfItems dagSetMenu;").as_i64().unwrap();
+    assert!(sets >= 2, "only {sets} set items");
+    ok(&mut c, "window -title \"dag\" dagWin4; popupMenu dagOtherMenu; createActionsMenuItems(\"dagOtherMenu\", \"menuCube\"); createHistoryMenuItems(\"dagOtherMenu\", \"menuCube\"); createMemberList(\"dagOtherMenu\", \"menuCube\", \"\"); createMetadataMenuItems(\"dagOtherMenu\", \"menuCube\");");
+    let other = ok(&mut c, "menu -q -numberOfItems dagOtherMenu;").as_i64().unwrap();
+    assert!(other >= 7, "only {other} items");
+}
+
+#[test]
+fn the_empty_host_menus_stay_empty_and_the_state_callbacks_work() {
+    let mut c = Core::new();
+    ok(&mut c, "source dagMenuProc; polyCube -n stateCube;");
+    ok(&mut c, "window -title \"dag\" dagWin5; popupMenu dagEmptyMenu; createStreamList(\"dagEmptyMenu\", \"stateCube\"); createSceneAssemblyMenuItems(\"dagEmptyMenu\"); createSwitchProxyMenuItems(\"dagEmptyMenu\", \"stateCube\", \"\"); createTimeEditorMenuItems(\"dagEmptyMenu\"); createViewCubeMenuItems(\"dagEmptyMenu\"); createArtAttrMenuItems(\"dagEmptyMenu\", \"stateCube\");");
+    assert_eq!(ok(&mut c, "menu -q -numberOfItems dagEmptyMenu;"), json!(0));
+    assert_eq!(ok(&mut c, "getActiveModelPanel();").is_string(), true);
+    ok(&mut c, "select -replace stateCube; addSelectedToIsolation();");
+    ok(&mut c, "maintainActiveChangeSelectMode(\"stateCube\", 0); doMenuSpringComponentSelection(\"stateCube\", \"vertex\");");
+    ok(&mut c, "paintSkinWeightsChangeSelectMode(\"stateCube\"); populateMMForPaintSkinWeights(\"stateCube\", {}); showSG(\"stateCube\");");
+    assert_eq!(ok(&mut c, "skinPaintUseColorFeedback();"), json!(1));
+    assert_eq!(ok(&mut c, "skinPaintXrayJoints();"), json!(0));
+    ok(&mut c, "toggleRightClickMenuMetadataCheckbox();");
+    assert_eq!(ok(&mut c, "optionVar -q dagRightClickMetadata;"), json!(1));
+    ok(&mut c, "toggleRightClickMenuMetadataCheckbox();");
+    assert_eq!(ok(&mut c, "optionVar -q dagRightClickMetadata;"), json!(0));
+}
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/dag_menu.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

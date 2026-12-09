@@ -7048,3 +7048,12 @@ the panel keeps a text list and the choices in option variables; the limitation 
   mode on until set), the cache holds no frames and no nodes, and filling, flushing and waiting return at once.
 
 Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.
+
+### Right-click DAG menu (09/12/2026, #1807)
+
+`scripts/others/dagMenuProc.mel` carries the reference's right-click menu procedures for a DAG object: the selection
+modes the object offers and their labels, the select, action, history, colour-set, UV-set, member and metadata items,
+isolation, live-surface and skin-paint calls, and the motion-trail and bounding-box state. The menu is MEL over the
+host's own commands; the Time Editor, view cube, scene assembly, art-attribute paint and subdivision-stream menus have
+no host feature and stay empty, and metadata opens the bundled metadata window. Tests are
+`crates/aztek_host/tests/procs_dag_menu.rs` with the batch script `crates/aztek_host/tests/batch/dag_menu.mel`.
