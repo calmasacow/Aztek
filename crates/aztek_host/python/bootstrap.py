@@ -286,7 +286,7 @@ class _ApiImporter:
         "aztek.api.OpenAztekAnim": ["om_anim"],
         "aztek.api.OpenAztekUI": ["om_thin", "om2_ui"],
         "aztek.api.OpenAztekRender": ["om_thin", "om2_render"],
-        "aztek.OpenAztek": ["om1_values", "om1_core", "om1"],
+        "aztek.OpenAztek": ["om1_values", "om1_core", "om1", "om1_core_ext", "om1_fn_ext", "om1_iter_ext", "om1_msg_ext", "om1_ui_ext"],
         "aztek.OpenAztekAnim": ["om1_anim"],
         "aztek.OpenAztekMPx": ["om1_mpx"],
         "aztek.OpenAztekUI": ["omui"],
