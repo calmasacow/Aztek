@@ -8493,6 +8493,47 @@ class MTemplateCommand(MTemplateAction):
         return True
 
 
+class MTemplateCreateNodeCommand(MTemplateCommand):
+    """A template command that creates a node of the template's node type (the NodeName parameter) and deletes it
+    again on undo. Without a node type it records its arguments and creates nothing."""
+
+    __module__ = "aztek.OpenAztek"
+    nodeName = ""
+
+    def __init__(self, nodeType="", commandName="", commandSyntax=None):
+        MTemplateCommand.__init__(self, commandName, commandSyntax)
+        self.nodeType = str(nodeType) if nodeType else self.nodeName
+        self._node = ""
+
+    def _create(self):
+        if not self.nodeType:
+            return ""
+        import maya.cmds as cmds
+        try:
+            self._node = cmds.createNode(self.nodeType)
+        except Exception:
+            self._node = ""
+        return self._node
+
+    def doIt(self, args):
+        self._args = args
+        self._create()
+        return None
+
+    def redoIt(self):
+        return self.doIt(self._args)
+
+    def undoIt(self):
+        if self._node:
+            import maya.cmds as cmds
+            try:
+                cmds.delete(self._node)
+            except Exception:
+                pass
+            self._node = ""
+        return None
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
