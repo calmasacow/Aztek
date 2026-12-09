@@ -4183,49 +4183,49 @@ batchRenderWindow			batchRenderWindow.mel	missing
 bdeAddCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeAddQcPopup		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeAddQueryColorRow	string	string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeApplyData			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string, binary and offset/scale apply are not stored by the host
-bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string and binary are refused by the host
+bdeApplyData			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeChangeApplyType		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeChangeCanvas		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
-bdeChangeColorData		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the colour-data index is kept
-bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
-bdeChangedPreset		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; remembers the chosen session preset
+bdeChangeCanvas		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangeColorData		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangedPreset		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeChangedQcPopup		string $layout, int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeChangedValue		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeClearViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeClosedWindow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host has no false-colour shader for blind data
+bdeColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeCreateCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeDeleteApplyUI			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeDeleteCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeDoQueryColor		int $doColor	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the query runs; false colour is not in the host
+bdeDoQueryColor		int $doColor	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeDumpTemplates			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeEditTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeExportTemplates			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; serializes the session templates as text
+bdeExportTemplates			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeFacetMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeForceRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeForceRefresh		string $windowName	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeInitCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeKillViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the flag
+bdeKillViewSelectedSJ			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeNewDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeNewQcRow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeNewTemplate		int $clearType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdePaintOptions			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the paint option state is kept; no blind-data paint tool is in the host
-bdePaintValues			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; applies the numeric template; no paint tool
-bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL list, not the query-colour multi list
-bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes MEL tabs when they exist
-bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; names a MEL tab
-bdeQcChangeType		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query type state
-bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; enables a MEL value field
-bdeQcChangedValue		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query value state
-bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes the MEL list
-bdeQcDeleteRow		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a query row
-bdeQcDoColorSwap		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; swaps the kept colour strings
-bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value chooser window
-bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value tab
-bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the select options string
-bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps a query-row value
-bdeQuery			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; reads the first attribute of the current template; string and binary are not stored
+bdePaintOptions			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdePaintValues			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangeType		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangedValue		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDeleteRow		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDoColorSwap		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQuery			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildApply			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildApplyTab	string	int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
@@ -4234,33 +4234,33 @@ bdeRebuildQueryColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.m
 bdeRebuildTextScrollLists			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRefreshFromOptionVars			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeRefreshViewSelected			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the view reads the numeric blind data of the current template
+bdeRefreshViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRemoveCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeRemoveColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host stores numeric blind data only and has no false-colour or preset-file store; the states and lists stand in
+bdeRemoveColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRemoveDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeSaveEditedTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeSaveTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeSetQcValues		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the current query-row values
-bdeStartViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the flag is kept; no selection scriptJob is started
-bdeTBuildDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL descriptor row
-bdeTClearDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
-bdeTCollapseAndClearDescriptors			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
-bdeTDeletePreset		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a session preset
-bdeTDestroyPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the session presets
+bdeSetQcValues		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeStartViewSelectedSJ			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTBuildDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTClearDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTCollapseAndClearDescriptors			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTDeletePreset		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTDestroyPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTDisableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTEnableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTFillDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills a MEL descriptor row
-bdeTFillPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills the MEL preset list
+bdeTFillDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTFillPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTFreeSetChanged			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTIdChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTNameListChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTNewPreset			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; presets are session records; the host has no preset file format
-bdeTOpenDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; opens a MEL descriptor row
-bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; range fields are MEL state; the host has no ranged blind-data attribute
-bdeTRebuildPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; rebuilds the MEL preset list
+bdeTNewPreset			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTOpenDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTRebuildPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTTypeNameChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTValueChanged		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; writes the template text, not the reference template format
+bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeVertexMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 beginManuallySetSelect			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel; crates/aztek_host/tests/procs_namespace_editor.rs
 bestPlaneTexturingProperties			bestPlaneTexturingProperties.mel	missing	
