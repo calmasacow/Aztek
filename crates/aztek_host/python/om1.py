@@ -10526,6 +10526,33 @@ def _node_name_of(obj):
         return ""
 
 
+class MSetAttrEdit(MEdit):
+    """One recorded attribute-set edit: the plug that was set. The host keeps no edit records, so the plug is the one a
+    caller gives the constructor and the getters answer the documented empty forms until then."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, plug=None):
+        MEdit.__init__(self)
+        self._plug = _edit_plug(plug)
+
+    def plug(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return self._plug
+
+    def plugName(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MString("" if self._plug.isNull() else self._plug.name())
+
+    def editType(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MEdit.kSetAttrEdit
+
+    @staticmethod
+    def className():
+        return "MSetAttrEdit"
+
+
 class MConnectDisconnectAttrEdit(MEdit):
     """One recorded connect or disconnect edit: the source and destination plugs and which of the two it is.
 
