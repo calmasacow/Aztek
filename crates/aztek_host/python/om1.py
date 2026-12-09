@@ -38,7 +38,7 @@ def _to1(x):
 _PLAIN = {int, float, bool, str, type(None)}
 
 
-def _fail(message="(kInvalidParameter): Object is incompatible with this method", status=None):
+def _fail(message="(kInvalidParameter): Object is incompatible with this method"):
     raise RuntimeError(message)
 
 
@@ -845,7 +845,7 @@ class MAttributeSpecArray(list):
 
 def _put_time(dst, value):
     """Fills an MTime given as an out argument."""
-    if isinstance(dst, MTime):
+    if isinstance(dst, _om2.MTime):
         dst.value = float(value)
     elif isinstance(dst, list):
         dst[:] = [float(value)]
@@ -2133,7 +2133,7 @@ MMatrixArray = _v1(
     dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)),
 )
 MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
-MAngle = _v1(MAngle)
+MAngle = _v1(_om2.MAngle)
 MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
@@ -2147,7 +2147,7 @@ def _dist_value(self):
 
 
 def _dist_set_unit(self, unit):
-    if int(unit) not in MDistance._to_cm:
+    if int(unit) not in _om2.MDistance._to_cm:
         _om2._fail(message="Invalid linear unit")
     self._unit = int(unit)
     return None
@@ -2159,7 +2159,7 @@ def _dist_set_value(self, value):
 
 
 MDistance = _v1(
-    MDistance,
+    _om2.MDistance,
     {
         "unit": _dist_unit,
         "value": _dist_value,
@@ -2171,13 +2171,12 @@ MDistance = _v1(
 )
 MFnSubdNames = _v1(_om2.MFnSubdNames)
 MNamespace = _v1(_om2.MNamespace)
-_MTimeCore = MTime
-MTime = _v1(_MTimeCore)
+MTime = _v1(_om2.MTime)
 # 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
 # same field, and so assigning to it still sets it.
-MTime.value = property(_MTimeCore.value.fget, _MTimeCore.value.fset)
-MTime.unit = property(_MTimeCore.unit.fget, _MTimeCore.unit.fset)
-MTimeArray = _v1(MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime), **_array_iter_body()))
+MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
+MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
+MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime), **_array_iter_body()))
 def _bb_corner(which):
     def call(self):
         p = getattr(self, which)
@@ -2390,11 +2389,11 @@ def _plug_get_value(self, out):
         _put(out, out.cast(self.asDouble() if out.cast is float else self.asInt() if out.cast is int else self.asBool()))
     elif isinstance(out, _om2.MObject):
         _copy(out, self.asMObject())
-    elif isinstance(out, MAngle):
+    elif isinstance(out, _om2.MAngle):
         _copy(out, self.asMAngle())
-    elif isinstance(out, MDistance):
+    elif isinstance(out, _om2.MDistance):
         _copy(out, self.asMDistance())
-    elif isinstance(out, MTime):
+    elif isinstance(out, _om2.MTime):
         _copy(out, self.asMTime())
 
 
@@ -2409,11 +2408,11 @@ def _plug_set_value(self, v):
         self.setString(v)
     elif isinstance(v, _om2.MObject):
         self.setMObject(v)
-    elif isinstance(v, MAngle):
+    elif isinstance(v, _om2.MAngle):
         self.setMAngle(v)
-    elif isinstance(v, MDistance):
+    elif isinstance(v, _om2.MDistance):
         self.setMDistance(v)
-    elif isinstance(v, MTime):
+    elif isinstance(v, _om2.MTime):
         self.setMTime(v)
 
 
@@ -5652,19 +5651,19 @@ def _ua_out_value(self, value, out):
     if isinstance(out, _Ptr):
         _put(out, value)
         return
-    if isinstance(out, MAngle):
+    if isinstance(out, _om2.MAngle):
         if kind != _om2.MFnUnitAttribute.kAngle:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         out._value = float(value)
-        out._unit = MAngle._internal
+        out._unit = _om2.MAngle._internal
         return
-    if isinstance(out, MDistance):
+    if isinstance(out, _om2.MDistance):
         if kind != _om2.MFnUnitAttribute.kDistance:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         out._value = float(value)
-        out._unit = MDistance.internalUnit()
+        out._unit = _om2.MDistance.internalUnit()
         return
-    if isinstance(out, MTime):
+    if isinstance(out, _om2.MTime):
         if kind != _om2.MFnUnitAttribute.kTime:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         _put_time(out, value)
