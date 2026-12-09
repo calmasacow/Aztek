@@ -7076,3 +7076,22 @@ and custom callbacks through `editorTemplate`, and a script NURBS plane with a l
 visualizer; that limit is in `docs/SCRIPT_GAPS.md`. The test is
 `crates/aztek_host/tests/procs_ae_sculpt_template.rs` with the batch script
 `crates/aztek_host/tests/batch/sculpt_template.mel`.
+
+### Transform tool, marking menus and Modeling Toolkit (09/12/2026, #1802)
+
+`scripts/startup/drInit.mel` carries the reference's transform-tool initialization: the transform context state, the
+numeric input and step snap, selection modes and constraints, symmetry and slide state, the marking menus, the cut and
+bridge prompts, the shelves and the Modeling Toolkit/NEX panel. Aztek's transform contexts, `polySelectConstraint`,
+`selectType`/`selectPref`, `manipPivot`, `polyCut` and `workspaceControl` do the work; the HUD, modifier queries, the
+NEX plug-in, shelf files and image conversion have no host feature and keep their state or a MEL stand-in, as
+`docs/SCRIPT_GAPS.md` records. The test is `crates/aztek_host/tests/procs_03_12_dr_init.rs` with the batch script
+`crates/aztek_host/tests/batch/dr_init.mel`.
+
+### Blind Data Editor (09/12/2026, #1804)
+
+`scripts/others/blindDataEditor.mel` carries the reference's Blind Data Editor: templates, descriptors, apply and
+query, presets, query-colour rows and the editor windows. Numeric blind data applies and queries through
+`polyBlindData`; string and binary values, the false-colour shader, the preset and template file format and the native
+query-colour canvas have no host feature, so the script keeps their state and text forms, as `docs/SCRIPT_GAPS.md`
+records. The test is `crates/aztek_host/tests/procs_03_12_blind_data_editor.rs` with the batch script
+`crates/aztek_host/tests/batch/blind_data_editor.mel`.
