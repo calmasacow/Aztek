@@ -7100,3 +7100,14 @@ has no FBX state graph or character offset store beyond those commands, so the c
 attributes when they exist and keep the connection in a session map otherwise; the limitations are in
 `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_03_12_fbx_wrapper.rs` and the batch script
 `crates/aztek_host/tests/batch/fbx_wrapper.mel`.
+
+## Particle Attribute Editor layout
+
+09/12/2026. `AEparticleLayout.mel` is complete: all 26 procedures declare the reference's names and arguments. The
+layout records its Render Attributes, Per Particle Attributes, Lifespan, Soft Body and Geometry sections, the colour
+and opacity callbacks add the per-particle attributes, the dynamic attribute window lists and counts the built-ins,
+and the lifespan, soft-body and input/target geometry controls keep their state. The host's Attribute Editor builds its
+own particle page and has no arbitrary dynamic attributes, soft-body mode or particle geometry target, so the layout is
+recorded through `editorTemplate` and the choices are kept in option variables; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_ae_particle_layout.rs` and the batch script
+`crates/aztek_host/tests/batch/ae_particle_layout.mel`.
