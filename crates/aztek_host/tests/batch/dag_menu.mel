@@ -1,0 +1,26 @@
+// The right-click menu in a windowless run: the menu items an object offers and the modes they set.
+source dagMenuProc;
+polyCube -n batchCube;
+polyColorSet -create -colorSet "batchColors" batchCube;
+polyUVSet -create -uvSet "batchUvs" batchCube;
+window -title "dag" batchDagWin;
+popupMenu batchDagMenu;
+dagMenuProc("batchDagMenu", "batchCube");
+int $items = `menu -q -numberOfItems batchDagMenu`;
+if ($items < 6)
+    error ("dagMenuProc left only " + $items + " items");
+if (!canMakeLive())
+    error "the cube cannot be made live";
+doMenuComponentSelectionExt("batchCube", "vertex", 0);
+if (`selectType -q -vertex` != 1)
+    error "vertex mode was not set";
+popupMenu batchSelectMenu;
+createSelectMenuItems("batchSelectMenu", "batchCube", 0);
+if (`menu -q -numberOfItems batchSelectMenu` < 8)
+    error "the select menu is short";
+popupMenu batchEmptyMenu;
+createStreamList("batchEmptyMenu", "batchCube");
+createTimeEditorMenuItems("batchEmptyMenu");
+if (`menu -q -numberOfItems batchEmptyMenu` != 0)
+    error "a host-absent menu gained items";
+print "dagMenuProc batch ok\n";

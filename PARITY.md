@@ -7048,3 +7048,50 @@ the panel keeps a text list and the choices in option variables; the limitation 
   mode on until set), the cache holds no frames and no nodes, and filling, flushing and waiting return at once.
 
 Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.
+
+### Right-click DAG menu (09/12/2026, #1807)
+
+`scripts/others/dagMenuProc.mel` carries the reference's right-click menu procedures for a DAG object: the selection
+modes the object offers and their labels, the select, action, history, colour-set, UV-set, member and metadata items,
+isolation, live-surface and skin-paint calls, and the motion-trail and bounding-box state. The menu is MEL over the
+host's own commands; the Time Editor, view cube, scene assembly, art-attribute paint and subdivision-stream menus have
+no host feature and stay empty, and metadata opens the bundled metadata window. Tests are
+`crates/aztek_host/tests/procs_dag_menu.rs` with the batch script `crates/aztek_host/tests/batch/dag_menu.mel`.
+
+### Blue Pencil option callbacks (09/12/2026, #1811)
+
+`scripts/others/bpUpdateValues.mel` carries the reference's Blue Pencil option callbacks: the current tool, brush,
+pencil, eraser, arrow, ellipse, line, rectangle and text settings, the draw colour, ghosting and retime controls, and the
+tool visibility. Blue Pencil drawing contexts and nodes are out of scope, so the callbacks keep the tool, colour,
+ghosting and retime values in optionVars and cannot change drawings; that limit is in `docs/SCRIPT_GAPS.md`. The test is
+`crates/aztek_host/tests/procs_bp_update_values.rs` with the batch script
+`crates/aztek_host/tests/batch/bp_update_values.mel`.
+
+### Sculpt Attribute Editor template (09/12/2026, #1818)
+
+`scripts/AETemplates/AEsculptTemplate.mel` carries the reference's sculpt-deformer Attribute Editor template and its
+advanced and maximum-displacement controls, the textured-sculpt visualizer and shader, the paint target and the
+script-job state. Aztek's native Attribute Editor builds its own sculpt page, so the template records the same sections
+and custom callbacks through `editorTemplate`, and a script NURBS plane with a lambert shader stands in for the
+visualizer; that limit is in `docs/SCRIPT_GAPS.md`. The test is
+`crates/aztek_host/tests/procs_ae_sculpt_template.rs` with the batch script
+`crates/aztek_host/tests/batch/sculpt_template.mel`.
+
+### Transform tool, marking menus and Modeling Toolkit (09/12/2026, #1802)
+
+`scripts/startup/drInit.mel` carries the reference's transform-tool initialization: the transform context state, the
+numeric input and step snap, selection modes and constraints, symmetry and slide state, the marking menus, the cut and
+bridge prompts, the shelves and the Modeling Toolkit/NEX panel. Aztek's transform contexts, `polySelectConstraint`,
+`selectType`/`selectPref`, `manipPivot`, `polyCut` and `workspaceControl` do the work; the HUD, modifier queries, the
+NEX plug-in, shelf files and image conversion have no host feature and keep their state or a MEL stand-in, as
+`docs/SCRIPT_GAPS.md` records. The test is `crates/aztek_host/tests/procs_03_12_dr_init.rs` with the batch script
+`crates/aztek_host/tests/batch/dr_init.mel`.
+
+### Blind Data Editor (09/12/2026, #1804)
+
+`scripts/others/blindDataEditor.mel` carries the reference's Blind Data Editor: templates, descriptors, apply and
+query, presets, query-colour rows and the editor windows. Numeric blind data applies and queries through
+`polyBlindData`; string and binary values, the false-colour shader, the preset and template file format and the native
+query-colour canvas have no host feature, so the script keeps their state and text forms, as `docs/SCRIPT_GAPS.md`
+records. The test is `crates/aztek_host/tests/procs_03_12_blind_data_editor.rs` with the batch script
+`crates/aztek_host/tests/batch/blind_data_editor.mel`.
