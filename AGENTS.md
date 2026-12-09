@@ -12,7 +12,12 @@ Python API 2.0 (`aztek.api.OpenMaya*`) is frozen for the duration of the migrati
 scope. Do not add classes, members, methods, constants, tests or documentation to 2.0. Do not implement a 1.0 feature
 by extending 2.0. Do not rename a 1.0 name to a 2.0 one. Do not spend time on 2.0 parity or 2.0 gaps. Existing 2.0
 code stays importable; if a shared change breaks an existing 2.0 test, fix only that regression, minimally. Any larger
-2.0 change needs the maintainer's explicit approval.
+2.0 change needs the maintainer's explicit approval. 2.0 stays as a simplified compatibility facade; it is not removed.
+
+While the pilot runs, new feature work is frozen. The pilot is the only Python API implementation work.
+
+Tier 1 from the start, no partial implementation: no stubs, no thin classes, no name-only classes, no partial member
+surface. Once a class or group is started, finish it to Tier 1 behavior and tests before starting another.
 
 Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
 and point at that document.

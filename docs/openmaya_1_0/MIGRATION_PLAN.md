@@ -79,6 +79,9 @@ Python 2.0 is **frozen for the time being**. This is a hard rule for humans and 
 Why: every new 2.0 class deepens the dependency the migration is removing. The 2.0 surface is secondary in nature and
 scope. It is not the target, it is not the substrate, and it is not where the remaining Python work belongs.
 
+Python 2.0 stays. It remains a secondary, simplified compatibility facade for scripts that import it. It is not removed,
+but it is frozen and receives no new work; the migration does not spend time on it.
+
 ---
 
 ## Phases
@@ -94,6 +97,13 @@ Close-out still needed: refresh the stale headline figures in `docs/openmaya_1_0
 
 Value and math group: `MDistance`, `MAngle`, `MTime`, `MVector`, `MFloatVector`, `MPoint`, `MFloatPoint`, `MMatrix`,
 `MFloatMatrix`, `MColor`, and their arrays.
+
+The pilot is the only Python API implementation work while it runs. New 1.0 and 2.0 feature work is frozen so the
+measurement is clean.
+
+The pilot is **Tier 1 from the start**. Every class in it must be complete to Tier 1 behavior and tests before the
+pilot is closed: no stubs, no name-only classes, no thin classes, no partial member surface. Once a class or group is
+started, it is finished before the next one starts.
 
 Proves:
 
@@ -190,16 +200,16 @@ behavior work follows the existing Tier estimates.
 ## Decisions taken
 
 1. Approach A (generic ABI bridge plus generated 1.0); Approach B if A cannot express callbacks, MPx or lifetime.
-2. Python 2.0 frozen and secondary.
-3. 1.0 generated from the C++ surface, not from 2.0.
+2. Python 2.0 is frozen and secondary. It stays as a simplified compatibility facade; it is not removed and receives
+   no new work.
+3. 1.0 is generated from the C++ surface, not from 2.0.
 4. Phase 0 is documentation only.
+5. The pilot is confirmed: value and math group.
+6. New 1.0 and 2.0 feature work is frozen while the pilot runs, so the measurement is clean.
+7. Tier 1 from the start, no partial implementation: once a class or group is started, it is completed before the next
+   one starts.
 
-## Open decisions
-
-1. 2.0's long-term fate after 1.0 is complete: keep as a parallel generated facade, or drop it.
-2. Pilot class set confirmation.
-3. Whether to freeze new 1.0 feature work during Phases 0 and 1, so the pilot measures cleanly.
-4. Target: surface-first, or Tier 1 behavior from the start.
+No open decisions remain. The next decision is the pilot's go/no-go on Approach A.
 
 ---
 
