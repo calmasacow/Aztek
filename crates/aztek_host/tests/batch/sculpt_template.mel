@@ -1,0 +1,21 @@
+// The sculpt Attribute Editor template in a windowless run: its sections, the visualizer plane and the paint state.
+source AEsculptTemplate;
+polyCube -n batchSculpt;
+window -title "sculpt" batchSculptWin;
+columnLayout batchSculptCol;
+string $made[] = `sculpt -name batchSculptDeformer batchSculpt`;
+string $deformer = $made[0];
+if ($deformer == "")
+    error "the sculpt deformer was not made";
+AEsculptTemplate($deformer);
+string $visualizer = getSculptVisualizer($deformer, 1);
+if ($visualizer == "")
+    error "the visualizer plane was not made";
+visMode($deformer, 1);
+if (!sculptTextureGetVisualize($deformer))
+    error "the visualizer is not showing";
+paintSculptMap($deformer);
+if (!isSculptBeingPainted($deformer))
+    error "the deformer is not the paint target";
+deleteSculptVisualizer($deformer);
+print "AEsculptTemplate batch ok\n";

@@ -7066,3 +7066,13 @@ tool visibility. Blue Pencil drawing contexts and nodes are out of scope, so the
 ghosting and retime values in optionVars and cannot change drawings; that limit is in `docs/SCRIPT_GAPS.md`. The test is
 `crates/aztek_host/tests/procs_bp_update_values.rs` with the batch script
 `crates/aztek_host/tests/batch/bp_update_values.mel`.
+
+### Sculpt Attribute Editor template (09/12/2026, #1818)
+
+`scripts/AETemplates/AEsculptTemplate.mel` carries the reference's sculpt-deformer Attribute Editor template and its
+advanced and maximum-displacement controls, the textured-sculpt visualizer and shader, the paint target and the
+script-job state. Aztek's native Attribute Editor builds its own sculpt page, so the template records the same sections
+and custom callbacks through `editorTemplate`, and a script NURBS plane with a lambert shader stands in for the
+visualizer; that limit is in `docs/SCRIPT_GAPS.md`. The test is
+`crates/aztek_host/tests/procs_ae_sculpt_template.rs` with the batch script
+`crates/aztek_host/tests/batch/sculpt_template.mel`.

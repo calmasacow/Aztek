@@ -2063,8 +2063,8 @@ AEscriptFileBrowser		string $cmd	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAU
 AEscriptFileNew		string $fileAttr	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEscriptFileReplace		string $fileAttr	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEscriptTemplate		string $nodeName	AEscriptTemplate.mel	missing	
-AEsculptTemplate		string $nodeName	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own sculpt page; the script template is recorded through editorTemplate but not drawn by the host
-AEsculptTemplateAdvance			AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own advanced section; the script section is recorded but not drawn by the host
+AEsculptTemplate		string $nodeName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+AEsculptTemplateAdvance			AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 AEsequenceManagerTemplate		string $nodeName	AEsequenceManagerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEsequencerDimFrames		string $nodeName	AEsequencerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEsequencerTemplate		string $nodeName	AEsequencerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -6679,8 +6679,8 @@ deleteReferenceObject			deleteReferenceObject.mel	missing
 deleteRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 deleteRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 deleteScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane and its shader are deleted
-deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the named script plane and its shader are deleted
+deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 deleteSelectRigidBodies			buildEditMenu.mel	missing	
 deleteSelectTypeItem		string $maskGroup, string $selTypeName	deleteSelectTypeItem.mel	missing	
 deleteSelectedAttrPresets			attrPresetEditWin.mel	missing	
@@ -8096,7 +8096,7 @@ getNodesToAddToContainer	string	string $mouseOverNode	containerOperations.mel	n/
 getNodesToRemoveFromContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getNonLinearFromLinear	float	float $x, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
 getNucleusRelated	string[]	"string $nNode, // Original nucleus node string $nTypes[], // Different types string $prefNode, // preferred node, """" if none. // Usually this should be the same // as $nNode int $optional"	getNucleusRelated.mel	missing	
-getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
+getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 getObjectsByCacheGroup	string[]	string $objs[]	getObjectsByCacheGroup.mel	missing	
 getOneClickRestrictedUpdateVal	int		oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 getOneClickSendFilename	string	string $nameInfo	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
@@ -8156,9 +8156,9 @@ getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	
 getSceneBaseName	string		performExportToPrecompFile.mel	missing	
 getSceneName	string		getSceneName.mel	done	scripts/others/getSceneName.mel
 getScriptNameForHotBoxMenu	string	string $region, int $button	menuEditorSetup.mel	missing	
-getSculptVisualizer	string	string $sculpt, int $create	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; a script NURBS plane stands in
-getSculptVisualizerShader	string	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no visualizer shader; a lambert made for the script plane stands in
-getSculptVisualizerShape	string	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the shape of the script plane is returned
+getSculptVisualizer	string	string $sculpt, int $create	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+getSculptVisualizerShader	string	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+getSculptVisualizerShape	string	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 getSelectMode	string		getSelectMode.mel	done	scripts/others/getSelectMode.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getSelectedBrushes	string[]		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -9552,7 +9552,7 @@ isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorU
 isRemoveTargetsFromDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isRunningIpr	int		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 isSameObject	int	string $objectA, string $objectB	isSameObject.mel	done	scripts/others/isSameObject.mel
-isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
+isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isSequencerControllingPlayback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
@@ -9565,7 +9565,7 @@ isStringInArray	int	string $str, string $array[]	removeDuplicateNetworksUtils.me
 isStringInList	int	string $str, string $list[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 isSurfaceConformedBrushAvailable	int		artisanToolConfigurations.mel	missing	
 isSurfaceFlow	int	string $object	isSurfaceFlow.mel	missing	
-isTexturedSculptEnabled	int		AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt mode; the enable state is kept in optionVars
+isTexturedSculptEnabled	int		AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 isTimeSliderVisible	int		isTimeSliderVisible.mel	missing	
 isToolSettingsRaised	int		setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 isUIComponentRaised	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
@@ -10679,7 +10679,7 @@ paintNClothTexture		string $attr, string $attrName, int $attrType, int $optionBo
 paintRandom		int $udensity, int $vdensity, float $strokeLength, float $randOffset, float $sampleDensity, int $arcLengthDensity, float $surfaceOffsetMin, float $surfaceOffsetMax, int $doClip, int $shareOneBrush	paintRandom.mel	missing	
 paintRandomCallback		string $parent, int $doIt	performPaintRandom.mel	missing	
 paintRandomSetup		string $parent, int $forceFactorySettings	performPaintRandom.mel	missing	
-paintSculptMap		string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
+paintSculptMap		string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 paintToonAttribute		string $attr, string $attrName	paintToonAttribute.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 panZoomProperties			panZoomProperties.mel	missing	
@@ -13065,8 +13065,8 @@ sculptMeshUnFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool
 sculptMeshUnmaskAll			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptSetup		string $parent, int $forceFactorySettings, int $tabIndex	performSculpt.mel	done	scripts/others/performSculpt.mel
 sculptTabUI		string $tabLayout	performSculpt.mel	done	scripts/others/performSculpt.mel
-sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
-sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
+sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 sculptToolChangedCallback		string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 sdkGetAttr	string[]	string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 seAddCombShpOptions			performAddCombinationShape.mel	missing	
@@ -15479,7 +15479,7 @@ updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing
 updateSceneAssemblyMenu			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 updateSceneRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; a scroll field is updated when one exists
-updateSculptTexture		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt texture pipeline; a file texture is connected to the script plane shader
+updateSculptTexture		string $sculpt	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 updateSearchOptions		string $executer	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 updateSelConstField			commonSelectProperties.mel	missing	
 updateSelectMasks			SelectMenu.mel	missing	
@@ -15735,7 +15735,7 @@ viewAlongAxis		string $panel, string $axis	createModelPanelMenu.mel	done	scripts
 viewModeCmd		string $assetInfo, int $viewMode	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 viewNameCmd		string $assetInfo, string $viewName	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 viewSelectedBSDInNodeEditor			createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
-visMode		string $sculpt, int $enable	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; visibility of the script plane stands in
+visMode		string $sculpt, int $enable	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 visorAddNewDiskFolder		string $visor	visorAddNewDiskFolder.mel	missing	
 visorAddNewDiskFolderCallback	int	string $visor, string $path, string $type	visorAddNewDiskFolder.mel	missing	
 visorDirSelCB	int	string $filename, string $fileType	saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
