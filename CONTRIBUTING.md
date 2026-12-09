@@ -18,6 +18,11 @@ author prefers. If you can't tell what the reference does, say so on the issue r
 
 ## Before you start on an issue
 
+The authoritative claim rules and the executable gate are in [docs/CLAIMING.md](docs/CLAIMING.md). Run
+`python3 tools/claims/audit.py <issue numbers>` before claiming; only passing issues may be claimed, and
+post claims with `python3 tools/claims/claim.py <issue numbers> --plan "<one line>"`. The steps below are
+the short form.
+
 1. Look at the issue's comments and at the open pull requests (search for `#N`). If someone has a pull request open
    for it, or a claim on it that hasn't lapsed (below), pick another or offer to help there.
 2. Leave a comment that starts with `Claimed:` and gives your plan in one line, for example

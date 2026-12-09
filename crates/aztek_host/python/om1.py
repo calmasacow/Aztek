@@ -1248,6 +1248,32 @@ class MUniqueString:
         return "MUniqueString(%r)" % (self._s,)
 
 
+class MMutexLock:
+    """A lock two threads share. The host's Python calls run under one interpreter, so it is a Python lock; it is the
+    same lock the module exposes, not the scene's own."
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._lock = _threading.Lock()
+
+    def lock(self):
+        self._lock.acquire()
+        return None
+
+    def unlock(self):
+        self._lock.release()
+        return None
+
+    def tryLock(self):
+        return bool(self._lock.acquire(False))
+
+    @staticmethod
+    def className():
+        return "MMutexLock"
+
+
 class _Ptr:
     """What an MScriptUtil hands out as int*, double* and the rest: a view on its values."""
 
@@ -3185,6 +3211,74 @@ class MFnContainerNode(MFnDependencyNode):
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
+
+
+class MEvaluationGraph:
+    """An evaluation graph: the context it evaluates in, its root node and whether it is partial.
+
+    The host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value: its
+    node is the empty evaluation node, partialEvaluation is false and ownerGraph answers a graph of its own.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, root=None, context=None):
+        self._root = root if isinstance(root, MEvaluationNode) else MEvaluationNode()
+        self._context = context
+
+    def context(self, status=None):
+        _ns_status(status)
+        return self._context if self._context is not None else MDGContext()
+
+    def partialEvaluation(self):
+        return False
+
+    def rootNode(self):
+        return self._root
+
+    @staticmethod
+    def ownerGraph(evalNode):
+        return MEvaluationGraph()
+
+    @staticmethod
+    def className():
+        return "MEvaluationGraph"
+
+
+class MGraphNodeIterator:
+    """Walks the evaluation nodes of a custom evaluator's cluster.
+
+    The host has no evaluation manager or evaluator clusters, so an iterator is finished from the start and its
+    current node is the empty evaluation node; reset and next leave it where it is.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, cluster=None, status=None):
+        self._cluster = cluster
+        _ns_status(status)
+
+    def isDone(self, status=None):
+        _ns_status(status)
+        return True
+
+    def currentEvaluationNode(self, status=None):
+        _ns_status(status)
+        return MEvaluationNode()
+
+    def next(self, status=None):
+        _ns_status(status)
+        return None
+
+    def reset(self, status=None):
+        _ns_status(status)
+        return None
+
+    @staticmethod
+    def className():
+        return "MGraphNodeIterator"
+
+
 MFnExpression = _v1(_om2.MFnExpression)
 
 
@@ -5616,6 +5710,7 @@ MFnToolContext = _v1(_om2.MFnToolContext)
 MFnDoubleArrayData = _v1(_om2.MFnDoubleArrayData, {"set": _status_of(_om2.MFnDoubleArrayData.set), "copyTo": _status_of(_om2.MFnDoubleArrayData.copyTo)})
 MFnIntArrayData = _v1(_om2.MFnIntArrayData)
 MFnPointArrayData = _v1(_om2.MFnPointArrayData, {"set": _status_of(_om2.MFnPointArrayData.set), "copyTo": _status_of(_om2.MFnPointArrayData.copyTo)})
+MFnSphereData = _v1(_om2.MFnSphereData)
 MFnComponentListData = _v1(
     _om2.MFnComponentListData,
     {
@@ -5886,6 +5981,88 @@ MFnNumericData = _v1(
 MFnMatrixData = _v1(_om2.MFnMatrixData)
 MFnStringData = _v1(_om2.MFnStringData)
 MFnStringArrayData = _v1(_om2.MFnStringArrayData)
+
+
+class MFnNurbsSurfaceData(MFnGeometryData):
+    """NURBS-surface geometry as a value.
+
+    The host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the
+    session and the geometric calls inherited from MFnGeometryData work on that value.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kNurbsSurfaceData:
+            return
+        _fail(message="(kInvalidParameter): Object is not NURBS surface data")
+
+    def type(self):
+        return MFn.kNurbsSurfaceData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn = "data", _om2.MFn.kNurbsSurfaceData
+        self._obj = o
+        return MObject(o)
+
+    @staticmethod
+    def className():
+        return "MFnNurbsSurfaceData"
+
+
+class MFnLatticeData(MFnGeometryData):
+    """Lattice geometry as a value.
+
+    The host has no latticeData channel on a node, so create() makes a data object held by the Python API for the
+    session. It carries no lattice geometry, so lattice() answers the null object.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kLatticeData:
+            return
+        _fail(message="(kInvalidParameter): Object is not lattice data")
+
+    def type(self):
+        return MFn.kLatticeData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn, o._data = "data", _om2.MFn.kLatticeData, None
+        self._obj = o
+        return MObject(o)
+
+    def lattice(self, status=None):
+        _ns_status(status)
+        self._check(self._obj)
+        held = getattr(self._obj, "_data", None)
+        if isinstance(held, _om2.MObject) and not held.isNull():
+            return held
+        return MObject()
+
+    @staticmethod
+    def className():
+        return "MFnLatticeData"
 
 
 class MFnArrayAttrsData(MFnData):
@@ -7603,6 +7780,39 @@ class MFnDirectionalLight(MFnNonExtendedLight):
         return "MFnDirectionalLight"
 
 
+class MFnAreaLight(MFnNonExtendedLight):
+    """An area light: the shadow settings of a non-extended light, with the area light's shape."""
+
+    def type(self):
+        return MFn.kAreaLight
+
+    def create(self, *args, **kw):
+        status = kw.get("status")
+        args = list(args)
+        if args and isinstance(args[-1], MStatus):
+            status = args.pop()
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = bool(args[1])
+                if len(args) > 2:
+                    wantTransform = bool(args[2])
+        shape = _om2._light_shape(_om2._cmds.CreateAreaLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        _put(status, 0)
+        return _to1(self.object())
+
+    @staticmethod
+    def className():
+        return "MFnAreaLight"
+
+
 class _SmoothInt(int):
     def __call__(self):
         return int(self)
@@ -8923,6 +9133,37 @@ def _camset_get_depth(self, index, depth, status=None):
     return None
 
 
+class MFnNonAmbientLight(MFnLight):
+    """A light that is not an ambient light: its distance decay rate."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, object=None, ret=None):
+        MFnDagNode.__init__(self)
+        if object is not None:
+            self.setObject(object)
+
+    def setObject(self, obj):
+        MFnLight.setObject(self, obj)
+        if str(_om2.MFnDependencyNode(self._obj).typeName) == "ambientLight":
+            _om2._fail(message="The object is an ambient light, not a non-ambient light")
+        return self
+
+    def type(self):
+        return MFn.kNonAmbientLight
+
+    def decayRate(self, status=None):
+        _ns_status(status)
+        return int(_light_attr(self, "decayRate", 0))
+
+    def setDecayRate(self, decay_rate):
+        return _light_set_attr(self, "decayRate", int(decay_rate))
+
+    @staticmethod
+    def className():
+        return "MFnNonAmbientLight"
+
+
 class MFnCameraSet(MFnDependencyNode):
     """A camera set: its ordered camera layers and each layer's active and depth state."""
 
@@ -10178,6 +10419,123 @@ class MAddRemoveAttrEdit(MEdit):
     @staticmethod
     def className():
         return "MAddRemoveAttrEdit"
+def _edit_plug(value):
+    """An MPlug kept by an edit record: a plug or a plug name, and a null plug for anything else."""
+    if isinstance(value, _om2.MPlug):
+        plug = MPlug()
+        _copy(plug, value)
+        return plug
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MPlug._named(value))
+        except Exception:
+            return MPlug()
+    return MPlug()
+
+
+def _edit_node(value):
+    """An MObject kept by an edit record, copied out of a node object or a node name."""
+    if isinstance(value, _om2.MObject):
+        node = MObject()
+        _copy(node, value)
+        return node
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MSelectionList().add(value).getDependNode(0))
+        except Exception:
+            return MObject()
+    return MObject()
+
+
+def _node_name_of(obj):
+    if not isinstance(obj, _om2.MObject) or obj.isNull():
+        return ""
+    try:
+        return _om2.MFnDependencyNode(obj).name()
+    except Exception:
+        return ""
+
+
+class MConnectDisconnectAttrEdit(MEdit):
+    """One recorded connect or disconnect edit: the source and destination plugs and which of the two it is.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    pair and the flag for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, src_plug=None, dst_plug=None, is_connection=False):
+        MEdit.__init__(self)
+        self._src = _edit_plug(src_plug)
+        self._dst = _edit_plug(dst_plug)
+        self._connection = bool(is_connection)
+
+    def srcPlug(self, status=None):
+        _ns_status(status)
+        return self._src
+
+    def dstPlug(self, status=None):
+        _ns_status(status)
+        return self._dst
+
+    def srcPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._src.isNull() else self._src.name())
+
+    def dstPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._dst.isNull() else self._dst.name())
+
+    def isConnection(self):
+        return self._connection
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kConnectDisconnectEdit
+
+    @staticmethod
+    def className():
+        return "MConnectDisconnectAttrEdit"
+
+
+class MParentingEdit(MEdit):
+    """One recorded re-parenting edit: the object that moved and its new parent.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    object and its new parent for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, parented_object=None, parent=None):
+        MEdit.__init__(self)
+        self._object = _edit_node(parented_object)
+        self._parent = _edit_node(parent)
+
+    def parentedObject(self, status=None):
+        _ns_status(status)
+        return self._object
+
+    def parent(self, status=None):
+        _ns_status(status)
+        return self._parent
+
+    def parentedObjectName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._object))
+
+    def parentName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._parent))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kParentEdit
+
+    @staticmethod
+    def className():
+        return "MParentingEdit"
 
 
 class MFnAmbientLight(MFnLight):
@@ -10282,6 +10640,37 @@ class MFnBlinnShader(MFnLambertShader):
     @staticmethod
     def className():
         return "MFnBlinnShader"
+
+
+class MFnPhongShader(MFnReflectShader):
+    """The phong material: the reflect channels plus its cosine power for the highlight."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhong):
+            _om2._fail(message="The object is not a phong shader")
+
+    def type(self):
+        return MFn.kPhong
+
+    def create(self, UIvisible=True, status=None):
+        self._obj = _om2._node_object(_om2._node_id_named(_om2._cmds.shadingNode("phong", asShader=True)))
+        _put(status, 0)
+        return _to1(self.object())
+
+    def cosPower(self, status=None):
+        _ns_status(status)
+        return float(_om2._shader_number(self, "cosinePower"))
+
+    def setCosPower(self, cos_power):
+        _om2._shader_set_number(self, "cosinePower", float(cos_power))
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnPhongShader"
 
 
 class MFnPartition(MFnDependencyNode):
@@ -10409,3 +10798,338 @@ class MFnMatrixArrayData(_MFn1ArrayData):
         return "MFnMatrixArrayData"
 
 
+def _status_code(status, code):
+    """Writes a status through an MStatus, a pointer or a one-slot sequence."""
+    if status is None:
+        return
+    if isinstance(status, MStatus):
+        status._code = int(code)
+    else:
+        _put(status, int(code))
+
+
+class MCustomEvaluatorClusterNode:
+    """A node a custom evaluator schedules: its type, its graph and the two evaluation calls."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kSerial = 0
+    kGloballySerial = 1
+    kUntrusted = 2
+    kLast = 3
+
+    def __init__(self, obj=None):
+        self._obj = MObject(obj) if isinstance(obj, MObject) else MObject()
+        self._evaluated = False
+
+    @staticmethod
+    def className():
+        return "MCustomEvaluatorClusterNode"
+
+    def evaluator(self, status=None):
+        _status_code(status, 1)
+        _om2._fail(status="kNotImplemented", message="The host has no custom evaluator for this cluster")
+
+    def ownerGraph(self, status=None):
+        _status_code(status, 1)
+        _om2._fail(status="kNotImplemented", message="The host has no evaluation graph for this cluster")
+
+    def schedulingType(self, status=None):
+        _ns_status(status)
+        return self.kSerial
+
+    def evaluate(self, status=None):
+        self._evaluated = True
+        _ns_status(status)
+        return None
+
+    def evaluateNode(self, node, status=None):
+        if not isinstance(node, _om2.MEvaluationNode):
+            _om2._fail(status="kInvalidParameter", message="evaluateNode needs an MEvaluationNode")
+        self._evaluated = True
+        _ns_status(status)
+        return None
+
+    def asMObject(self, status=None):
+        _ns_status(status)
+        return MObject(self._obj)
+
+
+class _MThreadRootTask:
+    """The tasks createTask collects; executeAndJoin runs them one after the other on the calling thread."""
+
+    def __init__(self):
+        self.tasks = []
+
+
+class MThreadPool:
+    """The host's work pool: tasks run in the order they were made, on the calling thread.
+
+    The host may not be reached from another thread, so the pool prepares the same task tree a threaded pool would
+    and runs its leaves sequentially; a plug-in still gets the documented init/newParallelRegion/createTask/
+    executeAndJoin/release sequence and each task sees its own data.
+    """
+
+    __module__ = "aztek.OpenAztek"
+    _running = False
+
+    @staticmethod
+    def init():
+        MThreadPool._running = True
+        return None
+
+    @staticmethod
+    def newParallelRegion(func, data):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="newParallelRegion needs a callable")
+        root = _MThreadRootTask()
+        func(data, root)
+        return MThreadPool.executeAndJoin(root)
+
+    @staticmethod
+    def createTask(func, data, root):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a callable")
+        if not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="createTask needs the region's root task")
+        root.tasks.append((func, data))
+        return None
+
+    @staticmethod
+    def executeAndJoin(root):
+        if not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="executeAndJoin needs a root task")
+        tasks, root.tasks = root.tasks, []
+        for func, data in tasks:
+            func(data)
+        return None
+
+    @staticmethod
+    def release():
+        MThreadPool._running = False
+        return None
+
+    @staticmethod
+    def className():
+        return "MThreadPool"
+
+
+class MPointOnMesh:
+    """A point on a mesh: its position, normal, face and triangle, and its barycentric weights."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._point = MFloatPoint()
+        self._normal = MFloatVector()
+        self._u = 0.0
+        self._v = 0.0
+        self._face = -1
+        self._triangle = -1
+
+    def getPoint(self):
+        return MFloatPoint(self._point)
+
+    def getNormal(self):
+        return MFloatVector(self._normal)
+
+    def getBarycentricCoords(self, u=None, v=None):
+        if u is None and v is None:
+            return (float(self._u), float(self._v))
+        _put(u, self._u)
+        _put(v, self._v)
+        return None
+
+    def faceIndex(self):
+        return int(self._face)
+
+    def triangleIndex(self):
+        return int(self._triangle)
+
+
+def _closest_on_triangle(point, a, b, c):
+    """The point of triangle abc nearest p, with its weights on a, b and c."""
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    ap = [point[i] - a[i] for i in range(3)]
+    d1 = sum(ab[i] * ap[i] for i in range(3))
+    d2 = sum(ac[i] * ap[i] for i in range(3))
+    bw = cw = 0.0
+    if d1 <= 0.0 and d2 <= 0.0:
+        pass
+    else:
+        bp = [point[i] - b[i] for i in range(3)]
+        cp = [point[i] - c[i] for i in range(3)]
+        d3 = sum(ab[i] * bp[i] for i in range(3))
+        d4 = sum(ac[i] * bp[i] for i in range(3))
+        d5 = sum(ab[i] * cp[i] for i in range(3))
+        d6 = sum(ac[i] * cp[i] for i in range(3))
+        vc = d1 * d4 - d3 * d2
+        vb = d5 * d2 - d1 * d6
+        va = d3 * d6 - d5 * d4
+        if d3 >= 0.0 and d4 <= d3:
+            bw = 1.0
+        elif vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+            bw = d1 / (d1 - d3)
+        elif d6 >= 0.0 and d5 <= d6:
+            cw = 1.0
+        elif vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+            cw = d2 / (d2 - d6)
+        elif va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+            cw = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+            bw = 1.0 - cw
+        else:
+            denom = 1.0 / (va + vb + vc)
+            bw = vb * denom
+            cw = vc * denom
+    weights = (1.0 - bw - cw, bw, cw)
+    out = [a[i] + ab[i] * bw + ac[i] * cw for i in range(3)]
+    return out, weights
+
+
+class MMeshIntersector:
+    """Closest points on a polygon mesh, every triangle tried.
+
+    The mesh's points and triangles are taken once through MFnMesh; the point asked about is taken through the
+    inverse of the matrix given to create, and the point found is in the mesh's own space.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._points = []
+        self._tris = []
+        self._tri_face = []
+        self._tri_index = []
+        self._inverse = MMatrix()
+        self._created = False
+
+    @staticmethod
+    def className():
+        return "MMeshIntersector"
+
+    def create(self, meshObject, matrix=None, facesOfInterest=None):
+        obj = meshObject
+        if isinstance(obj, MDagPath):
+            path = MDagPath(obj)
+            if path.hasFn(MFn.kTransform):
+                path.extendToShape()
+            obj = path.node()
+        if not isinstance(obj, MObject) or not obj.hasFn(MFn.kMesh):
+            _om2._fail(status="kInvalidParameter", message="The object is not a polygon mesh")
+        fn = _om2.MFnMesh(obj)
+        points = []
+        for p in fn.getPoints():
+            points.extend((float(p.x), float(p.y), float(p.z)))
+        counts, verts = fn.getTriangles()
+        wanted = None
+        if facesOfInterest is not None:
+            wanted = set(int(f) for f in facesOfInterest)
+        tris, tri_face, tri_index = [], [], []
+        offset = 0
+        for face in range(len(counts)):
+            for t in range(int(counts[face])):
+                if offset + 2 >= len(verts):
+                    break
+                if wanted is None or face in wanted:
+                    tris.extend((int(verts[offset]), int(verts[offset + 1]), int(verts[offset + 2])))
+                    tri_face.append(face)
+                    tri_index.append(t)
+                offset += 3
+        if wanted is not None and not tris:
+            _om2._fail(status="kFailure", message="None of the faces of interest has a triangle")
+        self._points, self._tris = points, tris
+        self._tri_face, self._tri_index = tri_face, tri_index
+        self._inverse = MMatrix(matrix).inverse() if matrix is not None else MMatrix()
+        self._created = True
+        return None
+
+    def isCreated(self):
+        return self._created
+
+    def getClosestPoint(self, point, meshPoint, maxDistance=1.7976931348623157e308):
+        if not self._created:
+            _om2._fail(status="kFailure", message="The intersector has no mesh")
+        if not isinstance(meshPoint, MPointOnMesh):
+            _om2._fail(status="kInvalidParameter", message="getClosestPoint needs an MPointOnMesh to fill")
+        local = MPoint(point) * self._inverse
+        p = (float(local.x), float(local.y), float(local.z))
+        best = float(maxDistance) * float(maxDistance)
+        found = -1
+        best_point = (0.0, 0.0, 0.0)
+        best_w = (0.0, 0.0, 0.0)
+        for t in range(len(self._tris) // 3):
+            ids = self._tris[t * 3:t * 3 + 3]
+            a = self._points[ids[0] * 3:ids[0] * 3 + 3]
+            b = self._points[ids[1] * 3:ids[1] * 3 + 3]
+            c = self._points[ids[2] * 3:ids[2] * 3 + 3]
+            q, w = _closest_on_triangle(p, a, b, c)
+            d = sum((q[i] - p[i]) ** 2 for i in range(3))
+            if d < best:
+                best, found = d, t
+                best_point, best_w = tuple(q), tuple(w)
+        if found < 0:
+            _om2._fail(status="kFailure", message="No triangle is within the maximum distance")
+        ids = self._tris[found * 3:found * 3 + 3]
+        a = self._points[ids[0] * 3:ids[0] * 3 + 3]
+        b = self._points[ids[1] * 3:ids[1] * 3 + 3]
+        c = self._points[ids[2] * 3:ids[2] * 3 + 3]
+        normal = MVector(b[0] - a[0], b[1] - a[1], b[2] - a[2]) ^ MVector(c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        normal.normalize()
+        meshPoint._point = MFloatPoint(best_point[0], best_point[1], best_point[2])
+        meshPoint._normal = MFloatVector(float(normal.x), float(normal.y), float(normal.z))
+        meshPoint._face = self._tri_face[found]
+        meshPoint._triangle = self._tri_index[found]
+        meshPoint._u = float(best_w[0])
+        meshPoint._v = float(best_w[1])
+        return None
+
+
+def _string_out(dst, value):
+    """Fills an MString or a one-slot sequence given as an out argument."""
+    text = str(value)
+    if dst is None:
+        return
+    if isinstance(dst, MString):
+        dst.set(text)
+    elif isinstance(dst, list):
+        dst[:] = [MString(text)]
+    else:
+        _put(dst, text)
+
+
+class MExternalContentLocationTable:
+    """Where the files an external-content entry names are kept: keyed locations, in the order they were added."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, data=None):
+        self._entries = []
+        if isinstance(data, MExternalContentLocationTable):
+            self._entries = [(k, v) for k, v in data._entries]
+        elif isinstance(data, dict):
+            self._entries = [(str(k), str(v)) for k, v in data.items()]
+
+    def addEntry(self, key, location):
+        self._entries.append((str(key), str(location)))
+        return None
+
+    def getEntry(self, index, key, location):
+        i = int(index)
+        if not 0 <= i < len(self._entries):
+            _om2._fail(status="kInvalidParameter", message="The entry index is outside the table")
+        k, v = self._entries[i]
+        _string_out(key, k)
+        _string_out(location, v)
+        return None
+
+    def getLocation(self, key, location):
+        name = str(key)
+        for k, v in self._entries:
+            if k == name:
+                _string_out(location, v)
+                return None
+        _om2._fail(status="kFailure", message="The table has no entry for %s" % (name,))
+
+    def length(self):
+        return len(self._entries)

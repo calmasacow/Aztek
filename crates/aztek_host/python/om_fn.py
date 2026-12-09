@@ -586,7 +586,7 @@ class MEvaluationNodeIterator:
     nothing to walk and every iterator starts finished."""
 
     def __init__(self, node=None, status=None):
-        self._node = node
+        self._node = node._node if isinstance(node, MEvaluationNodeIterator) else node
 
     def plug(self):
         return MPlug()
@@ -6948,6 +6948,38 @@ class MFnMeshData(MFnBase):
         o._kind, o._fn, o._data = "data", MFn.kMeshData, _MeshValue()
         self._obj = o
         return MObject(o)
+
+
+class MFnSphereData(MFnBase):
+    """A sphere data object: its radius, kept in the data value itself."""
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kSphereData:
+            _fail(message="(kInvalidParameter): the object is not sphere data")
+
+    def create(self, rad=1.0, status=None):
+        o = MObject()
+        o._kind, o._fn, o._data = "data", MFn.kSphereData, [float(rad)]
+        self._obj = o
+        _put_arg(status, 0)
+        return MObject(o)
+
+    def radius(self, status=None):
+        self._check(self._obj)
+        _put_arg(status, 0)
+        return float(self._obj._data[0])
+
+    def setRadius(self, rad):
+        self._check(self._obj)
+        self._obj._data[0] = float(rad)
+        return None
+
+    def type(self):
+        return MFnData.kSphere
+
+    @staticmethod
+    def className():
+        return "MFnSphereData"
 
 
 class _TransformMatrix(MMatrix):

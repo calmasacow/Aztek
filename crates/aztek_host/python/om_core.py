@@ -109,8 +109,8 @@ def _compute_plug_info(ctx, attr):
 
 class MFn:
     """The reference's object kinds, with its numbers: its 2025 release as recorded by pymel's API cache, checked
-    against its 2027 Python reference, which agrees on every value compared and adds kShotLabel. kLast is left out:
-    the 2027 reference doesn't give it."""
+    against its 2027 Python reference, which agrees on every value compared and adds kShotLabel. kLast is the
+    sentinel after the last kind this host knows."""
 
     kInvalid = 0
     kBase = 1
@@ -1327,6 +1327,7 @@ class MFn:
     kPolyBevelCutback = 1208
     kOpenPBRSurface = 1209
     kShotLabel = 1211
+    kLast = 1212
 
 # Every node type's kind in the reference (pymel's 2025 cache; the 2027 DL math nodes share their plain twin's kind, as
 # their 2027 pages say: addDL and multDL are kAddDoubleLinear and kMultDoubleLinear).
