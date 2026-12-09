@@ -7048,3 +7048,14 @@ the panel keeps a text list and the choices in option variables; the limitation 
   mode on until set), the cache holds no frames and no nodes, and filling, flushing and waiting return at once.
 
 Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.
+
+## Display, animation and render layer editor
+
+09/12/2026. `layerEditor.mel` is complete: all 164 procedures declare the reference's names and arguments. The display
+layer list, visibility, playback hiding, labels and ordering use the display layer commands; animation layer create,
+copy, merge, extract, weight, key and selection use `animLayer`; the render layer list and contribution maps use
+`renderLayer` nodes and option variables, and the editor menus and windows build their controls from those lists. The
+host has no render layer member, contribution map or render layer globals command, so those actions keep their state in
+option variables and the `renderLayer` attributes; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_layer_editor.rs` and the batch script
+`crates/aztek_host/tests/batch/layer_editor.mel`.
