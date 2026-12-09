@@ -7070,3 +7070,14 @@ controls keep their values, and `art3dPaintGetConnectedTexture` walks upstream t
 network. The host has no 3D paint context or image writer, so no pixels are painted or saved; the limitations are in
 `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_art3d_paint.rs` and the batch script
 `crates/aztek_host/tests/batch/art3d_paint_callback.mel`.
+
+## Model panel menus
+
+09/12/2026. `createModelPanelMenu.mel` is complete: the 46 procedures declare the reference's names and arguments. The
+shading, show, lighting, camera, isolate and renderer menus build their items with the current panel's state, the
+panel switches change `modelEditor`, `isolateSelect` and the panel's camera, the camera lock, line width and textured
+option boxes keep their state, and the isolate-select auto-add list adds selected objects to each isolated view. The
+host draws its own viewport menus, so these procedures fill a menu a script made and act on the panel state; the camera
+lock and line width are option variables because the host has no camera-lock or line-width flag. The limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_model_panel_menu.rs` and the batch script
+`crates/aztek_host/tests/batch/create_model_panel_menu.mel`.

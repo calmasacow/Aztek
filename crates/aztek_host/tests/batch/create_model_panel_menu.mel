@@ -1,0 +1,105 @@
+// createModelPanelMenu through the bundled script, with no display: the shading, show, lighting, camera and isolate
+// menus, the panel switches, the option boxes and the isolate-select auto-add.
+
+source createModelPanelMenu;
+
+window cmpBatchWin;
+columnLayout cmpBatchCol;
+menu cmpBatchRenderer;
+menu cmpBatchShading;
+menu cmpBatchShow;
+menu cmpBatchLighting;
+menu cmpBatchCamera;
+menu cmpBatchIsolate;
+menu cmpBatchExtra;
+
+buildRendererMenu("cmpBatchRenderer", "modelPanel4");
+if (`menu -q -numberOfItems cmpBatchRenderer` != 2)
+    error "buildRendererMenu did not build its items.";
+updateShadingMenu("cmpBatchShading", "modelPanel4");
+if (`menu -q -numberOfItems cmpBatchShading` < 6)
+    error "updateShadingMenu did not build its items.";
+updateShowMenu("cmpBatchShow", "modelPanel4", "modelPanel4", "");
+if (`menu -q -numberOfItems cmpBatchShow` < 10)
+    error "updateShowMenu did not build its items.";
+updateLightingMenu("cmpBatchLighting", "modelPanel4");
+if (`menu -q -numberOfItems cmpBatchLighting` < 6)
+    error "updateLightingMenu did not build its items.";
+updateCameraMenu("cmpBatchCamera", "modelPanel4", "", 0);
+if (`menu -q -numberOfItems cmpBatchCamera` < 1)
+    error "updateCameraMenu did not build its items.";
+updateIsolateMenu("cmpBatchIsolate", "modelPanel4", "modelPanel4");
+if (`menu -q -numberOfItems cmpBatchIsolate` != 4)
+    error "updateIsolateMenu did not build its items.";
+
+createModelPanelMenu("modelPanel4");
+if (`optionVar -q modelPanelMenuCreated_modelPanel4` != 1)
+    error "createModelPanelMenu did not record the panel.";
+createModelPanelMenuDoIt("cmpBatchExtra", "", {"One", "Two"}, {"Three"}, {"print \"three\";"});
+if (`menu -q -numberOfItems cmpBatchExtra` != 3)
+    error "createModelPanelMenuDoIt did not build its items.";
+
+string $before = `modelEditor -q -da modelPanel4`;
+switchDisplayMode();
+if (`modelEditor -q -da modelPanel4` == $before)
+    error "switchDisplayMode did not change the display mode.";
+
+if (`isCameraLocked("modelPanel4")`)
+    error "The camera was locked to begin with.";
+changeCameraLockStatus("modelPanel4");
+if (!`isCameraLocked("modelPanel4")`)
+    error "changeCameraLockStatus did not lock the camera.";
+changeCameraLockStatus("modelPanel4");
+if (`isCameraLocked("modelPanel4")`)
+    error "changeCameraLockStatus did not unlock the camera.";
+
+postModelEditorSelectCamera("persp", "modelPanel4", 0);
+postModelEditorViewMenuCmd("cmpBatchShading", "modelPanel4", "Smooth Shade All", 0);
+postModelEditorViewMenuCmd_Old("cmpBatchShading", "modelPanel4", "Smooth Shade All", 0);
+
+setLineWidth("modelPanel4");
+if (!`optionVar -exists modelPanelLineWidth_modelPanel4`)
+    error "setLineWidth did not record the width.";
+lineWidthReset("modelPanel4");
+if (`optionVar -q modelPanelLineWidth` != 1.0)
+    error "lineWidthReset did not reset the width.";
+displayLineWidthOptionBox("modelPanel4");
+if (!`window -exists modelPanelLineWidthWindow`)
+    error "displayLineWidthOptionBox did not make its window.";
+displayTexturedOptionBox("modelPanel4");
+if (!`window -exists modelPanelTexturedWindow`)
+    error "displayTexturedOptionBox did not make its window.";
+
+toggleInteractiveShading(1, "modelPanel4");
+if (`optionVar -q modelPanelInteractiveShading_modelPanel4` != 1)
+    error "toggleInteractiveShading did not record the setting.";
+togglePrimTransparencySorting(1, "modelPanel4");
+if (`optionVar -q modelPanelSortTransparency_modelPanel4` != 1)
+    error "togglePrimTransparencySorting did not record the setting.";
+togglePlayblastMenuItem("PluginObjects", 1);
+if (`optionVar -q playblastMenu_PluginObjects` != 1)
+    error "togglePlayblastMenuItem did not record the item.";
+
+global string $gPbDisplayMenus[];
+$gPbDisplayMenus = {"cmpBatchShow"};
+updatePlayblastPluginMenus();
+if (`optionVar -q playblastPluginMenusUpdated` != 1)
+    error "updatePlayblastPluginMenus did not visit its menu.";
+
+updateAllModelEditorsToShadingSetting("", "modelPanel4");
+if (`optionVar -q modelPanelShading` == "")
+    error "updateAllModelEditorsToShadingSetting did not keep the mode.";
+refreshModelPanelMenu("persp");
+if (`optionVar -q modelPanelMenusRefreshed` < 1)
+    error "refreshModelPanelMenu did not refresh a panel.";
+
+polyCube -n cmpBatchBox;
+select -r cmpBatchBox;
+isolateSelectAutoAdd("modelPanel4");
+modelEditor -e -viewSelected true modelPanel4;
+isolateSelectAddObject("cmpBatchBox");
+isolateSelectAutoAddCallback();
+
+deleteUI -window modelPanelLineWidthWindow;
+deleteUI -window modelPanelTexturedWindow;
+deleteUI -window cmpBatchWin;
