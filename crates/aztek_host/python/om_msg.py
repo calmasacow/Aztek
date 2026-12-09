@@ -793,6 +793,19 @@ class MObjectSetMessage(MMessage):
         return "MObjectSetMessage"
 
 
+class MPaintMessage(MMessage):
+    """The vertex-colour callback. The host has no paint or vertex-colour change feed, so the callback is held and
+    can be removed, and is never called."""
+
+    @staticmethod
+    def addVertexColorCallback(function, clientData=None):
+        return _local_callback("vertexColor", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MPaintMessage"
+
+
 class MEventMessage(MMessage):
     @staticmethod
     def addEventCallback(eventName, function, clientData=None):
