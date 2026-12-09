@@ -949,3 +949,4 @@ the script uses it.
 - OpenMaya.MFnNurbsSurfaceData: the host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the session; the inherited geometry-data calls work on that value and it is not saved with the scene.
 - OpenMaya.MFnAreaLight: create ignores UIvisible, because the host has no separate invisible creation state for a light; it makes the area light through the CreateAreaLight command, which selects it.
 - OpenMaya.MCameraMessage: the host has no camera-manipulation feed, so the begin and end manipulation callbacks are held, validate the node they are given, return an id MMessage.removeCallback can drop, and are never called.
+- OpenMaya.MProfilingScope: the scope begins a MProfiler event when it is made and ends it when it is deleted, so recording must be active and the event's category on; the associated node is accepted and not recorded because the host's profiler events carry no node.

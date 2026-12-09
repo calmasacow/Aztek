@@ -8268,6 +8268,34 @@ class MProfiler:
         return os.cpu_count() or 1
 
 
+class MProfilingScope:
+    """One profiler event held open for the scope object's life: the constructor begins the event and deleting the
+    object ends it. The host's profiler records it when recording is active and the event's category is on, so a
+    profiled block reads back through MProfiler's event calls. The associated node is accepted but not recorded,
+    because the host's profiler events carry no node.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, categoryId, colorIndex, eventName, description=None, associatedNode=None, ReturnStatus=None):
+        self._ended = False
+        self._event = MProfiler.eventBegin(int(categoryId), colorIndex, str(eventName), "" if description is None else str(description))
+        _st(ReturnStatus)
+
+    def _end(self):
+        if not self._ended:
+            self._ended = True
+            if self._event >= 0:
+                MProfiler.eventEnd(self._event)
+
+    def __del__(self):
+        self._end()
+
+    @staticmethod
+    def className():
+        return "MProfilingScope"
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
