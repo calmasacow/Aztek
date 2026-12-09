@@ -134,7 +134,7 @@ jobs:
           echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
 
       - name: Test
-        run: tools/ci/retry.sh 2 cargo test --workspace
+        run: tools/ci/retry.sh 2 tools/ci/test-workspace.sh
 
       - name: Build
         run: tools/ci/retry.sh 3 ./build.sh
@@ -233,7 +233,7 @@ jobs:
           echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
 
       - name: Test
-        run: tools/ci/retry.sh 2 cargo test --workspace
+        run: tools/ci/retry.sh 2 tools/ci/test-workspace.sh
 
       - name: Build
         run: tools/ci/retry.sh 3 ./build.sh
@@ -313,7 +313,7 @@ jobs:
           echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
 
       - name: Test
-        run: tools/ci/retry.sh 2 cargo test --workspace
+        run: tools/ci/retry.sh 2 tools/ci/test-workspace.sh
 
       - name: RPM
         run: tools/ci/retry.sh 3 packaging/rpm/build-rpm.sh build dist
