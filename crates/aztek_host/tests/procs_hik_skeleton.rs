@@ -103,3 +103,36 @@ fn the_joints_follow_the_character_offsets() {
     ok(&mut c, "hikSetSkeletonRadius(\"Hero\");");
     assert!((ok(&mut c, "getAttr Hero_Hips.radius;").as_f64().unwrap() - 1.5).abs() < 1e-6);
 }
+
+#[test]
+fn the_skeleton_generator_state_round_trips() {
+    let mut c = Core::new();
+    skeleton(&mut c);
+    let pose = std::env::temp_dir().join("aztek_hik_pose_test.txt").to_string_lossy().replace('\\', "/");
+    let _ = std::fs::remove_file(&pose);
+
+    assert_eq!(ok(&mut c, "hikGetSkeletonGeneratorNode(\"Hero\");"), json!(""));
+    assert_eq!(ok(&mut c, "hikBuildSkFromState(\"Hero\");"), json!("Hero_SkeletonGenerator"));
+    ok(&mut c, "string $gen = hikGetSkeletonGeneratorNode(\"Hero\"); hikSetSkeletonGeneratorDefaults($gen);");
+    ok(&mut c, "hikSyncCurrentPoseToSkeletonGenerator(\"Hero\", $gen);");
+    ok(&mut c, &format!("hikWriteSkeletonPoseFile($gen, \"{pose}\");"));
+    assert_eq!(ok(&mut c, &format!("filetest -f \"{pose}\";")), json!(1));
+    ok(&mut c, &format!("hikReadCharPoseFileOntoSkeletonGeneratorNode($gen, \"{pose}\");"));
+    ok(&mut c, "hikReadCharPoseFromSkeletonGeneratorNode(\"Hero\", $gen, 1.0); hikUpdateSkeletonNodes(\"Hero\", $gen);");
+    assert_eq!(ok(&mut c, "objExists Hero_Hips;"), json!(true));
+
+    ok(&mut c, "string $state = hikGetOrBuildStateFromSk(\"Hero\"); hikConnectSkFromCharacterState($state, \"Hero\", 0); hikDisconnectSkFromCharacterState($state, \"Hero\", 1);");
+    ok(&mut c, "hikDisconnectInlineRollBones(\"Hero\");");
+    assert_eq!(ok(&mut c, "hikIsUsingInlineRollBones(\"Hero\");"), json!(0));
+    ok(&mut c, "hikDisconnectSkByDeletingPairBlends(\"Hero\"); hikReadStancePoseTRSOffsetsForNode(\"Hero\", 1); hikRecursiveParentSkeleton(\"Hero\", 1);");
+    ok(&mut c, "hikSetSpineOrNeckGlobalTRS(\"Hero\", $gen, \"Spine\"); hikReadDefaultCharPoseFileOntoSkeletonGeneratorNode($gen);");
+    let _ = std::fs::remove_file(&pose);
+}
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/hik_skeleton_utils.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
