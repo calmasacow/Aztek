@@ -11252,3 +11252,15 @@ class MEvaluationManager:
     def className():
         return "MEvaluationManager"
 
+
+class MDAGDrawOverrideInfo:
+    """What a path's draw override asks for, with the display-type and level-of-detail constants a script compares."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kDisplayTypeNormal = 0
+    kDisplayTypeReference = 1
+    kDisplayTypeTemplate = 2
+    kLODFull = 0
+    kLODBoundingBox = 1
+
