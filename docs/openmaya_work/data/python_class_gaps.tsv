@@ -255,7 +255,7 @@ MThreadUtils		missing class	3	0	3	(whole class)
 MTime	maya.OpenMaya	present	29	72	0			
 MTimeArray	maya.OpenMaya	present	20	22	0			
 MTimer	maya.OpenMaya	present	9	4	0			
-MTimerMessage		missing class	4	0	4	(whole class)		
+MTimerMessage	maya.OpenMaya	present	4	14	0			
 MTopologyClusterNode		missing class	4	0	4	(whole class)		
 MTransformationMatrix	maya.OpenMaya	present	44	55	0			kTolerance
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			

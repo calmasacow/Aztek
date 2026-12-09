@@ -4,6 +4,7 @@
 # `message` hook with what happened, and the function is called as the reference's Python API calls it.
 import itertools as _itertools
 import os as _os
+import time as _time
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -974,6 +975,60 @@ class MCameraMessage(MMessage):
     def addEndManipulationCallback(node, function, clientData=None):
         MCameraMessage._node(node)
         return _local_callback("cameraEndManipulation", function, clientData)
+
+
+class MTimerMessage(MMessage):
+    """A callback that fires at idle once its period has elapsed. The host has no separate timer thread, so the
+    callback is driven by its idle event: a script that waits calls the idle queue, as batch does after each command
+    and a window does every pass of its event loop."""
+
+    _sleep = [None]
+
+    @staticmethod
+    def className():
+        return "MTimerMessage"
+
+    @staticmethod
+    def addTimerCallback(period, function, clientData=None):
+        if not callable(function):
+            _fail(message="(kInvalidParameter): The callback is not callable")
+        seconds = float(period)
+        if seconds < 0:
+            _fail(message="(kInvalidParameter): The period cannot be negative")
+        id = next(_event_ids)
+        start = _time.monotonic()
+        state = {"last": start}
+        r = {"kind": "timer", "fn": function, "client": clientData, "node": -1, "job": None, "v1": _MSG_V1[0]}
+
+        def fire():
+            if r["fn"] is None:
+                return
+            now = _time.monotonic()
+            since = now - state["last"]
+            if since < seconds:
+                return
+            state["last"] = now
+            was = _msg_current[0]
+            _msg_current[0] = id
+            try:
+                r["fn"](now - start, since, clientData)
+            finally:
+                _msg_current[0] = was
+
+        r["job"] = _cmds.scriptJob(event=["idle", fire])
+        _msg_regs[id] = r
+        return id
+
+    @staticmethod
+    def setSleepCallback(sleepFunc):
+        if sleepFunc is not None and not callable(sleepFunc):
+            _fail(message="(kInvalidParameter): The sleep callback is not callable")
+        MTimerMessage._sleep[0] = sleepFunc
+        return None
+
+    @staticmethod
+    def sleepCallback():
+        return MTimerMessage._sleep[0]
 
 
 class MConditionMessage(MMessage):
