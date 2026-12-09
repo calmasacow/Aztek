@@ -959,3 +959,4 @@ the script uses it.
 - OpenMaya.MaterialInputData: a plain value object holding the shininess, four colours and transparency flag; the host has no viewport shader input channel that would carry it to a material.
 - OpenMaya.MTopologyClusterNode: the host keeps no topology clusters or evaluation graphs, so a cluster node answers a fresh base MPxTopologyEvaluator, an empty MEvaluationGraph and the object it was made from or a null MObject.
 - OpenMaya.MTemplateAction: Python erases the template parameters, so the command name and syntax are class data (commandName, commandSyntax); doIt records its arguments and succeeds and a subclass replaces it, and registerCommand/deregisterCommand go through an MFnPlugin or a function set with registerCommand, answering a failure status when neither is there.
+- OpenMaya.MTemplateCommand: the same template action with isUndoable true; a subclass supplies doIt, redoIt and undoIt for its own action.

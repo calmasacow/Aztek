@@ -8483,6 +8483,16 @@ class MTemplateAction(_om2.MPxCommand):
             return MStatus(MStatus.kFailure)
 
 
+class MTemplateCommand(MTemplateAction):
+    """A template action that is undoable: the host's undo stack takes it, and a subclass supplies undoIt and redoIt
+    for its own action."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def isUndoable(self):
+        return True
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
