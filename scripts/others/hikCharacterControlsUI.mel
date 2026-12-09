@@ -97,3 +97,271 @@ global proc hikSelectCurrentCharacter(string $pCharacter)
     }
     eval ("select " + $pCharacter);
 }
+
+// The dockable window, its menus and the callbacks that keep the tabs, the character choice and the show/hide state in
+// step. The window is built from the same controls the other Humanoid IK scripts edit.
+
+global int $gHikReleaseAllPinning = 0;
+global int $gHikWidgetVisible = 1;
+global int $gHikWidgetScale = 100;
+
+proc hikSetMenuItems(string $menu, string $labels[], string $commands[])
+{
+    if (!`menu -exists $menu`) {
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+    int $at = 0;
+    while ($at < size($labels)) {
+        menuItem -label $labels[$at] -command $commands[$at];
+        $at += 1;
+    }
+}
+
+global proc hikBuildCharacterControlsDockableWindow()
+{
+    if (`workspaceControl -exists hikCharacterControlsDock`) {
+        return;
+    }
+    if (!`window -exists hikCharacterControlsWin`) {
+        window -title "Character Controls" -widthHeight 360 520 hikCharacterControlsWin;
+    }
+    catchQuiet(`workspaceControl -label "Character Controls" hikCharacterControlsDock`);
+    if (!`control -exists hikContextualTabs`) {
+        tabLayout hikContextualTabs;
+        columnLayout hikSkeletonTab;
+        text -label "Skeleton";
+        setParent ..;
+        columnLayout hikDefinitionTab;
+        text -label "Definition";
+        setParent ..;
+        columnLayout hikControlRigTab;
+        text -label "Controls";
+        setParent ..;
+        columnLayout hikCustomRigTab;
+        text -label "Custom";
+        setParent ..;
+        tabLayout -edit -tt hikSkeletonTab "Skeleton" -tt hikDefinitionTab "Definition" -tt hikControlRigTab "Controls" -tt hikCustomRigTab "Custom" hikContextualTabs;
+    }
+    if (!`control -exists hikStatusLine`) {
+        text -label "" hikStatusLine;
+    }
+}
+
+global proc string hikCreateCharacterControlsDockableWindow()
+{
+    hikBuildCharacterControlsDockableWindow();
+    return ("hikCharacterControlsDock");
+}
+
+global proc hikAddToSelection(string $type)
+{
+    if ($type == "") {
+        hikSelectCurrentCharacter(hikGetCurrentCharacter());
+        return;
+    }
+    string $found[] = `ls -type $type`;
+    if (size($found) > 0) {
+        select -add $found;
+    }
+}
+
+global proc hikImportExamples(string $exampleFile)
+{
+    optionVar -stringValue "hikExamplesFile" $exampleFile;
+    if ($exampleFile != "" && `filetest -f $exampleFile`) {
+        catchQuiet(`source $exampleFile`);
+    }
+    hikUpdateCharacterControlsUI(0);
+}
+
+global proc hikOnSwitchContextualTabs()
+{
+    if (`control -exists hikContextualTabs`) {
+        optionVar -intValue "hikContextualTab" `tabLayout -query -selectTabIndex hikContextualTabs`;
+    }
+    hikUpdateStatusLineUI();
+}
+
+global proc hikRefreshWidgetScale()
+{
+    global int $gHikWidgetScale;
+    optionVar -intValue "hikWidgetScale" $gHikWidgetScale;
+    if (`control -exists hikContextualTabs`) {
+        catchQuiet(`tabLayout -edit -height (200 * $gHikWidgetScale / 100) hikContextualTabs`);
+    }
+}
+
+global proc hikResizeTabLayout()
+{
+    if (!`control -exists hikContextualTabs`) {
+        return;
+    }
+    int $height = 200;
+    if (`optionVar -exists "hikTabHeight"`) {
+        $height = `optionVar -query "hikTabHeight"`;
+    }
+    catchQuiet(`tabLayout -edit -height $height hikContextualTabs`);
+}
+
+global proc hikSchematicWidgetNavigationPost()
+{
+    optionVar -intValue "hikSchematicNavigation" 1;
+    hikUpdateStatusLineUI();
+}
+
+global proc hikSelectLastTab(string $character)
+{
+    int $tab = hikSkeletonTabNumber();
+    if ($character != "" && `optionVar -exists ("hikLastTab_" + $character)`) {
+        $tab = `optionVar -query ("hikLastTab_" + $character)`;
+    }
+    if (`control -exists hikContextualTabs`) {
+        catchQuiet(`tabLayout -edit -selectTabIndex $tab hikContextualTabs`);
+    }
+    hikOnSwitchContextualTabs();
+}
+
+global proc hikShowHide(string $type)
+{
+    string $key = "hikShowHide_" + $type;
+    int $on = 1;
+    if (`optionVar -exists $key`) {
+        $on = `optionVar -query $key`;
+    }
+    $on = !$on;
+    optionVar -intValue $key $on;
+    if ($type == "Skeleton" && `exists hikShowHideSkeletonNodes`) {
+        catchQuiet(`hikShowHideSkeletonNodes(hikGetCurrentCharacter(), $on)`);
+    } else if ($type == "FK" && `exists hikShowHideRigFkNodes`) {
+        catchQuiet(`hikShowHideRigFkNodes(hikGetCurrentCharacter(), $on)`);
+    } else if ($type == "IK" && `exists hikShowHideRigIKNodes`) {
+        catchQuiet(`hikShowHideRigIKNodes(hikGetCurrentCharacter(), $on)`);
+    } else if ($type == "Auxiliary" && `exists hikShowHideRigAuxiliaryNodes`) {
+        catchQuiet(`hikShowHideRigAuxiliaryNodes(hikGetCurrentCharacter(), $on)`);
+    }
+    hikUpdateShowHideMenu();
+}
+
+global proc hikToggleCharacterControlsReleaseAllPinning()
+{
+    global int $gHikReleaseAllPinning;
+    $gHikReleaseAllPinning = !$gHikReleaseAllPinning;
+    optionVar -intValue "hikReleaseAllPinning" $gHikReleaseAllPinning;
+}
+
+global proc hikToggleWidget()
+{
+    global int $gHikWidgetVisible;
+    $gHikWidgetVisible = !$gHikWidgetVisible;
+    optionVar -intValue "hikWidgetVisible" $gHikWidgetVisible;
+    if (`control -exists hikContextualTabs`) {
+        catchQuiet(`control -edit -visible $gHikWidgetVisible hikContextualTabs`);
+    }
+}
+
+global proc hikUpdateBakeMenu()
+{
+    string $labels[] = {"Bake to Skeleton", "Bake to Control Rig"};
+    string $commands[] = {"hikBakeToSkeleton();", "hikBakeToControlRig();"};
+    hikSetMenuItems("hikBakeMenu", $labels, $commands);
+}
+
+global proc hikUpdateCharacterMenu()
+{
+    global string $gHikCurrentCharacter;
+    string $characters[] = `hikGetSceneCharacters`;
+    string $labels[];
+    string $commands[];
+    for ($one in $characters) {
+        $labels[size($labels)] = $one;
+        $commands[size($commands)] = "hikSetCurrentCharacter(\"" + $one + "\"); hikUpdateCharacterControlsUI(1);";
+    }
+    if (size($labels) == 0) {
+        $labels[0] = "None";
+        $commands[0] = "hikSetCurrentCharacter(\"\");";
+    }
+    hikSetMenuItems("hikCharacterMenu", $labels, $commands);
+    optionVar -stringValue "hikCharacterMenuCharacter" $gHikCurrentCharacter;
+}
+
+global proc hikUpdateCreateMenu()
+{
+    string $labels[] = {"Skeleton", "Definition", "Control Rig", "Custom Rig"};
+    string $commands[] = {"hikSetCurrentCharacter(\"\"); hikSelectSkeletonTab();", "hikSelectDefinitionTab();", "hikSelectControlRigTab();", "hikSelectCustomRigTab();"};
+    hikSetMenuItems("hikCreateMenu", $labels, $commands);
+}
+
+global proc hikUpdateDefineMenu()
+{
+    string $labels[] = {"Edit Definition", "Lock Definition", "Reset Definition"};
+    string $commands[] = {"hikEditDefinition();", "hikToggleLockDefinition();", "hikResetDefinition();"};
+    hikSetMenuItems("hikDefineMenu", $labels, $commands);
+}
+
+global proc hikUpdateEditMenu()
+{
+    string $labels[] = {"Undo", "Redo", "Select Skeleton Nodes"};
+    string $commands[] = {"undo;", "redo;", "hikSelectSkeletonNodes(hikGetCurrentCharacter());"};
+    hikSetMenuItems("hikEditMenu", $labels, $commands);
+}
+
+global proc hikUpdateShowHideMenu()
+{
+    string $labels[] = {"Skeleton", "FK", "IK", "Auxiliary"};
+    string $commands[] = {"hikShowHide(\"Skeleton\");", "hikShowHide(\"FK\");", "hikShowHide(\"IK\");", "hikShowHide(\"Auxiliary\");"};
+    hikSetMenuItems("hikShowHideMenu", $labels, $commands);
+}
+
+global proc hikUpdateCurrentCharacterFromScene()
+{
+    global string $gHikCurrentCharacter;
+    string $characters[] = `hikGetSceneCharacters`;
+    if ($gHikCurrentCharacter != "") {
+        int $found = 0;
+        for ($one in $characters) {
+            if ($one == $gHikCurrentCharacter) {
+                $found = 1;
+            }
+        }
+        if (!$found) {
+            $gHikCurrentCharacter = "";
+        }
+    }
+    if ($gHikCurrentCharacter == "" && size($characters) > 0) {
+        hikSetCurrentCharacter($characters[0]);
+    }
+}
+
+global proc hikUpdateStatusLineUI()
+{
+    if (!`control -exists hikStatusLine`) {
+        return;
+    }
+    string $character = hikGetCurrentCharacter();
+    string $source = hikGetCurrentSource();
+    string $text = ($character == "") ? "No character" : ($character + "  [" + $source + "]");
+    catchQuiet(`text -edit -label $text hikStatusLine`);
+}
+
+global proc hikUpdateCharacterControlsUI(int $updateCurrentSource)
+{
+    hikUpdateCurrentCharacterFromScene();
+    if ($updateCurrentSource) {
+        catchQuiet(`hikSetCurrentSourceFromCharacter(hikGetCurrentCharacter())`);
+    }
+    hikUpdateCharacterMenu();
+    hikUpdateCreateMenu();
+    hikUpdateDefineMenu();
+    hikUpdateEditMenu();
+    hikUpdateShowHideMenu();
+    hikUpdateBakeMenu();
+    hikUpdateStatusLineUI();
+    hikSelectLastTab(hikGetCurrentCharacter());
+}
+
+global proc hikUpdateCharacterControlsUIEvalDeferred()
+{
+    catchQuiet(`evalDeferred("hikUpdateCharacterControlsUI(0)")`);
+}
