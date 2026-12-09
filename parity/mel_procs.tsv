@@ -11586,7 +11586,7 @@ pfxTessKillScriptJobs			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md)
 pfxTessSelectionChanged			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pfxTessSomethingSelected			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pfxUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-photoShopPaintTex			photoShopPaintTex.mel	missing	
+photoShopPaintTex			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 photoshopEditTexture			photoshopEditTexture.mel	missing	
 pickNewToolboxIcon			toolbox.mel	done	bundled script
 pickTopoSymmetryEdge		string $postCmd, int $clearAfterPost	pickTopoSymmetryEdge.mel	missing	
@@ -12230,26 +12230,26 @@ pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	partial	s
 pruneWeightOptions			performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
 pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
 psWinSavePreset			saveAttrPresetWin.mel	missing	
-psdApplyCmd			photoShopPaintTex.mel	missing	
-psdChangeXResolutionChCmd		int $sz	photoShopPaintTex.mel	missing	
-psdChangeXResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing	
-psdChangeYResolutionChCmd		int $sz	photoShopPaintTex.mel	missing	
-psdChangeYResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing	
+psdApplyCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdChangeXResolutionChCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdChangeXResolutionDragCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdChangeYResolutionChCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdChangeYResolutionDragCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdChannelSelectCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdCheckConnectionsForChannel	string	string $connectedChannel	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdCloseCmd			photoShopPaintTex.mel	missing	
-psdConnectedWinApplyCmd			photoShopPaintTex.mel	missing	
-psdConnectedWinCloseCmd			photoShopPaintTex.mel	missing	
+psdCloseCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdConnectedWinApplyCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdConnectedWinCloseCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdControlChangeCallback		string $controlName	psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-psdConvertSolidOptCmd			photoShopPaintTex.mel	missing	
+psdConvertSolidOptCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdConvertSolidTxApplyCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdConvertSolidTxCloseCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdConvertSolidTxPanel		string $channelAttributes[]	psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdConvertSolidTxResetSettingsCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdConvertSolidTxSaveSettingsCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-psdCreateCmd			photoShopPaintTex.mel	missing	
-psdCreateNodeNetwork	int	int $closeFlag	photoShopPaintTex.mel	missing	
-psdDetlShrtListCmd			photoShopPaintTex.mel	missing	
+psdCreateCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdCreateNodeNetwork	int	int $closeFlag	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdDetlShrtListCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdEditApplyCmd			photoshopEditTexture.mel	missing	
 psdEditAssignShaderChangeScriptJobs		string $shape	photoshopEditTexture.mel	missing	
 psdEditCheckBump	string[]		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
@@ -12279,32 +12279,32 @@ psdEditUpdateShortListControl		string $psdShape, string $detailedConnectedAttrib
 psdEditUpdateWithSelectionChange			photoshopEditTexture.mel	missing	
 psdEditWindowResetSettingsCmd			photoshopEditTexture.mel	missing	
 psdEditWindowSaveSettingsCmd			photoshopEditTexture.mel	missing	
-psdEnableDisableUVSnapControl		string $psdShape	photoShopPaintTex.mel	missing	
+psdEnableDisableUVSnapControl		string $psdShape	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdGetMaterialsGivenShape	string[]	string $psdShape	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdGetProperPath	string	string $tempPath	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdIncludeUVSnapShotCmd		int $switchFlag	photoShopPaintTex.mel	missing	
+psdIncludeUVSnapShotCmd		int $switchFlag	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdIsConnectedToFileNode	int	string $item	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdIsConnectedToPsdFileNode	int	string $item	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdIsSelectedObjectProper	string	string $sList[]	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdKeepAspectRatioCmd		int $aspect	photoShopPaintTex.mel	missing	
-psdLeftButtonCmd			photoShopPaintTex.mel	missing	
-psdMakeNodeConnections		string $psdFileName, string $snapShotName, int $closeFlag, int $uvSnapPositionTop	photoShopPaintTex.mel	missing	
+psdKeepAspectRatioCmd		int $aspect	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdLeftButtonCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdMakeNodeConnections		string $psdFileName, string $snapShotName, int $closeFlag, int $uvSnapPositionTop	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdMakePowerOfTwo	int	int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdProcessConnectProcedurals	string	string $connectedChannel	photoShopPaintTex.mel	missing	
+psdProcessConnectProcedurals	string	string $connectedChannel	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdProcessImageFileNamesConnectedToShape		string $shapeObject	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
-psdProcessNodeConnections		string $psdFileName, string $snapShotName, int $uvSnapPositionTop, string $controlName, int $xRes, int $yRes, int $isCreate	photoShopPaintTex.mel	missing	
-psdRetainConnections		string $connectList[]	photoShopPaintTex.mel	missing	
-psdRightButtonCmd			photoShopPaintTex.mel	missing	
-psdSaveFile			photoShopPaintTex.mel	missing	
-psdSetFactorySettings		int $factorySettings	photoShopPaintTex.mel	missing	
-psdShowConnectedList	string	string $itemList[], int $closeFlag	photoShopPaintTex.mel	missing	
+psdProcessNodeConnections		string $psdFileName, string $snapShotName, int $uvSnapPositionTop, string $controlName, int $xRes, int $yRes, int $isCreate	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdRetainConnections		string $connectList[]	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdRightButtonCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdSaveFile			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdSetFactorySettings		int $factorySettings	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdShowConnectedList	string	string $itemList[], int $closeFlag	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdUpdateFileName	int	string $filename, string $fileType	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdUpdateTextureWithNewScene			photoShopPaintTex.mel	missing	
-psdUpdateTextureWithSelectionChanged			photoShopPaintTex.mel	missing	
+psdUpdateTextureWithNewScene			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdUpdateTextureWithSelectionChanged			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdUpdateTextures			psdUpdateTextures.mel	missing	
-psdVerifyForBumpMapInSelectedChannelList	string[]	string $controlName	photoShopPaintTex.mel	missing	
-psdWindowResetSettingsCmd			photoShopPaintTex.mel	missing	
-psdWindowSaveSettingsCmd			photoShopPaintTex.mel	missing	
+psdVerifyForBumpMapInSelectedChannelList	string[]	string $controlName	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdWindowResetSettingsCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdWindowSaveSettingsCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 publishAnchorNodes		int $asParent, int $namingConvention, string $customName, string $nodes[], int $publish	publishAnchorNodes.mel	missing	
 publishAndBindCmd		string $assetInfo, int $publishAs	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 publishAttributeCallback		string $parent, int $doIt	performPublishAttribute.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers

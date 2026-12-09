@@ -1,0 +1,47 @@
+// photoShopPaintTex through the bundled script, with no display: the window, its settings and a real PSD network.
+
+source photoShopPaintTex;
+
+polyCube -n psdBatchCube;
+shadingNode -asShader lambert -n psdBatchMat;
+sets -renderable true -noSurfaceShader true -empty -name psdBatchSG;
+connectAttr psdBatchMat.outColor psdBatchSG.surfaceShader;
+sets -edit -forceElement psdBatchSG psdBatchCubeShape;
+
+photoShopPaintTex();
+if (!`window -exists psdPaintTexWin`)
+    error "photoShopPaintTex did not make its window.";
+select -r psdBatchCube;
+psdUpdateTextureWithSelectionChanged();
+if (`textScrollList -query -numberOfItems psdChannelList` < 1)
+    error "psdUpdateTextureWithSelectionChanged did not fill the channel list.";
+
+textFieldGrp -edit -text "/tmp/aztek_batch_psd.psd" psdFileNameTextField;
+psdChangeXResolutionChCmd(17);
+if (`optionVar -query psdXResolution` != 16)
+    error "psdChangeXResolutionChCmd did not round the width.";
+psdChangeYResolutionChCmd(32);
+psdKeepAspectRatioCmd(0);
+psdIncludeUVSnapShotCmd(0);
+psdCreateNodeNetwork(0);
+if (!`filetest -f "/tmp/aztek_batch_psd.psd"`)
+    error "psdCreateNodeNetwork did not write its file.";
+if (`size(`ls -type psdFileTex`)` < 1)
+    error "psdCreateNodeNetwork did not make a psdFileTex.";
+
+psdDetlShrtListCmd();
+psdConvertSolidOptCmd();
+psdLeftButtonCmd();
+psdRightButtonCmd();
+psdShowConnectedList("psdBatchMat.color", 0);
+if (!`window -exists psdConnectedWin`)
+    error "psdShowConnectedList did not make its window.";
+psdConnectedWinApplyCmd();
+psdConnectedWinCloseCmd();
+psdSetFactorySettings(1);
+psdWindowSaveSettingsCmd();
+psdWindowResetSettingsCmd();
+psdSaveFile();
+psdCloseCmd();
+if (`window -exists psdPaintTexWin`)
+    error "psdCloseCmd did not close the window.";

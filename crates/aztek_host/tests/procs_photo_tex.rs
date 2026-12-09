@@ -95,3 +95,46 @@ fn the_help_menu_gets_its_item() {
     ok(&mut c, "buildPhotoshopPaintTexContextHelpItems \"psd\" \"psdHelpMenu\";");
     assert_eq!(ok(&mut c, "menu -q -numberOfItems psdHelpMenu;"), json!(1));
 }
+
+#[test]
+fn the_window_and_its_commands_make_a_network() {
+    let mut c = Core::new();
+    ok(&mut c, "source photoShopPaintTex; polyCube -n psdWindowCube;");
+    ok(&mut c, "shadingNode -asShader lambert -n psdWindowMat; sets -renderable true -noSurfaceShader true -empty -name psdWindowSG;");
+    ok(&mut c, "connectAttr psdWindowMat.outColor psdWindowSG.surfaceShader; sets -edit -forceElement psdWindowSG psdWindowCubeShape;");
+    let file = std::env::temp_dir().join("aztek_psd_window_test.psd").to_string_lossy().replace('\\', "/");
+    let _ = std::fs::remove_file(&file);
+
+    ok(&mut c, "photoShopPaintTex();");
+    assert_eq!(ok(&mut c, "window -exists psdPaintTexWin;"), json!(true));
+    ok(&mut c, "select -r psdWindowCube; psdUpdateTextureWithSelectionChanged();");
+    assert!(ok(&mut c, "textScrollList -query -numberOfItems psdChannelList;").as_i64().unwrap() > 0);
+
+    ok(&mut c, &format!("textFieldGrp -edit -text \"{file}\" psdFileNameTextField;"));
+    ok(&mut c, "psdChangeXResolutionChCmd(17);");
+    assert_eq!(ok(&mut c, "optionVar -query psdXResolution;"), json!(16));
+    ok(&mut c, "psdChangeYResolutionChCmd(32); psdKeepAspectRatioCmd(0); psdIncludeUVSnapShotCmd(0);");
+    assert_eq!(ok(&mut c, "optionVar -query psdIncludeUVSnapshot;"), json!(0));
+
+    ok(&mut c, "psdCreateNodeNetwork(0);");
+    assert_eq!(ok(&mut c, &format!("filetest -f \"{file}\";")), json!(1));
+    assert!(ok(&mut c, "size(`ls -type psdFileTex`);").as_i64().unwrap() > 0);
+
+    ok(&mut c, "psdDetlShrtListCmd(); psdConvertSolidOptCmd(); psdLeftButtonCmd(); psdRightButtonCmd();");
+    ok(&mut c, "psdShowConnectedList(\"psdWindowMat.color\", 0);");
+    assert_eq!(ok(&mut c, "window -exists psdConnectedWin;"), json!(true));
+    ok(&mut c, "psdConnectedWinApplyCmd(); psdConnectedWinCloseCmd();");
+    ok(&mut c, "psdSetFactorySettings(1);");
+    assert_eq!(ok(&mut c, "optionVar -query psdXResolution;"), json!(1024));
+    ok(&mut c, "psdWindowSaveSettingsCmd(); psdWindowResetSettingsCmd(); psdSaveFile(); psdCloseCmd();");
+    assert_eq!(ok(&mut c, "window -exists psdPaintTexWin;"), json!(false));
+    let _ = std::fs::remove_file(&file);
+}
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/photo_shop_paint_tex.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
