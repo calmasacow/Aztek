@@ -7,6 +7,9 @@ global string $gEditPsdShape = ""; // the shape last edited
 global string $gEditAddedChannels[]; // channels added to the short list
 global string $gImageFileNames[]; // PSD files of the shape
 
+if (!`exists psdGetMaterialsGivenShape`)
+    catchQuiet(`source photoShopPaintTex`);
+
 global proc buildPhotoshopEditTextureContextHelpItems(string $nameRoot, string $menuParent)
 {
     string $page = "showHelp photoshopEditTexture";
@@ -144,6 +147,9 @@ global proc string[] psdEditGetMaterialsForGivenFileAndShape(string $psdShape, s
 global proc psdProcessImageFileNamesConnectedToShape(string $shapeObject)
 {
     global string $gImageFileNames[]; // PSD files of the shape
+
+if (!`exists psdGetMaterialsGivenShape`)
+    catchQuiet(`source photoShopPaintTex`);
     $gImageFileNames = {};
 
     string $engines[] = `listConnections -source false -destination true -type "shadingEngine" $shapeObject`;
@@ -206,4 +212,365 @@ global proc psdProcessImageFileNamesConnectedToShape(string $shapeObject)
         $at++;
     }
     $gImageFileNames = $unique;
+}
+
+// The Edit PSD Network window. It lists the channels a PSD file feeds on the selected shape, lets a file name be
+// changed across them, and updates the networks; the host's updatePsdNetworks redraws the snapshots.
+
+global int $gEditIncludeUVSnapshot = 1;
+global int $gEditDetailedList = 0;
+global int $gEditConvertSolid = 0;
+global string $gEditActiveFile = "";
+global string $gEditWindow = "";
+
+proc string[] psdEditConnectedChannels(string $shape, string $file)
+{
+    string $channels[];
+    string $materials[] = psdGetMaterialsGivenShape($shape);
+    for ($material in $materials) {
+        string $direct[] = `listConnections -source true -destination false -type "psdFileTex" $material`;
+        for ($node in $direct) {
+            if (psdEditFileMatches($node, $file)) {
+                string $layer = "";
+                catchQuiet($layer = `getAttr ($node + ".layerSetName")`);
+                if ($layer == "") {
+                    $layer = ($material + ".color");
+                }
+                $channels[size($channels)] = $layer;
+            }
+        }
+    }
+    string $unique[];
+    for ($one in $channels) {
+        int $seen = 0;
+        for ($known in $unique) {
+            if ($known == $one) {
+                $seen = 1;
+            }
+        }
+        if (!$seen) {
+            $unique[size($unique)] = $one;
+        }
+    }
+    return $unique;
+}
+
+proc psdEditRefreshList()
+{
+    global string $gEditAddedChannels[];
+    global int $gEditDetailedList;
+    if (!`control -exists psdEditChannelList`) {
+        return;
+    }
+    `textScrollList -edit -removeAll psdEditChannelList`;
+    for ($channel in $gEditAddedChannels) {
+        string $shown = ($gEditDetailedList) ? $channel : (psdCheckConnectionsForChannel($channel));
+        if ($shown == "") {
+            $shown = $channel;
+        }
+        `textScrollList -edit -append $shown psdEditChannelList`;
+    }
+}
+
+global proc string[] psdEditProcessForConnectedAttributes(string $psdFileName)
+{
+    global string $gEditPsdShape;
+    global string $gEditAddedChannels[];
+    string $shape = $gEditPsdShape;
+    if ($shape == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) == 0) {
+            return $gEditAddedChannels;
+        }
+        $shape = psdEditIsSelectedObjectProper($selected);
+    }
+    $gEditAddedChannels = psdEditConnectedChannels($shape, $psdFileName);
+    psdEditRefreshList();
+    return $gEditAddedChannels;
+}
+
+global proc psdEditProcessListForActiveFile(string $fileName)
+{
+    global string $gEditActiveFile;
+    $gEditActiveFile = $fileName;
+    psdEditProcessForConnectedAttributes($fileName);
+}
+
+global proc psdEditUpdateShortListControl(string $psdShape, string $detailedConnectedAttributes[], string $psdFileName)
+{
+    global string $gEditAddedChannels[];
+    global string $gEditPsdShape;
+    $gEditPsdShape = $psdShape;
+    $gEditActiveFile = $psdFileName;
+    if (size($detailedConnectedAttributes) == 0) {
+        $gEditAddedChannels = psdEditConnectedChannels($psdShape, $psdFileName);
+    } else {
+        $gEditAddedChannels = $detailedConnectedAttributes;
+    }
+    psdEditRefreshList();
+}
+
+global proc int psdEditProcessSelectedAttributes(int $closeFlag, string $psdFileName)
+{
+    global string $gEditAddedChannels[];
+    global string $gEditPsdShape;
+    string $shape = $gEditPsdShape;
+    if ($shape == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) == 0) {
+            return 0;
+        }
+        $shape = psdEditIsSelectedObjectProper($selected);
+    }
+    string $materials[] = psdGetMaterialsGivenShape($shape);
+    string $changed = 0;
+    for ($channel in $gEditAddedChannels) {
+        string $parts[];
+        int $count = `tokenize $channel "." $parts`;
+        string $material = $parts[0];
+        string $attr = ($count > 1) ? $parts[1] : $parts[0];
+        if ($attr == "bump") {
+            $attr = "normalCamera";
+        }
+        string $nodes[] = `listConnections -source true -destination false -type "psdFileTex" ($material + "." + $attr)`;
+        for ($node in $nodes) {
+            catchQuiet(`setAttr -type "string" ($node + ".fileTextureName") $psdFileName`);
+            $changed = 1;
+        }
+    }
+    string $psdNodes[] = `ls -type "psdFileTex"`;
+    if (size($psdNodes) > 0) {
+        catchQuiet(`updatePsdNetworks $psdNodes`);
+    }
+    if ($closeFlag) {
+        psdEditCloseCmd();
+    }
+    return $changed;
+}
+
+global proc psdEditProcessAddedAndDeletedChannels(int $closeFlag)
+{
+    global string $gEditActiveFile;
+    psdEditProcessForConnectedAttributes($gEditActiveFile);
+    if ($closeFlag) {
+        psdEditCloseCmd();
+    }
+}
+
+global proc psdEditHandleDeletedChannels()
+{
+    global string $gEditAddedChannels[];
+    string $kept[];
+    for ($channel in $gEditAddedChannels) {
+        string $parts[];
+        int $count = `tokenize $channel "." $parts`;
+        string $material = $parts[0];
+        string $attr = ($count > 1) ? $parts[1] : $parts[0];
+        if ($attr == "bump") {
+            $attr = "normalCamera";
+        }
+        string $nodes[] = `listConnections -source true -destination false -type "psdFileTex" ($material + "." + $attr)`;
+        if (size($nodes) > 0) {
+            $kept[size($kept)] = $channel;
+        }
+    }
+    $gEditAddedChannels = $kept;
+    psdEditRefreshList();
+}
+
+global proc photoshopEditTexture()
+{
+    global string $gEditWindow;
+    global int $gEditIncludeUVSnapshot;
+    global int $gEditDetailedList;
+    if (`window -exists psdEditWin`) {
+        showWindow psdEditWin;
+        psdEditUpdateWithSelectionChange();
+        return;
+    }
+    window -title "Edit PSD Network" -widthHeight 420 380 psdEditWin;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "PSD File" -text "" psdEditFileNameTextField;
+    textScrollList -height 140 psdEditChannelList;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Include UV Snapshot" -value1 $gEditIncludeUVSnapshot psdEditIncludeUVCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Detailed List" -value1 $gEditDetailedList psdEditDetailedCheck;
+    rowLayout -numberOfColumns 3;
+    button -label "Apply" -command "psdEditApplyCmd";
+    button -label "Delete Channels" -command "psdEditHandleDeletedChannels";
+    button -label "Close" -command "psdEditCloseCmd";
+    setParent ..;
+    showWindow psdEditWin;
+    $gEditWindow = "psdEditWin";
+    psdEditUpdateWithSelectionChange();
+}
+
+global proc psdEditCmd()
+{
+    photoshopEditTexture();
+}
+
+global proc psdEditCloseCmd()
+{
+    if (`window -exists psdEditWin`) {
+        deleteUI psdEditWin;
+    }
+    if (`window -exists psdEditConnectedWin`) {
+        deleteUI psdEditConnectedWin;
+    }
+}
+
+global proc psdEditApplyCmd()
+{
+    global string $gEditActiveFile;
+    string $file = $gEditActiveFile;
+    if (`control -exists psdEditFileNameTextField`) {
+        $file = `textFieldGrp -query -text psdEditFileNameTextField`;
+    }
+    psdEditProcessSelectedAttributes(0, $file);
+}
+
+global proc psdEditUpdateWithSelectionChange()
+{
+    global string $gSelectedShape;
+    global string $gEditPsdShape;
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return;
+    }
+    string $shape = $selected[0];
+    catchQuiet($shape = psdEditIsSelectedObjectProper($selected));
+    $gSelectedShape = $shape;
+    $gEditPsdShape = $shape;
+    psdProcessImageFileNamesConnectedToShape($shape);
+    global string $gImageFileNames[];
+    if (size($gImageFileNames) > 0) {
+        psdEditProcessListForActiveFile($gImageFileNames[0]);
+        if (`control -exists psdEditFileNameTextField`) {
+            textFieldGrp -edit -text $gImageFileNames[0] psdEditFileNameTextField;
+        }
+    } else {
+        psdEditRefreshList();
+    }
+}
+
+global proc psdEditFileNameChangeCmd()
+{
+    if (!`control -exists psdEditFileNameTextField`) {
+        return;
+    }
+    string $file = `textFieldGrp -query -text psdEditFileNameTextField`;
+    psdEditProcessListForActiveFile($file);
+}
+
+global proc psdEditAssignShaderChangeScriptJobs(string $shape)
+{
+    psdEditKillShaderChangeScriptJobs();
+    string $job = `scriptJob -attributeChange ($shape + ".instObjGroups") "psdEditShaderChangeScriptJob"`;
+    optionVar -intValue "psdEditShaderJob" $job;
+}
+
+global proc psdEditShaderChangeScriptJob()
+{
+    psdEditUpdateWithSelectionChange();
+}
+
+global proc psdEditKillShaderChangeScriptJobs()
+{
+    if (`optionVar -exists "psdEditShaderJob"`) {
+        int $job = `optionVar -query "psdEditShaderJob"`;
+        if (`scriptJob -exists $job`) {
+            catchQuiet(`scriptJob -kill $job`);
+        }
+        optionVar -remove "psdEditShaderJob";
+    }
+}
+
+global proc psdEditConvertSolidOptCmd()
+{
+    global int $gEditConvertSolid;
+    $gEditConvertSolid = !$gEditConvertSolid;
+    optionVar -intValue "psdEditConvertSolid" $gEditConvertSolid;
+}
+
+global proc psdEditEnableDisableUVSnapControl(string $psdShape)
+{
+    int $hasUVs = 0;
+    if (`objExists $psdShape` && `exists polyEvaluate`) {
+        int $count[] = {};
+        catchQuiet($count = `polyEvaluate -uv $psdShape`);
+        if (size($count) > 0 && $count[0] > 0) {
+            $hasUVs = 1;
+        }
+    }
+    if (`control -exists psdEditIncludeUVCheck`) {
+        checkBoxGrp -edit -enable $hasUVs psdEditIncludeUVCheck;
+    }
+    return $hasUVs;
+}
+
+global proc psdEditIncludeUVSnapShotCmd(int $switchFlag)
+{
+    global int $gEditIncludeUVSnapshot;
+    $gEditIncludeUVSnapshot = ($switchFlag != 0);
+    optionVar -intValue "psdEditIncludeUVSnapshot" $gEditIncludeUVSnapshot;
+}
+
+global proc psdEditDetailedListCmd()
+{
+    global int $gEditDetailedList;
+    $gEditDetailedList = !$gEditDetailedList;
+    optionVar -intValue "psdEditDetailedList" $gEditDetailedList;
+    psdEditRefreshList();
+}
+
+global proc psdEditLeftButtonCmd()
+{
+    optionVar -intValue "psdEditDisplayMode" 0;
+}
+
+global proc psdEditRightButtonCmd()
+{
+    optionVar -intValue "psdEditDisplayMode" 1;
+}
+
+global proc psdEditSetFactorySettings(int $factorySettings)
+{
+    global int $gEditIncludeUVSnapshot;
+    global int $gEditDetailedList;
+    global int $gEditConvertSolid;
+    if ($factorySettings) {
+        $gEditIncludeUVSnapshot = 1;
+        $gEditDetailedList = 0;
+        $gEditConvertSolid = 0;
+    }
+    optionVar -intValue "psdEditIncludeUVSnapshot" $gEditIncludeUVSnapshot;
+}
+
+global proc psdEditWindowResetSettingsCmd()
+{
+    psdEditSetFactorySettings(1);
+    psdEditRefreshList();
+}
+
+global proc psdEditWindowSaveSettingsCmd()
+{
+    global int $gEditIncludeUVSnapshot;
+    global int $gEditDetailedList;
+    global int $gEditConvertSolid;
+    optionVar -intValue "psdEditIncludeUVSnapshot" $gEditIncludeUVSnapshot;
+    optionVar -intValue "psdEditDetailedList" $gEditDetailedList;
+    optionVar -intValue "psdEditConvertSolid" $gEditConvertSolid;
+}
+
+global proc psdEditConnectedWinApplyCmd()
+{
+    global string $gEditActiveFile;
+    psdEditProcessSelectedAttributes(1, $gEditActiveFile);
+}
+
+global proc psdEditConnectedWinCloseCmd()
+{
+    if (`window -exists psdEditConnectedWin`) {
+        deleteUI psdEditConnectedWin;
+    }
 }

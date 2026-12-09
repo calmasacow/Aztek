@@ -1,0 +1,37 @@
+// photoshopEditTexture through the bundled script, with no display: the window, the connected list and a file change.
+
+source photoshopEditTexture;
+
+polyCube -n psdEditBatchCube;
+shadingNode -asShader lambert -n psdEditBatchMat;
+shadingNode -asTexture psdFileTex -n psdEditBatchTex;
+setAttr -type "string" psdEditBatchTex.fileTextureName "/tmp/aztek_batch_edit.psd";
+sets -renderable true -noSurfaceShader true -empty -name psdEditBatchSG;
+connectAttr psdEditBatchMat.outColor psdEditBatchSG.surfaceShader;
+connectAttr psdEditBatchTex.outColor psdEditBatchMat.color;
+sets -edit -forceElement psdEditBatchSG psdEditBatchCubeShape;
+
+photoshopEditTexture();
+if (!`window -exists psdEditWin`)
+    error "photoshopEditTexture did not make its window.";
+select -r psdEditBatchCube;
+psdEditUpdateWithSelectionChange();
+psdEditProcessSelectedAttributes(0, "/tmp/aztek_batch_edit_new.psd");
+if (`getAttr psdEditBatchTex.fileTextureName` != "/tmp/aztek_batch_edit_new.psd")
+    error "psdEditProcessSelectedAttributes did not change the file.";
+psdEditProcessAddedAndDeletedChannels(0);
+psdEditHandleDeletedChannels();
+psdEditAssignShaderChangeScriptJobs("psdEditBatchCubeShape");
+psdEditKillShaderChangeScriptJobs();
+psdEditIncludeUVSnapShotCmd(0);
+psdEditDetailedListCmd();
+psdEditConvertSolidOptCmd();
+psdEditLeftButtonCmd();
+psdEditRightButtonCmd();
+psdEditSetFactorySettings(1);
+psdEditWindowSaveSettingsCmd();
+psdEditWindowResetSettingsCmd();
+psdEditApplyCmd();
+psdEditCloseCmd();
+if (`window -exists psdEditWin`)
+    error "psdEditCloseCmd did not close the window.";

@@ -11587,7 +11587,7 @@ pfxTessSelectionChanged			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.m
 pfxTessSomethingSelected			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pfxUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 photoShopPaintTex			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-photoshopEditTexture			photoshopEditTexture.mel	missing	
+photoshopEditTexture			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 pickNewToolboxIcon			toolbox.mel	done	bundled script
 pickTopoSymmetryEdge		string $postCmd, int $clearAfterPost	pickTopoSymmetryEdge.mel	missing	
 pickWalkDown			pickWalkDown.mel	done	scripts/others/pickWalkDown.mel
@@ -12250,35 +12250,35 @@ psdConvertSolidTxSaveSettingsCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (
 psdCreateCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdCreateNodeNetwork	int	int $closeFlag	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdDetlShrtListCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
-psdEditApplyCmd			photoshopEditTexture.mel	missing	
-psdEditAssignShaderChangeScriptJobs		string $shape	photoshopEditTexture.mel	missing	
+psdEditApplyCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditAssignShaderChangeScriptJobs		string $shape	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditCheckBump	string[]		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
-psdEditCloseCmd			photoshopEditTexture.mel	missing	
-psdEditCmd			photoshopEditTexture.mel	missing	
-psdEditConnectedWinApplyCmd			photoshopEditTexture.mel	missing	
-psdEditConnectedWinCloseCmd			photoshopEditTexture.mel	missing	
-psdEditConvertSolidOptCmd			photoshopEditTexture.mel	missing	
-psdEditDetailedListCmd			photoshopEditTexture.mel	missing	
-psdEditEnableDisableUVSnapControl		string $psdShape	photoshopEditTexture.mel	missing	
-psdEditFileNameChangeCmd			photoshopEditTexture.mel	missing	
+psdEditCloseCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditConnectedWinApplyCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditConnectedWinCloseCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditConvertSolidOptCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditDetailedListCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditEnableDisableUVSnapControl		string $psdShape	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditFileNameChangeCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditGetMaterialsForGivenFileAndShape	string[]	string $psdShape, string $file, string $materialList[]	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
-psdEditHandleDeletedChannels			photoshopEditTexture.mel	missing	
-psdEditIncludeUVSnapShotCmd		int $switchFlag	photoshopEditTexture.mel	missing	
+psdEditHandleDeletedChannels			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditIncludeUVSnapShotCmd		int $switchFlag	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditIsSelectedObjectProper	string	string $sList[]	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditIsSelectedShapeProper	string		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
-psdEditKillShaderChangeScriptJobs			photoshopEditTexture.mel	missing	
-psdEditLeftButtonCmd			photoshopEditTexture.mel	missing	
-psdEditProcessAddedAndDeletedChannels	int		photoshopEditTexture.mel	missing	
-psdEditProcessForConnectedAttributes	string[]	string $psdFileName	photoshopEditTexture.mel	missing	
-psdEditProcessListForActiveFile		string $fileName	photoshopEditTexture.mel	missing	
-psdEditProcessSelectedAttributes	int	int $closeFlag, string $psdFileName	photoshopEditTexture.mel	missing	
-psdEditRightButtonCmd			photoshopEditTexture.mel	missing	
-psdEditSetFactorySettings		int $factorySettings	photoshopEditTexture.mel	missing	
-psdEditShaderChangeScriptJob			photoshopEditTexture.mel	missing	
-psdEditUpdateShortListControl		string $psdShape, string $detailedConnectedAttributes[], string $psdFileName	photoshopEditTexture.mel	missing	
-psdEditUpdateWithSelectionChange			photoshopEditTexture.mel	missing	
-psdEditWindowResetSettingsCmd			photoshopEditTexture.mel	missing	
-psdEditWindowSaveSettingsCmd			photoshopEditTexture.mel	missing	
+psdEditKillShaderChangeScriptJobs			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditLeftButtonCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditProcessAddedAndDeletedChannels	int		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditProcessForConnectedAttributes	string[]	string $psdFileName	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditProcessListForActiveFile		string $fileName	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditProcessSelectedAttributes	int	int $closeFlag, string $psdFileName	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditRightButtonCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditSetFactorySettings		int $factorySettings	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditShaderChangeScriptJob			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditUpdateShortListControl		string $psdShape, string $detailedConnectedAttributes[], string $psdFileName	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditUpdateWithSelectionChange			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditWindowResetSettingsCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditWindowSaveSettingsCmd			photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEnableDisableUVSnapControl		string $psdShape	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdGetMaterialsGivenShape	string[]	string $psdShape	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdGetProperPath	string	string $tempPath	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
