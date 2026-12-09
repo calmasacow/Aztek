@@ -3013,36 +3013,36 @@ OptionMenuSelectionChangeCB		string $autoNormOptionBoxName, string $componentEdi
 OutlinerEdMenu		string $outlineEd	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 OutlinerEdMenuCommand		string $outlineEd	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 PEallCollisionsCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEapplyCB			eventEdWin.mel	missing	
-PEbuildEventList			eventEdWin.mel	missing	
-PEbuildObjectList		int $keepCurSelection	eventEdWin.mel	missing	
-PEcloseCB			eventEdWin.mel	missing	
+PEapplyCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEbuildEventList			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEbuildObjectList		int $keepCurSelection	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEcloseCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEcollisionNumberCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEcreateParticle	string	string $particleName, string $parentParticle	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEcreateWindow		string $win	eventEdWin.mel	missing	
-PEdeleteCB			eventEdWin.mel	missing	
+PEcreateWindow		string $win	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEdeleteCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEeventIsInList	int	string $selectedEvent	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEeventListCB			eventEdWin.mel	missing	
-PEeventNameCB			eventEdWin.mel	missing	
+PEeventListCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEeventNameCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEinheritVelocityCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEnewEventCB			eventEdWin.mel	missing	
+PEnewEventCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEnumParticlesCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEobjectIsInList	int	string $selectedObj	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEobjectListCB			eventEdWin.mel	missing	
+PEobjectListCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEparticleDiesCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEparticleExists	int	string $particle	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEprocedureCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PErandomCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEselectedEvent	string		eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEselectedEventCB			eventEdWin.mel	missing	
-PEselectedObjectCB			eventEdWin.mel	missing	
-PEsetEventControls		string $objectName, string $eventName	eventEdWin.mel	missing	
-PEsetSelectedObject			eventEdWin.mel	missing	
+PEselectedEventCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEselectedObjectCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEsetEventControls		string $objectName, string $eventName	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEsetSelectedObject			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEspreadCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEtargetParticleCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
-PEtypeCB		int $whichType, int $isOn	eventEdWin.mel	missing	
-PEupdateObjectListCB			eventEdWin.mel	missing	
-PEupdateWindow			eventEdWin.mel	missing	
+PEtypeCB		int $whichType, int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEupdateObjectListCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEupdateWindow			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PIcreateDynamicAttrOptionMenus			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 PIcreateDynamicMenuItem		string $list[], string $attrName, string $default	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 PIcreateParticleObjectList	int		dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -7363,7 +7363,7 @@ errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	done	scripts/ot
 escapeCurrentTool			escapeCurrentTool.mel	done	scripts/others/escapeCurrentTool.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
 eventCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 eventCentricSingleNodeRelationship		string $eventName, string $actionName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-eventEdWin			eventEdWin.mel	missing	
+eventEdWin			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 execFlexorCommand			createFlexorWin.mel	missing	
 executeCallbacks		int $layoutID	AEstandardSurfaceTemplate.mel	missing	
 executeCmdOnItems	string[]	string $cmd, string $items[]	executeCmdOnItems.mel	missing	

@@ -76,3 +76,36 @@ fn the_event_controls_write_the_event() {
     ok(&mut c, "PEallCollisionsCB(1);");
     assert_eq!(ok(&mut c, "event -name evOne -q -count partOne;"), json!(0));
 }
+
+#[test]
+fn the_editor_window_lists_and_edits_events() {
+    let mut c = Core::new();
+    ok(&mut c, "source eventEdWin; particle -n partA -i 1; particle -n partB -i 1; event -name evA -count 2 -emit 3 -target partB partA;");
+    assert_eq!(ok(&mut c, "window -exists eventEdWin;"), json!(false));
+    ok(&mut c, "eventEdWin();");
+    assert_eq!(ok(&mut c, "window -exists eventEdWin;"), json!(true));
+    assert!(ok(&mut c, "PEbuildObjectList(0);").as_i64().unwrap() >= 2);
+    ok(&mut c, "select -r partA; PEselectedObjectCB();");
+    assert_eq!(ok(&mut c, "PEselectedObject();"), json!("partA"));
+    assert_eq!(ok(&mut c, "PEbuildEventList();"), json!(1));
+    ok(&mut c, "textScrollList -edit -selectItem \"evA\" PEeventList; PEselectedEventCB();");
+    assert_eq!(ok(&mut c, "PEselectedEventName();"), json!("evA"));
+    ok(&mut c, "PEsetEventControls(\"partA\", \"evA\");");
+    assert_eq!(ok(&mut c, "intSliderGrp -query -value PEcollisionNum;"), json!(2));
+
+    ok(&mut c, "textFieldGrp -edit -text \"evB\" PEeventNameTF; PEnewEventCB();");
+    assert_eq!(ok(&mut c, "stringArrayContains(\"evB\", `event -query -list partA`);"), json!(1));
+    ok(&mut c, "textFieldGrp -edit -text \"evB\" PEselectedEventTF; PEdeleteCB();");
+    assert_eq!(ok(&mut c, "stringArrayContains(\"evB\", `event -query -list partA`);"), json!(0));
+    ok(&mut c, "PEtypeCB(1, 1); PEupdateObjectListCB(); PEobjectListCB(); PEeventListCB(); PEapplyCB();");
+    ok(&mut c, "PEcloseCB();");
+    assert_eq!(ok(&mut c, "window -exists eventEdWin;"), json!(false));
+}
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/event_ed_win.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
