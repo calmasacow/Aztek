@@ -3178,3 +3178,15 @@ class MPxTransformationMatrixPreRotation(MPxTransformationMatrix):
     def preRotation(self):
         return _om1.MQuaternion(self.rotation())
 
+class MPxTransformPreRotation(MPxTransform):
+    """A transform whose transformation matrix keeps a pre-rotation, as getPreRotation answers."""
+
+    def __init__(self, *args):
+        MPxTransform.__init__(self, *args)
+
+    def createTransformationMatrix(self):
+        return MPxTransformationMatrixPreRotation()
+
+    def getPreRotation(self):
+        return _om1.MQuaternion(self._matrix().preRotation())
+
