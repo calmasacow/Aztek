@@ -2444,19 +2444,17 @@ class MPxSurfaceShape(MPxNode):
 
     def closestPoint(self, *args):
         """The base shape has no surface to pick on: no closest point is found."""
-        if len(args) >= 3:
+        if len(args) >= 3 and isinstance(args[2], MPoint):
             # closestPoint(raySource, rayDirection, theClosestPoint, theClosestNormal, findClosestOnMiss, tolerance)
             theClosestPoint = args[2]
             if len(args) >= 4 and isinstance(args[3], MVector):
                 args[3].x = args[3].y = args[3].z = 0.0
-            if isinstance(theClosestPoint, MPoint):
-                theClosestPoint.x = theClosestPoint.y = theClosestPoint.z = 0.0
-                theClosestPoint.w = 1.0
-        elif len(args) >= 2:
+            theClosestPoint.x = theClosestPoint.y = theClosestPoint.z = 0.0
+            theClosestPoint.w = 1.0
+        elif len(args) >= 2 and isinstance(args[1], MPoint):
             # closestPoint(toThisPoint, theClosestPoint, tolerance)
-            if isinstance(args[1], MPoint):
-                args[1].x = args[1].y = args[1].z = 0.0
-                args[1].w = 1.0
+            args[1].x = args[1].y = args[1].z = 0.0
+            args[1].w = 1.0
         return False
 
     def pointAtParm(self, atThisParm, evaluatedPoint):

@@ -51,6 +51,8 @@ n = om.MVector(1, 1, 1)
 print(s.closestPoint(om.MPoint(), om.MVector(0, 0, 1), q, n, True), tuple(q), tuple(n))
 q2 = om.MPoint(2, 2, 2)
 print(s.closestPoint(om.MPoint(), q2), tuple(q2))
+q3 = om.MPoint(3, 3, 3)
+print(s.closestPoint(om.MPoint(), q3, 0.5), tuple(q3))
 print(s.geometryIteratorSetup(om.MObjectArray(), om.MObject(), True) is None)
 print(s.createFullRenderGroup().isNull(), s.undeleteComponents(om.MObjectArray(), om.MDoubleArray()))
 print(s.transformUsing(om.MMatrix(), om.MObjectArray()) is None, s.tweakUsing(om.MMatrix(), om.MObjectArray(), 0, None, None) is None)
@@ -70,6 +72,7 @@ print("COUNT", len([n for n in dir(mpx.MPxSurfaceShape) if not n.startswith("_")
             "False 0",
             "False (0.0, 0.0, 0.0, 1.0)",
             "False (0.0, 0.0, 0.0, 1.0) (0.0, 0.0, 0.0)",
+            "False (0.0, 0.0, 0.0, 1.0)",
             "False (0.0, 0.0, 0.0, 1.0)",
             "True",
             "True False",
