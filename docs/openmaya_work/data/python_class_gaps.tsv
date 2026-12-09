@@ -195,7 +195,7 @@ MPointOnMesh	maya.OpenMaya	present	6	5	0
 MPolyMessage	maya.OpenMaya	present	6	26	0			
 MProfiler	maya.OpenMaya	present	33	33	0			
 MProfilingScope		missing class	3	0	3	(whole class)		
-MPxAnimCurveInterpolator		missing class	4	0	4	(whole class)		
+MPxAnimCurveInterpolator	maya.OpenMayaMPx	present	4	6	0			
 MPxAssembly	maya.OpenMayaMPx	present	52	52	0			
 MPxAttributePatternFactory	maya.OpenMayaMPx	present	6	4	0			
 MPxBakeEngine	maya.OpenMayaMPx	present	5	3	0			

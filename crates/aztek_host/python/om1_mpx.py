@@ -3235,3 +3235,28 @@ class MPxCacheConfigRuleFilter:
     def isMatch(self, evalNode):
         return False
 
+class MPxAnimCurveInterpolator:
+    """A custom animation-curve interpolator. `initialize` keeps the curve and key it is asked about; `evaluate` is
+    pure in the reference, so the base reports not implemented and a subclass supplies the value."""
+
+    kEvaluateAtKey = 0x001
+    kLockType = 0x002
+
+    def __init__(self):
+        self._anim_curve = None
+        self._key_index = 0
+
+    def initialize(self, animCurve, keyIndex):
+        self._anim_curve = animCurve
+        self._key_index = int(keyIndex)
+        return None
+
+    def evaluate(self, val):
+        _om2._fail(status="kNotImplemented", message="A custom interpolator supplies evaluate()")
+
+    def typeId(self):
+        return _oma1.MFnAnimCurve.kTangentFixed
+
+    def typeName(self):
+        return ""
+
