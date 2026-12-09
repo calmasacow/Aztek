@@ -40,7 +40,7 @@ v = om.MVector(); a.get(4, v); print(v.x, v.y, v.z)
 m = om.MMatrix(); b = om.MArgList([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 4, 5, 1]); b.get(0, m)
 print(m(3, 0), m(3, 1), m(3, 2))
 ang = om.MAngle(); a.get(5, ang); print(ang.value())
-dist = om.MDistance(); a.get(6, dist); print(dist.value)
+dist = om.MDistance(); a.get(6, dist); print(dist.value())
 time = om.MTime(); a.get(1, time); print(time.value)
 "#,
         &[

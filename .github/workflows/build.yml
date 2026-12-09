@@ -20,11 +20,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Slow and sure: every build here runs two jobs at a time, so a runner never runs out of memory, and every download is
-# tried again before it fails. A step that still fails is run again (tools/ci/retry.sh) with one job at a time.
+# tried again before it fails. A step that still fails is run again (tools/ci/retry.sh) with one job at a time. Tests
+# run one thread per binary: the log capture is shared by the process, so parallel tests can take each other's lines.
 env:
   CARGO_BUILD_JOBS: 2
   CMAKE_BUILD_PARALLEL_LEVEL: 2
-  RUST_TEST_THREADS: 2
+  RUST_TEST_THREADS: 1
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_PROFILE_TEST_DEBUG: 0
