@@ -1057,6 +1057,42 @@ class MContainerMessage(MMessage):
 
 
 
+class MCommandMessage(MMessage):
+    """Command echo, command output, output filtering and procedure callbacks. The host keeps no command-output feed,
+    so the callbacks are held with a valid id, can be removed, and are not called."""
+
+    kHistory = 0
+    kDisplay = 1
+    kInfo = 2
+    kWarning = 3
+    kError = 4
+    kResult = 5
+    kStackTrace = 6
+    kMELProc = 0
+    kMELCommand = 1
+
+    @staticmethod
+    def addCommandCallback(function, clientData=None):
+        return _local_callback("command", function, clientData)
+
+    @staticmethod
+    def addCommandOutputCallback(function, clientData=None):
+        return _local_callback("commandOutput", function, clientData)
+
+    @staticmethod
+    def addCommandOutputFilterCallback(function, clientData=None):
+        return _local_callback("commandOutputFilter", function, clientData)
+
+    @staticmethod
+    def addProcCallback(function, clientData=None):
+        return _local_callback("commandProc", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MCommandMessage"
+
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # MAnimMessage and the keyframe deltas
 

@@ -23,7 +23,7 @@ MCameraMessage		missing class	3	0	3	(whole class)
 MCameraSetMessage		missing class	3	0	3	(whole class)		
 MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
 MColorArray	maya.OpenMaya	present	20	22	0			
-MCommandMessage		missing class	5	0	5	(whole class)		
+MCommandMessage	maya.OpenMaya	present	5	24	0			
 MCommandResult	maya.OpenMaya	present	6	16	0			
 MCommonSystemUtils		missing class	4	0	4	(whole class)		
 MComputation	maya.OpenMaya	present	12	12	0			
