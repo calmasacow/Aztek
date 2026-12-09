@@ -6414,23 +6414,23 @@ cvSel	string[]		tangentCVWin.mel	missing
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
 cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
-dRRestoreShelves			drInit.mel	partial	scripts/startup/drInit.mel; reads the stored shelf names; the host shelf files are not rewritten
-dRSaveShelves			drInit.mel	partial	scripts/startup/drInit.mel; stores the shelf layout names; the host shelf files are not rewritten
+dRRestoreShelves			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dRSaveShelves			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dRSetSoftSelFalloffType		int $type	drInit.mel	done	scripts/startup/drInit.mel
-dRShelfSizeChanged		string $parent	drInit.mel	partial	scripts/startup/drInit.mel; keeps a state flag; the host shelf size is its own
+dRShelfSizeChanged		string $parent	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_RotateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_ScaleToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_SelectToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
-dR_ToggleCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; toggles the MEL Modeling Toolkit window
+dR_ToggleCommandPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_TranslateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_addModeBtn	string	string $modeBtn	drInit.mel	done	scripts/startup/drInit.mel
 dR_addRepeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
 dR_adjustColorSliderOpt		string $colorSlider, string $optName	drInit.mel	done	scripts/startup/drInit.mel
-dR_adjustPivotPress			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
-dR_adjustPivotRelease			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
-dR_adjustPivotToggle			drInit.mel	partial	scripts/startup/drInit.mel; the toggle state is kept, but the manipulator pivot is the host context's
+dR_adjustPivotPress			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_adjustPivotRelease			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_adjustPivotToggle			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_bevelPrompt		string $bevelNode, string $bevelNodesStr	drInit.mel	done	scripts/startup/drInit.mel
-dR_brushResizeKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no brush resize key binding
+dR_brushResizeKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_buildCameraBasedSelectionMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildExtendMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildManipCoordSpaceMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
@@ -6443,90 +6443,90 @@ dR_buildSymMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildTransformMM		string $useMode	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_conformToLiveSurface			drInit.mel	done	scripts/startup/drInit.mel
-dR_contextPanel			drInit.mel	partial	scripts/startup/drInit.mel; the panel state is kept; the host has no transform context panel
-dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	partial	scripts/startup/drInit.mel; polyListComponentConversion does the conversion
-dR_createHUDElements	int		drInit.mel	partial	scripts/startup/drInit.mel; uses inViewMessage and optionVars; the host has no custom transform HUD block
-dR_createNEXDockControl			drInit.mel	partial	scripts/startup/drInit.mel; workspaceControl NEXDockControl when the host allows it, else the MEL window
+dR_contextPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_createHUDElements	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_createNEXDockControl			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_ctxHelp			drInit.mel	done	scripts/startup/drInit.mel
 dR_disableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
 dR_doMeshConnect			drInit.mel	done	scripts/startup/drInit.mel
 dR_doToggleSymmetry			drInit.mel	done	scripts/startup/drInit.mel
 dR_enableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
-dR_enterForSnap			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snapping flag; the host has no snap-entry mode
+dR_enterForSnap			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_execObjStrings	string[]	string $objStrings[], string $cmd, string $extraCmd	drInit.mel	done	scripts/startup/drInit.mel
-dR_exitForSnap			drInit.mel	partial	scripts/startup/drInit.mel; clears the snapping flag
-dR_exitNex			drInit.mel	partial	scripts/startup/drInit.mel; removes NEXDockControl or the MEL window
+dR_exitForSnap			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_exitNex			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_extrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
 dR_getActiveHandle	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_getAxisStates	int[]	int $activeHandle	drInit.mel	partial	scripts/startup/drInit.mel; derives three axis flags from the active handle
+dR_getAxisStates	int[]	int $activeHandle	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getCameraBasedSelection	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getComponentSelType	string		drInit.mel	done	scripts/startup/drInit.mel
-dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	partial	scripts/startup/drInit.mel; picks the active or single axis; the host has no multi-axis handle state
+dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getParent	string	string $child	drInit.mel	done	scripts/startup/drInit.mel
-dR_getSelCurve	string		drInit.mel	partial	scripts/startup/drInit.mel; returns the first animCurve in the scene, not the selected curve
+dR_getSelCurve	string		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getSelType	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getSymmetryLabel	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getSymmetryMode	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getTransformMode	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getTransformOptionsLabel	string		drInit.mel	done	scripts/startup/drInit.mel
-dR_getTransformValues	float[]		drInit.mel	partial	scripts/startup/drInit.mel; reads the first selected transform with xform, not the manipulator's own values
+dR_getTransformValues	float[]		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_haveSelectedComponents	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_init			drInit.mel	done	scripts/startup/drInit.mel
 dR_isAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
-dR_isCtrlHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isCtrlHeld	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isEditingPivot	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isMoveCtx	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_isPanelVisible	int		drInit.mel	partial	scripts/startup/drInit.mel; asks the MEL Modeling Toolkit window
+dR_isPanelVisible	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isRotateCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isScaleCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isSelCtx	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_isShiftHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isShiftHeld	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isTexturePanelVisible	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformManipVisible	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_liveSurfaceActive	int		drInit.mel	partial	scripts/startup/drInit.mel; keeps the live-surface flag
+dR_liveSurfaceActive	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_manipEntered			drInit.mel	done	scripts/startup/drInit.mel
-dR_manipSizeOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size-match option
-dR_matchManipSize			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size option; the host contexts have no size match
-dR_multiCutManipBaseAndSmooth			drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
-dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
+dR_manipSizeOptionCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_matchManipSize			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_multiCutManipBaseAndSmooth			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_noMeshDeformerWarning			drInit.mel	done	scripts/startup/drInit.mel
-dR_numericalInputChangeCommand		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; applies x, y and z as translations only
+dR_numericalInputChangeCommand		string $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_performBridge			drInit.mel	done	scripts/startup/drInit.mel
-dR_performSymmetrize			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetrize command
-dR_performSymmetryFlip			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetry flip command
+dR_performSymmetrize			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_performSymmetryFlip			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_refreshHUD			drInit.mel	done	scripts/startup/drInit.mel
 dR_releaseAllStickies			drInit.mel	done	scripts/startup/drInit.mel
-dR_reloadTexture		string $ftn	drInit.mel	partial	scripts/startup/drInit.mel; asks the texture window to reload; not a full image reload
+dR_reloadTexture		string $ftn	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_repeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
 dR_resetCutColorSliders			drInit.mel	done	scripts/startup/drInit.mel
-dR_selPrefChanged			drInit.mel	partial	scripts/startup/drInit.mel; sets a state flag; the host selection preferences update themselves
-dR_selTransformKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the preference is kept; no transform-key selection mode is in the host
+dR_selPrefChanged			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_selTransformKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_selTypeChanged		string $mask	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveHandle		int $newAxis	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveHandleRunCmd		int $handleNum	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveTransformAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
-dR_setCameraBasedSelection		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host has no camera-based selection solver
+dR_setCameraBasedSelection		string $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setExtend		int $extendType	drInit.mel	done	scripts/startup/drInit.mel
 dR_setModelEditorTypes			drInit.mel	done	scripts/startup/drInit.mel
-dR_setQuadDrawMeshAlpha			drInit.mel	partial	scripts/startup/drInit.mel; keeps the alpha; the host has no Quad Draw mesh shader
-dR_setQuadDrawMeshColorOverride			drInit.mel	partial	scripts/startup/drInit.mel; keeps the override flag; the host has no Quad Draw shader
-dR_setQuadDrawSnapToBackfaces			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snap flag; the host has no Quad Draw backface snap
-dR_setRelaxAffects		int $relaxAffects	drInit.mel	partial	scripts/startup/drInit.mel; the affect mode is kept; the host has no relax tool context
-dR_setSelConst		string $selType	drInit.mel	partial	scripts/startup/drInit.mel; maps shell, border and contiguous to polySelectConstraint modes
-dR_setSelConstAngle		float $angle	drInit.mel	partial	scripts/startup/drInit.mel; the angle is kept in an optionVar; polySelectConstraint has no angle
+dR_setQuadDrawMeshAlpha			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setQuadDrawMeshColorOverride			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setQuadDrawSnapToBackfaces			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setRelaxAffects		int $relaxAffects	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSelConst		string $selType	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSelConstAngle		float $angle	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setSelType		string $newSelectionMode	drInit.mel	done	scripts/startup/drInit.mel
-dR_setSliceMode		string $mode, int $enable	drInit.mel	partial	scripts/startup/drInit.mel; the slice mode is kept; the host cut context has no slice switch
-dR_setSlideType		string $slideType	drInit.mel	partial	scripts/startup/drInit.mel; the type is kept; the host has no slide tool context
-dR_setSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; keeps the node name; the host has no symmetry mesh setup
+dR_setSliceMode		string $mode, int $enable	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSlideType		string $slideType	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSymMesh			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setSymmetryMode		string $mode	drInit.mel	done	scripts/startup/drInit.mel
-dR_setTransformStepSnapMode		int $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
-dR_setTransformStepSnapStep		float $value	drInit.mel	partial	scripts/startup/drInit.mel; the step is kept; the host contexts do not step-snap
-dR_setTransformValue		int $index, float $newValue	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translate, rotate or scale
+dR_setTransformStepSnapMode		int $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setTransformStepSnapStep		float $value	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setTransformValue		int $index, float $newValue	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_shouldAllowSymmetry	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_snapOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; toggles the snap option
+dR_snapOptionCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_symmetryEnabled	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_tglSafeFrame			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleCameraBasedSelection			drInit.mel	done	scripts/startup/drInit.mel
@@ -6535,13 +6535,13 @@ dR_toggleSelectionMode	int	string $newSelMode, int $convertSelection, int $allow
 dR_toggleSlide			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleSym			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
-dR_toggleTransformStepSnapMode			drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
-dR_toolEditKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no tool-edit key binding
-dR_transformFloat		string $axis, float $newVal	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translation
+dR_toggleTransformStepSnapMode			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_toolEditKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_transformFloat		string $axis, float $newVal	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_transformStepSnapMode	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_transformStepSnapStep	float		drInit.mel	done	scripts/startup/drInit.mel
-dR_updateCameraBasedSelectionField			drInit.mel	partial	scripts/startup/drInit.mel; updates the control from the kept mode
-dR_updateCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; reopens the MEL Modeling Toolkit window
+dR_updateCameraBasedSelectionField			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_updateCommandPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_updateCounter			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateExtendField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateHUD			drInit.mel	done	scripts/startup/drInit.mel
@@ -6549,11 +6549,11 @@ dR_updateRelaxAffectsField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSelConstAngle			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSelConstField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSlideField			drInit.mel	done	scripts/startup/drInit.mel
-dR_updateToolSettings			drInit.mel	partial	scripts/startup/drInit.mel; shows the tool settings window when the host has one
+dR_updateToolSettings			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_validSymmetrySelection	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_validateSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; checks selected components; the host has no symmetry mesh validator
+dR_validateSymMesh			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_vertExtrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
-dR_xpmToPng	string	string $xpmFileStr	drInit.mel	partial	scripts/startup/drInit.mel; changes the extension; no image conversion
+dR_xpmToPng	string	string $xpmFileStr	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing	
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 deactivateCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
@@ -7120,7 +7120,7 @@ dpBirailHistoryReset	string	string $parent, string $node, string $widget	dpBirai
 dpBirailProperties			dpBirailProperties.mel	missing	
 dpBirailValues		string $toolName	dpBirailValues.mel	missing	
 drBuildCustomMenus			drInit.mel	done	scripts/startup/drInit.mel
-dr_polyCut		int $idx	drInit.mel	partial	scripts/startup/drInit.mel; runs polyCut; the cut index is not used
+dr_polyCut		int $idx	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dragDeformersReorder	string[]	string $dragged, int $x, int $y, int $mods	dragDeformersReorder.mel	missing	
 drawInfoObjColorNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 drawInfoObjColorReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
@@ -10298,9 +10298,9 @@ newToOldRotateOrder	int	int $input	newToOldRotateOrder.mel	missing
 newType			typeToolCreateUI.mel	missing	
 newTypeOptions			typeToolCreateUI.mel	missing	
 nexBuildDockMenu		string $dockMenu	drInit.mel	done	scripts/startup/drInit.mel
-nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	partial	scripts/startup/drInit.mel; a MEL frame, not the NEX live-surface frame
-nexBuildPanel		string $parentForm	drInit.mel	partial	scripts/startup/drInit.mel; a MEL panel, not the NEX plug-in panel
-nexDockPanel		int $doDock	drInit.mel	partial	scripts/startup/drInit.mel; tries workspaceControl NEXDockControl, else leaves the MEL window
+nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+nexBuildPanel		string $parentForm	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+nexDockPanel		int $doDock	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 noSymmetryAxis		string $item	axisOfSymmetryOptionsPopup.mel	missing	
@@ -12516,8 +12516,8 @@ relativeToControls		string $nodeName	AErigidConstraintTemplate.mel	missing
 relaxInitialState		int $numSteps, float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
 relaxInitialStateWithStopButton		int $numSteps	relaxInitialState.mel	missing	
 reloadEditedTemplate		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-reloadNex			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
-reloadNexPanel			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
+reloadNex			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+reloadNexPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 rememberPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 rememberViewportSettings	string	string $viewLabel, string $camera	rememberViewportSettings.mel	missing	
 remeshUpdateCustomField			performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
@@ -13893,7 +13893,7 @@ showManipOptionsPopup			showManipOptionsPopup.mel	missing
 showManipProperties			showManipProperties.mel	missing	
 showManipValues		string $toolName	showManipValues.mel	missing	
 showMinorNodes		int $show	showMinorNodes.mel	missing	
-showModelingToolkit			drInit.mel	partial	scripts/startup/drInit.mel; a MEL window with the toolkit controls, not the NEX plug-in
+showModelingToolkit			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 showNewHyperGraphPanel		string $panelName, string $type	buildPanelHypergraphSubMenu.mel	missing	
 showOnlyLoaded		int $onlyLoaded	pluginWin.mel	done	scripts/others/pluginWin.mel
 showOptionBox			getOptionBox.mel	done	scripts/others/getOptionBox.mel
