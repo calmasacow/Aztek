@@ -3670,57 +3670,57 @@ archiveSceneSetup		string $parent, int $forceFactorySettings	performArchiveScene
 areAllSelectedNodesReferenced	int		performFileAction.mel	missing	
 areaLightCallback		string $parent, int $doIt	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 areaLightSetup		string $parent, int $forceFactorySettings	performAreaLight.mel	done	scripts/others/performAreaLight.mel
-art3dDragLowRadiusSlider		string $artCommand	art3dPaintCallback.mel	missing	
-art3dDragUppRadiusSlider		string $artCommand	art3dPaintCallback.mel	missing	
-art3dFloodEraseCallback		string $artCmd	art3dPaintCallback.mel	missing	
-art3dFloodPaintCallback		string $artCmd	art3dPaintCallback.mel	missing	
-art3dPFXPressureMap		string $whichCallback	art3dPaintCallback.mel	missing	
-art3dPaintAssignFileTexture		string $currentTab	art3dPaintCallback.mel	missing	
-art3dPaintAssignFileTextureNow			art3dPaintCallback.mel	missing	
+art3dDragLowRadiusSlider		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dDragUppRadiusSlider		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dFloodEraseCallback		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dFloodPaintCallback		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPFXPressureMap		string $whichCallback	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintAssignFileTexture		string $currentTab	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintAssignFileTextureNow			art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintAssignFileTextures		string $materialAttr	art3dPaintAssignFileTextures.mel	missing	
-art3dPaintCallback		string $artCommand	art3dPaintCallback.mel	missing	
+art3dPaintCallback		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintCheckDefaultBrush		string $mode	art3dPaintCheckDefaultBrush.mel	missing	
-art3dPaintConvertProceduralToFileTextures			art3dPaintCallback.mel	missing	
+art3dPaintConvertProceduralToFileTextures			art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintConvertSolidBackModeCB			art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs
 art3dPaintDimPaintableAttr		string $artCommand /* unused */	art3dPaintValues.mel	missing	
 art3dPaintEffectsBrushCallback		string $artCommand	art3dPaintEffectsBrushCallback.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-art3dPaintEnableDisableConvertSolidOptions			art3dPaintCallback.mel	missing	
-art3dPaintFileFormatOptionMenuCmd		string $menu	art3dPaintCallback.mel	missing	
-art3dPaintGetConnectedTexture	string[]	string $shape	art3dPaintCallback.mel	missing	
+art3dPaintEnableDisableConvertSolidOptions			art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintFileFormatOptionMenuCmd		string $menu	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintGetConnectedTexture	string[]	string $shape	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintGetPaintableAttr	string		art3dPaintGetPaintableAttr.mel	missing	
 art3dPaintHairAndToonToolScript	string	int $setToTool, string $toolName	art3dPaintToolScript.mel	missing	
 art3dPaintHandleSwitchNodes	string[]	string $connection	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs
 art3dPaintHardwareSetup			art3dPaintHardwareSetup.mel	missing	
-art3dPaintKeepAspectRatio		int $aspect	art3dPaintCallback.mel	missing	
+art3dPaintKeepAspectRatio		int $aspect	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintOptionsPopup			art3dPaintOptionsPopup.mel	missing	
 art3dPaintProperties			art3dPaintProperties.mel	missing	
 art3dPaintRestoreBrushSettings		string $mode	art3dPaintRestoreBrushSettings.mel	missing	
-art3dPaintSaveFileTextures		string $currentTab	art3dPaintCallback.mel	missing	
-art3dPaintSetFileSizeX		int $size	art3dPaintCallback.mel	missing	
-art3dPaintSetFileSizeY		int $size	art3dPaintCallback.mel	missing	
+art3dPaintSaveFileTextures		string $currentTab	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintSetFileSizeX		int $size	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dPaintSetFileSizeY		int $size	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dPaintSetPaintAttr			art3dPaintSetPaintAttr.mel	missing	
 art3dPaintStoreBrushSettings			art3dPaintStoreBrushSettings.mel	missing	
 art3dPaintToolScript	string	int $setToTool	art3dPaintToolScript.mel	missing	
 art3dPaintUpdateTextures		string $fileName	art3dPaintUpdateTextures.mel	missing	
 art3dPaintValues		string $toolName	art3dPaintValues.mel	missing	
 art3dPressureMappings			art3dPaintProperties.mel	missing	
-art3dResetBrushesCallback		string $artCommand	art3dPaintCallback.mel	missing	
-art3dSetLowRadiusSlider		float $value, string $artCommand	art3dPaintCallback.mel	missing	
-art3dSetUppRadiusSlider		float $value, string $artCommand	art3dPaintCallback.mel	missing	
-art3dStampProfileCB	int	string $artCmd, string $fileName, string $fileType	art3dPaintCallback.mel	missing	
-art3dStampProfileDialog		string $artCommand	art3dPaintCallback.mel	missing	
-art3dUpdateBlurInt_CB		string $artCmd	art3dPaintCallback.mel	missing	
-art3dUpdateColor_CB		string $artCmd	art3dPaintCallback.mel	missing	
-art3dUpdateDisplayValues		string $artCommand	art3dPaintCallback.mel	missing	
-art3dUpdateFlood_CB		string $artCmd	art3dPaintCallback.mel	missing	
-art3dUpdateLastBrushIcon		string $artCmd	art3dPaintCallback.mel	missing	
+art3dResetBrushesCallback		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dSetLowRadiusSlider		float $value, string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dSetUppRadiusSlider		float $value, string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dStampProfileCB	int	string $artCmd, string $fileName, string $fileType	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dStampProfileDialog		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateBlurInt_CB		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateColor_CB		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateDisplayValues		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateFlood_CB		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateLastBrushIcon		string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 art3dUpdatePFXPressureMap		string $whichMapping, int $mapping, float $minVal, float $maxVal	art3dUpdatePFXPressureMap.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-art3dUpdatePaintMode		string $artCommand	art3dPaintCallback.mel	missing	
-art3dUpdatePaintOperation		string $artCommand, string $brushType, string $operation	art3dPaintCallback.mel	missing	
-art3dUpdatePfxPressure		string $artisanCmd	art3dPaintCallback.mel	missing	
-art3dUpdatePressure		string $artCommand	art3dPaintCallback.mel	missing	
-art3dUpdateRadiusSliders		string $artCommand, string $brushType	art3dPaintCallback.mel	missing	
-art3dUpdateStampProfile		string $profile, string $artCmd	art3dPaintCallback.mel	missing	
+art3dUpdatePaintMode		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdatePaintOperation		string $artCommand, string $brushType, string $operation	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdatePfxPressure		string $artisanCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdatePressure		string $artCommand	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateRadiusSliders		string $artCommand, string $brushType	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
+art3dUpdateStampProfile		string $profile, string $artCmd	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 artActivateGlobalScreenSlider			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 artActivateGlobalScreenSliderModeMarkingMenu			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 artActivatePickColorMode			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
@@ -13360,7 +13360,7 @@ setFireworksControls		string $parent, int $setFactorySettings	dynSetClipEffectsO
 setFireworksOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	done	scripts/others/dynSetClipEffectsOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_vars.rs
 setFlipModeGroupWithLocator			performSculpt.mel	done	scripts/others/performSculpt.mel
 setFlipbookFlagsRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-setFloodEraseState		string $artCommand, int $flag	art3dPaintCallback.mel	missing	
+setFloodEraseState		string $artCommand, int $flag	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs; crates/aztek_host/tests/batch/art3d_paint_callback.mel; docs/SCRIPT_GAPS.md
 setFlowCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	done	scripts/others/dynSetClipEffectsOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_controls.rs
 setFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	done	scripts/others/dynSetClipEffectsOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_clip_effects_option_vars.rs

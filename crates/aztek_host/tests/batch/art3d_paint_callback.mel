@@ -1,0 +1,85 @@
+// art3dPaintCallback through the bundled script, with no display: the brush scroll, colour, flood, pressure, textures.
+
+source art3dPaintCallback;
+
+window art3dBatchWin;
+columnLayout art3dBatchCol;
+floatSlider art3dLowerRadiusSlider;
+floatSlider art3dRadiusSlider;
+floatField art3dBlurInt;
+checkBox art3dPressure;
+checkBox art3dFlood;
+checkBox art3dFloodErase;
+checkBox art3dPfxPressure;
+checkBox art3dKeepAspect;
+colorSliderGrp art3dColorSlider;
+optionMenu art3dPaintMode;
+menuItem -label "Paint";
+menuItem -label "Erase";
+intField art3dFileSizeX;
+intField art3dFileSizeY;
+iconTextButton art3dLastBrushIcon;
+textFieldGrp art3dStampProfileField;
+
+art3dPaintCallback("art3dBatchCtx");
+floatSlider -edit -value 0.6 art3dLowerRadiusSlider;
+art3dDragLowRadiusSlider("art3dBatchCtx");
+if (`optionVar -q art3d_lowerRadius_art3dBatchCtx` < 0.5)
+    error "The lower radius was not kept.";
+floatSlider -edit -value 2.0 art3dRadiusSlider;
+art3dDragUppRadiusSlider("art3dBatchCtx");
+if (`optionVar -q art3d_radius_art3dBatchCtx` < 1.9)
+    error "The radius was not kept.";
+colorSliderGrp -edit -rgb 0.2 0.3 0.4 art3dColorSlider;
+art3dUpdateColor_CB("art3dBatchCtx");
+checkBox -edit -value 1 art3dPressure;
+art3dUpdatePressure("art3dBatchCtx");
+checkBox -edit -value 1 art3dFlood;
+art3dUpdateFlood_CB("art3dBatchCtx");
+art3dFloodEraseCallback("art3dBatchCtx");
+art3dFloodPaintCallback("art3dBatchCtx");
+art3dPFXPressureMap("lowPressure");
+art3dUpdatePaintOperation("art3dBatchCtx", "paint", "add");
+art3dUpdatePaintMode("art3dBatchCtx");
+art3dUpdateLastBrushIcon("art3dBatchCtx");
+art3dUpdateRadiusSliders("art3dBatchCtx", "paint");
+art3dUpdateDisplayValues("art3dBatchCtx");
+art3dResetBrushesCallback("art3dBatchCtx");
+
+shadingNode -asTexture file -n art3dBatchTex;
+shadingNode -asShader lambert -n art3dBatchShader;
+connectAttr art3dBatchTex.outColor art3dBatchShader.color;
+string $tex[] = `art3dPaintGetConnectedTexture("art3dBatchShader")`;
+if (size($tex) != 1 || $tex[0] != "art3dBatchTex")
+    error "The connected texture was not found.";
+art3dPaintAssignFileTexture("diffuse");
+textFieldGrp -edit -text "/tmp/art3d.png" art3dPaintAssignFileTextureField;
+art3dPaintAssignFileTextureNow();
+if (`optionVar -q art3dAssignedTexture` != "/tmp/art3d.png")
+    error "The assigned texture was not kept.";
+art3dPaintSaveFileTextures("diffuse");
+art3dPaintConvertProceduralToFileTextures();
+art3dPaintSetFileSizeX(512);
+art3dPaintSetFileSizeY(1024);
+art3dPaintKeepAspectRatio(1);
+art3dPaintKeepAspectRatio(0);
+window art3dFormatWin;
+optionMenu art3dFormat;
+menuItem -label "PNG";
+menuItem -label "IFF";
+optionMenu -edit -select 2 art3dFormat;
+art3dPaintFileFormatOptionMenuCmd("art3dFormat");
+optionMenuGrp art3dPaintConvertSolidBckMode;
+menuItem -label "One";
+menuItem -label "Two";
+menuItem -label "Three";
+colorSliderGrp art3dPaintConvertSolidBckColor;
+art3dPaintEnableDisableConvertSolidOptions();
+art3dStampProfileDialog("art3dBatchCtx");
+art3dStampProfileCB("art3dBatchCtx", "scripts/others/art3dPaintCallback.mel", "mel");
+art3dUpdateStampProfile("round", "art3dBatchCtx");
+
+deleteUI -window art3dBatchWin;
+deleteUI -window art3dPaintAssignFileTextureWindow;
+deleteUI -window art3dStampProfileWindow;
+deleteUI -window art3dFormatWin;

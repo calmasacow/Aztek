@@ -7059,3 +7059,14 @@ host has no render layer member, contribution map or render layer globals comman
 option variables and the `renderLayer` attributes; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_layer_editor.rs` and the batch script
 `crates/aztek_host/tests/batch/layer_editor.mel`.
+
+## 3D paint tool helpers
+
+09/12/2026. `art3dPaintCallback.mel` is complete: the 35 procedures declare the reference's names and arguments. The
+brush radius and lower radius, colour, blur, opacity, pressure, flood and erase state, paint mode and operation are
+kept per paint command and mirrored onto the controls a script builds; a paint context that answers a flag is read and
+edited through it. The file-texture assignment window, the stamp profile dialog and the file-format and file-size
+controls keep their values, and `art3dPaintGetConnectedTexture` walks upstream to the file nodes feeding a shading
+network. The host has no 3D paint context or image writer, so no pixels are painted or saved; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_art3d_paint.rs` and the batch script
+`crates/aztek_host/tests/batch/art3d_paint_callback.mel`.

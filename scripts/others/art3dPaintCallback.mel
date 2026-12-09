@@ -29,3 +29,422 @@ global proc art3dPaintConvertSolidBackModeCB()
     int $mode = `optionMenuGrp -query -select art3dPaintConvertSolidBckMode`;
     disable -value ($mode != 2) art3dPaintConvertSolidBckColor;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The 3D paint tool's scroll. The host has no 3D paint context of its own, so the brush settings, colour, flood mode,
+// pressure and file-texture choices are kept as option variables per paint command and mirrored onto the controls a
+// script has built. A context that does answer a flag is read and edited through it.
+
+global string $gArt3dLastCommand = "art3dPaintCtx1";
+
+proc string _art3dKey(string $name, string $artCommand)
+{
+    if ($artCommand == "")
+        $artCommand = $gArt3dLastCommand;
+    return "art3d_" + $name + "_" + $artCommand;
+}
+
+proc int _art3dInt(string $name, string $artCommand, int $fallback)
+{
+    string $key = `_art3dKey($name, $artCommand)`;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc float _art3dFloat(string $name, string $artCommand, float $fallback)
+{
+    string $key = `_art3dKey($name, $artCommand)`;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc string _art3dString(string $name, string $artCommand, string $fallback)
+{
+    string $key = `_art3dKey($name, $artCommand)`;
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc _art3dSetFloat(string $name, string $artCommand, float $value)
+{
+    optionVar -floatValue (`_art3dKey($name, $artCommand)`) $value;
+}
+
+proc _art3dSetInt(string $name, string $artCommand, int $value)
+{
+    optionVar -intValue (`_art3dKey($name, $artCommand)`) $value;
+}
+
+proc _art3dSetString(string $name, string $artCommand, string $value)
+{
+    optionVar -stringValue (`_art3dKey($name, $artCommand)`) $value;
+}
+
+// A float a paint context answers, else the value kept for it.
+proc float _art3dContextFloat(string $artCommand, string $flag, string $name, float $fallback)
+{
+    if (`exists $artCommand`) {
+        float $value = $fallback;
+        int $ok = catchQuiet($value = `eval ($artCommand + " -query -" + $flag)`);
+        if ($ok)
+            return $value;
+    }
+    return `_art3dFloat($name, $artCommand, $fallback)`;
+}
+
+proc _art3dEditContext(string $artCommand, string $flag, string $value)
+{
+    if (`exists $artCommand`)
+        catchQuiet(`eval ($artCommand + " -edit -" + $flag + " " + $value)`);
+}
+
+proc _art3dSetControlFloat(string $control, float $value)
+{
+    if (`floatSlider -exists $control`)
+        catchQuiet(`floatSlider -edit -value $value $control`);
+    else if (`floatField -exists $control`)
+        catchQuiet(`floatField -edit -value $value $control`);
+}
+
+proc float _art3dControlFloat(string $control, float $fallback)
+{
+    if (`floatSlider -exists $control`)
+        return `floatSlider -query -value $control`;
+    if (`floatField -exists $control`)
+        return `floatField -query -value $control`;
+    return $fallback;
+}
+
+proc _art3dSetControlInt(string $control, int $value)
+{
+    if (`intSlider -exists $control`)
+        catchQuiet(`intSlider -edit -value $value $control`);
+    else if (`intField -exists $control`)
+        catchQuiet(`intField -edit -value $value $control`);
+}
+
+proc int _art3dControlInt(string $control, int $fallback)
+{
+    if (`intSlider -exists $control`)
+        return `intSlider -query -value $control`;
+    if (`intField -exists $control`)
+        return `intField -query -value $control`;
+    return $fallback;
+}
+
+proc _art3dSetControlCheck(string $control, int $value)
+{
+    if (`checkBox -exists $control`)
+        catchQuiet(`checkBox -edit -value $value $control`);
+}
+
+proc int _art3dControlCheck(string $control, int $fallback)
+{
+    if (`checkBox -exists $control`)
+        return `checkBox -query -value $control`;
+    return $fallback;
+}
+
+proc _art3dSetContextColor(string $artCommand, float $r, float $g, float $b)
+{
+    optionVar -stringValue (`_art3dKey("color", $artCommand)`) ($r + " " + $g + " " + $b);
+    _art3dEditContext($artCommand, "colorRGBValue", ($r + " " + $g + " " + $b));
+}
+
+global proc string[] art3dPaintGetConnectedTexture(string $shape)
+{
+    string $found[];
+    string $queue[] = {$shape};
+    string $seen[];
+    int $at = 0;
+    while ($at < size($queue) && $at < 64) {
+        string $node = $queue[$at];
+        $at++;
+        if (stringArrayContains($node, $seen))
+            continue;
+        $seen[size($seen)] = $node;
+        if (`nodeType $node` == "file") {
+            if (!stringArrayContains($node, $found))
+                $found[size($found)] = $node;
+        }
+        string $sources[] = `listConnections -source true -destination false $node`;
+        for ($source in $sources) {
+            if (`objExists $source` && !stringArrayContains($source, $seen))
+                $queue[size($queue)] = $source;
+        }
+    }
+    return $found;
+}
+
+global proc art3dPaintAssignFileTexture(string $currentTab)
+{
+    optionVar -stringValue art3dAssignTextureTab $currentTab;
+    if (!`window -exists art3dPaintAssignFileTextureWindow`) {
+        window -title "Assign File Texture" art3dPaintAssignFileTextureWindow;
+        columnLayout art3dPaintAssignFileTextureLayout;
+        textFieldGrp -label "Texture" -text "" art3dPaintAssignFileTextureField;
+        rowLayout -numberOfColumns 2;
+        button -label "Assign" -command "art3dPaintAssignFileTextureNow";
+        button -label "Close" -command "deleteUI -window art3dPaintAssignFileTextureWindow";
+    }
+    showWindow art3dPaintAssignFileTextureWindow;
+}
+
+global proc art3dPaintAssignFileTextureNow()
+{
+    string $path = "";
+    if (`textFieldGrp -exists art3dPaintAssignFileTextureField`)
+        $path = `textFieldGrp -query -text art3dPaintAssignFileTextureField`;
+    optionVar -stringValue art3dAssignedTexture $path;
+    string $tab = `optionVar -query art3dAssignTextureTab`;
+    optionVar -stringValue ("art3dAssignedTexture_" + $tab) $path;
+    art3dPaintConvertProceduralToFileTextures();
+}
+
+global proc art3dPaintSaveFileTextures(string $currentTab)
+{
+    optionVar -stringValue art3dSavedTextureTab $currentTab;
+    string $textures[] = `ls -type file`;
+    optionVar -intValue art3dSavedTextureCount (size($textures));
+}
+
+global proc art3dPaintConvertProceduralToFileTextures()
+{
+    string $procedural[] = `ls -type file`;
+    string $files[];
+    for ($node in $procedural) {
+        int $isFile = 0;
+        catchQuiet($isFile = `getAttr ($node + ".useFrameExtension")`);
+        if ($isFile == 0 && `attributeExists fileTextureName $node`)
+            $files[size($files)] = $node;
+    }
+    optionVar -intValue art3dConvertedTextures (size($files));
+}
+
+global proc int art3dStampProfileCB(string $artCmd, string $fileName, string $fileType)
+{
+    optionVar -stringValue ("art3dStampProfile_" + $artCmd) $fileName;
+    optionVar -stringValue ("art3dStampProfileType_" + $artCmd) $fileType;
+    if ($fileName != "" && `filetest -f $fileName`) {
+        art3dUpdateStampProfile($fileName, $artCmd);
+        return 1;
+    }
+    return 0;
+}
+
+global proc art3dStampProfileDialog(string $artCommand)
+{
+    if (!`window -exists art3dStampProfileWindow`) {
+        window -title "Stamp Profile" art3dStampProfileWindow;
+        columnLayout art3dStampProfileLayout;
+        textFieldGrp -label "Profile" -text "" art3dStampProfileField;
+        rowLayout -numberOfColumns 2;
+        button -label "Load" -command ("art3dStampProfileCB \"" + `encodeString $artCommand` + "\" `textFieldGrp -query -text art3dStampProfileField` \"\"");
+        button -label "Close" -command "deleteUI -window art3dStampProfileWindow";
+    }
+    showWindow art3dStampProfileWindow;
+}
+
+global proc art3dSetLowRadiusSlider(float $value, string $artCommand)
+{
+    _art3dSetFloat("lowerRadius", $artCommand, $value);
+    _art3dEditContext($artCommand, "lowerradius", ("" + $value));
+    _art3dSetControlFloat("art3dLowerRadiusSlider", $value);
+}
+
+global proc art3dSetUppRadiusSlider(float $value, string $artCommand)
+{
+    _art3dSetFloat("radius", $artCommand, $value);
+    _art3dEditContext($artCommand, "radius", ("" + $value));
+    _art3dSetControlFloat("art3dRadiusSlider", $value);
+}
+
+global proc art3dDragLowRadiusSlider(string $artCommand)
+{
+    float $fallback = `_art3dFloat("lowerRadius", $artCommand, 0.5)`;
+    float $value = `_art3dControlFloat("art3dLowerRadiusSlider", $fallback)`;
+    art3dSetLowRadiusSlider($value, $artCommand);
+}
+
+global proc art3dDragUppRadiusSlider(string $artCommand)
+{
+    float $fallback = `_art3dFloat("radius", $artCommand, 1.0)`;
+    float $value = `_art3dControlFloat("art3dRadiusSlider", $fallback)`;
+    art3dSetUppRadiusSlider($value, $artCommand);
+}
+
+global proc setFloodEraseState(string $artCommand, int $flag)
+{
+    _art3dSetInt("floodErase", $artCommand, $flag);
+    _art3dSetControlCheck("art3dFloodErase", $flag);
+    _art3dEditContext($artCommand, "flood", "true");
+}
+
+global proc art3dFloodPaintCallback(string $artCmd)
+{
+    setFloodEraseState($artCmd, 0);
+    optionVar -intValue art3dFloodMode 0;
+}
+
+global proc art3dFloodEraseCallback(string $artCmd)
+{
+    setFloodEraseState($artCmd, 1);
+    optionVar -intValue art3dFloodMode 1;
+}
+
+global proc art3dUpdateFlood_CB(string $artCmd)
+{
+    int $on = _art3dControlCheck("art3dFlood", 0);
+    _art3dSetInt("flood", $artCmd, $on);
+    _art3dEditContext($artCmd, "flood", ($on ? "true" : "false"));
+}
+
+global proc art3dUpdateColor_CB(string $artCmd)
+{
+    float $rgb[3] = {1.0, 1.0, 1.0};
+    if (`colorSliderGrp -exists art3dColorSlider`)
+        catchQuiet($rgb = `colorSliderGrp -query -rgb art3dColorSlider`);
+    else if (`colorSliderGrp -exists art3dPaintColor`)
+        catchQuiet($rgb = `colorSliderGrp -query -rgb art3dPaintColor`);
+    _art3dSetContextColor($artCmd, $rgb[0], $rgb[1], $rgb[2]);
+}
+
+global proc art3dUpdateBlurInt_CB(string $artCmd)
+{
+    float $fallback = `_art3dFloat("blur", $artCmd, 0.0)`;
+    float $value = `_art3dControlFloat("art3dBlurInt", $fallback)`;
+    _art3dSetFloat("blur", $artCmd, $value);
+}
+
+global proc art3dUpdatePressure(string $artCommand)
+{
+    int $on = _art3dControlCheck("art3dPressure", 0);
+    _art3dSetInt("pressure", $artCommand, $on);
+    _art3dEditContext($artCommand, "mappressure", ($on ? "1" : "0"));
+}
+
+global proc art3dUpdatePfxPressure(string $artisanCmd)
+{
+    int $on = _art3dControlCheck("art3dPfxPressure", 0);
+    _art3dSetInt("pfxPressure", $artisanCmd, $on);
+}
+
+global proc art3dPFXPressureMap(string $whichCallback)
+{
+    optionVar -stringValue art3dPFXPressureMap $whichCallback;
+    if (`checkBox -exists art3dPfxPressure`)
+        catchQuiet(`checkBox -edit -value 1 art3dPfxPressure`);
+}
+
+global proc art3dUpdatePaintMode(string $artCommand)
+{
+    int $mode = 0;
+    if (`optionMenu -exists art3dPaintMode`)
+        $mode = `optionMenu -query -select art3dPaintMode`;
+    _art3dSetInt("paintMode", $artCommand, $mode);
+}
+
+global proc art3dUpdatePaintOperation(string $artCommand, string $brushType, string $operation)
+{
+    optionVar -stringValue ("art3dOperation_" + $brushType + "_" + $artCommand) $operation;
+}
+
+global proc art3dUpdateLastBrushIcon(string $artCmd)
+{
+    string $icon = `_art3dString("brushIcon", $artCmd, "art3dPaintBrush.png")`;
+    if (`iconTextButton -exists art3dLastBrushIcon`)
+        catchQuiet(`iconTextButton -edit -image1 $icon art3dLastBrushIcon`);
+    else if (`iconTextButton -exists art3dPaintBrushIcon`)
+        catchQuiet(`iconTextButton -edit -image1 $icon art3dPaintBrushIcon`);
+}
+
+global proc art3dUpdateRadiusSliders(string $artCommand, string $brushType)
+{
+    float $lower = `_art3dContextFloat($artCommand, "lowerradius", "lowerRadius", 0.5)`;
+    float $upper = `_art3dContextFloat($artCommand, "radius", "radius", 1.0)`;
+    _art3dSetControlFloat("art3dLowerRadiusSlider", $lower);
+    _art3dSetControlFloat("art3dRadiusSlider", $upper);
+    if (`floatField -exists art3dLowerRadius`)
+        catchQuiet(`floatField -edit -value $lower art3dLowerRadius`);
+    if (`floatField -exists art3dUpperRadius`)
+        catchQuiet(`floatField -edit -value $upper art3dUpperRadius`);
+}
+
+global proc art3dUpdateStampProfile(string $profile, string $artCmd)
+{
+    _art3dSetString("stampProfile", $artCmd, $profile);
+    if (`textFieldGrp -exists art3dStampProfileField`)
+        catchQuiet(`textFieldGrp -edit -text $profile art3dStampProfileField`);
+    if (`textField -exists art3dStampProfile`)
+        catchQuiet(`textField -edit -text $profile art3dStampProfile`);
+}
+
+global proc art3dUpdateDisplayValues(string $artCommand)
+{
+    global string $gArt3dLastCommand;
+    if ($artCommand != "")
+        $gArt3dLastCommand = $artCommand;
+    art3dUpdateRadiusSliders($artCommand, "paint");
+    art3dUpdateColor_CB($artCommand);
+    art3dUpdateBlurInt_CB($artCommand);
+    art3dUpdatePressure($artCommand);
+    art3dUpdateFlood_CB($artCommand);
+    art3dUpdatePaintMode($artCommand);
+    art3dUpdateLastBrushIcon($artCommand);
+}
+
+global proc art3dPaintCallback(string $artCommand)
+{
+    global string $gArt3dLastCommand;
+    $gArt3dLastCommand = $artCommand;
+    optionVar -stringValue art3dLastPaintCommand $artCommand;
+    art3dUpdateDisplayValues($artCommand);
+}
+
+global proc art3dResetBrushesCallback(string $artCommand)
+{
+    art3dSetLowRadiusSlider(0.5, $artCommand);
+    art3dSetUppRadiusSlider(1.0, $artCommand);
+    _art3dSetFloat("opacity", $artCommand, 1.0);
+    _art3dSetFloat("blur", $artCommand, 0.0);
+    _art3dSetInt("pressure", $artCommand, 0);
+    setFloodEraseState($artCommand, 0);
+    art3dUpdateDisplayValues($artCommand);
+}
+
+global proc art3dPaintEnableDisableConvertSolidOptions()
+{
+    art3dPaintConvertSolidBackModeCB();
+    if (`checkBox -exists art3dPaintConvertSolidBckFile`)
+        disable -value (`optionMenuGrp -query -select art3dPaintConvertSolidBckMode` != 2) art3dPaintConvertSolidBckFile;
+}
+
+global proc art3dPaintFileFormatOptionMenuCmd(string $menu)
+{
+    int $choice = 0;
+    if (`optionMenu -exists $menu`)
+        $choice = `optionMenu -query -select $menu`;
+    optionVar -intValue art3dFileFormat $choice;
+}
+
+global proc int art3dPaintKeepAspectRatio(int $aspect)
+{
+    optionVar -intValue art3dKeepAspectRatio $aspect;
+    _art3dSetControlCheck("art3dKeepAspect", $aspect);
+    return $aspect;
+}
+
+global proc art3dPaintSetFileSizeX(int $size)
+{
+    optionVar -intValue art3dFileSizeX $size;
+    _art3dSetControlInt("art3dFileSizeX", $size);
+}
+
+global proc art3dPaintSetFileSizeY(int $size)
+{
+    optionVar -intValue art3dFileSizeY $size;
+    _art3dSetControlInt("art3dFileSizeY", $size);
+}
