@@ -7090,3 +7090,13 @@ helpers work over the host's selection and templates, and the add, delete and re
 host's Attribute Editor is native, so it draws its own real templates and tab page and the MEL helpers stand in for the
 reference's scripted page; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
 `crates/aztek_host/tests/procs_03_12_show_editor.rs` and the batch script `crates/aztek_host/tests/batch/show_editor.mel`.
+
+## FBX and Humanoid IK wrapper
+
+09/12/2026. `fbxWrapper.mel` is complete: all 50 procedures declare the reference's names and arguments. Characters,
+control sets, FK/IK state objects, pinning and property-state connections, keying groups, offsets, auxiliary effectors
+and pivots, and the HIK character wrappers use the host's HIK commands, `HIKControlSetNode` and session maps. The host
+has no FBX state graph or character offset store beyond those commands, so the connection helpers link matching HIK
+attributes when they exist and keep the connection in a session map otherwise; the limitations are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_03_12_fbx_wrapper.rs` and the batch script
+`crates/aztek_host/tests/batch/fbx_wrapper.mel`.

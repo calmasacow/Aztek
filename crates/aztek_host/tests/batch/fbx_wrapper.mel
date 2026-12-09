@@ -55,6 +55,13 @@ mayaHIKenableCharacter $char 0;
 if (`mayaHIKisCharacterEnabled $char` != 0)
     error "mayaHIKenableCharacter did not disable the character.";
 mayaHIKenableCharacter $char 1;
+string $prop = `createNode HIKProperty2State`;
+ConnectEffectorsToPinningState $pin $set;
+ConnectPropState $prop $pin;
+bindEffectors2PropState $set $prop;
+getEffectorFromCharacterStateFromCharacter $char;
+getProperty2StateFromCharacter $char;
+getSolverFromCharacter $char;
 
 SetSkROffsetOnCharacter $char 0 10 20 30;
 SetSkSOffsetOnCharacter $char 0 1 1 1;
