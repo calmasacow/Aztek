@@ -33,6 +33,41 @@ def _result_array_kind(items):
 class MPxCommand(_om2.MPxCommand):
     """1.0 MPxCommand: the untyped stored result with the typed result calls on top."""
 
+    def __init__(self):
+        _om2.MPxCommand.__init__(self)
+        # The 2.0 base keeps the command string as a plain attribute; 1.0 reads it through commandString().
+        self._command_string = str(getattr(self, "commandString", ""))
+        try:
+            del self.commandString
+        except AttributeError:
+            pass
+        self._history_on = False
+        self._undoable = False
+
+    def commandString(self):
+        return _om1.MString(self._command_string)
+
+    def setCommandString(self, command):
+        self._command_string = str(command)
+        return None
+
+    def isHistoryOn(self):
+        return bool(self._history_on)
+
+    def setHistoryOn(self, state):
+        self._history_on = bool(state)
+        return None
+
+    def isUndoable(self):
+        return bool(self._undoable)
+
+    def setUndoable(self, state):
+        self._undoable = bool(state)
+        return None
+
+    def syntax(self):
+        return _om1._to1(_om2.MPxCommand.syntax(self))
+
     @classmethod
     def currentIntResult(cls):
         if cls.currentResultType() != cls.kLong:
@@ -74,12 +109,269 @@ class MPxCommand(_om2.MPxCommand):
             raise RuntimeError("(kFailure): The current result does not fit the out array") from exc
 
 
-MPxNode = _om2.MPxNode
+class MPxNode(_om2.MPxNode):
+    """1.0 MPxNode: the node base with the evaluation, cache, connection and external-content calls.
+
+    The host evaluates its dependency graph directly and keeps no plug-in node cache, so the calls that would be
+    asked by a cached evaluator answer with their documented empty or success form and the internal values a node
+    keeps for itself are kept on the instance.
+    """
+
+    # SchedulingType: how a custom evaluator may schedule this node.
+    kParallel = 0
+    kSerial = 1
+    kGloballySerial = 2
+    kUntrusted = 3
+    kDefaultScheduling = kSerial
+    kSerialize = kSerial
+    kGloballySerialize = kGloballySerial
+
+    def __init__(self):
+        _om2.MPxNode.__init__(self)
+        self._internal = {}
+        self._mp_safe = False
+        self._exist_in = True
+        self._exist_out = True
+
+    @staticmethod
+    def _plug_key(plug):
+        for name in ("partialName", "name"):
+            try:
+                return str(getattr(plug, name)())
+            except Exception:
+                pass
+        return str(plug)
+
+    def getInternalValue(self, plug, handle):
+        key = self._plug_key(plug)
+        if key not in self._internal:
+            return False
+        handle.set(self._internal[key])
+        return True
+
+    def setInternalValue(self, plug, handle):
+        value = getattr(handle, "_v", None)
+        if value is None:
+            try:
+                value = handle.asDouble()
+            except Exception:
+                value = handle.asString()
+        self._internal[self._plug_key(plug)] = value
+        return True
+
+    def internalArrayCount(self, plug, context=None):
+        value = self._internal.get(self._plug_key(plug))
+        return len(value) if isinstance(value, (list, tuple)) else (1 if value is not None else 0)
+
+    def copyInternalData(self, other):
+        if isinstance(other, MPxNode):
+            self._internal = dict(other._internal)
+
+    def legalConnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def legalDisconnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def setDependentsDirty(self, plug, plugArray):
+        return None
+
+    def preEvaluation(self, context, evaluationNode):
+        return None
+
+    def postEvaluation(self, context, evaluationNode, evalType):
+        return None
+
+    def schedulingType(self):
+        return self.kParallel
+
+    def getCacheSetup(self, evaluationNode, disablingInfo, setupInfo, objectArray):
+        return None
+
+    def configCache(self, evaluationNode, cacheSchema):
+        return None
+
+    def transformInvalidationRange(self, source, input):
+        return input
+
+    def hasInvalidationRangeTransformation(self):
+        return False
+
+    def connectionMade(self, plug, otherPlug, asSrc):
+        return None
+
+    def connectionBroken(self, plug, otherPlug, asSrc):
+        return None
+
+    def dependsOn(self, plug, otherPlug, depends):
+        _out_value(depends, False)
+        return None
+
+    def isPassiveOutput(self, plug):
+        return False
+
+    def shouldSave(self, plug, isSaving):
+        _out_value(isSaving, True)
+        return None
+
+    def passThroughToOne(self, plug):
+        return _om1.MPlug()
+
+    def passThroughToMany(self, plug, plugArray):
+        return False
+
+    def type(self):
+        return self.kDependNode
+
+    def isAbstractClass(self):
+        return False
+
+    def isTrackingTopology(self):
+        return False
+
+    def getFilesToArchive(self, shortName=False, unresolvedName=False, markCouldBeImageSequence=False):
+        return _om1.MStringArray()
+
+    def getExternalContent(self, table):
+        return None
+
+    def addExternalContentForFileAttr(self, table, attr):
+        return False
+
+    def setExternalContentForFileAttr(self, attr, table):
+        return False
+
+    def setExternalContent(self, table):
+        return None
+
+    def setExistWithoutInConnections(self, flag):
+        self._exist_in = bool(flag)
+        return None
+
+    def existWithoutInConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_in)
+
+    def setExistWithoutOutConnections(self, flag):
+        self._exist_out = bool(flag)
+        return None
+
+    def existWithoutOutConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_out)
+
+    def _setMPSafe(self, isMPSafe):
+        self._mp_safe = bool(isMPSafe)
+        return None
+
+    def _forceCache(self, context):
+        time = context.getTime() if context is not None and hasattr(context, "getTime") else _om1.MTime()
+        return _om1.MDataBlock({}, {}, {}, time)
+
+    def getInternalValueInContext(self, plug, handle, context):
+        return self.getInternalValue(plug, handle)
+
+    def setInternalValueInContext(self, plug, handle, context):
+        return self.setInternalValue(plug, handle)
+
+
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
+
+
+class MPxEditData:
+    """The data an assembly's edit is compared by: a subclass says when two edits are equal or one is less than the
+    other, and isEqual and isLessThan call that answer."""
+
+    def __init__(self):
+        pass
+
+    def isEqual(self, other):
+        return bool(self.performIsEqual(other))
+
+    def isLessThan(self, other):
+        return bool(self.performIsLessThan(other))
+
+    def performIsEqual(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsEqual must be implemented by the edit data")
+
+    def performIsLessThan(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsLessThan must be implemented by the edit data")
+
+    @staticmethod
+    def className():
+        return "MPxEditData"
+
+
+class MPxComponentShape(_om2.MPxSurfaceShape):
+    """A shape whose geometry is a control-point list: the transform calls move the points, and the full vertex group
+    is the component that names all of them."""
+
+    def __init__(self, *args):
+        _om2.MPxSurfaceShape.__init__(self)
+        self._control_points = _om1.MVectorArray()
+
+    def getControlPoints(self):
+        return self._control_points
+
+    def setControlPoints(self, cps):
+        self._control_points[:] = [_om1.MVector(v) for v in cps]
+        return None
+
+    def _indices(self, componentList):
+        """The point indices a component list names; an empty list means every point."""
+        if componentList is None or len(componentList) == 0:
+            return list(range(len(self._control_points)))
+        out = []
+        for comp in componentList:
+            ids = getattr(comp, "_comp", None)
+            if ids is None:
+                return list(range(len(self._control_points)))
+            out.extend(ids)
+        return out
+
+    def transformUsing(self, mat, componentList, cachingMode=None, pointCache=None):
+        m = _om1.MMatrix(mat)
+        idx = self._indices(componentList)
+        if pointCache is not None:
+            if cachingMode == self.kRestorePoints:
+                for n, i in enumerate(idx):
+                    if n < len(pointCache) and 0 <= i < len(self._control_points):
+                        self._control_points[i] = _om1.MVector(pointCache[n])
+                return None
+            if cachingMode == self.kSavePoints:
+                pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        for i in idx:
+            if 0 <= i < len(self._control_points):
+                p = _om1.MPoint(self._control_points[i]) * m
+                self._control_points[i] = _om1.MVector(p.x, p.y, p.z)
+        if pointCache is not None and cachingMode == self.kUpdatePoints:
+            pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        return None
+
+    def componentToPlugs(self, component, selectionList):
+        return None
+
+    def match(self, mask, componentList):
+        return False
+
+    def createFullVertexGroup(self):
+        """A component naming every control point, as the shape's own vertex group."""
+        fn = _om2.MFnSingleIndexedComponent()
+        comp = fn.create(_om2.MFn.kMeshVertComponent)
+        fn.addElements(list(range(len(self._control_points))))
+        return _om1._to1(comp)
+
+    def localShapeInAttr(self):
+        return _om1._to1(_om2._builtin_attr("mControlPoints"))
 MPxLocatorNode = _omui2.MPxLocatorNode
 MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
+MPxMayaAsciiFilter = _om2.MPxMayaAsciiFilter
 MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
 
@@ -123,6 +415,127 @@ class MPxRepresentation:
 
     def getAssembly(self):
         return self._assembly
+
+
+class MPxAttributePatternFactory:
+    """The base of a plug-in's attribute-pattern factory.
+
+    A factory is the plug-in's own: it turns a pattern string or file into the patterns it names. The base reports the
+    calls as not implemented until a subclass supplies them; the host records the factory registered through MFnPlugin
+    but has no consumer that asks it for patterns.
+    """
+
+    def __init__(self):
+        pass
+
+    def createPatternsFromString(self, patternString, createdPatterns):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.createPatternsFromString must be implemented by the factory")
+
+    def createPatternsFromFile(self, patternFile, createdPatterns):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.createPatternsFromFile must be implemented by the factory")
+
+    def name(self):
+        _om2._fail(status="kNotImplemented", message="MPxAttributePatternFactory.name must be implemented by the factory")
+
+    @staticmethod
+    def className():
+        return "MPxAttributePatternFactory"
+
+
+class MPxMaterialInformation:
+    """What a viewport asks a material for: its channels as textures, and whether it changed.
+
+    A plug-in subclasses this and answers materialInfoIsDirty, connectAsTexture, textureDisconnected and
+    computeMaterial. The base keeps the material node and its kind. The host has no viewport material-information
+    consumer, so those four calls are the plug-in's to supply and report not implemented here.
+    """
+
+    kSimpleMaterial = 0
+    kTexture = 1
+    kOverrideDraw = 2
+
+    def __init__(self, materialNode=None):
+        if materialNode is None:
+            self.fMaterialNode = _om1.MObject.kNullObj
+        elif isinstance(materialNode, _om1.MObject) and not materialNode.isNull():
+            self.fMaterialNode = materialNode
+        else:
+            _om2._fail(message="MPxMaterialInformation needs the material node")
+        self.fMaterialType = MPxMaterialInformation.kSimpleMaterial
+
+    def useMaterialAsTexture(self):
+        return self.fMaterialType == MPxMaterialInformation.kTexture
+
+    def materialInfoIsDirty(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.materialInfoIsDirty must be implemented by the material")
+
+    def connectAsTexture(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.connectAsTexture must be implemented by the material")
+
+    def textureDisconnected(self, plug):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.textureDisconnected must be implemented by the material")
+
+    def computeMaterial(self, data):
+        _om2._fail(status="kNotImplemented", message="MPxMaterialInformation.computeMaterial must be implemented by the material")
+
+    @staticmethod
+    def className():
+        return "MPxMaterialInformation"
+
+
+class MPxMultiPolyTweakUVCommand(MPxCommand):
+    """A command that tweaks the UVs of several polygons at once.
+
+    The host runs the command as any other plug-in command; the UV-session hooks are the plug-in's own. The base
+    accepts the syntax and the pre-processed UV list and leaves the tweaked arrays as the caller gave them, which is
+    its documented no-change result.
+    """
+
+    def __init__(self):
+        MPxCommand.__init__(self)
+
+    def parseSyntax(self, argData):
+        return None
+
+    def preProcessUVs(self, mesh, uvList):
+        return None
+
+    def getTweakedUVs(self, mesh, uvList, uPos, vPos):
+        return None
+
+    @staticmethod
+    def newSyntax():
+        return _om1.MSyntax()
+
+    @staticmethod
+    def className():
+        return "MPxMultiPolyTweakUVCommand"
+
+
+class MPxObjectSet(MPxNode):
+    """The base of an object set of a plug-in's own: its kind and whether it may be deleted."""
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def type(self):
+        return MPxNode.kObjectSet
+
+    def canBeDeleted(self, isSrcNode):
+        return True
+
+    @staticmethod
+    def className():
+        return "MPxObjectSet"
+
+
+for _n in (
+    "dagSetMembers", "DNSetMembers", "memberWireframeColor", "annotation", "isLayer", "verticesOnlySet",
+    "edgesOnlySet", "facetsOnlySet", "editPointsOnlySet", "renderableOnlySet", "partition", "groupNodes",
+    "usedByNodes",
+):
+    setattr(MPxObjectSet, _n, _om2._builtin_attr(_n))
+del _n
 
 
 class MPxAssembly(MPxNode):
@@ -541,6 +954,83 @@ class MPxTransformationMatrix(_om1.MTransformationMatrix):
     def decomposeMatrix(self, m):
         _om2.MTransformationMatrix.__init__(self, m)
 
+    def asTransformationMatrix(self):
+        return _om1._to1(_om1.MTransformationMatrix(self))
+
+    def asScaleMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asScaleMatrix()).inverse())
+
+    def asRotateMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asRotateMatrix()).inverse())
+
+    def asInterpolationMatrix(self, toM, percent, rot, direction=0):
+        """The matrix part of the way from this transform to `toM`: translation and scale blend linearly, and the
+        rotation slerps when `rot` is set; `direction` picks the short or long way round."""
+        p = float(percent)
+        a = _om1.MTransformationMatrix(self)
+        b = _om1.MTransformationMatrix(toM)
+        ta, tb = a.translation(), b.translation()
+        sa, sb = a.scale(), b.scale()
+        out = _om1.MTransformationMatrix()
+        out.setTranslation(_om1.MVector(ta[0] + (tb[0] - ta[0]) * p, ta[1] + (tb[1] - ta[1]) * p, ta[2] + (tb[2] - ta[2]) * p))
+        out.setScale([sa[0] + (sb[0] - sa[0]) * p, sa[1] + (sb[1] - sa[1]) * p, sa[2] + (sb[2] - sa[2]) * p])
+        if rot:
+            qa = a.rotation()
+            qb = b.rotation()
+            out.setRotation(_om1.MQuaternion.slerp(qa, qb, p))
+        else:
+            out.setRotation(a.rotation())
+        return _om1._to1(out.asMatrix())
+
+    def eulerRotateOrientation(self, space=_om1.MSpace.kTransform):
+        """The rotate orientation as Euler angles in the transform's rotation order."""
+        q = _om1.MQuaternion(self.rotationOrientation())
+        e = _om1.MEulerRotation(q.asEulerRotation())
+        e.x = 0.0 if e.x == 0.0 else e.x
+        e.y = 0.0 if e.y == 0.0 else e.y
+        e.z = 0.0 if e.z == 0.0 else e.z
+        return _om1._to1(e)
+
+    def reverse(self):
+        """The transform that undoes this one, taken from the inverse matrix."""
+        return MPxTransformationMatrix(self.asMatrixInverse())
+
+    def transformBy(self, m):
+        _om2.MTransformationMatrix.__init__(self, _om1.MMatrix(self.asMatrix()) * _om1.MMatrix(m))
+        return self
+
+    def setRotationOrder(self, order, preserve=True):
+        """Reorders the Euler channels; the orientation itself is kept, so the values follow the new order."""
+        _om2.MTransformationMatrix.reorderRotation(self, int(order))
+        return None
+
+    def unSquishIt(self):
+        """Removes the shear a non-uniform scale left behind, keeping the orientation and translation."""
+        _om2.MTransformationMatrix.setShear(self, [0.0, 0.0, 0.0])
+        return None
+
+    def unSquishMatrix(self):
+        """The base transform is never squished, so the matrix that would remove it is the identity."""
+        return _om1._to1(_om1.MMatrix())
+
+    @staticmethod
+    def convertTransformationRotationOrder(order, status=None):
+        """A transformation matrix rotation order as the matching Euler rotation order."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
+
+    @staticmethod
+    def convertEulerRotationOrder(order, status=None):
+        """An Euler rotation order as the matching transformation matrix rotation order."""
+        _om1._ns_status(status)
+        return min(7, int(order) + 1)
+
+    @staticmethod
+    def convertRotationOrder(order, status=None):
+        """The transformation-order to Euler-order conversion; convertEulerRotationOrder is the other way round."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
+
 
 def _block_value(block, name, default):
     v = block._values.get(name)
@@ -548,11 +1038,61 @@ def _block_value(block, name, default):
 
 
 class MPxTransform(MPxNode):
-    """A transform of a plug-in's own: its local matrix is what its transformation matrix's asMatrix gives."""
+    """A transform of a plug-in's own: its local matrix is what its transformation matrix's asMatrix gives.
+
+    The matrix channel calls (translate, rotate, scale, shear and the pivots) read and write the transformation matrix
+    the node computed with. A node that has not computed one yet gets a fresh matrix from createTransformationMatrix,
+    so the calls work on the same object the next compute fills. The limit calls are the transform limits MFnTransform
+    reads from the node's channels, or a per-instance set of values while the instance has no node.
+    """
+
+    _limits = None
+    _non_affine = False
+    _must_validate = set()
 
     def __init__(self, *args):
         MPxNode.__init__(self)
         self._xform = None
+        self._limit_values = None
+
+    def _matrix(self):
+        xf = self._xform
+        if xf is None:
+            xf = self.createTransformationMatrix()
+            self._xform = xf
+        return xf
+
+    def _limit_fn(self):
+        try:
+            obj = self.thisMObject()
+        except Exception:
+            return None
+        if isinstance(obj, _om1.MObject) and not obj.isNull() and obj.hasFn(_om1.MFn.kTransform):
+            return _om1.MFnTransform(obj)
+        return None
+
+    @staticmethod
+    def _limit_slot(kind):
+        n = len(_om1.MFnTransform._limit_defaults)
+        if not isinstance(kind, int) or isinstance(kind, bool) or not 0 <= kind < n:
+            _om1._fail(message="Unknown limit type")
+        return kind
+
+    def _limit_state(self):
+        fn = self._limit_fn()
+        if fn is not None:
+            return fn._limit_state(), fn
+        if self._limit_values is None:
+            self._limit_values = list(_om1.MFnTransform._limit_defaults) + [0.0] * len(_om1.MFnTransform._limit_defaults)
+        return self._limit_values, None
+
+    def _store_limit_state(self, state):
+        _, fn = self._limit_state()
+        if fn is not None:
+            fn._store_limit_state(state)
+        else:
+            self._limit_values = list(state)
+        return None
 
     def type(self):
         return MPxNode.kTransformNode
@@ -605,6 +1145,308 @@ class MPxTransform(MPxNode):
 
     def treatAsTransform(self):
         return True
+
+    # Matrix channels. The space argument picks the space the matrix's own calls use; a DG context is accepted but the
+    # host evaluates one context.
+
+    @staticmethod
+    def _context_of(*args):
+        return next((a for a in args if isinstance(a, _om2.MDGContext)), None)
+
+    def getMatrix(self, *args):
+        status = next((a for a in args if not isinstance(a, _om2.MDGContext)), None)
+        _om1._ns_status(status)
+        return _om1._to1(self._matrix().asMatrix())
+
+    def getMatrixInverse(self, *args):
+        status = next((a for a in args if not isinstance(a, _om2.MDGContext)), None)
+        _om1._ns_status(status)
+        return _om1._to1(self._matrix().asMatrixInverse())
+
+    def getTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.translation(self._matrix(), space))
+
+    def translateTo(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setTranslation(self._matrix(), vector, space)
+        return None
+
+    def translateBy(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.translateBy(self._matrix(), vector, space)
+        return None
+
+    def getRotation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotation(self._matrix(), True))
+
+    def getEulerRotation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotation(self._matrix(), False))
+
+    def rotateTo(self, rotation, *args):
+        _om2.MTransformationMatrix.setRotation(self._matrix(), rotation)
+        return None
+
+    def rotateBy(self, rotation, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.rotateBy(self._matrix(), rotation, space)
+        return None
+
+    def getScale(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om1.MVector(*_om2.MTransformationMatrix.scale(self._matrix(), space)))
+
+    def scaleTo(self, scale, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setScale(self._matrix(), list(scale), space)
+        return None
+
+    def scaleBy(self, scale, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.scaleBy(self._matrix(), list(scale), space)
+        return None
+
+    def getShear(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om1.MVector(*_om2.MTransformationMatrix.shear(self._matrix(), space)))
+
+    def shearTo(self, shear, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setShear(self._matrix(), list(shear), space)
+        return None
+
+    def shearBy(self, shear, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.shearBy(self._matrix(), list(shear), space)
+        return None
+
+    def getScalePivot(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.scalePivot(self._matrix(), space))
+
+    def getRotatePivot(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotatePivot(self._matrix(), space))
+
+    def getScalePivotTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.scalePivotTranslation(self._matrix(), space))
+
+    def getRotatePivotTranslation(self, *args):
+        space, status = _om1.MSpace.kTransform, None
+        for a in args:
+            if isinstance(a, int) and not isinstance(a, bool):
+                space = a
+            elif not isinstance(a, _om2.MDGContext):
+                status = a
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotatePivotTranslation(self._matrix(), space))
+
+    def setScalePivot(self, point, *args):
+        space, balance = _om1.MSpace.kTransform, True
+        for a in args:
+            if isinstance(a, bool):
+                balance = a
+            elif isinstance(a, int):
+                space = a
+        _om2.MTransformationMatrix.setScalePivot(self._matrix(), point, space, balance)
+        return None
+
+    def setRotatePivot(self, point, *args):
+        space, balance = _om1.MSpace.kTransform, True
+        for a in args:
+            if isinstance(a, bool):
+                balance = a
+            elif isinstance(a, int):
+                space = a
+        _om2.MTransformationMatrix.setRotatePivot(self._matrix(), point, space, balance)
+        return None
+
+    def setScalePivotTranslation(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setScalePivotTranslation(self._matrix(), vector, space)
+        return None
+
+    def setRotatePivotTranslation(self, vector, *args):
+        space = next((a for a in args if isinstance(a, int) and not isinstance(a, bool)), _om1.MSpace.kTransform)
+        _om2.MTransformationMatrix.setRotatePivotTranslation(self._matrix(), vector, space)
+        return None
+
+    def getRotationOrder(self, *args):
+        return _om1._to1(_om2.MTransformationMatrix.rotationOrder(self._matrix()))
+
+    def setRotationOrder(self, order, reorder=True, *args):
+        xf = self._matrix()
+        if reorder:
+            _om2.MTransformationMatrix.reorderRotation(xf, order)
+        else:
+            xf._order = int(order) - 1
+            xf._euler = None
+        return None
+
+    def getRotateOrientation(self, *args):
+        status = next((a for a in args if not isinstance(a, (int, _om2.MDGContext))), None)
+        _om1._ns_status(status)
+        return _om1._to1(_om2.MTransformationMatrix.rotationOrientation(self._matrix()))
+
+    def setRotateOrientation(self, q, *args):
+        _om2.MTransformationMatrix.setRotationOrientation(self._matrix(), q)
+        return None
+
+    # Limits.
+
+    def clearLimits(self):
+        n = len(_om1.MFnTransform._limit_defaults)
+        self._store_limit_state(list(_om1.MFnTransform._limit_defaults) + [0.0] * n)
+        return None
+
+    def isLimited(self, limit_type, status=None):
+        _om1._ns_status(status)
+        value, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        n = len(_om1.MFnTransform._limit_defaults)
+        return value[n + slot] != 0.0
+
+    def limitValue(self, limit_type, status=None):
+        _om1._ns_status(status)
+        value, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        return value[slot]
+
+    def setLimit(self, limit_type, value):
+        state, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        state[slot] = float(value)
+        self._store_limit_state(state)
+        return None
+
+    def enableLimit(self, limit_type, flag):
+        state, fn = self._limit_state()
+        slot = MPxTransform._limit_slot(limit_type)
+        n = len(_om1.MFnTransform._limit_defaults)
+        state[n + slot] = 1.0 if flag else 0.0
+        self._store_limit_state(state)
+        return None
+
+    # Setting a channel through the plug, and the state the transform writes back to its node.
+
+    def validateAndSetValue(self, plug, handle, *args):
+        try:
+            _om2.MPlug.setMDataHandle(plug, handle)
+        except Exception:
+            return 1
+        return None
+
+    def updateMatrixAttrs(self, *args):
+        attr = next((a for a in args if isinstance(a, _om2.MObject) and a._kind == "attr"), None)
+        obj = self.thisMObject()
+        if not isinstance(obj, _om1.MObject) or obj.isNull() or not obj.hasFn(_om1.MFn.kTransform):
+            return None
+        fn = _om1.MFnTransform(obj)
+        xf = self._matrix()
+        wanted = attr._attr if isinstance(getattr(attr, "_attr", None), dict) else (attr._attr if attr is not None else None)
+        wanted = wanted or ""
+        if not wanted or wanted == "translate":
+            fn.setTranslation(_om1._to1(_om2.MTransformationMatrix.translation(xf)))
+        if not wanted or wanted == "rotate":
+            fn.setRotation(_om1._to1(_om2.MTransformationMatrix.rotation(xf, False)))
+        if not wanted or wanted == "scale":
+            fn.setScale(_om1._to1(_om1.MVector(*_om2.MTransformationMatrix.scale(xf))))
+        if not wanted or wanted == "shear":
+            fn.setShear(_om1._to1(_om1.MVector(*_om2.MTransformationMatrix.shear(xf))))
+        if not wanted or wanted == "rotatePivot":
+            fn.setRotatePivot(_om1._to1(_om2.MTransformationMatrix.rotatePivot(xf)), _om1.MSpace.kTransform, False)
+        if not wanted or wanted == "scalePivot":
+            fn.setScalePivot(_om1._to1(_om2.MTransformationMatrix.scalePivot(xf)), _om1.MSpace.kTransform, False)
+        if not wanted or wanted == "rotatePivotTranslate":
+            fn.setRotatePivotTranslation(_om1._to1(_om2.MTransformationMatrix.rotatePivotTranslation(xf)))
+        if not wanted or wanted == "scalePivotTranslate":
+            fn.setScalePivotTranslation(_om1._to1(_om2.MTransformationMatrix.scalePivotTranslation(xf)))
+        return None
+
+    def copyInternalData(self, other):
+        source = getattr(other, "_xform", None)
+        if source is None:
+            return None
+        self._xform = MPxTransformationMatrix(source)
+        self._limit_values = list(other._limit_values) if getattr(other, "_limit_values", None) is not None else None
+        return None
+
+    @staticmethod
+    def mustCallValidateAndSet(attribute):
+        name = getattr(getattr(attribute, "_attr", None), "name", None) or str(attribute)
+        MPxTransform._must_validate.add(name)
+        return None
+
+    @staticmethod
+    def setNonAffineMatricesEnabled(enabled):
+        MPxTransform._non_affine = bool(enabled)
+        return None
+
+    @staticmethod
+    def isNonAffineMatricesEnabled(status=None):
+        _om1._ns_status(status)
+        return MPxTransform._non_affine
+
+
+for _n in (
+    "kAssembly", "kBlendShape", "kCameraSetNode", "kClientDeviceNode", "kConstraintNode", "kDeformerNode",
+    "kDependNode", "kEmitterNode", "kFieldNode", "kFluidEmitterNode", "kGeometryFilter", "kHardwareShader",
+    "kHwShaderNode", "kIkSolverNode", "kImagePlaneNode", "kLast", "kLocatorNode", "kManipContainer",
+    "kManipulatorNode", "kMotionPathNode", "kObjectSet", "kParticleAttributeMapperNode", "kSkinCluster",
+    "kSpringNode", "kSurfaceShape", "kThreadedDeviceNode", "kTransformNode",
+):
+    setattr(MPxTransform, _n, getattr(MPxNode, _n))
 
 
 _TRANSFORM_ATTRS = (
@@ -1721,6 +2563,25 @@ def _fill_string(out, text):
         _om1._copy(out, _om1.MString(text))
 
 
+def _out_value(out, value):
+    """Writes a value through a 1.0 out argument: a sequence, a pointer, an MStatus or a slot with a v list."""
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [value]
+    elif hasattr(out, "v") and isinstance(getattr(out, "v"), list):
+        out.v[:] = [value]
+    elif hasattr(out, "_code"):
+        out._code = value
+    elif isinstance(out, _om1.MStatus):
+        out._code = value
+    else:
+        try:
+            out[0] = value
+        except Exception:
+            pass
+
+
 class MPxCacheFormat:
     """A geometry cache file format: the stream, its header, chunks, times, arrays and channel names.
 
@@ -2169,3 +3030,142 @@ class MPxTopologyEvaluator:
 
     def postMakeTopology(self, graph):
         return None
+
+
+class MPxPolyTrg(MPxNode):
+    """A node that registers triangulation functions by name for polygon primitives.
+
+    The registry is real: a function is stored under its name and removed by unregisterTrgFunction. The host's
+    polygon primitives triangulate through their own tables, so a registered function is not called by a primitive.
+    """
+
+    _trg_functions = {}
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def postConstructor(self):
+        return None
+
+    def compute(self, plug, dataBlock):
+        return None
+
+    def isAbstractClass(self):
+        return False
+
+    def registerTrgFunction(self, name, f):
+        key = str(name)
+        if not callable(f):
+            _om2._fail(status="kInvalidParameter", message="registerTrgFunction needs a callable")
+        if key in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="A triangulation function is already registered as %s" % (key,))
+        MPxPolyTrg._trg_functions[key] = f
+        return None
+
+    def unregisterTrgFunction(self, name):
+        key = str(name)
+        if key not in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="No triangulation function is registered as %s" % (key,))
+        del MPxPolyTrg._trg_functions[key]
+        return None
+
+
+def _image_file_frame(path, number):
+    """The file a sequence entry names: #### or %d take the frame number, a plain name stays itself."""
+    n = int(number)
+    if "####" in path:
+        return path.replace("####", "%04d" % (n,))
+    if "%d" in path:
+        try:
+            return path % (n,)
+        except TypeError:
+            return path
+    return path
+
+
+class MPxImageFile:
+    """An image file a plug-in reads: opened once, then loaded into an MImage one image at a time."""
+
+    def __init__(self):
+        self._path = None
+        self._images = 1
+
+    def open(self, pathname, info=None):
+        name = str(pathname)
+        if not _os.path.isfile(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name,))
+        image = _om1.MImage()
+        try:
+            image.readFromFile(name)
+        except RuntimeError:
+            _om2._fail(status="kFailure", message="The image file could not be read: %s" % (name,))
+        if isinstance(info, _om1.MImageFileInfo):
+            info.width(image._w)
+            info.height(image._h)
+            info.channels(image._channels)
+            info.pixelType(image.pixelType())
+            info.numberOfImages(1)
+        self._path = name
+        self._images = 1
+        return None
+
+    def load(self, image, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="load needs an MImage to fill")
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def glLoad(self, info, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(info, _om1.MImageFileInfo):
+            _om2._fail(status="kInvalidParameter", message="glLoad needs an MImageFileInfo")
+        image = _om1.MImage()
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def close(self):
+        self._path = None
+        return None
+
+
+class MPxBakeEngine:
+    """The base a texture-baking engine replaces: its UV range and transparency choice."""
+
+    def __init__(self):
+        self._need_transparency = False
+
+    def setNeedTransparency(self, t):
+        self._need_transparency = bool(t)
+        return None
+
+    def getUVRange(self, minUV, maxUV):
+        if minUV is not None:
+            minUV[:] = [0.0, 0.0]
+        if maxUV is not None:
+            maxUV[:] = [1.0, 1.0]
+        return None
+
+    def bake(self, objectPath, cameraPath, samplePlug, bakeResult):
+        _om2._fail(status="kNotImplemented", message="The host has no bake engine; a subclass supplies bake()")
+
+
+class MPxPolyTweakUVCommand(MPxCommand):
+    """The base a poly tweak UV command replaces: its syntax and the UVs it hands back."""
+
+    def __init__(self):
+        MPxCommand.__init__(self)
+
+    @staticmethod
+    def newSyntax():
+        return _om1.MSyntax()
+
+    def parseSyntax(self, argData):
+        if not isinstance(argData, _om1.MArgDatabase):
+            _om2._fail(status="kInvalidParameter", message="parseSyntax needs an MArgDatabase")
+        return None
+
+    def getTweakedUVs(self, mesh, uvList, uPos, vPos):
+        _om2._fail(status="kNotImplemented", message="The host has no tweak UV command; a subclass supplies getTweakedUVs()")

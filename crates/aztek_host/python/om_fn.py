@@ -586,7 +586,7 @@ class MEvaluationNodeIterator:
     nothing to walk and every iterator starts finished."""
 
     def __init__(self, node=None, status=None):
-        self._node = node
+        self._node = node._node if isinstance(node, MEvaluationNodeIterator) else node
 
     def plug(self):
         return MPlug()
@@ -6950,6 +6950,38 @@ class MFnMeshData(MFnBase):
         return MObject(o)
 
 
+class MFnSphereData(MFnBase):
+    """A sphere data object: its radius, kept in the data value itself."""
+
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kSphereData:
+            _fail(message="(kInvalidParameter): the object is not sphere data")
+
+    def create(self, rad=1.0, status=None):
+        o = MObject()
+        o._kind, o._fn, o._data = "data", MFn.kSphereData, [float(rad)]
+        self._obj = o
+        _put_arg(status, 0)
+        return MObject(o)
+
+    def radius(self, status=None):
+        self._check(self._obj)
+        _put_arg(status, 0)
+        return float(self._obj._data[0])
+
+    def setRadius(self, rad):
+        self._check(self._obj)
+        self._obj._data[0] = float(rad)
+        return None
+
+    def type(self):
+        return MFnData.kSphere
+
+    @staticmethod
+    def className():
+        return "MFnSphereData"
+
+
 class _TransformMatrix(MMatrix):
     """A matrix value that remembers it came from a transformation."""
 
@@ -7476,3 +7508,90 @@ class MFnAssembly(MFnDagNode):
 
     def getSubAssemblies(self):
         return self._representation()
+
+
+class MFnToolContext(MFnBase):
+    """A tool context node: its name and the title it shows in the interface."""
+
+    def _check(self, obj):
+        if obj._kind != "node":
+            _fail()
+
+    def name(self, status=None):
+        from_status = status
+        try:
+            return str(_api("node.info", id=self._id())["name"])
+        finally:
+            if from_status is not None:
+                try:
+                    from_status._code = 0
+                except Exception:
+                    pass
+
+    def title(self, status=None):
+        """The node's type as the tool's title; the host keeps no separate display title on a context."""
+        info = _api("node.info", id=self._id())
+        names = {"selectContext": "Select Tool", "moveContext": "Move Tool", "rotateContext": "Rotate Tool", "scaleContext": "Scale Tool"}
+        return str(names.get(info["type"], info["type"]))
+
+
+class MFnFalloffData(MFnData):
+    """The falloff function a falloff node evaluates: create keeps the function and call runs it."""
+
+    def __init__(self, obj=None, status=None):
+        MFnData.__init__(self, obj)
+
+    def type(self):
+        # The host has no falloff-data type of its own; the value travels as plug-in data.
+        return MFn.kPluginData
+
+    def create(self, function, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kPluginData
+        o._data = {"falloff": function}
+        self._obj = o
+        return MObject(o)
+
+    def call(self, accessor):
+        """Runs the stored function with the accessor and answers its return value."""
+        d = self._obj._data
+        if not isinstance(d, dict) or "falloff" not in d:
+            _fail(message="(kFailure): The falloff data has no function")
+        return d["falloff"](accessor)
+
+
+class MFnSubdData(MFnData):
+    """A subdivision-surface data value: created empty here, with the host's subdiv data kind."""
+
+    def __init__(self, obj=None, status=None):
+        MFnData.__init__(self, obj)
+
+    def type(self):
+        return MFn.kSubdivData
+
+    def create(self, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kSubdivData
+        o._data = None
+        self._obj = o
+        return MObject(o)
+
+
+class MFnNurbsCurveData(MFnData):
+    """A NURBS curve data value: created empty here, with the host's curve data kind."""
+
+    def __init__(self, obj=None, status=None):
+        MFnData.__init__(self, obj)
+
+    def type(self):
+        return MFn.kNurbsCurveData
+
+    def create(self, status=None):
+        o = MObject()
+        o._kind = "data"
+        o._fn = MFn.kNurbsCurveData
+        o._data = None
+        self._obj = o
+        return MObject(o)
