@@ -143,7 +143,7 @@ MFnVolumeLight	maya.OpenMaya	present	19	19	0
 MGlobal	maya.OpenMaya	present	92	92	0			
 MGraphNodeIterator	maya.OpenMaya	present	6	5	0			
 MIffFile	maya.OpenMaya	present	15	15	0			
-MIffTag		missing class	3	0	3	(whole class)		
+MIffTag	maya.OpenMaya	present	3	12	0			
 MImage	maya.OpenMaya	present	29	29	0			
 MImageFileInfo	maya.OpenMaya	present	10	10	0			
 MInt64Array	maya.OpenMaya	present	20	20	0			
