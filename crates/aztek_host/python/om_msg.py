@@ -1039,6 +1039,24 @@ class MLockMessage(MMessage):
 
 
 
+class MContainerMessage(MMessage):
+    """A container's published and bound attributes. The host sends no container event, so the callbacks are held with
+    a valid id, can be removed, and are not called."""
+
+    @staticmethod
+    def addPublishAttrCallback(function, clientData=None):
+        return _local_callback("containerPublish", function, clientData)
+
+    @staticmethod
+    def addBoundAttrCallback(function, clientData=None):
+        return _local_callback("containerBound", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MContainerMessage"
+
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # MAnimMessage and the keyframe deltas
 

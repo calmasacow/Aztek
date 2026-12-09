@@ -29,7 +29,7 @@ MCommonSystemUtils		missing class	4	0	4	(whole class)
 MComputation	maya.OpenMaya	present	12	12	0			
 MConditionMessage		missing class	4	0	4	(whole class)		
 MConnectDisconnectAttrEdit	maya.OpenMaya	present	7	21	0			
-MContainerMessage		missing class	3	0	3	(whole class)		
+MContainerMessage	maya.OpenMaya	present	3	13	0			
 MCurveAttribute	maya.OpenMaya	present	19	19	0			
 MCustomEvaluatorClusterNode	maya.OpenMaya	present	7	7	0			
 MDAGDrawOverrideInfo	maya.OpenMaya	present	0	5	0			
