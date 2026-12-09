@@ -54,7 +54,8 @@ fn windows_presets_and_attribute_helpers() {
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("preset1.mel"), "// preset").unwrap();
     std::fs::write(root.join("preset2.mel"), "// preset").unwrap();
-    let root_text = root.to_string_lossy().to_string();
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let root_text = root.to_string_lossy().replace('\\', "/");
 
     let mut c = Core::new();
     ok(&mut c, "source showEditor; polyCube -n box; createNode file -n tex;");

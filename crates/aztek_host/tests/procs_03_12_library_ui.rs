@@ -42,7 +42,8 @@ fn library_state_and_listings() {
     assert_eq!(int(&mut c, "libraryUIDirectoriesShown $ui;"), 1);
     assert_eq!(int(&mut c, "libraryUIFilesShown $ui;"), 1);
 
-    let root_text = root.to_string_lossy().to_string();
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let root_text = root.to_string_lossy().replace('\\', "/");
     ok(&mut c, &format!("libraryUISetRootDirectory $ui \"{root_text}\";"));
     assert_eq!(text(&mut c, "libraryUIRootDirectory $ui;"), root_text);
     assert_eq!(text(&mut c, "libraryUICurrentDirectory $ui;"), root_text);

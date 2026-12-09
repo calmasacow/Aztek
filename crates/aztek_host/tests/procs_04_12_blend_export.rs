@@ -19,18 +19,21 @@ fn export_named_targets() {
     std::fs::create_dir_all(&dir).unwrap();
     let one = dir.join("one.bs");
     let all = dir.join("all.bs");
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let one_mel = one.to_string_lossy().replace('\\', "/");
+    let all_mel = all.to_string_lossy().replace('\\', "/");
     let mut c = Core::new();
     ok(&mut c, "polyCube -n a; polyCube -n up; polyCube -n down; move -r 0 1 0 up.vtx[0]; move -r 0 -1 0 down.vtx[0];");
     ok(&mut c, "blendShape -n bs up down a;");
-    ok(&mut c, &format!("blendShapeExportTargets \"{}\" bs {{\"down\"}};", one.display()));
+    ok(&mut c, &format!("blendShapeExportTargets \"{}\" bs {{\"down\"}};", one_mel));
     assert_eq!(targets_in(&one), 1);
-    ok(&mut c, &format!("blendShapeExportTargets \"{}\" bs {{}};", all.display()));
+    ok(&mut c, &format!("blendShapeExportTargets \"{}\" bs {{}};", all_mel));
     assert_eq!(targets_in(&all), 2);
-    assert!(c.mel_checked(&format!("blendShapeExportTargets \"{}\" bs {{\"sideways\"}};", one.display())).is_err());
+    assert!(c.mel_checked(&format!("blendShapeExportTargets \"{}\" bs {{\"sideways\"}};", one_mel)).is_err());
 
     // What was written comes back on another blend shape.
     ok(&mut c, "polyCube -n b2; blendShape -n bs2 b2;");
-    ok(&mut c, &format!("blendShape -e -import \"{}\" bs2;", one.display()));
+    ok(&mut c, &format!("blendShape -e -import \"{}\" bs2;", one_mel));
     assert_eq!(ok(&mut c, "blendShape -q -wc bs2;"), json!(1));
     let _ = std::fs::remove_dir_all(&dir);
 }

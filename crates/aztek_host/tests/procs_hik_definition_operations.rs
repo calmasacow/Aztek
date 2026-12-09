@@ -101,8 +101,11 @@ fn exports_write_the_mapping() {
     let dir = std::env::temp_dir();
     let definition = dir.join(format!("aztek_hdo_definition_{}.xml", std::process::id()));
     let mapping = dir.join(format!("aztek_hdo_mapping_{}.xml", std::process::id()));
-    ok(&mut c, &format!("optionVar -stringValue hikDefinitionExportFile \"{}\"; hikExportDefinition();", definition.display()));
-    ok(&mut c, &format!("optionVar -stringValue hikDefinitionMappingFile \"{}\"; hikExtractMapTemplate();", mapping.display()));
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let definition_mel = definition.to_string_lossy().replace('\\', "/");
+    let mapping_mel = mapping.to_string_lossy().replace('\\', "/");
+    ok(&mut c, &format!("optionVar -stringValue hikDefinitionExportFile \"{}\"; hikExportDefinition();", definition_mel));
+    ok(&mut c, &format!("optionVar -stringValue hikDefinitionMappingFile \"{}\"; hikExtractMapTemplate();", mapping_mel));
     for path in [&definition, &mapping] {
         let body = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(body.contains("<hikTemplate"), "{}", path.display());
