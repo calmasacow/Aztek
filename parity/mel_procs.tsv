@@ -2608,7 +2608,7 @@ EEupdateWindow		string $nodeName, string $attrName	expressionEditor.mel	done	scr
 EEvectFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EMT_Pinned_FromCustomControlsUI		string $nodeName	AEmotionTrailShapeTemplate.mel	done	scripts/AETemplates/AEmotionTrailShapeTemplate.mel; crates/aztek_host/tests/procs_ae_motion_trail_shape_template.rs
 EPSFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	EPSFileOptions.mel	missing	
-EditTexture			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
+EditTexture			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 FBXShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	FBXShowUIOptionsExport.mel	missing	
 FBXShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	FBXShowUIOptionsImport.mel	missing	
 FFcancelBtnRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -8816,7 +8816,7 @@ hyperShadeCreateEmptyNewBin		string $gridLayout	hyperShadeMultiBinOperationMenu.
 hyperShadeCreateNewBin	string	string $gridLayout, string $suggestedBinName	hyperShadeCreateNewBin.mel	missing	
 hyperShadeDeleteThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeDuplicateBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
-hyperShadeEditTexture		string $node	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
+hyperShadeEditTexture		string $node	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeEmptyThisBins		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeEndConstruction		string $panel, int $stillAround	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeGetNodesInBins		string $binList[], string $nodes[]	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
@@ -8865,9 +8865,9 @@ hyperShadeRefreshActiveNode			hyperShadePanel.mel	done	scripts/others/hyperShade
 hyperShadeRenameBin		string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 hyperShadeRenameCallback		string $binButton, string $newBinName	hyperShadeBinsUI.mel	done	scripts/others/hyperShadeBinsUI.mel; crates/aztek_host/tests/procs_hyper_shade_bins_ui.rs
 hyperShadeSelectionChangedCallback			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hyperShadeSetMergeConnectionsCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no merge-connections display; optionVar state
-hyperShadeSetOpaqueContainersCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no opaque-container display; optionVar state
-hyperShadeSetShowRelationshipsCallback		string $itemName, string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Node Editor has no relationships display; optionVar state
+hyperShadeSetMergeConnectionsCallback		string $itemName, string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
+hyperShadeSetOpaqueContainersCallback		string $itemName, string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
+hyperShadeSetShowRelationshipsCallback		string $itemName, string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeStartConstruction		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeToggleCM		int $arg, string $formLayout1, string $formLayout2, string $formLayout3	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeToggleGridButtons		int $arg	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -8904,21 +8904,21 @@ hypershadeNodeEdTabChanged		string $ned	hyperShadePanel.mel	done	scripts/others/
 hypershadeOpenBinsWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenBrowserWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenCreateWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeOpenFragmentSourceWindow		string $panel, int $floating	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no fragment source window; script text viewer stands in
+hypershadeOpenFragmentSourceWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenGraphEditorWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenMaterialViewerWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeOpenModelEditorWindow		string $panel, int $floating	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no Model Editor window command; script window stands in
+hypershadeOpenModelEditorWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenOutlinerWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenPropertyEditorWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenRenderViewWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeOpenShaderSourceWindow		string $panel, int $floating	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no shader source window; script text viewer stands in
-hypershadeOpenSpreadSheetWindow		string $panel, int $floating	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no spreadsheet window command; script window stands in
+hypershadeOpenShaderSourceWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
+hypershadeOpenSpreadSheetWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeOpenUVEditorWindow		string $panel, int $floating	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeUpdateColorManagement			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeUpdateFragmentSourceName			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no fragment source store; optionVar name
-hypershadeUpdateFragmentSourceView			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no fragment source store; text summary
+hypershadeUpdateFragmentSourceName			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
+hypershadeUpdateFragmentSourceView			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeUpdateLookdevSelection		string $results[]	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeUpdateShaderSourceView		string $selNode	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no shader compiler/source store; text summary
+hypershadeUpdateShaderSourceView		string $selNode	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 iges_export_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_export_options.mel	missing	
 iges_import_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_import_options.mel	missing	
 ignoreHardwareShader		int $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -12944,7 +12944,7 @@ saveCustomCurveType		string $nodeAttr	createTypeFalloffCurve.mel	done	scripts/ot
 saveEffectStateToFile		string $fileName	includeEffectsGlobals.mel	missing	
 saveEvalString		string $cmd	saveEvalString.mel	missing	
 saveFluidICCache	string	string $object, int $uiSettings[]	doSetFluidState.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-saveHyperShadePaneSizes		string $panel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: form panes are not script-resizable; optionVar sizes
+saveHyperShadePaneSizes		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 saveHypergraphSettings			saveHypergraphSettings.mel	missing	
 saveImageOptBox			saveImageOptBox.mel	missing	
 saveImageOptionsCreate		string $parent	saveImageOptBox.mel	missing	
@@ -13412,7 +13412,7 @@ setHierarchyBelow		int $below, string $dopeSheetEd, string $toolbarLayout	dopeSh
 setHighlightPercentage		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 setHikDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHyperGraphOpenMode		string $parent, string $type	hyperGraphOptions.mel	missing	
-setHyperShadePaneSizes		string $panel, string $workAreaPane	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: form panes are not script-resizable; optionVar sizes
+setHyperShadePaneSizes		string $panel, string $workAreaPane	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 setIKFKJointRotations		string $handle, float $rot[]	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
 setIgnoreColorSpaceAttrCB		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	done	scripts/startup/colorSpaceProcedures.mel; crates/aztek_host/tests/procs_color_space_procedures.rs; crates/aztek_host/tests/batch/color_space_procedures.mel
 setImageFormat			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -13745,7 +13745,7 @@ sfmdMELCmdsUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel;
 sfmdPlugUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 sfmdPythonUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 shaderBallEnvironmentMenuUpdate		string $optionMenu	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-shaderBallRendererMenuUpdate			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Material Viewer renderer is not scriptable; menu state only
+shaderBallRendererMenuUpdate			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 shaderOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
 shaderOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
 shaderOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
@@ -13760,10 +13760,10 @@ shaderballEnvironmentSelectCB		string $scrollList, string $imageField	hyperShade
 shaderballEnvironmentSetFileCB		string $scrollList, string $imageField	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 shaderballEnvironmentShowEditor		string $optionMenu	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 shaderballEnvironmentUpdateEditor		string $scrollList, string $imageField	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-shaderballGeometryMenuChanged	string	string $optionMenu	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Material Viewer geometry is not scriptable; menu state only
-shaderballGeometryUpdate		int $sel	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Material Viewer geometry is not scriptable; menu state only
+shaderballGeometryMenuChanged	string	string $optionMenu	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
+shaderballGeometryUpdate		int $sel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 shaderballGetEnvironments	string[]		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-shaderballRendererMenuChanged	string	string $optionMenu	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: Material Viewer renderer is not scriptable; menu state only
+shaderballRendererMenuChanged	string	string $optionMenu	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 shadersUsedByObjects	string[]	string $objList[]	removeObjectShaderInstances.mel	missing	
 shadingGeometryRelProperties			shadingGeometryRelProperties.mel	missing	
 shadingGeometryRelValues		string $toolName	shadingGeometryRelValues.mel	missing	
