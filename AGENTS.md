@@ -22,6 +22,9 @@ surface. Once a class or group is started, finish it to Tier 1 behavior and test
 Type strategy C: the 1.0 class and the 1.0 callers that exchange it are 1.0-owned. Do not subclass a 2.0 class, do not
 check `isinstance` against a 2.0 class, and do not rely on `_to1` `__class__` conversion for a 1.0 value.
 
+Complete rewrite: never copy, fork or wrap 2.0 code into 1.0. Write every 1.0 class and method from the C++ reference
+manifest and the 1.0 tests. A private 1.0 helper module is original code, not a renamed copy of a 2.0 module.
+
 Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
 and point at that document. Phase 1 status and blockers are in `docs/openmaya_1_0/PILOT_FINDINGS.md`; do not restart a
 blocked class group until the plan records the bridge or the go-ahead.

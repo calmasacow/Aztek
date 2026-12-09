@@ -37,6 +37,23 @@ The rest of this document uses those names.
 - **Binding A first** (generic Python entry to the host ABI plus a generator), **Binding B as the fallback** (a CPython
   extension over the C++ kit) if the ABI cannot express callbacks, MPx or object lifetime.
 
+## From scratch
+
+There is no copy, fork or wrapper of 2.0 code in 1.0. This is a complete rewrite.
+
+- Every 1.0 class is written from the C++ reference manifest (`docs/openmaya_work/reference/`) and the 1.0 tests, not
+  from the 2.0 Python source.
+- A private 1.0 module may hold shared 1.0 helpers, but it is original code. It is not a renamed copy of a 2.0 module.
+- A 1.0 method is not "call the 2.0 method and convert the result". It is written against the host primitive or the 1.0
+  data it owns.
+- The generator in Phase 2 emits 1.0 classes and method skeletons from the C++ manifest. Hand-written behavior lives
+  in 1.0 code, never in a copied 2.0 file.
+- The copied value module from the first pilot attempt is discarded, not evolved. The unit classes are rewritten from
+  the reference before they are accepted again.
+
+The existing `om1.py` wrapper stays on `main` as a working baseline until the rewrite replaces it. It is not the base
+for the rewrite and receives no new work.
+
 ---
 
 ## Why C
@@ -136,11 +153,10 @@ The slice:
   `MScriptUtil` matrix and array helpers, `MDataHandle` unit and value accessors;
 - one array with pointer arguments and one out-argument path, so the binding is proven where it is hardest.
 
-The units (`MAngle`, `MDistance`, `MTime`, `MTimeArray`) are already delivered in `0efc21bd` under C: private classes,
-no `_om2`, tests green.
-
-The value group was attempted in T-A style and reverted; see `PILOT_FINDINGS.md`. Under C the same work includes the
-callers, which is the point: the class and its callers move together.
+The first pilot attempt copied the 2.0 value module and wrapped or rebound it. That is rejected: a copy is not a
+rewrite. The copied module and the copied unit classes are discarded. The unit and value modules are rewritten from
+the reference and the 1.0 tests, from scratch, before they are accepted again. The unit work is the first
+from-scratch deliverable, not an evolution of `0efc21bd`. See `PILOT_FINDINGS.md`.
 
 Deliverables:
 

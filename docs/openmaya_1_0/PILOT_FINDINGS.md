@@ -2,18 +2,27 @@
 
 Status: Phase 1. Type strategy C chosen. Date: 09/12/2026.
 
-## What was delivered
+## First attempt (discarded)
 
-The three unit classes were made independent of the 2.0 module and merged in `0efc21bd`:
+The first attempt made the three unit classes independent by copying the 2.0 value module into `om1_values.py` and
+rebinding the 1.0 names to the copy. It passed the unit tests, but it is not a rewrite: it is a fork of 2.0 code. It
+is discarded.
 
-- `MAngle`, `MDistance`, `MTime` and `MTimeArray` come from a private `om1_values.py` loaded before `om1.py`.
-- No `_om2.MAngle`, `_om2.MDistance` or `_om2.MTime` remains in the 1.0 modules.
-- The direct classes are complete against the 1.0 tests, not stubs.
-- Passing: `python_api_mangle`, `python_api_mdistance`, `python_api_mtime`, `python_api_mtimearray`,
-  `python_api_marglist`, `python_api_mfnunitattribute`, `python_api_v1`, `python_api`, `python_api_mdatablock`,
-  `python_api_mdatahandle`.
+What it did establish is that a 1.0 class can pass the 1.0 tests with no 2.0 class behind it. The implementation is
+being rewritten from the reference and the tests, not evolved from the copy.
 
-That is a working 1.0 class with no 2.0 class behind it.
+The copied module and the copied unit classes are not the base for the new work. `0efc21bd` is a discarded
+experiment, not a deliverable.
+
+## No copy, no fork, no wrapper
+
+This is a complete rewrite. Every 1.0 class is written from the C++ reference manifest (`docs/openmaya_work/reference/`)
+and the 1.0 tests. A private 1.0 helper module is original code, not a renamed copy of a 2.0 module. A 1.0 method is not
+"call the 2.0 method and convert the result"; it is written against the host primitive or the 1.0 data it owns. The
+generator in Phase 2 emits 1.0 classes from the manifest; hand-written behavior is 1.0 code.
+
+The existing `om1.py` wrapper stays on `main` as a working baseline until the rewrite replaces it. It is not the base
+for the rewrite.
 
 ## What the value group exposed
 
@@ -71,9 +80,10 @@ The pilot is no longer just the value classes. It is a vertical slice:
   `MScriptUtil` matrix and array helpers, `MDataHandle` unit and value accessors;
 - one array with pointer arguments and one out-argument path.
 
-The units are already delivered. The next implementation starts with `MVector`, `MFloatVector`, `MPoint`,
+The units are the first from-scratch deliverable. They are written again from the reference and the tests; the
+copied version is not the base. The implementation then starts with `MVector`, `MFloatVector`, `MPoint`,
 `MFloatPoint`, `MColor`, `MMatrix` and `MFloatMatrix` **plus the 1.0 caller methods in the slice**, and does not stop
-until every one of them is Tier 1 complete and tested.
+until every one of them is Tier 1 complete and tested, written from scratch.
 
 The pilot must prove:
 
