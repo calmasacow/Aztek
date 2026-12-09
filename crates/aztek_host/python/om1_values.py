@@ -581,3 +581,668 @@ class MTimeArray(list):
 
     def cend(self):
         return self.end()
+
+
+# --- Vectors, points, colours and matrices ---------------------------------------------------------------
+#
+# Written for 1.0: row vectors (point * matrix), matrices stored row by row with the translation in the last row,
+# and the 1.0 row indexing m[row][column] next to the call m(row, column).
+
+
+class MSpace:
+    kInvalid = 0
+    kTransform = 1
+    kPreTransform = 2
+    kPostTransform = 3
+    kWorld = 4
+    kObject = 2
+    kLast = 5
+
+
+def _f32(value):
+    import struct
+
+    return struct.unpack("f", struct.pack("f", value))[0]
+
+
+def _num(value):
+    return "%.6g" % value
+
+
+class _Triple:
+    _conv = float
+    __slots__ = ("x", "y", "z")
+
+    def __init__(self, *args):
+        c = self._conv
+        if not args:
+            self.x = self.y = self.z = c(0.0)
+        elif len(args) == 1:
+            values = list(args[0])
+            if len(values) < 3:
+                values += [0.0] * (3 - len(values))
+            self.x, self.y, self.z = c(values[0]), c(values[1]), c(values[2])
+        elif len(args) in (2, 3):
+            self.x, self.y = c(args[0]), c(args[1])
+            self.z = c(args[2]) if len(args) == 3 else c(0.0)
+        else:
+            _fail("Too many arguments")
+
+    def __len__(self):
+        return 3
+
+    def __getitem__(self, index):
+        return (self.x, self.y, self.z)[index]
+
+    def __setitem__(self, index, value):
+        setattr(self, "xyz"[index], self._conv(value))
+
+    def __iter__(self):
+        return iter((self.x, self.y, self.z))
+
+    def __eq__(self, other):
+        try:
+            return self.x == other.x and self.y == other.y and self.z == other.z
+        except AttributeError:
+            return NotImplemented
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+    def __str__(self):
+        return "(%s, %s, %s)" % (_num(self.x), _num(self.y), _num(self.z))
+
+    def __repr__(self):
+        return "aztek.OpenAztek.%s(%s, %s, %s)" % (type(self).__name__, _num(self.x), _num(self.y), _num(self.z))
+
+
+class MVector(_Triple):
+    __slots__ = ()
+
+    def __add__(self, other):
+        return type(self)(self.x + other[0], self.y + other[1], self.z + other[2])
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return type(self)(self.x - other[0], self.y - other[1], self.z - other[2])
+
+    def __rsub__(self, other):
+        return type(self)(other[0] - self.x, other[1] - self.y, other[2] - self.z)
+
+    def __neg__(self):
+        return type(self)(-self.x, -self.y, -self.z)
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return type(self)(self.x * other, self.y * other, self.z * other)
+        if isinstance(other, _MatrixBase):
+            return type(self)(
+                self.x * other.getElement(0, 0) + self.y * other.getElement(1, 0) + self.z * other.getElement(2, 0),
+                self.x * other.getElement(0, 1) + self.y * other.getElement(1, 1) + self.z * other.getElement(2, 1),
+                self.x * other.getElement(0, 2) + self.y * other.getElement(1, 2) + self.z * other.getElement(2, 2),
+            )
+        if isinstance(other, MQuaternion):
+            return self.rotateBy(other)
+        if isinstance(other, _Triple):
+            return self.x * other.x + self.y * other.y + self.z * other.z
+        return NotImplemented
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return type(self)(self.x * other, self.y * other, self.z * other)
+        return NotImplemented
+
+    def __imul__(self, other):
+        result = self * other
+        if not isinstance(result, _Triple):
+            return NotImplemented
+        self.x, self.y, self.z = result.x, result.y, result.z
+        return self
+
+    def __truediv__(self, other):
+        return type(self)(self.x / other, self.y / other, self.z / other)
+
+    def __xor__(self, other):
+        return type(self)(
+            self.y * other[2] - self.z * other[1],
+            self.z * other[0] - self.x * other[2],
+            self.x * other[1] - self.y * other[0],
+        )
+
+    def length(self):
+        return _math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z)
+
+    def normal(self):
+        length = self.length()
+        return type(self)(self.x / length, self.y / length, self.z / length) if length else type(self)()
+
+    def normalize(self):
+        length = self.length()
+        if length:
+            self.x, self.y, self.z = self.x / length, self.y / length, self.z / length
+        return self
+
+    def angle(self, other):
+        a = self.normal()
+        b = other.normal()
+        return _math.acos(max(-1.0, min(1.0, a * b)))
+
+    def isEquivalent(self, other, tolerance=1e-10):
+        return abs(self.x - other[0]) <= tolerance and abs(self.y - other[1]) <= tolerance and abs(self.z - other[2]) <= tolerance
+
+    def rotateBy(self, other):
+        q = other if isinstance(other, MQuaternion) else MQuaternion(other)
+        return q.rotateVector(self)
+
+    def get(self, pointer):
+        _put(pointer, self.x, self.y, self.z)
+
+    def set(self, x, y=None, z=None):
+        if y is None and z is None:
+            x, y, z = x[0], x[1], x[2]
+        self.x, self.y, self.z = self._conv(x), self._conv(y), self._conv(z)
+        return self
+
+    @staticmethod
+    def className():
+        return "MVector"
+
+
+class MFloatVector(MVector):
+    __slots__ = ()
+    _conv = staticmethod(_f32)
+
+
+class MPoint:
+    _conv = float
+    __slots__ = ("x", "y", "z", "w")
+
+    def __init__(self, *args):
+        c = self._conv
+        if not args:
+            self.x = self.y = self.z = self.w = c(0.0)
+        elif len(args) == 1:
+            values = list(args[0])
+            if len(values) < 3:
+                values += [0.0] * (3 - len(values))
+            self.x, self.y, self.z = c(values[0]), c(values[1]), c(values[2])
+            self.w = c(values[3]) if len(values) > 3 else c(1.0)
+        elif len(args) in (3, 4):
+            self.x, self.y, self.z = c(args[0]), c(args[1]), c(args[2])
+            self.w = c(args[3]) if len(args) == 4 else c(1.0)
+        else:
+            _fail("Too many arguments")
+
+    def __len__(self):
+        return 4
+
+    def __getitem__(self, index):
+        return (self.x, self.y, self.z, self.w)[index]
+
+    def __setitem__(self, index, value):
+        setattr(self, "xyzw"[index], self._conv(value))
+
+    def __iter__(self):
+        return iter((self.x, self.y, self.z, self.w))
+
+    def __eq__(self, other):
+        try:
+            return self.x == other.x and self.y == other.y and self.z == other.z and self.w == other.w
+        except AttributeError:
+            return NotImplemented
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+    def __add__(self, other):
+        return type(self)(self.x + other[0], self.y + other[1], self.z + other[2], self.w)
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return type(self)(self.x - other[0], self.y - other[1], self.z - other[2], self.w)
+
+    def __rsub__(self, other):
+        return type(self)(other[0] - self.x, other[1] - self.y, other[2] - self.z, self.w)
+
+    def __neg__(self):
+        return type(self)(-self.x, -self.y, -self.z, self.w)
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return type(self)(self.x * other, self.y * other, self.z * other, self.w)
+        if isinstance(other, _MatrixBase):
+            return type(self)(
+                self.x * other.getElement(0, 0) + self.y * other.getElement(1, 0) + self.z * other.getElement(2, 0) + self.w * other.getElement(3, 0),
+                self.x * other.getElement(0, 1) + self.y * other.getElement(1, 1) + self.z * other.getElement(2, 1) + self.w * other.getElement(3, 1),
+                self.x * other.getElement(0, 2) + self.y * other.getElement(1, 2) + self.z * other.getElement(2, 2) + self.w * other.getElement(3, 2),
+                self.x * other.getElement(0, 3) + self.y * other.getElement(1, 3) + self.z * other.getElement(2, 3) + self.w * other.getElement(3, 3),
+            )
+        return NotImplemented
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self * other
+        return NotImplemented
+
+    def __imul__(self, other):
+        result = self * other
+        if not isinstance(result, MPoint):
+            return NotImplemented
+        self.x, self.y, self.z, self.w = result.x, result.y, result.z, result.w
+        return self
+
+    def __truediv__(self, other):
+        return type(self)(self.x / other, self.y / other, self.z / other, self.w)
+
+    def distanceTo(self, other):
+        return _math.sqrt((self.x - other[0]) ** 2 + (self.y - other[1]) ** 2 + (self.z - other[2]) ** 2)
+
+    def cartesianize(self):
+        if self.w not in (0.0, 1.0):
+            self.x, self.y, self.z = self.x / self.w, self.y / self.w, self.z / self.w
+            self.w = 1.0
+        return self
+
+    def get(self, pointer):
+        _put(pointer, self.x, self.y, self.z, self.w)
+
+    def set(self, x, y=None, z=None, w=None):
+        if y is None and z is None:
+            values = list(x)
+            x, y, z = values[0], values[1], values[2]
+            w = values[3] if len(values) > 3 else w
+        self.x, self.y, self.z = self._conv(x), self._conv(y), self._conv(z)
+        self.w = self._conv(1.0 if w is None else w)
+        return self
+
+    @staticmethod
+    def className():
+        return "MPoint"
+
+    def __str__(self):
+        return "(%s, %s, %s, %s)" % (_num(self.x), _num(self.y), _num(self.z), _num(self.w))
+
+    def __repr__(self):
+        return "aztek.OpenAztek.%s(%s, %s, %s, %s)" % (type(self).__name__, _num(self.x), _num(self.y), _num(self.z), _num(self.w))
+
+
+class MFloatPoint(MPoint):
+    __slots__ = ()
+    _conv = staticmethod(_f32)
+
+
+class MColor:
+    _conv = float
+    __slots__ = ("r", "g", "b", "a")
+
+    kRGB = 0
+    kHSV = 1
+    kCMY = 2
+    kCMYK = 3
+
+    def __init__(self, *args):
+        c = self._conv
+        if not args:
+            self.r = self.g = self.b = c(0.0)
+            self.a = c(1.0)
+        elif len(args) == 1:
+            values = list(args[0])
+            if len(values) < 3:
+                values += [0.0] * (3 - len(values))
+            self.r, self.g, self.b = c(values[0]), c(values[1]), c(values[2])
+            self.a = c(values[3]) if len(values) > 3 else c(1.0)
+        elif len(args) in (3, 4):
+            self.r, self.g, self.b = c(args[0]), c(args[1]), c(args[2])
+            self.a = c(args[3]) if len(args) == 4 else c(1.0)
+        else:
+            _fail("Too many arguments")
+
+    def __len__(self):
+        return 4
+
+    def __getitem__(self, index):
+        return (self.r, self.g, self.b, self.a)[index]
+
+    def __setitem__(self, index, value):
+        setattr(self, "rgba"[index], self._conv(value))
+
+    def __iter__(self):
+        return iter((self.r, self.g, self.b, self.a))
+
+    def __eq__(self, other):
+        try:
+            return self.r == other.r and self.g == other.g and self.b == other.b and self.a == other.a
+        except AttributeError:
+            return NotImplemented
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+    def __add__(self, other):
+        return type(self)(self.r + other[0], self.g + other[1], self.b + other[2], self.a + other[3])
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return type(self)(self.r - other[0], self.g - other[1], self.b - other[2], self.a - other[3])
+
+    def __mul__(self, other):
+        if isinstance(other, MColor):
+            return type(self)(self.r * other.r, self.g * other.g, self.b * other.b, self.a * other.a)
+        return type(self)(self.r * other, self.g * other, self.b * other, self.a * other)
+
+    def __rmul__(self, other):
+        return self * other
+
+    def __truediv__(self, other):
+        return type(self)(self.r / other, self.g / other, self.b / other, self.a / other)
+
+    def get(self, pointer):
+        _put(pointer, self.r, self.g, self.b, self.a)
+
+    def set(self, model, a, b, c, d=None):
+        model = int(model)
+        if model == self.kRGB:
+            self.r, self.g, self.b = self._conv(a), self._conv(b), self._conv(c)
+            self.a = self._conv(1.0 if d is None else d)
+        elif model == self.kHSV:
+            hue = float(a) % 360.0 / 60.0
+            s, v = float(b), float(c)
+            chunk = int(hue) % 6
+            f = hue - int(hue)
+            p = v * (1.0 - s)
+            q = v * (1.0 - s * f)
+            t = v * (1.0 - s * (1.0 - f))
+            self.r, self.g, self.b = {
+                0: (v, t, p), 1: (q, v, p), 2: (p, v, t),
+                3: (p, q, v), 4: (t, p, v), 5: (v, p, q),
+            }[chunk]
+            self.a = self._conv(1.0 if d is None else d)
+        elif model == self.kCMY:
+            self.r, self.g, self.b = 1.0 - float(a), 1.0 - float(b), 1.0 - float(c)
+            self.a = self._conv(1.0 if d is None else d)
+        elif model == self.kCMYK:
+            k = 0.0 if d is None else float(d)
+            self.r, self.g, self.b = (1.0 - float(a)) * (1.0 - k), (1.0 - float(b)) * (1.0 - k), (1.0 - float(c)) * (1.0 - k)
+            self.a = self._conv(0.0)
+        return True
+
+    @staticmethod
+    def className():
+        return "MColor"
+
+    def __str__(self):
+        return "(%s, %s, %s, %s)" % (_num(self.r), _num(self.g), _num(self.b), _num(self.a))
+
+    def __repr__(self):
+        return "aztek.OpenAztek.%s(%s, %s, %s, %s)" % (type(self).__name__, _num(self.r), _num(self.g), _num(self.b), _num(self.a))
+
+
+class _Row:
+    __slots__ = ("_matrix", "_row")
+
+    def __init__(self, matrix, row):
+        self._matrix = matrix
+        self._row = row
+
+    def __getitem__(self, column):
+        return self._matrix.getElement(self._row, column)
+
+    def __setitem__(self, column, value):
+        self._matrix.setElement(self._row, column, value)
+
+    def __iter__(self):
+        return iter(self._matrix.getElement(self._row, c) for c in range(4))
+
+    def __len__(self):
+        return 4
+
+
+class _MatrixBase:
+    __slots__ = ("_m",)
+    _conv = float
+    kTolerance = 1e-10
+
+    def __init__(self, src=None):
+        c = self._conv
+        if src is None:
+            self._m = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        elif isinstance(src, _MatrixBase):
+            self._m = [c(x) for x in src._m]
+        else:
+            values = list(src)
+            if len(values) == 4 and not isinstance(values[0], (int, float)):
+                values = [x for row in values for x in row]
+            if len(values) != 16:
+                _fail("Matrix needs 16 values")
+            self._m = [c(x) for x in values]
+
+    def __len__(self):
+        return 4
+
+    def __getitem__(self, row):
+        return _Row(self, row)
+
+    def __setitem__(self, row, values):
+        for column, value in enumerate(values):
+            self.setElement(row, column, value)
+
+    def __call__(self, row, column):
+        return self.getElement(row, column)
+
+    def getElement(self, row, column):
+        return self._m[row * 4 + column]
+
+    def setElement(self, row, column, value):
+        self._m[row * 4 + column] = self._conv(value)
+        return self
+
+    def get(self, pointer):
+        _put(pointer, *self._m)
+
+    def setToIdentity(self):
+        self._m = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        return self
+
+    def transpose(self):
+        return type(self)([self.getElement(c, r) for r in range(4) for c in range(4)])
+
+    def inverse(self):
+        a = [[self._m[r * 4 + c] for c in range(4)] + [1.0 if r == c else 0.0 for c in range(4)] for r in range(4)]
+        for i in range(4):
+            pivot = max(range(i, 4), key=lambda r: abs(a[r][i]))
+            if abs(a[pivot][i]) < 1e-12:
+                _fail("Matrix is singular")
+            if pivot != i:
+                a[i], a[pivot] = a[pivot], a[i]
+            d = a[i][i]
+            a[i] = [x / d for x in a[i]]
+            for r in range(4):
+                if r != i:
+                    f = a[r][i]
+                    a[r] = [x - f * y for x, y in zip(a[r], a[i])]
+        return type(self)([a[r][c + 4] for r in range(4) for c in range(4)])
+
+    def __mul__(self, other):
+        if isinstance(other, _MatrixBase):
+            return type(self)([sum(self.getElement(r, k) * other.getElement(k, c) for k in range(4)) for r in range(4) for c in range(4)])
+        if isinstance(other, MVector):
+            return MVector(
+                sum(self.getElement(r, c) * other[c] for c in range(4)) for r in range(3)
+            )
+        return NotImplemented
+
+    def __eq__(self, other):
+        return isinstance(other, _MatrixBase) and self._m == other._m
+
+    def __ne__(self, other):
+        return not self == other
+
+    __hash__ = None
+
+    def isEquivalent(self, other, tolerance=None):
+        if not isinstance(other, _MatrixBase):
+            return False
+        tolerance = self.kTolerance if tolerance is None else tolerance
+        return all(abs(a - b) <= tolerance for a, b in zip(self._m, other._m))
+
+    def className(self):
+        return type(self).__name__
+
+    def __repr__(self):
+        return "aztek.OpenAztek.%s(%s)" % (type(self).__name__, self._m)
+
+
+class MMatrix(_MatrixBase):
+    __slots__ = ()
+
+
+class MFloatMatrix(_MatrixBase):
+    __slots__ = ()
+    _conv = staticmethod(_f32)
+    kTolerance = 1e-5
+
+
+MMatrix.kIdentity = MMatrix()
+MFloatMatrix.kIdentity = MFloatMatrix()
+
+
+class _Array(list):
+    """A 1.0 array: a list that keeps its item type and walks itself by position."""
+
+    _item = staticmethod(lambda x: x)
+    _blank = staticmethod(lambda: 0)
+
+    def __init__(self, *args):
+        list.__init__(self)
+        if not args:
+            return
+        if len(args) == 2:
+            list.extend(self, [self._item(args[1]) for _ in range(int(args[0]))])
+        elif isinstance(args[0], int):
+            list.extend(self, [self._blank() for _ in range(args[0])])
+        else:
+            list.extend(self, [self._item(x) for x in args[0]])
+
+    def length(self):
+        return len(self)
+
+    def set(self, value, index):
+        self[index] = value
+
+    def get(self, pointer):
+        _put(pointer, *self)
+
+    def clear(self):
+        list.clear(self)
+        return None
+
+    def append(self, value):
+        list.append(self, self._item(value))
+
+    def insert(self, value, index):
+        list.insert(self, index, self._item(value))
+
+    def remove(self, index):
+        del self[index]
+
+    def copy(self, source=None):
+        if source is None:
+            return type(self)(self)
+        self[:] = list(source)
+        return self
+
+    def setLength(self, length):
+        length = int(length)
+        if length < len(self):
+            del self[length:]
+        else:
+            list.extend(self, [self._blank() for _ in range(length - len(self))])
+        return self
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [self._item(v) for v in value])
+        else:
+            list.__setitem__(self, index, self._item(value))
+
+    def __getitem__(self, index):
+        result = list.__getitem__(self, index)
+        return type(self)(result) if isinstance(index, slice) else result
+
+    def begin(self):
+        return _ArrayCursor(self)
+
+    def cbegin(self):
+        return self.begin()
+
+    def end(self):
+        return _ArrayCursor(self, True)
+
+    def cend(self):
+        return self.end()
+
+
+class _ArrayCursor:
+    __slots__ = ("_array", "_at")
+
+    def __init__(self, array, done=False):
+        self._array = array
+        self._at = len(array) if done else 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._at >= len(self._array):
+            raise StopIteration
+        value = self._array[self._at]
+        self._at += 1
+        return value
+
+    def __eq__(self, other):
+        return isinstance(other, _ArrayCursor) and self._array is other._array and self._at == other._at
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MVectorArray(_Array):
+    _item = staticmethod(lambda x: MVector(x))
+    _blank = staticmethod(MVector)
+
+
+class MFloatVectorArray(_Array):
+    _item = staticmethod(lambda x: MFloatVector(x))
+    _blank = staticmethod(MFloatVector)
+
+
+class MPointArray(_Array):
+    _item = staticmethod(lambda x: MPoint(x))
+    _blank = staticmethod(MPoint)
+
+
+class MFloatPointArray(_Array):
+    _item = staticmethod(lambda x: MFloatPoint(x))
+    _blank = staticmethod(MFloatPoint)
+
+
+class MMatrixArray(_Array):
+    _item = staticmethod(lambda x: MMatrix(x))
+    _blank = staticmethod(MMatrix)
+
+
+class MColorArray(_Array):
+    _item = staticmethod(lambda x: MColor(x))
+    _blank = staticmethod(MColor)
