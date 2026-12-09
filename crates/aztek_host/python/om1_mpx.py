@@ -3203,3 +3203,22 @@ class MPxMayaAsciiFilterOutput:
     def text(self):
         return self._data
 
+class MPxCameraSet(MPxNode):
+    """A camera set node base: its layer, camera, scene data, active flag and order are the set's attributes."""
+
+    cameraLayer = _om1.MObject(_om2._builtin_attr("cameraLayer"))
+    camera = _om1.MObject(_om2._builtin_attr("camera"))
+    sceneData = _om1.MObject(_om2._builtin_attr("sceneData"))
+    active = _om1.MObject(_om2._builtin_attr("active"))
+    order = _om1.MObject(_om2._builtin_attr("order"))
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def type(self):
+        return MPxNode.kCameraSetNode
+
+    @staticmethod
+    def className():
+        return "MPxCameraSet"
+
