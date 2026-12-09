@@ -8382,6 +8382,37 @@ class MaterialInputData:
             self.shininess, self.ambient, self.diffuse, self.emission, self.specular, self.hasTransparency)
 
 
+class MTopologyClusterNode:
+    """A node of a topology evaluation cluster. The host evaluates its dependency graph directly and keeps no
+    topology clusters, so a cluster node stands for the one a caller builds: its evaluator is a fresh base evaluator,
+    its owner graph is empty and asMObject answers the object the node was made from or a null object."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, node=None):
+        self._node = MObject(node) if isinstance(node, MObject) else MObject()
+
+    def evaluator(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        try:
+            import aztek.OpenAztekMPx as _ompx
+            return _ompx.MPxTopologyEvaluator()
+        except Exception:
+            return None
+
+    def ownerGraph(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MEvaluationGraph()
+
+    def asMObject(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MObject(self._node) if isinstance(self._node, MObject) else MObject()
+
+    @staticmethod
+    def className():
+        return "MTopologyClusterNode"
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)

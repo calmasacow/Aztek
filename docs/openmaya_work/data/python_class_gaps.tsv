@@ -256,7 +256,7 @@ MTime	maya.OpenMaya	present	29	72	0
 MTimeArray	maya.OpenMaya	present	20	22	0			
 MTimer	maya.OpenMaya	present	9	4	0			
 MTimerMessage	maya.OpenMaya	present	4	14	0			
-MTopologyClusterNode		missing class	4	0	4	(whole class)		
+MTopologyClusterNode	maya.OpenMaya	present	4	4	0			
 MTransformationMatrix	maya.OpenMaya	present	44	55	0			kTolerance
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
