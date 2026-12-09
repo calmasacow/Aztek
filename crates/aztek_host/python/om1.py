@@ -3245,6 +3245,39 @@ class MEvaluationGraph:
         return "MEvaluationGraph"
 
 
+class MEvaluationManager:
+    """What the evaluation manager is doing.
+
+    The host evaluates its dependency graph directly and has no separate evaluation graph, so graph construction is
+    never active and no evaluation runs in a separate execution. Its evaluationManager setting is real, so asking
+    about a manager follows the mode a script set.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def graphConstructionActive():
+        return False
+
+    @staticmethod
+    def evaluationManagerActive(context=None):
+        try:
+            mode = _om2._cmds.evaluationManager(query=True, mode=True)
+            if isinstance(mode, (list, tuple)):
+                mode = mode[0] if mode else "off"
+            return str(mode) != "off"
+        except Exception:
+            return False
+
+    @staticmethod
+    def evaluationInExecution(context=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationManager"
+
+
 class MGraphNodeIterator:
     """Walks the evaluation nodes of a custom evaluator's cluster.
 
