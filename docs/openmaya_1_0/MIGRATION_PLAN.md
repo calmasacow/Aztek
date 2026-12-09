@@ -115,6 +115,12 @@ Proves:
 
 Go/no-go on Approach A is a written deliverable. Approach B triggers are named in advance.
 
+**Progress (09/12/2026).** The unit classes (`MAngle`, `MDistance`, `MTime`, `MTimeArray`) are independent of 2.0 and
+green in `0efc21bd`. The value group was attempted and reverted: 2.0 methods check `isinstance` against their own value
+classes, and `_to1` converts by `__class__` assignment, so a 1.0 value class that is not a 2.0 subclass breaks both.
+The value group is blocked on a type bridge. See `PILOT_FINDINGS.md`. Do not restart it until the bridge is chosen and
+measured.
+
 ### Phase 2 — Generator and gates
 
 - manifest schema and generated constant tables;
@@ -190,6 +196,7 @@ behavior work follows the existing Tier estimates.
 | The host ABI cannot express the C++ surface | Phase 0 coverage, pilot, Approach B fallback |
 | Kit-header logic is not in the ABI | Move it into the core or port it, with a test comparing C++ |
 | Callbacks, MPx, object lifetime, GIL | Pilot includes a callback and `MPxCommand` before Phase 3 |
+| Value types break `isinstance` and `_to1` when detached from 2.0 | Choose and measure a type bridge first; see `PILOT_FINDINGS.md` |
 | 2.0 work resumes and deepens the dependency | Freeze section here, `AGENTS.md` rule, `CLAUDE.md` mirror, subagent rules |
 | Existing 1.0 classes regress during migration | Golden tests, one class group per change, no big-bang |
 | Estimates drift | Pilot produces the factor; re-estimate at the end of Phases 0 and 1 |
