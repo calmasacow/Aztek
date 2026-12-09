@@ -180,7 +180,7 @@ MNurbsIntersector	maya.OpenMaya	present	8	6	0
 MObject	maya.OpenMaya	present	9	6	0			
 MObjectArray	maya.OpenMaya	present	20	22	0			
 MObjectHandle	maya.OpenMaya	present	11	7	0			
-MObjectSetMessage		missing class	2	0	2	(whole class)		
+MObjectSetMessage	maya.OpenMaya	present	2	12	0			
 MOpenCLBuffer	maya.OpenMaya	present	8	5	0			
 MOpenCLInfo	maya.OpenMaya	present	10	10	0			
 MPaintMessage		missing class	2	0	2	(whole class)		

@@ -777,6 +777,22 @@ class MNodeMessage(MMessage):
         return _msg_add("keyable", function, clientData, {"kind": "keyableOverride", "node": n}, n)
 
 
+class MObjectSetMessage(MMessage):
+    """The set-membership callback. The host has no set-member change feed, so the callback is held against the set
+    node and can be removed, and is never called."""
+
+    @staticmethod
+    def addSetMembersModifiedCallback(node, function, clientData=None):
+        n = _msg_node(node)
+        id = _local_callback("setMembersModified", function, clientData)
+        _msg_regs[id]["node"] = n
+        return id
+
+    @staticmethod
+    def className():
+        return "MObjectSetMessage"
+
+
 class MEventMessage(MMessage):
     @staticmethod
     def addEventCallback(eventName, function, clientData=None):
@@ -804,7 +820,7 @@ class MEventMessage(MMessage):
         return list(_cmds.scriptJob(listEvents=True) or [])
 
 
-def _msg_v1(cls, name):
+def _msg_v1(cls, name, base=None):
     """The 1.0 class: the same calls, its callbacks given 1.0 values and check answers through a pointer."""
 
     def wrap(f):
@@ -821,7 +837,9 @@ def _msg_v1(cls, name):
     for k in dir(cls):
         if k.startswith("add"):
             ns[k] = wrap(getattr(cls, k))
-    return type(name, (cls,), ns)
+        elif base is not None and k == "className":
+            ns[k] = staticmethod(getattr(cls, k))
+    return type(name, (base or cls,), ns)
 
 
 def _job_callback(kind, function, clientData, jobs):

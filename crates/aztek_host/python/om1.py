@@ -7416,6 +7416,7 @@ def _mm_node_callbacks(node, ids=None):
 
 MMessage = _om2._msg_v1(_om2.MMessage, "MMessage")
 MMessage.nodeCallbacks = staticmethod(_mm_node_callbacks)
+MObjectSetMessage = _om2._msg_v1(_om2.MObjectSetMessage, "MObjectSetMessage", MMessage)
 MSceneMessage = _om2._msg_v1(_om2.MSceneMessage, "MSceneMessage")
 MDGMessage = _om2._msg_v1(_om2.MDGMessage, "MDGMessage")
 MDagMessage = _om2._msg_v1(_om2.MDagMessage, "MDagMessage")
@@ -7427,7 +7428,7 @@ MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
+for _c in (MMessage, MObjectSetMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c
