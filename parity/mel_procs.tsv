@@ -411,14 +411,14 @@ AEcacheInfoReplace		string $cacheName	AEcacheFileTemplate.mel	done	scripts/AETem
 AEcachePathNew		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcachePathReplace		string $cachePath	AEcacheFileTemplate.mel	done	scripts/AETemplates/AEcacheFileTemplate.mel; crates/aztek_host/tests/procs_ae_cache_file_template.rs
 AEcalculatePixelAspect	float	string $devAspect, string $x, string $y	AEresolutionTemplate.mel	done	scripts/AETemplates/AEresolutionTemplate.mel; crates/aztek_host/tests/procs_ae_resolution_template.rs
-AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraClipNew		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraClipReplace		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
-AEcameraDisplayGateMaskColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraDisplayGateMaskColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraDisplayGateMaskOpacityNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraDisplayGateMaskOpacityReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraDisplayGateMaskColorNew		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraDisplayGateMaskColorReplace		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraDisplayGateMaskOpacityNew		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraDisplayGateMaskOpacityReplace		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraDisplayImagePlane			AEcameraShowImagePlane.mel	missing	
 AEcameraFilmApertureNew		string $hor, string $ver	AEcameraFilmApertureNew.mel	missing	
 AEcameraFilmApertureReplace		string $hor, string $ver	AEcameraFilmApertureNew.mel	missing	
@@ -435,11 +435,11 @@ AEcameraListNew			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderG
 AEcameraListReplace			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEcameraMatrixNew		string $plugCameraMatrix	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
 AEcameraMatrixReplace		string $plugCameraMatrix	AElodGroupTemplate.mel	done	scripts/AETemplates/AElodGroupTemplate.mel; crates/aztek_host/tests/procs_ae_lod_group_template.rs
-AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraNodeCountReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraPrecompTemplateFilePathCB	int	string $fileAttribute, string $fileName, string $fileType	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraPrecompTemplateFilePathNew		string $fileAttribute	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
-AEcameraPrecompTemplateFilePathReplace		string $fileAttribute	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraNodeCountReplace		string $plug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraPrecompTemplateFilePathCB	int	string $fileAttribute, string $fileName, string $fileType	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraPrecompTemplateFilePathNew		string $fileAttribute	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraPrecompTemplateFilePathReplace		string $fileAttribute	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEcameraReshowImagePlane		string $list	AEcameraShowImagePlane.mel	missing	
 AEcameraSetDeleteControls			AEcameraSetTemplate.mel	missing	
@@ -521,7 +521,7 @@ AEcgfxShader_vertexAttributePopup		int $iLayout, int $iVertexAttribute	AEcgfxSha
 AEcgfxShader_vertexAttributeText		int $iLayout, int $iVertexAttribute, string $sText	AEcgfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEcgfxShader_vertexAttributeUpdate		int $iLayout, int $bReuse, int $nShow	AEcgfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEcgfxVectorTemplate		string $node	AEcgfxVectorTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-AEchangeCameraNodeCount		string $camera, string $nodeCountFullPath	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEchangeCameraNodeCount		string $camera, string $nodeCountFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEchangeFloatingPointRenderTargetFormat			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEchangeHorizontalFilmAperture		string $hor, string $hApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
 AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstancerNew.mel	done	scripts/AETemplates/AEdynParticleInstancerNew.mel; crates/aztek_host/tests/procs_ae_dyn_particle_instancer_new.rs
@@ -828,7 +828,7 @@ AEfieldNoScroll		string $nodeName	AEfieldNoScroll.mel	missing
 AEfieldSpecialEffects		string $nodeName	AEfieldSpecialEffects.mel	missing	
 AEfieldTemplate		string $nodeName	AEfieldTemplate.mel	missing	
 AEfieldVolume		string $nodeName	AEfieldVolume.mel	missing	
-AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEfileTemplate		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEfileTextureBrowser		string $cmd, string $nodeName, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEfileTextureCheckUseUvTilesUI		string $nodeName, string $parent	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
@@ -7952,8 +7952,8 @@ getCurrentExecuterControl	string		scriptEditorPanel.mel	done	scripts/startup/scr
 getCurrentExecuterFilename	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getCurrentExecuterTabLabel	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getCurrentExecuterTabType	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-getCurrentNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-getCurrentNodeEditorPanel	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+getCurrentNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+getCurrentNodeEditorPanel	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 getCurrentOcean	string		getCurrentOcean.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOceanFoam	string		getCurrentOceanFoam.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOceanOrPond	string		getCurrentOceanOrPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -8133,7 +8133,7 @@ getPoseEditorTreeviewSelection	string[]	int $scope	getPoseEditorTreeviewSelectio
 getPreferredRenderingEngine	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPresetFiles	int	string $fileList[], string $ppath	presetMenuForDir.mel	missing	
-getPrimaryNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+getPrimaryNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads a connected HIKProperty2State or the first one
 getPublishedEffectNode	string	string $container, string $name	getEffectsAssets.mel	missing	
 getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing	
@@ -8571,9 +8571,9 @@ hikGetRigIKNodes	string[]	string $character	hikControlRigUtils.mel	done	hik_cont
 hikGetRigIkNodes	string[]	string $pCharacter	hikCharacterControlsUtils.mel	done	scripts/others/hikCharacterControlsUtils.mel; crates/aztek_host/tests/procs_hik_character_controls_utils.rs
 hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	done	scripts/others/hikRigDisplayUtils.mel; crates/aztek_host/tests/procs_hik_rig_display_utils.rs
 hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
-hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	native command
 hikGetSkeletonGeneratorNode	string	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
-hikGetSkeletonNodes	string[]	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikGetSkeletonNodes	string[]	string $pCharacter	hikSkeletonUtils.mel	done	native command
 hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetSolverFromNode	string	string $node	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetSolverNodeFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	done	scripts/others/hikCharacterControlsUtils.mel; crates/aztek_host/tests/procs_hik_character_controls_utils.rs
@@ -8637,7 +8637,7 @@ hikPostSceneReadEvent		int $fileVersion, string $charNodes[]	hikCallbackOperatio
 hikReadCharPoseFileOntoSkeletonGeneratorNode		string $skeletonGeneratorNode, string $poseFileName	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikReadCharPoseFromSkeletonGeneratorNode		string $pCharacter, string $skeletonGeneratorNode, float $characterScale	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikReadDefaultCharPoseFileOntoSkeletonGeneratorNode		string $skeletonGeneratorNode	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
-hikReadStancePoseTRSOffsets		string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikReadStancePoseTRSOffsets		string $pCharacter	hikSkeletonUtils.mel	done	native command
 hikReadStancePoseTRSOffsetsForNode		string $pCharacter, int $nodeId	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikRebuildBoneAssignments		string $characterName	hikDefinitionUI.mel	missing	
 hikRecursiveParentSkeleton		string $pCharacter, int $nodeId	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
@@ -8714,10 +8714,10 @@ hikUpdateBakeMenu			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterC
 hikUpdateCharacterControlsUI		int $updateCurrentSource	hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikUpdateCharacterControlsUICallback			hikCallbackOperations.mel	missing	
 hikUpdateCharacterControlsUIEvalDeferred			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
-hikUpdateCharacterList			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikUpdateCharacterList			hikCharacterControlsUI.mel	done	native command
 hikUpdateCharacterListCallback			hikCallbackOperations.mel	missing	
 hikUpdateCharacterMenu			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
-hikUpdateContextualUI			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikUpdateContextualUI			hikCharacterControlsUI.mel	done	native command
 hikUpdateControlRigButtonState			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateControlRigConfig			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikUpdateControlRigPinningButtons			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
@@ -8725,9 +8725,9 @@ hikUpdateControlRigSliders			hikControlRigUI.mel	done	scripts/others/hikControlR
 hikUpdateControlRigUI			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateCreateMenu			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikUpdateCurrentCharacterFromScene			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
-hikUpdateCurrentCharacterFromUI			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikUpdateCurrentCharacterFromUI			hikCharacterControlsUI.mel	done	native command
 hikUpdateCurrentSkeleton			hikSkeletonUI.mel	missing	
-hikUpdateCurrentSourceFromUI			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikUpdateCurrentSourceFromUI			hikCharacterControlsUI.mel	done	native command
 hikUpdateCustomRigAssignedMappings		string $character	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikUpdateCustomRigConfig			hikCustomRigOperations.mel	done	scripts/others/hikCustomRigOperations.mel; crates/aztek_host/tests/procs_hik_custom_rig_operations.rs
 hikUpdateCustomRigConfigFromFile		string $configFilename	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
@@ -8746,7 +8746,7 @@ hikUpdateSkeletonFromSkeletonGeneratorNode		string $pCharacter, float $character
 hikUpdateSkeletonGeneratorCharacterScale			hikSkeletonUI.mel	missing	
 hikUpdateSkeletonNodes		string $pCharacter, string $skeletonGeneratorNode	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikUpdateSkeletonUI			hikSkeletonUI.mel	done	native command
-hikUpdateSourceList			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikUpdateSourceList			hikCharacterControlsUI.mel	done	native command
 hikUpdateStatusLineUI			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikValidateSkeleton	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikWriteSkeletonPoseFile		string $skeletonGeneratorNode, string $filePath	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
@@ -10308,69 +10308,69 @@ nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native comm
 nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeDblClickCallback		string $editor, string $node	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeDropCallback		string $editor, string $srcNode, string $dstNode, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
-nodeEdAddCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdAddCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdAddOnCreate		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdAddSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdBuildContextHelpItems		string $nameRoot, string $menuParent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdBuildPanelMenus		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdAddSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdBuildContextHelpItems		string $nameRoot, string $menuParent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdBuildPanelMenus		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdClearAll		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdCloseTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCloseTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdCopy			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdCreateCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdCreateDisplayMarkingMenu	string	string $ned, string $parent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdCreateNodeCommand		string $nodeType	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdCreateTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCreateCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdCreateDisplayMarkingMenu	string	string $ned, string $parent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdCreateNodeCommand		string $nodeType	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdCreateTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdCut			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdDeleteCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdFloatOption		string $ned, string $option, float $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdFrameLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdGraph		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdGraphControl		string $ned, string $graphCmd	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdHighlightConnections		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdIncreaseTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdInitCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdIntOption		string $ned, string $option, int $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdDeleteCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdFloatOption		string $ned, string $option, float $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdFrameLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdGraph		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdGraphControl		string $ned, string $graphCmd	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdHighlightConnections		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdIncreaseTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdInitCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdIntOption		string $ned, string $option, int $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdKeyPressCommand	int	string $ned, string $key	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdKeyReleaseCommand	int	string $ned, string $key	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdLockImage	string	string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdMenuOption		string $ned, string $option, string $menuItem	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdMenuOption		string $ned, string $option, string $menuItem	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdPaste			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdReduceTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdRemoveCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdRemoveSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdRenameTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdReduceTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdRemoveCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdRemoveSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdRenameTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdRenderSwatches		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdSaveStateCallback	string	string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdSelect		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdSetTraversalDepth		string $ned, int $depth	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdShowDisplayMarkingMenu	int	string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdShowShapes		string $ned, int $shapes, int $sgShapes	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdStringOption		string $ned, string $option, string $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSaveStateCallback	string	string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdSelect		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdSetTraversalDepth		string $ned, int $depth	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdShowDisplayMarkingMenu	int	string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdShowShapes		string $ned, int $shapes, int $sgShapes	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdStringOption		string $ned, string $option, string $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdSyncControls		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdSyncImage	string	string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdSyncMenu		string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdSyncShapeMenuState		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdToggleCreateNode			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdToggleLockUnlock		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdToggleOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdToggleSyncSelection		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdToggleTitleMode		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleCreateNode			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdToggleLockUnlock		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdToggleOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdToggleSyncSelection		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdToggleTitleMode		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEdUpdateUIByTab		string $ned, string $showMenu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdWindowAddCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEdWindowRemoveCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
-nodeEditorPanel		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleBookmarkIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleCreateNode		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleDepthTraversalIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleDisplayIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleFilterUI		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleGridIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleLayoutIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleLodIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
-nodeEditorToggleRegraphIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorPanel		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleBookmarkIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleCreateNode		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleDepthTraversalIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleDisplayIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleFilterUI		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleGridIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleLayoutIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleLodIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorToggleRegraphIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
 nodeEditorWindow	string		nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEditorWindowClosed		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs

@@ -238,3 +238,11 @@ fn the_precomp_browser_and_colour_controls_work() {
         json!(3)
     );
 }
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/ae_camera_template_common.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
