@@ -7952,8 +7952,8 @@ getCurrentExecuterControl	string		scriptEditorPanel.mel	done	scripts/startup/scr
 getCurrentExecuterFilename	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getCurrentExecuterTabLabel	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getCurrentExecuterTabType	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-getCurrentNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-getCurrentNodeEditorPanel	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+getCurrentNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+getCurrentNodeEditorPanel	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 getCurrentOcean	string		getCurrentOcean.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOceanFoam	string		getCurrentOceanFoam.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOceanOrPond	string		getCurrentOceanOrPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -8133,7 +8133,7 @@ getPoseEditorTreeviewSelection	string[]	int $scope	getPoseEditorTreeviewSelectio
 getPreferredRenderingEngine	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPresetFiles	int	string $fileList[], string $ppath	presetMenuForDir.mel	missing	
-getPrimaryNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+getPrimaryNodeEditor	string		nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads a connected HIKProperty2State or the first one
 getPublishedEffectNode	string	string $container, string $name	getEffectsAssets.mel	missing	
 getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing	
@@ -10308,69 +10308,69 @@ nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native comm
 nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeDblClickCallback		string $editor, string $node	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
 nodeDropCallback		string $editor, string $srcNode, string $dstNode, string $mod	hyperUserInit.mel	done	scripts/others/hyperUserInit.mel; crates/aztek_host/tests/procs_hyper_user_init.rs
-nodeEdAddCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdAddOnCreate		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; adds the selection when the option is on; the host has no create-node-on-create hook
-nodeEdAddSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdBuildContextHelpItems		string $nameRoot, string $menuParent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdBuildPanelMenus		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdClearAll		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; removes unselected nodes from the view, as the host has no clear-all graph command
-nodeEdCloseTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdCopy			nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; keeps the selection as the node clipboard; the host has no node-editor clipboard
-nodeEdCreateCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdCreateDisplayMarkingMenu	string	string $ned, string $parent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdCreateNodeCommand		string $nodeType	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdCreateTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdCut			nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; keeps the selection as the node clipboard and deletes it; the host has no node-editor clipboard
-nodeEdDeleteCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdFloatOption		string $ned, string $option, float $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdFrameLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdGraph		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdGraphControl		string $ned, string $graphCmd	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdHighlightConnections		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdIncreaseTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdInitCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdIntOption		string $ned, string $option, int $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdKeyPressCommand	int	string $ned, string $key	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; handles f only; the host has no general node-editor key map
-nodeEdKeyReleaseCommand	int	string $ned, string $key	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; no key release action is needed by the host
-nodeEdLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdLockImage	string	string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; returns an icon name; the host has no lock icon resource
-nodeEdMenuOption		string $ned, string $option, string $menuItem	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdPaste			nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; duplicates the kept nodes; the host has no node-editor clipboard
-nodeEdReduceTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdRemoveCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdRemoveSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdRenameTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdRenderSwatches		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; sets a swatch-size option; the host draws the swatches
-nodeEdSaveStateCallback	string	string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdSelect		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdSetTraversalDepth		string $ned, int $depth	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdShowDisplayMarkingMenu	int	string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdShowShapes		string $ned, int $shapes, int $sgShapes	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdStringOption		string $ned, string $option, string $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdSyncControls		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; rebuilds the local menu; the native panel has no control sync
-nodeEdSyncImage	string	string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; returns an icon name; the host has no sync icon resource
-nodeEdSyncMenu		string $ned, string $menu	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; builds the panel menu when it is absent
-nodeEdSyncShapeMenuState		string $ned	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; keeps the shape option state
-nodeEdToggleCreateNode			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdToggleLockUnlock		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdToggleOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdToggleSyncSelection		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdToggleTitleMode		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEdUpdateUIByTab		string $ned, string $showMenu	nodeEditorPanel.mel	partial	scripts/others/nodeEditorPanel.mel; syncs the menu and options; the native panel has no tab UI to update
+nodeEdAddCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdAddOnCreate		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdAddSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdBuildContextHelpItems		string $nameRoot, string $menuParent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdBuildPanelMenus		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdClearAll		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCloseTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCopy			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCreateCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCreateDisplayMarkingMenu	string	string $ned, string $parent	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCreateNodeCommand		string $nodeType	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCreateTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdCut			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdDeleteCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdFloatOption		string $ned, string $option, float $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdFrameLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdGraph		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdGraphControl		string $ned, string $graphCmd	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdHighlightConnections		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdIncreaseTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdInitCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdIntOption		string $ned, string $option, int $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdKeyPressCommand	int	string $ned, string $key	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdKeyReleaseCommand	int	string $ned, string $key	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdLayout		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdLockImage	string	string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdMenuOption		string $ned, string $option, string $menuItem	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdPaste			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdReduceTraversalDepth		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdRemoveCallback		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdRemoveSelected		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdRenameTab		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdRenderSwatches		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSaveStateCallback	string	string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSelect		string $ned, int $upstream, int $downstream	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSetTraversalDepth		string $ned, int $depth	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdShowDisplayMarkingMenu	int	string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdShowShapes		string $ned, int $shapes, int $sgShapes	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdStringOption		string $ned, string $option, string $value	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSyncControls		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSyncImage	string	string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSyncMenu		string $ned, string $menu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdSyncShapeMenuState		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleCreateNode			nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleLockUnlock		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleOption		string $ned, string $option	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleSyncSelection		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdToggleTitleMode		string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEdUpdateUIByTab		string $ned, string $showMenu	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEdWindowAddCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEdWindowRemoveCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
-nodeEditorPanel		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleBookmarkIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleCreateNode		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleDepthTraversalIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleDisplayIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleFilterUI		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleGridIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleLayoutIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleLodIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
-nodeEditorToggleRegraphIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel
+nodeEditorPanel		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleBookmarkIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleCreateNode		string $panelName	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleDepthTraversalIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleDisplayIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleFilterUI		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleGridIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleLayoutIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleLodIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
+nodeEditorToggleRegraphIcons		int $arg, string $ned	nodeEditorPanel.mel	done	scripts/others/nodeEditorPanel.mel; crates/aztek_host/tests/procs_03_12_node_editor_panel.rs
 nodeEditorWindow	string		nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEditorWindowClosed		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
