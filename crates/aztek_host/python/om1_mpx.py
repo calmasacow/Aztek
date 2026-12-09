@@ -3222,3 +3222,16 @@ class MPxCameraSet(MPxNode):
     def className():
         return "MPxCameraSet"
 
+class MPxCacheConfigRuleFilter:
+    """A cache configuration rule filter. The host keeps no cache rule list, so the hooks do nothing and a rule
+    matches nothing unless a subclass answers isMatch."""
+
+    def preRulesExecution(self):
+        return None
+
+    def postRulesExecution(self):
+        return None
+
+    def isMatch(self, evalNode):
+        return False
+
