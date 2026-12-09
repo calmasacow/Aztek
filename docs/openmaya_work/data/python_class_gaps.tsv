@@ -48,7 +48,7 @@ MDoubleArray	maya.OpenMaya	present	20	22	0
 MEdit	maya.OpenMaya	present	10	10	0			
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance
 MEvaluationGraph	maya.OpenMaya	present	6	5	0			
-MEvaluationManager		missing class	4	0	4	(whole class)		
+MEvaluationManager	maya.OpenMaya	present	4	4	0			
 MEvaluationNode	maya.OpenMaya	present	15	15	0			
 MEvaluationNodeIterator	maya.OpenMaya	present	8	5	0			
 MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoAction

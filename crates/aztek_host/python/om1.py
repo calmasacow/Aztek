@@ -11229,3 +11229,26 @@ class MFcurveEdit(MEdit):
     def className():
         return "MFcurveEdit"
 
+
+class MEvaluationManager:
+    """The evaluation manager's process-wide state. The host evaluates its dependency graph directly, so the manager is
+    never active and no graph is being constructed or executed."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def graphConstructionActive():
+        return False
+
+    @staticmethod
+    def evaluationManagerActive(context=None):
+        return False
+
+    @staticmethod
+    def evaluationInExecution(context=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationManager"
+
