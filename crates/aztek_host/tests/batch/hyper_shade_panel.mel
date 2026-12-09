@@ -1,0 +1,17 @@
+// hyperShadePanel through the bundled script, with no display: the Material Viewer menus, pane sizes and viewers.
+
+source hyperShadePanel;
+
+window hspBatchWin;
+columnLayout hspBatchCol;
+shaderballGeometryUpdate(1);
+if (`shaderballGeometryMenuChanged("hspBatchGeometryMenu")` == "")
+    error "shaderballGeometryMenuChanged did not answer.";
+if (`shaderballRendererMenuChanged("hspBatchRendererMenu")` == "")
+    error "shaderballRendererMenuChanged did not answer.";
+shaderBallRendererMenuUpdate();
+shaderballGeometryMenuChanged("hspBatchGeometryMenu");
+shaderballRendererMenuChanged("hspBatchRendererMenu");
+saveHyperShadePaneSizes("hspBatch");
+setHyperShadePaneSizes("hspBatch", "hspBatchWorkAreaForm");
+deleteUI -window hspBatchWin;

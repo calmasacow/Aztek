@@ -203,3 +203,11 @@ fn detached_windows_open() {
     assert_eq!(ok(&mut c, "optionVar -q hyperShadeOpenedShaderSource;"), json!(1));
     assert_eq!(ok(&mut c, "window -exists hspTestShaderSourceWindow;"), json!(true));
 }
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/hyper_shade_panel.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

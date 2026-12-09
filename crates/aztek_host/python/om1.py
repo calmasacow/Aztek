@@ -7432,11 +7432,17 @@ MNodeMessage = _om2._msg_v1(_om2.MNodeMessage, "MNodeMessage")
 MEventMessage = _om2._msg_v1(_om2.MEventMessage, "MEventMessage")
 MModelMessage = _om2._msg_v1(_om2.MModelMessage, "MModelMessage")
 MPolyMessage = _om2._msg_v1(_om2.MPolyMessage, "MPolyMessage")
+MCameraMessage = _om2._msg_v1(_om2.MCameraMessage, "MCameraMessage")
+MTimerMessage = _om2._msg_v1(_om2.MTimerMessage, "MTimerMessage")
 MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
+MCameraSetMessage = _om2._msg_v1(_om2.MCameraSetMessage, "MCameraSetMessage")
+MCommandMessage = _om2._msg_v1(_om2.MCommandMessage, "MCommandMessage")
+MContainerMessage = _om2._msg_v1(_om2.MContainerMessage, "MContainerMessage")
+MLockMessage = _om2._msg_v1(_om2.MLockMessage, "MLockMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MObjectSetMessage, MPaintMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
+for _c in (MMessage, MObjectSetMessage, MPaintMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, MCameraMessage, MTimerMessage):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c
@@ -8274,6 +8280,271 @@ class MProfiler:
         import os
 
         return os.cpu_count() or 1
+
+
+class MStringResource:
+    """The plug-in string table: registerString records the default text under its plugin id and key, and getString
+    answers it. Until MStringResourceId is a class of its own, an id is its (pluginId, keyString, defaultValue) triple,
+    or any object with those three attributes."""
+
+    __module__ = "aztek.OpenAztek"
+    _strings = {}
+
+    def __init__(self):
+        self._ids = []
+
+    @staticmethod
+    def _parts(id):
+        if isinstance(id, (tuple, list)) and len(id) >= 3:
+            return (str(id[0]), str(id[1])), MString(id[2])
+        try:
+            return (str(getattr(id, "pluginId")), str(getattr(id, "key"))), MString(getattr(id, "defaultValue"))
+        except AttributeError:
+            _om2._fail(status="kInvalidParameter", message="A string resource id is its pluginId, key and defaultValue")
+
+    @staticmethod
+    def registerString(id):
+        key, default = MStringResource._parts(id)
+        MStringResource._strings[key] = default
+        return MStatus()
+
+    @staticmethod
+    def getString(id, status):
+        key, default = MStringResource._parts(id)
+        if key in MStringResource._strings:
+            _st(status)
+            return MStringResource._strings[key]
+        _st(status, MStatus.kFailure)
+        return MString("")
+
+    @staticmethod
+    def className():
+        return "MStringResource"
+
+
+class MSharedPtr:
+    """A shared handle to one object. Python erases the template parameter, so a handle holds any object: get answers
+    it, bool says whether it holds one, reset drops it, and an attribute read passes through to the held object as
+    operator-> does in C++."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None):
+        if isinstance(obj, MSharedPtr):
+            self._value = obj._value
+        else:
+            self._value = obj
+
+    def get(self):
+        return self._value
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        value = self.__dict__.get("_value")
+        if value is None:
+            raise AttributeError(name)
+        return getattr(value, name)
+
+    def __eq__(self, other):
+        return self._value == (other._value if isinstance(other, MSharedPtr) else other)
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._value)
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MSharedPtr(%r)" % (self._value,)
+
+    @staticmethod
+    def className():
+        return "MSharedPtr"
+
+
+class MaterialInputData:
+    """The inputs a viewport shader receives for one material: its shininess, its four colours and whether it is
+    transparent. It is a plain value object, as the documented public attributes make it."""
+
+    __module__ = "aztek.OpenAztek"
+    shininess = 0.0
+    ambient = None
+    diffuse = None
+    emission = None
+    specular = None
+    hasTransparency = False
+
+    def __init__(self, shininess=0.0, ambient=None, diffuse=None, emission=None, specular=None, hasTransparency=False):
+        self.shininess = float(shininess)
+        self.ambient = MColor(ambient) if ambient is not None else MColor()
+        self.diffuse = MColor(diffuse) if diffuse is not None else MColor()
+        self.emission = MColor(emission) if emission is not None else MColor()
+        self.specular = MColor(specular) if specular is not None else MColor()
+        self.hasTransparency = bool(hasTransparency)
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MaterialInputData(%r, %r, %r, %r, %r, %r)" % (
+            self.shininess, self.ambient, self.diffuse, self.emission, self.specular, self.hasTransparency)
+
+
+class MTopologyClusterNode:
+    """A node of a topology evaluation cluster. The host evaluates its dependency graph directly and keeps no
+    topology clusters, so a cluster node stands for the one a caller builds: its evaluator is a fresh base evaluator,
+    its owner graph is empty and asMObject answers the object the node was made from or a null object."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, node=None):
+        self._node = MObject(node) if isinstance(node, MObject) else MObject()
+
+    def evaluator(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        try:
+            import aztek.OpenAztekMPx as _ompx
+            return _ompx.MPxTopologyEvaluator()
+        except Exception:
+            return None
+
+    def ownerGraph(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MEvaluationGraph()
+
+    def asMObject(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MObject(self._node) if isinstance(self._node, MObject) else MObject()
+
+    @staticmethod
+    def className():
+        return "MTopologyClusterNode"
+
+
+class MTemplateAction(_om2.MPxCommand):
+    """A command template: the action is the subclass, and the template's command name and syntax are class data.
+    Python has no template parameters, so a subclass sets commandName and commandSyntax, or the constructor takes
+    them. doIt records its arguments and succeeds; a subclass replaces it with the action. registerCommand and
+    deregisterCommand register the class through an MFnPlugin or a plug-in function set that already has one."""
+
+    __module__ = "aztek.OpenAztek"
+    commandName = ""
+    commandSyntax = None
+
+    def __init__(self, commandName="", commandSyntax=None):
+        _om2.MPxCommand.__init__(self)
+        if commandName:
+            self.commandName = str(commandName)
+        if commandSyntax is not None:
+            self.commandSyntax = commandSyntax
+        self._args = None
+
+    def doIt(self, args):
+        self._args = args
+        return None
+
+    def redoIt(self):
+        return self.doIt(self._args)
+
+    def undoIt(self):
+        return None
+
+    def isUndoable(self):
+        return False
+
+    @classmethod
+    def creator(cls):
+        return cls()
+
+    @classmethod
+    def syntaxCreator(cls):
+        syntax = cls.commandSyntax
+        if callable(syntax):
+            return syntax()
+        return syntax if syntax is not None else MSyntax()
+
+    @classmethod
+    def _command_name(cls):
+        return cls.commandName or cls.__name__
+
+    @classmethod
+    def _plugin_of(cls, obj):
+        if hasattr(obj, "registerCommand"):
+            return obj
+        from aztek.OpenAztekMPx import MFnPlugin
+        return MFnPlugin(obj)
+
+    @classmethod
+    def registerCommand(cls, obj):
+        try:
+            cls._plugin_of(obj).registerCommand(cls._command_name(), cls.creator, cls.syntaxCreator)
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @classmethod
+    def deregisterCommand(cls, obj):
+        try:
+            cls._plugin_of(obj).deregisterCommand(cls._command_name())
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+
+class MTemplateCommand(MTemplateAction):
+    """A template action that is undoable: the host's undo stack takes it, and a subclass supplies undoIt and redoIt
+    for its own action."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def isUndoable(self):
+        return True
+
+
+class MTemplateCreateNodeCommand(MTemplateCommand):
+    """A template command that creates a node of the template's node type (the NodeName parameter) and deletes it
+    again on undo. Without a node type it records its arguments and creates nothing."""
+
+    __module__ = "aztek.OpenAztek"
+    nodeName = ""
+
+    def __init__(self, nodeType="", commandName="", commandSyntax=None):
+        MTemplateCommand.__init__(self, commandName, commandSyntax)
+        self.nodeType = str(nodeType) if nodeType else self.nodeName
+        self._node = ""
+
+    def _create(self):
+        if not self.nodeType:
+            return ""
+        import maya.cmds as cmds
+        try:
+            self._node = cmds.createNode(self.nodeType)
+        except Exception:
+            self._node = ""
+        return self._node
+
+    def doIt(self, args):
+        self._args = args
+        self._create()
+        return None
+
+    def redoIt(self):
+        return self.doIt(self._args)
+
+    def undoIt(self):
+        if self._node:
+            import maya.cmds as cmds
+            try:
+                cmds.delete(self._node)
+            except Exception:
+                pass
+            self._node = ""
+        return None
 
 
 # The reference's 1.0 module also holds these names.
@@ -10465,6 +10736,33 @@ def _node_name_of(obj):
         return ""
 
 
+class MSetAttrEdit(MEdit):
+    """One recorded attribute-set edit: the plug that was set. The host keeps no edit records, so the plug is the one a
+    caller gives the constructor and the getters answer the documented empty forms until then."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, plug=None):
+        MEdit.__init__(self)
+        self._plug = _edit_plug(plug)
+
+    def plug(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return self._plug
+
+    def plugName(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MString("" if self._plug.isNull() else self._plug.name())
+
+    def editType(self, ReturnStatus=None):
+        _st(ReturnStatus)
+        return MEdit.kSetAttrEdit
+
+    @staticmethod
+    def className():
+        return "MSetAttrEdit"
+
+
 class MConnectDisconnectAttrEdit(MEdit):
     """One recorded connect or disconnect edit: the source and destination plugs and which of the two it is.
 
@@ -10923,6 +11221,65 @@ class MThreadPool:
         return "MThreadPool"
 
 
+class MThreadAsync:
+    """Asynchronous tasks. The host may not be reached from another thread, so createTask runs the function on the
+    calling thread and then its completion callback, and answers success; a script gets the documented sequence without
+    a second thread touching the scene."""
+
+    __module__ = "aztek.OpenAztek"
+    _running = False
+
+    @staticmethod
+    def init():
+        MThreadAsync._running = True
+        return None
+
+    @staticmethod
+    def createTask(func, data, afunc, root):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a callable")
+        if root is not None and not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a root task")
+        func(data)
+        if afunc is not None:
+            if not callable(afunc):
+                _om2._fail(status="kInvalidParameter", message="the completion callback is not callable")
+            afunc(data)
+        return None
+
+    @staticmethod
+    def release():
+        MThreadAsync._running = False
+        return None
+
+    @staticmethod
+    def className():
+        return "MThreadAsync"
+
+
+class MThreadUtils:
+    """The host's thread count and cache-line size; there is no separate pool to synchronise, so
+    syncNumOpenMPThreads does nothing."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def getNumThreads():
+        return _os.cpu_count() or 1
+
+    @staticmethod
+    def syncNumOpenMPThreads():
+        return None
+
+    @staticmethod
+    def getCacheLineSize():
+        return 64
+
+    @staticmethod
+    def className():
+        return "MThreadUtils"
+
+
 class MPointOnMesh:
     """A point on a mesh: its position, normal, face and triangle, and its barycentric weights."""
 
@@ -11142,3 +11499,174 @@ class MExternalContentLocationTable:
 
     def length(self):
         return len(self._entries)
+
+class MIffTag:
+    """A four-character IFF block tag, held most significant byte first so a word and the equivalent integer compare
+    equal. The constants are the tags an image file's groups and chunks use."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, *args):
+        if not args:
+            self._value = 0
+        elif len(args) == 1:
+            value = args[0]
+            if isinstance(value, MIffTag):
+                self._value = value._value
+            elif isinstance(value, str):
+                text = value.encode("latin-1") if hasattr(value, "encode") else value
+                if len(text) != 4:
+                    _om2._fail(status="kInvalidParameter", message="An IFF tag is four characters")
+                self._value = int.from_bytes(text, "big")
+            else:
+                self._value = int(value) & 0xFFFFFFFF
+        elif len(args) == 4:
+            self._value = 0
+            for byte in args:
+                if isinstance(byte, str) and len(byte) == 1:
+                    byte = ord(byte)
+                byte = int(byte)
+                if not 0 <= byte <= 255:
+                    _om2._fail(status="kInvalidParameter", message="Each IFF tag byte is 0 to 255")
+                self._value = (self._value << 8) | byte
+        else:
+            _om2._fail(status="kInvalidParameter", message="An IFF tag takes a word or four bytes")
+
+    def __int__(self):
+        return self._value
+
+    def __index__(self):
+        return self._value
+
+    def __eq__(self, other):
+        return isinstance(other, MIffTag) and self._value == other._value
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._value)
+
+    def __str__(self):
+        return self._value.to_bytes(4, "big").decode("latin-1")
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MIffTag(%r)" % (str(self),)
+
+
+MIffTag.kFORM = MIffTag("FORM")
+MIffTag.kCAT = MIffTag("CAT ")
+MIffTag.kLIST = MIffTag("LIST")
+MIffTag.kPROP = MIffTag("PROP")
+MIffTag.kFOR4 = MIffTag("FOR4")
+MIffTag.kFOR8 = MIffTag("FOR8")
+MIffTag.kCAT4 = MIffTag("CAT4")
+MIffTag.kCAT8 = MIffTag("CAT8")
+MIffTag.kLIS4 = MIffTag("LIS4")
+MIffTag.kLIS8 = MIffTag("LIS8")
+MIffTag.kPRO4 = MIffTag("PRO4")
+MIffTag.kPRO8 = MIffTag("PRO8")
+
+
+class MFcurveEdit(MEdit):
+    """An edit to an animation curve in a referenced or assembled file. The host keeps no edit records, so the curve
+    is the object a script gives the constructor and the getters return it and its node name."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, fcurve=None):
+        MEdit.__init__(self)
+        self._fcurve = _edit_node(fcurve)
+
+    def fcurve(self, status=None):
+        _ns_status(status)
+        return MObject(self._fcurve)
+
+    def fcurveName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._fcurve))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kFcurveEdit
+
+    @staticmethod
+    def className():
+        return "MFcurveEdit"
+
+
+class MEvaluationManager:
+    """The evaluation manager's process-wide state. The host evaluates its dependency graph directly, so the manager is
+    never active and no graph is being constructed or executed."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def graphConstructionActive():
+        return False
+
+    @staticmethod
+    def evaluationManagerActive(context=None):
+        return False
+
+    @staticmethod
+    def evaluationInExecution(context=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationManager"
+
+
+class MDAGDrawOverrideInfo:
+    """What a path's draw override asks for, with the display-type and level-of-detail constants a script compares."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kDisplayTypeNormal = 0
+    kDisplayTypeReference = 1
+    kDisplayTypeTemplate = 2
+    kLODFull = 0
+    kLODBoundingBox = 1
+
+
+_cache_rule_filters = {}
+_cache_registering_script = [False]
+
+
+class MCacheConfigRuleRegistry:
+    """The named cache rule filter creators a script or plug-in registers. A filter is held by name and can be removed;
+    the host's cache evaluator does not run rules, so a registered creator is kept but never asked for a filter."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def registerFilter(filterName, creatorFunction):
+        name = str(filterName)
+        if not name:
+            _om2._fail(status="kInvalidParameter", message="A cache rule filter needs a name")
+        if not callable(creatorFunction):
+            _om2._fail(status="kInvalidParameter", message="The cache rule filter creator is not callable")
+        _cache_rule_filters[name] = creatorFunction
+        return None
+
+    @staticmethod
+    def unregisterFilter(filterName):
+        if str(filterName) not in _cache_rule_filters:
+            _om2._fail(status="kFailure", message="No cache rule filter named %s" % (filterName,))
+        del _cache_rule_filters[str(filterName)]
+        return None
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        _cache_registering_script[0] = True
+        return None
+
+    @staticmethod
+    def registeringCallableScript():
+        return _cache_registering_script[0]
+
+    @staticmethod
+    def className():
+        return "MCacheConfigRuleRegistry"
+

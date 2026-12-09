@@ -16,23 +16,23 @@ MAutoCLEvent	maya.OpenMaya	present	14	14	0
 MAutoCLKernel	maya.OpenMaya	present	14	14	0			
 MAutoCLMem	maya.OpenMaya	present	14	8	0			
 MBoundingBox	maya.OpenMaya	present	14	11	0			
-MCacheConfigRuleRegistry		missing class	5	0	5	(whole class)		
+MCacheConfigRuleRegistry	maya.OpenMaya	present	5	5	0			
 MCacheFormatDescription	maya.OpenMaya	present	18	18	0			
 MCallbackIdArray	maya.OpenMaya	present	20	22	0			
-MCameraMessage		missing class	3	0	3	(whole class)		
-MCameraSetMessage		missing class	3	0	3	(whole class)		
+MCameraMessage	maya.OpenMaya	present	3	13	0			
+MCameraSetMessage	maya.OpenMaya	present	3	13	0			
 MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
 MColorArray	maya.OpenMaya	present	20	22	0			
-MCommandMessage		missing class	5	0	5	(whole class)		
+MCommandMessage	maya.OpenMaya	present	5	24	0			
 MCommandResult	maya.OpenMaya	present	6	16	0			
 MCommonSystemUtils		missing class	4	0	4	(whole class)		
 MComputation	maya.OpenMaya	present	12	12	0			
 MConditionMessage		missing class	4	0	4	(whole class)		
 MConnectDisconnectAttrEdit	maya.OpenMaya	present	7	21	0			
-MContainerMessage		missing class	3	0	3	(whole class)		
+MContainerMessage	maya.OpenMaya	present	3	13	0			
 MCurveAttribute	maya.OpenMaya	present	19	19	0			
 MCustomEvaluatorClusterNode	maya.OpenMaya	present	7	7	0			
-MDAGDrawOverrideInfo		missing class	0	0	0	(whole class)		
+MDAGDrawOverrideInfo	maya.OpenMaya	present	0	5	0			
 MDGContext	maya.OpenMaya	present	9	6	0			kNormal
 MDGContextGuard		missing class	2	0	2	(whole class)		
 MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAction
@@ -48,13 +48,13 @@ MDoubleArray	maya.OpenMaya	present	20	22	0
 MEdit	maya.OpenMaya	present	10	10	0			
 MEulerRotation	maya.OpenMaya	present	32	37	0			kTolerance
 MEvaluationGraph	maya.OpenMaya	present	6	5	0			
-MEvaluationManager		missing class	4	0	4	(whole class)		
+MEvaluationManager	maya.OpenMaya	present	4	4	0			
 MEvaluationNode	maya.OpenMaya	present	15	15	0			
 MEvaluationNodeIterator	maya.OpenMaya	present	8	5	0			
 MEventMessage	maya.OpenMaya	present	3	9	0			kDefaultAction; kDoAction; kDoNotDoAction
 MExternalContentInfoTable	maya.OpenMaya	present	7	5	0			
 MExternalContentLocationTable	maya.OpenMaya	present	6	4	0			
-MFcurveEdit		missing class	4	0	4	(whole class)		
+MFcurveEdit	maya.OpenMaya	present	4	18	0			
 MFileIO	maya.OpenMaya	present	66	66	0			
 MFileObject	maya.OpenMaya	present	31	35	0			
 MFloatArray	maya.OpenMaya	present	20	22	0			
@@ -143,7 +143,7 @@ MFnVolumeLight	maya.OpenMaya	present	19	19	0
 MGlobal	maya.OpenMaya	present	92	92	0			
 MGraphNodeIterator	maya.OpenMaya	present	6	5	0			
 MIffFile	maya.OpenMaya	present	15	15	0			
-MIffTag		missing class	3	0	3	(whole class)		
+MIffTag	maya.OpenMaya	present	3	12	0			
 MImage	maya.OpenMaya	present	29	29	0			
 MImageFileInfo	maya.OpenMaya	present	10	10	0			
 MInt64Array	maya.OpenMaya	present	20	20	0			
@@ -165,7 +165,7 @@ MItSubdFace	maya.OpenMaya	present	10	10	0
 MItSubdVertex	maya.OpenMaya	present	10	8	0			
 MItSurfaceCV	maya.OpenMaya	present	17	15	0			
 MIteratorType	maya.OpenMaya	present	9	10	0			
-MLockMessage		missing class	4	0	4	(whole class)		
+MLockMessage	maya.OpenMaya	present	4	43	0			
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector	maya.OpenMaya	present	6	4	0			
@@ -235,28 +235,28 @@ MRichSelection	maya.OpenMaya	present	9	10	0
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
 MScriptUtil	maya.OpenMaya	present	103	104	0			
 MSelectionList	maya.OpenMaya	present	19	20	0			
-MSetAttrEdit		missing class	4	0	4	(whole class)		
-MSharedPtr< T >		missing class	7	0	7	(whole class)		
+MSetAttrEdit	maya.OpenMaya	present	4	18	0			
+MSharedPtr< T >	maya.OpenMaya	present	7	3	0			
 MSpinLock	maya.OpenMaya	present	5	3	0			
 MStatus	maya.OpenMaya	present	13	17	0			
 MStreamUtils	maya.OpenMaya	present	12	12	0			
 MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	23	0			
-MStringResource		missing class	4	0	4	(whole class)		
+MStringResource	maya.OpenMaya	present	4	3	0			
 MStringResourceId		missing class	5	0	5	(whole class)		
 MSyntax	maya.OpenMaya	present	18	32	0			
-MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
-MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
-MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
+MTemplateAction< ActionClass, CommandName, CommandSyntax >	maya.OpenMaya	present	5	25	0			
+MTemplateCommand< CommandClass, CommandName, CommandSyntax >	maya.OpenMaya	present	1	25	0			
+MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	maya.OpenMaya	present	3	26	0			
 MTesselationParams	maya.OpenMaya	present	30	30	0			
-MThreadAsync		missing class	4	0	4	(whole class)		
+MThreadAsync	maya.OpenMaya	present	4	4	0			
 MThreadPool	maya.OpenMaya	present	6	6	0			
-MThreadUtils		missing class	3	0	3	(whole class)		
+MThreadUtils	maya.OpenMaya	present	3	4	0			
 MTime	maya.OpenMaya	present	29	72	0			
 MTimeArray	maya.OpenMaya	present	20	22	0			
 MTimer	maya.OpenMaya	present	9	4	0			
-MTimerMessage		missing class	4	0	4	(whole class)		
-MTopologyClusterNode		missing class	4	0	4	(whole class)		
+MTimerMessage	maya.OpenMaya	present	4	14	0			
+MTopologyClusterNode	maya.OpenMaya	present	4	4	0			
 MTransformationMatrix	maya.OpenMaya	present	44	55	0			kTolerance
 MTrimBoundaryArray	maya.OpenMaya	present	18	17	0			
 MTypeId	maya.OpenMaya	present	7	1	0			
@@ -269,4 +269,4 @@ MUuid	maya.OpenMaya	present	12	5	0
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
 MVectorArray	maya.OpenMaya	present	20	22	0			
 MWeight	maya.OpenMaya	present	8	5	0			
-MaterialInputData		missing class	0	0	0	(whole class)		
+MaterialInputData	maya.OpenMaya	present	0	6	0			

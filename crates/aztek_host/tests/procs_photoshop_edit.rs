@@ -59,3 +59,34 @@ fn the_help_item_is_built() {
     ok(&mut c, "buildPhotoshopEditTextureContextHelpItems \"psd\" \"psdEditHelpMenu\";");
     assert_eq!(ok(&mut c, "menu -q -numberOfItems psdEditHelpMenu;"), json!(1));
 }
+
+#[test]
+fn the_edit_window_lists_and_applies_a_file() {
+    let mut c = Core::new();
+    setup(&mut c);
+    ok(&mut c, "source photoshopEditTexture;");
+    ok(&mut c, "photoshopEditTexture();");
+    assert_eq!(ok(&mut c, "window -exists psdEditWin;"), json!(true));
+    ok(&mut c, "select -r editCube; psdEditUpdateWithSelectionChange();");
+    assert!(ok(&mut c, "global string $gEditAddedChannels[]; size($gEditAddedChannels);").as_i64().unwrap() > 0);
+
+    let file = std::env::temp_dir().join("aztek_psd_edit_test.psd").to_string_lossy().replace('\\', "/");
+    ok(&mut c, &format!("psdEditProcessSelectedAttributes(0, \"{file}\");"));
+    assert_eq!(ok(&mut c, "getAttr editPsd.fileTextureName;"), json!(file));
+    ok(&mut c, &format!("textFieldGrp -edit -text \"{file}\" psdEditFileNameTextField; psdEditFileNameChangeCmd();"));
+    ok(&mut c, "psdEditProcessAddedAndDeletedChannels(0); psdEditHandleDeletedChannels();");
+    ok(&mut c, "psdEditAssignShaderChangeScriptJobs(\"editCubeShape\"); psdEditKillShaderChangeScriptJobs();");
+    ok(&mut c, "psdEditIncludeUVSnapShotCmd(0); psdEditDetailedListCmd(); psdEditConvertSolidOptCmd(); psdEditLeftButtonCmd(); psdEditRightButtonCmd();");
+    assert_eq!(ok(&mut c, "psdEditEnableDisableUVSnapControl(\"editCubeShape\");"), json!(1));
+    ok(&mut c, "psdEditSetFactorySettings(1); psdEditWindowSaveSettingsCmd(); psdEditWindowResetSettingsCmd();");
+    ok(&mut c, "psdEditApplyCmd(); psdEditConnectedWinApplyCmd(); psdEditConnectedWinCloseCmd(); psdEditCloseCmd();");
+    assert_eq!(ok(&mut c, "window -exists psdEditWin;"), json!(false));
+}
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/photoshop_edit_texture.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

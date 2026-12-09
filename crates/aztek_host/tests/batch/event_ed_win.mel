@@ -1,0 +1,46 @@
+// eventEdWin through the bundled script, with no display: the window, lists, new/apply/delete and close.
+
+source eventEdWin;
+
+particle -n peBatchA -i 1;
+particle -n peBatchB -i 1;
+event -name peBatchEvent -count 2 -emit 3 -target peBatchB peBatchA;
+if (`window -exists eventEdWin`)
+    error "The event window existed before eventEdWin.";
+eventEdWin();
+if (!`window -exists eventEdWin`)
+    error "eventEdWin did not make its window.";
+if (`PEbuildObjectList(0)` < 2)
+    error "PEbuildObjectList did not list the particles.";
+select -r peBatchA;
+PEselectedObjectCB();
+if (`PEselectedObject()` != "peBatchA")
+    error "PEselectedObjectCB did not set the object.";
+if (`PEbuildEventList()` != 1)
+    error "PEbuildEventList did not list the event.";
+textScrollList -edit -selectItem "peBatchEvent" PEeventList;
+PEselectedEventCB();
+if (`PEselectedEventName()` != "peBatchEvent")
+    error "PEselectedEventCB did not set the event.";
+PEsetEventControls("peBatchA", "peBatchEvent");
+if (`intSliderGrp -query -value PEcollisionNum` != 2)
+    error "PEsetEventControls did not fill the collision count.";
+
+textFieldGrp -edit -text "peBatchNew" PEeventNameTF;
+PEnewEventCB();
+string $eventsAfterNew[] = `event -query -list peBatchA`;
+if (!stringArrayContains("peBatchNew", $eventsAfterNew))
+    error "PEnewEventCB did not make its event.";
+textFieldGrp -edit -text "peBatchNew" PEselectedEventTF;
+PEdeleteCB();
+string $eventsAfterDelete[] = `event -query -list peBatchA`;
+if (stringArrayContains("peBatchNew", $eventsAfterDelete))
+    error "PEdeleteCB did not delete its event.";
+PEtypeCB(1, 1);
+PEupdateObjectListCB();
+PEobjectListCB();
+PEeventListCB();
+PEapplyCB();
+PEcloseCB();
+if (`window -exists eventEdWin`)
+    error "PEcloseCB did not close the window.";
