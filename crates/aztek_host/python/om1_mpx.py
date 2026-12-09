@@ -3190,3 +3190,16 @@ class MPxTransformPreRotation(MPxTransform):
     def getPreRotation(self):
         return _om1.MQuaternion(self._matrix().preRotation())
 
+class MPxMayaAsciiFilterOutput:
+    """The stream a Maya ASCII filter's write hooks append to: `<<` adds text and `text()` reads it back."""
+
+    def __init__(self):
+        self._data = ""
+
+    def __lshift__(self, data):
+        self._data += str(data)
+        return self
+
+    def text(self):
+        return self._data
+

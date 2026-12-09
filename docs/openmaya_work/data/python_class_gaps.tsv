@@ -215,7 +215,7 @@ MPxImageFile	maya.OpenMayaMPx	present	6	4	0
 MPxImagePlane	maya.OpenMayaMPx	present	9	9	0			
 MPxMaterialInformation	maya.OpenMayaMPx	present	7	9	0			
 MPxMayaAsciiFilter	maya.OpenMayaMPx	present	6	47	0			
-MPxMayaAsciiFilterOutput		missing class	1	0	1	(whole class)		
+MPxMayaAsciiFilterOutput	maya.OpenMayaMPx	present	1	1	0			
 MPxMotionPathNode	maya.OpenMayaMPx	present	11	9	0			
 MPxMultiPolyTweakUVCommand	maya.OpenMayaMPx	present	6	28	0			
 MPxNode	maya.OpenMayaMPx	present	49	84	0			kEvaluatedDirectly; kEvaluatedIndirectly; kLeaveDirty; kPostEvaluationTypeLast
