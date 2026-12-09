@@ -251,7 +251,7 @@ MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class
 MTesselationParams	maya.OpenMaya	present	30	30	0			
 MThreadAsync		missing class	4	0	4	(whole class)		
 MThreadPool	maya.OpenMaya	present	6	6	0			
-MThreadUtils		missing class	3	0	3	(whole class)		
+MThreadUtils	maya.OpenMaya	present	3	4	0			
 MTime	maya.OpenMaya	present	29	72	0			
 MTimeArray	maya.OpenMaya	present	20	22	0			
 MTimer	maya.OpenMaya	present	9	4	0			

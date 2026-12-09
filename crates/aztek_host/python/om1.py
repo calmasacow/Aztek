@@ -10944,6 +10944,29 @@ class MThreadPool:
         return "MThreadPool"
 
 
+class MThreadUtils:
+    """The host's thread count and cache-line size; there is no separate pool to synchronise, so
+    syncNumOpenMPThreads does nothing."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def getNumThreads():
+        return _os.cpu_count() or 1
+
+    @staticmethod
+    def syncNumOpenMPThreads():
+        return None
+
+    @staticmethod
+    def getCacheLineSize():
+        return 64
+
+    @staticmethod
+    def className():
+        return "MThreadUtils"
+
+
 class MPointOnMesh:
     """A point on a mesh: its position, normal, face and triangle, and its barycentric weights."""
 
