@@ -479,3 +479,9 @@ global proc toggleRightClickMenuMetadataCheckbox()
 {
     optionVar -intValue dagRightClickMetadata (!((`optionVar -exists dagRightClickMetadata`) ? `optionVar -query dagRightClickMetadata` : 0));
 }
+
+// The Time Editor is not in the host, so no clip is picked.
+global proc timeEditorSelect(int $matchType, int $includeParent)
+{
+    warning "The Time Editor is not in the host; the selection is unchanged.";
+}

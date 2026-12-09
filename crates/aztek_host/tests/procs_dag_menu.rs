@@ -112,7 +112,7 @@ fn the_empty_host_menus_stay_empty_and_the_state_callbacks_work() {
     assert_eq!(ok(&mut c, "getActiveModelPanel();").is_string(), true);
     ok(&mut c, "select -replace stateCube; addSelectedToIsolation();");
     ok(&mut c, "maintainActiveChangeSelectMode(\"stateCube\", 0); doMenuSpringComponentSelection(\"stateCube\", \"vertex\");");
-    ok(&mut c, "paintSkinWeightsChangeSelectMode(\"stateCube\"); populateMMForPaintSkinWeights(\"stateCube\", {}); showSG(\"stateCube\");");
+    ok(&mut c, "paintSkinWeightsChangeSelectMode(\"stateCube\"); populateMMForPaintSkinWeights(\"stateCube\", {}); showSG(\"stateCube\"); timeEditorSelect(0, 0);");
     assert_eq!(ok(&mut c, "skinPaintUseColorFeedback();"), json!(1));
     assert_eq!(ok(&mut c, "skinPaintXrayJoints();"), json!(0));
     ok(&mut c, "toggleRightClickMenuMetadataCheckbox();");
