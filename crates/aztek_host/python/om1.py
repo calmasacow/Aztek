@@ -11267,3 +11267,44 @@ class MDAGDrawOverrideInfo:
     kLODFull = 0
     kLODBoundingBox = 1
 
+
+_cache_rule_filters = {}
+_cache_registering_script = [False]
+
+
+class MCacheConfigRuleRegistry:
+    """The named cache rule filter creators a script or plug-in registers. A filter is held by name and can be removed;
+    the host's cache evaluator does not run rules, so a registered creator is kept but never asked for a filter."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def registerFilter(filterName, creatorFunction):
+        name = str(filterName)
+        if not name:
+            _om2._fail(status="kInvalidParameter", message="A cache rule filter needs a name")
+        if not callable(creatorFunction):
+            _om2._fail(status="kInvalidParameter", message="The cache rule filter creator is not callable")
+        _cache_rule_filters[name] = creatorFunction
+        return None
+
+    @staticmethod
+    def unregisterFilter(filterName):
+        if str(filterName) not in _cache_rule_filters:
+            _om2._fail(status="kFailure", message="No cache rule filter named %s" % (filterName,))
+        del _cache_rule_filters[str(filterName)]
+        return None
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        _cache_registering_script[0] = True
+        return None
+
+    @staticmethod
+    def registeringCallableScript():
+        return _cache_registering_script[0]
+
+    @staticmethod
+    def className():
+        return "MCacheConfigRuleRegistry"
+
