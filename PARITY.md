@@ -7057,3 +7057,12 @@ isolation, live-surface and skin-paint calls, and the motion-trail and bounding-
 host's own commands; the Time Editor, view cube, scene assembly, art-attribute paint and subdivision-stream menus have
 no host feature and stay empty, and metadata opens the bundled metadata window. Tests are
 `crates/aztek_host/tests/procs_dag_menu.rs` with the batch script `crates/aztek_host/tests/batch/dag_menu.mel`.
+
+### Blue Pencil option callbacks (09/12/2026, #1811)
+
+`scripts/others/bpUpdateValues.mel` carries the reference's Blue Pencil option callbacks: the current tool, brush,
+pencil, eraser, arrow, ellipse, line, rectangle and text settings, the draw colour, ghosting and retime controls, and the
+tool visibility. Blue Pencil drawing contexts and nodes are out of scope, so the callbacks keep the tool, colour,
+ghosting and retime values in optionVars and cannot change drawings; that limit is in `docs/SCRIPT_GAPS.md`. The test is
+`crates/aztek_host/tests/procs_bp_update_values.rs` with the batch script
+`crates/aztek_host/tests/batch/bp_update_values.mel`.
