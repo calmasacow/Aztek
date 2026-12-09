@@ -948,3 +948,4 @@ the script uses it.
 - OpenMaya.MMutexLock: the lock is a Python lock over the host's single interpreter, not the scene's own; tryLock takes it when free and answers false while it is held.
 - OpenMaya.MFnNurbsSurfaceData: the host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the session; the inherited geometry-data calls work on that value and it is not saved with the scene.
 - OpenMaya.MFnAreaLight: create ignores UIvisible, because the host has no separate invisible creation state for a light; it makes the area light through the CreateAreaLight command, which selects it.
+- OpenMaya.MSetAttrEdit: the host keeps no edit records, so an edit carries the plug and plug name a script gives its constructor and returns them; editType is kSetAttrEdit, the plug is null and the name empty until a caller gives one, and the applied, failed and top-level flags are the MEdit state a script sets.
