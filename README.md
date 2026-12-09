@@ -624,7 +624,7 @@ On Linux that folder is `~/.config/aztek` by default, and Aztek copies existing 
 
 ## Install
 
-Packages are on the [releases page](https://github.com/srlegrand/Aztek/releases): every change to the main branch is built, and a release is made from one of those builds when it is started by hand or by a `v*` tag, numbered 2.N where N counts the changes so far. A build from source of the same commit shows the same number in Help > About. Each package goes out on its own: one whose build or check failed is left out of that release and the rest are published, and the website links every download to the newest release that has it.
+Packages are on the [releases page](https://github.com/srlegrand/Aztek/releases): every change to the main branch is built, and a release is made from one of those builds when it is started by hand or by a `v*` tag, numbered 2.N where N counts the changes so far. A build from source of the same commit shows the same number in Help > About. A release is made only when every platform's build and check pass, so every package in a release is current: if any platform fails, no release is made. The website links every download to the newest release that has it.
 
 **Updates.** On its first start Aztek asks whether to check for new versions when it starts; the answer can be changed in
 Preferences > Interface, and Help > Check for Updates works either way. The check asks GitHub for the latest release and

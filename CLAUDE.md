@@ -30,6 +30,9 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Never add AI or Claude attribution anywhere: no Co-Authored-By, session links or "Generated with" lines in commits,
   no credits in files, READMEs or comments.
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
+- A release is all platforms or none: we either support every platform for every user, or we drop it entirely. Leaving a
+  platform package out only brings issues that contain a complaint and nothing useful to development. If asked to make
+  a release partial, warn against it before changing anything.
 - `parity/` is the parity ledger (parity/README.md). After adding a command, flag, node type or attribute, run
   `cargo run -p aztek_host --example parity -- --write` and commit the changed ledger rows. Tick rows of the
   hand-checked areas as their features land. Cargo builds the parity summary from the ledger.

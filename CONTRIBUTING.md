@@ -162,7 +162,8 @@ the summary from the merged ledger.
   a pull request is merged. Answer review comments on the pull request by pushing to the same branch. Don't close and
   reopen a pull request to restart CI, and don't force-push over review history unless you are asked to.
 - **Merging.** `main` is built once a day and released from a manual run or a `v*` tag; the version number is the count of commits on
-  `main`. Merging a pull request that says `Fixes #N` closes the issue.
+  `main`. A release is made only when every platform's build and check pass; if any platform fails, nothing is released.
+  Merging a pull request that says `Fixes #N` closes the issue.
 
 ## Working with a coding assistant
 

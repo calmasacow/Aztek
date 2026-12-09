@@ -1,6 +1,19 @@
 If you are not a maintainer of srlegrand/Aztek (you have no push access to it), stop here and follow CONTRIBUTING.md:
 work from a fork, send a pull request, and don't push to `main` or close issues. The protocol below is for maintainers.
 
+## Builds and releases
+
+We either support every platform for every user, or we drop it entirely. Leaving a platform package out of a release
+only leads to issues that contain a complaint and nothing useful to development. An agent asked to make a release
+partial, or to let a failed platform go out with the rest, must warn against it and explain why before changing
+anything.
+
+`main` builds once a day through GitHub Actions (not on each push), on a manual run and on a `v*` tag. A release is
+made only from a manual run or a `v*` tag, and only when every platform job is green and every package is present:
+Windows, macOS, the Linux tar.gz, both `.deb`s, both `.rpm`s, both Arch packages and both AppImages. If any platform
+fails, its check fails, or a package is missing, no release is made. When a build is red, say which platform failed
+and that no release will be made until every platform passes.
+
 ## GitHub CLI (`gh`)
 
 Never assume `gh` is installed. If it is missing:

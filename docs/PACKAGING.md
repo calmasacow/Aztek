@@ -1,9 +1,11 @@
 # Packaging
 
 Everything is built by `.github/workflows/build.yml` once a day from main (03:07 UTC, from 28/11/2026, not on each
-push), on pull requests and on `v*` tags. A release is made only when the workflow is started by hand (tagged `v2.N.0`) or by a `v*` tag (from
-27/11/2026); other runs keep their packages as workflow artifacts. The workflow writes the version, 2.<commits on main>,
-into `Cargo.toml`'s `[workspace.package]` before building. The scripts below also run by hand.
+push), on pull requests and on `v*` tags. A release is made only when the workflow is started by hand (tagged
+`v2.N.0`) or by a `v*` tag (from 27/11/2026), and only when every platform job is green and every package is present;
+if any platform fails, no release is made. Other runs keep their packages as workflow artifacts. The workflow writes
+the version, 2.<commits on main>, into `Cargo.toml`'s `[workspace.package]` before building. The scripts below also
+run by hand.
 
 The workflow trades speed for builds that finish (from 14/11/2026):
 
@@ -107,7 +109,7 @@ Aztek runs through X11 only (`QT_QPA_PLATFORM=xcb`, XWayland on a Wayland sessio
 On 64-bit ARM, `aztek-*-aarch64.AppImage`, built the same way on GitHub's ARM runner, but in Rocky 9 with its own Qt 6
 bundled: Qt's ARM kit needs a newer C library than Rocky 8's. So it needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12,
 Raspberry Pi OS 12, Fedora 35 and later), and a Vulkan driver, or OpenGL 3.3 for the Legacy renderer alone. Its build and
-check can't fail a run or hold a release back.
+check are part of the release gate: if either fails, no release is made.
 
 For any other x86_64 Linux, and Ubuntu releases the `.deb` files aren't built for. One file with Qt, Python and its
 standard library, and the libraries a distribution may not have, inside; built on Rocky 8 so that its C library
@@ -123,7 +125,7 @@ built for another Qt at import with an ImportError naming the one to install, ra
 down.
 
 CI starts it unpacked in clean `ubuntu:24.04` and `ubuntu:rolling` containers (`verify-appimage`). A build or check
-that fails leaves that release without an AppImage rather than holding the release back.
+that fails means no release is made until it passes.
 
 The program itself must not need an OpenGL library. Qt's `Gui` target puts `libOpenGL` and `libGLX` on the link line
 of whatever links it, and with Qt's own kit the linker kept both in the program even with `--as-needed`, so it would
@@ -169,8 +171,8 @@ GPU.
 
 ## macOS
 
-Early. The `macos` job builds `aztek-macos-arm64.zip` on a `macos-15` runner (Apple silicon), for macOS 14 and later. It isn't a condition of a
-release yet: when it fails, the other packages still go out.
+Early. The `macos` job builds `aztek-macos-arm64.zip` on a `macos-15` runner (Apple silicon), for macOS 14 and later. It is a condition of a
+release: when it fails, no release is made.
 
 - `Aztek.app` carries Qt (`macdeployqt`), `libpython3.13.dylib` and `libMoltenVK.dylib` in `Contents/Frameworks`, and
   Python's standard library with PySide6/shiboken6 in `Contents/Resources/python`, and the examples in
