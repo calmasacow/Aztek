@@ -113,6 +113,39 @@ fn selection_menus_prompts_and_panels() {
     assert_eq!(ok(&mut c, "window -exists modelingToolkitWindow;"), json!(true));
 }
 
+fn ledger_names() -> Vec<String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/mel_procs.tsv")).unwrap();
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            (f.len() >= 4 && f[3] == "drInit.mel" && f[4] == "done").then(|| f[0].to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn every_ledger_procedure_is_defined() {
+    let _turn = turn();
+    let mut c = Core::new();
+    ok(&mut c, "source drInit;");
+    for name in ledger_names() {
+        assert_eq!(ok(&mut c, &format!("exists {name};")), json!(1), "{name}");
+    }
+}
+
+#[test]
+fn the_host_limited_forms_are_callable() {
+    let _turn = turn();
+    let mut c = Core::new();
+    ok(&mut c, "source drInit;");
+    assert_eq!(ok(&mut c, "dR_getTransformValues();"), json!([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]));
+    assert_eq!(ok(&mut c, "dR_getSelCurve();"), json!(""));
+    assert_eq!(ok(&mut c, "dR_performSymmetrize();"), json!(null));
+    assert_eq!(ok(&mut c, "dR_performSymmetryFlip();"), json!(null));
+    assert_eq!(ok(&mut c, "dRSaveShelves(); dRRestoreShelves(); dRShelfSizeChanged \"shelf1\";"), json!(null));
+    assert_eq!(ok(&mut c, "dR_xpmToPng(\"/tmp/dR.xpm\");"), json!("/tmp/dR.png"));
+}
+
 #[test]
 fn batch_check() {
     let _turn = turn();

@@ -231,3 +231,257 @@ global proc objectHandlesColorSets(string $item)
     }
     return ("");
 }
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menu building helpers
+//
+// The menu items are MEL: each carries the procedure that does the work. Items whose host feature is absent are left
+// out; the limitation is in docs/SCRIPT_GAPS.md.
+
+proc dagMenuItem(string $parent, string $label, string $command)
+{
+    setParent -menu $parent;
+    catchQuiet(`menuItem -label $label -command $command`);
+}
+
+proc dagMenuDivider(string $parent)
+{
+    setParent -menu $parent;
+    catchQuiet(`menuItem -divider true`);
+}
+
+// The active model panel, or the first model panel when none has focus.
+global proc string getActiveModelPanel()
+{
+    string $panel = "";
+    catchQuiet($panel = `getPanel -withFocus`);
+    if ($panel != "" && `getPanel -typeOf $panel` == "modelPanel")
+        return $panel;
+    string $panels[] = `getPanel -type "modelPanel"`;
+    return (size($panels) > 0) ? $panels[0] : "";
+}
+
+// Whether the selection holds geometry makeLive can take.
+global proc int canMakeLive()
+{
+    string $selection[] = `ls -selection`;
+    for ($item in $selection) {
+        string $shape = dagShownShape($item);
+        string $type = "";
+        catchQuiet($type = `nodeType $shape`);
+        if ($type == "mesh" || $type == "nurbsSurface")
+            return 1;
+    }
+    return 0;
+}
+
+// Add the selected geometry to the active view's isolation set.
+global proc addSelectedToIsolation()
+{
+    string $panel = getActiveModelPanel();
+    if ($panel == "")
+        return;
+    catchQuiet(`isolateSelect -state 1 -addSelected $panel`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menu item builders
+
+global proc createSelectMenuItems(string $parent, string $item, int $defaultItem)
+{
+    dagMenuItem($parent, "Select All", "select -replace " + $item);
+    dagMenuItem($parent, "Select Hierarchy", "select -hierarchy " + $item);
+    dagMenuDivider($parent);
+    string $masks[] = objectSelectMasks($item);
+    for ($mask in $masks) {
+        dagMenuItem($parent, dagMaskLabel($mask),
+            "doMenuComponentSelectionExt \"" + $item + "\" \"" + $mask + "\" " + $defaultItem);
+    }
+}
+
+global proc createActionsMenuItems(string $parent, string $item)
+{
+    dagMenuItem($parent, "Delete", "delete " + $item);
+    dagMenuItem($parent, "Duplicate", "duplicate " + $item);
+    dagMenuItem($parent, "Group", "group " + $item);
+}
+
+global proc createHistoryMenuItems(string $parent, string $item)
+{
+    dagMenuItem($parent, "Delete History", "delete -constructionHistory " + $item);
+    dagMenuItem($parent, "Freeze Transformations", "makeIdentity -apply true " + $item);
+}
+
+global proc createColorSetMenuItems(string $parent, string $item, string $shape)
+{
+    string $mesh = ($shape != "") ? $shape : dagShownShape($item);
+    if (`nodeType $mesh` != "mesh")
+        return;
+    string $sets[] = `polyColorSet -query -allColorSets $mesh`;
+    string $current = "";
+    catchQuiet($current = `polyColorSet -query -currentColorSet $mesh`);
+    for ($set in $sets) {
+        dagMenuItem($parent, (($set == $current) ? "Color Set: " : "Color Set: ") + $set,
+            "polyColorSet -currentColorSet -colorSet \"" + $set + "\" " + $mesh);
+    }
+}
+
+global proc createUVsetMenuItems(string $parent, string $item, string $shape)
+{
+    string $mesh = ($shape != "") ? $shape : dagShownShape($item);
+    if (`nodeType $mesh` != "mesh")
+        return;
+    string $sets[] = `polyUVSet -query -allUVSets $mesh`;
+    for ($set in $sets) {
+        dagMenuItem($parent, "UV Set: " + $set, "polyUVSet -currentUVSet -uvSet \"" + $set + "\" " + $mesh);
+    }
+}
+
+proc string dagLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+global proc createMemberList(string $parent, string $shape, string $streamName)
+{
+    string $shapes[] = `listRelatives -shapes $shape`;
+    if (size($shapes) == 0)
+        $shapes[0] = $shape;
+    for ($member in $shapes) {
+        dagMenuItem($parent, dagLeaf($member), "select -replace " + $member);
+    }
+}
+
+// The subdivision streams. The host has no subdiv members or streams, so the list is empty.
+global proc createStreamList(string $parent, string $item)
+{
+    return;
+}
+
+global proc createMetadataMenuItems(string $parent, string $item)
+{
+    dagMenuItem($parent, "Edit Metadata", "evalDeferred \"editMetadataWindowLayout\"");
+}
+
+// Scene assembly is not in the host, so there are no assembly items to offer.
+global proc createSceneAssemblyMenuItems(string $parent)
+{
+    return;
+}
+
+global proc createSwitchProxyMenuItems(string $parent, string $item, string $refNode)
+{
+    return;
+}
+
+// The Time Editor is not in the host, so there are no clips or clips menu.
+global proc createTimeEditorMenuItems(string $parent)
+{
+    return;
+}
+
+global proc createTimeEditorSelectClipMenuItems(int $includeParent)
+{
+    return;
+}
+
+// The view cube is not a command in the host, so its menu is empty.
+global proc createViewCubeMenuItems(string $parent)
+{
+    return;
+}
+
+global proc createFutureMenuItems(string $parent, string $item)
+{
+    return;
+}
+
+// The art-attribute paint context is not in the host, so it offers no paint items.
+global proc createArtAttrMenuItems(string $parent, string $item)
+{
+    return;
+}
+
+// The right-click menu for a DAG object: selection modes, actions, history, sets, members and metadata.
+global proc dagMenuProc(string $parent, string $object)
+{
+    if (!`objExists $object`)
+        return;
+    createSelectMenuItems($parent, $object, 0);
+    dagMenuDivider($parent);
+    createActionsMenuItems($parent, $object);
+    createHistoryMenuItems($parent, $object);
+    createColorSetMenuItems($parent, $object, "");
+    createUVsetMenuItems($parent, $object, "");
+    createMemberList($parent, $object, "");
+    createStreamList($parent, $object);
+    createMetadataMenuItems($parent, $object);
+    createSceneAssemblyMenuItems($parent);
+    createSwitchProxyMenuItems($parent, $object, "");
+    createTimeEditorMenuItems($parent);
+    createViewCubeMenuItems($parent);
+    createFutureMenuItems($parent, $object);
+}
+
+// Keep the component mode that is active when the menu changes it.
+global proc maintainActiveChangeSelectMode(string $item, int $defaultItem)
+{
+    if (`selectMode -query -object`) {
+        catchQuiet(`hilite -replace $item`);
+        catchQuiet(`selectMode -component`);
+    } else {
+        catchQuiet(`eval ("hilite " + $item)`);
+    }
+    catchQuiet(`selectType -allComponents false`);
+}
+
+global proc doMenuSpringComponentSelection(string $item, string $mask)
+{
+    int $noDefault = 0;
+    doMenuComponentSelectionExt($item, $mask, $noDefault);
+}
+
+global proc paintSkinWeightsChangeSelectMode(string $item)
+{
+    if (`exists setToolTo`)
+        catchQuiet(`setToolTo paintSkinWeightsContext`);
+    if ($item != "")
+        catchQuiet(`select -replace $item`);
+}
+
+global proc populateMMForPaintSkinWeights(string $item, string $radialPositionUsed[])
+{
+    string $positions[] = { "Top", "Upper Right", "Right", "Lower Right", "Bottom", "Lower Left", "Left", "Upper Left" };
+    optionVar -stringValue dagSkinPaintRadial (stringArrayToString($positions, ";"));
+    optionVar -stringValue dagSkinPaintItem $item;
+}
+
+global proc showSG(string $item)
+{
+    string $groups[] = `listConnections -type shadingEngine $item`;
+    if (size($groups) > 0)
+        catchQuiet(`select -replace $groups[0]`);
+}
+
+global proc int skinPaintUseColorFeedback()
+{
+    return (`optionVar -exists dagSkinPaintColorFeedback`) ? `optionVar -query dagSkinPaintColorFeedback` : 1;
+}
+
+global proc int skinPaintXrayJoints()
+{
+    return (`optionVar -exists dagSkinPaintXrayJoints`) ? `optionVar -query dagSkinPaintXrayJoints` : 0;
+}
+
+global proc toggleRightClickMenuMetadataCheckbox()
+{
+    optionVar -intValue dagRightClickMetadata (!((`optionVar -exists dagRightClickMetadata`) ? `optionVar -query dagRightClickMetadata` : 0));
+}
+
+// The Time Editor is not in the host, so no clip is picked.
+global proc timeEditorSelect(int $matchType, int $includeParent)
+{
+    warning "The Time Editor is not in the host; the selection is unchanged.";
+}

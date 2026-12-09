@@ -70,6 +70,25 @@ fn text_export_and_window_cleanup() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+fn ledger_names() -> Vec<String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/mel_procs.tsv")).unwrap();
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            (f.len() >= 4 && f[3] == "blindDataEditor.mel" && f[4] == "done").then(|| f[0].to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn every_ledger_procedure_is_defined() {
+    let mut c = Core::new();
+    ok(&mut c, "source blindDataEditor;");
+    for name in ledger_names() {
+        assert_eq!(ok(&mut c, &format!("exists {name};")), json!(1), "{name}");
+    }
+}
+
 #[test]
 fn batch_check() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/blind_data_editor.mel");

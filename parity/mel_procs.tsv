@@ -2063,8 +2063,8 @@ AEscriptFileBrowser		string $cmd	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAU
 AEscriptFileNew		string $fileAttr	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEscriptFileReplace		string $fileAttr	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEscriptTemplate		string $nodeName	AEscriptTemplate.mel	missing	
-AEsculptTemplate		string $nodeName	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own sculpt page; the script template is recorded through editorTemplate but not drawn by the host
-AEsculptTemplateAdvance			AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own advanced section; the script section is recorded but not drawn by the host
+AEsculptTemplate		string $nodeName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+AEsculptTemplateAdvance			AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 AEsequenceManagerTemplate		string $nodeName	AEsequenceManagerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEsequencerDimFrames		string $nodeName	AEsequencerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEsequencerTemplate		string $nodeName	AEsequencerTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3420,7 +3420,7 @@ addSelectedAEFilter			addSelectedAEFilter.mel	missing
 addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	done	scripts/others/hyperShadeBinPopupMenuUI.mel; crates/aztek_host/tests/procs_hyper_shade_bin_popup_menu_ui.rs
 addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/addSelectedToEditor.mel
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
-addSelectedToIsolation			dagMenuProc.mel	missing	
+addSelectedToIsolation			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
 addShelfSeparator			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
@@ -4183,49 +4183,49 @@ batchRenderWindow			batchRenderWindow.mel	missing
 bdeAddCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeAddQcPopup		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeAddQueryColorRow	string	string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeApplyData			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string, binary and offset/scale apply are not stored by the host
-bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string and binary are refused by the host
+bdeApplyData			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeChangeApplyType		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeChangeCanvas		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
-bdeChangeColorData		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the colour-data index is kept
-bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
-bdeChangedPreset		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; remembers the chosen session preset
+bdeChangeCanvas		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangeColorData		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeChangedPreset		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeChangedQcPopup		string $layout, int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeChangedValue		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeClearViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeClosedWindow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host has no false-colour shader for blind data
+bdeColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeCreateCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeDeleteApplyUI			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeDeleteCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeDoQueryColor		int $doColor	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the query runs; false colour is not in the host
+bdeDoQueryColor		int $doColor	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeDumpTemplates			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeEditTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeExportTemplates			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; serializes the session templates as text
+bdeExportTemplates			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeFacetMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeForceRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeForceRefresh		string $windowName	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeInitCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeKillViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the flag
+bdeKillViewSelectedSJ			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeNewDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeNewQcRow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeNewTemplate		int $clearType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdePaintOptions			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the paint option state is kept; no blind-data paint tool is in the host
-bdePaintValues			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; applies the numeric template; no paint tool
-bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL list, not the query-colour multi list
-bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes MEL tabs when they exist
-bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; names a MEL tab
-bdeQcChangeType		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query type state
-bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; enables a MEL value field
-bdeQcChangedValue		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query value state
-bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes the MEL list
-bdeQcDeleteRow		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a query row
-bdeQcDoColorSwap		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; swaps the kept colour strings
-bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value chooser window
-bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value tab
-bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the select options string
-bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps a query-row value
-bdeQuery			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; reads the first attribute of the current template; string and binary are not stored
+bdePaintOptions			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdePaintValues			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangeType		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcChangedValue		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDeleteRow		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcDoColorSwap		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeQuery			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildApply			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildApplyTab	string	int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
@@ -4234,33 +4234,33 @@ bdeRebuildQueryColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.m
 bdeRebuildTextScrollLists			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRebuildViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeRefreshFromOptionVars			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeRefreshViewSelected			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the view reads the numeric blind data of the current template
+bdeRefreshViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRemoveCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeRemoveColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host stores numeric blind data only and has no false-colour or preset-file store; the states and lists stand in
+bdeRemoveColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeRemoveDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeSaveEditedTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeSaveTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeSetQcValues		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the current query-row values
-bdeStartViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the flag is kept; no selection scriptJob is started
-bdeTBuildDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL descriptor row
-bdeTClearDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
-bdeTCollapseAndClearDescriptors			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
-bdeTDeletePreset		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a session preset
-bdeTDestroyPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the session presets
+bdeSetQcValues		string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeStartViewSelectedSJ			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTBuildDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTClearDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTCollapseAndClearDescriptors			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTDeletePreset		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTDestroyPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTDisableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTEnableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTFillDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills a MEL descriptor row
-bdeTFillPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills the MEL preset list
+bdeTFillDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTFillPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTFreeSetChanged			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTIdChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTNameListChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTNewPreset			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; presets are session records; the host has no preset file format
-bdeTOpenDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; opens a MEL descriptor row
-bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; range fields are MEL state; the host has no ranged blind-data attribute
-bdeTRebuildPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; rebuilds the MEL preset list
+bdeTNewPreset			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTOpenDescriptor		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
+bdeTRebuildPresets			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeTTypeNameChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bdeTValueChanged		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
-bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; writes the template text, not the reference template format
+bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel; crates/aztek_host/tests/procs_03_12_blind_data_editor.rs; docs/SCRIPT_GAPS.md
 bdeVertexMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 beginManuallySetSelect			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel; crates/aztek_host/tests/procs_namespace_editor.rs
 bestPlaneTexturingProperties			bestPlaneTexturingProperties.mel	missing	
@@ -4406,34 +4406,34 @@ boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	done	scripts/ot
 boxZoomProperties			boxZoomProperties.mel	missing	
 boxZoomValues		string $toolName	boxZoomValues.mel	missing	
 bpCreateProperties		string $layoutName	bpCreateProperties.mel	missing	
-bpCurrentToolValues		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpCurrentToolValues		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
 bpDrawOptionsPopup			bpDrawOptionsPopup.mel	missing	
 bpDrawProperties			bpDrawProperties.mel	missing	
 bpDrawValues		string $toolName	bpDrawValues.mel	missing	
-bpRetimeBackward			bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpRetimeForward			bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpRetimeBackward			bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpRetimeForward			bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
 bpTransformProperties			bpTransformProperties.mel	missing	
 bpTransformValues		string $toolName	bpTransformValues.mel	missing	
-bpUpdateArrowOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateBrushOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateCurrentToolVisibility		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateDrawColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateEllipseOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateEraserOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostColorOverride		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostNextEnabled		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostPostColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostPostFrames		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostPreColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostPreFrames		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateGhostPreviousEnabled		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateLineOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateMoveToNextFrame		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdatePencilOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateRectangleOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateRetimeFrameRange		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateTextOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
-bpUpdateValues		string $contextName, string $toolName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateArrowOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateBrushOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateCurrentToolVisibility		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateDrawColor		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateEllipseOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateEraserOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostColorOverride		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostNextEnabled		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostPostColor		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostPostFrames		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostPreColor		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostPreFrames		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateGhostPreviousEnabled		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateLineOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateMoveToNextFrame		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdatePencilOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateRectangleOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateRetimeFrameRange		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateTextOptions		string $contextName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
+bpUpdateValues		string $contextName, string $toolName	bpUpdateValues.mel	done	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; docs/SCRIPT_GAPS.md
 breakExecution		string $out	includeEffectsGlobals.mel	missing	
 breakRigidBodyConnections			breakRigidBodyConnections.mel	missing	
 breakSymmetry		string $bones[]	breakSymmetry.mel	missing	
@@ -5096,7 +5096,7 @@ cameraViewCheckPanZoom		string $nodeName	AEcameraViewTemplate.mel	missing
 canAddMultiSkinClustersDialog	int[]		canAddMultiSkinClustersDialog.mel	missing	
 canAddToChannelSet	int	string $selection[], string $targetSet	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 canFilterCopySkinWeights	int		doCopySkinWeightsArgList.mel	done	scripts/others/doCopySkinWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
-canMakeLive	int	string $obj	dagMenuProc.mel	missing	
+canMakeLive	int	string $obj	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 canSavePrefsChanges	int		preferencesWnd.mel	missing	
 cancelBatchRender			cancelBatchRender.mel	missing	
 cancelPrefsChanges			preferencesWnd.mel	missing	
@@ -5780,7 +5780,7 @@ createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scri
 createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
 createATOMTemplate	string	int $action	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
-createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveComponentColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -5801,7 +5801,7 @@ createAnimCurvesParamPopup			propModProperties.mel	missing
 createAnimCurvesPopup			propModProperties.mel	missing	
 createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createAnnotation		string $annotation	createAnnotation.mel	done	scripts/others/createAnnotation.mel; crates/aztek_host/tests/procs_04_12_annotation.rs
-createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 createAttachmentTab		string $tabs	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -5859,7 +5859,7 @@ createColorManagementSection	string[]	string $modelEditor, string $parent, strin
 createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
-createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
+createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 createCommonColorMgt			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createCommonResolution			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5939,7 +5939,7 @@ createFluidEmitFromObjectLayout		string $parent	dynCreateFluidLayout.mel	n/a	out
 createFluidEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFluidsOptions		string $type, int $createFlag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFontPopup		string $popupArgs, string $command, string $extraArg, string $layout	createFontPopup.mel	missing	
-createFutureMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createFutureMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createFuturePopup			createFuturePopup.mel	missing	
 createGeneral3dViewsColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGeneralAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -5970,7 +5970,7 @@ createHairOutputDimControl			performCreateHair.mel	missing
 createHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHardwareRenderQuality		string $parent	createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createHistoryPopup			createHistoryPopup.mel	missing	
 createHistorySwitch	string	string $shape, int $wantTweakNode	createHistorySwitch.mel	missing	
 createHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
@@ -6012,11 +6012,11 @@ createMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/create
 createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	missing	
+createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	done	scripts/others/menuEditorWnd.mel; crates/aztek_host/tests/procs_menu_editor_wnd.rs
 createMeshNode	string		createMeshNode.mel	done	scripts/others/createMeshNode.mel
 createMeshNodeUnder	string	string $name, string $parent	createMeshNodeUnder.mel	done	scripts/others/createMeshNodeUnder.mel
-createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
+createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createMissingPlaceHolderNamespaceDialog		string $rootPlaceHolderNS, string $ns	missingPlaceHolderNamespaceDialog.mel	missing	
 createMissingReferenceDialog		string $filename	missingReferenceDialog.mel	missing	
 createModelEditorMenu		string $panel, string $editor, string $subset[], string $extra[], string $extraCmd[]	createModelEditorMenu.mel	missing	
@@ -6195,14 +6195,14 @@ createResolutionMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out o
 createRigidLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRigidSolverList	string	string $parent	DynFieldsSolverMenu.mel	missing	
 createSVGCallback			ModCreateMenu.mel	missing	
-createSceneAssemblyMenuItems		string $parent	dagMenuProc.mel	missing	
+createSceneAssemblyMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 createSearchAndReplaceWindow			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 createSelectBorderEdgesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createSelectCharMenu		string $parent	AniKeyMenu.mel	missing	
 createSelectCharNodesMenu		string $parent	AniKeyMenu.mel	missing	
 createSelectCreaseSetsMenu		string $parent	PolygonsBuildMenu.mel	missing	
-createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	missing	
+createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createSelectMeshOrFacesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
@@ -6231,7 +6231,7 @@ createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others
 createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel; crates/aztek_host/tests/procs_spreadsheet_window.rs; crates/aztek_host/tests/batch/spreadsheet_window.mel
 createSpringLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createSpriteExpressions	string[]	string $particleShape, string $fileTexture	applySpriteWizard.mel	missing	
-createStreamList		string $parent, string $item	dagMenuProc.mel	missing	
+createStreamList		string $parent, string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createSubCharacterCallback		string $parent, int $doIt	performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
 createSubCharacterOptions			performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
 createSubCharacterSetup		string $parent, int $forceFactorySettings	performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
@@ -6252,15 +6252,15 @@ createSuitesInteractionModeDialog			createSuitesInteractionModeDialog.mel	missin
 createSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSurfaceSampleBakeSet	string	string $shader, int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 createSurfaceShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	missing	
+createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createTabUI		string $deformerName, string $tabLayout	deformerOptionsTemplate.mel	missing	
 createTearOffNodeEditor	string	int $xPos, int $yPos, int $width, int $height	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 createTearOffNodeEditorFrom	string	string $fromNE, int $xPos, int $yPos	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 createTextureToGeom	string[]	string $inputFile, string $name, string $valueAssign, int $fitToSel	createTextureToGeom.mel	missing	
 createTextureWindow		string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 createTimeEditor		string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-createTimeEditorMenuItems		string $parent	dagMenuProc.mel	missing	
-createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	missing	
+createTimeEditorMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
+createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createTimeOptionString	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 createTraversalMenuItems		string $parent, string $item	createTraversalMenuItems.mel	missing	
 createTurbulenceField	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
@@ -6275,11 +6275,11 @@ createUIComponentDockControl	string	string $name, string $label, string $uiScrip
 createUIComponentToolBar	string	string $name, string $label, string $uiScript, string $area, int $tabbed	UIComponents.mel	done	scripts/startup/UIComponents.mel
 createUVShellAlongBorder			createUVShellAlongBorder.mel	missing	
 createUVToolkitDockControl			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
-createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
+createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createUniformLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createUrchinOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetadataWindow.mel	done	scripts/others/editMetadataWindow.mel; crates/aztek_host/tests/procs_edit_metadata_window.rs; #907
-createViewCubeMenuItems		string $parent	dagMenuProc.mel	missing	
+createViewCubeMenuItems		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 createViewport20OptionsUI			createViewport20OptionsUI.mel	missing	
 createVisorPanel		string $panel	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
 createVolumeAxisLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -6414,23 +6414,23 @@ cvSel	string[]		tangentCVWin.mel	missing
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
 cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
-dRRestoreShelves			drInit.mel	partial	scripts/startup/drInit.mel; reads the stored shelf names; the host shelf files are not rewritten
-dRSaveShelves			drInit.mel	partial	scripts/startup/drInit.mel; stores the shelf layout names; the host shelf files are not rewritten
+dRRestoreShelves			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dRSaveShelves			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dRSetSoftSelFalloffType		int $type	drInit.mel	done	scripts/startup/drInit.mel
-dRShelfSizeChanged		string $parent	drInit.mel	partial	scripts/startup/drInit.mel; keeps a state flag; the host shelf size is its own
+dRShelfSizeChanged		string $parent	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_RotateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_ScaleToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_SelectToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
-dR_ToggleCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; toggles the MEL Modeling Toolkit window
+dR_ToggleCommandPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_TranslateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
 dR_addModeBtn	string	string $modeBtn	drInit.mel	done	scripts/startup/drInit.mel
 dR_addRepeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
 dR_adjustColorSliderOpt		string $colorSlider, string $optName	drInit.mel	done	scripts/startup/drInit.mel
-dR_adjustPivotPress			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
-dR_adjustPivotRelease			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
-dR_adjustPivotToggle			drInit.mel	partial	scripts/startup/drInit.mel; the toggle state is kept, but the manipulator pivot is the host context's
+dR_adjustPivotPress			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_adjustPivotRelease			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_adjustPivotToggle			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_bevelPrompt		string $bevelNode, string $bevelNodesStr	drInit.mel	done	scripts/startup/drInit.mel
-dR_brushResizeKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no brush resize key binding
+dR_brushResizeKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_buildCameraBasedSelectionMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildExtendMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildManipCoordSpaceMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
@@ -6443,90 +6443,90 @@ dR_buildSymMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildTransformMM		string $useMode	drInit.mel	done	scripts/startup/drInit.mel
 dR_buildTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
 dR_conformToLiveSurface			drInit.mel	done	scripts/startup/drInit.mel
-dR_contextPanel			drInit.mel	partial	scripts/startup/drInit.mel; the panel state is kept; the host has no transform context panel
-dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	partial	scripts/startup/drInit.mel; polyListComponentConversion does the conversion
-dR_createHUDElements	int		drInit.mel	partial	scripts/startup/drInit.mel; uses inViewMessage and optionVars; the host has no custom transform HUD block
-dR_createNEXDockControl			drInit.mel	partial	scripts/startup/drInit.mel; workspaceControl NEXDockControl when the host allows it, else the MEL window
+dR_contextPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_createHUDElements	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_createNEXDockControl			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_ctxHelp			drInit.mel	done	scripts/startup/drInit.mel
 dR_disableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
 dR_doMeshConnect			drInit.mel	done	scripts/startup/drInit.mel
 dR_doToggleSymmetry			drInit.mel	done	scripts/startup/drInit.mel
 dR_enableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
-dR_enterForSnap			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snapping flag; the host has no snap-entry mode
+dR_enterForSnap			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_execObjStrings	string[]	string $objStrings[], string $cmd, string $extraCmd	drInit.mel	done	scripts/startup/drInit.mel
-dR_exitForSnap			drInit.mel	partial	scripts/startup/drInit.mel; clears the snapping flag
-dR_exitNex			drInit.mel	partial	scripts/startup/drInit.mel; removes NEXDockControl or the MEL window
+dR_exitForSnap			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_exitNex			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_extrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
 dR_getActiveHandle	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_getAxisStates	int[]	int $activeHandle	drInit.mel	partial	scripts/startup/drInit.mel; derives three axis flags from the active handle
+dR_getAxisStates	int[]	int $activeHandle	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getCameraBasedSelection	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getComponentSelType	string		drInit.mel	done	scripts/startup/drInit.mel
-dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	partial	scripts/startup/drInit.mel; picks the active or single axis; the host has no multi-axis handle state
+dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getParent	string	string $child	drInit.mel	done	scripts/startup/drInit.mel
-dR_getSelCurve	string		drInit.mel	partial	scripts/startup/drInit.mel; returns the first animCurve in the scene, not the selected curve
+dR_getSelCurve	string		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_getSelType	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getSymmetryLabel	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getSymmetryMode	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getTransformMode	string		drInit.mel	done	scripts/startup/drInit.mel
 dR_getTransformOptionsLabel	string		drInit.mel	done	scripts/startup/drInit.mel
-dR_getTransformValues	float[]		drInit.mel	partial	scripts/startup/drInit.mel; reads the first selected transform with xform, not the manipulator's own values
+dR_getTransformValues	float[]		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_haveSelectedComponents	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_init			drInit.mel	done	scripts/startup/drInit.mel
 dR_isAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
-dR_isCtrlHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isCtrlHeld	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isEditingPivot	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isMoveCtx	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_isPanelVisible	int		drInit.mel	partial	scripts/startup/drInit.mel; asks the MEL Modeling Toolkit window
+dR_isPanelVisible	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isRotateCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isScaleCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isSelCtx	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_isShiftHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isShiftHeld	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_isTexturePanelVisible	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformCtx	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_isTransformManipVisible	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_liveSurfaceActive	int		drInit.mel	partial	scripts/startup/drInit.mel; keeps the live-surface flag
+dR_liveSurfaceActive	int		drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_manipEntered			drInit.mel	done	scripts/startup/drInit.mel
-dR_manipSizeOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size-match option
-dR_matchManipSize			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size option; the host contexts have no size match
-dR_multiCutManipBaseAndSmooth			drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
-dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
+dR_manipSizeOptionCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_matchManipSize			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_multiCutManipBaseAndSmooth			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_noMeshDeformerWarning			drInit.mel	done	scripts/startup/drInit.mel
-dR_numericalInputChangeCommand		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; applies x, y and z as translations only
+dR_numericalInputChangeCommand		string $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_performBridge			drInit.mel	done	scripts/startup/drInit.mel
-dR_performSymmetrize			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetrize command
-dR_performSymmetryFlip			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetry flip command
+dR_performSymmetrize			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_performSymmetryFlip			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_refreshHUD			drInit.mel	done	scripts/startup/drInit.mel
 dR_releaseAllStickies			drInit.mel	done	scripts/startup/drInit.mel
-dR_reloadTexture		string $ftn	drInit.mel	partial	scripts/startup/drInit.mel; asks the texture window to reload; not a full image reload
+dR_reloadTexture		string $ftn	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_repeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
 dR_resetCutColorSliders			drInit.mel	done	scripts/startup/drInit.mel
-dR_selPrefChanged			drInit.mel	partial	scripts/startup/drInit.mel; sets a state flag; the host selection preferences update themselves
-dR_selTransformKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the preference is kept; no transform-key selection mode is in the host
+dR_selPrefChanged			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_selTransformKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_selTypeChanged		string $mask	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveHandle		int $newAxis	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveHandleRunCmd		int $handleNum	drInit.mel	done	scripts/startup/drInit.mel
 dR_setActiveTransformAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
-dR_setCameraBasedSelection		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host has no camera-based selection solver
+dR_setCameraBasedSelection		string $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setExtend		int $extendType	drInit.mel	done	scripts/startup/drInit.mel
 dR_setModelEditorTypes			drInit.mel	done	scripts/startup/drInit.mel
-dR_setQuadDrawMeshAlpha			drInit.mel	partial	scripts/startup/drInit.mel; keeps the alpha; the host has no Quad Draw mesh shader
-dR_setQuadDrawMeshColorOverride			drInit.mel	partial	scripts/startup/drInit.mel; keeps the override flag; the host has no Quad Draw shader
-dR_setQuadDrawSnapToBackfaces			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snap flag; the host has no Quad Draw backface snap
-dR_setRelaxAffects		int $relaxAffects	drInit.mel	partial	scripts/startup/drInit.mel; the affect mode is kept; the host has no relax tool context
-dR_setSelConst		string $selType	drInit.mel	partial	scripts/startup/drInit.mel; maps shell, border and contiguous to polySelectConstraint modes
-dR_setSelConstAngle		float $angle	drInit.mel	partial	scripts/startup/drInit.mel; the angle is kept in an optionVar; polySelectConstraint has no angle
+dR_setQuadDrawMeshAlpha			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setQuadDrawMeshColorOverride			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setQuadDrawSnapToBackfaces			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setRelaxAffects		int $relaxAffects	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSelConst		string $selType	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSelConstAngle		float $angle	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setSelType		string $newSelectionMode	drInit.mel	done	scripts/startup/drInit.mel
-dR_setSliceMode		string $mode, int $enable	drInit.mel	partial	scripts/startup/drInit.mel; the slice mode is kept; the host cut context has no slice switch
-dR_setSlideType		string $slideType	drInit.mel	partial	scripts/startup/drInit.mel; the type is kept; the host has no slide tool context
-dR_setSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; keeps the node name; the host has no symmetry mesh setup
+dR_setSliceMode		string $mode, int $enable	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSlideType		string $slideType	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setSymMesh			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_setSymmetryMode		string $mode	drInit.mel	done	scripts/startup/drInit.mel
-dR_setTransformStepSnapMode		int $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
-dR_setTransformStepSnapStep		float $value	drInit.mel	partial	scripts/startup/drInit.mel; the step is kept; the host contexts do not step-snap
-dR_setTransformValue		int $index, float $newValue	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translate, rotate or scale
+dR_setTransformStepSnapMode		int $mode	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setTransformStepSnapStep		float $value	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_setTransformValue		int $index, float $newValue	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_shouldAllowSymmetry	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_snapOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; toggles the snap option
+dR_snapOptionCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_symmetryEnabled	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_tglSafeFrame			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleCameraBasedSelection			drInit.mel	done	scripts/startup/drInit.mel
@@ -6535,13 +6535,13 @@ dR_toggleSelectionMode	int	string $newSelMode, int $convertSelection, int $allow
 dR_toggleSlide			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleSym			drInit.mel	done	scripts/startup/drInit.mel
 dR_toggleTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
-dR_toggleTransformStepSnapMode			drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
-dR_toolEditKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no tool-edit key binding
-dR_transformFloat		string $axis, float $newVal	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translation
+dR_toggleTransformStepSnapMode			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_toolEditKeysCB			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_transformFloat		string $axis, float $newVal	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_transformStepSnapMode	int		drInit.mel	done	scripts/startup/drInit.mel
 dR_transformStepSnapStep	float		drInit.mel	done	scripts/startup/drInit.mel
-dR_updateCameraBasedSelectionField			drInit.mel	partial	scripts/startup/drInit.mel; updates the control from the kept mode
-dR_updateCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; reopens the MEL Modeling Toolkit window
+dR_updateCameraBasedSelectionField			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dR_updateCommandPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_updateCounter			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateExtendField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateHUD			drInit.mel	done	scripts/startup/drInit.mel
@@ -6549,12 +6549,12 @@ dR_updateRelaxAffectsField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSelConstAngle			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSelConstField			drInit.mel	done	scripts/startup/drInit.mel
 dR_updateSlideField			drInit.mel	done	scripts/startup/drInit.mel
-dR_updateToolSettings			drInit.mel	partial	scripts/startup/drInit.mel; shows the tool settings window when the host has one
+dR_updateToolSettings			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_validSymmetrySelection	int		drInit.mel	done	scripts/startup/drInit.mel
-dR_validateSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; checks selected components; the host has no symmetry mesh validator
+dR_validateSymMesh			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dR_vertExtrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
-dR_xpmToPng	string	string $xpmFileStr	drInit.mel	partial	scripts/startup/drInit.mel; changes the extension; no image conversion
-dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing	
+dR_xpmToPng	string	string $xpmFileStr	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+dagMenuProc		string $parent, string $object	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 deactivateCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 deactivatePanZoom			deactivatePanZoom.mel	missing	
@@ -6679,8 +6679,8 @@ deleteReferenceObject			deleteReferenceObject.mel	missing
 deleteRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 deleteRendRelPanel		string $whichPanel	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 deleteScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane and its shader are deleted
-deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the named script plane and its shader are deleted
+deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 deleteSelectRigidBodies			buildEditMenu.mel	missing	
 deleteSelectTypeItem		string $maskGroup, string $selTypeName	deleteSelectTypeItem.mel	missing	
 deleteSelectedAttrPresets			attrPresetEditWin.mel	missing	
@@ -6990,7 +6990,7 @@ doMenuComponentSelectionExt		string $item, string $mask, int $defaultItem	dagMen
 doMenuLatticeComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 doMenuNURBComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 doMenuParticleComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
-doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
+doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 doMergeCache	string[]	int $version, string $args[]	doMergeCache.mel	missing	
 doMergeClipArgList		string $version, string $args[]	doMergeClipArgList.mel	missing	
 doMirrorDeformerWeightsArgList	int	string $version, string $args[]	doMirrorDeformerWeightsArgList.mel	missing	
@@ -7120,7 +7120,7 @@ dpBirailHistoryReset	string	string $parent, string $node, string $widget	dpBirai
 dpBirailProperties			dpBirailProperties.mel	missing	
 dpBirailValues		string $toolName	dpBirailValues.mel	missing	
 drBuildCustomMenus			drInit.mel	done	scripts/startup/drInit.mel
-dr_polyCut		int $idx	drInit.mel	partial	scripts/startup/drInit.mel; runs polyCut; the cut index is not used
+dr_polyCut		int $idx	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 dragDeformersReorder	string[]	string $dragged, int $x, int $y, int $mods	dragDeformersReorder.mel	missing	
 drawInfoObjColorNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 drawInfoObjColorReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
@@ -7874,7 +7874,7 @@ geometryConstraintSetup		string $parent, int $forceFactorySettings	performGeomet
 geometryPaint		string $context	geometryPaint.mel	missing	
 geometryPaintAlignToSrfCB		int $align	geometryPaint.mel	missing	
 getActiveFluidShapes	string[]		getFluidShape.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-getActiveModelPanel			dagMenuProc.mel	missing	
+getActiveModelPanel			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 getActiveNucleusNode	string	int $selectExisting, int $createNew	getActiveNucleusNode.mel	missing	
 getActiveShot	string	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getActiveSoftMod	string[]		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
@@ -8096,7 +8096,7 @@ getNodesToAddToContainer	string	string $mouseOverNode	containerOperations.mel	n/
 getNodesToRemoveFromContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getNonLinearFromLinear	float	float $x, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
 getNucleusRelated	string[]	"string $nNode, // Original nucleus node string $nTypes[], // Different types string $prefNode, // preferred node, """" if none. // Usually this should be the same // as $nNode int $optional"	getNucleusRelated.mel	missing	
-getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
+getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 getObjectsByCacheGroup	string[]	string $objs[]	getObjectsByCacheGroup.mel	missing	
 getOneClickRestrictedUpdateVal	int		oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 getOneClickSendFilename	string	string $nameInfo	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
@@ -8156,9 +8156,9 @@ getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	
 getSceneBaseName	string		performExportToPrecompFile.mel	missing	
 getSceneName	string		getSceneName.mel	done	scripts/others/getSceneName.mel
 getScriptNameForHotBoxMenu	string	string $region, int $button	menuEditorSetup.mel	missing	
-getSculptVisualizer	string	string $sculpt, int $create	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; a script NURBS plane stands in
-getSculptVisualizerShader	string	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no visualizer shader; a lambert made for the script plane stands in
-getSculptVisualizerShape	string	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the shape of the script plane is returned
+getSculptVisualizer	string	string $sculpt, int $create	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+getSculptVisualizerShader	string	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+getSculptVisualizerShape	string	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 getSelectMode	string		getSelectMode.mel	done	scripts/others/getSelectMode.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getSelectedBrushes	string[]		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -9552,7 +9552,7 @@ isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorU
 isRemoveTargetsFromDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isRunningIpr	int		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 isSameObject	int	string $objectA, string $objectB	isSameObject.mel	done	scripts/others/isSameObject.mel
-isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
+isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isSequencerControllingPlayback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
@@ -9565,7 +9565,7 @@ isStringInArray	int	string $str, string $array[]	removeDuplicateNetworksUtils.me
 isStringInList	int	string $str, string $list[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 isSurfaceConformedBrushAvailable	int		artisanToolConfigurations.mel	missing	
 isSurfaceFlow	int	string $object	isSurfaceFlow.mel	missing	
-isTexturedSculptEnabled	int		AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt mode; the enable state is kept in optionVars
+isTexturedSculptEnabled	int		AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 isTimeSliderVisible	int		isTimeSliderVisible.mel	missing	
 isToolSettingsRaised	int		setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 isUIComponentRaised	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
@@ -9936,7 +9936,7 @@ main_surfaceFlowRamps	string[]	string $object	includeSurfaceFlowGlobals.mel	done
 main_surfaceFlowReferenceSurface	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 main_surfaceFlowResolutionPlanes	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 main_surfaceFlowsDrivingParticle	string[]	string $particle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
-maintainActiveChangeSelectMode		string $item, int $defaultItem	dagMenuProc.mel	missing	
+maintainActiveChangeSelectMode		string $item, int $defaultItem	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 makeBrushSpring		float $defStiff, float $defDamp, float $defTravel, int $startFrame	makeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 makeBrushSpringCallback		string $parent, int $doIt	performMakeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 makeBrushSpringSetup		string $parent, int $forceFactorySettings	performMakeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10298,9 +10298,9 @@ newToOldRotateOrder	int	int $input	newToOldRotateOrder.mel	missing
 newType			typeToolCreateUI.mel	missing	
 newTypeOptions			typeToolCreateUI.mel	missing	
 nexBuildDockMenu		string $dockMenu	drInit.mel	done	scripts/startup/drInit.mel
-nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	partial	scripts/startup/drInit.mel; a MEL frame, not the NEX live-surface frame
-nexBuildPanel		string $parentForm	drInit.mel	partial	scripts/startup/drInit.mel; a MEL panel, not the NEX plug-in panel
-nexDockPanel		int $doDock	drInit.mel	partial	scripts/startup/drInit.mel; tries workspaceControl NEXDockControl, else leaves the MEL window
+nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+nexBuildPanel		string $parentForm	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+nexDockPanel		int $doDock	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 noSymmetryAxis		string $item	axisOfSymmetryOptionsPopup.mel	missing	
@@ -10679,8 +10679,8 @@ paintNClothTexture		string $attr, string $attrName, int $attrType, int $optionBo
 paintRandom		int $udensity, int $vdensity, float $strokeLength, float $randOffset, float $sampleDensity, int $arcLengthDensity, float $surfaceOffsetMin, float $surfaceOffsetMax, int $doClip, int $shareOneBrush	paintRandom.mel	missing	
 paintRandomCallback		string $parent, int $doIt	performPaintRandom.mel	missing	
 paintRandomSetup		string $parent, int $forceFactorySettings	performPaintRandom.mel	missing	
-paintSculptMap		string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
-paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	missing	
+paintSculptMap		string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 paintToonAttribute		string $attr, string $attrName	paintToonAttribute.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 panZoomProperties			panZoomProperties.mel	missing	
 panZoomValues		string $toolName	panZoomValues.mel	missing	
@@ -11904,7 +11904,7 @@ pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel
 pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 popFix			popFix.mel	missing	
 populateConnectWindow			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
-populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
+populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 populateRenderTargetMenu			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 portableString	string	string $str	portableString.mel	missing	
 poseAddCallback		string $parent, int $doIt	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
@@ -12516,8 +12516,8 @@ relativeToControls		string $nodeName	AErigidConstraintTemplate.mel	missing
 relaxInitialState		int $numSteps, float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
 relaxInitialStateWithStopButton		int $numSteps	relaxInitialState.mel	missing	
 reloadEditedTemplate		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-reloadNex			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
-reloadNexPanel			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
+reloadNex			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
+reloadNexPanel			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 rememberPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 rememberViewportSettings	string	string $viewLabel, string $camera	rememberViewportSettings.mel	missing	
 remeshUpdateCustomField			performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
@@ -13065,8 +13065,8 @@ sculptMeshUnFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool
 sculptMeshUnmaskAll			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptSetup		string $parent, int $forceFactorySettings, int $tabIndex	performSculpt.mel	done	scripts/others/performSculpt.mel
 sculptTabUI		string $tabLayout	performSculpt.mel	done	scripts/others/performSculpt.mel
-sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
-sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
+sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
+sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 sculptToolChangedCallback		string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 sdkGetAttr	string[]	string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 seAddCombShpOptions			performAddCombinationShape.mel	missing	
@@ -13893,7 +13893,7 @@ showManipOptionsPopup			showManipOptionsPopup.mel	missing
 showManipProperties			showManipProperties.mel	missing	
 showManipValues		string $toolName	showManipValues.mel	missing	
 showMinorNodes		int $show	showMinorNodes.mel	missing	
-showModelingToolkit			drInit.mel	partial	scripts/startup/drInit.mel; a MEL window with the toolkit controls, not the NEX plug-in
+showModelingToolkit			drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 showNewHyperGraphPanel		string $panelName, string $type	buildPanelHypergraphSubMenu.mel	missing	
 showOnlyLoaded		int $onlyLoaded	pluginWin.mel	done	scripts/others/pluginWin.mel
 showOptionBox			getOptionBox.mel	done	scripts/others/getOptionBox.mel
@@ -13907,7 +13907,7 @@ showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showReuseDmap		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
 showReuseDmapChange		string $readDmapAttr, string $reuseDmapAttr	AEnonExtendedLightShapeDepthMapAttr.mel	done	scripts/AETemplates/AEnonExtendedLightShapeDepthMapAttr.mel; crates/aztek_host/tests/procs_ae_non_extended_light_depth_map.rs
-showSG		string $item	dagMenuProc.mel	missing	
+showSG		string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 showScriptEditorPanel			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showSelectedCmdHelp		int $quickHelp	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showShadingGroupAE		string $shader	createAndAssignShader.mel	missing	
@@ -13955,8 +13955,8 @@ skinClusterListSelectCopySource			skinClusterList.mel	done	scripts/others/skinCl
 skinClusterListUpdateOptionVars		string $operation	skinClusterList.mel	done	scripts/others/skinClusterList.mel
 skinClusterSelectCallback			skinClusterInflMenu.mel	done	scripts/others/skinClusterInflMenu.mel; crates/aztek_host/tests/procs_skin_cluster_infl_menu.rs
 skinClusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
-skinPaintUseColorFeedback			dagMenuProc.mel	missing	
-skinPaintXrayJoints			dagMenuProc.mel	missing	
+skinPaintUseColorFeedback			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
+skinPaintXrayJoints			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 smartDupChangeGeoType		string $parent	smartDupValues.mel	missing	
 smartDupEnableGeoType		string $parent	smartDupValues.mel	missing	
 smartDupProperties		int $collapsed	smartDupProperties.mel	missing	
@@ -14840,7 +14840,7 @@ threePointArcValues		string $toolName	threePointArcValues.mel	missing
 timeDragger			timeDragger.mel	missing	
 timeEditorExportAnimSource		string $animSource	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 timeEditorInViewMessage		string $msg	timeEditorInViewMessage.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-timeEditorSelect		int $matchType, int $includeParent	dagMenuProc.mel	missing	
+timeEditorSelect		int $matchType, int $includeParent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 timeSliderClearKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 timeSliderCopyKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 timeSliderCutKey			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
@@ -14932,7 +14932,7 @@ toggleRenderIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; c
 toggleRenderTargetForceDependenciesRender			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 toggleRenderViewExposure			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 toggleRenderViewGamma			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
-toggleRightClickMenuMetadataCheckbox			dagMenuProc.mel	missing	
+toggleRightClickMenuMetadataCheckbox			dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs; docs/SCRIPT_GAPS.md
 toggleSMPState			polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 toggleSelMode			toggleSelMode.mel	done	scripts/others/toggleSelMode.mel
 toggleSelectMaskIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
@@ -15479,7 +15479,7 @@ updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing
 updateSceneAssemblyMenu			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 updateSceneRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; a scroll field is updated when one exists
-updateSculptTexture		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt texture pipeline; a file texture is connected to the script plane shader
+updateSculptTexture		string $sculpt	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 updateSearchOptions		string $executer	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 updateSelConstField			commonSelectProperties.mel	missing	
 updateSelectMasks			SelectMenu.mel	missing	
@@ -15735,7 +15735,7 @@ viewAlongAxis		string $panel, string $axis	createModelPanelMenu.mel	done	scripts
 viewModeCmd		string $assetInfo, int $viewMode	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 viewNameCmd		string $assetInfo, string $viewName	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 viewSelectedBSDInNodeEditor			createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
-visMode		string $sculpt, int $enable	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; visibility of the script plane stands in
+visMode		string $sculpt, int $enable	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md
 visorAddNewDiskFolder		string $visor	visorAddNewDiskFolder.mel	missing	
 visorAddNewDiskFolderCallback	int	string $visor, string $path, string $type	visorAddNewDiskFolder.mel	missing	
 visorDirSelCB	int	string $filename, string $fileType	saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines

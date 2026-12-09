@@ -80,6 +80,10 @@ global proc SpreadSheetWindow_showSelCol(string $edName)
 
 global proc SpreadSheetWindow()
 {
+    if (`exists SpreadSheetEditor`) {
+        eval "SpreadSheetEditor";
+        return;
+    }
     if (!sseWindowThere())
         createSpreadSheetControl(1, 0);
     catchQuiet(`workspaceControl -edit -restore SSEwindow`);

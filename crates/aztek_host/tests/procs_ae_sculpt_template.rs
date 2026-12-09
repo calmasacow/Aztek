@@ -101,3 +101,29 @@ fn painting_and_miscellaneous_callbacks_keep_state() {
     ok(&mut c, "polyCube -n sculptDeleteMe; safeDelete(\"sculptDeleteMe\");");
     assert_eq!(ok(&mut c, "objExists sculptDeleteMe;"), json!(false));
 }
+
+fn ledger_names() -> Vec<String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/mel_procs.tsv")).unwrap();
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            (f.len() >= 4 && f[3] == "AEsculptTemplate.mel" && f[4] == "done").then(|| f[0].to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn every_ledger_procedure_is_defined() {
+    let mut c = Core::new();
+    ok(&mut c, "source AEsculptTemplate;");
+    for name in ledger_names() {
+        assert_eq!(ok(&mut c, &format!("exists {name};")), json!(1), "{name}");
+    }
+}
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/sculpt_template.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
