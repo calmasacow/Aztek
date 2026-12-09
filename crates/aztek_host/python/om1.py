@@ -3245,7 +3245,6 @@ class MEvaluationGraph:
         return "MEvaluationGraph"
 
 
-<<<<<<< HEAD
 class MPluginCallableInfo:
     """Information about a plug-in callable. The reference class has no members of its own; an instance is a value
     a script can hold and pass on."""
