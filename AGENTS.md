@@ -1,6 +1,17 @@
 If you are not a maintainer of srlegrand/Aztek (you have no push access to it), stop here and follow CONTRIBUTING.md:
 work from a fork, send a pull request, and don't push to `main` or close issues. The protocol below is for maintainers.
 
+## GitHub CLI (`gh`)
+
+Never assume `gh` is installed. If it is missing:
+
+- ask the user for permission to install it, and install it only after they agree;
+- an agent that cannot reach the user directly (a subagent, or any unattended or scheduled run) must treat
+  permission as denied and must not install anything.
+
+When `gh` is unavailable, do the work through the GitHub REST API with the credentials already configured
+(the git credential helper), not by downloading tools.
+
 ## Claiming gate (mandatory, every issue, every time)
 
 Read `docs/CLAIMING.md` before touching the issue tracker. Then audit the whole candidate set:
