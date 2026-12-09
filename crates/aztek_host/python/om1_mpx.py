@@ -33,6 +33,41 @@ def _result_array_kind(items):
 class MPxCommand(_om2.MPxCommand):
     """1.0 MPxCommand: the untyped stored result with the typed result calls on top."""
 
+    def __init__(self):
+        _om2.MPxCommand.__init__(self)
+        # The 2.0 base keeps the command string as a plain attribute; 1.0 reads it through commandString().
+        self._command_string = str(getattr(self, "commandString", ""))
+        try:
+            del self.commandString
+        except AttributeError:
+            pass
+        self._history_on = False
+        self._undoable = False
+
+    def commandString(self):
+        return _om1.MString(self._command_string)
+
+    def setCommandString(self, command):
+        self._command_string = str(command)
+        return None
+
+    def isHistoryOn(self):
+        return bool(self._history_on)
+
+    def setHistoryOn(self, state):
+        self._history_on = bool(state)
+        return None
+
+    def isUndoable(self):
+        return bool(self._undoable)
+
+    def setUndoable(self, state):
+        self._undoable = bool(state)
+        return None
+
+    def syntax(self):
+        return _om1._to1(_om2.MPxCommand.syntax(self))
+
     @classmethod
     def currentIntResult(cls):
         if cls.currentResultType() != cls.kLong:
@@ -74,7 +109,176 @@ class MPxCommand(_om2.MPxCommand):
             raise RuntimeError("(kFailure): The current result does not fit the out array") from exc
 
 
-MPxNode = _om2.MPxNode
+class MPxNode(_om2.MPxNode):
+    """1.0 MPxNode: the node base with the evaluation, cache, connection and external-content calls.
+
+    The host evaluates its dependency graph directly and keeps no plug-in node cache, so the calls that would be
+    asked by a cached evaluator answer with their documented empty or success form and the internal values a node
+    keeps for itself are kept on the instance.
+    """
+
+    # SchedulingType: how a custom evaluator may schedule this node.
+    kParallel = 0
+    kSerial = 1
+    kGloballySerial = 2
+    kUntrusted = 3
+    kDefaultScheduling = kSerial
+    kSerialize = kSerial
+    kGloballySerialize = kGloballySerial
+
+    def __init__(self):
+        _om2.MPxNode.__init__(self)
+        self._internal = {}
+        self._mp_safe = False
+        self._exist_in = True
+        self._exist_out = True
+
+    @staticmethod
+    def _plug_key(plug):
+        for name in ("partialName", "name"):
+            try:
+                return str(getattr(plug, name)())
+            except Exception:
+                pass
+        return str(plug)
+
+    def getInternalValue(self, plug, handle):
+        key = self._plug_key(plug)
+        if key not in self._internal:
+            return False
+        handle.set(self._internal[key])
+        return True
+
+    def setInternalValue(self, plug, handle):
+        value = getattr(handle, "_v", None)
+        if value is None:
+            try:
+                value = handle.asDouble()
+            except Exception:
+                value = handle.asString()
+        self._internal[self._plug_key(plug)] = value
+        return True
+
+    def internalArrayCount(self, plug, context=None):
+        value = self._internal.get(self._plug_key(plug))
+        return len(value) if isinstance(value, (list, tuple)) else (1 if value is not None else 0)
+
+    def copyInternalData(self, other):
+        if isinstance(other, MPxNode):
+            self._internal = dict(other._internal)
+
+    def legalConnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def legalDisconnection(self, plug, otherPlug, asSrc, isLegal):
+        _out_value(isLegal, True)
+        return None
+
+    def setDependentsDirty(self, plug, plugArray):
+        return None
+
+    def preEvaluation(self, context, evaluationNode):
+        return None
+
+    def postEvaluation(self, context, evaluationNode, evalType):
+        return None
+
+    def schedulingType(self):
+        return self.kParallel
+
+    def getCacheSetup(self, evaluationNode, disablingInfo, setupInfo, objectArray):
+        return None
+
+    def configCache(self, evaluationNode, cacheSchema):
+        return None
+
+    def transformInvalidationRange(self, source, input):
+        return input
+
+    def hasInvalidationRangeTransformation(self):
+        return False
+
+    def connectionMade(self, plug, otherPlug, asSrc):
+        return None
+
+    def connectionBroken(self, plug, otherPlug, asSrc):
+        return None
+
+    def dependsOn(self, plug, otherPlug, depends):
+        _out_value(depends, False)
+        return None
+
+    def isPassiveOutput(self, plug):
+        return False
+
+    def shouldSave(self, plug, isSaving):
+        _out_value(isSaving, True)
+        return None
+
+    def passThroughToOne(self, plug):
+        return _om1.MPlug()
+
+    def passThroughToMany(self, plug, plugArray):
+        return False
+
+    def type(self):
+        return self.kDependNode
+
+    def isAbstractClass(self):
+        return False
+
+    def isTrackingTopology(self):
+        return False
+
+    def getFilesToArchive(self, shortName=False, unresolvedName=False, markCouldBeImageSequence=False):
+        return _om1.MStringArray()
+
+    def getExternalContent(self, table):
+        return None
+
+    def addExternalContentForFileAttr(self, table, attr):
+        return False
+
+    def setExternalContentForFileAttr(self, attr, table):
+        return False
+
+    def setExternalContent(self, table):
+        return None
+
+    def setExistWithoutInConnections(self, flag):
+        self._exist_in = bool(flag)
+        return None
+
+    def existWithoutInConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_in)
+
+    def setExistWithoutOutConnections(self, flag):
+        self._exist_out = bool(flag)
+        return None
+
+    def existWithoutOutConnections(self, status=None):
+        if status is not None:
+            _om1._put(status, 0)
+        return bool(self._exist_out)
+
+    def _setMPSafe(self, isMPSafe):
+        self._mp_safe = bool(isMPSafe)
+        return None
+
+    def _forceCache(self, context):
+        time = context.getTime() if context is not None and hasattr(context, "getTime") else _om1.MTime()
+        return _om1.MDataBlock({}, {}, {}, time)
+
+    def getInternalValueInContext(self, plug, handle, context):
+        return self.getInternalValue(plug, handle)
+
+    def setInternalValueInContext(self, plug, handle, context):
+        return self.setInternalValue(plug, handle)
+
+
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
 MPxLocatorNode = _omui2.MPxLocatorNode
@@ -2194,6 +2398,25 @@ def _fill_string(out, text):
         _om1._copy(out, _om1.MString(text))
 
 
+def _out_value(out, value):
+    """Writes a value through a 1.0 out argument: a sequence, a pointer, an MStatus or a slot with a v list."""
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [value]
+    elif hasattr(out, "v") and isinstance(getattr(out, "v"), list):
+        out.v[:] = [value]
+    elif hasattr(out, "_code"):
+        out._code = value
+    elif isinstance(out, _om1.MStatus):
+        out._code = value
+    else:
+        try:
+            out[0] = value
+        except Exception:
+            pass
+
+
 class MPxCacheFormat:
     """A geometry cache file format: the stream, its header, chunks, times, arrays and channel names.
 
@@ -2642,3 +2865,142 @@ class MPxTopologyEvaluator:
 
     def postMakeTopology(self, graph):
         return None
+
+
+class MPxPolyTrg(MPxNode):
+    """A node that registers triangulation functions by name for polygon primitives.
+
+    The registry is real: a function is stored under its name and removed by unregisterTrgFunction. The host's
+    polygon primitives triangulate through their own tables, so a registered function is not called by a primitive.
+    """
+
+    _trg_functions = {}
+
+    def __init__(self):
+        MPxNode.__init__(self)
+
+    def postConstructor(self):
+        return None
+
+    def compute(self, plug, dataBlock):
+        return None
+
+    def isAbstractClass(self):
+        return False
+
+    def registerTrgFunction(self, name, f):
+        key = str(name)
+        if not callable(f):
+            _om2._fail(status="kInvalidParameter", message="registerTrgFunction needs a callable")
+        if key in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="A triangulation function is already registered as %s" % (key,))
+        MPxPolyTrg._trg_functions[key] = f
+        return None
+
+    def unregisterTrgFunction(self, name):
+        key = str(name)
+        if key not in MPxPolyTrg._trg_functions:
+            _om2._fail(status="kFailure", message="No triangulation function is registered as %s" % (key,))
+        del MPxPolyTrg._trg_functions[key]
+        return None
+
+
+def _image_file_frame(path, number):
+    """The file a sequence entry names: #### or %d take the frame number, a plain name stays itself."""
+    n = int(number)
+    if "####" in path:
+        return path.replace("####", "%04d" % (n,))
+    if "%d" in path:
+        try:
+            return path % (n,)
+        except TypeError:
+            return path
+    return path
+
+
+class MPxImageFile:
+    """An image file a plug-in reads: opened once, then loaded into an MImage one image at a time."""
+
+    def __init__(self):
+        self._path = None
+        self._images = 1
+
+    def open(self, pathname, info=None):
+        name = str(pathname)
+        if not _os.path.isfile(name):
+            _om2._fail(status="kFailure", message="The image file does not exist: %s" % (name,))
+        image = _om1.MImage()
+        try:
+            image.readFromFile(name)
+        except RuntimeError:
+            _om2._fail(status="kFailure", message="The image file could not be read: %s" % (name,))
+        if isinstance(info, _om1.MImageFileInfo):
+            info.width(image._w)
+            info.height(image._h)
+            info.channels(image._channels)
+            info.pixelType(image.pixelType())
+            info.numberOfImages(1)
+        self._path = name
+        self._images = 1
+        return None
+
+    def load(self, image, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(image, _om1.MImage):
+            _om2._fail(status="kInvalidParameter", message="load needs an MImage to fill")
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def glLoad(self, info, imageNumber):
+        if self._path is None:
+            _om2._fail(status="kFailure", message="No image file is open")
+        if not isinstance(info, _om1.MImageFileInfo):
+            _om2._fail(status="kInvalidParameter", message="glLoad needs an MImageFileInfo")
+        image = _om1.MImage()
+        image.readFromFile(_image_file_frame(self._path, imageNumber))
+        return None
+
+    def close(self):
+        self._path = None
+        return None
+
+
+class MPxBakeEngine:
+    """The base a texture-baking engine replaces: its UV range and transparency choice."""
+
+    def __init__(self):
+        self._need_transparency = False
+
+    def setNeedTransparency(self, t):
+        self._need_transparency = bool(t)
+        return None
+
+    def getUVRange(self, minUV, maxUV):
+        if minUV is not None:
+            minUV[:] = [0.0, 0.0]
+        if maxUV is not None:
+            maxUV[:] = [1.0, 1.0]
+        return None
+
+    def bake(self, objectPath, cameraPath, samplePlug, bakeResult):
+        _om2._fail(status="kNotImplemented", message="The host has no bake engine; a subclass supplies bake()")
+
+
+class MPxPolyTweakUVCommand(MPxCommand):
+    """The base a poly tweak UV command replaces: its syntax and the UVs it hands back."""
+
+    def __init__(self):
+        MPxCommand.__init__(self)
+
+    @staticmethod
+    def newSyntax():
+        return _om1.MSyntax()
+
+    def parseSyntax(self, argData):
+        if not isinstance(argData, _om1.MArgDatabase):
+            _om2._fail(status="kInvalidParameter", message="parseSyntax needs an MArgDatabase")
+        return None
+
+    def getTweakedUVs(self, mesh, uvList, uPos, vPos):
+        _om2._fail(status="kNotImplemented", message="The host has no tweak UV command; a subclass supplies getTweakedUVs()")

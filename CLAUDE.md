@@ -133,7 +133,8 @@ Run it before and after a change to a mesh op; `crates/aztek_geo/tests/dense.rs`
 
 ## Issues
 
-`.claude/skills/fix-issue/SKILL.md` is how to work on a GitHub issue.
+`.claude/skills/fix-issue/SKILL.md` is how to work on a GitHub issue. Claim through
+[docs/CLAIMING.md](docs/CLAIMING.md) and `tools/claims/claim.py`; never post a `Claimed:` comment by hand.
 
 ## Working loop
 
