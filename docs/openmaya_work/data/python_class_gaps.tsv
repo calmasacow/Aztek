@@ -228,7 +228,7 @@ MPxTopologyEvaluator	maya.OpenMayaMPx	present	9	7	0
 MPxTransform	maya.OpenMayaMPx	present	53	160	0			kAssembly; kBlendShape; kCameraSetNode; kClientDeviceNode; kConstraintNode; kDeformerNode; kDependNode; kEmitterNode; kEvaluatedDirectly; kEvaluatedIndirectly; kFieldNode; kFluidEmitterNode; kGeometryFilter; kHardwareShader; kHwShaderNode; kIkSolverNode; kImagePlaneNode; kLast; kLeaveDirty; kLocatorNode; kManipContainer; kManipulatorNode; kMotionPathNode; kObjectSet; kParticleAttributeMapperNode; kPostEvaluationTypeLast; kSkinCluster; kSpringNode; kSurfaceShape; kThreadedDeviceNode; kTransformNode
 MPxTransformPreRotation		missing class	4	0	4	(whole class)		
 MPxTransformationMatrix	maya.OpenMayaMPx	present	50	78	0			kInvalid; kLast; kTolerance; kXYZ; kXZY; kYXZ; kYZX; kZXY; kZYX
-MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
+MPxTransformationMatrixPreRotation	maya.OpenMayaMPx	present	3	79	0			
 MQuaternion	maya.OpenMaya	present	30	29	0			
 MRampAttribute	maya.OpenMaya	present	25	26	0			
 MRichSelection	maya.OpenMaya	present	9	10	0			

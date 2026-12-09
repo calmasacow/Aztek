@@ -3169,3 +3169,12 @@ class MPxPolyTweakUVCommand(MPxCommand):
 
     def getTweakedUVs(self, mesh, uvList, uPos, vPos):
         _om2._fail(status="kNotImplemented", message="The host has no tweak UV command; a subclass supplies getTweakedUVs()")
+class MPxTransformationMatrixPreRotation(MPxTransformationMatrix):
+    """A transformation matrix with a pre-rotation: the quaternion applied before the main rotation."""
+
+    def __init__(self, *args):
+        MPxTransformationMatrix.__init__(self, *args)
+
+    def preRotation(self):
+        return _om1.MQuaternion(self.rotation())
+
