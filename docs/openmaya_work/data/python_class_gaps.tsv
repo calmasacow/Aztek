@@ -165,7 +165,7 @@ MItSubdFace	maya.OpenMaya	present	10	10	0
 MItSubdVertex	maya.OpenMaya	present	10	8	0			
 MItSurfaceCV	maya.OpenMaya	present	17	15	0			
 MIteratorType	maya.OpenMaya	present	9	10	0			
-MLockMessage		missing class	4	0	4	(whole class)		
+MLockMessage	maya.OpenMaya	present	4	43	0			
 MMatrix	maya.OpenMaya	present	25	15	0			kTolerance
 MMatrixArray	maya.OpenMaya	present	19	22	0			
 MMeshIntersector	maya.OpenMaya	present	6	4	0			
