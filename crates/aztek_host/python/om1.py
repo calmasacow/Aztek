@@ -3245,6 +3245,13 @@ class MEvaluationGraph:
         return "MEvaluationGraph"
 
 
+class MPluginCallableInfo:
+    """Information about a plug-in callable. The reference class has no members of its own; an instance is a value
+    a script can hold and pass on."""
+
+    __module__ = "aztek.OpenAztek"
+
+
 class MEvaluationManager:
     """What the evaluation manager is doing.
 
