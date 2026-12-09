@@ -5660,8 +5660,8 @@ def _ua_out_value(self, value, out):
     if isinstance(out, _om2.MDistance):
         if kind != _om2.MFnUnitAttribute.kDistance:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
-        out.value = float(value)
-        out.unit = _om2.MDistance.internalUnit()
+        out._value = float(value)
+        out._unit = _om2.MDistance.internalUnit()
         return
     if isinstance(out, _om2.MTime):
         if kind != _om2.MFnUnitAttribute.kTime:
