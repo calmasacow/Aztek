@@ -8413,6 +8413,76 @@ class MTopologyClusterNode:
         return "MTopologyClusterNode"
 
 
+class MTemplateAction(_om2.MPxCommand):
+    """A command template: the action is the subclass, and the template's command name and syntax are class data.
+    Python has no template parameters, so a subclass sets commandName and commandSyntax, or the constructor takes
+    them. doIt records its arguments and succeeds; a subclass replaces it with the action. registerCommand and
+    deregisterCommand register the class through an MFnPlugin or a plug-in function set that already has one."""
+
+    __module__ = "aztek.OpenAztek"
+    commandName = ""
+    commandSyntax = None
+
+    def __init__(self, commandName="", commandSyntax=None):
+        _om2.MPxCommand.__init__(self)
+        if commandName:
+            self.commandName = str(commandName)
+        if commandSyntax is not None:
+            self.commandSyntax = commandSyntax
+        self._args = None
+
+    def doIt(self, args):
+        self._args = args
+        return None
+
+    def redoIt(self):
+        return self.doIt(self._args)
+
+    def undoIt(self):
+        return None
+
+    def isUndoable(self):
+        return False
+
+    @classmethod
+    def creator(cls):
+        return cls()
+
+    @classmethod
+    def syntaxCreator(cls):
+        syntax = cls.commandSyntax
+        if callable(syntax):
+            return syntax()
+        return syntax if syntax is not None else MSyntax()
+
+    @classmethod
+    def _command_name(cls):
+        return cls.commandName or cls.__name__
+
+    @classmethod
+    def _plugin_of(cls, obj):
+        if hasattr(obj, "registerCommand"):
+            return obj
+        from aztek.OpenAztekMPx import MFnPlugin
+        return MFnPlugin(obj)
+
+    @classmethod
+    def registerCommand(cls, obj):
+        try:
+            cls._plugin_of(obj).registerCommand(cls._command_name(), cls.creator, cls.syntaxCreator)
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @classmethod
+    def deregisterCommand(cls, obj):
+        try:
+            cls._plugin_of(obj).deregisterCommand(cls._command_name())
+            return MStatus()
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)

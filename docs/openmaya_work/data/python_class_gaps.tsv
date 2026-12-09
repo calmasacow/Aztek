@@ -245,7 +245,7 @@ MStringArray	maya.OpenMaya	present	20	23	0
 MStringResource	maya.OpenMaya	present	4	3	0			
 MStringResourceId		missing class	5	0	5	(whole class)		
 MSyntax	maya.OpenMaya	present	18	32	0			
-MTemplateAction< ActionClass, CommandName, CommandSyntax >		missing class	5	0	5	(whole class)		
+MTemplateAction< ActionClass, CommandName, CommandSyntax >	maya.OpenMaya	present	5	25	0			
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >		missing class	1	0	1	(whole class)		
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >		missing class	3	0	3	(whole class)		
 MTesselationParams	maya.OpenMaya	present	30	30	0			
