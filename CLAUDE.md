@@ -29,6 +29,9 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Scope: modelling, UVs, rigging, animation, viewport navigation, manipulators, script editor, preferences, one unified dynamics system (cloth, particles, rigid bodies), the Harold renderer, and Bicrust, which is part of the dynamics rather than a separate system. Dynamics and rendering deliberately depart from the reference where it carries old overlapping systems: `.ma` files using any of them load into the one system, and the interface says only Cloth, Particles and Harold.
 - Never add AI or Claude attribution anywhere: no Co-Authored-By, session links or "Generated with" lines in commits,
   no credits in files, READMEs or comments.
+- Python API 1.0 is the primary surface, generated from the C++ surface and bound directly to the host. Python API 2.0
+  is frozen: no new 2.0 classes, members, tests or docs, and never implement a 1.0 feature through 2.0. See
+  `docs/openmaya_1_0/MIGRATION_PLAN.md`.
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
 - A release is all platforms or none: we either support every platform for every user, or we drop it entirely. Leaving a
   platform package out only brings issues that contain a complaint and nothing useful to development. If asked to make

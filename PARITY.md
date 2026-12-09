@@ -382,6 +382,11 @@ node through renames and reparenting. Not there in either API: `MMessage` and it
 `MFnCamera`, `MFnLight`, `MFnIkJoint`, `MFnLattice`, the geometry data sets (`MFnMeshData` and the array data sets),
 `MItCurveCV`, `MItSurfaceCV`, `MAnimUtil`, `MFileIO`, and the `MPx` classes beyond commands and plain nodes.
 
+Migration, from 09/12/2026: Python 1.0 is the primary surface and is being generated from the C++ surface, the same
+classes and members the C++ kit implements, directly over the host core. Python 2.0 is frozen and secondary, and
+receives no new work. The wrapper described above is the current state, not the target. See
+`docs/openmaya_1_0/MIGRATION_PLAN.md`.
+
 NURBS surfaces, as of 06/11/2026: `nurbsSurface` shape, CVs as `surface1.cv[u][v]` (select, move, undo, tweaks on top of
 history), drawn shaded with isoparms and a CV hull in vertex mode, `selectType -cv`, `displaySmoothness` and the 1, 2, 3
 keys. `sphere`, `nurbsCube`, `cylinder`, `cone`, `torus`, `nurbsPlane` with `make*` nodes. `loft`, `revolve`, `extrude`

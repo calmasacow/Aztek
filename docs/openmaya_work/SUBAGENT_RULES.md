@@ -12,6 +12,8 @@ without overwriting each other or duplicating work. The documentation in this fo
    work item because a nearby method looks interesting.
 5. If the reference and the existing code disagree, the reference wins. If the host cannot express the reference's
    behaviour, document the limitation in the header and in the work item before coding around it.
+6. Python 2.0 is frozen for the migration: do not add 2.0 classes, members, tests or docs, and do not implement 1.0
+   through 2.0. Read `../openmaya_1_0/MIGRATION_PLAN.md` before any Python API work.
 
 ## Branch and worktree policy
 

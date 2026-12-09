@@ -1,6 +1,22 @@
 If you are not a maintainer of srlegrand/Aztek (you have no push access to it), stop here and follow CONTRIBUTING.md:
 work from a fork, send a pull request, and don't push to `main` or close issues. The protocol below is for maintainers.
 
+## Python API: 1.0 from the C++, 2.0 frozen
+
+Python API 1.0 (`aztek.OpenMaya`, `aztek.OpenMayaAnim`, `aztek.OpenMayaMPx`, `aztek.OpenMayaUI`,
+`aztek.OpenMayaRender`) is the primary and only Python surface being completed. It is generated from the C++ surface,
+the same 271 classes and 4,972 members the C++ kit implements, and bound directly to the host core. It is not
+generated from the Python 2.0 classes.
+
+Python API 2.0 (`aztek.api.OpenMaya*`) is frozen for the duration of the migration. It is secondary in nature and
+scope. Do not add classes, members, methods, constants, tests or documentation to 2.0. Do not implement a 1.0 feature
+by extending 2.0. Do not rename a 1.0 name to a 2.0 one. Do not spend time on 2.0 parity or 2.0 gaps. Existing 2.0
+code stays importable; if a shared change breaks an existing 2.0 test, fix only that regression, minimally. Any larger
+2.0 change needs the maintainer's explicit approval.
+
+Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
+and point at that document.
+
 ## Builds and releases
 
 We either support every platform for every user, or we drop it entirely. Leaving a platform package out of a release

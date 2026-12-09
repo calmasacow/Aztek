@@ -8,8 +8,9 @@ not an implementation branch.
 - Reference: the 2022 C++ API reference, module by module,
   https://help.autodesk.com/view/MAYAUL/2022/ENU/?guid=Maya_SDK_cpp_ref_group_open_maya_html
 - Python 1.0 (`maya.OpenMaya`, `maya.OpenMayaAnim`, `maya.OpenMayaMPx`) is the scripting target.
-- Python 2.0 is the implementation substrate under 1.0 and is an afterthought for this work. A 2.0 name never overrides
-  a documented 1.0 name.
+- Python 2.0 is frozen and secondary: it is not the substrate for 1.0 and gets no new work during the migration. 1.0 is
+  generated from the C++ surface, directly over the host core. A 2.0 name never overrides a documented 1.0 name. See
+  `../openmaya_1_0/MIGRATION_PLAN.md`.
 
 ## Contents
 

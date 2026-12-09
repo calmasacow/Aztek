@@ -9,6 +9,10 @@ point. Since then the C++ kit has reached all 271 documented classes and all 4,9
 classes, with 3,836 of 3,942 documented member names on those classes. The live records are
 `../openmaya_work/data/cpp_class_gaps.tsv` and `../openmaya_work/data/python_class_gaps.tsv`.
 
+**Migration (09/12/2026).** Python 1.0 is the primary surface and is being generated from the C++ surface, directly
+over the host core; Python 2.0 is frozen and receives no new work. The wrapper described below is the current state,
+not the target. Read `MIGRATION_PLAN.md` and `PHASE0_AUDIT.md` before any Python API work.
+
 The page is the 2022 edition and lists 271 classes, the MRandom namespace and the OPENMAYA_DEPRECATED macro. The
 count includes template classes (MSharedPtr, MTemplateCommand and the like) and small helper types, because the page
 lists them. This audit compares both of Aztek's OpenMaya surfaces against it:
@@ -392,7 +396,9 @@ copied over. `enum_gaps.tsv` has every name.
 
 ### Behavioural differences
 
-Python 1.0 is a wrapper over the 2.0 classes, not a separate implementation. That produces these differences:
+Python 1.0 is currently a wrapper over the 2.0 classes, not a separate implementation. The migration replaces that
+wrapper with a direct surface over the C++ core; until it is complete, the wrapper produces these differences. See
+`MIGRATION_PLAN.md`.
 
 - Every 1.0 class is generated from its 2.0 class: properties become `getX()` calls, setters become `setX()`, and
   `isX()` aliases are added where the 2.0 class has a property. A method that exists in neither 2.0 nor the 1.0 body
