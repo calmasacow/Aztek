@@ -8337,6 +8337,54 @@ class MStringResource:
         return "MStringResource"
 
 
+class MSharedPtr:
+    """A shared handle to one object. Python erases the template parameter, so a handle holds any object: get answers
+    it, bool says whether it holds one, reset drops it, and an attribute read passes through to the held object as
+    operator-> does in C++."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None):
+        if isinstance(obj, MSharedPtr):
+            self._value = obj._value
+        else:
+            self._value = obj
+
+    def get(self):
+        return self._value
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        value = self.__dict__.get("_value")
+        if value is None:
+            raise AttributeError(name)
+        return getattr(value, name)
+
+    def __eq__(self, other):
+        return self._value == (other._value if isinstance(other, MSharedPtr) else other)
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._value)
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MSharedPtr(%r)" % (self._value,)
+
+    @staticmethod
+    def className():
+        return "MSharedPtr"
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
