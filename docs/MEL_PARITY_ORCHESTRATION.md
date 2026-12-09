@@ -55,8 +55,9 @@ explained from the documented public interface.
 A work item is claimed on GitHub before any branch, worktree or code exists. The local queue is only a mirror of the
 GitHub issue. It is not a claim system of its own.
 
-The claim follows `CONTRIBUTING.md`, "Before you start on an issue". That section is the authority; the steps below
-are the subagent version of it.
+The claim follows `CONTRIBUTING.md`, "Before you start on an issue", and the authoritative rules plus the executable
+gate are in `docs/CLAIMING.md`. Run `python3 tools/claims/audit.py <numbers>` first and post claims with
+`python3 tools/claims/claim.py <numbers> --plan "<one line>"`; the steps below are the subagent version.
 
 ### Step 0: check the issue tracker first
 
@@ -111,11 +112,11 @@ and it does not use the queue as a fallback.
    should name the work item and the script file, procedure or command. The body should link this folder, the plan,
    the relevant ledger rows and the search result, including any overlapping issue or pull request. Use the
    repository's issue template if one applies.
-2. Post the claim with the exact `Claimed:` prefix from `CONTRIBUTING.md`:
+2. Post the claim with the exact `Claimed:` prefix from `CONTRIBUTING.md`, through the gate script, which runs the
+   audit first and refuses a blocked issue:
 
    ```sh
-   gh issue comment <N> --repo srlegrand/Aztek \
-     --body "Claimed: MEL-<area>-<number>, <one-line plan>"
+   python3 tools/claims/claim.py <N> --plan "MEL-<area>-<number>, <one-line plan>"
    ```
 
 3. Read the issue back and confirm the comment is visible and public:

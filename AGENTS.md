@@ -1,6 +1,25 @@
 If you are not a maintainer of srlegrand/Aztek (you have no push access to it), stop here and follow CONTRIBUTING.md:
 work from a fork, send a pull request, and don't push to `main` or close issues. The protocol below is for maintainers.
 
+## Claiming gate (mandatory, every issue, every time)
+
+Read `docs/CLAIMING.md` before touching the issue tracker. Then audit the whole candidate set:
+
+```sh
+python3 tools/claims/audit.py <issue numbers>
+```
+
+Only rows that pass may be claimed, and claims go through the gate:
+
+```sh
+python3 tools/claims/claim.py <issue numbers> --plan "<one line>"
+```
+
+A prior `Claimed:` blocks the issue until its claimant posts `Unclaimed:` or three days pass with no
+comment or pull request update from them. A claim by another person blocks it even without a pull request.
+Never post a `Claimed:` comment by hand. Paste the audit table into the task notes and the handoff; a batch
+without it does not start.
+
 ## Autonomous GitHub Issue Resolution Protocol
 1. **Discover & Inspect:** Check open issues using `gh issue list --repo srlegrand/Aztek`. Read full descriptions and comments with `gh issue view <issue_id> --comments`.
 2. **Context & Investigation:** Review relevant files in the workspace, run existing tests or build commands, and verify current state before touching code.
