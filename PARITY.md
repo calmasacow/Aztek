@@ -1946,8 +1946,8 @@ reference, Perspective is at the top and Top View on the left.
 
 Releases carry aztek-<version>-aarch64.AppImage beside the x86_64 one: built on GitHub's ARM runner in Rocky 9 with its
 Qt 6 bundled, and started in a clean Ubuntu 24.04 on ARM before it goes out. It needs glibc 2.34 or newer and a Vulkan
-driver; the viewport has no OpenGL ES path. Its build can't fail a run or hold a release back. Check for Updates in
-it fetches the ARM one, and the web page links it.
+driver; the viewport has no OpenGL ES path. Its build and check are now part of the release gate: if either fails, no
+release is made. Check for Updates in it fetches the ARM one, and the web page links it.
 
 ### The reference's scripts, first batch: 45 of them (20/11/2026)
 
