@@ -19,7 +19,7 @@ MBoundingBox	maya.OpenMaya	present	14	11	0
 MCacheConfigRuleRegistry		missing class	5	0	5	(whole class)		
 MCacheFormatDescription	maya.OpenMaya	present	18	18	0			
 MCallbackIdArray	maya.OpenMaya	present	20	22	0			
-MCameraMessage		missing class	3	0	3	(whole class)		
+MCameraMessage	maya.OpenMaya	present	3	13	0			
 MCameraSetMessage		missing class	3	0	3	(whole class)		
 MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
 MColorArray	maya.OpenMaya	present	20	22	0			

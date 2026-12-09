@@ -950,6 +950,32 @@ class MPolyMessage(MMessage):
         return _poly_deleted_id[0]
 
 
+class MCameraMessage(MMessage):
+    """The camera manipulation messages. The host has no camera-manipulation feed, so the callbacks are held, can be
+    removed and validate the node they are given, but are never called."""
+
+    @staticmethod
+    def className():
+        return "MCameraMessage"
+
+    @staticmethod
+    def _node(node):
+        n = _msg_node(node)
+        if not _api("node.exists", id=n):
+            _fail(message="(kInvalidParameter): Object does not exist")
+        return n
+
+    @staticmethod
+    def addBeginManipulationCallback(node, function, clientData=None):
+        MCameraMessage._node(node)
+        return _local_callback("cameraBeginManipulation", function, clientData)
+
+    @staticmethod
+    def addEndManipulationCallback(node, function, clientData=None):
+        MCameraMessage._node(node)
+        return _local_callback("cameraEndManipulation", function, clientData)
+
+
 class MConditionMessage(MMessage):
     @staticmethod
     def addConditionCallback(condition, function, clientData=None):
