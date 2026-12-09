@@ -8,6 +8,7 @@ import math as _math
 import os as _os
 import struct as _struct
 import sys as _sys
+import threading as _threading
 import time as _time
 
 import aztek.api.OpenAztek as _om2
@@ -1042,6 +1043,32 @@ class MUniqueString:
 
     def __repr__(self):
         return "MUniqueString(%r)" % (self._s,)
+
+
+class MMutexLock:
+    """A lock two threads share. The host's Python calls run under one interpreter, so it is a Python lock; it is the
+    same lock the module exposes, not the scene's own."
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self):
+        self._lock = _threading.Lock()
+
+    def lock(self):
+        self._lock.acquire()
+        return None
+
+    def unlock(self):
+        self._lock.release()
+        return None
+
+    def tryLock(self):
+        return bool(self._lock.acquire(False))
+
+    @staticmethod
+    def className():
+        return "MMutexLock"
 
 
 class _Ptr:
@@ -2979,6 +3006,74 @@ class MFnContainerNode(MFnDependencyNode):
 
 MEvaluationNode = _v1(_om2.MEvaluationNode)
 MEvaluationNodeIterator = _v1(_om2.MEvaluationNodeIterator)
+
+
+class MEvaluationGraph:
+    """An evaluation graph: the context it evaluates in, its root node and whether it is partial.
+
+    The host evaluates its dependency graph directly and keeps no evaluation graphs, so a graph is an empty value: its
+    node is the empty evaluation node, partialEvaluation is false and ownerGraph answers a graph of its own.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, root=None, context=None):
+        self._root = root if isinstance(root, MEvaluationNode) else MEvaluationNode()
+        self._context = context
+
+    def context(self, status=None):
+        _ns_status(status)
+        return self._context if self._context is not None else MDGContext()
+
+    def partialEvaluation(self):
+        return False
+
+    def rootNode(self):
+        return self._root
+
+    @staticmethod
+    def ownerGraph(evalNode):
+        return MEvaluationGraph()
+
+    @staticmethod
+    def className():
+        return "MEvaluationGraph"
+
+
+class MGraphNodeIterator:
+    """Walks the evaluation nodes of a custom evaluator's cluster.
+
+    The host has no evaluation manager or evaluator clusters, so an iterator is finished from the start and its
+    current node is the empty evaluation node; reset and next leave it where it is.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, cluster=None, status=None):
+        self._cluster = cluster
+        _ns_status(status)
+
+    def isDone(self, status=None):
+        _ns_status(status)
+        return True
+
+    def currentEvaluationNode(self, status=None):
+        _ns_status(status)
+        return MEvaluationNode()
+
+    def next(self, status=None):
+        _ns_status(status)
+        return None
+
+    def reset(self, status=None):
+        _ns_status(status)
+        return None
+
+    @staticmethod
+    def className():
+        return "MGraphNodeIterator"
+
+
 MFnExpression = _v1(_om2.MFnExpression)
 
 
@@ -5592,6 +5687,88 @@ MFnStringData = _v1(_om2.MFnStringData)
 MFnStringArrayData = _v1(_om2.MFnStringArrayData)
 
 
+class MFnNurbsSurfaceData(MFnGeometryData):
+    """NURBS-surface geometry as a value.
+
+    The host has no nurbsSurfaceData channel on a node, so create() makes a data object held by the Python API for the
+    session and the geometric calls inherited from MFnGeometryData work on that value.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kNurbsSurfaceData:
+            return
+        _fail(message="(kInvalidParameter): Object is not NURBS surface data")
+
+    def type(self):
+        return MFn.kNurbsSurfaceData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn = "data", _om2.MFn.kNurbsSurfaceData
+        self._obj = o
+        return MObject(o)
+
+    @staticmethod
+    def className():
+        return "MFnNurbsSurfaceData"
+
+
+class MFnLatticeData(MFnGeometryData):
+    """Lattice geometry as a value.
+
+    The host has no latticeData channel on a node, so create() makes a data object held by the Python API for the
+    session. It carries no lattice geometry, so lattice() answers the null object.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, obj=None, status=None):
+        MFnGeometryData.__init__(self)
+        if obj is not None:
+            self.setObject(obj)
+        _ns_status(status)
+
+    def _check(self, obj):
+        if not isinstance(obj, _om2.MObject):
+            _fail()
+        if obj._kind == "data" and obj._fn == _om2.MFn.kLatticeData:
+            return
+        _fail(message="(kInvalidParameter): Object is not lattice data")
+
+    def type(self):
+        return MFn.kLatticeData
+
+    def create(self, status=None):
+        _ns_status(status)
+        o = MObject()
+        o._kind, o._fn, o._data = "data", _om2.MFn.kLatticeData, None
+        self._obj = o
+        return MObject(o)
+
+    def lattice(self, status=None):
+        _ns_status(status)
+        self._check(self._obj)
+        held = getattr(self._obj, "_data", None)
+        if isinstance(held, _om2.MObject) and not held.isNull():
+            return held
+        return MObject()
+
+    @staticmethod
+    def className():
+        return "MFnLatticeData"
+
+
 class MFnArrayAttrsData(MFnData):
     """The named vector, double, int and string arrays of a dynamics array-attrs value."""
 
@@ -7304,6 +7481,39 @@ class MFnDirectionalLight(MFnNonExtendedLight):
     @staticmethod
     def className():
         return "MFnDirectionalLight"
+
+
+class MFnAreaLight(MFnNonExtendedLight):
+    """An area light: the shadow settings of a non-extended light, with the area light's shape."""
+
+    def type(self):
+        return MFn.kAreaLight
+
+    def create(self, *args, **kw):
+        status = kw.get("status")
+        args = list(args)
+        if args and isinstance(args[-1], MStatus):
+            status = args.pop()
+        parent, UIvisible, wantTransform = None, True, False
+        if args:
+            if isinstance(args[0], bool):
+                UIvisible = args[0]
+            else:
+                parent = args[0]
+                if len(args) > 1:
+                    UIvisible = bool(args[1])
+                if len(args) > 2:
+                    wantTransform = bool(args[2])
+        shape = _om2._light_shape(_om2._cmds.CreateAreaLight())
+        _om2._light_parent(shape, parent, wantTransform)
+        self._obj = _om2._node_object(shape)
+        self._path = None
+        _put(status, 0)
+        return _to1(self.object())
+
+    @staticmethod
+    def className():
+        return "MFnAreaLight"
 
 
 class _SmoothInt(int):
@@ -9877,6 +10087,125 @@ class MEdit:
         return "MEdit"
 
 
+def _edit_plug(value):
+    """An MPlug kept by an edit record: a plug or a plug name, and a null plug for anything else."""
+    if isinstance(value, _om2.MPlug):
+        plug = MPlug()
+        _copy(plug, value)
+        return plug
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MPlug._named(value))
+        except Exception:
+            return MPlug()
+    return MPlug()
+
+
+def _edit_node(value):
+    """An MObject kept by an edit record, copied out of a node object or a node name."""
+    if isinstance(value, _om2.MObject):
+        node = MObject()
+        _copy(node, value)
+        return node
+    if isinstance(value, str):
+        try:
+            return _to1(_om2.MSelectionList().add(value).getDependNode(0))
+        except Exception:
+            return MObject()
+    return MObject()
+
+
+def _node_name_of(obj):
+    if not isinstance(obj, _om2.MObject) or obj.isNull():
+        return ""
+    try:
+        return _om2.MFnDependencyNode(obj).name()
+    except Exception:
+        return ""
+
+
+class MConnectDisconnectAttrEdit(MEdit):
+    """One recorded connect or disconnect edit: the source and destination plugs and which of the two it is.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    pair and the flag for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, src_plug=None, dst_plug=None, is_connection=False):
+        MEdit.__init__(self)
+        self._src = _edit_plug(src_plug)
+        self._dst = _edit_plug(dst_plug)
+        self._connection = bool(is_connection)
+
+    def srcPlug(self, status=None):
+        _ns_status(status)
+        return self._src
+
+    def dstPlug(self, status=None):
+        _ns_status(status)
+        return self._dst
+
+    def srcPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._src.isNull() else self._src.name())
+
+    def dstPlugName(self, status=None):
+        _ns_status(status)
+        return MString("" if self._dst.isNull() else self._dst.name())
+
+    def isConnection(self):
+        return self._connection
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kConnectDisconnectEdit
+
+    @staticmethod
+    def className():
+        return "MConnectDisconnectAttrEdit"
+
+
+class MParentingEdit(MEdit):
+    """One recorded re-parenting edit: the object that moved and its new parent.
+
+    The host keeps no edit records, so an edit is the value a script or the iterator gives it. The constructor takes the
+    object and its new parent for a caller building one; the getters answer the documented empty forms until then.
+    """
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, parented_object=None, parent=None):
+        MEdit.__init__(self)
+        self._object = _edit_node(parented_object)
+        self._parent = _edit_node(parent)
+
+    def parentedObject(self, status=None):
+        _ns_status(status)
+        return self._object
+
+    def parent(self, status=None):
+        _ns_status(status)
+        return self._parent
+
+    def parentedObjectName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._object))
+
+    def parentName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._parent))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kParentEdit
+
+    @staticmethod
+    def className():
+        return "MParentingEdit"
+
+
 class MFnAmbientLight(MFnLight):
     """An ambient light: its shade and its soft shadows."""
 
@@ -9979,6 +10308,37 @@ class MFnBlinnShader(MFnLambertShader):
     @staticmethod
     def className():
         return "MFnBlinnShader"
+
+
+class MFnPhongShader(MFnReflectShader):
+    """The phong material: the reflect channels plus its cosine power for the highlight."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def _check(self, obj):
+        _om2.MFnDependencyNode._check(self, obj)
+        if not obj.hasFn(MFn.kPhong):
+            _om2._fail(message="The object is not a phong shader")
+
+    def type(self):
+        return MFn.kPhong
+
+    def create(self, UIvisible=True, status=None):
+        self._obj = _om2._node_object(_om2._node_id_named(_om2._cmds.shadingNode("phong", asShader=True)))
+        _put(status, 0)
+        return _to1(self.object())
+
+    def cosPower(self, status=None):
+        _ns_status(status)
+        return float(_om2._shader_number(self, "cosinePower"))
+
+    def setCosPower(self, cos_power):
+        _om2._shader_set_number(self, "cosinePower", float(cos_power))
+        return None
+
+    @staticmethod
+    def className():
+        return "MFnPhongShader"
 
 
 class MFnPartition(MFnDependencyNode):
