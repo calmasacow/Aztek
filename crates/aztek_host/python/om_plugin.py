@@ -2380,11 +2380,92 @@ class MPxSurfaceShape(MPxNode):
     kVTangent = 2
     kUVNTriad = 3
 
+    def __init__(self):
+        MPxNode.__init__(self)
+        self._renderable = False
+
+    def type(self):
+        # The node kind a plug-in shape registers as: a surface shape.
+        return MPxNode.kSurfaceShape
+
     def isBounded(self):
         return False
 
     def boundingBox(self):
         return MBoundingBox()
+
+    def isRenderable(self):
+        """Whether the shape draws on its own: setRenderable writes the flag this reads."""
+        return bool(getattr(self, "_renderable", False))
+
+    def setRenderable(self, state):
+        self._renderable = bool(state)
+        return None
+
+    def evalNodeAffectsDrawDb(self, evaluationNode):
+        """The base shape has no draw-DB side effects, so evaluation may go on without it."""
+        return False
+
+    def transformUsing(self, mat, componentList, cachingMode=None, pointCache=None):
+        """A base shape leaves its geometry to its own compute, so the transform changes nothing here."""
+        return None
+
+    def tweakUsing(self, mat, componentList, cachingMode, pointCache, handle):
+        return None
+
+    def weightedTransformUsing(self, xform, space, componentList, cachingMode, pointCache, freezePlane):
+        return None
+
+    def weightedTweakUsing(self, xform, space, componentList, cachingMode, pointCache, freezePlane, handle):
+        return None
+
+    def vertexOffsetDirection(self, component, direction, mode, normalize):
+        """The base shape has no per-vertex offset, so the direction array stays empty and the answer is false."""
+        if isinstance(direction, MVectorArray):
+            direction.clear()
+        return False
+
+    def newControlPointComponent(self):
+        """The component that holds a new control point: none until a plug-in shape makes one."""
+        return MObject()
+
+    def getShapeSelectionMask(self):
+        return MSelectionMask()
+
+    def getComponentSelectionMask(self):
+        return MSelectionMask()
+
+    def renderGroupComponentType(self):
+        return MFn.kInvalid
+
+    def convertToTweakNodePlug(self, plug):
+        """A shape without a tweak node has no plug to convert to, so the plug is left alone."""
+        return False
+
+    def closestPoint(self, *args):
+        """The base shape has no surface to pick on: no closest point is found."""
+        if len(args) >= 3 and isinstance(args[2], MPoint):
+            # closestPoint(raySource, rayDirection, theClosestPoint, theClosestNormal, findClosestOnMiss, tolerance)
+            theClosestPoint = args[2]
+            if len(args) >= 4 and isinstance(args[3], MVector):
+                args[3].x = args[3].y = args[3].z = 0.0
+            theClosestPoint.x = theClosestPoint.y = theClosestPoint.z = 0.0
+            theClosestPoint.w = 1.0
+        elif len(args) >= 2 and isinstance(args[1], MPoint):
+            # closestPoint(toThisPoint, theClosestPoint, tolerance)
+            args[1].x = args[1].y = args[1].z = 0.0
+            args[1].w = 1.0
+        return False
+
+    def pointAtParm(self, atThisParm, evaluatedPoint):
+        if isinstance(evaluatedPoint, MPoint):
+            evaluatedPoint.x = evaluatedPoint.y = evaluatedPoint.z = 0.0
+            evaluatedPoint.w = 1.0
+        return False
+
+    def geometryIteratorSetup(self, *args):
+        """No geometry iterator is offered by the base shape."""
+        return None
 
     def geometryData(self):
         return MObject()
@@ -2992,6 +3073,104 @@ class MPxFileTranslator:
     @staticmethod
     def fileAccessMode():
         return MPxFileTranslator._mode
+
+
+class MPxMayaAsciiFilter(MPxFileTranslator):
+    """A filter around the host's Maya ASCII reader and writer: a plug-in subclasses it to add text or skip lines, and
+    the default calls read and write the file the usual way."""
+
+    def __init__(self, *args):
+        self._file = MFileObject(args[0]) if args and isinstance(args[0], MFileObject) else MFileObject()
+
+    @staticmethod
+    def className():
+        return "MPxMayaAsciiFilter"
+
+    def haveReadMethod(self):
+        return True
+
+    def haveWriteMethod(self):
+        return True
+
+    def file(self):
+        return self._file
+
+    def reader(self, file, optionsString, mode):
+        self._file = MFileObject(file)
+        path = self._file.resolvedFullName() or self._file.rawFullName()
+        if int(mode) == MPxFileTranslator.kImportAccessMode:
+            _cmds.file(path, i=True, type="mayaAscii")
+        elif int(mode) == MPxFileTranslator.kReferenceAccessMode:
+            _cmds.file(path, r=True, type="mayaAscii")
+        else:
+            _cmds.file(path, o=True, type="mayaAscii")
+        return None
+
+    def writer(self, file, optionsString, mode):
+        self._file = MFileObject(file)
+        path = self._file.resolvedFullName() or self._file.rawFullName()
+        if int(mode) == MPxFileTranslator.kSaveAccessMode:
+            _cmds.file(rename=path)
+            _cmds.file(save=True, type="mayaAscii")
+        elif int(mode) in (MPxFileTranslator.kExportAccessMode, MPxFileTranslator.kExportActiveAccessMode):
+            _cmds.file(path, es=True, type="mayaAscii")
+        else:
+            _cmds.file(path, ea=True, type="mayaAscii")
+        return None
+
+    def processReadOptions(self, optionsString):
+        return None
+
+    def processWriteOptions(self, optionsString):
+        return None
+
+    def writesRequirements(self):
+        return True
+
+    def writesMetadata(self):
+        return True
+
+    def writesCreateNode(self, node):
+        return True
+
+    def writesSetAttr(self, srcPlug):
+        return True
+
+    def writesConnectAttr(self, srcPlug, destPlug):
+        return True
+
+    def writesDisconnectAttr(self, srcPlug, destPlug):
+        return True
+
+    def writesParentNode(self, parent, child):
+        return True
+
+    def writesSelectNode(self, node):
+        return True
+
+    def writesFileReference(self, referenceFile):
+        return True
+
+    def writePostHeader(self, fileIO):
+        return None
+
+    def writePostRequires(self, fileIO):
+        return None
+
+    def writePreCreateNodesBlock(self, fileIO):
+        return None
+
+    def writePostCreateNodesBlock(self, fileIO):
+        return None
+
+    def writePreConnectAttrsBlock(self, fileIO):
+        return None
+
+    def writePostConnectAttrsBlock(self, fileIO):
+        return None
+
+    def writePreTrailer(self, fileIO):
+        return None
 
 
 class MUserData:

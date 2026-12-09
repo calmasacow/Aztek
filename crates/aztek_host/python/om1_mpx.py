@@ -281,9 +281,97 @@ class MPxNode(_om2.MPxNode):
 
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
+
+
+class MPxEditData:
+    """The data an assembly's edit is compared by: a subclass says when two edits are equal or one is less than the
+    other, and isEqual and isLessThan call that answer."""
+
+    def __init__(self):
+        pass
+
+    def isEqual(self, other):
+        return bool(self.performIsEqual(other))
+
+    def isLessThan(self, other):
+        return bool(self.performIsLessThan(other))
+
+    def performIsEqual(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsEqual must be implemented by the edit data")
+
+    def performIsLessThan(self, other):
+        _om2._fail(status="kNotImplemented", message="MPxEditData.performIsLessThan must be implemented by the edit data")
+
+    @staticmethod
+    def className():
+        return "MPxEditData"
+
+
+class MPxComponentShape(_om2.MPxSurfaceShape):
+    """A shape whose geometry is a control-point list: the transform calls move the points, and the full vertex group
+    is the component that names all of them."""
+
+    def __init__(self, *args):
+        _om2.MPxSurfaceShape.__init__(self)
+        self._control_points = _om1.MVectorArray()
+
+    def getControlPoints(self):
+        return self._control_points
+
+    def setControlPoints(self, cps):
+        self._control_points[:] = [_om1.MVector(v) for v in cps]
+        return None
+
+    def _indices(self, componentList):
+        """The point indices a component list names; an empty list means every point."""
+        if componentList is None or len(componentList) == 0:
+            return list(range(len(self._control_points)))
+        out = []
+        for comp in componentList:
+            ids = getattr(comp, "_comp", None)
+            if ids is None:
+                return list(range(len(self._control_points)))
+            out.extend(ids)
+        return out
+
+    def transformUsing(self, mat, componentList, cachingMode=None, pointCache=None):
+        m = _om1.MMatrix(mat)
+        idx = self._indices(componentList)
+        if pointCache is not None:
+            if cachingMode == self.kRestorePoints:
+                for n, i in enumerate(idx):
+                    if n < len(pointCache) and 0 <= i < len(self._control_points):
+                        self._control_points[i] = _om1.MVector(pointCache[n])
+                return None
+            if cachingMode == self.kSavePoints:
+                pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        for i in idx:
+            if 0 <= i < len(self._control_points):
+                p = _om1.MPoint(self._control_points[i]) * m
+                self._control_points[i] = _om1.MVector(p.x, p.y, p.z)
+        if pointCache is not None and cachingMode == self.kUpdatePoints:
+            pointCache[:] = [_om1.MPoint(self._control_points[i]) for i in idx if 0 <= i < len(self._control_points)]
+        return None
+
+    def componentToPlugs(self, component, selectionList):
+        return None
+
+    def match(self, mask, componentList):
+        return False
+
+    def createFullVertexGroup(self):
+        """A component naming every control point, as the shape's own vertex group."""
+        fn = _om2.MFnSingleIndexedComponent()
+        comp = fn.create(_om2.MFn.kMeshVertComponent)
+        fn.addElements(list(range(len(self._control_points))))
+        return _om1._to1(comp)
+
+    def localShapeInAttr(self):
+        return _om1._to1(_om2._builtin_attr("mControlPoints"))
 MPxLocatorNode = _omui2.MPxLocatorNode
 MPxSurfaceShapeUI = _omui2.MPxSurfaceShapeUI
 MPxFileTranslator = _om2.MPxFileTranslator
+MPxMayaAsciiFilter = _om2.MPxMayaAsciiFilter
 MPxGeometryFilter = _om2._MPxGeometryFilter
 MPxDeformerNode = _om2._MPxDeformerNode
 
@@ -865,6 +953,83 @@ class MPxTransformationMatrix(_om1.MTransformationMatrix):
 
     def decomposeMatrix(self, m):
         _om2.MTransformationMatrix.__init__(self, m)
+
+    def asTransformationMatrix(self):
+        return _om1._to1(_om1.MTransformationMatrix(self))
+
+    def asScaleMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asScaleMatrix()).inverse())
+
+    def asRotateMatrixInverse(self):
+        return _om1._to1(_om1.MMatrix(self.asRotateMatrix()).inverse())
+
+    def asInterpolationMatrix(self, toM, percent, rot, direction=0):
+        """The matrix part of the way from this transform to `toM`: translation and scale blend linearly, and the
+        rotation slerps when `rot` is set; `direction` picks the short or long way round."""
+        p = float(percent)
+        a = _om1.MTransformationMatrix(self)
+        b = _om1.MTransformationMatrix(toM)
+        ta, tb = a.translation(), b.translation()
+        sa, sb = a.scale(), b.scale()
+        out = _om1.MTransformationMatrix()
+        out.setTranslation(_om1.MVector(ta[0] + (tb[0] - ta[0]) * p, ta[1] + (tb[1] - ta[1]) * p, ta[2] + (tb[2] - ta[2]) * p))
+        out.setScale([sa[0] + (sb[0] - sa[0]) * p, sa[1] + (sb[1] - sa[1]) * p, sa[2] + (sb[2] - sa[2]) * p])
+        if rot:
+            qa = a.rotation()
+            qb = b.rotation()
+            out.setRotation(_om1.MQuaternion.slerp(qa, qb, p))
+        else:
+            out.setRotation(a.rotation())
+        return _om1._to1(out.asMatrix())
+
+    def eulerRotateOrientation(self, space=_om1.MSpace.kTransform):
+        """The rotate orientation as Euler angles in the transform's rotation order."""
+        q = _om1.MQuaternion(self.rotationOrientation())
+        e = _om1.MEulerRotation(q.asEulerRotation())
+        e.x = 0.0 if e.x == 0.0 else e.x
+        e.y = 0.0 if e.y == 0.0 else e.y
+        e.z = 0.0 if e.z == 0.0 else e.z
+        return _om1._to1(e)
+
+    def reverse(self):
+        """The transform that undoes this one, taken from the inverse matrix."""
+        return MPxTransformationMatrix(self.asMatrixInverse())
+
+    def transformBy(self, m):
+        _om2.MTransformationMatrix.__init__(self, _om1.MMatrix(self.asMatrix()) * _om1.MMatrix(m))
+        return self
+
+    def setRotationOrder(self, order, preserve=True):
+        """Reorders the Euler channels; the orientation itself is kept, so the values follow the new order."""
+        _om2.MTransformationMatrix.reorderRotation(self, int(order))
+        return None
+
+    def unSquishIt(self):
+        """Removes the shear a non-uniform scale left behind, keeping the orientation and translation."""
+        _om2.MTransformationMatrix.setShear(self, [0.0, 0.0, 0.0])
+        return None
+
+    def unSquishMatrix(self):
+        """The base transform is never squished, so the matrix that would remove it is the identity."""
+        return _om1._to1(_om1.MMatrix())
+
+    @staticmethod
+    def convertTransformationRotationOrder(order, status=None):
+        """A transformation matrix rotation order as the matching Euler rotation order."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
+
+    @staticmethod
+    def convertEulerRotationOrder(order, status=None):
+        """An Euler rotation order as the matching transformation matrix rotation order."""
+        _om1._ns_status(status)
+        return min(7, int(order) + 1)
+
+    @staticmethod
+    def convertRotationOrder(order, status=None):
+        """The transformation-order to Euler-order conversion; convertEulerRotationOrder is the other way round."""
+        _om1._ns_status(status)
+        return max(0, int(order) - 1)
 
 
 def _block_value(block, name, default):

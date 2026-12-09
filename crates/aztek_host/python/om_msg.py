@@ -872,6 +872,83 @@ class MModelMessage(MMessage):
     def addAfterDuplicateCallback(function, clientData=None):
         return _msg_add("basic", function, clientData, {"kind": "afterDuplicate"})
 
+    @staticmethod
+    def className():
+        return "MModelMessage"
+
+    @staticmethod
+    def _node_watch(kind, dagNode, function, clientData):
+        target = _msg_node(dagNode)
+
+        def filtered(node, cd):
+            if getattr(node, "_id", None) == target:
+                function(node, cd)
+
+        return _msg_add("node", filtered, clientData, {"kind": kind}, -1)
+
+    @staticmethod
+    def addNodeAddedToModelCallback(dagNode, function, clientData=None):
+        return MModelMessage._node_watch("nodeAdded", dagNode, function, clientData)
+
+    @staticmethod
+    def addNodeRemovedFromModelCallback(dagNode, function, clientData=None):
+        return MModelMessage._node_watch("nodeRemoved", dagNode, function, clientData)
+
+
+_poly_deleted_id = [0]
+
+
+class MPolyMessage(MMessage):
+    """The polygon messages: a component id or the topology changed, a UV set or a colour set came or went. The host
+    keeps no polygon change feed, so the callbacks are held and can be removed but are not called."""
+
+    kVertexIndex = 0
+    kEdgeIndex = 1
+    kFaceIndex = 2
+    kLastErrorIndex = 3
+    kUVSetAdded = 0
+    kUVSetDeleted = 1
+    kCurrentUVSetChanged = 2
+    kColorSetAdded = 0
+    kColorSetDeleted = 1
+    kCurrentColorSetChanged = 2
+
+    @staticmethod
+    def className():
+        return "MPolyMessage"
+
+    @staticmethod
+    def _node(node):
+        n = _msg_node(node)
+        if not _api("node.exists", id=n):
+            _fail(message="(kInvalidParameter): Object does not exist")
+        return n
+
+    @staticmethod
+    def addPolyComponentIdChangedCallback(node, wantIdModifications, count, function, clientData=None):
+        MPolyMessage._node(node)
+        return _local_callback("polyComponentIdChanged", function, clientData)
+
+    @staticmethod
+    def addPolyTopologyChangedCallback(node, function, clientData=None):
+        MPolyMessage._node(node)
+        return _local_callback("polyTopologyChanged", function, clientData)
+
+    @staticmethod
+    def addUVSetChangedCallback(node, function, clientData=None):
+        MPolyMessage._node(node)
+        return _local_callback("polyUVSetChanged", function, clientData)
+
+    @staticmethod
+    def addColorSetChangedCallback(node, function, clientData=None):
+        MPolyMessage._node(node)
+        return _local_callback("polyColorSetChanged", function, clientData)
+
+    @staticmethod
+    def deletedId():
+        """The id the last deleted element had; the host reports none, so this is zero."""
+        return _poly_deleted_id[0]
+
 
 class MConditionMessage(MMessage):
     @staticmethod
