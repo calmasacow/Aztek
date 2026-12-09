@@ -6928,7 +6928,6 @@ MFnPlugin = _v1(_om2.MFnPlugin)
 
 # Messages, files, UUIDs, plug-in data and NURBS surfaces.
 MFileIO = _v1(_om2.MFileIO)
-MFileObject = _v1(_om2.MFileObject)
 MUuid = _v1(_om2.MUuid)
 MCallbackIdArray = _v1(_om2.MCallbackIdArray, dict(_array_body(), **_array_iter_body()))
 MFnPluginData = _v1(_om2.MFnPluginData)
