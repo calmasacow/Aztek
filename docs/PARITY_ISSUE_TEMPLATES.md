@@ -24,8 +24,9 @@ Tests: a MEL or Rust test that calls the new procedures, plus the UI check where
 
 Issue check (<date>): searched issues and pull requests for `<file>`; none open covers it.
 
-Orchestration: read `docs/MEL_PARITY_PLAN.md` and `docs/MEL_PARITY_ORCHESTRATION.md`. Claim the issue on GitHub
-first with the `Claimed:` prefix, then branch `mel/<area>/<topic>` from `main`, one worktree.
+Orchestration: read `docs/MEL_PARITY_PLAN.md`, `docs/MEL_PARITY_ORCHESTRATION.md` and `docs/CLAIMING.md`. Claim the
+issue through `python3 tools/claims/claim.py <N> --plan "<one line>"`, then branch `mel/<area>/<topic>` from `main`,
+one worktree.
 ```
 
 ## OpenMaya missing-class issue
@@ -50,7 +51,8 @@ Tests: kit test through `<maya/<Class>.h>`, `tools/check_kit.sh`, CTest.
 Issue check (<date>): searched issues and pull requests for <Class>; none open covers it.
 
 OpenMaya 1.0 working set: read `docs/openmaya_work/README.md` and `docs/openmaya_work/SUBAGENT_RULES.md`
-before starting. Claim the issue first, then branch `om/openmaya/<topic>` from `main`, one worktree.
+before starting. Claim the issue through `python3 tools/claims/claim.py <N> --plan "<one line>"`, then branch
+`om/openmaya/<topic>` from `main`, one worktree.
 Definition of done and test commands are in `SUBAGENT_RULES.md`.
 ```
 
@@ -80,7 +82,8 @@ Tests: kit test through the public header, `tools/check_kit.sh`, CTest.
 Issue check (<date>): searched issues and pull requests for <Class>; none open covers the residual members.
 
 OpenMaya 1.0 working set: read `docs/openmaya_work/README.md` and `docs/openmaya_work/SUBAGENT_RULES.md`
-before starting. Claim the issue first, then branch `om/openmaya/<topic>` from `main`, one worktree.
+before starting. Claim the issue through `python3 tools/claims/claim.py <N> --plan "<one line>"`, then branch
+`om/openmaya/<topic>` from `main`, one worktree.
 ```
 
 ## OpenMaya Python 1.0 class issue
