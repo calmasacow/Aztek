@@ -11202,3 +11202,30 @@ MIffTag.kLIS8 = MIffTag("LIS8")
 MIffTag.kPRO4 = MIffTag("PRO4")
 MIffTag.kPRO8 = MIffTag("PRO8")
 
+
+class MFcurveEdit(MEdit):
+    """An edit to an animation curve in a referenced or assembled file. The host keeps no edit records, so the curve
+    is the object a script gives the constructor and the getters return it and its node name."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, fcurve=None):
+        MEdit.__init__(self)
+        self._fcurve = _edit_node(fcurve)
+
+    def fcurve(self, status=None):
+        _ns_status(status)
+        return MObject(self._fcurve)
+
+    def fcurveName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._fcurve))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kFcurveEdit
+
+    @staticmethod
+    def className():
+        return "MFcurveEdit"
+
