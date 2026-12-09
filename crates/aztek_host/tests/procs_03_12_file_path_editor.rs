@@ -30,7 +30,8 @@ fn fixture() -> PathBuf {
 #[test]
 fn paths_are_listed_selected_and_fixed() {
     let root = fixture();
-    let root_text = root.to_string_lossy().to_string();
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let root_text = root.to_string_lossy().replace('\\', "/");
     let mut c = Core::new();
     ok(&mut c, "source filePathEditorWin;");
     ok(&mut c, "filePathEditorWin;");
@@ -86,7 +87,8 @@ fn paths_are_listed_selected_and_fixed() {
 #[test]
 fn windows_menus_and_previews() {
     let root = fixture();
-    let root_text = root.to_string_lossy().to_string();
+    // MEL drops the backslash before an unknown escape, so a Windows path goes in with forward slashes.
+    let root_text = root.to_string_lossy().replace('\\', "/");
     let mut c = Core::new();
     ok(&mut c, "source filePathEditorWin;");
     ok(&mut c, "createNode file -n tex; setAttr -type \"string\" tex.fileTextureName \"missing/unique.png\"; filePathEditorWin;");

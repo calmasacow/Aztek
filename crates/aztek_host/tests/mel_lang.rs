@@ -758,7 +758,8 @@ fn retargeter_mapping_type_names() {
     assert_eq!(core.mel_checked("RetargeterTypeEnumToString(1);").unwrap(), json!("R"));
     for invalid in [-1, 2] {
         let error = core.mel_checked(&format!("RetargeterTypeEnumToString({invalid});")).unwrap_err();
-        assert!(error.contains("The retargeter mapping type"), "{error}");
+        // The message names the two mapping types; retargeter.mel has worded it both ways.
+        assert!(error.contains("mapping type"), "{error}");
     }
 }
 
