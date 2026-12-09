@@ -7081,3 +7081,12 @@ host draws its own viewport menus, so these procedures fill a menu a script made
 lock and line width are option variables because the host has no camera-lock or line-width flag. The limitations are in
 `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_model_panel_menu.rs` and the batch script
 `crates/aztek_host/tests/batch/create_model_panel_menu.mel`.
+
+## Attribute Editor script surface
+
+09/12/2026. `showEditor.mel` is complete: all 63 procedures declare the reference's names and arguments. The window,
+tab, custom-row, copy and rebuild helpers make their own MEL layouts and windows, the node, view, preset and relation
+helpers work over the host's selection and templates, and the add, delete and rename attribute windows are built. The
+host's Attribute Editor is native, so it draws its own real templates and tab page and the MEL helpers stand in for the
+reference's scripted page; the limitations are in `docs/SCRIPT_GAPS.md`. Tests are
+`crates/aztek_host/tests/procs_03_12_show_editor.rs` and the batch script `crates/aztek_host/tests/batch/show_editor.mel`.

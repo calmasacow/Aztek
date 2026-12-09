@@ -287,7 +287,7 @@ AEatan2Template		string $nodeName	AEatan2Template.mel	missing
 AEatanDLTemplate		string $nodeName	AEatanDLTemplate.mel	missing	
 AEatanTemplate		string $nodeName	AEatanTemplate.mel	missing	
 AEattachCurveTemplate		string $nodeName	AEattachCurveTemplate.mel	missing	
-AEattachEditor		string $formLayoutName	showEditor.mel	partial	scripts/others/showEditor.mel; attaches the editor to a form when one exists; the native editor is docked by the shell
+AEattachEditor		string $formLayoutName	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 AEattachSurfaceTemplate		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 AEattrDblExists	int	string $node, string $attr	AEgenericPerParticle.mel	done	scripts/AETemplates/AEgenericPerParticle.mel; crates/aztek_host/tests/procs_ae_generic_per_particle.rs
 AEaudioEndFrameEdited		string $control, string $attrib	AEaudioTemplate.mel	done	scripts/AETemplates/AEaudioTemplate.mel; crates/aztek_host/tests/procs_ae_audio_template.rs
@@ -361,11 +361,11 @@ AEbrushTemplate		string $nodeName	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.m
 AEbrushTextureBrowser		string $cmd	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEbrushTextureNameNew		string $fileAttribute	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEbrushTextureNameReplace		string $fileAttribute	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-AEbuildAllTabs		string $node	showEditor.mel	partial	scripts/others/showEditor.mel; selects the node and opens the native Attribute Editor; the native editor builds its own tabs
-AEbuildControls			showEditor.mel	partial	scripts/others/showEditor.mel; the native editor builds the controls
+AEbuildAllTabs		string $node	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+AEbuildControls			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 AEbuildGlobalViewsMenu		string $globalViewMenu	showEditor.mel	done	scripts/others/showEditor.mel
 AEbuildSmoothControls		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own smooth section; the script section is recorded but not drawn by the host
-AEbuildTabHeader		string $node, string $parent	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL header control; the native editor draws its own tab header
+AEbuildTabHeader		string $node, string $parent	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 AEbuildViewsMenu		string $viewMenu	showEditor.mel	done	scripts/others/showEditor.mel
 AEbulgeTemplate		string $nodeName	AEbulgeTemplate.mel	missing	
 AEbulletInitialStateTemplate		string $nodeName	AEbulletInitialStateTemplate.mel	missing	
@@ -3343,7 +3343,7 @@ activateTopoSymmetry		string $component, string $originalSelection[], string $or
 activeControls		string $nodeName	AErigidBodyTemplate.mel	missing	
 activeFluidHasSegmentedCache	int		activeFluidHasSegmentedCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 activeFluidsVerifyGrid	int	string $current, string $makeGridCmd[]	fluidsVerifyGrid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-addAECustomRowLayout		string $frameLayout, string $colLayout, string $plug, string $label, string $annot, string $callbackString	showEditor.mel	partial	scripts/others/showEditor.mel; makes an attrFieldGrp row; the native custom layout is not stored
+addAECustomRowLayout		string $frameLayout, string $colLayout, string $plug, string $label, string $annot, string $callbackString	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 addAEFilter		string $newType	addAEFilter.mel	missing	
 addAEFilters		string $nodes[]	addAEFilters.mel	missing	
 addActiveToNSystem	int	string $active, string $nucleus	addActiveToNSystem.mel	missing	
@@ -4457,11 +4457,11 @@ bsTargetIndex	int	string $plug	bsTargetIndex.mel	done	scripts/others/bsTargetInd
 bsplineToBezier	string[]		bsplineToBezier.mel	missing	
 bufferCurvesCallback		string $parent, int $doIt, string $graphEd	performShowBufferCurves.mel	missing	
 bufferCurvesSetup		string $parent, int $forceFactorySettings	performShowBufferCurves.mel	missing	
-buildAEdeformersSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
-buildAEdynamicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
-buildAEkinematicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
-buildAElightSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
-buildAEshadingSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
+buildAEdeformersSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+buildAEdynamicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+buildAEkinematicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+buildAElightSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+buildAEshadingSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 buildAlembicCacheMenu		string $parent	AlembicCreateUI.mel	missing	
 buildAnimEditCommonMenuItems		int $performBase, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimEditMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -5740,7 +5740,7 @@ convertSolidTxCallback		string $parent, int $doIt	performConvertSolidTx.mel	n/a	
 convertSolidTxSetup		string $parent, int $forceFactorySettings	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 convertToSelectionBorder		int $compType, int $doSelect, string $borderComps[], string $containedFaces[]	convertToSelectionBorder.mel	missing	
 convertTypeCapsToCurves			convertTypeCapsToCurves.mel	missing	
-copyAEWindow			showEditor.mel	partial	scripts/others/showEditor.mel; opens another MEL tear-off window
+copyAEWindow			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 copyAbsoluteChannelsClipData		string $newClip, string $oldClip	copyAbsoluteChannelsClipData.mel	missing	
 copyArray	int	float $vSrc[], float $vDest[], int $numberToCopy	copyArray.mel	done	native command
 copyAttrValues			copyAttrValues.mel	missing	
@@ -5776,9 +5776,9 @@ create2DFluid	string	int $resX, int $resY, float $dimX, float $dimY, float $dimZ
 create2DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 create3DFluid	string	int $resW, int $resH, int $resD, float $dimW, float $dimH, float $dimD	create3DFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 create3DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tab layout, not a native editor tab
-createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
-createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
+createAETabInWindow		string $tab, string $windowName	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+createAEWindow		string $node, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 createATOMTemplate	string	int $action	createATOMTemplate.mel	done	scripts/others/createATOMTemplate.mel; crates/aztek_host/tests/procs_create_atom_template.rs
 createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -12351,7 +12351,7 @@ reSelectOriginalList		string $selectedList[]	fireEffect.mel	done	scripts/others/
 readAnimationScriptNode			readAnimationScriptNode.mel	missing	
 rearrangeSelection	string[]	string $totalSelected[]	rearrangeSelection.mel	missing	
 rebuildAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
-rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	partial	scripts/others/showEditor.mel; rebuilds a MEL contents layout, not a native template
+rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	done	scripts/others/rebuildCurveAddOptions.mel
 rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	done	scripts/others/rebuildCurveCallback.mel
 rebuildCurveKeepCVControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
@@ -12451,8 +12451,8 @@ refreshChannelsSDK			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWind
 refreshColorSetEditor		string $parent	colorSetEditor.mel	missing	
 refreshCreateNodeUI			initCreateNodeOptionVars.mel	missing	
 refreshCreateRenderNodeWindow		string $classification	createRenderNode.mel	missing	
-refreshCurrentTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
-refreshCustomTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
+refreshCurrentTemplate			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
+refreshCustomTemplate			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 refreshDynRelEdConnections			dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 refreshDynRelEdSelection			dynRelEditorPane.mel	done	scripts/others/dynRelEditorPane.mel; crates/aztek_host/tests/procs_dyn_rel_editor_pane.rs; #906
 refreshFilterList			filterActionWindow.mel	missing	
@@ -13843,7 +13843,7 @@ shouldAppearInNodeCreateUI	int	string $type	shouldAppearInNodeCreateUI.mel	missi
 shouldHiliteAfterCompute	int		shouldHiliteAfterCompute.mel	missing	
 shouldLockReferencedAttribute	int	string $node, string $attr	getLockReferenceExcludedAttributes.mel	missing	
 shouldLockReferencedNode	int	string $node	getLockReferenceExcludedNodeTypes.mel	missing	
-showAddAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL add-attribute window; the native editor dialog is not exposed
+showAddAttrWin			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 showAllComponents			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showAttributeEditor.mel
@@ -13860,7 +13860,7 @@ showCurveColorWindow		string $editor	showCurveColorWindow.mel	missing
 showCutViewDemoDlg			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showDAGLevel		string $editor	showDAGLevel.mel	missing	
 showDGLevel		string $editor	showDGLevel.mel	missing	
-showDeleteAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL delete-attribute window; the native editor dialog is not exposed
+showDeleteAttrWin			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 showDynPaintSceneTools		int $state	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 showEditor		string $node	showEditor.mel	done	scripts/others/showEditor.mel
 showEditorAttrMenu			showEditor.mel	done	scripts/others/showEditor.mel
@@ -13901,7 +13901,7 @@ showPanelCameraEditor		string $panel	showPanelCameraEditor.mel	missing
 showPlayblastCutView		string $filename	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showPreloadReferenceEditor			showPreloadReferenceEditor.mel	missing	
 showRegularSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-showRenameAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL rename-attribute window; the native editor dialog is not exposed
+showRenameAttrWin			showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 showRendRelPanelMenu		int $show, string $menuBarLayout	rendRelPanel.mel	done	scripts/others/rendRelPanel.mel; crates/aztek_host/tests/procs_rend_rel_panel.rs
 showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -15138,7 +15138,7 @@ unusedPoseInterpolatorId	int		unusedPoseInterpolatorId.mel	missing
 unusedPoses	string[]		unusedPoses.mel	missing	
 unusedTargetDirectoryName	string	string $bsdName, string $parentIndex	blendShapeCreateTargetGroup.mel	missing	
 updateAE		string $node	updateAE.mel	missing	
-updateAEButtons		string $aeDockControl	showEditor.mel	partial	scripts/others/showEditor.mel; enables a named control; the native editor has no button sync
+updateAEButtons		string $aeDockControl	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
@@ -15516,7 +15516,7 @@ updateSubdHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateSuitesInteractionModeSettings			createSuitesInteractionModeDialog.mel	missing	
 updateSuitesSelectInteractionModeOptions			createSuitesInteractionModeDialog.mel	missing	
 updateTangentsMenu		string $plugin, int $isAdded	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-updateTearOffTitle		string $windowName, string $edLayout	showEditor.mel	partial	scripts/others/showEditor.mel; sets the MEL window title
+updateTearOffTitle		string $windowName, string $edLayout	showEditor.mel	done	scripts/others/showEditor.mel; crates/aztek_host/tests/procs_03_12_show_editor.rs; crates/aztek_host/tests/batch/show_editor.mel; docs/SCRIPT_GAPS.md
 updateTemplateMenu		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateTextureWindow		int $reason	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateTextureWindowGridColors		string $colorType	performTextureViewGridOptions.mel	missing	

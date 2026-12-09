@@ -47,6 +47,11 @@ AEsetDisplayToNodes;
 createAEWindow "box" "selected";
 if (!`window -exists aeWindow1`)
     error "createAEWindow did not make its window.";
+createAETabInWindow "aeBatchTab" "aeWindow1";
+if (!`columnLayout -exists aeBatchTab`)
+    error "createAETabInWindow did not make its tab.";
+formLayout aeBatchForm;
+AEattachEditor "aeBatchForm";
 button aeBatchButton;
 updateAEButtons "aeBatchButton";
 updateTearOffTitle "aeWindow1" aeBatchCol;

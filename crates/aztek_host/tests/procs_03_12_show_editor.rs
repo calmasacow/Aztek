@@ -99,3 +99,12 @@ fn batch_check() {
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
     assert_eq!(aztek_host::batch_run(&args), 0);
 }
+
+#[test]
+fn the_editor_attach_and_tab_helpers_work() {
+    let mut c = Core::new();
+    ok(&mut c, "source showEditor; window -title \"AE\" aeHelperWin; columnLayout aeHelperCol; polyCube -n helperBox; createAEWindow \"helperBox\" \"selected\";");
+    ok(&mut c, "createAETabInWindow \"helperTab\" \"aeWindow1\";");
+    assert_eq!(ok(&mut c, "columnLayout -exists helperTab;"), json!(true));
+    ok(&mut c, "formLayout helperForm; AEattachEditor \"helperForm\";");
+}
