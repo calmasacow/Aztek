@@ -8297,6 +8297,46 @@ class MProfilingScope:
         return "MProfilingScope"
 
 
+class MStringResource:
+    """The plug-in string table: registerString records the default text under its plugin id and key, and getString
+    answers it. Until MStringResourceId is a class of its own, an id is its (pluginId, keyString, defaultValue) triple,
+    or any object with those three attributes."""
+
+    __module__ = "aztek.OpenAztek"
+    _strings = {}
+
+    def __init__(self):
+        self._ids = []
+
+    @staticmethod
+    def _parts(id):
+        if isinstance(id, (tuple, list)) and len(id) >= 3:
+            return (str(id[0]), str(id[1])), MString(id[2])
+        try:
+            return (str(getattr(id, "pluginId")), str(getattr(id, "key"))), MString(getattr(id, "defaultValue"))
+        except AttributeError:
+            _om2._fail(status="kInvalidParameter", message="A string resource id is its pluginId, key and defaultValue")
+
+    @staticmethod
+    def registerString(id):
+        key, default = MStringResource._parts(id)
+        MStringResource._strings[key] = default
+        return MStatus()
+
+    @staticmethod
+    def getString(id, status):
+        key, default = MStringResource._parts(id)
+        if key in MStringResource._strings:
+            _st(status)
+            return MStringResource._strings[key]
+        _st(status, MStatus.kFailure)
+        return MString("")
+
+    @staticmethod
+    def className():
+        return "MStringResource"
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
