@@ -7049,6 +7049,34 @@ the panel keeps a text list and the choices in option variables; the limitation 
 
 Tests are `crates/aztek_host/tests/python_api_anim_messages.rs`.
 
+## MEL parity: PSD windows, character controls and the collision event editor
+
+09/12/2026. The remaining rows of nine bundled MEL files, with their windows driven through the script-UI path.
+
+- `photoShopPaintTex` (39 procedures): the Create PSD Network window and its channel list, the resolution, aspect,
+  snapshot and display choices, the connected-channel list, and the network creation through `createPsdNetwork`.
+- `photoshopEditTexture` (32 procedures): the Edit PSD Network window, its connected-channel list from the selected
+  shape's PSD textures, file-name changes applied through `updatePsdNetworks`, deleted-channel handling, the
+  shader-change job and the settings controls.
+- `AEnClothTemplate` (32 procedures): the cloth page's map and pressure callbacks are complete; the host gap is the
+  missing per-attribute map inputs and pressure attribute, recorded in `docs/SCRIPT_GAPS.md`.
+- `hikCharacterControlsUI` (38 procedures): the dockable window, its four contextual tabs, its create, define, edit,
+  show/hide, bake and character menus, the widget and pinning toggles, selection and status-line refresh.
+- `hyperShadePanel` (119 procedures): the Material Viewer menu state, source viewers, pane sizes and the texture
+  editor entries are complete against the host's Node Editor and option variables.
+- `hikSkeletonUtils` (39 procedures): the skeleton generator side reads, writes, connects, syncs and updates the
+  character's real joints, with the generator triples and pose files kept by the script because the host has no
+  generator node type.
+- `eventEdWin` (33 procedures): the Particle Collision Events window, its object and event lists, the selection and
+  control callbacks, and its new, apply, delete and close buttons.
+- `nodeEditorPanel` (64 procedures): the Node Editor's clipboard, clear, key, icon, swatch, tab and menu-sync calls are
+  complete against the host's native panel and option variables.
+- `AEcameraTemplateCommon` (33 procedures): the camera page's colour, gate-mask, node-count and precomp controls are
+  complete, with their values kept in option variables where the camera node has no such attribute.
+
+Tests are `crates/aztek_host/tests/procs_photo_tex.rs`, `procs_photoshop_edit.rs`, `procs_ae_ncloth_template.rs`,
+`procs_hik_controls.rs`, `procs_hypershade_panel.rs`, `procs_hik_skeleton.rs`, `procs_event_editor.rs`,
+`procs_03_12_node_editor_panel.rs` and `procs_ae_camera_template_common.rs`.
 ### Right-click DAG menu (09/12/2026, #1807)
 
 `scripts/others/dagMenuProc.mel` carries the reference's right-click menu procedures for a DAG object: the selection

@@ -1,0 +1,18 @@
+// AEnClothTemplate through the bundled script, with no display: the page, a map callback and the pressure value.
+
+source AEnClothTemplate;
+
+polyPlane -n aeClothBatchMesh -w 4 -h 4 -sx 4 -sy 4;
+window aeClothBatchWin;
+columnLayout aeClothBatchCol;
+string $made[] = `nCloth -name aeClothBatchNode aeClothBatchMesh`;
+string $cloth = $made[0];
+AEnClothTemplate($cloth);
+AEbendAngleDropoffMapCB($cloth);
+AEnClothUpdatePressure($cloth);
+if (`optionVar -query ("AEbendAngleDropoffMap_" + $cloth)` == "")
+    error "AEbendAngleDropoffMapCB did not keep its map name.";
+if (`optionVar -query ("AEnClothPressure_" + $cloth)` == "")
+    error "AEnClothUpdatePressure did not keep its value.";
+AEmapTypeCB($cloth, "bendAngleDropoff");
+deleteUI -window aeClothBatchWin;

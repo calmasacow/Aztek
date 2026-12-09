@@ -247,3 +247,313 @@ global proc hikSetSkeletonRadius(string $pCharacter)
         $slot += 1;
     }
 }
+
+// The skeleton generator side. The host has no generator node type, so a generator is a name whose per-slot T, R and S
+// triples live in optionVars; the calls still read, write, connect, parent and update the character's joints.
+
+proc string hikGeneratorTripleKey(string $node, string $slot, string $which)
+{
+    return ("hikSkelGen_" + $node + "_" + $slot + $which);
+}
+
+proc float[] hikGeneratorTriple(string $node, string $slot, string $which, float $fallback[])
+{
+    string $base = hikGeneratorTripleKey($node, $slot, $which);
+    float $value[3] = {$fallback[0], $fallback[1], $fallback[2]};
+    if (`optionVar -exists ($base + "x")`) {
+        $value[0] = `optionVar -query ($base + "x")`;
+        $value[1] = `optionVar -query ($base + "y")`;
+        $value[2] = `optionVar -query ($base + "z")`;
+    }
+    return $value;
+}
+
+proc hikSetGeneratorTriple(string $node, string $slot, string $which, float $a, float $b, float $c)
+{
+    string $base = hikGeneratorTripleKey($node, $slot, $which);
+    optionVar -floatValue ($base + "x") $a;
+    optionVar -floatValue ($base + "y") $b;
+    optionVar -floatValue ($base + "z") $c;
+}
+
+global proc string hikGetSkeletonGeneratorNode(string $pCharacter)
+{
+    string $node = "";
+    if (`optionVar -exists ("hikSkeletonGenerator_" + $pCharacter)`) {
+        $node = `optionVar -query ("hikSkeletonGenerator_" + $pCharacter)`;
+    }
+    if ($node != "" && `objExists $node`) {
+        return $node;
+    }
+    return $node;
+}
+
+global proc string hikGetOrBuildStateFromSk(string $pCharacter)
+{
+    string $key = "hikSkeletonState_" + $pCharacter;
+    string $state = "";
+    if (`optionVar -exists $key`) {
+        $state = `optionVar -query $key`;
+    }
+    if ($state == "" || !`objExists $state`) {
+        $state = hikCreatePropertyState();
+        optionVar -stringValue $key $state;
+    }
+    return $state;
+}
+
+global proc string hikBuildSkFromState(string $pCharacter)
+{
+    if ($pCharacter == "" || !`objExists $pCharacter`) {
+        return ("");
+    }
+    string $node = hikGetSkeletonGeneratorNode($pCharacter);
+    if ($node == "") {
+        $node = $pCharacter + "_SkeletonGenerator";
+        optionVar -stringValue ("hikSkeletonGenerator_" + $pCharacter) $node;
+    }
+    hikSetSkeletonGlobalTRS($pCharacter);
+    return $node;
+}
+
+global proc hikConnectSkFromCharacterState(string $pState, string $pCharacter, int $bakeMode)
+{
+    if ($pState == "" || $pCharacter == "") {
+        return;
+    }
+    hikConnectPropState($pState, $pCharacter);
+    optionVar -stringValue ("hikSkeletonState_" + $pCharacter) $pState;
+    optionVar -intValue ("hikSkeletonBake_" + $pCharacter) $bakeMode;
+}
+
+global proc hikDisconnectSkFromCharacterState(string $pState2Sk, string $pCharacter, int $dirtyPlugs)
+{
+    if ($pState2Sk == "" || $pCharacter == "") {
+        return;
+    }
+    catchQuiet(`disconnectAttr ($pState2Sk + ".message") ($pCharacter + ".message")`);
+    if (`optionVar -exists ("hikSkeletonState_" + $pCharacter)`) {
+        optionVar -remove ("hikSkeletonState_" + $pCharacter);
+    }
+    optionVar -intValue ("hikSkeletonDirty_" + $pCharacter) $dirtyPlugs;
+}
+
+global proc hikDisconnectInlineRollBones(string $pCharacter)
+{
+    optionVar -intValue ("hikInlineRollBones_" + $pCharacter) 0;
+}
+
+global proc hikDisconnectSkByDeletingPairBlends(string $character)
+{
+    string $blends[] = `ls -type "pairBlend"`;
+    for ($node in $blends) {
+        string $inputs[] = `listConnections -source true -destination false $node`;
+        int $mine = 0;
+        for ($one in $inputs) {
+            int $hit = `gmatch $one ($character + "*")`;
+            if ($hit) {
+                $mine = 1;
+            }
+        }
+        if ($mine) {
+            catchQuiet(`delete $node`);
+        }
+    }
+}
+
+global proc int hikIsUsingInlineRollBones(string $pCharacter)
+{
+    if (`optionVar -exists ("hikInlineRollBones_" + $pCharacter)`) {
+        return `optionVar -query ("hikInlineRollBones_" + $pCharacter)`;
+    }
+    return 0;
+}
+
+global proc hikWriteSkeletonPoseFile(string $skeletonGeneratorNode, string $filePath)
+{
+    int $out = `fopen $filePath "w"`;
+    if ($out == 0) {
+        error ("Cannot write " + $filePath);
+    }
+    fprint $out "# slot which x y z\n";
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $name = `GetHIKNodeName $slot`;
+        string $axes[] = {"T", "R", "S"};
+        for ($which in $axes) {
+            float $fallback[3] = {0.0, 0.0, 0.0};
+            float $value[] = hikGeneratorTriple($skeletonGeneratorNode, $name, $which, $fallback);
+            fprint $out ($name + " " + $which + " " + $value[0] + " " + $value[1] + " " + $value[2] + "\n");
+        }
+        $slot += 1;
+    }
+    fclose $out;
+    optionVar -stringValue ("hikSkeletonPoseFile_" + $skeletonGeneratorNode) $filePath;
+}
+
+global proc hikReadCharPoseFileOntoSkeletonGeneratorNode(string $skeletonGeneratorNode, string $poseFileName)
+{
+    int $input = `fopen $poseFileName "r"`;
+    if ($input == 0) {
+        error ("Cannot read " + $poseFileName);
+    }
+    string $line = `fgetline $input`;
+    while (size($line) > 0) {
+        string $parts[];
+        tokenize $line " " $parts;
+        if (size($parts) >= 5 && `substring $parts[0] 1 1` != "#") {
+            hikSetGeneratorTriple($skeletonGeneratorNode, $parts[0], $parts[1], (float)$parts[2], (float)$parts[3], (float)$parts[4]);
+        }
+        $line = `fgetline $input`;
+    }
+    fclose $input;
+    optionVar -stringValue ("hikSkeletonPoseFile_" + $skeletonGeneratorNode) $poseFileName;
+}
+
+global proc hikReadDefaultCharPoseFileOntoSkeletonGeneratorNode(string $skeletonGeneratorNode)
+{
+    string $file = "";
+    if (`optionVar -exists "hikSkeletonDefaultPoseFile"`) {
+        $file = `optionVar -query "hikSkeletonDefaultPoseFile"`;
+    }
+    if ($file != "" && `filetest -f $file`) {
+        hikReadCharPoseFileOntoSkeletonGeneratorNode($skeletonGeneratorNode, $file);
+    } else {
+        hikSetSkeletonGeneratorDefaults($skeletonGeneratorNode);
+    }
+}
+
+global proc hikReadCharPoseFromSkeletonGeneratorNode(string $pCharacter, string $skeletonGeneratorNode, float $characterScale)
+{
+    if ($pCharacter == "" || !`objExists $pCharacter`) {
+        return;
+    }
+    float $scale = ($characterScale > 0.0) ? $characterScale : 1.0;
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($pCharacter, $slot);
+        if ($joint != "") {
+            string $name = `GetHIKNodeName $slot`;
+            float $zero[3] = {0.0, 0.0, 0.0};
+            float $one[3] = {1.0, 1.0, 1.0};
+            float $t[] = hikGeneratorTriple($skeletonGeneratorNode, $name, "T", $zero);
+            float $r[] = hikGeneratorTriple($skeletonGeneratorNode, $name, "R", $zero);
+            float $s[] = hikGeneratorTriple($skeletonGeneratorNode, $name, "S", $one);
+            setAttr ($joint + ".translate") ($t[0] * $scale) ($t[1] * $scale) ($t[2] * $scale);
+            setAttr ($joint + ".rotate") $r[0] $r[1] $r[2];
+            setAttr ($joint + ".scale") $s[0] $s[1] $s[2];
+        }
+        $slot += 1;
+    }
+}
+
+global proc hikReadStancePoseTRSOffsetsForNode(string $pCharacter, int $nodeId)
+{
+    if (`exists hikReadStancePoseTRSOffsets`) {
+        catchQuiet(`hikReadStancePoseTRSOffsets $pCharacter`);
+    }
+    string $joint = hikJointInSlot($pCharacter, $nodeId);
+    if ($joint != "") {
+        float $t[] = `getAttr ($joint + ".translate")`;
+        float $r[] = `getAttr ($joint + ".rotate")`;
+        float $s[] = `getAttr ($joint + ".scale")`;
+        hikWriteCharacterTriple($pCharacter, $nodeId, "T", $t[0], $t[1], $t[2]);
+        hikWriteCharacterTriple($pCharacter, $nodeId, "R", $r[0], $r[1], $r[2]);
+        hikWriteCharacterTriple($pCharacter, $nodeId, "S", $s[0], $s[1], $s[2]);
+    }
+}
+
+global proc hikRecursiveParentSkeleton(string $pCharacter, int $nodeId)
+{
+    string $child = hikJointInSlot($pCharacter, $nodeId);
+    if ($child == "") {
+        return;
+    }
+    string $parentName = "";
+    if (`optionVar -exists ("hikSkeletonParent_" + $nodeId)`) {
+        $parentName = `optionVar -query ("hikSkeletonParent_" + $nodeId)`;
+    }
+    string $parentJoint = "";
+    if ($parentName != "") {
+        int $parentId = `hikGetNodeIdFromName $parentName`;
+        $parentJoint = hikJointInSlot($pCharacter, $parentId);
+    }
+    int $hipsId = `hikGetNodeIdFromName "Hips"`;
+    if ($parentJoint == "" && $nodeId != $hipsId) {
+        $parentJoint = hikJointInSlot($pCharacter, $hipsId);
+    }
+    if ($parentJoint != "") {
+        catchQuiet(`parent -relative $child $parentJoint`);
+    }
+}
+
+global proc hikSetSkeletonGeneratorDefaults(string $skeletonGeneratorNode)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $name = `GetHIKNodeName $slot`;
+        hikSetGeneratorTriple($skeletonGeneratorNode, $name, "T", 0.0, 0.0, 0.0);
+        hikSetGeneratorTriple($skeletonGeneratorNode, $name, "R", 0.0, 0.0, 0.0);
+        hikSetGeneratorTriple($skeletonGeneratorNode, $name, "S", 1.0, 1.0, 1.0);
+        $slot += 1;
+    }
+    optionVar -floatValue ("hikSkeletonGeneratorScale_" + $skeletonGeneratorNode) 1.0;
+}
+
+global proc hikSetSpineOrNeckGlobalTRS(string $pCharacter, string $skeletonGeneratorNode, string $pSpineOrNeck)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    string $prefix = ($pSpineOrNeck == "") ? "Spine" : $pSpineOrNeck;
+    string $pattern = $prefix + "*";
+    while ($slot < $slots) {
+        string $name = `GetHIKNodeName $slot`;
+        int $hit = `gmatch $name $pattern`;
+        if ($hit) {
+            string $joint = hikJointInSlot($pCharacter, $slot);
+            if ($joint != "") {
+                float $t[] = `getAttr ($joint + ".translate")`;
+                float $r[] = `getAttr ($joint + ".rotate")`;
+                float $s[] = `getAttr ($joint + ".scale")`;
+                hikWriteCharacterTriple($pCharacter, $slot, "T", $t[0], $t[1], $t[2]);
+                hikWriteCharacterTriple($pCharacter, $slot, "R", $r[0], $r[1], $r[2]);
+                hikWriteCharacterTriple($pCharacter, $slot, "S", $s[0], $s[1], $s[2]);
+                hikSetGeneratorTriple($skeletonGeneratorNode, $name, "T", $t[0], $t[1], $t[2]);
+                hikSetGeneratorTriple($skeletonGeneratorNode, $name, "R", $r[0], $r[1], $r[2]);
+                hikSetGeneratorTriple($skeletonGeneratorNode, $name, "S", $s[0], $s[1], $s[2]);
+            }
+        }
+        $slot += 1;
+    }
+}
+
+global proc hikSyncCurrentPoseToSkeletonGenerator(string $pCharacter, string $skeletonGeneratorNode)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($pCharacter, $slot);
+        if ($joint != "") {
+            string $name = `GetHIKNodeName $slot`;
+            float $t[] = `getAttr ($joint + ".translate")`;
+            float $r[] = `getAttr ($joint + ".rotate")`;
+            float $s[] = `getAttr ($joint + ".scale")`;
+            hikSetGeneratorTriple($skeletonGeneratorNode, $name, "T", $t[0], $t[1], $t[2]);
+            hikSetGeneratorTriple($skeletonGeneratorNode, $name, "R", $r[0], $r[1], $r[2]);
+            hikSetGeneratorTriple($skeletonGeneratorNode, $name, "S", $s[0], $s[1], $s[2]);
+        }
+        $slot += 1;
+    }
+}
+
+global proc hikUpdateSkeletonNodes(string $pCharacter, string $skeletonGeneratorNode)
+{
+    float $scale = 1.0;
+    if (`optionVar -exists ("hikSkeletonGeneratorScale_" + $skeletonGeneratorNode)`) {
+        $scale = `optionVar -query ("hikSkeletonGeneratorScale_" + $skeletonGeneratorNode)`;
+    }
+    hikReadCharPoseFromSkeletonGeneratorNode($pCharacter, $skeletonGeneratorNode, $scale);
+}

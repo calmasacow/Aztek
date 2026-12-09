@@ -1,0 +1,46 @@
+// hikCharacterControlsUI through the bundled script, with no display: the dock, tabs, menus and toggles.
+
+source hikCharacterControlsUI;
+
+if (`hikCreateCharacterControlsDockableWindow()` != "hikCharacterControlsDock")
+    error "hikCreateCharacterControlsDockableWindow did not answer the dock name.";
+if (!`workspaceControl -exists hikCharacterControlsDock`)
+    error "The character controls dock was not made.";
+if (!`control -exists hikContextualTabs`)
+    error "The contextual tabs were not made.";
+
+window hikBatchMenuWin;
+menu hikCreateMenu;
+menu hikDefineMenu;
+menu hikEditMenu;
+menu hikShowHideMenu;
+menu hikBakeMenu;
+menu hikCharacterMenu;
+hikCreateSkeleton -name hikBatchHero -character true;
+hikUpdateCharacterControlsUI(1);
+if (`menu -query -numberOfItems hikCreateMenu` != 4)
+    error "hikUpdateCreateMenu did not build its items.";
+if (`menu -query -numberOfItems hikShowHideMenu` != 4)
+    error "hikUpdateShowHideMenu did not build its items.";
+
+hikToggleWidget();
+if (`optionVar -query hikWidgetVisible` != 0)
+    error "hikToggleWidget did not hide the widget.";
+hikToggleWidget();
+hikShowHide("Skeleton");
+if (`optionVar -query hikShowHide_Skeleton` != 0)
+    error "hikShowHide did not toggle the skeleton.";
+hikToggleCharacterControlsReleaseAllPinning();
+hikSelectLastTab("hikBatchHero");
+hikImportExamples("");
+hikRefreshWidgetScale();
+hikResizeTabLayout();
+hikSchematicWidgetNavigationPost();
+select -clear;
+hikAddToSelection("HIKCharacterNode");
+if (`size(`ls -sl`)` != 1)
+    error "hikAddToSelection did not select the character.";
+hikOnSwitchContextualTabs();
+hikUpdateCurrentCharacterFromScene();
+hikUpdateStatusLineUI();
+hikUpdateCharacterControlsUIEvalDeferred();

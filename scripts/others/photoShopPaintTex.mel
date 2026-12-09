@@ -280,3 +280,444 @@ global proc int psdUpdateFileName(string $filename, string $fileType)
     textFieldGrp -edit -fileName $shown $psdFileNameTextField;
     return true;
 }
+
+// The Create PSD Network window and its commands. The network is made by the host's createPsdNetwork; the window holds
+// the file, size, snapshot and channel choices, and the connections window lists what a channel would connect to.
+
+global int $gPsdXResolution = 1024;
+global int $gPsdYResolution = 1024;
+global int $gPsdKeepAspectRatio = 1;
+global int $gPsdIncludeUVSnapshot = 1;
+global int $gPsdUVSnapPositionTop = 1;
+global int $gPsdDetailedList = 0;
+global int $gPsdConvertSolid = 0;
+global string $gPsdLastFile = "";
+global string $gPsdLastNodes[];
+global string $gPsdConnectedWindow = "";
+
+proc string[] psdDefaultChannels()
+{
+    string $channels[] = {"color", "transparency", "bump", "displacement"};
+    return $channels;
+}
+
+proc string[] psdSelectedChannels()
+{
+    string $channels[];
+    if (`control -exists psdChannelList`) {
+        string $shown[] = `textScrollList -query -allItems psdChannelList`;
+        for ($one in $shown) {
+            string $parts[];
+            tokenize $one "." $parts;
+            $channels[size($channels)] = $parts[size($parts) - 1];
+        }
+    }
+    if (size($channels) == 0) {
+        $channels = psdDefaultChannels();
+    }
+    return $channels;
+}
+
+proc psdRefreshChannelList()
+{
+    global string $gSelectedShape;
+    if (!`control -exists psdChannelList`) {
+        return;
+    }
+    `textScrollList -edit -removeAll psdChannelList`;
+    global string $gSelectedShape;
+    string $material = "";
+    if ($gSelectedShape != "") {
+        string $mats[] = psdGetMaterialsGivenShape($gSelectedShape);
+        if (size($mats) > 0) {
+            $material = $mats[0];
+        }
+    }
+    for ($channel in psdSelectedChannels()) {
+        string $shown = ($material == "") ? $channel : ($material + "." + $channel);
+        `textScrollList -edit -append $shown psdChannelList`;
+    }
+}
+
+proc psdStoreSettings()
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    global int $gPsdIncludeUVSnapshot;
+    global int $gPsdUVSnapPositionTop;
+    optionVar -intValue "psdXResolution" $gPsdXResolution;
+    optionVar -intValue "psdYResolution" $gPsdYResolution;
+    optionVar -intValue "psdKeepAspectRatio" $gPsdKeepAspectRatio;
+    optionVar -intValue "psdIncludeUVSnapshot" $gPsdIncludeUVSnapshot;
+    optionVar -intValue "psdUVSnapPositionTop" $gPsdUVSnapPositionTop;
+}
+
+proc psdLoadSettings()
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    global int $gPsdIncludeUVSnapshot;
+    global int $gPsdUVSnapPositionTop;
+    if (`optionVar -exists "psdXResolution"`) $gPsdXResolution = `optionVar -query "psdXResolution"`;
+    if (`optionVar -exists "psdYResolution"`) $gPsdYResolution = `optionVar -query "psdYResolution"`;
+    if (`optionVar -exists "psdKeepAspectRatio"`) $gPsdKeepAspectRatio = `optionVar -query "psdKeepAspectRatio"`;
+    if (`optionVar -exists "psdIncludeUVSnapshot"`) $gPsdIncludeUVSnapshot = `optionVar -query "psdIncludeUVSnapshot"`;
+    if (`optionVar -exists "psdUVSnapPositionTop"`) $gPsdUVSnapPositionTop = `optionVar -query "psdUVSnapPositionTop"`;
+}
+
+global proc photoShopPaintTex()
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    global int $gPsdIncludeUVSnapshot;
+    if (`window -exists psdPaintTexWin`) {
+        showWindow psdPaintTexWin;
+        psdRefreshChannelList();
+        return;
+    }
+    psdLoadSettings();
+    window -title "Create PSD Network" -widthHeight 430 430 psdPaintTexWin;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "PSD File" -fileName "" -text "" psdFileNameTextField;
+    intFieldGrp -numberOfFields 2 -label "Resolution" -value1 $gPsdXResolution -value2 $gPsdYResolution -cw3 60 80 80 psdResolutionField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Keep Aspect Ratio" -value1 $gPsdKeepAspectRatio psdKeepAspectCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Include UV Snapshot" -value1 $gPsdIncludeUVSnapshot psdIncludeUVCheck;
+    textScrollList -height 100 psdChannelList;
+    rowLayout -numberOfColumns 3;
+    button -label "Create" -command "psdCreateCmd";
+    button -label "Apply" -command "psdApplyCmd";
+    button -label "Close" -command "psdCloseCmd";
+    setParent ..;
+    rowLayout -numberOfColumns 3;
+    button -label "Detailed List" -command "psdDetlShrtListCmd";
+    button -label "Connected" -command "psdShowConnectedList(psdSelectedChannels(), 0)";
+    button -label "Save Settings" -command "psdWindowSaveSettingsCmd";
+    setParent ..;
+    showWindow psdPaintTexWin;
+    psdRefreshChannelList();
+}
+
+global proc psdCloseCmd()
+{
+    if (`window -exists psdPaintTexWin`) {
+        deleteUI psdPaintTexWin;
+    }
+    if (`window -exists psdConnectedWin`) {
+        deleteUI psdConnectedWin;
+    }
+}
+
+global proc psdCreateCmd()
+{
+    psdCreateNodeNetwork(1);
+}
+
+global proc psdApplyCmd()
+{
+    psdCreateNodeNetwork(0);
+}
+
+global proc int psdCreateNodeNetwork(int $closeFlag)
+{
+    global string $gSelectedShape;
+    global string $gPsdLastFile;
+    global string $gPsdLastNodes[];
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdIncludeUVSnapshot;
+
+    string $shape = $gSelectedShape;
+    if ($shape == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) == 0) {
+            error "Select a NURBS surface, a mesh or a subdivision surface first.";
+        }
+        $shape = psdIsSelectedObjectProper($selected);
+    }
+    string $materials[] = psdGetMaterialsGivenShape($shape);
+    if (size($materials) == 0) {
+        error "The selected shape has no material to make a PSD network for.";
+    }
+    string $material = $materials[0];
+    string $channels[] = psdSelectedChannels();
+
+    string $file = "";
+    if (`control -exists psdFileNameTextField`) {
+        $file = `textFieldGrp -query -text psdFileNameTextField`;
+    }
+    if ($file == "") {
+        $file = psdGetProperPath($material + ".psd");
+    }
+    string $command = "createPsdNetwork";
+    int $used = 0;
+    for ($channel in $channels) {
+        string $attr = $channel;
+        if ($attr == "bump" && !`attributeExists $attr $material` && `attributeExists "normalCamera" $material`) {
+            $attr = "normalCamera";
+        }
+        if (`attributeExists $attr $material`) {
+            $command += " -attributes " + $attr;
+            $used += 1;
+        }
+    }
+    if ($used == 0) {
+        $command += " -attributes color";
+    }
+    $command += " -psf \"" + $file + "\"";
+    $command += " -xr " + $gPsdXResolution + " -yr " + $gPsdYResolution;
+    if (!$gPsdIncludeUVSnapshot) {
+        $command += " -uvSnapshot false";
+    }
+    $command += " " + $material;
+    catchQuiet(`eval $command`);
+    $gPsdLastFile = $file;
+    `textFieldGrp -edit -text $file psdFileNameTextField`;
+    if ($closeFlag) {
+        psdCloseCmd();
+    }
+    return 1;
+}
+
+global proc int psdMakeNodeConnections(string $psdFileName, string $snapShotName, int $closeFlag, int $uvSnapPositionTop)
+{
+    global string $gPsdLastFile;
+    optionVar -stringValue "psdLastSnapshot" $snapShotName;
+    optionVar -intValue "psdUVSnapPositionTop" $uvSnapPositionTop;
+    $gPsdLastFile = $psdFileName;
+    return psdCreateNodeNetwork($closeFlag);
+}
+
+global proc int psdProcessNodeConnections(string $psdFileName, string $snapShotName, int $uvSnapPositionTop, string $controlName, int $xRes, int $yRes, int $isCreate)
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdUVSnapPositionTop;
+    $gPsdXResolution = $xRes;
+    $gPsdYResolution = $yRes;
+    $gPsdUVSnapPositionTop = $uvSnapPositionTop;
+    optionVar -stringValue "psdLastControl" $controlName;
+    psdRefreshChannelList();
+    return psdMakeNodeConnections($psdFileName, $snapShotName, $isCreate, $uvSnapPositionTop);
+}
+
+global proc string[] psdVerifyForBumpMapInSelectedChannelList(string $controlName)
+{
+    string $channels[];
+    if (`control -exists $controlName`) {
+        string $shown[] = `textScrollList -query -allItems $controlName`;
+        for ($one in $shown) {
+            string $parts[];
+            int $count = `tokenize $one "." $parts`;
+            if ($count > 0 && $parts[$count - 1] == "bump") {
+                $channels[size($channels)] = $parts[0] + ".normalCamera";
+            } else {
+                $channels[size($channels)] = $one;
+            }
+        }
+    }
+    return $channels;
+}
+
+global proc psdRetainConnections(string $connectList[])
+{
+    string $kept[];
+    for ($one in $connectList) {
+        if (psdCheckConnectionsForChannel($one) != "") {
+            $kept[size($kept)] = $one;
+        }
+    }
+    optionVar -stringValue "psdRetainedConnections" (stringArrayToString($kept, ";"));
+}
+
+global proc string psdProcessConnectProcedurals(string $connectedChannel)
+{
+    return psdCheckConnectionsForChannel($connectedChannel);
+}
+
+global proc psdShowConnectedList(string $itemList[], int $closeFlag)
+{
+    global string $gPsdConnectedWindow;
+    psdLoadSettings();
+    window -title "PSD Network Connections" -widthHeight 380 300 psdConnectedWin;
+    columnLayout -adjustableColumn true;
+    textScrollList -height 180 psdConnectedChannelList;
+    for ($one in $itemList) {
+        string $what = psdCheckConnectionsForChannel($one);
+        if ($what == "") {
+            $what = "(not connected)";
+        }
+        `textScrollList -edit -append ($one + "  ->  " + $what) psdConnectedChannelList`;
+    }
+    rowLayout -numberOfColumns 2;
+    button -label "Apply" -command "psdConnectedWinApplyCmd";
+    button -label "Close" -command "psdConnectedWinCloseCmd";
+    setParent ..;
+    showWindow psdConnectedWin;
+    $gPsdConnectedWindow = "psdConnectedWin";
+    if ($closeFlag) {
+        psdConnectedWinApplyCmd();
+    }
+}
+
+global proc psdConnectedWinApplyCmd()
+{
+    psdCreateNodeNetwork(0);
+}
+
+global proc psdConnectedWinCloseCmd()
+{
+    global string $gPsdConnectedWindow;
+    if (`window -exists psdConnectedWin`) {
+        deleteUI psdConnectedWin;
+    }
+    $gPsdConnectedWindow = "";
+}
+
+global proc int psdSaveFile()
+{
+    global string $gPsdLastFile;
+    global string $gPsdLastNodes[];
+    if ($gPsdLastFile == "") {
+        return 0;
+    }
+    optionVar -stringValue "psdLastFile" $gPsdLastFile;
+    optionVar -stringValue "psdLastNodes" (stringArrayToString($gPsdLastNodes, ";"));
+    return 1;
+}
+
+global proc psdDetlShrtListCmd()
+{
+    global int $gPsdDetailedList;
+    $gPsdDetailedList = !$gPsdDetailedList;
+    optionVar -intValue "psdDetailedList" $gPsdDetailedList;
+    psdRefreshChannelList();
+}
+
+global proc psdConvertSolidOptCmd()
+{
+    global int $gPsdConvertSolid;
+    $gPsdConvertSolid = !$gPsdConvertSolid;
+    optionVar -intValue "psdConvertSolid" $gPsdConvertSolid;
+}
+
+global proc psdIncludeUVSnapShotCmd(int $switchFlag)
+{
+    global int $gPsdIncludeUVSnapshot;
+    $gPsdIncludeUVSnapshot = ($switchFlag != 0);
+    optionVar -intValue "psdIncludeUVSnapshot" $gPsdIncludeUVSnapshot;
+}
+
+global proc psdKeepAspectRatioCmd(int $aspect)
+{
+    global int $gPsdKeepAspectRatio;
+    $gPsdKeepAspectRatio = ($aspect != 0);
+    optionVar -intValue "psdKeepAspectRatio" $gPsdKeepAspectRatio;
+}
+
+global proc psdChangeXResolutionChCmd(int $sz)
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    $gPsdXResolution = psdMakePowerOfTwo($sz);
+    if ($gPsdKeepAspectRatio && $gPsdXResolution == $gPsdYResolution) {
+        $gPsdYResolution = $gPsdXResolution;
+    }
+    psdStoreSettings();
+}
+
+global proc psdChangeXResolutionDragCmd(int $sz)
+{
+    psdChangeXResolutionChCmd($sz);
+}
+
+global proc psdChangeYResolutionChCmd(int $sz)
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    $gPsdYResolution = psdMakePowerOfTwo($sz);
+    if ($gPsdKeepAspectRatio && $gPsdXResolution == $gPsdYResolution) {
+        $gPsdXResolution = $gPsdYResolution;
+    }
+    psdStoreSettings();
+}
+
+global proc psdChangeYResolutionDragCmd(int $sz)
+{
+    psdChangeYResolutionChCmd($sz);
+}
+
+global proc psdEnableDisableUVSnapControl(string $psdShape)
+{
+    int $hasUVs = 0;
+    if (`objExists $psdShape` && `exists polyEvaluate`) {
+        int $count[] = {};
+        catchQuiet($count = `polyEvaluate -uv $psdShape`);
+        if (size($count) > 0 && $count[0] > 0) {
+            $hasUVs = 1;
+        }
+    }
+    if (`control -exists psdIncludeUVCheck`) {
+        checkBoxGrp -edit -enable $hasUVs psdIncludeUVCheck;
+    }
+    return $hasUVs;
+}
+
+global proc psdLeftButtonCmd()
+{
+    optionVar -intValue "psdDisplayMode" 0;
+}
+
+global proc psdRightButtonCmd()
+{
+    optionVar -intValue "psdDisplayMode" 1;
+}
+
+global proc psdSetFactorySettings(int $factorySettings)
+{
+    global int $gPsdXResolution;
+    global int $gPsdYResolution;
+    global int $gPsdKeepAspectRatio;
+    global int $gPsdIncludeUVSnapshot;
+    global int $gPsdUVSnapPositionTop;
+    if ($factorySettings) {
+        $gPsdXResolution = 1024;
+        $gPsdYResolution = 1024;
+        $gPsdKeepAspectRatio = 1;
+        $gPsdIncludeUVSnapshot = 1;
+        $gPsdUVSnapPositionTop = 1;
+    } else {
+        psdLoadSettings();
+    }
+    psdStoreSettings();
+}
+
+global proc psdWindowResetSettingsCmd()
+{
+    psdSetFactorySettings(1);
+    psdRefreshChannelList();
+}
+
+global proc psdWindowSaveSettingsCmd()
+{
+    psdStoreSettings();
+}
+
+global proc psdUpdateTextureWithNewScene()
+{
+    psdRefreshChannelList();
+}
+
+global proc psdUpdateTextureWithSelectionChanged()
+{
+    global string $gSelectedShape;
+    string $selected[] = `ls -sl`;
+    if (size($selected) > 0) {
+        catchQuiet($gSelectedShape = psdIsSelectedObjectProper($selected));
+    }
+    psdRefreshChannelList();
+}

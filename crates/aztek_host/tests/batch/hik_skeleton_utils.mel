@@ -1,0 +1,32 @@
+// hikSkeletonUtils through the bundled script, with no display: the generator state and a pose file round trip.
+
+source hikSkeletonUtils;
+
+hikCreateSkeleton -name hikBatchHero -character true;
+string $gen = `hikBuildSkFromState("hikBatchHero")`;
+if ($gen == "")
+    error "hikBuildSkFromState did not name a generator.";
+hikSetSkeletonGeneratorDefaults($gen);
+hikSyncCurrentPoseToSkeletonGenerator("hikBatchHero", $gen);
+hikWriteSkeletonPoseFile($gen, "/tmp/aztek_batch_pose.txt");
+if (!`filetest -f "/tmp/aztek_batch_pose.txt"`)
+    error "hikWriteSkeletonPoseFile did not write its file.";
+hikReadCharPoseFileOntoSkeletonGeneratorNode($gen, "/tmp/aztek_batch_pose.txt");
+hikReadCharPoseFromSkeletonGeneratorNode("hikBatchHero", $gen, 1.0);
+hikUpdateSkeletonNodes("hikBatchHero", $gen);
+if (!`objExists hikBatchHero_Hips`)
+    error "The skeleton's hips were not there.";
+
+string $state = `hikGetOrBuildStateFromSk("hikBatchHero")`;
+if (!`objExists $state`)
+    error "hikGetOrBuildStateFromSk did not make a state.";
+hikConnectSkFromCharacterState($state, "hikBatchHero", 0);
+hikDisconnectSkFromCharacterState($state, "hikBatchHero", 1);
+hikDisconnectInlineRollBones("hikBatchHero");
+if (`hikIsUsingInlineRollBones("hikBatchHero")` != 0)
+    error "hikIsUsingInlineRollBones did not answer.";
+hikDisconnectSkByDeletingPairBlends("hikBatchHero");
+hikReadStancePoseTRSOffsetsForNode("hikBatchHero", 1);
+hikRecursiveParentSkeleton("hikBatchHero", 1);
+hikSetSpineOrNeckGlobalTRS("hikBatchHero", $gen, "Spine");
+hikReadDefaultCharPoseFileOntoSkeletonGeneratorNode($gen);

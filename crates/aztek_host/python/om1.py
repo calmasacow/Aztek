@@ -7426,10 +7426,14 @@ MPolyMessage = _om2._msg_v1(_om2.MPolyMessage, "MPolyMessage")
 MCameraMessage = _om2._msg_v1(_om2.MCameraMessage, "MCameraMessage")
 MTimerMessage = _om2._msg_v1(_om2.MTimerMessage, "MTimerMessage")
 MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
+MCameraSetMessage = _om2._msg_v1(_om2.MCameraSetMessage, "MCameraSetMessage")
+MCommandMessage = _om2._msg_v1(_om2.MCommandMessage, "MCommandMessage")
+MContainerMessage = _om2._msg_v1(_om2.MContainerMessage, "MContainerMessage")
+MLockMessage = _om2._msg_v1(_om2.MLockMessage, "MLockMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MCameraMessage, MTimerMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1):
+for _c in (MMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, _MAnimMessage1, _MUiMessage1, MCameraMessage, MTimerMessage):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c
@@ -11486,3 +11490,174 @@ class MExternalContentLocationTable:
 
     def length(self):
         return len(self._entries)
+
+class MIffTag:
+    """A four-character IFF block tag, held most significant byte first so a word and the equivalent integer compare
+    equal. The constants are the tags an image file's groups and chunks use."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, *args):
+        if not args:
+            self._value = 0
+        elif len(args) == 1:
+            value = args[0]
+            if isinstance(value, MIffTag):
+                self._value = value._value
+            elif isinstance(value, str):
+                text = value.encode("latin-1") if hasattr(value, "encode") else value
+                if len(text) != 4:
+                    _om2._fail(status="kInvalidParameter", message="An IFF tag is four characters")
+                self._value = int.from_bytes(text, "big")
+            else:
+                self._value = int(value) & 0xFFFFFFFF
+        elif len(args) == 4:
+            self._value = 0
+            for byte in args:
+                if isinstance(byte, str) and len(byte) == 1:
+                    byte = ord(byte)
+                byte = int(byte)
+                if not 0 <= byte <= 255:
+                    _om2._fail(status="kInvalidParameter", message="Each IFF tag byte is 0 to 255")
+                self._value = (self._value << 8) | byte
+        else:
+            _om2._fail(status="kInvalidParameter", message="An IFF tag takes a word or four bytes")
+
+    def __int__(self):
+        return self._value
+
+    def __index__(self):
+        return self._value
+
+    def __eq__(self, other):
+        return isinstance(other, MIffTag) and self._value == other._value
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._value)
+
+    def __str__(self):
+        return self._value.to_bytes(4, "big").decode("latin-1")
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MIffTag(%r)" % (str(self),)
+
+
+MIffTag.kFORM = MIffTag("FORM")
+MIffTag.kCAT = MIffTag("CAT ")
+MIffTag.kLIST = MIffTag("LIST")
+MIffTag.kPROP = MIffTag("PROP")
+MIffTag.kFOR4 = MIffTag("FOR4")
+MIffTag.kFOR8 = MIffTag("FOR8")
+MIffTag.kCAT4 = MIffTag("CAT4")
+MIffTag.kCAT8 = MIffTag("CAT8")
+MIffTag.kLIS4 = MIffTag("LIS4")
+MIffTag.kLIS8 = MIffTag("LIS8")
+MIffTag.kPRO4 = MIffTag("PRO4")
+MIffTag.kPRO8 = MIffTag("PRO8")
+
+
+class MFcurveEdit(MEdit):
+    """An edit to an animation curve in a referenced or assembled file. The host keeps no edit records, so the curve
+    is the object a script gives the constructor and the getters return it and its node name."""
+
+    __module__ = "aztek.OpenAztek"
+
+    def __init__(self, fcurve=None):
+        MEdit.__init__(self)
+        self._fcurve = _edit_node(fcurve)
+
+    def fcurve(self, status=None):
+        _ns_status(status)
+        return MObject(self._fcurve)
+
+    def fcurveName(self, status=None):
+        _ns_status(status)
+        return MString(_node_name_of(self._fcurve))
+
+    def editType(self, status=None):
+        _ns_status(status)
+        return MEdit.kFcurveEdit
+
+    @staticmethod
+    def className():
+        return "MFcurveEdit"
+
+
+class MEvaluationManager:
+    """The evaluation manager's process-wide state. The host evaluates its dependency graph directly, so the manager is
+    never active and no graph is being constructed or executed."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def graphConstructionActive():
+        return False
+
+    @staticmethod
+    def evaluationManagerActive(context=None):
+        return False
+
+    @staticmethod
+    def evaluationInExecution(context=None):
+        return False
+
+    @staticmethod
+    def className():
+        return "MEvaluationManager"
+
+
+class MDAGDrawOverrideInfo:
+    """What a path's draw override asks for, with the display-type and level-of-detail constants a script compares."""
+
+    __module__ = "aztek.OpenAztek"
+
+    kDisplayTypeNormal = 0
+    kDisplayTypeReference = 1
+    kDisplayTypeTemplate = 2
+    kLODFull = 0
+    kLODBoundingBox = 1
+
+
+_cache_rule_filters = {}
+_cache_registering_script = [False]
+
+
+class MCacheConfigRuleRegistry:
+    """The named cache rule filter creators a script or plug-in registers. A filter is held by name and can be removed;
+    the host's cache evaluator does not run rules, so a registered creator is kept but never asked for a filter."""
+
+    __module__ = "aztek.OpenAztek"
+
+    @staticmethod
+    def registerFilter(filterName, creatorFunction):
+        name = str(filterName)
+        if not name:
+            _om2._fail(status="kInvalidParameter", message="A cache rule filter needs a name")
+        if not callable(creatorFunction):
+            _om2._fail(status="kInvalidParameter", message="The cache rule filter creator is not callable")
+        _cache_rule_filters[name] = creatorFunction
+        return None
+
+    @staticmethod
+    def unregisterFilter(filterName):
+        if str(filterName) not in _cache_rule_filters:
+            _om2._fail(status="kFailure", message="No cache rule filter named %s" % (filterName,))
+        del _cache_rule_filters[str(filterName)]
+        return None
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        _cache_registering_script[0] = True
+        return None
+
+    @staticmethod
+    def registeringCallableScript():
+        return _cache_registering_script[0]
+
+    @staticmethod
+    def className():
+        return "MCacheConfigRuleRegistry"
+

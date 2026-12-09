@@ -111,3 +111,11 @@ fn changing_a_map_field_and_pressing_the_map_callback_updates_it() {
     ok(&mut c, &format!("AEnClothUpdateDisplayThickness(\"{cloth}\");"));
     assert_eq!(ok(&mut c, &format!("getAttr {cloth}.friction;")), json!(0.4));
 }
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/ae_ncloth_template.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}

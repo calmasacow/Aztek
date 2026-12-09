@@ -456,6 +456,10 @@ class MMessage:
     def nodeCallbacks(node):
         n = _msg_node(node)
         mine = [i for i in _api("message.nodeCallbacks", id=n) if i in _msg_regs]
+        local = [i for i, r in _msg_regs.items() if r.get("local") and r.get("node", -1) == n]
+        for i in local:
+            if i not in mine:
+                mine.append(i)
         return MCallbackIdArray(mine)
 
     @staticmethod
@@ -847,12 +851,12 @@ def _job_callback(kind, function, clientData, jobs):
     return id
 
 
-def _local_callback(kind, function, clientData):
+def _local_callback(kind, function, clientData, node=-1):
     """A callback the reference may call that nothing here does: held, so it can be removed, and never called."""
     if not callable(function):
         _fail(message="The callback is not callable")
     id = next(_event_ids)
-    _msg_regs[id] = {"kind": kind, "fn": function, "client": clientData, "node": -1, "job": None, "v1": _MSG_V1[0], "local": True}
+    _msg_regs[id] = {"kind": kind, "fn": function, "client": clientData, "node": node, "job": None, "v1": _MSG_V1[0], "local": True}
     return id
 
 
@@ -1053,6 +1057,139 @@ class MConditionMessage(MMessage):
     @staticmethod
     def getConditionState(condition):
         return bool(_cmds.isTrue(str(condition)))
+
+
+class MLockMessage(MMessage):
+    """Node, DAG and plug lock queries. The host sends no lock query, so a callback is held for the object it was given,
+    can be removed, and is not called: the edit or lock the caller asks about proceeds as if it had no callback."""
+
+    kInvalidPlug = 0
+    kPlugLockAttr = 1
+    kPlugUnlockAttr = 2
+    kPlugAttrValChange = 3
+    kPlugRemoveAttr = 4
+    kPlugRenameAttr = 5
+    kPlugConnect = 6
+    kPlugDisconnect = 7
+    kLastPlug = 8
+
+    kInvalidDAG = 0
+    kGroup = 1
+    kUnGroup = 2
+    kReparent = 3
+    kChildReorder = 4
+    kCreateNodeInstance = 5
+    kCreateChildInstance = 6
+    kCreateParentInstance = 7
+    kLastDAG = 8
+
+    kInvalid = 0
+    kRename = 1
+    kDelete = 2
+    kLockNode = 3
+    kUnlockNode = 4
+    kAddAttr = 5
+    kRemoveAttr = 6
+    kRenameAttr = 7
+    kUnlockAttr = 8
+    kLockAttr = 9
+    kLast = 10
+
+    @staticmethod
+    def setNodeLockQueryCallback(node, function, clientData=None):
+        n = _msg_node(node)
+        return _local_callback("nodeLockQuery", function, clientData, n)
+
+    @staticmethod
+    def setNodeLockDAGQueryCallback(path, function, clientData=None):
+        if not isinstance(path, MDagPath) or not path.isValid():
+            _fail(message="(kInvalidParameter): The DAG path is not valid")
+        return _local_callback("dagLockQuery", function, clientData, _msg_node(path))
+
+    @staticmethod
+    def setPlugLockQueryCallback(plugOrNode, function, clientData=None):
+        if isinstance(plugOrNode, MPlug):
+            if plugOrNode.isNull():
+                _fail(message="(kInvalidParameter): The plug is null")
+            return _local_callback("plugLockQuery", function, clientData, _msg_node(plugOrNode.node()))
+        return _local_callback("plugLockQuery", function, clientData, _msg_node(plugOrNode))
+
+    @staticmethod
+    def className():
+        return "MLockMessage"
+
+
+
+class MContainerMessage(MMessage):
+    """A container's published and bound attributes. The host sends no container event, so the callbacks are held with
+    a valid id, can be removed, and are not called."""
+
+    @staticmethod
+    def addPublishAttrCallback(function, clientData=None):
+        return _local_callback("containerPublish", function, clientData)
+
+    @staticmethod
+    def addBoundAttrCallback(function, clientData=None):
+        return _local_callback("containerBound", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MContainerMessage"
+
+
+
+class MCommandMessage(MMessage):
+    """Command echo, command output, output filtering and procedure callbacks. The host keeps no command-output feed,
+    so the callbacks are held with a valid id, can be removed, and are not called."""
+
+    kHistory = 0
+    kDisplay = 1
+    kInfo = 2
+    kWarning = 3
+    kError = 4
+    kResult = 5
+    kStackTrace = 6
+    kMELProc = 0
+    kMELCommand = 1
+
+    @staticmethod
+    def addCommandCallback(function, clientData=None):
+        return _local_callback("command", function, clientData)
+
+    @staticmethod
+    def addCommandOutputCallback(function, clientData=None):
+        return _local_callback("commandOutput", function, clientData)
+
+    @staticmethod
+    def addCommandOutputFilterCallback(function, clientData=None):
+        return _local_callback("commandOutputFilter", function, clientData)
+
+    @staticmethod
+    def addProcCallback(function, clientData=None):
+        return _local_callback("commandProc", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MCommandMessage"
+
+
+
+class MCameraSetMessage(MMessage):
+    """A camera set's layers and the camera behind a layer. The host sends no camera-set event, so the callbacks are
+    held with a valid id, can be removed, and are not called."""
+
+    @staticmethod
+    def addCameraLayerCallback(function, clientData=None):
+        return _local_callback("cameraLayer", function, clientData)
+
+    @staticmethod
+    def addCameraChangedCallback(function, clientData=None):
+        return _local_callback("cameraChanged", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MCameraSetMessage"
+
 
 
 # ---------------------------------------------------------------------------------------------------------------------

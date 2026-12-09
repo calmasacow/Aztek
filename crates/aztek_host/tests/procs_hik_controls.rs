@@ -58,3 +58,37 @@ fn selecting_the_character_picks_its_node() {
     ok(&mut c, "select -clear; hikSelectCurrentCharacter(\"\");");
     assert_eq!(ok(&mut c, "size(`ls -sl`);"), json!(0));
 }
+
+#[test]
+fn the_dockable_window_and_its_menus_are_built() {
+    let mut c = Core::new();
+    ok(&mut c, "source hikCharacterControlsUI;");
+    assert_eq!(ok(&mut c, "hikCreateCharacterControlsDockableWindow();"), json!("hikCharacterControlsDock"));
+    assert_eq!(ok(&mut c, "workspaceControl -exists hikCharacterControlsDock;"), json!(true));
+    assert_eq!(ok(&mut c, "control -exists hikContextualTabs;"), json!(true));
+
+    ok(&mut c, "window hikMenuWin; menu hikCreateMenu; menu hikDefineMenu; menu hikEditMenu; menu hikShowHideMenu; menu hikBakeMenu; menu hikCharacterMenu;");
+    ok(&mut c, "hikCreateSkeleton -name MenuHero -character true; hikUpdateCharacterControlsUI(1);");
+    assert_eq!(ok(&mut c, "menu -query -numberOfItems hikCreateMenu;"), json!(4));
+    assert_eq!(ok(&mut c, "menu -query -numberOfItems hikDefineMenu;"), json!(3));
+    assert_eq!(ok(&mut c, "menu -query -numberOfItems hikEditMenu;"), json!(3));
+    assert_eq!(ok(&mut c, "menu -query -numberOfItems hikShowHideMenu;"), json!(4));
+    assert_eq!(ok(&mut c, "menu -query -numberOfItems hikBakeMenu;"), json!(2));
+
+    ok(&mut c, "hikToggleWidget();");
+    assert_eq!(ok(&mut c, "optionVar -query hikWidgetVisible;"), json!(0));
+    ok(&mut c, "hikToggleWidget(); hikShowHide(\"Skeleton\");");
+    assert_eq!(ok(&mut c, "optionVar -query hikShowHide_Skeleton;"), json!(0));
+    ok(&mut c, "hikToggleCharacterControlsReleaseAllPinning(); hikSelectLastTab(\"MenuHero\"); hikImportExamples(\"\"); hikRefreshWidgetScale(); hikResizeTabLayout(); hikSchematicWidgetNavigationPost();");
+    ok(&mut c, "select -clear; hikAddToSelection(\"HIKCharacterNode\");");
+    assert_eq!(ok(&mut c, "size(`ls -sl`);"), json!(1));
+    ok(&mut c, "hikOnSwitchContextualTabs(); hikUpdateCurrentCharacterFromScene(); hikUpdateStatusLineUI(); hikUpdateCharacterControlsUIEvalDeferred();");
+}
+
+
+#[test]
+fn batch_check() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/hik_character_controls_ui.mel");
+    let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
+    assert_eq!(aztek_host::batch_run(&args), 0);
+}
