@@ -10944,6 +10944,42 @@ class MThreadPool:
         return "MThreadPool"
 
 
+class MThreadAsync:
+    """Asynchronous tasks. The host may not be reached from another thread, so createTask runs the function on the
+    calling thread and then its completion callback, and answers success; a script gets the documented sequence without
+    a second thread touching the scene."""
+
+    __module__ = "aztek.OpenAztek"
+    _running = False
+
+    @staticmethod
+    def init():
+        MThreadAsync._running = True
+        return None
+
+    @staticmethod
+    def createTask(func, data, afunc, root):
+        if not callable(func):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a callable")
+        if root is not None and not isinstance(root, _MThreadRootTask):
+            _om2._fail(status="kInvalidParameter", message="createTask needs a root task")
+        func(data)
+        if afunc is not None:
+            if not callable(afunc):
+                _om2._fail(status="kInvalidParameter", message="the completion callback is not callable")
+            afunc(data)
+        return None
+
+    @staticmethod
+    def release():
+        MThreadAsync._running = False
+        return None
+
+    @staticmethod
+    def className():
+        return "MThreadAsync"
+
+
 class MThreadUtils:
     """The host's thread count and cache-line size; there is no separate pool to synchronise, so
     syncNumOpenMPThreads does nothing."""
