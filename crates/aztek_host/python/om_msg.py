@@ -1093,6 +1093,24 @@ class MCommandMessage(MMessage):
 
 
 
+class MCameraSetMessage(MMessage):
+    """A camera set's layers and the camera behind a layer. The host sends no camera-set event, so the callbacks are
+    held with a valid id, can be removed, and are not called."""
+
+    @staticmethod
+    def addCameraLayerCallback(function, clientData=None):
+        return _local_callback("cameraLayer", function, clientData)
+
+    @staticmethod
+    def addCameraChangedCallback(function, clientData=None):
+        return _local_callback("cameraChanged", function, clientData)
+
+    @staticmethod
+    def className():
+        return "MCameraSetMessage"
+
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # MAnimMessage and the keyframe deltas
 
