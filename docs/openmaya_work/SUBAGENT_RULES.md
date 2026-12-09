@@ -17,6 +17,9 @@ without overwriting each other or duplicating work. The documentation in this fo
    Python API work.
 7. New feature work is frozen while the pilot runs. Tier 1 from the start: no stubs, thin classes or partial member
    surfaces. Once a class or group is started, finish it before starting another.
+8. Type strategy C: the 1.0 class and the 1.0 callers that exchange it are 1.0-owned. Do not subclass a 2.0 class, do
+   not check `isinstance` against a 2.0 class, and do not rely on `_to1` `__class__` conversion for a 1.0 value. The
+   pilot is the vertical slice in `../openmaya_1_0/PILOT_FINDINGS.md`.
 
 ## Branch and worktree policy
 

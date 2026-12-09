@@ -19,6 +19,9 @@ While the pilot runs, new feature work is frozen. The pilot is the only Python A
 Tier 1 from the start, no partial implementation: no stubs, no thin classes, no name-only classes, no partial member
 surface. Once a class or group is started, finish it to Tier 1 behavior and tests before starting another.
 
+Type strategy C: the 1.0 class and the 1.0 callers that exchange it are 1.0-owned. Do not subclass a 2.0 class, do not
+check `isinstance` against a 2.0 class, and do not rely on `_to1` `__class__` conversion for a 1.0 value.
+
 Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
 and point at that document. Phase 1 status and blockers are in `docs/openmaya_1_0/PILOT_FINDINGS.md`; do not restart a
 blocked class group until the plan records the bridge or the go-ahead.

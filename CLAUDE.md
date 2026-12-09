@@ -31,8 +31,10 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
   no credits in files, READMEs or comments.
 - Python API 1.0 is the primary surface, generated from the C++ surface and bound directly to the host. Python API 2.0
   is frozen: no new 2.0 classes, members, tests or docs, and never implement a 1.0 feature through 2.0; it stays as a
-  simplified compatibility facade. The pilot freezes new feature work. Tier 1 from the start: no stubs or partial
-  classes; finish a group before starting the next. See `docs/openmaya_1_0/MIGRATION_PLAN.md`.
+  simplified compatibility facade. Type strategy C: the 1.0 class and its 1.0 callers are 1.0-owned; never subclass a
+  2.0 class, never `isinstance` a 1.0 value against a 2.0 class, never rely on `_to1` `__class__` conversion. The pilot
+  freezes new feature work. Tier 1 from the start: no stubs or partial classes; finish a group before the next. See
+  `docs/openmaya_1_0/MIGRATION_PLAN.md` and `docs/openmaya_1_0/PILOT_FINDINGS.md`.
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
 - A release is all platforms or none: we either support every platform for every user, or we drop it entirely. Leaving a
   platform package out only brings issues that contain a complaint and nothing useful to development. If asked to make
