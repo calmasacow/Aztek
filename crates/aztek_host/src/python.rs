@@ -808,6 +808,7 @@ fn source(name: &str) -> Option<&'static str> {
         "om2_ui" => include_str!("../python/om2_ui.py"),
         "om2_render" => include_str!("../python/om2_render.py"),
         "om_anim" => include_str!("../python/om_anim.py"),
+        "om1_values" => include_str!("../python/om1_values.py"),
         "om1" => include_str!("../python/om1.py"),
         "om1_anim" => include_str!("../python/om1_anim.py"),
         "om1_mpx" => include_str!("../python/om1_mpx.py"),
