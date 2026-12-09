@@ -8357,6 +8357,31 @@ class MSharedPtr:
         return "MSharedPtr"
 
 
+class MaterialInputData:
+    """The inputs a viewport shader receives for one material: its shininess, its four colours and whether it is
+    transparent. It is a plain value object, as the documented public attributes make it."""
+
+    __module__ = "aztek.OpenAztek"
+    shininess = 0.0
+    ambient = None
+    diffuse = None
+    emission = None
+    specular = None
+    hasTransparency = False
+
+    def __init__(self, shininess=0.0, ambient=None, diffuse=None, emission=None, specular=None, hasTransparency=False):
+        self.shininess = float(shininess)
+        self.ambient = MColor(ambient) if ambient is not None else MColor()
+        self.diffuse = MColor(diffuse) if diffuse is not None else MColor()
+        self.emission = MColor(emission) if emission is not None else MColor()
+        self.specular = MColor(specular) if specular is not None else MColor()
+        self.hasTransparency = bool(hasTransparency)
+
+    def __repr__(self):
+        return "aztek.OpenAztek.MaterialInputData(%r, %r, %r, %r, %r, %r)" % (
+            self.shininess, self.ambient, self.diffuse, self.emission, self.specular, self.hasTransparency)
+
+
 # The reference's 1.0 module also holds these names.
 MStatus.kSuccess = 0
 MFn.kInvalid = getattr(MFn, "kInvalid", 0)
