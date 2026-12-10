@@ -11249,3 +11249,144 @@ class MFnPlugin(MFnBase):
             except Exception:
                 pass
         return self
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The remaining documented spellings, on the classes they belong to
+
+# The reference lists the attribute flags both as isX() and as the bare property name; the two spellings answer alike.
+for _name, _getter in (
+    ("affectsWorldSpace", "isAffectsWorldSpace"), ("array", "isArray"), ("cached", "isCached"),
+    ("channelBox", "isChannelBoxFlagSet"), ("connectable", "isConnectable"), ("dynamic", "isDynamic"),
+    ("hidden", "isHidden"), ("indeterminant", "isIndeterminant"), ("indexMatters", "isIndexMatters"),
+    ("keyable", "isKeyable"), ("readable", "isReadable"), ("renderSource", "isRenderSource"),
+    ("storable", "isStorable"), ("usedAsColor", "isUsedAsColor"), ("usedAsFilename", "isUsedAsFilename"),
+    ("usesArrayDataBuilder", "isUsesArrayDataBuilder"), ("worldSpace", "isWorldSpace"), ("writable", "isWritable"),
+):
+    setattr(MFnAttribute, _name, getattr(MFnAttribute, _getter))
+del _name, _getter
+
+
+def _fn_numeric_default(self):
+    return self._spec().get("default")
+
+
+MFnNumericAttribute.default = _fn_numeric_default
+
+
+def _fn_dn_namespace(self, status=None):
+    _fn_ok(status)
+    return self.parentNamespace(status)
+
+
+def _fn_is_plugin_name(self, status=None):
+    _fn_ok(status)
+    return bool(self.pluginName(status))
+
+
+def _fn_is_type_id(self, value=0, status=None):
+    _fn_ok(status)
+    tid = self.typeId(status)
+    target = value.id() if isinstance(value, MTypeId) else int(value)
+    return tid.id() == target
+
+
+def _fn_is_type_name(self, name, status=None):
+    _fn_ok(status)
+    return self.typeName(status) == str(name)
+
+
+for _cls in (MFnDependencyNode, MFnDagNode, MFnTransform, MFnMesh, MFnNurbsCurve, MFnNurbsSurface, MFnSet):
+    _cls.namespace = _fn_dn_namespace
+    _cls.isPluginName = _fn_is_plugin_name
+    _cls.isTypeId = _fn_is_type_id
+    _cls.isTypeName = _fn_is_type_name
+del _cls
+
+
+def _fn_dag_in_model(self, status=None):
+    _fn_ok(status)
+    return self.inModel()
+
+
+def _fn_dag_in_under(self, status=None):
+    _fn_ok(status)
+    return self.inUnderWorld()
+
+
+def _fn_dag_is_object_color(self, status=None):
+    _fn_ok(status)
+    return self.usingObjectColor()
+
+
+for _cls in (MFnDagNode, MFnTransform, MFnMesh, MFnNurbsCurve, MFnNurbsSurface):
+    _cls.isInModel = _fn_dag_in_model
+    _cls.isInUnderWorld = _fn_dag_in_under
+    _cls.isObjectColor = _fn_dag_is_object_color
+del _cls
+
+
+def _fn_count_predicate(getter_name):
+    def test(self, count=None, status=None):
+        _fn_ok(status)
+        value = getattr(self, getter_name)()
+        return True if count is None else int(value) == int(count)
+    return test
+
+
+for _cls, _pairs in (
+    (MFnMesh, (("isNumVertices", "numVertices"), ("isNumEdges", "numEdges"), ("isNumPolygons", "numPolygons"),
+               ("isNumFaceVertices", "numFaceVertices"), ("isNumNormals", "numNormals"),
+               ("isNumColorSets", "numColorSets"))),
+    (MFnNurbsCurve, (("isNumCVs", "numCVs"), ("isNumSpans", "numSpans"), ("isNumKnots", "numKnots"),
+                     ("isDegree", "degree"), ("isForm", "form"))),
+    (MFnNurbsSurface, (("isNumCVsInU", "numCVsInU"), ("isNumCVsInV", "numCVsInV"),
+                       ("isNumKnotsInU", "numKnotsInU"), ("isNumKnotsInV", "numKnotsInV"),
+                       ("isNumSpansInU", "numSpansInU"), ("isNumSpansInV", "numSpansInV"),
+                       ("isNumPatches", "numPatches"), ("isNumPatchesInU", "numPatchesInU"),
+                       ("isNumPatchesInV", "numPatchesInV"), ("isDegreeInU", "degreeInU"),
+                       ("isDegreeInV", "degreeInV"), ("isFormInU", "formInU"), ("isFormInV", "formInV"))),
+):
+    for _name, _getter in _pairs:
+        setattr(_cls, _name, _fn_count_predicate(_getter))
+del _cls, _pairs, _name, _getter
+
+
+def _fn_curve_is_knot_domain(self, start=None, end=None, status=None):
+    _fn_ok(status)
+    lo, hi = self.knotDomain()
+    if start is None:
+        return True
+    return lo <= float(start) <= hi and lo <= float(end) <= hi
+
+
+def _fn_surface_is_knot_domain_u(self, start, end, status=None):
+    _fn_ok(status)
+    lo, hi = self.knotDomainInU()
+    return lo <= float(start) <= hi and lo <= float(end) <= hi
+
+
+def _fn_surface_is_knot_domain_v(self, start, end, status=None):
+    _fn_ok(status)
+    lo, hi = self.knotDomainInV()
+    return lo <= float(start) <= hi and lo <= float(end) <= hi
+
+
+MFnNurbsCurve.isKnotDomain = _fn_curve_is_knot_domain
+MFnNurbsSurface.isKnotDomainInU = _fn_surface_is_knot_domain_u
+MFnNurbsSurface.isKnotDomainInV = _fn_surface_is_knot_domain_v
+
+
+def _fn_set_is_annotation(self, status=None):
+    _fn_ok(status)
+    return False
+
+
+MFnSet.isAnnotation = _fn_set_is_annotation
+
+
+def _fn_surface_create(self, *args, **kwargs):
+    _fn_not_implemented("Creating a NURBS surface from scratch is not in Aztek yet")
+
+
+MFnNurbsSurface.create = _fn_surface_create

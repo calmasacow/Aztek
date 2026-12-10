@@ -96,6 +96,10 @@ sel = om.MSelectionList(); sel.add("box"); dp = om.MDagPath(); sel.getDagPath(0,
 tn = om.MFnTransform(dp)
 print(tn.getTranslation() == om.MVector(0, 0, 0))
 tn.setTranslation(om.MVector(1, 2, 3)); print(tn.getTranslation() == om.MVector(1, 2, 3))
+rp = om.MTransformationMatrix(); rp.setTranslation(om.MVector(7, 8, 9))
+print(tn.setRestPosition(rp) is tn, [round(x, 3) for x in tn.restPosition().translation()])
+er = om.MEulerRotation(); tn.getRotation(er); print(round(er.x, 3))
+qq = om.MQuaternion(); tn.getRotation(qq); print(round(qq.w, 3))
 print(tn.limitValue(om.MFnTransform.kScaleMinX), tn.isLimited(om.MFnTransform.kRotateMaxX))
 tn.setLimit(om.MFnTransform.kRotateMaxX, 45); tn.enableLimit(om.MFnTransform.kRotateMaxX, True)
 print(tn.limitValue(om.MFnTransform.kRotateMaxX), tn.isLimited(om.MFnTransform.kRotateMaxX))
@@ -117,6 +121,9 @@ print(ct.type() == om.MFn.kInvalid)
         &[
             "True",
             "True",
+            "True [7.0, 8.0, 9.0]",
+            "0.0",
+            "1.0",
             "0.001 False",
             "45.0 True",
             "1 1 box",
@@ -147,6 +154,7 @@ print(fn.getUVSetNames(), fn.getCurrentUVSetName())
 fn.setUV(0, 0.25, 0.75); print([round(x, 3) for x in fn.getUV(0)])
 print([round(x, 3) for x in fn.getPolygonUV(0, 0)])
 print(fn.componentTypeName(om.MFn.kMeshVertComponent), fn.componentTypeFromName("edge"))
+print(isinstance(fn.getColors(None, "paint"), om.MColorArray), isinstance(fn.getNormals(), om.MFloatVectorArray), isinstance(fn.getPoints(), om.MPointArray))
 print(len(fn.getRawPoints()), len(fn.getRawNormals()))
 print(fn.isEdgeSmooth(0))
 fn.setEdgeSmoothing(0, False); print(fn.isEdgeSmooth(0))
@@ -178,6 +186,7 @@ print(sf.copy(sdp.node()).hasFn(om.MFn.kNurbsSurface))
             "[0.25, 0.75]",
             "[0.25, 0.75]",
             "vertex 551",
+            "True True True",
             "12 12",
             "True",
             "False",
