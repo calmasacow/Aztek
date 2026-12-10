@@ -777,6 +777,10 @@ class MDagMessage(MMessage):
 
 class MEventMessage(MMessage):
     @staticmethod
+    def className():
+        return "MEventMessage"
+
+    @staticmethod
     def addEventCallback(eventName, function, clientData=None):
         if not callable(function):
             _fail("(kInvalidParameter): The callback is not callable")

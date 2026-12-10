@@ -203,6 +203,26 @@ print(cid > 0, om.MMessage.removeCallback(cid) is None)
     );
 }
 
+fn meventmessage_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+print(om.MEventMessage.className(), om.MEventMessage().className())
+print("SelectionChanged" in om.MEventMessage.getEventNames())
+seen = []
+cid = om.MEventMessage.addEventCallback("SelectionChanged", lambda cd: seen.append(cd), "evt")
+cmds.select("persp")
+cmds.flushIdleQueue()
+om.MMessage.removeCallback(cid)
+print(cid > 0, seen)
+"#,
+        &["MEventMessage MEventMessage", "True", "True ['evt']"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -214,4 +234,5 @@ fn rewrite_phase1_a4() {
     mcommandresult_class_name();
     mconditionmessage_class_name();
     mdagmessage_class_name();
+    meventmessage_class_name();
 }
