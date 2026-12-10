@@ -73,7 +73,7 @@ print("COUNT", len([n for n in dir(mpx.MPxComponentShape) if not n.startswith("_
             "False True",
             "False",
             "True",
-            "COUNT 139",
+            "COUNT 140",
         ],
     );
 }

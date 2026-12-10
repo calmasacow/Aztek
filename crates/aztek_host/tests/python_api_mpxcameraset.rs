@@ -47,7 +47,7 @@ print("COUNT", len([n for n in dir(ompx.MPxCameraSet) if not n.startswith("_")])
             "True",
             "MPxCameraSet MPxCameraSet",
             "True",
-            "COUNT 88",
+            "COUNT 92",
         ],
     );
 }
