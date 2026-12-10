@@ -235,3 +235,20 @@ print(om.MQuaternion.squadPt(i, i, i).isEquivalent(i, 1e-9))
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mpxtransformationmatrix() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaMPx as mpx
+print(mpx.MPxTransformationMatrix.className())
+print("className" in dir(mpx.MPxTransformationMatrix))
+print(mpx.MPxTransformationMatrix().className())
+"#,
+        &[
+            "MPxTransformationMatrix",
+            "True",
+            "MPxTransformationMatrix",
+        ],
+    );
+}

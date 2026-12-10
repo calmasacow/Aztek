@@ -4290,13 +4290,6 @@ _LIMIT_DEFAULTS = (
 )
 
 
-class _TransformationMatrixMeta(type):
-    """The 1.0 transformation matrix keeps its documented member list: className is the C++ static, not 1.0."""
-
-    def __dir__(cls):
-        return [n for n in type.__dir__(cls) if n != "className"]
-
-
 class _IterableEulerRotation(MEulerRotation):
     """The 1.0 Euler rotation walked as its three angles; the value class itself is another batch's."""
 
@@ -4307,13 +4300,17 @@ class _IterableEulerRotation(MEulerRotation):
         return 3
 
 
-class MPxTransformationMatrix(MTransformationMatrix, metaclass=_TransformationMatrixMeta):
+class MPxTransformationMatrix(MTransformationMatrix):
     """A transform's local matrix, built from its channels; a plug-in's own adds to asMatrix."""
 
     baseTransformationMatrixId = MTypeId(0x80000, 0)
 
     def __init__(self, *args):
         MTransformationMatrix.__init__(self, *args)
+
+    @staticmethod
+    def className():
+        return "MPxTransformationMatrix"
 
     @staticmethod
     def creator():
