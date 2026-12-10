@@ -10,6 +10,18 @@ import os as _a5_os
 import struct as _a5_struct
 import time as _a5_time
 
+# The pilot matrix answers __getitem__ for any row, so Python's sequence iteration of it never ends: 2.0 code that
+# turns a matrix into a list would allocate without bound. Give it the 16 numbers as its iterator, which is also what
+# the 2.0 matrix constructor expects from a flat sequence.
+try:
+    if "__iter__" not in _MatrixBase.__dict__:
+        def _a5_matrix_numbers(self):
+            return iter(self._m)
+
+        _MatrixBase.__iter__ = _a5_matrix_numbers
+except NameError:
+    pass
+
 
 def _a5_fail(message):
     raise RuntimeError(message)
@@ -4315,6 +4327,10 @@ class MQuaternion:
     """A rotation as a unit quaternion: x, y, z and the scalar w."""
 
     kTolerance = 1e-10
+    x = 0.0
+    y = 0.0
+    z = 0.0
+    w = 1.0
 
     def __init__(self, *args):
         self.x = 0.0
@@ -4338,8 +4354,13 @@ class MQuaternion:
                     self.x, self.y, self.z, self.w = (float(v) for v in numbers)
                 else:
                     _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+            elif all(hasattr(value, part) for part in ("x", "y", "z", "w")):
+                self.x, self.y, self.z, self.w = float(value.x), float(value.y), float(value.z), float(value.w)
             else:
                 _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+            return
+        if len(args) in (2, 3) and isinstance(args[0], (MVector, MPoint, list, tuple)):
+            self._set_between(MVector(args[0]), MVector(args[1]), float(args[2]) if len(args) > 2 else 1.0)
             return
         if len(args) == 2:
             angle, axis = float(args[0]), MVector(args[1])
@@ -4369,6 +4390,21 @@ class MQuaternion:
         s = _a5_math.sin(half) / length
         self.x, self.y, self.z = axis.x * s, axis.y * s, axis.z * s
         self.w = _a5_math.cos(half)
+
+    def _set_between(self, first, second, factor):
+        a, b = first.normal(), second.normal()
+        dot = max(-1.0, min(1.0, a * b))
+        if dot > 1.0 - 1e-12:
+            self.x = self.y = self.z = 0.0
+            self.w = 1.0
+            return
+        if dot < -1.0 + 1e-12:
+            axis = MVector(1.0, 0.0, 0.0) ^ a
+            if axis.length() < 1e-6:
+                axis = MVector(0.0, 1.0, 0.0) ^ a
+            self._set_axis_angle(axis, _a5_math.pi * factor)
+            return
+        self._set_axis_angle(a ^ b, _a5_math.acos(dot) * factor)
 
     def setValue(self, *args):
         if len(args) == 1:
@@ -4418,6 +4454,18 @@ class MQuaternion:
 
     def asAxisAngle(self):
         return self.getAxisAngle()
+
+    def setToXAxis(self, theta):
+        self._set_axis_angle(MVector(1.0, 0.0, 0.0), float(theta))
+        return self
+
+    def setToYAxis(self, theta):
+        self._set_axis_angle(MVector(0.0, 1.0, 0.0), float(theta))
+        return self
+
+    def setToZAxis(self, theta):
+        self._set_axis_angle(MVector(0.0, 0.0, 1.0), float(theta))
+        return self
 
     def asMatrix(self):
         m = _a5_mat3_from_quaternion(self.x, self.y, self.z, self.w)
@@ -4541,6 +4589,39 @@ class MQuaternion:
     def squad(q1, q2, q3, q4, t):
         return MQuaternion.slerp(MQuaternion.slerp(q1, q2, t), MQuaternion.slerp(q3, q4, t), t)
 
+    def __len__(self):
+        return 4
+
+    def __getitem__(self, index):
+        return (self.x, self.y, self.z, self.w)[index]
+
+    def __setitem__(self, index, value):
+        setattr(self, ("x", "y", "z", "w")[index], float(value))
+
+    def __iter__(self):
+        return iter((self.x, self.y, self.z, self.w))
+
+    def __add__(self, other):
+        other = MQuaternion(other) if not isinstance(other, MQuaternion) else other
+        return MQuaternion(self.x + other.x, self.y + other.y, self.z + other.z, self.w + other.w)
+
+    def __sub__(self, other):
+        other = MQuaternion(other) if not isinstance(other, MQuaternion) else other
+        return MQuaternion(self.x - other.x, self.y - other.y, self.z - other.z, self.w - other.w)
+
+    def __neg__(self):
+        return MQuaternion(-self.x, -self.y, -self.z, -self.w)
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return MQuaternion(self.x * other, self.y * other, self.z * other, self.w * other)
+        return self * other
+
+    def __imul__(self, other):
+        result = self * other
+        self.x, self.y, self.z, self.w = result.x, result.y, result.z, result.w
+        return self
+
     def __mul__(self, other):
         if isinstance(other, MQuaternion):
             # The reference's product applies the left quaternion first, as its matrix product does.
@@ -4573,6 +4654,7 @@ class MQuaternion:
 
 
 MQuaternion.kIdentity = MQuaternion()
+MQuaternion.identity = MQuaternion.kIdentity
 
 
 class MEulerRotation:
@@ -4585,6 +4667,10 @@ class MEulerRotation:
     kZXY = 4
     kZYX = 5
     kTolerance = 1e-10
+    x = 0.0
+    y = 0.0
+    z = 0.0
+    order = 0
 
     def __init__(self, *args, **kwargs):
         order = int(kwargs.get("order", 0))
@@ -4603,6 +4689,9 @@ class MEulerRotation:
                 self.x, self.y, self.z = (float(v) for v in value)
             elif isinstance(value, MVector):
                 self.x, self.y, self.z = float(value.x), float(value.y), float(value.z)
+            elif all(hasattr(value, part) for part in ("x", "y", "z")):
+                self.x, self.y, self.z = float(value.x), float(value.y), float(value.z)
+                self.order = int(getattr(value, "order", self.order))
             else:
                 _a5_fail("(kInvalidParameter): A rotation needs three numbers")
             return
@@ -4831,6 +4920,51 @@ class MTransformationMatrix:
         elif isinstance(source, _MatrixBase):
             self._from_matrix(source)
 
+    def __getattribute__(self, name):
+        if name not in ("__dict__", "_adopt", "__class__"):
+            state = object.__getattribute__(self, "__dict__")
+            if "_t" in state:
+                object.__getattribute__(self, "_adopt")()
+        return object.__getattribute__(self, name)
+
+    def _adopt(self):
+        """Take the state an old 1.0 wrapper copied in from a matrix object into this class's own fields."""
+        state = object.__getattribute__(self, "__dict__")
+        if "_t" not in state:
+            return
+        translation = state.pop("_t", None)
+        quaternion = state.pop("_q", None)
+        euler_order = int(state.pop("_order", 0))
+        state.pop("_euler", None)
+        scale = state.pop("_s", None)
+        shear = state.pop("_sh", None)
+        rotate_pivot = state.pop("_rp", None)
+        rotate_pivot_t = state.pop("_rpt", None)
+        scale_pivot = state.pop("_sp", None)
+        scale_pivot_t = state.pop("_spt", None)
+        orientation = state.pop("_ro", None)
+        object.__setattr__(self, "_order", _A5_EULER_TO_TM.get(euler_order, self.kXYZ))
+        if quaternion is not None:
+            rotation = MEulerRotation(quaternion)
+            rotation.order = self._euler_order()
+            object.__setattr__(self, "_rotation", rotation)
+        if translation is not None:
+            object.__setattr__(self, "_translation", MVector(translation.x, translation.y, translation.z))
+        if scale is not None:
+            object.__setattr__(self, "_scale", [float(v) for v in list(scale)[:3]])
+        if shear is not None:
+            object.__setattr__(self, "_shear", [float(v) for v in list(shear)[:3]])
+        if rotate_pivot is not None:
+            object.__setattr__(self, "_rotate_pivot", MPoint(rotate_pivot.x, rotate_pivot.y, rotate_pivot.z))
+        if rotate_pivot_t is not None:
+            object.__setattr__(self, "_rotate_pivot_translation", MVector(rotate_pivot_t.x, rotate_pivot_t.y, rotate_pivot_t.z))
+        if scale_pivot is not None:
+            object.__setattr__(self, "_scale_pivot", MPoint(scale_pivot.x, scale_pivot.y, scale_pivot.z))
+        if scale_pivot_t is not None:
+            object.__setattr__(self, "_scale_pivot_translation", MVector(scale_pivot_t.x, scale_pivot_t.y, scale_pivot_t.z))
+        if orientation is not None:
+            object.__setattr__(self, "_orientation", MQuaternion(orientation))
+
     @classmethod
     def className(cls):
         return cls.__name__
@@ -4868,14 +5002,16 @@ class MTransformationMatrix:
     def _matrix_list(self):
         rp, sp = self._rotate_pivot, self._scale_pivot
         rpt, spt = self._rotate_pivot_translation, self._scale_pivot_translation
+        rotation = self._rotation.asMatrix()._m
+        orientation = self._orientation.asMatrix()._m
         return _a5_mat4_many(
             _a5_translate4(-sp.x, -sp.y, -sp.z),
             _a5_scale4(*self._scale),
             _a5_shear4(self._shear),
             _a5_translate4(sp.x + spt.x, sp.y + spt.y, sp.z + spt.z),
             _a5_translate4(-rp.x, -rp.y, -rp.z),
-            self._rotation.asMatrix()._m if hasattr(self._rotation.asMatrix(), "_m") else _a5_identity4(),
-            self._orientation.asMatrix()._m,
+            rotation,
+            orientation,
             _a5_translate4(
                 rp.x + rpt.x + self._translation.x,
                 rp.y + rpt.y + self._translation.y,
@@ -5365,6 +5501,42 @@ class MMeshSmoothOptions:
         return None
 
 
+def _a5_smooth_setting(key, kind):
+    def get(self):
+        value = self._v[key]
+        if kind == "bool":
+            return _A5CallableBool(value)
+        if kind == "float":
+            return _A5CallableFloat(value)
+        return _A5CallableInt(value)
+
+    return property(get)
+
+
+for _a5_name, _a5_key, _a5_kind in (
+    ("divisions", "divisions", "int"),
+    ("smoothness", "smoothness", "float"),
+    ("smoothUVs", "smoothUVs", "bool"),
+    ("propEdgeHardness", "propagateEdgeHardness", "bool"),
+    ("propagateEdgeHardness", "propagateEdgeHardness", "bool"),
+    ("keepBorderEdge", "keepBorder", "bool"),
+    ("keepBorder", "keepBorder", "bool"),
+    ("keepHardEdge", "keepHardEdges", "bool"),
+    ("keepHardEdges", "keepHardEdges", "bool"),
+    ("keepMapBorders", "keepMapBorders", "int"),
+    ("boundaryRule", "boundaryRule", "int"),
+    ("openSubdivVertexBoundary", "vertexBoundary", "int"),
+    ("openSubdivFaceVaryingBoundary", "faceVaryingBoundary", "int"),
+    ("openSubdivSmoothTriangles", "smoothTriangles", "bool"),
+    ("openSubdivCreaseMethod", "creaseMethod", "int"),
+    ("subdivisionType", "subdivisionType", "int"),
+    ("method", "subdivisionType", "int"),
+    ("subdivisionLevels", "divisions", "int"),
+):
+    setattr(MMeshSmoothOptions, _a5_name, _a5_smooth_setting(_a5_key, _a5_kind))
+del _a5_name, _a5_key, _a5_kind
+
+
 class MTesselationParams:
     """The options a tessellation takes: its fit, its output polygons and the subdivision flags."""
 
@@ -5755,13 +5927,13 @@ class MMeshIntersector:
     def getClosestPoint(self, point, pointOnMesh, maxDistance=None):
         if self._mesh is None:
             _a5_fail("(kFailure): The intersector has no mesh")
-        if maxDistance is not None:
-            _a5_fail("(kFailure): No point is within the maximum distance")
         local = MPoint(point) * self._inverse
         found = _a5_api("mesh.closest", id=self._mesh_id, point=[local.x, local.y, local.z])
         if found is None:
             _a5_fail("(kFailure): The mesh has no point to find")
         position = MPoint(found[0], found[1], found[2]) * self._matrix
+        if maxDistance is not None and MPoint(position).distanceTo(MPoint(point)) > float(maxDistance):
+            _a5_fail("(kFailure): No point is within the maximum distance")
         face = int(found[3])
         normal = self._face_normal(face)
         if isinstance(pointOnMesh, MPointOnMesh):
