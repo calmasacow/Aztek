@@ -33,8 +33,8 @@ for dir in crates/*/; do
     # The binaries are no longer needed; the next batch relinks only its own. Cargo keeps them in debug/deps or, with
     # its newer build-dir layout, in debug/build/<package>/<hash>/out, so look for them anywhere under debug.
     for n in "${chunk[@]}"; do
-      find "$target/debug" -type f -regextype posix-extended -regex ".*/$n-[0-9a-f]{16}" -delete 2>/dev/null || true
+      find "$target/debug" -type f -regextype posix-extended -regex ".*/$n-[0-9a-f]{16}(\\.exe)?" -delete 2>/dev/null || true
     done
-    df -h "$target" | tail -n 1
+    df -h "$target" 2>/dev/null | tail -n 1 || true
   done
 done
