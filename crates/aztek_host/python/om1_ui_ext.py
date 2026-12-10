@@ -1327,7 +1327,7 @@ class MBoundingBox:
                 self.expand(MPoint(corner2))
 
     def _corner(self, value):
-        return MPoint(value) if value is not None else MPoint()
+        return MPoint(value) if value is not None else MPoint(0.0, 0.0, 0.0)
 
     def clear(self):
         self._min = None
@@ -1396,6 +1396,16 @@ class MBoundingBox:
             and self._min.y <= p.y <= self._max.y
             and self._min.z <= p.z <= self._max.z
         )
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, MBoundingBox)
+            and self.min() == other.min()
+            and self.max() == other.max()
+        )
+
+    def __ne__(self, other):
+        return not self == other
 
     def intersects(self, box, tol=0.0):
         if not isinstance(box, MBoundingBox) or self._min is None or box._min is None:
@@ -3937,3 +3947,2102 @@ class MOpenCLInfo:
         if int(status) != 0:
             _a5_fail("(kFailure): OpenCL error %d" % int(status))
         return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MScriptUtil: the 1.0 pointers
+
+
+class MScriptUtil:
+    """The reference's numbers passed by pointer: a value store that hands out typed views of it."""
+
+    def __init__(self, *args):
+        self._v = [0] * 16
+        if len(args) == 1 and isinstance(args[0], (list, tuple)):
+            self.createFromList(args[0], len(args[0]))
+        elif args:
+            self._v = list(args) + [0] * 16
+
+    def _ptr(self, cast):
+        return _Ptr(self._v, cast)
+
+    def createFromInt(self, *values):
+        self._v = [int(x) for x in values] + [0] * 16
+        return None
+
+    def createFromDouble(self, *values):
+        self._v = [float(x) for x in values] + [0.0] * 16
+        return None
+
+    def createFromList(self, values, count):
+        self._v = list(values)[: int(count)] + [0] * 16
+        return None
+
+    def asIntPtr(self):
+        return self._ptr(int)
+
+    asUintPtr = asShortPtr = asUshortPtr = asCharPtr = asUcharPtr = asIntPtr
+
+    def asBoolPtr(self):
+        return self._ptr(_bool)
+
+    def asFloatPtr(self):
+        return self._ptr(float)
+
+    asDoublePtr = asFloatPtr
+    asInt2Ptr = asInt3Ptr = asInt4Ptr = asIntPtr
+    asUint2Ptr = asUint3Ptr = asUint4Ptr = asUintPtr
+    asShort2Ptr = asShort3Ptr = asShort4Ptr = asShortPtr
+    asFloat2Ptr = asFloat3Ptr = asFloat4Ptr = asFloatPtr
+    asDouble2Ptr = asDouble3Ptr = asDouble4Ptr = asDoublePtr
+
+    def asInt(self):
+        return int(self._v[0])
+
+    asUint = asShort = asUshort = asChar = asUchar = asInt
+
+    def asBool(self):
+        return bool(self._v[0])
+
+    def asFloat(self):
+        return float(self._v[0])
+
+    asDouble = asFloat
+
+    @staticmethod
+    def getInt(pointer):
+        return int(_get(pointer))
+
+    getUint = getShort = getUshort = getChar = getUchar = getInt
+
+    @staticmethod
+    def getFloat(pointer):
+        return float(_get(pointer))
+
+    getDouble = getFloat
+
+    @staticmethod
+    def getBool(pointer):
+        return bool(_get(pointer))
+
+    @staticmethod
+    def setInt(pointer, value):
+        _put(pointer, int(value))
+        return None
+
+    setUint = setShort = setUshort = setChar = setUchar = setBool = setFloat = setDouble = setInt
+
+    @staticmethod
+    def _index(pointer, index):
+        return int(index)
+
+    @staticmethod
+    def getIntArrayItem(pointer, index):
+        return int(_get(pointer, int(index)))
+
+    getUintArrayItem = getShortArrayItem = getUshortArrayItem = getCharArrayItem = getUcharArrayItem = getIntArrayItem
+
+    @staticmethod
+    def getFloatArrayItem(pointer, index):
+        return float(_get(pointer, int(index)))
+
+    getDoubleArrayItem = getFloatArrayItem
+
+    @staticmethod
+    def getBoolArrayItem(pointer, index):
+        return bool(_get(pointer, int(index)))
+
+    @staticmethod
+    def _set_item(pointer, index, value):
+        if isinstance(pointer, _Ptr):
+            i = int(index)
+            while len(pointer.v) <= i:
+                pointer.v.append(0)
+            pointer.v[i] = pointer.cast(value)
+
+    @staticmethod
+    def setIntArray(pointer, index, value):
+        MScriptUtil._set_item(pointer, index, int(value))
+        return None
+
+    setUintArray = setShortArray = setUshortArray = setCharArray = setUcharArray = setIntArray
+    setBoolArray = setIntArray
+    setFloatArray = setDoubleArray = setIntArray
+
+    @staticmethod
+    def _get_rc(pointer, row, column, width):
+        return _get(pointer, int(row) * int(width) + int(column))
+
+    @staticmethod
+    def _set_rc(pointer, row, column, width, value):
+        MScriptUtil._set_item(pointer, int(row) * int(width) + int(column), value)
+        return None
+
+    @staticmethod
+    def getInt2ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 2))
+
+    @staticmethod
+    def getInt3ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 3))
+
+    @staticmethod
+    def getInt4ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 4))
+
+    @staticmethod
+    def getShort2ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 2))
+
+    @staticmethod
+    def getShort3ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 3))
+
+    @staticmethod
+    def getShort4ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 4))
+
+    @staticmethod
+    def getUint2ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 2))
+
+    @staticmethod
+    def getUint3ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 3))
+
+    @staticmethod
+    def getUint4ArrayItem(pointer, row, column):
+        return int(MScriptUtil._get_rc(pointer, row, column, 4))
+
+    @staticmethod
+    def getFloat2ArrayItem(pointer, row, column):
+        return float(MScriptUtil._get_rc(pointer, row, column, 2))
+
+    @staticmethod
+    def getFloat3ArrayItem(pointer, row, column):
+        return float(MScriptUtil._get_rc(pointer, row, column, 3))
+
+    @staticmethod
+    def getFloat4ArrayItem(pointer, row, column):
+        return float(MScriptUtil._get_rc(pointer, row, column, 4))
+
+    getDouble2ArrayItem = getFloat2ArrayItem
+    getDouble3ArrayItem = getFloat3ArrayItem
+    getDouble4ArrayItem = getFloat4ArrayItem
+
+    @staticmethod
+    def setInt2ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 2, int(value))
+
+    @staticmethod
+    def setInt3ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 3, int(value))
+
+    @staticmethod
+    def setInt4ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 4, int(value))
+
+    @staticmethod
+    def setShort2ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 2, int(value))
+
+    @staticmethod
+    def setShort3ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 3, int(value))
+
+    @staticmethod
+    def setShort4ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 4, int(value))
+
+    @staticmethod
+    def setUint2ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 2, int(value))
+
+    @staticmethod
+    def setUint3ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 3, int(value))
+
+    @staticmethod
+    def setUint4ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 4, int(value))
+
+    @staticmethod
+    def setFloat2ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 2, float(value))
+
+    @staticmethod
+    def setFloat3ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 3, float(value))
+
+    @staticmethod
+    def setFloat4ArrayItem(pointer, row, column, value):
+        return MScriptUtil._set_rc(pointer, row, column, 4, float(value))
+
+    setDouble2ArrayItem = setFloat2ArrayItem
+    setDouble3ArrayItem = setFloat3ArrayItem
+    setDouble4ArrayItem = setFloat4ArrayItem
+
+    @staticmethod
+    def createMatrixFromList(values, matrix):
+        numbers = [float(x) for x in list(values)[:16]]
+        while len(numbers) < 16:
+            numbers.append(0.0)
+        for i, value in enumerate(numbers):
+            matrix.setElement(i // 4, i % 4, value)
+        return None
+
+    @staticmethod
+    def createFloatMatrixFromList(values, matrix):
+        numbers = [float(x) for x in list(values)[:16]]
+        while len(numbers) < 16:
+            numbers.append(0.0)
+        for i, value in enumerate(numbers):
+            matrix.setElement(i // 4, i % 4, value)
+        return None
+
+    @staticmethod
+    def createIntArrayFromList(values, array):
+        _a5_out_array(array, [int(x) for x in values])
+        return None
+
+    @staticmethod
+    def createFloatArrayFromList(values, array):
+        _a5_out_array(array, [float(x) for x in values])
+        return None
+
+    @staticmethod
+    def createDoubleArrayFromList(values, array):
+        _a5_out_array(array, [float(x) for x in values])
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rotations
+
+
+def _a5_clamp(value, low=-1.0, high=1.0):
+    return low if value < low else (high if value > high else value)
+
+
+def _a5_axis_matrix(axis, angle):
+    """One right-handed rotation about x, y or z, in the reference's row-vector form."""
+    c, s = _a5_math.cos(angle), _a5_math.sin(angle)
+    if axis == 0:
+        return [[1.0, 0.0, 0.0], [0.0, c, s], [0.0, -s, c]]
+    if axis == 1:
+        return [[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]]
+    return [[c, s, 0.0], [-s, c, 0.0], [0.0, 0.0, 1.0]]
+
+
+def _a5_mat3_mul(a, b):
+    return [[sum(a[r][k] * b[k][c] for k in range(3)) for c in range(3)] for r in range(3)]
+
+
+def _a5_euler_mat3(order, angles):
+    """The matrix of x, y and z in `order`: the axes multiply in that order, each angle on its own axis."""
+    axes = _A5_EULER_AXES[int(order) % 6]
+    out = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    for axis in axes:
+        out = _a5_mat3_mul(out, _a5_axis_matrix(axis, float(angles[axis])))
+    return out
+
+
+_A5_EULER_AXES = ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0))
+_A5_EULER_CYCLIC = {(0, 1, 2), (1, 2, 0), (2, 0, 1)}
+
+
+def _a5_decompose(mat3, order):
+    """The x, y, z of `mat3` in the given rotation order; the middle angle stays within +-pi/2."""
+    i, j, k = _A5_EULER_AXES[int(order) % 6]
+    if (i, j, k) in _A5_EULER_CYCLIC:
+        middle = _a5_math.asin(_a5_clamp(-mat3[i][k]))
+        first = _a5_math.atan2(mat3[j][k], mat3[k][k])
+        third = _a5_math.atan2(mat3[i][j], mat3[i][i])
+    else:
+        middle = _a5_math.asin(_a5_clamp(mat3[i][k]))
+        first = _a5_math.atan2(-mat3[j][k], mat3[k][k])
+        third = _a5_math.atan2(-mat3[i][j], mat3[i][i])
+    angles = [0.0, 0.0, 0.0]
+    angles[i], angles[j], angles[k] = first, middle, third
+    return angles[0], angles[1], angles[2]
+
+
+def _a5_bound_angle(value):
+    return _a5_math.atan2(_a5_math.sin(value), _a5_math.cos(value))
+
+
+def _a5_mat3_from_quaternion(x, y, z, w):
+    # The reference's row-vector form is the transpose of the textbook column-vector one.
+    column = [
+        [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+        [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+        [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)],
+    ]
+    return [[column[c][r] for c in range(3)] for r in range(3)]
+
+
+def _a5_quat_from_mat3(m):
+    """The quaternion of a *column-vector* rotation matrix; row-vector callers pass the transpose."""
+    trace = m[0][0] + m[1][1] + m[2][2]
+    if trace > 0.0:
+        s = _a5_math.sqrt(trace + 1.0) * 2.0
+        w = 0.25 * s
+        x = (m[2][1] - m[1][2]) / s
+        y = (m[0][2] - m[2][0]) / s
+        z = (m[1][0] - m[0][1]) / s
+    elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+        s = _a5_math.sqrt(1.0 + m[0][0] - m[1][1] - m[2][2]) * 2.0
+        w = (m[2][1] - m[1][2]) / s
+        x = 0.25 * s
+        y = (m[0][1] + m[1][0]) / s
+        z = (m[0][2] + m[2][0]) / s
+    elif m[1][1] > m[2][2]:
+        s = _a5_math.sqrt(1.0 + m[1][1] - m[0][0] - m[2][2]) * 2.0
+        w = (m[0][2] - m[2][0]) / s
+        x = (m[0][1] + m[1][0]) / s
+        y = 0.25 * s
+        z = (m[1][2] + m[2][1]) / s
+    else:
+        s = _a5_math.sqrt(1.0 + m[2][2] - m[0][0] - m[1][1]) * 2.0
+        w = (m[1][0] - m[0][1]) / s
+        x = (m[0][2] + m[2][0]) / s
+        y = (m[1][2] + m[2][1]) / s
+        z = 0.25 * s
+    return x, y, z, w
+
+
+class MQuaternion:
+    """A rotation as a unit quaternion: x, y, z and the scalar w."""
+
+    kTolerance = 1e-10
+
+    def __init__(self, *args):
+        self.x = 0.0
+        self.y = 0.0
+        self.z = 0.0
+        self.w = 1.0
+        if not args:
+            return
+        if len(args) == 1:
+            value = args[0]
+            if isinstance(value, MQuaternion):
+                self.x, self.y, self.z, self.w = value.x, value.y, value.z, value.w
+            elif isinstance(value, MEulerRotation):
+                q = value.asQuaternion()
+                self.x, self.y, self.z, self.w = q.x, q.y, q.z, q.w
+            elif isinstance(value, _MatrixBase):
+                self._set_matrix(value)
+            elif isinstance(value, (list, tuple)):
+                numbers = list(value)
+                if len(numbers) == 4:
+                    self.x, self.y, self.z, self.w = (float(v) for v in numbers)
+                else:
+                    _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+            else:
+                _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+            return
+        if len(args) == 2:
+            angle, axis = float(args[0]), MVector(args[1])
+            self._set_axis_angle(axis, angle)
+            return
+        if len(args) >= 4:
+            self.x, self.y, self.z, self.w = (float(args[i]) for i in range(4))
+            return
+        _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _set_matrix(self, matrix):
+        m = [[matrix.getElement(c, r) for c in range(3)] for r in range(3)]
+        self.x, self.y, self.z, self.w = _a5_quat_from_mat3(m)
+        return self
+
+    def _set_axis_angle(self, axis, angle):
+        length = _a5_math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z)
+        if length == 0.0:
+            self.x = self.y = self.z = 0.0
+            self.w = 1.0
+            return
+        half = float(angle) / 2.0
+        s = _a5_math.sin(half) / length
+        self.x, self.y, self.z = axis.x * s, axis.y * s, axis.z * s
+        self.w = _a5_math.cos(half)
+
+    def setValue(self, *args):
+        if len(args) == 1:
+            other = args[0]
+            if isinstance(other, MQuaternion):
+                self.x, self.y, self.z, self.w = other.x, other.y, other.z, other.w
+                return None
+            if isinstance(other, (list, tuple)) and len(other) == 4:
+                args = tuple(other)
+            else:
+                _a5_fail("(kInvalidParameter): A quaternion needs four numbers")
+        if len(args) >= 4:
+            self.x, self.y, self.z, self.w = (float(args[i]) for i in range(4))
+        return None
+
+    def get(self, pointer):
+        _put(pointer, self.x, self.y, self.z, self.w)
+        return None
+
+    def setAxisAngle(self, axis, angle):
+        self._set_axis_angle(MVector(axis), float(angle))
+        return None
+
+    def getAxisAngle(self, axis=None, theta=None):
+        x, y, z, w = self.x, self.y, self.z, self.w
+        length = _a5_math.sqrt(x * x + y * y + z * z + w * w) or 1.0
+        x, y, z, w = x / length, y / length, z / length, w / length
+        if w < 0.0:
+            x, y, z, w = -x, -y, -z, -w
+        s = _a5_math.sqrt(max(0.0, 1.0 - w * w))
+        angle = 2.0 * _a5_math.acos(_a5_clamp(w))
+        if s < 1e-12:
+            vector = MVector(1.0, 0.0, 0.0)
+        else:
+            vector = MVector(x / s, y / s, z / s)
+        if axis is None:
+            return (vector, angle)
+        if isinstance(axis, MVector):
+            axis.x, axis.y, axis.z = vector.x, vector.y, vector.z
+        elif isinstance(axis, list):
+            axis[:] = [vector.x, vector.y, vector.z]
+        else:
+            _put(axis, vector.x, vector.y, vector.z)
+        if theta is not None:
+            _put(theta, angle)
+        return None
+
+    def asAxisAngle(self):
+        return self.getAxisAngle()
+
+    def asMatrix(self):
+        m = _a5_mat3_from_quaternion(self.x, self.y, self.z, self.w)
+        return MMatrix([m[0][0], m[0][1], m[0][2], 0.0, m[1][0], m[1][1], m[1][2], 0.0, m[2][0], m[2][1], m[2][2], 0.0, 0.0, 0.0, 0.0, 1.0])
+
+    def asEulerRotation(self, order=0):
+        x, y, z = _a5_decompose([[self.asMatrix().getElement(r, c) for c in range(3)] for r in range(3)], order)
+        return MEulerRotation(x, y, z, order)
+
+    def scaleIt(self, scale):
+        s = float(scale)
+        self.x *= s
+        self.y *= s
+        self.z *= s
+        self.w *= s
+        return self
+
+    def normal(self):
+        length = _a5_math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w)
+        if length == 0.0:
+            return MQuaternion(0.0, 0.0, 0.0, 1.0)
+        return MQuaternion(self.x / length, self.y / length, self.z / length, self.w / length)
+
+    def normalizeIt(self):
+        length = _a5_math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w)
+        if length:
+            self.x, self.y, self.z, self.w = self.x / length, self.y / length, self.z / length, self.w / length
+        return self
+
+    def conjugate(self):
+        return MQuaternion(-self.x, -self.y, -self.z, self.w)
+
+    def conjugateIt(self):
+        self.x, self.y, self.z = -self.x, -self.y, -self.z
+        return self
+
+    def inverse(self):
+        norm = self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w
+        if norm == 0.0:
+            return MQuaternion(0.0, 0.0, 0.0, 1.0)
+        return MQuaternion(-self.x / norm, -self.y / norm, -self.z / norm, self.w / norm)
+
+    def invertIt(self):
+        other = self.inverse()
+        self.x, self.y, self.z, self.w = other.x, other.y, other.z, other.w
+        return self
+
+    def negateIt(self):
+        self.x, self.y, self.z, self.w = -self.x, -self.y, -self.z, -self.w
+        return self
+
+    def rotateVector(self, vector):
+        v = MVector(vector)
+        qv = MVector(self.x, self.y, self.z)
+        t = (qv ^ v) * 2.0
+        return v + t * self.w + (qv ^ t)
+
+    def exp(self):
+        v = MVector(self.x, self.y, self.z)
+        length = v.length()
+        out = MQuaternion()
+        if length < 1e-15:
+            out.x, out.y, out.z, out.w = self.x, self.y, self.z, _a5_math.exp(self.w)
+            return out
+        scale = _a5_math.exp(self.w)
+        factor = _a5_math.sin(length) / length
+        out.x, out.y, out.z, out.w = v.x * factor * scale, v.y * factor * scale, v.z * factor * scale, _a5_math.cos(length) * scale
+        return out
+
+    def log(self):
+        v = MVector(self.x, self.y, self.z)
+        length = v.length()
+        norm = _a5_math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w)
+        out = MQuaternion()
+        if norm == 0.0:
+            return out
+        if length < 1e-15:
+            out.x = out.y = out.z = 0.0
+            out.w = _a5_math.log(norm)
+            return out
+        factor = _a5_math.acos(_a5_clamp(self.w / norm)) / length
+        out.x, out.y, out.z, out.w = v.x * factor, v.y * factor, v.z * factor, _a5_math.log(norm)
+        return out
+
+    def isEquivalent(self, other, tolerance=None):
+        if not isinstance(other, MQuaternion):
+            return False
+        tol = self.kTolerance if tolerance is None else float(tolerance)
+        a, b = self.normal(), other.normal()
+        same = abs(a.x - b.x) <= tol and abs(a.y - b.y) <= tol and abs(a.z - b.z) <= tol and abs(a.w - b.w) <= tol
+        negated = abs(a.x + b.x) <= tol and abs(a.y + b.y) <= tol and abs(a.z + b.z) <= tol and abs(a.w + b.w) <= tol
+        return same or negated
+
+    @staticmethod
+    def slerp(a, b, t):
+        q1, q2 = MQuaternion(a).normal(), MQuaternion(b).normal()
+        dot = q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w
+        if dot < 0.0:
+            q2 = MQuaternion(-q2.x, -q2.y, -q2.z, -q2.w)
+            dot = -dot
+        if dot > 0.9995:
+            out = MQuaternion(
+                q1.x + (q2.x - q1.x) * t,
+                q1.y + (q2.y - q1.y) * t,
+                q1.z + (q2.z - q1.z) * t,
+                q1.w + (q2.w - q1.w) * t,
+            )
+            return out.normal()
+        theta = _a5_math.acos(_a5_clamp(dot))
+        sin_theta = _a5_math.sin(theta)
+        wa = _a5_math.sin((1.0 - t) * theta) / sin_theta
+        wb = _a5_math.sin(t * theta) / sin_theta
+        return MQuaternion(
+            q1.x * wa + q2.x * wb,
+            q1.y * wa + q2.y * wb,
+            q1.z * wa + q2.z * wb,
+            q1.w * wa + q2.w * wb,
+        )
+
+    @staticmethod
+    def squad(q1, q2, q3, q4, t):
+        return MQuaternion.slerp(MQuaternion.slerp(q1, q2, t), MQuaternion.slerp(q3, q4, t), t)
+
+    def __mul__(self, other):
+        if isinstance(other, MQuaternion):
+            # The reference's product applies the left quaternion first, as its matrix product does.
+            x1, y1, z1, w1 = other.x, other.y, other.z, other.w
+            x2, y2, z2, w2 = self.x, self.y, self.z, self.w
+            return MQuaternion(
+                w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+                w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
+                w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+            )
+        if isinstance(other, _MatrixBase):
+            return self.asMatrix() * other
+        return NotImplemented
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, MQuaternion)
+            and self.x == other.x
+            and self.y == other.y
+            and self.z == other.z
+            and self.w == other.w
+        )
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __repr__(self):
+        return "MQuaternion(%r, %r, %r, %r)" % (self.x, self.y, self.z, self.w)
+
+
+MQuaternion.kIdentity = MQuaternion()
+
+
+class MEulerRotation:
+    """A rotation as three angles in one of the six orders; the row-vector form the reference uses."""
+
+    kXYZ = 0
+    kXZY = 1
+    kYXZ = 2
+    kYZX = 3
+    kZXY = 4
+    kZYX = 5
+    kTolerance = 1e-10
+
+    def __init__(self, *args, **kwargs):
+        order = int(kwargs.get("order", 0))
+        self.x = self.y = self.z = 0.0
+        self.order = order
+        if not args:
+            return
+        if len(args) == 1:
+            value = args[0]
+            if isinstance(value, MEulerRotation):
+                self.x, self.y, self.z, self.order = value.x, value.y, value.z, value.order
+            elif isinstance(value, MQuaternion):
+                other = value.asEulerRotation(self.order)
+                self.x, self.y, self.z = other.x, other.y, other.z
+            elif isinstance(value, (list, tuple)) and len(value) == 3:
+                self.x, self.y, self.z = (float(v) for v in value)
+            elif isinstance(value, MVector):
+                self.x, self.y, self.z = float(value.x), float(value.y), float(value.z)
+            else:
+                _a5_fail("(kInvalidParameter): A rotation needs three numbers")
+            return
+        if len(args) == 3:
+            self.x, self.y, self.z = (float(args[i]) for i in range(3))
+            return
+        if len(args) >= 4:
+            self.x, self.y, self.z = (float(args[i]) for i in range(3))
+            self.order = int(args[3])
+            return
+        _a5_fail("(kInvalidParameter): A rotation needs three numbers")
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _mat3(self):
+        return _a5_euler_mat3(self.order, (self.x, self.y, self.z))
+
+    def asMatrix(self):
+        m = self._mat3()
+        return MMatrix([m[0][0], m[0][1], m[0][2], 0.0, m[1][0], m[1][1], m[1][2], 0.0, m[2][0], m[2][1], m[2][2], 0.0, 0.0, 0.0, 0.0, 1.0])
+
+    def asQuaternion(self):
+        m = self._mat3()
+        x, y, z, w = _a5_quat_from_mat3([[m[c][r] for c in range(3)] for r in range(3)])
+        return MQuaternion(x, y, z, w)
+
+    def asVector(self):
+        return MVector(self.x, self.y, self.z)
+
+    def setValue(self, *args):
+        if len(args) == 1 and isinstance(args[0], MEulerRotation):
+            other = args[0]
+            self.x, self.y, self.z, self.order = other.x, other.y, other.z, other.order
+            return None
+        if len(args) == 1 and isinstance(args[0], (list, tuple)):
+            args = tuple(args[0])
+        if len(args) >= 3:
+            self.x, self.y, self.z = (float(args[i]) for i in range(3))
+            if len(args) >= 4:
+                self.order = int(args[3])
+        return None
+
+    def setToIdentity(self):
+        self.x = self.y = self.z = 0.0
+        return self
+
+    def isZero(self, tolerance=None):
+        tol = self.kTolerance if tolerance is None else float(tolerance)
+        return abs(self.x) <= tol and abs(self.y) <= tol and abs(self.z) <= tol
+
+    def isEquivalent(self, other, tolerance=None):
+        if isinstance(other, MEulerRotation):
+            a, b = self.asMatrix(), other.asMatrix()
+        elif isinstance(other, MQuaternion):
+            a, b = self.asMatrix(), other.asMatrix()
+        else:
+            return False
+        tol = self.kTolerance if tolerance is None else float(tolerance)
+        return a.isEquivalent(b, tol)
+
+    def inverse(self):
+        a, b = self.asQuaternion(), self.order
+        inv = a.inverse()
+        return inv.asEulerRotation(b)
+
+    def invertIt(self):
+        other = self.inverse()
+        self.x, self.y, self.z = other.x, other.y, other.z
+        return self
+
+    def reorder(self, order):
+        return MEulerRotation.decompose(self.asMatrix(), int(order))
+
+    def reorderIt(self, order):
+        other = self.reorder(order)
+        self.x, self.y, self.z, self.order = other.x, other.y, other.z, other.order
+        return self
+
+    def bound(self):
+        return MEulerRotation(_a5_bound_angle(self.x), _a5_bound_angle(self.y), _a5_bound_angle(self.z), self.order)
+
+    def boundIt(self):
+        self.x, self.y, self.z = _a5_bound_angle(self.x), _a5_bound_angle(self.y), _a5_bound_angle(self.z)
+        return self
+
+    def alternateSolution(self):
+        return MEulerRotation(self.x + _a5_math.pi, _a5_math.pi - self.y, self.z + _a5_math.pi, self.order)
+
+    def setToAlternateSolution(self):
+        other = self.alternateSolution()
+        self.x, self.y, self.z = other.x, other.y, other.z
+        return None
+
+    def closestSolution(self, other):
+        alt = self.alternateSolution()
+        target = MEulerRotation(other)
+        here = sum((a - b) ** 2 for a, b in zip((self.x, self.y, self.z), (target.x, target.y, target.z)))
+        there = sum((a - b) ** 2 for a, b in zip((alt.x, alt.y, alt.z), (target.x, target.y, target.z)))
+        return alt if there < here else MEulerRotation(self)
+
+    def setToClosestSolution(self, other):
+        got = self.closestSolution(other)
+        self.x, self.y, self.z = got.x, got.y, got.z
+        return None
+
+    def closestCut(self, other):
+        target = MEulerRotation(other)
+        values = []
+        for value, want in zip((self.x, self.y, self.z), (target.x, target.y, target.z)):
+            values.append(value + 2.0 * _a5_math.pi * round((want - value) / (2.0 * _a5_math.pi)))
+        return MEulerRotation(values[0], values[1], values[2], self.order)
+
+    def setToClosestCut(self, other):
+        got = self.closestCut(other)
+        self.x, self.y, self.z = got.x, got.y, got.z
+        return None
+
+    def computeAlternateSolution(self, other=None):
+        return self.alternateSolution()
+
+    def computeBound(self):
+        return self.bound()
+
+    def computeClosestCut(self, other):
+        return self.closestCut(other)
+
+    def computeClosestSolution(self, other):
+        return self.closestSolution(other)
+
+    def incrementalRotateBy(self, vector, space=None):
+        step = MEulerRotation(float(vector[0]), float(vector[1]), float(vector[2]), self.order)
+        current = self.asMatrix()
+        added = step.asMatrix()
+        world = space == MSpace.kWorld
+        result = added * current if world else current * added
+        got = MEulerRotation.decompose(result, self.order)
+        self.x, self.y, self.z = got.x, got.y, got.z
+        return None
+
+    @staticmethod
+    def decompose(matrix, order=0):
+        mat = MMatrix(matrix)
+        m = [[mat.getElement(r, c) for c in range(3)] for r in range(3)]
+        x, y, z = _a5_decompose(m, int(order))
+        return MEulerRotation(x, y, z, int(order))
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, MEulerRotation)
+            and self.x == other.x
+            and self.y == other.y
+            and self.z == other.z
+            and self.order == other.order
+        )
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __repr__(self):
+        return "MEulerRotation(%r, %r, %r, %r)" % (self.x, self.y, self.z, self.order)
+
+
+MEulerRotation.kIdentity = MEulerRotation()
+
+
+_A5_TM_TO_EULER = {1: 0, 2: 3, 3: 4, 4: 1, 5: 2, 6: 5}
+_A5_EULER_TO_TM = {v: k for k, v in _A5_TM_TO_EULER.items()}
+
+
+def _a5_identity4():
+    return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _a5_translate4(x, y, z):
+    return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, float(x), float(y), float(z), 1.0]
+
+
+def _a5_scale4(x, y, z):
+    return [float(x), 0.0, 0.0, 0.0, 0.0, float(y), 0.0, 0.0, 0.0, 0.0, float(z), 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _a5_shear4(shear):
+    return [1.0, 0.0, 0.0, 0.0, float(shear[0]), 1.0, 0.0, 0.0, float(shear[1]), float(shear[2]), 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _a5_mat4_mul(a, b):
+    am, bm = list(a), list(b)
+    return [sum(am[r * 4 + t] * bm[t * 4 + c] for t in range(4)) for r in range(4) for c in range(4)]
+
+
+def _a5_mat4_many(*matrices):
+    out = _a5_identity4()
+    for matrix in matrices:
+        out = _a5_mat4_mul(out, matrix)
+    return out
+
+
+class MTransformationMatrix:
+    """A transform as its parts: translation, rotation, scale, shear and the pivots the reference keeps."""
+
+    kInvalid = 0
+    kXYZ = 1
+    kYZX = 2
+    kZXY = 3
+    kXZY = 4
+    kYXZ = 5
+    kZYX = 6
+    kLast = 7
+    kTolerance = 1e-10
+
+    def __init__(self, source=None):
+        self._translation = MVector(0.0, 0.0, 0.0)
+        self._rotation = MEulerRotation()
+        self._order = self.kXYZ
+        self._scale = [1.0, 1.0, 1.0]
+        self._shear = [0.0, 0.0, 0.0]
+        self._rotate_pivot = MPoint(0.0, 0.0, 0.0)
+        self._scale_pivot = MPoint(0.0, 0.0, 0.0)
+        self._rotate_pivot_translation = MVector(0.0, 0.0, 0.0)
+        self._scale_pivot_translation = MVector(0.0, 0.0, 0.0)
+        self._orientation = MQuaternion()
+        if isinstance(source, MTransformationMatrix):
+            self._copy(source)
+        elif isinstance(source, _MatrixBase):
+            self._from_matrix(source)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _copy(self, other):
+        self._translation = MVector(other._translation)
+        self._rotation = MEulerRotation(other._rotation)
+        self._order = other._order
+        self._scale = list(other._scale)
+        self._shear = list(other._shear)
+        self._rotate_pivot = MPoint(other._rotate_pivot)
+        self._scale_pivot = MPoint(other._scale_pivot)
+        self._rotate_pivot_translation = MVector(other._rotate_pivot_translation)
+        self._scale_pivot_translation = MVector(other._scale_pivot_translation)
+        self._orientation = MQuaternion(other._orientation)
+
+    def _from_matrix(self, matrix):
+        rows = [matrix.getElement(r, c) for r in range(4) for c in range(4)]
+        self._translation = MVector(rows[12], rows[13], rows[14])
+        columns = [[rows[r * 4 + c] for r in range(3)] for c in range(3)]
+        scale = []
+        for column in columns:
+            length = _a5_math.sqrt(column[0] ** 2 + column[1] ** 2 + column[2] ** 2)
+            scale.append(length if length > 1e-15 else 1.0)
+        normalized = [[rows[r * 4 + c] / scale[c] for c in range(3)] for r in range(3)]
+        x, y, z = _a5_decompose(normalized, 0)
+        self._order = self.kXYZ
+        self._rotation = MEulerRotation(x, y, z, 0)
+        self._scale = scale
+        self._shear = [0.0, 0.0, 0.0]
+
+    def _euler_order(self):
+        return _A5_TM_TO_EULER.get(int(self._order), 0)
+
+    def _matrix_list(self):
+        rp, sp = self._rotate_pivot, self._scale_pivot
+        rpt, spt = self._rotate_pivot_translation, self._scale_pivot_translation
+        return _a5_mat4_many(
+            _a5_translate4(-sp.x, -sp.y, -sp.z),
+            _a5_scale4(*self._scale),
+            _a5_shear4(self._shear),
+            _a5_translate4(sp.x + spt.x, sp.y + spt.y, sp.z + spt.z),
+            _a5_translate4(-rp.x, -rp.y, -rp.z),
+            self._rotation.asMatrix()._m if hasattr(self._rotation.asMatrix(), "_m") else _a5_identity4(),
+            self._orientation.asMatrix()._m,
+            _a5_translate4(
+                rp.x + rpt.x + self._translation.x,
+                rp.y + rpt.y + self._translation.y,
+                rp.z + rpt.z + self._translation.z,
+            ),
+        )
+
+    def asMatrix(self, percent=None):
+        matrix = MMatrix(self._matrix_list())
+        if percent is not None:
+            p = float(percent) / 100.0 if abs(float(percent)) > 1.0 else float(percent)
+            identity = MMatrix()
+            values = [identity.getElement(r, c) + (matrix.getElement(r, c) - identity.getElement(r, c)) * p for r in range(4) for c in range(4)]
+            matrix = MMatrix(values)
+        return matrix
+
+    def asMatrixInverse(self):
+        return self.asMatrix().inverse()
+
+    def asScaleMatrix(self):
+        return MMatrix(_a5_scale4(*self._scale))
+
+    def asRotateMatrix(self):
+        return MMatrix(_a5_mat4_mul(self._rotation.asMatrix()._m, self._orientation.asMatrix()._m))
+
+    def translation(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MVector(self._translation)
+
+    def getTranslation(self, space=None, status=None):
+        return self.translation(space, status)
+
+    def setTranslation(self, vector, space=None, status=None):
+        self._translation = MVector(vector)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def addTranslation(self, vector, space=None, status=None):
+        v = MVector(vector)
+        self._translation = MVector(self._translation.x + v.x, self._translation.y + v.y, self._translation.z + v.z)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def translateBy(self, vector, space=None, status=None):
+        return self.addTranslation(vector, space, status)
+
+    def scale(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return list(self._scale)
+
+    def getScale(self, pointer, space=None, status=None):
+        _put(pointer, *self._scale)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setScale(self, values, space=None, status=None):
+        self._scale = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        while len(self._scale) < 3:
+            self._scale.append(1.0)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def addScale(self, values, space=None, status=None):
+        numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        for i in range(3):
+            self._scale[i] *= numbers[i]
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def shear(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return list(self._shear)
+
+    def getShear(self, pointer, space=None, status=None):
+        _put(pointer, *self._shear)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setShear(self, values, space=None, status=None):
+        self._shear = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        while len(self._shear) < 3:
+            self._shear.append(0.0)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def addShear(self, values, space=None, status=None):
+        numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        for i in range(3):
+            self._shear[i] *= numbers[i]
+        _a5_status(status, MStatus.kSuccess)
+        return self
+
+    def rotation(self):
+        return self._rotation.asQuaternion()
+
+    def eulerRotation(self):
+        return MEulerRotation(self._rotation)
+
+    def rotationComponents(self, out=None):
+        values = [self._rotation.x, self._rotation.y, self._rotation.z, self._order]
+        if out is None:
+            return values
+        if isinstance(out, _Ptr):
+            _put(out, *values)
+            return None
+        try:
+            out[:] = values
+        except Exception:
+            pass
+        return None
+
+    def setRotationComponents(self, values, space=None):
+        numbers = [float(v) for v in (values.v if isinstance(values, _Ptr) else list(values))]
+        if len(numbers) >= 4:
+            self._order = int(numbers[3])
+            self._rotation = MEulerRotation(numbers[0], numbers[1], numbers[2], self._euler_order())
+        elif len(numbers) >= 3:
+            self._rotation = MEulerRotation(numbers[0], numbers[1], numbers[2], self._euler_order())
+        return None
+
+    def rotationOrder(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._order
+
+    def _set_euler(self, euler):
+        self._rotation = MEulerRotation(euler.x, euler.y, euler.z, self._euler_order())
+
+    def setRotation(self, rotation, order=None, space=None, status=None):
+        if isinstance(rotation, _Ptr):
+            values = rotation.v
+            if order is not None and not isinstance(order, _Ptr):
+                self._order = int(order)
+            self._rotation = MEulerRotation(values[0], values[1], values[2], self._euler_order())
+        elif isinstance(rotation, MQuaternion):
+            got = rotation.asEulerRotation(self._euler_order())
+            self._rotation = got
+        elif isinstance(rotation, MEulerRotation):
+            if order is not None and not isinstance(order, _Ptr):
+                self._order = int(order)
+            self._rotation = MEulerRotation(rotation.x, rotation.y, rotation.z, self._euler_order())
+        else:
+            values = list(rotation) if not isinstance(rotation, (int, float)) else [rotation, 0.0, 0.0]
+            self._rotation = MEulerRotation(
+                float(values[0]), float(values[1]) if len(values) > 1 else 0.0,
+                float(values[2]) if len(values) > 2 else 0.0, self._euler_order(),
+            )
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def getRotation(self, out=None, order=None, space=None):
+        if isinstance(out, _Ptr):
+            _put(out, self._rotation.x, self._rotation.y, self._rotation.z)
+            if order is not None:
+                _put(order, self._order)
+            return None
+        if isinstance(out, MQuaternion):
+            q = self.rotation()
+            out.x, out.y, out.z, out.w = q.x, q.y, q.z, q.w
+            return None
+        if isinstance(out, MEulerRotation):
+            out.x, out.y, out.z, out.order = self._rotation.x, self._rotation.y, self._rotation.z, self._euler_order()
+            if order is not None and isinstance(order, _Ptr):
+                _put(order, self._order)
+            return None
+        return self.eulerRotation()
+
+    def getRotationQuaternion(self, x=None, y=None, z=None, w=None):
+        q = self.rotation()
+        if x is None:
+            return q
+        _put(x, q.x)
+        _put(y, q.y)
+        _put(z, q.z)
+        _put(w, q.w)
+        return None
+
+    def setRotationQuaternion(self, x, y=None, z=None, w=None, space=None):
+        if isinstance(x, MQuaternion):
+            q = MQuaternion(x)
+        elif y is None:
+            q = MQuaternion(x)
+        else:
+            q = MQuaternion(float(x), float(y), float(z), float(w))
+        self._rotation = q.asEulerRotation(self._euler_order())
+        return None
+
+    def addRotationQuaternion(self, x, y=None, z=None, w=None, space=None, status=None):
+        if isinstance(x, MQuaternion):
+            q = MQuaternion(x)
+        elif y is None:
+            q = MQuaternion(x)
+        else:
+            q = MQuaternion(float(x), float(y), float(z), float(w))
+        self._compose_rotation(q.asEulerRotation(self._euler_order()))
+        _a5_status(status, MStatus.kSuccess)
+        return self
+
+    def addRotation(self, rotation, order=None, space=None, status=None):
+        values = rotation.v[:3] if isinstance(rotation, _Ptr) else list(rotation)[:3]
+        euler_order = _A5_TM_TO_EULER.get(int(order), 0) if order is not None and not isinstance(order, _Ptr) else self._euler_order()
+        added = MEulerRotation(float(values[0]), float(values[1]), float(values[2]), euler_order)
+        self._compose_rotation(added)
+        _a5_status(status, MStatus.kSuccess)
+        return self
+
+    def _compose_rotation(self, added):
+        current = self._rotation.asMatrix()
+        result = MMatrix(_a5_mat4_mul(current._m, added.asMatrix()._m))
+        got = MEulerRotation.decompose(result, self._euler_order())
+        self._rotation = got
+
+    def reorderRotation(self, order, status=None):
+        self._order = int(order)
+        self._rotation.order = self._euler_order()
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setToRotationAxis(self, axis, angle):
+        vector = MVector(axis)
+        if vector.length() == 0.0:
+            return None
+        q = MQuaternion(float(angle), vector)
+        self._rotation = q.asEulerRotation(self._euler_order())
+        return self
+
+    def rotateTo(self, rotation):
+        if isinstance(rotation, MQuaternion):
+            self._rotation = rotation.asEulerRotation(self._euler_order())
+        else:
+            self._set_euler(MEulerRotation(rotation))
+        return self
+
+    def rotateBy(self, rotation, space=None, status=None):
+        if isinstance(rotation, MQuaternion):
+            self._compose_rotation(rotation.asEulerRotation(self._euler_order()))
+        else:
+            self._compose_rotation(MEulerRotation(rotation))
+        _a5_status(status, MStatus.kSuccess)
+        return self
+
+    def rotationOrientation(self):
+        return MQuaternion(self._orientation)
+
+    def setRotationOrientation(self, quaternion):
+        self._orientation = MQuaternion(quaternion)
+        return self
+
+    def rotatePivot(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPoint(self._rotate_pivot)
+
+    def setRotatePivot(self, point, space=None, balance=True, status=None):
+        self._rotate_pivot = MPoint(point)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def scalePivot(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPoint(self._scale_pivot)
+
+    def setScalePivot(self, point, space=None, balance=True, status=None):
+        self._scale_pivot = MPoint(point)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def rotatePivotTranslation(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MVector(self._rotate_pivot_translation)
+
+    def setRotatePivotTranslation(self, vector, space=None, status=None):
+        self._rotate_pivot_translation = MVector(vector)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def scalePivotTranslation(self, space=None, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MVector(self._scale_pivot_translation)
+
+    def setScalePivotTranslation(self, vector, space=None, status=None):
+        self._scale_pivot_translation = MVector(vector)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def isEquivalent(self, other, tolerance=None):
+        if not isinstance(other, MTransformationMatrix):
+            return False
+        tol = self.kTolerance if tolerance is None else float(tolerance)
+        return self.asMatrix().isEquivalent(other.asMatrix(), tol)
+
+    def __eq__(self, other):
+        return isinstance(other, MTransformationMatrix) and self.asMatrix() == other.asMatrix()
+
+    def __ne__(self, other):
+        return not self == other
+
+
+MTransformationMatrix.kIdentity = MTransformationMatrix()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Smooth mesh options and tesselation parameters
+
+
+class _A5CallableInt(int):
+    def __call__(self):
+        return int(self)
+
+
+class _A5CallableFloat(float):
+    def __call__(self):
+        return float(self)
+
+
+class _A5CallableBool(int):
+    def __call__(self):
+        return bool(int(self))
+
+    def __bool__(self):
+        return int(self) != 0
+
+    def __repr__(self):
+        return repr(bool(int(self)))
+
+    __str__ = __repr__
+
+
+class MMeshSmoothOptions:
+    """How a smooth mesh is displayed: divisions, the subdivision method, borders and creases."""
+
+    kInvalidSubdivision = -1
+    kCatmullClark = 0
+    kOpenSubdivCatmullClarkUniform = 2
+    kOpenSubdivCatmullClarkAdaptive = 3
+    kLastSubdivision = 4
+    kInvalid = -1
+    kLegacy = 0
+    kCreaseAll = 1
+    kCreaseEdge = 2
+    kLast = 3
+    kInvalidBoundary = -1
+    kNone = 0
+    kSharpEdgesAndCorners = 1
+    kSharpEdges = 2
+    kAlwaysSharp = 3
+    kLastBoundary = 4
+    kInvalidCreaseMethod = -1
+    kNormal = 0
+    kChaikin = 1
+    kLastCreaseMethod = 2
+
+    _names = {
+        "divisions": "divisions",
+        "smoothness": "smoothness",
+        "smoothUVs": "smoothUVs",
+        "propEdgeHardness": "propagateEdgeHardness",
+        "propagateEdgeHardness": "propagateEdgeHardness",
+        "keepBorderEdge": "keepBorder",
+        "keepBorder": "keepBorder",
+        "keepHardEdge": "keepHardEdges",
+        "keepHardEdges": "keepHardEdges",
+        "keepMapBorders": "keepMapBorders",
+        "boundaryRule": "boundaryRule",
+        "openSubdivVertexBoundary": "vertexBoundary",
+        "openSubdivFaceVaryingBoundary": "faceVaryingBoundary",
+        "openSubdivSmoothTriangles": "smoothTriangles",
+        "openSubdivCreaseMethod": "creaseMethod",
+        "subdivisionType": "subdivisionType",
+        "method": "subdivisionType",
+        "subdivisionLevels": "divisions",
+    }
+
+    def __init__(self, source=None):
+        self._v = {
+            "divisions": 1,
+            "smoothness": 0.0,
+            "smoothUVs": True,
+            "propagateEdgeHardness": False,
+            "keepBorder": False,
+            "keepHardEdges": False,
+            "keepMapBorders": 1,
+            "boundaryRule": self.kLegacy,
+            "vertexBoundary": self.kSharpEdgesAndCorners,
+            "faceVaryingBoundary": self.kSharpEdgesAndCorners,
+            "smoothTriangles": False,
+            "creaseMethod": self.kNormal,
+            "subdivisionType": 0,
+        }
+        if isinstance(source, MMeshSmoothOptions):
+            self._v.update(source._v)
+        elif isinstance(source, dict):
+            self._v.update(source)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    # mapping protocol: the 1.0 settings read as a dictionary by the function sets it is passed to
+    def keys(self):
+        return self._v.keys()
+
+    def __getitem__(self, key):
+        return self._v[key]
+
+    def __iter__(self):
+        return iter(self._v)
+
+    def __len__(self):
+        return len(self._v)
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        key = MMeshSmoothOptions._names.get(name)
+        if key is None:
+            raise AttributeError(name)
+        value = self._v[key]
+        if isinstance(value, bool) or key in ("smoothUVs", "propagateEdgeHardness", "keepBorder", "keepHardEdges", "smoothTriangles"):
+            return _A5CallableBool(value)
+        if key in ("smoothness",):
+            return _A5CallableFloat(value)
+        return _A5CallableInt(value)
+
+    def getDivisions(self):
+        return self._v["divisions"]
+
+    def getSmoothness(self):
+        return self._v["smoothness"]
+
+    def getMethod(self):
+        return self._v["subdivisionType"]
+
+    def setDivisions(self, value, *rest):
+        n = int(value)
+        if 0 < n <= 10:
+            self._v["divisions"] = n
+        return None
+
+    def setSmoothness(self, value, *rest):
+        s = float(value)
+        if 0.0 <= s <= 1.0:
+            self._v["smoothness"] = s
+        return None
+
+    def setSmoothUVs(self, value, *rest):
+        self._v["smoothUVs"] = bool(value)
+        return None
+
+    def setPropEdgeHardness(self, value, *rest):
+        self._v["propagateEdgeHardness"] = bool(value)
+        return None
+
+    def setKeepBorderEdge(self, value, *rest):
+        self._v["keepBorder"] = bool(value)
+        return None
+
+    def setKeepHardEdge(self, value, *rest):
+        self._v["keepHardEdges"] = bool(value)
+        return None
+
+    def _choice(self, key, value, low, high):
+        n = int(value)
+        if low <= n <= high:
+            self._v[key] = n
+
+    def setBoundaryRule(self, value, *rest):
+        self._choice("boundaryRule", value, self.kInvalidBoundary + 1, self.kLastBoundary - 1)
+        return None
+
+    def setOpenSubdivVertexBoundary(self, value, *rest):
+        self._choice("vertexBoundary", value, self.kInvalidBoundary + 1, self.kLastBoundary - 1)
+        return None
+
+    def setOpenSubdivFaceVaryingBoundary(self, value, *rest):
+        self._choice("faceVaryingBoundary", value, self.kInvalidBoundary + 1, self.kLastBoundary - 1)
+        return None
+
+    def setOpenSubdivSmoothTriangles(self, value, *rest):
+        self._v["smoothTriangles"] = bool(value)
+        return None
+
+    def setOpenSubdivCreaseMethod(self, value, *rest):
+        self._choice("creaseMethod", value, self.kInvalidCreaseMethod + 1, self.kLastCreaseMethod - 1)
+        return None
+
+    def setSubdivisionType(self, value, *rest):
+        self._choice("subdivisionType", value, self.kCatmullClark, self.kLastSubdivision - 1)
+        return None
+
+
+class MTesselationParams:
+    """The options a tessellation takes: its fit, its output polygons and the subdivision flags."""
+
+    kTriangleCountFormat = 0
+    kStandardFitFormat = 1
+    kGeneralFormat = 2
+    kTriangles = 0
+    kQuads = 1
+    kSurface3DDistance = 0
+    kSurface3DEquiSpaced = 1
+    kSurfaceEquiSpaced = 2
+    kSpanEquiSpaced = 3
+    kUseFractionalTolerance = 0
+    kUseChordHeightRatio = 1
+    kUseMinEdgeLength = 2
+    kUseMaxEdgeLength = 3
+    kUseMaxNumberPolys = 4
+    kUseMaxSubdivisionLevel = 5
+    kUseMinScreenSize = 6
+    kUseMaxUVRectangleSize = 7
+    kUseTriangleEdgeSwapping = 8
+    kUseRelativeTolerance = 9
+    kUseEdgeSmooth = 10
+    kLastFlag = 11
+
+    def __init__(self, formatType=None, outputType=None):
+        self._values = {}
+        if formatType is not None:
+            self._values["formatType"] = int(formatType)
+        if outputType is not None:
+            self._values["outputType"] = int(outputType)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _set(self, name, value):
+        self._values[name] = value
+
+    def assign(self, other):
+        if not isinstance(other, MTesselationParams):
+            raise TypeError("assign needs MTesselationParams")
+        self._values = dict(other._values)
+        return None
+
+    def setFormatType(self, value):
+        return self._set("formatType", int(value))
+
+    def setOutputType(self, value):
+        return self._set("outputType", int(value))
+
+    def setTriangleCount(self, value):
+        return self._set("triangleCount", int(value))
+
+    def setStdChordHeightRatio(self, value):
+        return self._set("stdChordHeightRatio", float(value))
+
+    def setStdFractionalTolerance(self, value):
+        return self._set("stdFractionalTolerance", float(value))
+
+    def setStdMinEdgeLength(self, value):
+        return self._set("stdMinEdgeLength", float(value))
+
+    def setSubdivisionFlag(self, flag, value):
+        self._values.setdefault("subdivisionFlags", {})[int(flag)] = bool(value)
+        return None
+
+    def setFitTolerance(self, value):
+        return self._set("fitTolerance", float(value))
+
+    def setChordHeightRatio(self, value):
+        return self._set("chordHeightRatio", float(value))
+
+    def setMinEdgeLength(self, value):
+        return self._set("minEdgeLength", float(value))
+
+    def setMaxEdgeLength(self, value):
+        return self._set("maxEdgeLength", float(value))
+
+    def setMaxNumberPolys(self, value):
+        return self._set("maxNumberPolys", int(value))
+
+    def setMaxSubdivisionLevel(self, value):
+        return self._set("maxSubdivisionLevel", float(value))
+
+    def setMinScreenSize(self, width, height):
+        self._values["minScreenSize"] = (float(width), float(height))
+        return None
+
+    def setWorldspaceToScreenTransform(self, matrix):
+        self._values["worldspaceToScreenTransform"] = MMatrix(matrix)
+        return None
+
+    def setMaxUVRectangleSize(self, width, height):
+        self._values["maxUVRectangleSize"] = (float(width), float(height))
+        return None
+
+    def setRelativeFitTolerance(self, value):
+        return self._set("relativeFitTolerance", float(value))
+
+    def setEdgeSmoothFactor(self, value):
+        return self._set("edgeSmoothFactor", float(value))
+
+    def set3DDelta(self, value):
+        return self._set("3DDelta", float(value))
+
+    def setUIsoparmType(self, value):
+        return self._set("uIsoparmType", int(value))
+
+    def setVIsoparmType(self, value):
+        return self._set("vIsoparmType", int(value))
+
+    def setUNumber(self, value):
+        return self._set("uNumber", int(value))
+
+    def setVNumber(self, value):
+        return self._set("vNumber", int(value))
+
+    def setBoundingBoxDiagonal(self, value):
+        return self._set("boundingBoxDiagonal", float(value))
+
+    def setUDistanceFraction(self, value):
+        return self._set("uDistanceFraction", float(value))
+
+    def setVDistanceFraction(self, value):
+        return self._set("vDistanceFraction", float(value))
+
+
+MTesselationParams.fsDefaultTesselationParams = MTesselationParams()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Command templates
+
+
+class MTemplateAction:
+    """A command a plug-in writes: its name, its doIt/undoIt/redoIt, and its registration with a plug-in."""
+
+    commandName = ""
+    kNoArg = 0
+    kLong = 1
+    kDouble = 2
+    kString = 3
+
+    def __init__(self):
+        self._result = None
+        self._result_array = False
+
+    @classmethod
+    def creator(cls):
+        return cls()
+
+    @classmethod
+    def syntaxCreator(cls):
+        return MSyntax()
+
+    @classmethod
+    def registerCommand(cls, plugin):
+        try:
+            plugin.registerCommand(cls.commandName, cls.creator, cls.syntaxCreator)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @classmethod
+    def deregisterCommand(cls, plugin):
+        try:
+            plugin.deregisterCommand(cls.commandName)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    def doIt(self, args):
+        return None
+
+    def undoIt(self):
+        return None
+
+    def redoIt(self):
+        return None
+
+    def isUndoable(self):
+        return False
+
+    @property
+    def commandSyntax(self):
+        return MSyntax()
+
+    def hasSyntax(self):
+        return False
+
+    def syntax(self):
+        return MSyntax()
+
+    def setResult(self, value):
+        self._result = value
+        self._result_array = isinstance(value, (list, tuple))
+        return None
+
+    def appendToResult(self, value):
+        if isinstance(self._result, list):
+            self._result.append(value)
+        else:
+            self._result = [value] if self._result is None else [self._result, value]
+        self._result_array = isinstance(self._result, list)
+        return None
+
+    def clearResult(self):
+        self._result = None
+        self._result_array = False
+        return None
+
+    def currentResult(self, *rest):
+        return self._result
+
+    def currentResultType(self):
+        value = self._result
+        if isinstance(value, bool):
+            return self.kLong
+        if isinstance(value, int):
+            return self.kLong
+        if isinstance(value, float):
+            return self.kDouble
+        if isinstance(value, str):
+            return self.kString
+        return self.kNoArg
+
+    def isCurrentResultArray(self):
+        return self._result_array
+
+    def displayError(self, message):
+        return None
+
+    def displayInfo(self, message):
+        return None
+
+    def displayWarning(self, message):
+        return None
+
+
+class MTemplateCommand(MTemplateAction):
+    """A template command: an undoable action."""
+
+    def isUndoable(self):
+        return True
+
+
+class MTemplateCreateNodeCommand(MTemplateCommand):
+    """A template command that makes a node of one type and can take it back."""
+
+    def __init__(self, nodeType=None):
+        MTemplateCommand.__init__(self)
+        self.nodeType = str(nodeType) if nodeType is not None else ""
+        self._node_type = self.nodeType
+        self._node = ""
+
+    def doIt(self, args):
+        if not self._node_type:
+            return None
+        import maya.cmds as cmds
+
+        made = cmds.createNode(self._node_type)
+        self._node = made if isinstance(made, str) else (made[0] if made else "")
+        return None
+
+    def undoIt(self):
+        if self._node:
+            import maya.cmds as cmds
+
+            try:
+                cmds.delete(self._node)
+            except Exception:
+                pass
+            self._node = ""
+        return None
+
+    def redoIt(self):
+        return self.doIt([])
+
+    @property
+    def nodeName(self):
+        return self._node
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Intersectors
+
+
+def _a5_api(op, **args):
+    import json
+
+    import _aztek
+
+    reply = _aztek.api(op, json.dumps(args))
+    return json.loads(reply) if reply else None
+
+
+def _a5_node_id(obj):
+    """The host node id behind a node MObject."""
+    try:
+        name = str(MFnDependencyNode(obj).name())
+    except Exception:
+        _a5_fail("(kInvalidParameter): Object is incompatible with this method")
+    found = _a5_api("node.find", name=name)
+    if found is None:
+        _a5_fail("(kInvalidParameter): Object is incompatible with this method")
+    return int(found)
+
+
+class MPointOnMesh:
+    """A point on a mesh: its position, normal, face, triangle and barycentric coordinates."""
+
+    def __init__(self, point=None, normal=None, faceIndex=-1, triangleIndex=-1, u=0.0, v=0.0):
+        self._point = MFloatPoint(point if point is not None else (0.0, 0.0, 0.0))
+        self._normal = MFloatVector(normal if normal is not None else (0.0, 0.0, 0.0))
+        self._face = int(faceIndex)
+        self._triangle = int(triangleIndex)
+        self._u = float(u)
+        self._v = float(v)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def getPoint(self):
+        return MFloatPoint(self._point)
+
+    def getNormal(self):
+        return MFloatVector(self._normal)
+
+    def faceIndex(self):
+        return self._face
+
+    def triangleIndex(self):
+        return self._triangle
+
+    def getBarycentricCoords(self, u=None, v=None):
+        if u is None and v is None:
+            return (self._u, self._v)
+        if isinstance(u, list):
+            u[:] = [self._u]
+        else:
+            _put(u, self._u)
+        if isinstance(v, list):
+            v[:] = [self._v]
+        else:
+            _put(v, self._v)
+        return None
+
+    def _set(self, point, normal, face, triangle, u, v):
+        self._point = MFloatPoint(point)
+        self._normal = MFloatVector(normal)
+        self._face, self._triangle = int(face), int(triangle)
+        self._u, self._v = float(u), float(v)
+        return self
+
+
+class MMeshIntersector:
+    """The closest point on a mesh, through the host's own triangle search."""
+
+    def __init__(self):
+        self._mesh = None
+        self._mesh_id = None
+        self._matrix = MMatrix()
+        self._inverse = MMatrix()
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def isCreated(self):
+        return self._mesh is not None
+
+    def create(self, mesh, matrix=None):
+        if matrix is not None:
+            self._matrix = MMatrix(matrix)
+            try:
+                self._inverse = MMatrix(matrix).inverse()
+            except Exception:
+                self._inverse = MMatrix()
+        else:
+            self._matrix = MMatrix()
+            self._inverse = MMatrix()
+        self._mesh = mesh
+        self._mesh_id = _a5_node_id(mesh)
+        return None
+
+    def getClosestPoint(self, point, pointOnMesh, maxDistance=None):
+        if self._mesh is None:
+            _a5_fail("(kFailure): The intersector has no mesh")
+        if maxDistance is not None:
+            _a5_fail("(kFailure): No point is within the maximum distance")
+        local = MPoint(point) * self._inverse
+        found = _a5_api("mesh.closest", id=self._mesh_id, point=[local.x, local.y, local.z])
+        if found is None:
+            _a5_fail("(kFailure): The mesh has no point to find")
+        position = MPoint(found[0], found[1], found[2]) * self._matrix
+        face = int(found[3])
+        normal = self._face_normal(face)
+        if isinstance(pointOnMesh, MPointOnMesh):
+            pointOnMesh._set(position, normal, face, 0, 1.0 / 3.0, 1.0 / 3.0)
+        else:
+            _a5_fail("(kInvalidParameter): getClosestPoint needs an MPointOnMesh to fill")
+        return None
+
+    def _face_normal(self, face):
+        try:
+            fn = MFnMesh(self._mesh)
+            points = MPointArray()
+            fn.getPoints(points, MSpace.kObject)
+            ids = MIntArray()
+            fn.getPolygonVertices(face, ids)
+            if len(ids) < 3:
+                return MVector(0.0, 1.0, 0.0)
+            a = points[ids[0]]
+            b = points[ids[1]]
+            c = points[ids[2]]
+            e1 = MVector(b.x - a.x, b.y - a.y, b.z - a.z)
+            e2 = MVector(c.x - a.x, c.y - a.y, c.z - a.z)
+            normal = (e1 ^ e2).normal()
+            return MVector(normal) * self._matrix
+        except Exception:
+            return MVector(0.0, 1.0, 0.0)
+
+
+class MNurbsIntersector:
+    """The closest point and the ray hits on a NURBS surface, through the host's surface evaluation."""
+
+    def __init__(self):
+        self._surface = None
+        self._surface_id = None
+        self._matrix = MMatrix()
+        self._inverse = MMatrix()
+        self._domain = (0.0, 1.0, 0.0, 1.0)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def isCreated(self):
+        return self._surface is not None
+
+    def create(self, surface, matrix=None):
+        self._surface = None
+        self._surface_id = None
+        try:
+            node_id = _a5_node_id(surface)
+            data = _a5_api("surface.data", id=node_id)
+        except RuntimeError:
+            data = None
+        if not isinstance(data, dict):
+            _a5_fail("(kInvalidParameter): The object is not a NURBS surface")
+        self._surface = surface
+        self._surface_id = node_id
+        self._domain = tuple(float(v) for v in data.get("domain", (0.0, 1.0, 0.0, 1.0)))
+        if matrix is not None:
+            self._matrix = MMatrix(matrix)
+            try:
+                self._inverse = MMatrix(matrix).inverse()
+            except Exception:
+                self._inverse = MMatrix()
+        else:
+            self._matrix = MMatrix()
+            self._inverse = MMatrix()
+        return None
+
+    def _need(self):
+        if self._surface is None:
+            _a5_fail("(kFailure): The intersector has no NURBS surface")
+
+    def _eval(self, what, **args):
+        return _a5_api("surface.eval", id=self._surface_id, what=what, **args)
+
+    def _closest_local(self, point):
+        got = self._eval("closest", point=[point.x, point.y, point.z])
+        return MVector(got["point"][0], got["point"][1], got["point"][2]), float(got["u"]), float(got["v"])
+
+    def getClosestPoint(self, point, nurbsPoint, maxDistance=None):
+        self._need()
+        local = MPoint(point) * self._inverse
+        found, u, v = self._closest_local(local)
+        distance = MPoint(found).distanceTo(local)
+        if maxDistance is not None and distance > float(maxDistance):
+            _a5_fail("(kFailure): No point is within the maximum distance")
+        world = MPoint(found) * self._matrix
+        normal = self._eval("normal", u=u, v=v)
+        for name, value in (
+            ("point", world),
+            ("u", u),
+            ("v", v),
+            ("normal", MVector(normal[0], normal[1], normal[2]) * self._matrix),
+        ):
+            try:
+                setattr(nurbsPoint, name, value)
+            except Exception:
+                pass
+        return None
+
+    def _ray_point(self, u, v):
+        got = self._eval("point", u=u, v=v)
+        return MVector(got[0], got[1], got[2]) * self._matrix
+
+    def _hit(self, origin, direction, tolerance):
+        o = MVector(origin)
+        d = MVector(direction)
+        length = d.length()
+        if length == 0.0:
+            _a5_fail("(kInvalidParameter): The ray needs a direction")
+        d = d / length
+        u0, u1, v0, v1 = self._domain
+        seeds = [
+            ((u0 + u1) / 2.0, (v0 + v1) / 2.0),
+            (u0 + (u1 - u0) * 0.25, v0 + (v1 - v0) * 0.25),
+            (u0 + (u1 - u0) * 0.75, v0 + (v1 - v0) * 0.75),
+            (u0 + (u1 - u0) * 0.25, v0 + (v1 - v0) * 0.75),
+            (u0 + (u1 - u0) * 0.75, v0 + (v1 - v0) * 0.25),
+        ]
+        hits = []
+        for seed_u, seed_v in seeds:
+            u, v = seed_u, seed_v
+            for _ in range(60):
+                point = self._ray_point(u, v)
+                ahead = (point - o) * d
+                on_ray = o + d * ahead
+                local = on_ray * self._inverse
+                found, next_u, next_v = self._closest_local(local)
+                du = abs(next_u - u)
+                dv = abs(next_v - v)
+                u, v = next_u, next_v
+                if du + dv < 1e-10:
+                    break
+            point = self._ray_point(u, v)
+            ahead = (point - o) * d
+            off_ray = (point - (o + d * ahead)).length()
+            if ahead >= -1e-9 and off_ray <= max(float(tolerance), 1e-9) * max(1.0, point.length()):
+                world = MPoint(0.0 if abs(point.x) < 1e-12 else point.x, 0.0 if abs(point.y) < 1e-12 else point.y, 0.0 if abs(point.z) < 1e-12 else point.z)
+                if not any(abs(world.x - h[0].x) < 1e-7 and abs(world.y - h[0].y) < 1e-7 and abs(world.z - h[0].z) < 1e-7 for h in hits):
+                    hits.append((world, u, v))
+        hits.sort(key=lambda h: MVector(h[0].x - o.x, h[0].y - o.y, h[0].z - o.z).length())
+        return hits
+
+    def getIntersects(self, origin, direction, uArray, vArray, points, tolerance=0.0, *rest):
+        self._need()
+        for point, u, v in self._hit(origin, direction, tolerance):
+            uArray.append(u)
+            vArray.append(v)
+            points.append(point)
+        return None
+
+    def getIntersect(self, origin, direction, uPointer, vPointer, point, tolerance=0.0, *rest):
+        self._need()
+        hits = self._hit(origin, direction, tolerance)
+        if not hits:
+            _a5_fail("(kFailure): The ray does not hit the surface")
+        world, u, v = hits[0]
+        _put(uPointer, u)
+        _put(vPointer, v)
+        if isinstance(point, MPoint):
+            point.x, point.y, point.z, point.w = world.x, world.y, world.z, 1.0
+        else:
+            _put(point, world.x, world.y, world.z, 1.0)
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The rich selection
+
+
+class MRichSelection:
+    """The selection the manipulators work with, its head, and the symmetry it is mirrored by."""
+
+    def __init__(self, source=None):
+        self._selection = MSelectionList()
+        self._head = MSelectionList()
+        if isinstance(source, MRichSelection):
+            self._selection = MSelectionList(source._selection)
+            self._head = MSelectionList(source._head)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def setSelection(self, selection, status=None):
+        self._selection = MSelectionList(selection)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def getSelection(self, selection, status=None):
+        _a5_selection_fill(selection, self._selection)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setHeadSelection(self, selection, status=None):
+        self._head = MSelectionList(selection)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def getHeadSelection(self, selection, status=None):
+        _a5_selection_fill(selection, self._head)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def copy(self, other, status=None):
+        if isinstance(other, MRichSelection):
+            self._selection = MSelectionList(other._selection)
+            self._head = MSelectionList(other._head)
+        return None
+
+    def clear(self, status=None):
+        self._selection = MSelectionList()
+        self._head = MSelectionList()
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus(MStatus.kSuccess)
+
+    def getSymmetry(self, selection, status=None):
+        try:
+            selection.clear()
+        except Exception:
+            pass
+        _a5_selection_add(selection, self._head)
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus(MStatus.kSuccess)
+
+    def getSymmetryMatrix(self, *args):
+        """getSymmetryMatrix(matrix[, space]) or getSymmetryMatrix(path, space, matrix): the x mirror."""
+        matrix = None
+        space = MSpace.kObject
+        if len(args) >= 3:
+            matrix = args[2]
+            space = args[1]
+        elif len(args) == 2 and isinstance(args[1], _Ptr):
+            matrix = args[0]
+        elif len(args) >= 1 and isinstance(args[0], _BaseMatrixLike):
+            matrix = args[0]
+        elif len(args) >= 1 and hasattr(args[0], "setElement"):
+            matrix = args[0]
+        values = [-1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        if matrix is not None:
+            for i, value in enumerate(values):
+                matrix.setElement(i // 4, i % 4, value)
+        if len(args) == 2 and isinstance(args[1], _Ptr):
+            _put(args[1], int(space))
+        _a5_status(None, MStatus.kSuccess)
+        return MStatus(MStatus.kSuccess)
+
+    def getSymmetryPlane(self, path, space, plane, status=None):
+        if isinstance(plane, MPlane):
+            plane.setPlane(MVector(1.0, 0.0, 0.0), 0.0)
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus(MStatus.kSuccess)
+
+
+class _BaseMatrixLike:
+    """The marker the symmetry matrix accepts for a matrix out argument."""
+
+    pass
+
+
+def _a5_selection_strings(selection):
+    try:
+        return [str(s) for s in selection.getSelectionStrings()]
+    except Exception:
+        return []
+
+
+def _a5_selection_add(out, selection):
+    for text in _a5_selection_strings(selection):
+        try:
+            out.add(text)
+        except Exception:
+            pass
+
+
+def _a5_selection_fill(out, selection):
+    if out is None:
+        return
+    try:
+        out.clear()
+    except Exception:
+        pass
+    _a5_selection_add(out, selection)
