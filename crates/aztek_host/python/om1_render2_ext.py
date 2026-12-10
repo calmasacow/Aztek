@@ -1890,3 +1890,612 @@ class MSubSceneContainer:
 
     def getConstIterator(self):
         return _SubSceneIterator([item for _n, item in self._items], True)
+
+
+def _fill_strings(out, values):
+    if out is None:
+        return
+    try:
+        if hasattr(out, "clear") and hasattr(out, "append"):
+            out.clear()
+            for value in values:
+                out.append(str(value))
+        elif isinstance(out, list):
+            out[:] = [str(v) for v in values]
+    except Exception:
+        pass
+
+
+class MTexture:
+    """A texture the renderer holds: its pixels, size, format and alpha flags."""
+
+    def __init__(self, name="", width=0, height=0, format=0, pixelData=None):
+        self._name = str(name)
+        self._width = int(width)
+        self._height = int(height)
+        self._format = int(format)
+        self._pixels = None
+        self._bytes_per_pixel = 4
+        self._has_alpha = False
+        self._zero_alpha = False
+        self._transparent_alpha = False
+        if pixelData is not None:
+            self.update(pixelData, False)
+
+    @staticmethod
+    def className():
+        return "MTexture"
+
+    def resourceHandle(self):
+        return None
+
+    def name(self):
+        return self._name
+
+    def textureDescription(self, desc):
+        for attr, value in (("name", self._name), ("width", self._width), ("height", self._height),
+                            ("depth", 1), ("format", self._format), ("mipmaps", 1), ("bytesPerPixel", self._bytes_per_pixel)):
+            try:
+                setattr(desc, attr, value)
+            except Exception:
+                pass
+        return None
+
+    def hasAlpha(self):
+        return self._has_alpha
+
+    def setHasAlpha(self, value):
+        self._has_alpha = bool(value)
+        return None
+
+    def hasZeroAlpha(self):
+        return self._zero_alpha
+
+    def setHasZeroAlpha(self, value):
+        self._zero_alpha = bool(value)
+        return None
+
+    def hasTransparentAlpha(self):
+        return self._transparent_alpha
+
+    def setHasTransparentAlpha(self, value):
+        self._transparent_alpha = bool(value)
+        return None
+
+    def bytesPerPixel(self):
+        return self._bytes_per_pixel
+
+    def rawData(self, rowPitch=None, slicePitch=None):
+        if rowPitch is not None:
+            try:
+                rowPitch[0] = self._width * self._bytes_per_pixel
+            except Exception:
+                pass
+        if slicePitch is not None:
+            try:
+                slicePitch[0] = self._width * self._height * self._bytes_per_pixel
+            except Exception:
+                pass
+        return self._pixels
+
+    def update(self, pixelData, generateMipMaps=True, rowPitch=0, region=None):
+        if hasattr(pixelData, "pixels") and callable(getattr(pixelData, "pixels")):
+            size = pixelData.getSize() if hasattr(pixelData, "getSize") else (self._width, self._height)
+            self._width, self._height = int(size[0]), int(size[1])
+            self._pixels = bytes(pixelData.pixels() or b"")
+        elif hasattr(pixelData, "__len__") and not isinstance(pixelData, (str, bytes, bytearray)):
+            values = list(pixelData)
+            self._pixels = bytes(int(v) & 0xFF for v in values)
+        elif isinstance(pixelData, (bytes, bytearray)):
+            self._pixels = bytes(pixelData)
+        elif pixelData is None:
+            self._pixels = None
+        else:
+            _fail("(kInvalidParameter): The pixel data cannot be read")
+        if self._pixels is not None:
+            per_row = int(rowPitch) if rowPitch else (self._width * self._bytes_per_pixel)
+            if self._height and per_row:
+                self._bytes_per_pixel = max(1, per_row // max(1, self._width))
+        return None
+
+    @staticmethod
+    def freeRawData(data):
+        return None
+
+
+class MTextureManager:
+    """The textures a render pass acquires, keyed by name, and the image search paths."""
+
+    def __init__(self):
+        self._image_paths = []
+        self._textures = {}
+
+    @staticmethod
+    def className():
+        return "MTextureManager"
+
+    def addImagePath(self, path):
+        self._image_paths.append(str(path))
+        return None
+
+    def imagePaths(self, paths=None):
+        _fill_strings(paths, self._image_paths)
+        return None
+
+    def _store(self, texture):
+        self._textures[texture.name()] = texture
+        return texture
+
+    def acquireTexture(self, *args):
+        if not args:
+            _fail("(kInvalidParameter): A texture needs a name")
+        first = args[0]
+        if isinstance(first, MTextureArguments):
+            texture = MTexture(first._file_path)
+            self._store(texture)
+            return texture
+        if hasattr(first, "_kind") or hasattr(first, "_id"):
+            name = getattr(first, "_id", 0)
+            texture = MTexture("textureNode%s" % name)
+            self._store(texture)
+            return texture
+        name = str(first)
+        if len(args) >= 5 and isinstance(args[2], int) and isinstance(args[3], int):
+            texture = MTexture(str(args[0]), int(args[2]), int(args[3]))
+            self._store(texture)
+            return texture
+        if len(args) >= 3 and hasattr(args[1], "width") and hasattr(args[1], "height"):
+            desc = args[1]
+            texture = MTexture(str(args[0]), int(desc.width), int(desc.height),
+                               int(getattr(desc, "format", 0)))
+            if len(args) >= 3 and args[2] is not None:
+                texture.update(args[2], False)
+            self._store(texture)
+            return texture
+        texture = MTexture(name)
+        self._store(texture)
+        return texture
+
+    def acquireTiledTexture(self, textureName, tilePaths, tilePositions, undefinedColor, width, height, failedTilePaths=None, uvScaleOffset=None):
+        _fill_strings(failedTilePaths, [])
+        if uvScaleOffset is not None:
+            try:
+                uvScaleOffset[:] = [1.0, 1.0, 0.0, 0.0]
+            except Exception:
+                pass
+        texture = MTexture(str(textureName), int(width), int(height))
+        self._store(texture)
+        return texture
+
+    def acquireDepthTexture(self, *args):
+        if len(args) >= 2 and hasattr(args[1], "getSize"):
+            size = args[1].getSize()
+            texture = MTexture(str(args[0]), size[0], size[1])
+        elif len(args) >= 4:
+            texture = MTexture(str(args[0]), int(args[2]), int(args[3]))
+            if args[1] is not None:
+                texture.update(args[1], False)
+        else:
+            texture = MTexture(str(args[0]) if args else "")
+        self._store(texture)
+        return texture
+
+    def releaseTexture(self, texture):
+        if texture is not None:
+            self._textures.pop(texture.name(), None)
+        return None
+
+    def saveTexture(self, texture, filePath):
+        if texture is None or texture.rawData() is None:
+            _fail("(kFailure): The texture has no pixels to save")
+        _om1 = _one_module()
+        image = _om1.MImage()
+        image.setPixels(texture.rawData(), texture._width, texture._height)
+        image.writeToFile(str(filePath), "png")
+        return None
+
+    def findTexture(self, textureName):
+        return self._textures.get(str(textureName))
+
+
+class MShaderInstance:
+    """A shader's parameter block: values, semantics, fragments and annotations, without a GPU program."""
+
+    kInvalid = 0
+    kBoolean = 1
+    kInteger = 2
+    kFloat = 3
+    kFloat2 = 4
+    kFloat3 = 5
+    kFloat4 = 6
+    kFloat4x4Row = 7
+    kFloat4x4Col = 8
+    kTexture1 = 9
+    kTexture2 = 10
+    kTexture3 = 11
+    kTextureCube = 12
+    kSampler = 13
+
+    kPixelShader = 0
+    kNormalShader = 1
+    kNormalShader2 = 2
+    kVertexShader = 3
+    kGeometryShader = 4
+    kGlossShader = 5
+    kGlossShader2 = 6
+    kRotationAngleShader = 7
+    kRotationAngleShader2 = 8
+    kReflectanceShader = 9
+    kReflectanceShader2 = 10
+    kRoughnessShader = 11
+    kRoughnessShader2 = 12
+    kAnisotropyShader = 13
+    kAnisotropyShader2 = 14
+    kDisplacementPosShader = 15
+
+    def __init__(self, name=""):
+        self._name = str(name)
+        self._params = {}
+        self._order = []
+        self._fragments = []
+        self._annotations = {}
+        self._techniques = []
+        self._transparent = False
+        self._pre = None
+        self._post = None
+
+    @staticmethod
+    def className():
+        return "MShaderInstance"
+
+    def preDrawCallback(self):
+        return self._pre
+
+    def postDrawCallback(self):
+        return self._post
+
+    def _param(self, name):
+        key = str(name)
+        if key not in self._params:
+            self._params[key] = {"type": MShaderInstance.kInvalid, "value": None, "array": False,
+                                 "count": 0, "semantic": "", "varying": False, "default": None,
+                                 "resource": "", "widget": "", "ui": ""}
+            self._order.append(key)
+        return self._params[key]
+
+    def parameterList(self, out=None):
+        _fill_strings(out, self._order)
+        return None
+
+    def parameterType(self, parameterName):
+        return self._params.get(str(parameterName), {}).get("type", MShaderInstance.kInvalid)
+
+    def isArrayParameter(self, parameterName):
+        return bool(self._params.get(str(parameterName), {}).get("array", False))
+
+    def getArraySize(self, parameterName):
+        return int(self._params.get(str(parameterName), {}).get("count", 0))
+
+    def semantic(self, parameterName):
+        return self._params.get(str(parameterName), {}).get("semantic", "")
+
+    def isVaryingParameter(self, parameterName):
+        return bool(self._params.get(str(parameterName), {}).get("varying", False))
+
+    def setParameter(self, parameterName, value):
+        param = self._param(parameterName)
+        if isinstance(value, bool):
+            param.update(type=MShaderInstance.kBoolean, value=value)
+        elif isinstance(value, int):
+            param.update(type=MShaderInstance.kInteger, value=value)
+        elif isinstance(value, float):
+            param.update(type=MShaderInstance.kFloat, value=value)
+        elif hasattr(value, "getElement"):
+            param.update(type=MShaderInstance.kFloat4x4Row, value=value)
+        elif hasattr(value, "x") and hasattr(value, "y"):
+            values = [value.x, value.y, getattr(value, "z", 0.0), getattr(value, "w", 0.0)]
+            param.update(type=MShaderInstance.kFloat3, value=values)
+        elif isinstance(value, (list, tuple)):
+            values = [float(v) for v in value]
+            sizes = {2: MShaderInstance.kFloat2, 3: MShaderInstance.kFloat3, 4: MShaderInstance.kFloat4}
+            param.update(type=sizes.get(len(values), MShaderInstance.kFloat4), value=values)
+        elif hasattr(value, "desc") and not callable(getattr(value, "desc")):
+            param.update(type=MShaderInstance.kSampler, value=value)
+        elif hasattr(value, "desc") and callable(getattr(value, "desc")):
+            param.update(type=MShaderInstance.kSampler, value=value)
+        elif hasattr(value, "texture") or type(value).__name__ == "MTextureAssignment":
+            param.update(type=MShaderInstance.kTexture2, value=value)
+        elif hasattr(value, "renderTarget") or type(value).__name__ == "MRenderTargetAssignment":
+            param.update(type=MShaderInstance.kTexture2, value=value)
+        else:
+            param.update(type=MShaderInstance.kInvalid, value=value)
+        param["default"] = param["value"]
+        return None
+
+    def setArrayParameter(self, parameterName, values, count):
+        param = self._param(parameterName)
+        items = list(values)[: int(count)]
+        if items and isinstance(items[0], bool):
+            kind = MShaderInstance.kBoolean
+        elif items and isinstance(items[0], int):
+            kind = MShaderInstance.kInteger
+        elif items and hasattr(items[0], "getElement"):
+            kind = MShaderInstance.kFloat4x4Row
+        else:
+            kind = MShaderInstance.kFloat
+            items = [float(v) for v in items]
+        param.update(type=kind, value=items, array=True, count=len(items))
+        return None
+
+    def addInputFragment(self, fragmentName, outputName, inputName, promotedInputName=""):
+        self._fragments.append(("input", str(fragmentName), str(outputName), str(inputName), str(promotedInputName)))
+        return None
+
+    def addInputFragmentForMultiParams(self, fragmentName, uniqueName, outputNames, inputNames, invalidParameterIndices=None, fragmentUsage=0):
+        outputs = list(outputNames)
+        inputs = list(inputNames)
+        for index, (output, input_name) in enumerate(zip(outputs, inputs)):
+            self.addInputFragment(fragmentName, output, input_name)
+            if invalidParameterIndices is not None and index >= len(outputs):
+                try:
+                    invalidParameterIndices.append(index)
+                except Exception:
+                    pass
+        return None
+
+    def addOutputFragment(self, fragmentName, inputName):
+        self._fragments.append(("output", str(fragmentName), str(inputName)))
+        return None
+
+    def renameParameter(self, oldName, newName):
+        old, new = str(oldName), str(newName)
+        if old in self._params:
+            self._params[new] = self._params.pop(old)
+            self._order = [new if n == old else n for n in self._order]
+        return None
+
+    def setSemantic(self, paramName, semantic):
+        self._param(paramName)["semantic"] = str(semantic)
+        return None
+
+    def setAsVarying(self, paramName, varying):
+        self._param(paramName)["varying"] = bool(varying)
+        return None
+
+    def bind(self, context):
+        return None
+
+    def getPassCount(self, context, status=None):
+        _set_status(status, 0)
+        return 1
+
+    def activatePass(self, context, passIndex):
+        return None
+
+    def unbind(self, context):
+        return None
+
+    def updateParameters(self, context):
+        return None
+
+    def isTransparent(self):
+        return self._transparent
+
+    def setIsTransparent(self, value):
+        self._transparent = bool(value)
+        return None
+
+    def clone(self):
+        other = MShaderInstance(self._name)
+        other._params = {k: dict(v) for k, v in self._params.items()}
+        other._order = list(self._order)
+        other._fragments = list(self._fragments)
+        other._annotations = dict(self._annotations)
+        other._techniques = list(self._techniques)
+        other._transparent = self._transparent
+        other._pre = self._pre
+        other._post = self._post
+        return other
+
+    def createShaderInstanceWithColorManagementFragment(self, inputColorSpace):
+        other = self.clone()
+        other.setParameter("inputColorSpace", str(inputColorSpace))
+        return other
+
+    def requiredVertexBuffers(self, buffers):
+        if buffers is not None:
+            try:
+                buffers.clear()
+            except Exception:
+                pass
+        return None
+
+    def annotationAsInt(self, parameterName, annotationName, status=None):
+        _set_status(status, 1)
+        return 0
+
+    def annotationAsFloat(self, parameterName, annotationName, status=None):
+        _set_status(status, 1)
+        return 0.0
+
+    def annotationAsString(self, parameterName, annotationName, status=None):
+        _set_status(status, 1)
+        return ""
+
+    def parameterSemantic(self, parameterName, status=None):
+        _set_status(status, 0)
+        return self.semantic(parameterName)
+
+    def parameterDefaultValue(self, parameterName, status=None):
+        _set_status(status, 0)
+        return self._params.get(str(parameterName), {}).get("default")
+
+    def resourceName(self, parameterName, status=None):
+        _set_status(status, 0)
+        return self._params.get(str(parameterName), {}).get("resource", "")
+
+    def uiWidget(self, parameterName, status=None):
+        _set_status(status, 0)
+        return self._params.get(str(parameterName), {}).get("widget", "")
+
+    def uiName(self, parameterName, status=None):
+        _set_status(status, 0)
+        return self._params.get(str(parameterName), {}).get("ui", "")
+
+    def techniqueNames(self, out=None):
+        _fill_strings(out, self._techniques)
+        return None
+
+    def techniqueAnnotationAsInt(self, annotationName, status=None):
+        _set_status(status, 1)
+        return 0
+
+    def techniqueAnnotationAsFloat(self, annotationName, status=None):
+        _set_status(status, 1)
+        return 0.0
+
+    def techniqueAnnotationAsString(self, annotationName, status=None):
+        _set_status(status, 1)
+        return ""
+
+    def passAnnotationAsInt(self, passIndex, annotationName, status=None):
+        _set_status(status, 1)
+        return 0
+
+    def passAnnotationAsFloat(self, passIndex, annotationName, status=None):
+        _set_status(status, 1)
+        return 0.0
+
+    def passAnnotationAsString(self, passIndex, annotationName, status=None):
+        _set_status(status, 1)
+        return ""
+
+    def writeEffectSourceToFile(self, filePath):
+        raise RuntimeError("(kNotImplemented): There is no effect source to write")
+
+
+class MShaderManager:
+    """The shader paths and the shader instances a render pass acquires."""
+
+    k3dSolidShader = 0
+    k3dBlinnShader = 1
+    k3dDefaultMaterialShader = 2
+    k3dSolidTextureShader = 3
+    k3dCPVFatPointShader = 4
+    k3dColorLookupFatPointShader = 5
+    k3dOpacityLookupFatPointShader = 6
+    k3dColorOpacityLookupFatPointShader = 7
+    k3dShadowerShader = 8
+    k3dFatPointShader = 9
+    k3dThickLineShader = 10
+    k3dCPVThickLineShader = 11
+    k3dDashLineShader = 12
+    k3dCPVDashLineShader = 13
+    k3dStippleShader = 14
+    k3dThickDashLineShader = 15
+    k3dCPVThickDashLineShader = 16
+    k3dDepthShader = 17
+    k3dCPVSolidShader = 18
+    k3dIntegerNumericShader = 19
+    k3dFloatNumericShader = 20
+    k3dFloat2NumericShader = 21
+    k3dFloat3NumericShader = 22
+    k3dPointVectorShader = 23
+    k3dPointLightShadowerShader = 24
+    k3dStandardSurfaceShader = 25
+
+    _last_error = ""
+
+    def __init__(self):
+        self._paths = []
+        self._include_paths = []
+        self._shaders = {}
+        self._cache = {}
+
+    @staticmethod
+    def className():
+        return "MShaderManager"
+
+    def addShaderPath(self, path):
+        self._paths.append(str(path))
+        return None
+
+    def shaderPaths(self, out=None):
+        _fill_strings(out, self._paths)
+        return None
+
+    def addShaderIncludePath(self, path):
+        self._include_paths.append(str(path))
+        return None
+
+    def shaderIncludePaths(self, out=None):
+        _fill_strings(out, self._include_paths)
+        return None
+
+    def clearEffectCache(self):
+        self._cache.clear()
+        return None
+
+    def removeEffectFromCache(self, effectsFileName, techniqueName, macros=None, numberOfMacros=0):
+        self._cache.pop((str(effectsFileName), str(techniqueName)), None)
+        return None
+
+    def getEffectsTechniques(self, effectsFileName, out=None, macros=None, numberOfMacros=0, useEffectCache=True):
+        _fill_strings(out, [])
+        return None
+
+    def _new(self, name):
+        shader = MShaderInstance(name)
+        self._shaders[id(shader)] = shader
+        return shader
+
+    def getEffectsFileShader(self, effectsFileName, techniqueName, macros=None, numberOfMacros=0, useEffectCache=True, preCb=None, postCb=None):
+        shader = self._new("%s:%s" % (effectsFileName, techniqueName))
+        shader._techniques = [str(techniqueName)]
+        shader._pre, shader._post = preCb, postCb
+        return shader
+
+    def getEffectsBufferShader(self, buffer, size, techniqueName, macros=None, numberOfMacros=0, useEffectCache=True, preCb=None, postCb=None):
+        shader = self._new(str(techniqueName))
+        shader._techniques = [str(techniqueName)]
+        shader._pre, shader._post = preCb, postCb
+        return shader
+
+    def getFragmentShader(self, fragmentName, structOutputName, decorateFragment=False, preCb=None, postCb=None):
+        shader = self._new(str(fragmentName))
+        shader._pre, shader._post = preCb, postCb
+        return shader
+
+    def getShaderFromNode(self, shaderNode, shapePath=None, linkLostCb=None, linkLostUserData=None, preCb=None, postCb=None, nonTextured=False):
+        name = str(getattr(shaderNode, "_id", shaderNode))
+        shader = self._new(name)
+        shader._pre, shader._post = preCb, postCb
+        return shader
+
+    def getStockShader(self, name, preCb=None, postCb=None):
+        labels = {value: key for key, value in {
+            "k3dSolidShader": 0, "k3dBlinnShader": 1, "k3dStandardSurfaceShader": 25,
+        }.items()}
+        shader = self._new(labels.get(int(name), "stock%d" % int(name)))
+        shader._pre, shader._post = preCb, postCb
+        return shader
+
+    def releaseShader(self, shader):
+        if shader is not None:
+            self._shaders.pop(id(shader), None)
+        return None
+
+    @staticmethod
+    def isSupportedShaderSemantic(value):
+        name = str(value)
+        return name.startswith("kSemantic") or name in ("WorldViewProjection", "World", "View", "Projection",
+                                                         "WorldInverseTranspose", "Color", "Normal", "Bump",
+                                                         "Time", "Position", "TexCoord")
+
+    @staticmethod
+    def getLastError():
+        return MShaderManager._last_error
+
+    @staticmethod
+    def getLastErrorSource(displayLineNumber=False, filterSource=False, numSurroundingLines=2):
+        return ""

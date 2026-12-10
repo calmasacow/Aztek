@@ -585,3 +585,170 @@ print(cont.clear() is None, cont.count())
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_textures() {
+    aztek_init();
+    expect(
+        r#"
+import os
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+t = mr.MTexture("wood", 2, 2, 7, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+print(mr.MTexture.className(), t.name(), t.resourceHandle(), t.bytesPerPixel(), len(t.rawData()))
+print(t.hasAlpha(), t.hasZeroAlpha(), t.hasTransparentAlpha())
+print(t.setHasAlpha(True) is None, t.setHasZeroAlpha(True) is None, t.setHasTransparentAlpha(True) is None)
+print(t.hasAlpha(), t.hasZeroAlpha(), t.hasTransparentAlpha())
+rp = [0]; sp = [0]
+print(len(t.rawData(rp, sp)), rp[0], sp[0])
+class Desc:
+    pass
+d = Desc()
+print(t.textureDescription(d), d.name, d.width, d.height, d.depth, d.format, d.bytesPerPixel)
+t.update([0] * 16, False)
+print(len(t.rawData()))
+mgr = mr.MTextureManager()
+print(mr.MTextureManager.className())
+print(mgr.addImagePath("/tmp/one") is None, mgr.addImagePath("/tmp/two") is None)
+paths = []
+print(mgr.imagePaths(paths), paths)
+a = mgr.acquireTexture("C:/textures/wood.png")
+print(type(a).__name__, a.name())
+args = mr.MTextureArguments("C:/textures/stone.png", 2)
+b = mgr.acquireTexture(args)
+print(type(b).__name__, b.name())
+c = mgr.acquireTexture("generated", 8, 4)
+print(type(c).__name__, c.name())
+print(mgr.findTexture("generated") is c, mgr.findTexture("missing"))
+print(mgr.acquireTiledTexture("tiles", [], [], None, 4, 4, [], []) .name())
+print(mgr.acquireDepthTexture("depth", om.MImage()).name())
+print(mgr.releaseTexture(c) is None, mgr.findTexture("generated"))
+path = "/tmp/opencode/c2_texture_test.png"
+print(mgr.saveTexture(t, path) is None, os.path.exists(path))
+os.remove(path)
+"#,
+        &[
+            "MTexture wood None 4 16",
+            "False False False",
+            "True True True",
+            "True True True",
+            "16 8 16",
+            "None wood 2 2 1 7 4",
+            "16",
+            "MTextureManager",
+            "True True",
+            "None ['/tmp/one', '/tmp/two']",
+            "MTexture C:/textures/wood.png",
+            "MTexture C:/textures/stone.png",
+            "MTexture generated",
+            "True None",
+            "tiles",
+            "depth",
+            "True None",
+            "True True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_shaders() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+print(mr.MShaderInstance.className(), mr.MShaderInstance.kInvalid, mr.MShaderInstance.kFloat3, mr.MShaderInstance.kSampler, mr.MShaderInstance.kDisplacementPosShader)
+s = mr.MShaderInstance("mine")
+names = []
+s.parameterList(names)
+print(len(names))
+print(s.parameterType("width"), s.isArrayParameter("width"), s.getArraySize("width"), repr(s.semantic("width")), s.isVaryingParameter("width"))
+s.setParameter("flag", True)
+s.setParameter("count", 4)
+s.setParameter("width", 1.5)
+s.setParameter("vector", om.MVector(1, 2, 3))
+s.setParameter("colour", [1.0, 0.5, 0.25, 1.0])
+s.setParameter("matrix", om.MMatrix())
+s.setParameter("sampler", mr.MSamplerState())
+names = []
+s.parameterList(names)
+print(names)
+print(s.parameterType("flag"), s.parameterType("count"), s.parameterType("width"), s.parameterType("vector"), s.parameterType("colour"), s.parameterType("matrix"), s.parameterType("sampler"))
+s.setArrayParameter("weights", [1.0, 2.0, 3.0, 4.0], 3)
+print(s.isArrayParameter("weights"), s.getArraySize("weights"), s.parameterType("weights"))
+s.setSemantic("width", "kSemanticFloat")
+s.setAsVarying("vector", True)
+print(s.parameterSemantic("width"), s.semantic("width"), s.isVaryingParameter("vector"))
+print(repr(s.resourceName("width")), repr(s.uiWidget("width")), repr(s.uiName("width")), s.parameterDefaultValue("width"))
+print(s.annotationAsInt("width", "min", None), s.annotationAsFloat("width", "min", None), repr(s.annotationAsString("width", "min", None)))
+print(s.renameParameter("count", "total") is None, s.parameterType("total"), s.parameterType("count"))
+clone = s.clone()
+clone.setParameter("width", 9.0)
+print(s.parameterDefaultValue("width"), clone.parameterDefaultValue("width"))
+cm = s.createShaderInstanceWithColorManagementFragment("sRGB")
+print(cm.parameterType("inputColorSpace"))
+buffers = [1, 2]
+print(s.requiredVertexBuffers(buffers), buffers)
+print(s.isTransparent(), s.setIsTransparent(True) is None, s.isTransparent())
+print(s.bind(None), s.getPassCount(None), s.activatePass(None, 0), s.unbind(None), s.updateParameters(None))
+print(s.preDrawCallback(), s.postDrawCallback())
+try:
+    s.writeEffectSourceToFile("x")
+    print("written")
+except RuntimeError:
+    print("not implemented")
+
+mgr = mr.MShaderManager()
+print(mr.MShaderManager.className(), mr.MShaderManager.k3dSolidShader, mr.MShaderManager.k3dStandardSurfaceShader)
+print(mgr.addShaderPath("/shaders") is None, mgr.addShaderIncludePath("/includes") is None)
+sp = []; ip = []
+mgr.shaderPaths(sp); mgr.shaderIncludePaths(ip)
+print(sp, ip)
+stock = mgr.getStockShader(mr.MShaderManager.k3dStandardSurfaceShader)
+print(type(stock).__name__, stock.parameterType("missing"))
+eff = mgr.getEffectsFileShader("file.fx", "tech")
+techs = []
+eff.techniqueNames(techs)
+print(eff is not None, techs)
+frag = mgr.getFragmentShader("frag", "out", True)
+print(frag is not None)
+node = om.MObject()
+fromnode = mgr.getShaderFromNode(node, om.MDagPath())
+print(fromnode is not None)
+print(mgr.isSupportedShaderSemantic("kSemanticWorld"), mgr.isSupportedShaderSemantic("nonsense"))
+print(repr(mgr.getLastError()), repr(mgr.getLastErrorSource()))
+print(mgr.clearEffectCache(), mgr.removeEffectFromCache("file.fx", "tech"), mgr.releaseShader(stock))
+"#,
+        &[
+            "MShaderInstance 0 5 13 15",
+            "0",
+            "0 False 0 '' False",
+            "['flag', 'count', 'width', 'vector', 'colour', 'matrix', 'sampler']",
+            "1 2 3 5 6 7 13",
+            "True 3 3",
+            "kSemanticFloat kSemanticFloat True",
+            "'' '' '' 1.5",
+            "0 0.0 ''",
+            "True 2 0",
+            "1.5 9.0",
+            "0",
+            "None []",
+            "False True True",
+            "None 1 None None None",
+            "None None",
+            "not implemented",
+            "MShaderManager 0 25",
+            "True True",
+            "['/shaders'] ['/includes']",
+            "MShaderInstance 0",
+            "True ['tech']",
+            "True",
+            "True",
+            "True False",
+            "'' ''",
+            "None None None",
+        ],
+    );
+}
