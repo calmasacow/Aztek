@@ -278,6 +278,23 @@ print(c.currentIntResult(), c.currentResultType() == c.kLong)
     );
 }
 
+fn mpxsurfaceshape_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaMPx as mpx
+
+s = mpx.MPxSurfaceShape()
+print(mpx.MPxSurfaceShape.className(), s.className())
+print(s.type() == mpx.MPxNode.kSurfaceShape)
+print(s.isRenderable(), s.setRenderable(True) is None, s.isRenderable())
+print(s.isBounded(), s.canMakeLive(), s.excludeAsPluginShape())
+print("className" in dir(mpx.MPxSurfaceShape))
+"#,
+        &["MPxSurfaceShape MPxSurfaceShape", "True", "False True True", "False False True", "True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -293,4 +310,5 @@ fn rewrite_phase1_a4() {
     meventmessage_class_name();
     mnodemessage_class_name();
     mpxcommand_class_name();
+    mpxsurfaceshape_class_name();
 }

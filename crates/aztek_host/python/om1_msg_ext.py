@@ -3830,13 +3830,14 @@ class MPxImageFile:
 # documented member list is what dir() on the class shows in the reference.
 _SURFACE_HIDDEN = frozenset((
     "addExternalContentForFileAttr", "configCache", "connectionBroken", "connectionMade", "copyInternalData",
-    "dependsOn", "getCacheSetup", "getExternalContent", "getFilesToArchive", "getInternalValue",
-    "getInternalValueInContext", "hasInvalidationRangeTransformation", "internalArrayCount", "isPassiveOutput",
-    "isTrackingTopology", "kDefaultScheduling", "kGloballySerial", "kGloballySerialize", "kParallel", "kSerial",
-    "kSerialize", "kUntrusted", "legalConnection", "legalDisconnection", "passThroughToMany", "passThroughToOne",
-    "postEvaluation", "preEvaluation", "schedulingType", "setDependentsDirty", "setExistWithoutInConnections",
-    "setExistWithoutOutConnections", "setExternalContent", "setExternalContentForFileAttr", "setInternalValue",
-    "setInternalValueInContext", "shouldSave", "transformInvalidationRange",
+    "dependsOn", "doNotWrite", "forceCache", "getCacheSetup", "getExternalContent", "getFilesToArchive",
+    "getInternalValue", "getInternalValueInContext", "hasInvalidationRangeTransformation", "internalArrayCount",
+    "isPassiveOutput", "isTrackingTopology", "kDefaultScheduling", "kGloballySerial", "kGloballySerialize",
+    "kParallel", "kSerial", "kSerialize", "kUntrusted", "legalConnection", "legalDisconnection",
+    "passThroughToMany", "passThroughToOne", "postEvaluation", "preEvaluation", "schedulingType",
+    "setDependentsDirty", "setDoNotWrite", "setExistWithoutInConnections", "setExistWithoutOutConnections",
+    "setExternalContent", "setExternalContentForFileAttr", "setInternalValue", "setInternalValueInContext",
+    "setMPSafe", "shouldSave", "transformInvalidationRange",
 ))
 
 
@@ -3867,6 +3868,10 @@ class MPxSurfaceShape(MPxNode, metaclass=_SurfaceShapeMeta):
     kUTangent = 1
     kVTangent = 2
     kUVNTriad = 3
+
+    @staticmethod
+    def className():
+        return "MPxSurfaceShape"
 
     def __init__(self):
         MPxNode.__init__(self)
