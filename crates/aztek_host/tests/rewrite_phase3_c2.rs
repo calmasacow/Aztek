@@ -871,3 +871,49 @@ print(r.disableChangeManagementUntilNextRefresh(), r.setGeometryDrawDirty(None),
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_ui_draw_manager() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+d = mr.MUIDrawManager()
+print(d.kDefaultFontSize, d.kSmallFontSize, d.kLeft, d.kCenter, d.kRight, d.kWeightBold, d.kStretchUnstretched, d.kLineUnderline, d.kDotted, d.kShaded, d.kTriStrip, d.kAutomatic)
+print(d.depthPriority(), d.setDepthPriority(5) is None, d.depthPriority())
+print(d.beginDrawable() is None, d.beginDrawInXray() is None, d.endDrawInXray() is None, d.endDrawable() is None)
+d.setColor(om.MColor(1, 1, 1)); d.setColorIndex(2); d.setPointSize(3); d.setLineWidth(2)
+d.setLineStyle(d.kDashed); d.setLineStyle(2, 0xF0F0); d.setPaintStyle(d.kShaded)
+p = om.MPoint(); q = om.MPoint(1, 0, 0); v = om.MVector(0, 1, 0)
+d.line(p, q); d.line2d(p, q); d.lineList([p, q], False); d.lineStrip([p, q], True)
+d.point(p); d.point2d(p); d.points([p, q], False)
+d.rect(p, v, v, 1, 2); d.rect2d(p, v, 3, 4, True)
+d.sphere(p, 1); d.sphere(p, 1, 8, 6, True)
+d.circle(p, v, 1); d.circle2d(p, 2); d.circle(p, v, 1, 8, True); d.circle2d(p, 2, 8, True)
+d.arc(p, v, v, v, 1); d.arc2d(p, v, v, 2); d.arc(p, v, v, v, 1, 8, True); d.arc2d(p, v, v, 2, 8, True)
+d.mesh(d.kTriangles, [p, q, p]); d.mesh2d(d.kLines, [p, q])
+d.cone(p, v, 1, 2); d.cone(p, v, 1, 2, 8, True); d.cylinder(p, v, 1, 2, 8)
+d.capsule(p, v, 1, 2, 8, 4); d.box(p, v, v, 1, 2, 3, True)
+print(len(d._calls))
+print([c[0] for c in d._calls])
+d.setFontIncline(d.kInclineItalic); d.setFontWeight(d.kWeightBold); d.setFontStretch(d.kStretchExpanded)
+d.setFontLine(d.kLineUnderline); d.setFontSize(d.kSmallFontSize); d.setFontName("Arial")
+d.text(p, "hello"); d.text2d(p, "bye", d.kCenter)
+d.setTexture(None); d.setTextureSampler(mr.MSamplerState.kMinMagMipPoint, mr.MSamplerState.kTexWrap); d.setTextureMask(0xF); d.icon(p, "pick", 1.5)
+print(d._font, d._texture_sampler, d._texture_mask, d._calls[-1][1:])
+names = []
+print(d.getFontList(names), names, d.getIconNames(names), names)
+"#,
+        &[
+            "12 9 0 1 2 75 100 2 4 2 5 2",
+            "0 True 5",
+            "True True True True",
+            "26",
+            "['line', 'line', 'lineList', 'lineStrip', 'point', 'point', 'points', 'rect', 'rect2d', 'sphere', 'sphere', 'circle', 'circle2d', 'circle', 'circle2d', 'arc', 'arc2d', 'arc', 'arc2d', 'mesh', 'mesh2d', 'cone', 'cone', 'cylinder', 'capsule', 'box']",
+            "{'incline': 1, 'weight': 75, 'stretch': 125, 'line': 2, 'size': 9, 'name': 'Arial'} (0, 1) 15 (aztek.OpenAztek.MPoint(0, 0, 0, 0), 'pick', 1.5)",
+            "0 [] 0 []",
+        ],
+    );
+}

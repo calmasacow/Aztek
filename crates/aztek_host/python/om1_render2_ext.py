@@ -3010,3 +3010,270 @@ class MRenderer:
     @staticmethod
     def setLightsAndShadowsDirty():
         return None
+
+
+class MUIDrawManager:
+    """A UI draw list: the calls a viewport override makes, recorded in order."""
+
+    kDefaultFontSize = 12
+    kSmallFontSize = 9
+
+    kLeft = 0
+    kCenter = 1
+    kRight = 2
+
+    kInclineNormal = 0
+    kInclineItalic = 1
+    kInclineOblique = 2
+
+    kWeightLight = 25
+    kWeightNormal = 50
+    kWeightDemiBold = 63
+    kWeightBold = 75
+    kWeightBlack = 87
+
+    kStretchUltraCondensed = 50
+    kStretchExtraCondensed = 62
+    kStretchCondensed = 75
+    kStretchSemiCondensed = 87
+    kStretchUnstretched = 100
+    kStretchSemiExpanded = 112
+    kStretchExpanded = 125
+    kStretchExtraExpanded = 150
+    kStretchUltraExpanded = 200
+
+    kLineNone = 0
+    kLineOverline = 1
+    kLineUnderline = 2
+    kLineStrikeoutLine = 3
+
+    kSolid = 0
+    kShortDotted = 1
+    kShortDashed = 2
+    kDashed = 3
+    kDotted = 4
+
+    kFlat = 0
+    kStippled = 1
+    kShaded = 2
+
+    kPoints = 0
+    kLines = 1
+    kLineStrip = 2
+    kClosedLine = 3
+    kTriangles = 4
+    kTriStrip = 5
+
+    kNonSelectable = 0
+    kSelectable = 1
+    kAutomatic = 2
+
+    def __init__(self):
+        self._calls = []
+        self._color = None
+        self._color_index = None
+        self._point_size = 1.0
+        self._line_width = 1.0
+        self._line_style = (MUIDrawManager.kSolid, None)
+        self._paint_style = MUIDrawManager.kFlat
+        self._depth_priority = 0
+        self._xray = 0
+        self._drawable = None
+        self._font = {"incline": 0, "weight": 50, "stretch": 100, "line": 0, "size": 12, "name": "sans"}
+        self._texture = None
+        self._texture_sampler = None
+        self._texture_mask = None
+
+    def _record(self, kind, *args):
+        self._calls.append((kind,) + args)
+        return None
+
+    def beginDrawable(self, selectability=2, selectionName=0):
+        self._drawable = (int(selectability), int(selectionName))
+        return None
+
+    def endDrawable(self):
+        self._drawable = None
+        return None
+
+    def beginDrawInXray(self):
+        self._xray += 1
+        return None
+
+    def endDrawInXray(self):
+        self._xray = max(0, self._xray - 1)
+        return None
+
+    def setColor(self, color):
+        self._color = color
+        return None
+
+    def setColorIndex(self, index):
+        self._color_index = int(index)
+        return None
+
+    def setPointSize(self, value):
+        self._point_size = float(value)
+        return None
+
+    def setLineWidth(self, value):
+        self._line_width = float(value)
+        return None
+
+    def setLineStyle(self, style, pattern=None):
+        if pattern is None:
+            self._line_style = (int(style), None)
+        else:
+            self._line_style = (int(style), int(pattern))
+        return None
+
+    def setPaintStyle(self, style):
+        self._paint_style = int(style)
+        return None
+
+    def depthPriority(self):
+        return self._depth_priority
+
+    def setDepthPriority(self, priority):
+        self._depth_priority = int(priority)
+        return None
+
+    def line(self, startPoint, endPoint):
+        return self._record("line", startPoint, endPoint, False)
+
+    def line2d(self, startPoint, endPoint):
+        return self._record("line", startPoint, endPoint, True)
+
+    def lineList(self, points, draw2D):
+        self._record("lineList", len(points), bool(draw2D))
+        return None
+
+    def lineStrip(self, points, draw2D):
+        self._record("lineStrip", len(points), bool(draw2D))
+        return None
+
+    def point(self, point):
+        return self._record("point", point, False)
+
+    def point2d(self, point):
+        return self._record("point", point, True)
+
+    def points(self, points, draw2D):
+        self._record("points", len(points), bool(draw2D))
+        return None
+
+    def rect(self, center, up, normal, scaleX, scaleY, filled=False):
+        return self._record("rect", center, up, normal, float(scaleX), float(scaleY), bool(filled))
+
+    def rect2d(self, center, up, scaleX, scaleY, filled=False):
+        return self._record("rect2d", center, up, float(scaleX), float(scaleY), bool(filled))
+
+    def sphere(self, center, radius, *args):
+        if len(args) >= 3:
+            return self._record("sphere", center, float(radius), int(args[0]), int(args[1]), bool(args[2]))
+        filled = bool(args[0]) if args else False
+        return self._record("sphere", center, float(radius), 20, 20, filled)
+
+    def circle(self, center, normal, radius, *args):
+        if len(args) >= 2:
+            return self._record("circle", center, normal, float(radius), int(args[0]), bool(args[1]))
+        filled = bool(args[0]) if args else False
+        return self._record("circle", center, normal, float(radius), 20, filled)
+
+    def circle2d(self, center, radius, *args):
+        if len(args) >= 2:
+            return self._record("circle2d", center, float(radius), int(args[0]), bool(args[1]))
+        filled = bool(args[0]) if args else False
+        return self._record("circle2d", center, float(radius), 20, filled)
+
+    def arc(self, center, start, end, normal, radius, *args):
+        if len(args) >= 2:
+            return self._record("arc", center, start, end, normal, float(radius), int(args[0]), bool(args[1]))
+        filled = bool(args[0]) if args else False
+        return self._record("arc", center, start, end, normal, float(radius), 12, filled)
+
+    def arc2d(self, center, start, end, radius, *args):
+        if len(args) >= 2:
+            return self._record("arc2d", center, start, end, float(radius), int(args[0]), bool(args[1]))
+        filled = bool(args[0]) if args else False
+        return self._record("arc2d", center, start, end, float(radius), 12, filled)
+
+    def mesh(self, mode, position, normal=None, color=None, index=None, texcoord=None):
+        return self._record("mesh", int(mode), len(position), normal is not None, color is not None,
+                            len(index) if index is not None else 0, texcoord is not None)
+
+    def mesh2d(self, mode, position, color=None, index=None, texcoord=None):
+        return self._record("mesh2d", int(mode), len(position), color is not None,
+                            len(index) if index is not None else 0, texcoord is not None)
+
+    def cone(self, base, direction, radius, height, *args):
+        if len(args) >= 2:
+            return self._record("cone", base, direction, float(radius), float(height), int(args[0]), bool(args[1]))
+        filled = bool(args[0]) if args else False
+        return self._record("cone", base, direction, float(radius), float(height), 20, filled)
+
+    def cylinder(self, center, up, radius, height, subdivisionsAxis, filled=False):
+        return self._record("cylinder", center, up, float(radius), float(height), int(subdivisionsAxis), bool(filled))
+
+    def capsule(self, center, up, radius, height, subdivisionsAxis, subdivisionsHeight, filled=False):
+        return self._record("capsule", center, up, float(radius), float(height), int(subdivisionsAxis), int(subdivisionsHeight), bool(filled))
+
+    def box(self, center, up, right, scaleX=1.0, scaleY=1.0, scaleZ=1.0, filled=False):
+        return self._record("box", center, up, right, float(scaleX), float(scaleY), float(scaleZ), bool(filled))
+
+    def setFontIncline(self, fontIncline):
+        self._font["incline"] = int(fontIncline)
+        return None
+
+    def setFontWeight(self, fontWeight):
+        self._font["weight"] = int(fontWeight)
+        return None
+
+    def setFontStretch(self, fontStretch):
+        self._font["stretch"] = int(fontStretch)
+        return None
+
+    def setFontLine(self, fontLine):
+        self._font["line"] = int(fontLine)
+        return None
+
+    def setFontSize(self, fontSize):
+        self._font["size"] = int(fontSize)
+        return None
+
+    def setFontName(self, faceName):
+        self._font["name"] = str(faceName)
+        return None
+
+    def text(self, position, text, alignment=0, backgroundSize=None, backgroundColor=None, dynamic=False):
+        return self._record("text", position, str(text), int(alignment), backgroundSize is not None,
+                            backgroundColor is not None, bool(dynamic), False)
+
+    def text2d(self, position, text, alignment=0, backgroundSize=None, backgroundColor=None, dynamic=False):
+        return self._record("text", position, str(text), int(alignment), backgroundSize is not None,
+                            backgroundColor is not None, bool(dynamic), True)
+
+    def setTexture(self, texture):
+        self._texture = texture
+        return None
+
+    def setTextureSampler(self, filter, address):
+        self._texture_sampler = (int(filter), int(address))
+        return None
+
+    def setTextureMask(self, mask):
+        self._texture_mask = int(mask)
+        return None
+
+    def icon(self, position, iconName, scale):
+        return self._record("icon", position, str(iconName), float(scale))
+
+    @staticmethod
+    def getFontList(out=None, usingOGSPainter=True):
+        _fill_strings(out, [])
+        return 0
+
+    @staticmethod
+    def getIconNames(out=None, usingOGSPainter=True):
+        _fill_strings(out, [])
+        return 0
