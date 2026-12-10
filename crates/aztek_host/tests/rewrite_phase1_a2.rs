@@ -104,3 +104,34 @@ print(om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]).isEquivalent(om.MFlo
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mpoint() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+p = om.MPoint(2, 4, 6, 2)
+print(p.homogenize() is p, p.x, p.y, p.z, p.w)
+print(p.rationalize() is p, p.x, p.y, p.z, p.w)
+print(p.isEquivalent(om.MPoint(2, 4, 6, 2)), p.isEquivalent(om.MPoint(1, 2, 3, 1)))
+print(p.isEquivalent(om.MPoint(2, 4, 6, 2.5), 1e-9))
+r = om.MPoint(1, 2, 3, 2)
+r.rationalize()
+print(r.x, r.y, r.z, r.w)
+z = om.MPoint(1, 2, 3, 0)
+print(z.rationalize().x, z.w)
+h = om.MPoint(1, 2, 3, 0.5)
+print(h.homogenize().x, h.y, h.z, h.w)
+"#,
+        &[
+            "True 4.0 8.0 12.0 2.0",
+            "True 2.0 4.0 6.0 2.0",
+            "True False",
+            "False",
+            "0.5 1.0 1.5 2.0",
+            "1.0 0.0",
+            "0.5 1.0 1.5 0.5",
+        ],
+    );
+}
+

@@ -855,6 +855,24 @@ class MPoint:
             self.w = 1.0
         return self
 
+    def rationalize(self):
+        """Divides x, y and z by w, keeping w: the rational form the reference interpolates in."""
+        if abs(self.w) > 1e-12:
+            self.x = self._conv(self.x / self.w)
+            self.y = self._conv(self.y / self.w)
+            self.z = self._conv(self.z / self.w)
+        return self
+
+    def homogenize(self):
+        """Multiplies x, y and z by w: the inverse of rationalize."""
+        self.x = self._conv(self.x * self.w)
+        self.y = self._conv(self.y * self.w)
+        self.z = self._conv(self.z * self.w)
+        return self
+
+    def isEquivalent(self, other, tolerance=1e-10):
+        return self.distanceTo(other) <= tolerance and abs(self.w - other[3]) <= tolerance
+
     def get(self, pointer):
         _put(pointer, self.x, self.y, self.z, self.w)
 
