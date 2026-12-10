@@ -3103,6 +3103,10 @@ class MPxMayaAsciiFilter(MPxFileTranslator):
         copy = MFileObject()
         if file is not None:
             copy.setRawFullName(file.rawFullName())
+            # Its own resolution, which reads a Windows drive as part of the path rather than as a path-list separator.
+            resolved = file.resolvedFullName()
+            if resolved:
+                copy.overrideResolvedFullName(resolved)
         return copy
 
     def reader(self, file, optionsString, mode):
