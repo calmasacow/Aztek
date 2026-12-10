@@ -4458,6 +4458,8 @@ class MPxTransform(MPxNode):
         MPxNode.__init__(self)
         self._xform = None
         self._limit_values = None
+        self._dirty_sections = set()
+        self._matrix_dirty = False
 
     def type(self):
         return MPxNode.kTransformNode
@@ -4694,6 +4696,274 @@ class MPxTransform(MPxNode):
 
     def setRotateOrientation(self, q, *args):
         self._matrix().setRotationOrientation(q)
+        return None
+
+    # The protected limit, lock, check-and-set and dirty calls of the reference. A limit clips a
+    # proposed channel value to the enabled bounds, a lock lets a derived transform hold a channel
+    # at the value it already had, and a check-and-set writes the kept value into the data block.
+    # The base lock calls pass the proposed value through; a derived transform overrides them.
+
+    def _limit_values_all(self):
+        fn = self._limit_fn()
+        if fn is not None:
+            return fn._limit_state()
+        return self._limit_state()
+
+    @staticmethod
+    def _clip3(value, state, base):
+        n = len(_LIMIT_DEFAULTS)
+        out = [float(value[0]), float(value[1]), float(value[2])]
+        for i in range(3):
+            low, high = base + 2 * i, base + 2 * i + 1
+            if state[n + low] != 0.0 and out[i] < state[low]:
+                out[i] = state[low]
+            if state[n + high] != 0.0 and out[i] > state[high]:
+                out[i] = state[high]
+        return out
+
+    def applyTranslationLimits(self, value, block, status=None):
+        _status_out(status, MStatus.kSuccess)
+        v = self._clip3(value, self._limit_values_all(), 18)
+        return MVector(v[0], v[1], v[2])
+
+    def applyTranslationLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest)
+
+    def applyRotationLimits(self, value, block, status=None):
+        _status_out(status, MStatus.kSuccess)
+        e = MEulerRotation(value)
+        v = self._clip3((e.x, e.y, e.z), self._limit_values_all(), 12)
+        return MEulerRotation(v[0], v[1], v[2], e.order)
+
+    def applyRotationLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MEulerRotation(toTest)
+
+    def applyScaleLimits(self, value, block, status=None):
+        _status_out(status, MStatus.kSuccess)
+        v = self._clip3(value, self._limit_values_all(), 0)
+        return MVector(v[0], v[1], v[2])
+
+    def applyScaleLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest)
+
+    def applyShearLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest)
+
+    def applyRotateOrientationLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MEulerRotation(toTest)
+
+    def applyScaleLocksPivot(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest[0], toTest[1], toTest[2])
+
+    def applyRotatePivotLocks(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest[0], toTest[1], toTest[2])
+
+    def applyScaleLocksPivotTranslate(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest)
+
+    def applyRotatePivotLocksTranslate(self, toTest, saved, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return MVector(toTest)
+
+    # The data block a check-and-set writes into; its channels hold the whole triple.
+
+    @staticmethod
+    def _set_block(block, name, values):
+        data = [float(values[0]), float(values[1]), float(values[2])]
+        store = getattr(block, "_values", None)
+        if store is None:
+            if isinstance(block, dict):
+                block[name] = data
+            return
+        store[name] = data
+        out = getattr(block, "_out", None)
+        if isinstance(out, dict):
+            out[name] = data
+
+    @staticmethod
+    def _plug_free(plug):
+        if plug is None:
+            return True
+        free = getattr(plug, "isFreeToChange", None)
+        if free is not None:
+            try:
+                return int(free()) == 0
+            except Exception:
+                pass
+        locked = getattr(plug, "isLocked", None)
+        if locked is not None:
+            try:
+                return not bool(locked())
+            except Exception:
+                pass
+        return True
+
+    def checkAndSetTranslation(self, block, plug, newT, space=MSpace.kTransform):
+        saved = MVector(_block_value(block, "translate", (0.0, 0.0, 0.0)))
+        value = self.applyTranslationLimits(MVector(newT), block)
+        if self._plug_free(plug):
+            value = self.applyTranslationLocks(value, saved)
+        else:
+            value = saved
+        self._set_block(block, "translate", (value.x, value.y, value.z))
+        return None
+
+    def checkAndSetRotation(self, block, plug, newR, space=MSpace.kTransform):
+        saved = MEulerRotation(_block_value(block, "rotate", (0.0, 0.0, 0.0)))
+        value = self.applyRotationLimits(MEulerRotation(newR), block)
+        if self._plug_free(plug):
+            value = self.applyRotationLocks(value, saved)
+        else:
+            value = saved
+        self._set_block(block, "rotate", (value.x, value.y, value.z))
+        return None
+
+    def checkAndSetScale(self, block, plug, newS, space=MSpace.kTransform):
+        saved = MVector(_block_value(block, "scale", (1.0, 1.0, 1.0)))
+        value = self.applyScaleLimits(MVector(newS), block)
+        if self._plug_free(plug):
+            value = self.applyScaleLocks(value, saved)
+        else:
+            value = saved
+        self._set_block(block, "scale", (value.x, value.y, value.z))
+        return None
+
+    def checkAndSetShear(self, block, plug, newS, space=MSpace.kTransform):
+        saved = MVector(_block_value(block, "shear", (0.0, 0.0, 0.0)))
+        value = self.applyShearLocks(MVector(newS), saved)
+        if not self._plug_free(plug):
+            value = saved
+        self._set_block(block, "shear", (value.x, value.y, value.z))
+        return None
+
+    def checkAndSetRotateOrientation(self, block, plug, newRO, space=MSpace.kTransform, balance=True):
+        saved = MEulerRotation(_block_value(block, "rotateAxis", (0.0, 0.0, 0.0)))
+        value = self.applyRotateOrientationLocks(MEulerRotation(newRO), saved)
+        if not self._plug_free(plug):
+            value = saved
+        self._set_block(block, "rotateAxis", (value.x, value.y, value.z))
+        if balance:
+            held = MQuaternion(saved)
+            axis = MQuaternion(value)
+            rotation = MQuaternion(self._matrix().rotation())
+            e = (axis.inverse() * held * rotation).asEulerRotation()
+            self._set_block(block, "rotate", (e.x, e.y, e.z))
+        return None
+
+    def checkAndSetRotatePivot(self, block, plug, newRP, space=MSpace.kTransform, balance=True):
+        saved = MPoint(_block_value(block, "rotatePivot", (0.0, 0.0, 0.0)))
+        value = self.applyRotatePivotLocks(MPoint(newRP), saved)
+        if not self._plug_free(plug):
+            value = MVector(saved.x, saved.y, saved.z)
+        self._set_block(block, "rotatePivot", (value.x, value.y, value.z))
+        if balance:
+            temp = MPxTransformationMatrix(self._matrix())
+            temp.setRotatePivot(MPoint(value.x, value.y, value.z), space, True)
+            t = temp.rotatePivotTranslation()
+            self._set_block(block, "rotatePivotTranslate", (t.x, t.y, t.z))
+        return None
+
+    def checkAndSetScalePivot(self, block, plug, newSP, space=MSpace.kTransform, balance=True):
+        saved = MPoint(_block_value(block, "scalePivot", (0.0, 0.0, 0.0)))
+        value = self.applyScaleLocksPivot(MPoint(newSP), saved)
+        if not self._plug_free(plug):
+            value = MVector(saved.x, saved.y, saved.z)
+        self._set_block(block, "scalePivot", (value.x, value.y, value.z))
+        if balance:
+            temp = MPxTransformationMatrix(self._matrix())
+            temp.setScalePivot(MPoint(value.x, value.y, value.z), space, True)
+            t = temp.scalePivotTranslation()
+            self._set_block(block, "scalePivotTranslate", (t.x, t.y, t.z))
+        return None
+
+    def checkAndSetRotatePivotTranslation(self, block, plug, newPT, space=MSpace.kTransform):
+        saved = MVector(_block_value(block, "rotatePivotTranslate", (0.0, 0.0, 0.0)))
+        value = self.applyRotatePivotLocksTranslate(MVector(newPT), saved)
+        if not self._plug_free(plug):
+            value = saved
+        self._set_block(block, "rotatePivotTranslate", (value.x, value.y, value.z))
+        return None
+
+    def checkAndSetScalePivotTranslation(self, block, plug, newPT, space=MSpace.kTransform):
+        saved = MVector(_block_value(block, "scalePivotTranslate", (0.0, 0.0, 0.0)))
+        value = self.applyScaleLocksPivotTranslate(MVector(newPT), saved)
+        if not self._plug_free(plug):
+            value = saved
+        self._set_block(block, "scalePivotTranslate", (value.x, value.y, value.z))
+        return None
+
+    # Dirty calls: mark the part that has to be rebuilt, and the whole matrix when asked.
+
+    @staticmethod
+    def _same3(first, second, tolerance=1e-10):
+        return (abs(float(first[0]) - float(second[0])) <= tolerance
+                and abs(float(first[1]) - float(second[1])) <= tolerance
+                and abs(float(first[2]) - float(second[2])) <= tolerance)
+
+    def _mark_dirty(self, section):
+        sections = getattr(self, "_dirty_sections", None)
+        if sections is None:
+            sections = self._dirty_sections = set()
+        sections.add(section)
+        return None
+
+    def dirtyMatrix(self):
+        self._matrix_dirty = True
+        return self._mark_dirty("matrix")
+
+    def dirtyTranslation(self, saved):
+        if not self._same3(self._matrix().translation(), saved):
+            self._mark_dirty("translation")
+        return None
+
+    def dirtyRotation(self, saved):
+        current = MQuaternion(self._matrix().rotation())
+        if not current.isEquivalent(MEulerRotation(saved).asQuaternion(), 1e-10):
+            self._mark_dirty("rotation")
+        return None
+
+    def dirtyScale(self, saved):
+        if not self._same3(self._matrix().scale(), saved):
+            self._mark_dirty("scale")
+        return None
+
+    def dirtyShear(self, saved):
+        if not self._same3(self._matrix().shear(), saved):
+            self._mark_dirty("shear")
+        return None
+
+    def dirtyRotateOrientation(self, saved):
+        current = MQuaternion(self._matrix().rotationOrientation())
+        if not current.isEquivalent(MEulerRotation(saved).asQuaternion(), 1e-10):
+            self._mark_dirty("rotateOrientation")
+        return None
+
+    def dirtyScalePivot(self, saved):
+        if not self._same3(self._matrix().scalePivot(), saved):
+            self._mark_dirty("scalePivot")
+        return None
+
+    def dirtyRotatePivot(self, saved):
+        if not self._same3(self._matrix().rotatePivot(), saved):
+            self._mark_dirty("rotatePivot")
+        return None
+
+    def dirtyScalePivotTranslation(self, saved):
+        if not self._same3(self._matrix().scalePivotTranslation(), saved):
+            self._mark_dirty("scalePivotTranslation")
+        return None
+
+    def dirtyRotatePivotTranslation(self, saved):
+        if not self._same3(self._matrix().rotatePivotTranslation(), saved):
+            self._mark_dirty("rotatePivotTranslation")
         return None
 
     # Limits.
