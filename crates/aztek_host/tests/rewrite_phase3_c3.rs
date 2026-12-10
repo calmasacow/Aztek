@@ -219,3 +219,128 @@ fn rewrite_phase3_c3() {
     other_deltas();
     message_surface();
 }
+
+fn control_surface() {
+    expect(
+        r#"
+names = "isValid playbackMode setPlaybackMode viewMode setViewMode playbackBy setPlaybackBy minTime maxTime setMinTime setMaxTime setMinMaxTime animationStartTime animationEndTime setAnimationStartTime setAnimationEndTime setAnimationStartEndTime currentTime setCurrentTime playbackSpeed setPlaybackSpeed playForward playBackward isPlaying isScrubbing stop autoKeyMode setAutoKeyMode globalInTangentType setGlobalInTangentType globalOutTangentType setGlobalOutTangentType weightedTangents setWeightedTangents className".split()
+print(len(names), [n for n in names if not hasattr(oma.MAnimControl, n)])
+print(oma.MAnimControl.__module__, "aztek.api" in "".join(c.__module__ for c in oma.MAnimControl.__mro__))
+c = oma.MAnimControl
+print(c.kPlaybackOnce, c.kPlaybackLoop, c.kPlaybackOscillate, c.kPlaybackViewAll, c.kPlaybackViewActive)
+print(c.isValid(), c.setPlaybackMode(c.kPlaybackOscillate).statusCode(), c.playbackMode())
+print(c.setViewMode(c.kPlaybackViewActive).statusCode(), c.viewMode())
+print(c.setMinTime(om.MTime(1.0)).statusCode(), c.setMaxTime(om.MTime(24.0)).statusCode(), c.minTime().value, c.maxTime().value)
+print(c.setMinMaxTime(om.MTime(2.0), om.MTime(12.0)).statusCode(), c.minTime().value, c.maxTime().value)
+print(c.setAnimationStartTime(om.MTime(3.0)).statusCode(), c.setAnimationEndTime(om.MTime(30.0)).statusCode(), c.animationStartTime().value, c.animationEndTime().value)
+print(c.setAnimationStartEndTime(om.MTime(4.0), om.MTime(40.0)).statusCode(), c.animationStartTime().value, c.animationEndTime().value)
+print(c.setCurrentTime(om.MTime(6.0)).statusCode(), c.currentTime().value)
+print(c.setPlaybackSpeed(0.5).statusCode(), c.playbackSpeed(), c.setPlaybackBy(2.0).statusCode(), c.playbackBy())
+print(c.setAutoKeyMode(True).statusCode(), c.autoKeyMode(), c.setAutoKeyMode(False).statusCode(), c.autoKeyMode())
+print(c.setGlobalInTangentType(4).statusCode(), c.globalInTangentType(), c.setGlobalOutTangentType(11).statusCode(), c.globalOutTangentType())
+print(c.setWeightedTangents(True).statusCode(), c.weightedTangents(), c.setWeightedTangents(False).statusCode(), c.weightedTangents())
+print(c.playForward().statusCode(), c.isPlaying(), c.stop().statusCode(), c.isPlaying(), c.isScrubbing())
+print(oma.MAnimCurveChange.__module__, [n for n in "undoIt redoIt isInteractive setInteractive className".split() if not hasattr(oma.MAnimCurveChange, n)])
+print(len("isAnimated findAnimatedPlugs findAnimation findSetDrivenKeyAnimation findConstraint findAnimatablePlugs className".split()),
+      [n for n in "isAnimated findAnimatedPlugs findAnimation findSetDrivenKeyAnimation findConstraint findAnimatablePlugs className".split() if not hasattr(oma.MAnimUtil, n)])
+"#,
+        &[
+            "35 []",
+            "aztek.OpenAztekAnim False",
+            "0 1 2 0 1",
+            "True 0 2",
+            "0 1",
+            "0 0 1.0 24.0",
+            "0 2.0 12.0",
+            "0 0 2.0 30.0",
+            "0 2.0 40.0",
+            "0 6.0",
+            "0 0.5 0 2.0",
+            "0 True 0 False",
+            "0 4 0 11",
+            "0 True 0 False",
+            "0 True 0 False False",
+            "aztek.OpenAztekAnim []",
+            "7 []",
+        ],
+    );
+}
+
+fn curve_change_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+cmds.setKeyframe(cube, attribute="tx", time=1, value=0)
+change = oma.MAnimCurveChange(om.MStatus())
+print(change.className(), change.isInteractive(), change.setInteractive(True), change.isInteractive())
+sel = om.MSelectionList(); sel.add(cube + ".tx"); plug = om.MPlug(); sel.getPlug(0, plug)
+fn = oma.MFnAnimCurve(plug)
+print(cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+fn.addKey(om.MTime(5.0), 10.0, change=change)
+print(cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print(change.undoIt().statusCode(), cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print(change.redoIt().statusCode(), cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print([round(v, 1) for v in cmds.keyframe(cube, attribute="tx", q=True, valueChange=True)])
+"#,
+        &[
+            "MAnimCurveChange False None True",
+            "1",
+            "2",
+            "0 1",
+            "0 2",
+            "[0.0, 10.0]",
+        ],
+    );
+}
+
+fn util_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+print(oma.MAnimUtil.isAnimated(node), oma.MAnimUtil.isAnimated(node, True))
+cmds.setKeyframe(cube, attribute="tx", time=1, value=0)
+print(oma.MAnimUtil.isAnimated(node))
+plugs = om.MPlugArray()
+print(oma.MAnimUtil.findAnimatedPlugs(node, plugs), plugs.length(), plugs[0].partialName())
+print(oma.MAnimUtil.isAnimated(plugs[0], False))
+anims = om.MObjectArray()
+print(oma.MAnimUtil.findAnimation(plugs[0], anims), anims.length(), om.MFnDependencyNode(anims[0]).name())
+sel = om.MSelectionList(); sel.add(cube)
+animatable = om.MPlugArray()
+print(oma.MAnimUtil.findAnimatablePlugs(sel, animatable), animatable.length() > 0)
+# A set-driven key: ty driven by the animated tx.
+cmds.setDrivenKeyframe(cube + ".ty", cd=cube + ".tx", dv=0, v=0)
+sdk_curves, drivers = om.MObjectArray(), om.MPlugArray()
+print(oma.MAnimUtil.findSetDrivenKeyAnimation(om.MSelectionList().add(cube + ".ty").getPlug(0), sdk_curves, drivers),
+      sdk_curves.length() > 0, drivers.length() > 0)
+# A constraint driving translate: the constraint and its targets.
+a = cmds.spaceLocator(n="targetA")[0]
+made = cmds.parentConstraint(a, cube)[0]
+cons = om.MObject(); targets = om.MObjectArray()
+found = oma.MAnimUtil.findConstraint(om.MSelectionList().add(cube + ".translate").getPlug(0), cons, targets)
+print(found, cons.isNull(), targets.length(), om.MFnDependencyNode(cons).name() == made)
+"#,
+        &[
+            "False False",
+            "True",
+            "True 1 tx",
+            "True",
+            "True 1 pCube1_translateX",
+            "True True",
+            "True True True",
+            "True False 1 True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_control() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    control_surface();
+    curve_change_behavior();
+    util_behavior();
+}
