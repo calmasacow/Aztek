@@ -25,6 +25,10 @@ check `isinstance` against a 2.0 class, and do not rely on `_to1` `__class__` co
 Complete rewrite: never copy, fork or wrap 2.0 code into 1.0. Write every 1.0 class and method from the C++ reference
 manifest and the 1.0 tests. A private 1.0 helper module is original code, not a renamed copy of a 2.0 module.
 
+Parallel local work: run every cargo and test command through `tools/ci/limited-cargo.sh` with a distinct
+`AZTEK_CPU_SET` of 2-4 cores per agent. It caps the address space at 12 GB, build jobs at 2 and test threads at 1. Run
+one test binary at a time; never run `cargo test --workspace` while another agent is building.
+
 Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
 and point at that document. Phase 1 status and blockers are in `docs/openmaya_1_0/PILOT_FINDINGS.md`; do not restart a
 blocked class group until the plan records the bridge or the go-ahead.
