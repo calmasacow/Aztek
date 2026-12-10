@@ -953,3 +953,126 @@ print(copy.descriptor().name(), copy.getVertexBuffer())
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_field_function_sets() {
+    aztek_init();
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+import maya.OpenMayaFX as fx
+
+cmds.newScene()
+def obj(name):
+    sel = om.MSelectionList(); sel.add(name); node = om.MObject(); sel.getDependNode(0, node); return node
+
+cmds.gravity(n="grav")
+g = fx.MFnGravityField(obj("grav"))
+print(fx.MFnGravityField.className(), g.type())
+d = g.direction()
+print(d.x, d.y, d.z)
+g.setDirection(om.MVector(1, 0, 0))
+d = g.direction()
+print(d.x, d.y, d.z)
+f = fx.MFnField(obj("grav"))
+print(f.magnitude(), f.attenuation(), f.maxDistance(), f.useMaxDistance(), f.perVertex(), f.isFalloffCurveConstantOne(), f.falloffCurve(0.5))
+f.setMagnitude(12.0); f.setAttenuation(0.5); f.setMaxDistance(8.0); f.setUseMaxDistance(True)
+print(f.magnitude(), f.attenuation(), f.maxDistance(), f.useMaxDistance())
+try:
+    f.getForceAtPoint([], [], [], [], 0.04)
+    print("forced")
+except RuntimeError:
+    print("no force")
+
+cmds.uniform(n="uni")
+u = fx.MFnUniformField(obj("uni"))
+u.setDirection(om.MVector(0, 1, 0))
+d = u.direction()
+print(d.x, d.y, d.z)
+
+cmds.vortex(n="vor")
+v = fx.MFnVortexField(obj("vor"))
+v.setAxis(om.MVector(0, 0, 1))
+a = v.axis()
+print(a.x, a.y, a.z)
+
+cmds.drag(n="drg")
+r = fx.MFnDragField(obj("drg"))
+print(r.useDirection())
+r.setUseDirection(True)
+print(r.useDirection())
+r.setDirection(om.MVector(1, 1, 0))
+d = r.direction()
+print(d.x, d.y, d.z)
+
+cmds.newton(n="new")
+n = fx.MFnNewtonField(obj("new"))
+print(n.minDistance())
+n.setMinDistance(2.5)
+print(n.minDistance())
+
+cmds.turbulence(n="tur")
+t = fx.MFnTurbulenceField(obj("tur"))
+print(t.frequency(), t.phase())
+t.setFrequency(3.0); t.setPhase(2.5)
+print(t.frequency(), t.phase())
+
+cmds.air(n="air")
+a = fx.MFnAirField(obj("air"))
+print(a.speed(), a.inheritVelocity())
+a.setSpeed(7.0); a.setInheritVelocity(0.25)
+print(a.speed(), a.inheritVelocity())
+for call in (a.inheritRotation, a.componentOnly, a.spread, a.enableSpread):
+    try:
+        call()
+        print("read")
+    except RuntimeError:
+        print("not implemented")
+
+cmds.volumeAxis(n="vol")
+vol = fx.MFnVolumeAxisField(obj("vol"))
+print(vol.speedAlongAxis(), vol.speedAroundAxis(), vol.speedAwayFromAxis())
+vol.setSpeedAlongAxis(1.5); vol.setSpeedAroundAxis(2.5); vol.setSpeedAwayFromAxis(3.5)
+print(vol.speedAlongAxis(), vol.speedAroundAxis(), vol.speedAwayFromAxis())
+vol.setDirection(om.MVector(0, 0, 1))
+d = vol.direction()
+print(d.x, d.y, d.z)
+
+cmds.radial(n="rad")
+rad = fx.MFnRadialField(obj("rad"))
+try:
+    rad.radialType()
+    print("radial type")
+except RuntimeError:
+    print("not implemented")
+"#,
+        &[
+            "MFnGravityField 256",
+            "0.0 -1.0 0.0",
+            "1.0 0.0 0.0",
+            "9.8 0.0 20.0 False False True 1.0",
+            "12.0 0.5 8.0 True",
+            "no force",
+            "0.0 1.0 0.0",
+            "0.0 0.0 1.0",
+            "False",
+            "True",
+            "1.0 1.0 0.0",
+            "0.2",
+            "2.5",
+            "1.0 0.0",
+            "3.0 2.5",
+            "5.0 0.0",
+            "7.0 0.25",
+            "not implemented",
+            "not implemented",
+            "not implemented",
+            "not implemented",
+            "0.0 0.0 1.0",
+            "1.5 2.5 3.5",
+            "0.0 0.0 1.0",
+            "not implemented",
+        ],
+    );
+}
