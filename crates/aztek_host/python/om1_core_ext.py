@@ -425,7 +425,7 @@ class MTypeId:
 
     def prefix(self, status=None):
         _st(status)
-        return self._prefix
+        return getattr(self, "_prefix", 0)
 
     def __eq__(self, other):
         return hasattr(other, "_id") and self._id == other._id
@@ -438,6 +438,10 @@ class MTypeId:
 
     def __int__(self):
         return self._id
+
+    @staticmethod
+    def className():
+        return "MTypeId"
 
     def __repr__(self):
         return "aztek.OpenAztek.MTypeId(0x%x)" % self._id
@@ -741,6 +745,9 @@ class MObject:
     def apiTypeStr(self):
         return _FN_NAME_FOR_VALUE.get(self.apiType(), "kInvalid")
 
+    def isApiTypeStr(self, name):
+        return self.apiTypeStr() == str(name)
+
     def hasFn(self, fn):
         if fn in (MFn.kBase, MFn.kNamedObject, MFn.kModel):
             return self._kind is not None
@@ -915,6 +922,15 @@ class MObjectArray(_Array):
     _item = staticmethod(lambda x: MObject(x))
     _blank = staticmethod(MObject)
 
+    def isSizeIncrement(self):
+        return False
+
+    def setSizeIncrement(self, value):
+        return None
+
+    def sizeIncrement(self):
+        return 0
+
     @staticmethod
     def className():
         return "MObjectArray"
@@ -965,7 +981,7 @@ class MDagPath:
 
     def set(self, source):
         self._nodes = list(source._nodes)
-        return self
+        return None
 
     def assign(self, source):
         self._nodes = list(source._nodes)
@@ -1073,16 +1089,19 @@ class MDagPath:
             _fail("(kInvalidParameter): Object does not exist")
         self._nodes.append(node_id)
         _st(status)
-        return self
+        return None
 
     def pop(self, count=1, status=None):
         count = int(count)
-        if count < 1 or count > len(self._nodes):
+        if count == 0:
+            _st(status)
+            return None
+        if count < 0 or count > len(self._nodes):
             _st(status, MStatus.kInvalidParameter)
             _fail("(kInvalidParameter): Cannot pop that many")
         del self._nodes[len(self._nodes) - count :]
         _st(status)
-        return self
+        return None
 
     def fullPathName(self, status=None):
         if not self.isValid():
@@ -1265,6 +1284,15 @@ class MDagPathArray(_Array):
         return _TWO_CLASSES.get(type(self).__name__, type(self))
     _item = staticmethod(lambda x: MDagPath(x))
     _blank = staticmethod(MDagPath)
+
+    def isSizeIncrement(self):
+        return False
+
+    def setSizeIncrement(self, value):
+        return None
+
+    def sizeIncrement(self):
+        return 0
 
     @staticmethod
     def className():
@@ -1476,6 +1504,10 @@ class MPlug:
     def info(self, status=None):
         _st(status)
         return MString(self.name())
+
+    def isInfo(self, status=None):
+        _st(status)
+        return False
 
     def node(self, status=None):
         _st(status)
@@ -2034,7 +2066,7 @@ class MPlug:
                 out.append(self._value())
         else:
             _put(out, self.asDouble() if not isinstance(getattr(out, "cast", None), int) else self.asInt())
-        return MStatus()
+        return None
 
     getValueAsDouble = getValue
     getValueAsInt = getValue
@@ -2105,6 +2137,15 @@ class MPlugArray(_Array):
         return _TWO_CLASSES.get(type(self).__name__, type(self))
     _item = staticmethod(lambda x: MPlug(x))
     _blank = staticmethod(MPlug)
+
+    def isSizeIncrement(self):
+        return False
+
+    def setSizeIncrement(self, value):
+        return None
+
+    def sizeIncrement(self):
+        return 0
 
     @staticmethod
     def className():
@@ -2248,7 +2289,10 @@ def _parse_selection_item(text):
         if not found:
             _fail("(kInvalidParameter): Object does not exist")
         return [_SelectionItem(_node_id_named(name)) for name in found]
-    return [_SelectionItem(_node_id_named(text))]
+    node_id = _node_id_named(text)
+    if not node_id:
+        _fail("(kInvalidParameter): Object does not exist")
+    return [_SelectionItem(node_id)]
 
 
 class MSelectionList:
@@ -2294,7 +2338,10 @@ class MSelectionList:
             return [_SelectionItem(item._node, plug=MPlug(item))]
         if isinstance(item, (tuple, list)) and len(item) == 2:
             path, component = item
-            leaf = path._leaf() if isinstance(path, MDagPath) else _check_node(path)
+            if isinstance(path, str):
+                leaf = _node_id_named(path)
+            else:
+                leaf = path._leaf() if isinstance(path, MDagPath) else _check_node(path)
             if component is None or component.isNull():
                 return [_SelectionItem(leaf)]
             return [_SelectionItem(_shape_below(leaf), comp=_component_object(component._fn, component._comp))]
@@ -2395,11 +2442,18 @@ class MSelectionList:
         return self
 
     def hasItem(self, item, *rest):
-        wanted = self._items_of(item) if not rest else self._items_of((item, rest[0]))
+        try:
+            wanted = self._items_of(item) if not rest else self._items_of((item, rest[0]))
+        except RuntimeError:
+            return False
         return all(any(held.same(entry) for held in self._items) for entry in wanted)
 
     def hasItemPartly(self, path, component, status=None):
-        wanted = self._items_of((path, component))
+        try:
+            wanted = self._items_of((path, component))
+        except RuntimeError:
+            _st(status)
+            return False
         for entry in wanted:
             for held in self._items:
                 if held.node == entry.node and held.comp is not None and held.comp._fn == entry.comp._fn and set(held.comp._comp) & set(entry.comp._comp):
@@ -2510,13 +2564,19 @@ class MDGContext:
         held = _CONTEXT_STATE["current"]
         return MDGContext(held) if held is not None else MDGContext()
 
+    def _is_normal(self):
+        if hasattr(self, "_normal"):
+            return self._normal
+        return getattr(self, "_time", None) is None
+
     def isNormal(self, status=None):
         _st(status)
-        return self._normal
+        return self._is_normal()
 
     def getTime(self, out=None, status=None):
         _st(status)
-        made = MTime(self._time) if self._time is not None else MTime(0.0)
+        held_time = getattr(self, "_time", None)
+        made = MTime(held_time) if held_time is not None else MTime(0.0)
         if out is not None:
             if isinstance(out, MTime):
                 out._value = made._value
@@ -2532,13 +2592,15 @@ class MDGContext:
     def isCurrent(self, status=None):
         held = _CONTEXT_STATE["current"]
         _st(status)
-        if self._normal:
+        if self._is_normal():
             return held is None
-        return held is not None and held._normal == self._normal and (held._time is None or self._time is None or held._time._value == self._time._value)
+        mine = getattr(self, "_time", None)
+        theirs = getattr(held, "_time", None) if held is not None else None
+        return held is not None and not held._is_normal() and (theirs is None or mine is None or theirs._value == mine._value)
 
     def makeCurrent(self, status=None):
         previous = MDGContext.current()
-        _CONTEXT_STATE["current"] = None if self._normal else MDGContext(self)
+        _CONTEXT_STATE["current"] = None if self._is_normal() else MDGContext(self)
         _st(status)
         return previous
 
@@ -2547,7 +2609,7 @@ class MDGContext:
         return "MDGContext"
 
     def __repr__(self):
-        return "aztek.OpenAztek.MDGContext(normal)" if self._normal else "aztek.OpenAztek.MDGContext(%r)" % (self._time,)
+        return "aztek.OpenAztek.MDGContext(normal)" if self._is_normal() else "aztek.OpenAztek.MDGContext(%r)" % (getattr(self, "_time", None),)
 
 
 class MDGContextGuard:
@@ -2568,6 +2630,10 @@ class MDGContextGuard:
         if self._previous is not None:
             self._previous.makeCurrent()
             self._previous = None
+
+    @staticmethod
+    def className():
+        return "MDGContextGuard"
 
     def __del__(self):
         try:
@@ -2993,7 +3059,7 @@ class MDagModifier(MDGModifier):
             target = _check_node(new_parent)
         self._queue(lambda: move(target), lambda: move(was))
         _st(status)
-        return None
+        return self
 
     @staticmethod
     def className():
@@ -3019,6 +3085,18 @@ class MURI:
             self.copy(source)
         elif source is not None:
             self.setURI(source)
+
+    _ALIASES = {
+        "_has_authority": "_hasAuthority", "_has_query": "_hasQuery", "_has_fragment": "_hasFragment",
+        "_has_password": "_hasPassword", "_authority_ok": "_authorityOk", "_value_sep": "_valueSep",
+        "_pair_sep": "_pairSep",
+    }
+
+    def __getattr__(self, name):
+        alias = MURI._ALIASES.get(name)
+        if alias is not None and alias in self.__dict__:
+            return self.__dict__[alias]
+        raise AttributeError(name)
 
     def clear(self):
         self._scheme = ""
@@ -3946,6 +4024,14 @@ class MGlobal:
     @staticmethod
     def selectFromScreen(*args):
         return False
+
+    @staticmethod
+    def getLiveList(dest=None):
+        made = MSelectionList()
+        if dest is not None:
+            dest.copy(made)
+            return None
+        return made
 
     @staticmethod
     def getHiliteList(dest=None):
@@ -5061,6 +5147,21 @@ class MStringArray(_Array):
         return _TWO_CLASSES.get(type(self).__name__, type(self))
     _item = staticmethod(lambda x: MString(x))
     _blank = staticmethod(MString)
+
+    def indexOf(self, value):
+        try:
+            return self.index(value)
+        except ValueError:
+            return -1
+
+    def isSizeIncrement(self):
+        return False
+
+    def setSizeIncrement(self, value):
+        return None
+
+    def sizeIncrement(self):
+        return 0
 
     def __str__(self):
         return "[%s]" % ", ".join(str(value) for value in self)
