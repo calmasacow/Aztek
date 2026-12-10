@@ -392,6 +392,10 @@ class MMessage:
     kDoAction = 2
 
     @staticmethod
+    def className():
+        return "MMessage"
+
+    @staticmethod
     def removeCallback(id):
         id = int(id)
         record = _cb_regs.pop(id, None)
@@ -507,6 +511,10 @@ class MSceneMessage(MMessage):
     kLast = 51
 
     @staticmethod
+    def className():
+        return "MSceneMessage"
+
+    @staticmethod
     def _add(kind, msg, function, client):
         return _cb_add(kind, function, client, {"kind": "scene", "msg": int(msg)})
 
@@ -545,6 +553,10 @@ class MSceneMessage(MMessage):
 
 
 class MConditionMessage(MMessage):
+    @staticmethod
+    def className():
+        return "MConditionMessage"
+
     @staticmethod
     def addConditionCallback(condition, function, clientData=None):
         name = str(condition)
@@ -638,6 +650,10 @@ class MDagMessage(MMessage):
     kInstanceAdded = 5
     kInstanceRemoved = 6
     kLast = 7
+
+    @staticmethod
+    def className():
+        return "MDagMessage"
 
     kScaleX = 1 << 0
     kScaleY = 1 << 1
@@ -769,6 +785,10 @@ class MDagMessage(MMessage):
 
 class MEventMessage(MMessage):
     @staticmethod
+    def className():
+        return "MEventMessage"
+
+    @staticmethod
     def addEventCallback(eventName, function, clientData=None):
         if not callable(function):
             _fail("(kInvalidParameter): The callback is not callable")
@@ -817,6 +837,10 @@ class MNodeMessage(MMessage):
     kMakeKeyable = 1
     kMakeUnkeyable = 2
     kKeyChangeLast = 3
+
+    @staticmethod
+    def className():
+        return "MNodeMessage"
 
     @staticmethod
     def _add(what, kind, node, function, client):
@@ -1224,6 +1248,10 @@ class MCommandResult:
     kMatrix = 11
     kMatrixArray = 12
 
+    @staticmethod
+    def className():
+        return "MCommandResult"
+
     def __init__(self):
         self._v = None
 
@@ -1593,6 +1621,10 @@ class MProfiler:
 class MArgList:
     """A command's arguments: the token list, its typed reads and the out arguments 1.0 fills."""
 
+    @staticmethod
+    def className():
+        return "MArgList"
+
     def __init__(self, items=None):
         self._a = list(items) if items is not None else []
 
@@ -1765,6 +1797,10 @@ class MSyntax:
     kSelectionList = 3
     kLastObjectFormat = 4
 
+    @staticmethod
+    def className():
+        return "MSyntax"
+
     def __init__(self):
         self._flags = []
         self._args = []
@@ -1878,6 +1914,10 @@ def _value_kind(arg_type):
 
 class MArgParser:
     """A syntax and an argument list, parsed: the flags used, their values, and the positional arguments."""
+
+    @staticmethod
+    def className():
+        return "MArgParser"
 
     def __init__(self, syntax=None, args=None, status=None):
         self._syntax = syntax if syntax is not None else MSyntax()
@@ -2069,6 +2109,10 @@ class MArgParser:
 class MArgDatabase(MArgParser):
     """The argument parser's database view: positional arguments as selection lists."""
 
+    @staticmethod
+    def className():
+        return "MArgDatabase"
+
     def getObjectList(self, sel=None):
         result = MSelectionList()
         for name in self.getObjectStrings():
@@ -2252,8 +2296,13 @@ class MPxNode:
         self._type_name = ""
         self._internal = {}
         self._mp_safe = False
+        self._do_not_write = False
         self._exist_in = True
         self._exist_out = True
+
+    @staticmethod
+    def className():
+        return "MPxNode"
 
     # The node behind the instance.
 
@@ -2441,6 +2490,20 @@ class MPxNode:
         self._mp_safe = bool(isMPSafe)
         return None
 
+    def setMPSafe(self, isMPSafe):
+        return self._setMPSafe(isMPSafe)
+
+    def setDoNotWrite(self, flag):
+        self._do_not_write = bool(flag)
+        return None
+
+    def doNotWrite(self, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return bool(self._do_not_write)
+
+    def forceCache(self):
+        return self._forceCache(None)
+
     def _forceCache(self, context):
         time = context.getTime() if context is not None and hasattr(context, "getTime") else MTime()
         return MDataBlock({}, {}, {}, time)
@@ -2459,6 +2522,10 @@ class MPxCommand:
     kLong = 1
     kString = 2
     kNoArg = 3
+
+    @staticmethod
+    def className():
+        return "MPxCommand"
 
     _result = None
     _has_result = False
@@ -3771,13 +3838,14 @@ class MPxImageFile:
 # documented member list is what dir() on the class shows in the reference.
 _SURFACE_HIDDEN = frozenset((
     "addExternalContentForFileAttr", "configCache", "connectionBroken", "connectionMade", "copyInternalData",
-    "dependsOn", "getCacheSetup", "getExternalContent", "getFilesToArchive", "getInternalValue",
-    "getInternalValueInContext", "hasInvalidationRangeTransformation", "internalArrayCount", "isPassiveOutput",
-    "isTrackingTopology", "kDefaultScheduling", "kGloballySerial", "kGloballySerialize", "kParallel", "kSerial",
-    "kSerialize", "kUntrusted", "legalConnection", "legalDisconnection", "passThroughToMany", "passThroughToOne",
-    "postEvaluation", "preEvaluation", "schedulingType", "setDependentsDirty", "setExistWithoutInConnections",
-    "setExistWithoutOutConnections", "setExternalContent", "setExternalContentForFileAttr", "setInternalValue",
-    "setInternalValueInContext", "shouldSave", "transformInvalidationRange",
+    "dependsOn", "doNotWrite", "forceCache", "getCacheSetup", "getExternalContent", "getFilesToArchive",
+    "getInternalValue", "getInternalValueInContext", "hasInvalidationRangeTransformation", "internalArrayCount",
+    "isPassiveOutput", "isTrackingTopology", "kDefaultScheduling", "kGloballySerial", "kGloballySerialize",
+    "kParallel", "kSerial", "kSerialize", "kUntrusted", "legalConnection", "legalDisconnection",
+    "passThroughToMany", "passThroughToOne", "postEvaluation", "preEvaluation", "schedulingType",
+    "setDependentsDirty", "setDoNotWrite", "setExistWithoutInConnections", "setExistWithoutOutConnections",
+    "setExternalContent", "setExternalContentForFileAttr", "setInternalValue", "setInternalValueInContext",
+    "setMPSafe", "shouldSave", "transformInvalidationRange",
 ))
 
 
@@ -3808,6 +3876,10 @@ class MPxSurfaceShape(MPxNode, metaclass=_SurfaceShapeMeta):
     kUTangent = 1
     kVTangent = 2
     kUVNTriad = 3
+
+    @staticmethod
+    def className():
+        return "MPxSurfaceShape"
 
     def __init__(self):
         MPxNode.__init__(self)
@@ -4107,6 +4179,20 @@ class MPxAssembly(MPxNode):
     @staticmethod
     def className():
         return "MPxAssembly"
+
+    def forceCache(self):
+        return MDataBlock()
+
+    def setDoNotWrite(self, flag):
+        self._do_not_write = bool(flag)
+        return None
+
+    def doNotWrite(self, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return bool(self._do_not_write)
+
+    def setMPSafe(self, isMPSafe):
+        return self._setMPSafe(isMPSafe)
 
     def type(self):
         return MPxNode.kAssembly
