@@ -1333,3 +1333,42 @@ print(fx.MPxSpringNode.className(), spring.applySpringLaw(10.0, 1.0, 1.0, 1.0, 1
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_all_classes_present() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+import maya.OpenMayaFX as fx
+
+render = """MRenderTargetDescription MRenderTargetLegacy MRenderTargetManager MRenderUtil MRenderUtilities MRenderView
+MRenderer MRenderingInfo MSamplerState MSamplerStateDesc MSceneRender MSelectionContext MSelectionInfo MShaderInstance
+MShaderManager MStateManager MStencilOpDesc MSubSceneContainer MSwatchRenderBase MSwatchRenderRegister MTargetBlendDesc
+MTexture MTextureArguments MTextureManager MUIDrawManager MUniformParameter MUniformParameterList MUserData
+MUserRenderOperation MVaryingParameter MVaryingParameterList MVertexBuffer MVertexBufferArray MVertexBufferDescriptor
+MVertexBufferDescriptorList MViewportRenderer""".split()
+effects = """MDynSweptLine MDynSweptTriangle MDynamicsUtil MFnAirField MFnDragField MFnDynSweptGeometryData MFnField
+MFnFluid MFnGravityField MFnInstancer MFnNIdData MFnNObjectData MFnNewtonField MFnParticleSystem MFnPfxGeometry
+MFnRadialField MFnTurbulenceField MFnUniformField MFnVolumeAxisField MFnVortexField MHairSystem MPxEmitterNode
+MPxFieldNode MPxFluidEmitterNode MPxParticleAttributeMapperNode MPxSpringNode MRenderLine MRenderLineArray MnCloth
+MnObject MnParticle MnRigid MnSolver""".split()
+print(len(render), len(effects))
+print([n for n in render if not hasattr(mr, n)])
+print([n for n in effects if not hasattr(fx, n)])
+print(all(getattr(getattr(mr, n), "__module__", "") == "aztek.OpenAztekRender" for n in render))
+print(all(getattr(getattr(fx, n), "__module__", "") == "aztek.OpenAztekFX" for n in effects))
+print(hasattr(mr.MShaderInstance, "setParameter"), hasattr(mr.MUIDrawManager, "sphere"), hasattr(fx.MFnFluid, "create3D"), hasattr(fx.MPxEmitterNode, "mRate"))
+print(len([n for n in dir(mr.MUniformParameter) if n.startswith("kSemantic")]), len([n for n in dir(fx.MFnFluid) if n.startswith("k")]))
+"#,
+        &[
+            "36 33",
+            "[]",
+            "[]",
+            "True",
+            "True",
+            "True True True True",
+            "60 19",
+        ],
+    );
+}
