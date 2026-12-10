@@ -2252,8 +2252,13 @@ class MPxNode:
         self._type_name = ""
         self._internal = {}
         self._mp_safe = False
+        self._do_not_write = False
         self._exist_in = True
         self._exist_out = True
+
+    @staticmethod
+    def className():
+        return "MPxNode"
 
     # The node behind the instance.
 
@@ -2440,6 +2445,20 @@ class MPxNode:
     def _setMPSafe(self, isMPSafe):
         self._mp_safe = bool(isMPSafe)
         return None
+
+    def setMPSafe(self, isMPSafe):
+        return self._setMPSafe(isMPSafe)
+
+    def setDoNotWrite(self, flag):
+        self._do_not_write = bool(flag)
+        return None
+
+    def doNotWrite(self, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return bool(self._do_not_write)
+
+    def forceCache(self):
+        return self._forceCache(None)
 
     def _forceCache(self, context):
         time = context.getTime() if context is not None and hasattr(context, "getTime") else MTime()
