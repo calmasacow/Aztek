@@ -48,7 +48,7 @@ g.setMatrix(om.MMatrix())
 print(g.matrixIsIdentity())
 "#,
         &[
-            "True 713",
+            "True 711",
             "True False",
             "True [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]",
             "True False True",

@@ -1192,6 +1192,14 @@ class _MatrixBase:
         return _Row(self, row)
 
     def __setitem__(self, row, values):
+        """A flat element set when the index is a number and the value a scalar, else a whole row."""
+        if isinstance(row, int) and isinstance(values, (int, float)) and not isinstance(values, bool):
+            if not 0 <= row < 16:
+                raise IndexError("matrix element out of range")
+            self._m[row] = self._conv(values)
+            return
+        if not isinstance(row, int) or not 0 <= row < 4:
+            raise IndexError("matrix row out of range")
         for column, value in enumerate(values):
             self.setElement(row, column, value)
 
