@@ -70,9 +70,10 @@ names = (
     "dirtyScalePivotTranslation", "dirtyRotatePivotTranslation", "checkAndSetTranslation",
     "checkAndSetRotation", "checkAndSetScale", "checkAndSetShear", "checkAndSetRotateOrientation",
     "checkAndSetRotatePivot", "checkAndSetRotatePivotTranslation", "checkAndSetScalePivot",
-    "checkAndSetScalePivotTranslation", "clearLimits",
+    "checkAndSetScalePivotTranslation", "clearLimits", "className",
 )
 print(all(callable(getattr(mpx.MPxTransform, n)) for n in names), len(names))
+print(mpx.MPxTransform.className())
 
 t = mpx.MPxTransform()
 T = om.MFnTransform
@@ -115,7 +116,8 @@ print(t.applyRotatePivotLocksTranslate(om.MVector(4, 5, 6), om.MVector(0, 0, 0))
 "#,
         &[
             "True",
-            "True 32",
+            "True 33",
+            "MPxTransform",
             "-2.0 4.0",
             "3.0",
             "1.0",

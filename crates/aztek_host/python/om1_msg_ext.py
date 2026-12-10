@@ -5060,6 +5060,10 @@ class MPxTransform(MPxNode):
         _status_out(status, MStatus.kSuccess)
         return MPxTransform._non_affine
 
+    @staticmethod
+    def className():
+        return "MPxTransform"
+
 
 for _n in (
     "kAssembly", "kBlendShape", "kCameraSetNode", "kClientDeviceNode", "kConstraintNode", "kDeformerNode",
