@@ -5118,6 +5118,13 @@ class MTransformationMatrix:
         _a5_status(status, MStatus.kSuccess)
         return self
 
+    def shearBy(self, values, space=None, status=None):
+        numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        for i in range(3):
+            self._sh[i] *= numbers[i]
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
     def rotation(self):
         return MQuaternion(self._q)
 
