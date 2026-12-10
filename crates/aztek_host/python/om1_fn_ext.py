@@ -8306,10 +8306,16 @@ class MFnNurbsCurve(MFnDagNode):
             return p
         return (p, r["param"])
 
-    def getParamAtPoint(self, point, tolerance=1e-3, space=MSpace.kObject):
+    def getParamAtPoint(self, point, param=None, tolerance=1e-3, space=MSpace.kObject):
+        # The 1.0 call gives the parameter through a script pointer as the second argument.
+        if isinstance(param, (int, float)) and not isinstance(param, bool):
+            param, tolerance = None, float(param)
         p, t = MFnNurbsCurve.closestPoint(self, point, False, tolerance, space)
         if p.distanceTo(MPoint(point)) > max(tolerance, 1e-3):
             _fn_fail(status="kFailure", message="(kFailure): Point is not on the curve")
+        if param is not None and hasattr(param, "v") and isinstance(getattr(param, "v"), list):
+            _fn_out(param, t)
+            return None
         return t
 
     def isPointOnCurve(self, point, tolerance=1e-3, space=MSpace.kObject):

@@ -4544,7 +4544,8 @@ class MGlobal:
 
     @staticmethod
     def _open_error_log():
-        if _GLOBAL_STATE["error_file"] is None:
+        handle = _GLOBAL_STATE["error_file"]
+        if handle is None or handle.closed:
             _GLOBAL_STATE["error_file"] = open(_GLOBAL_STATE["error_path"], "a", encoding="utf-8")
 
     @staticmethod
