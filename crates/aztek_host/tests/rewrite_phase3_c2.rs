@@ -291,3 +291,87 @@ print(other.getElement(0).name(), lst.getElement(0).name())
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_uniform_parameters() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MUniformParameter.className(), mr.MUniformParameter.kTypeFloat, mr.MUniformParameter.kTypeEnvTexture, mr.MUniformParameter.kTypeEnum)
+print(mr.MUniformParameter.kSemanticUnknown, mr.MUniformParameter.kSemanticColor, mr.MUniformParameter.kSemanticWorldViewProjectionMatrix, mr.MUniformParameter.kSemanticTime, mr.MUniformParameter.kSemanticHWSHighlighting)
+data = object()
+u = mr.MUniformParameter("time", mr.MUniformParameter.kTypeFloat, mr.MUniformParameter.kSemanticTime, 2, 3, data)
+print(u.name(), u.type(), u.semantic(), u.numRows(), u.numColumns(), u.numElements(), u.userData() is data)
+print(u.isATexture(), u.keyable(), u.UIHidden(), u.getAsFloatArray(None), u.getAsFloat(None), repr(u.getAsString(None)), u.getAsBool(None), u.getAsInt(None))
+print(u.hasChanged(None), u.hasChanged(None))
+u.setAsFloatArray([1, 2, 3, 4], 3)
+print(u.getAsFloatArray(None), u.getAsFloat(None), u.hasChanged(None), u.hasChanged(None))
+u.setAsFloat(9.5)
+print(u.getAsFloat(None))
+u.setAsString("shader")
+u.setAsBool(True)
+u.setAsInt(12)
+print(u.getAsString(None), u.getAsBool(None), u.getAsInt(None))
+u.setKeyable(True)
+u.setUIHidden(True)
+u.setEnumFieldNames("a=b:c=d")
+u.setRangeMin(0.0); u.setRangeMax(2.0); u.setSoftRangeMin(0.1); u.setSoftRangeMax(1.9)
+u.setUINiceName("Time")
+print(u.keyable(), u.UIHidden())
+copy = mr.MUniformParameter(u)
+u.setAsFloat(1.0)
+print(copy.getAsFloat(None), u.getAsFloat(None), copy.keyable(), copy.UIHidden())
+copy.setDirty()
+print(copy.hasChanged(None), copy.hasChanged(None))
+t = mr.MUniformParameter("tex", mr.MUniformParameter.kType2DTexture, mr.MUniformParameter.kSemanticColorTexture)
+print(t.isATexture(), t.numElements())
+print(type(u.getPlug()).__name__, type(u.getSource()).__name__)
+
+lst = mr.MUniformParameterList()
+print(lst.length(), lst.getElement(0).name())
+lst.append(u)
+lst.append(t)
+print(lst.length(), lst.getElement(0).name(), lst.getElement(1).name())
+lst.setLength(4)
+print(lst.length(), lst.getElement(3).type())
+lst.setElement(0, t)
+print(lst.getElement(0).name(), lst.getElement(0).type())
+other = mr.MUniformParameterList(lst)
+lst.setElement(0, u)
+print(other.getElement(0).name(), lst.getElement(0).name())
+
+bufs = mr.MVertexBufferArray()
+a = object(); b = object()
+print(mr.MVertexBufferArray.className(), bufs.count(), bufs.getBuffer("a"), bufs.getName(0))
+print(bufs.addBuffer("a", a) is None, bufs.addBuffer("b", b) is None)
+print(bufs.count(), bufs.getBuffer("a") is a, bufs.getBuffer(1) is b, bufs.getName(0), bufs.getName(1), bufs.getBuffer("missing"), bufs.getName(9))
+print(bufs.clear() is None, bufs.count())
+"#,
+        &[
+            "MUniformParameter 3 8 10",
+            "0 9 25 34 59",
+            "time 3 34 2 3 6 True",
+            "False False False [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] 0.0 '' False 0",
+            "True False",
+            "[1.0, 2.0, 3.0] 1.0 True False",
+            "9.5",
+            "shader True 12",
+            "True True",
+            "9.5 1.0 True True",
+            "True False",
+            "True 1",
+            "MPlug MPlug",
+            "0 ",
+            "2 time tex",
+            "4 0",
+            "tex 5",
+            "tex time",
+            "MVertexBufferArray 0 None ",
+            "True True",
+            "2 True True a b None ",
+            "True 0",
+        ],
+    );
+}

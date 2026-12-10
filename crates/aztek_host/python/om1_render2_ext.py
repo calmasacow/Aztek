@@ -703,3 +703,333 @@ class MVaryingParameterList:
 
     def __getitem__(self, n):
         return self.getElement(n)
+
+
+class MUniformParameter:
+    """A shader uniform: its type and semantic, its value and the UI hints a swatch editor reads."""
+
+    kTypeUnknown = 0
+    kTypeBool = 1
+    kTypeInt = 2
+    kTypeFloat = 3
+    kType1DTexture = 4
+    kType2DTexture = 5
+    kType3DTexture = 6
+    kTypeCubeTexture = 7
+    kTypeEnvTexture = 8
+    kTypeString = 9
+    kTypeEnum = 10
+
+    kSemanticUnknown = 0
+    kSemanticObjectDir = 1
+    kSemanticWorldDir = 2
+    kSemanticViewDir = 3
+    kSemanticProjectionDir = 4
+    kSemanticObjectPos = 5
+    kSemanticWorldPos = 6
+    kSemanticViewPos = 7
+    kSemanticProjectionPos = 8
+    kSemanticColor = 9
+    kSemanticNormal = 10
+    kSemanticBump = 11
+    kSemanticEnvironment = 12
+    kSemanticWorldMatrix = 13
+    kSemanticWorldInverseMatrix = 14
+    kSemanticWorldInverseTransposeMatrix = 15
+    kSemanticViewMatrix = 16
+    kSemanticViewInverseMatrix = 17
+    kSemanticViewInverseTransposeMatrix = 18
+    kSemanticProjectionMatrix = 19
+    kSemanticProjectionInverseMatrix = 20
+    kSemanticProjectionInverseTransposeMatrix = 21
+    kSemanticWorldViewMatrix = 22
+    kSemanticWorldViewInverseMatrix = 23
+    kSemanticWorldViewInverseTransposeMatrix = 24
+    kSemanticWorldViewProjectionMatrix = 25
+    kSemanticWorldViewProjectionInverseMatrix = 26
+    kSemanticWorldViewProjectionInverseTransposeMatrix = 27
+    kSemanticColorTexture = 28
+    kSemanticNormalTexture = 29
+    kSemanticBumpTexture = 30
+    kSemanticNormalizationTexture = 31
+    kSemanticTranspDepthTexture = 32
+    kSemanticOpaqueDepthTexture = 33
+    kSemanticTime = 34
+    kSemanticWorldTransposeMatrix = 35
+    kSemanticViewTransposeMatrix = 36
+    kSemanticProjectionTransposeMatrix = 37
+    kSemanticWorldViewTransposeMatrix = 38
+    kSemanticWorldViewProjectionTransposeMatrix = 39
+    kSemanticViewProjectionMatrix = 40
+    kSemanticViewProjectionInverseMatrix = 41
+    kSemanticViewProjectionTransposeMatrix = 42
+    kSemanticViewProjectionInverseTransposeMatrix = 43
+    kSemanticLocalViewer = 44
+    kSemanticViewportPixelSize = 45
+    kSemanticBackgroundColor = 46
+    kSemanticFrameNumber = 47
+    kSemanticNearClipPlane = 48
+    kSemanticFarClipPlane = 49
+    kSemanticHWSPrimitiveBase = 50
+    kSemanticHWSPrimitiveCountPerInstance = 51
+    kSemanticHWSObjectLevel = 52
+    kSemanticHWSFaceLevel = 53
+    kSemanticHWSEdgeLevel = 54
+    kSemanticHWSVertexLevel = 55
+    kSemanticHWSOccluder = 56
+    kSemanticHWSFrontCCW = 57
+    kSemanticHWSInstancedDraw = 58
+    kSemanticHWSHighlighting = 59
+
+    def __init__(self, *args):
+        self._name = ""
+        self._type = MUniformParameter.kTypeUnknown
+        self._semantic = MUniformParameter.kSemanticUnknown
+        self._num_rows = 1
+        self._num_columns = 1
+        self._user_data = None
+        self._range_min = 0.0
+        self._range_max = 1.0
+        self._soft_range_min = 0.0
+        self._soft_range_max = 1.0
+        self._ui_hidden = False
+        self._enum_field_names = ""
+        self._keyable = False
+        self._ui_nice_name = ""
+        self._float_array = []
+        self._string_value = ""
+        self._bool_value = False
+        self._int_value = 0
+        self._dirty = True
+        if not args:
+            return
+        if len(args) == 1 and isinstance(args[0], MUniformParameter):
+            self._copy(args[0])
+            return
+        if len(args) >= 3:
+            self._name = str(args[0])
+            self._type = int(args[1])
+            self._semantic = int(args[2])
+            if len(args) >= 4:
+                self._num_rows = int(args[3])
+            if len(args) >= 5:
+                self._num_columns = int(args[4])
+            if len(args) >= 6:
+                self._user_data = args[5]
+            return
+        _fail("(kInvalidParameter): A uniform parameter needs a name, a type and a semantic")
+
+    @staticmethod
+    def className():
+        return "MUniformParameter"
+
+    def _copy(self, other):
+        self.__dict__.update(other.__dict__)
+        self._float_array = list(other._float_array)
+        return self
+
+    def name(self):
+        return self._name
+
+    def type(self):
+        return self._type
+
+    def semantic(self):
+        return self._semantic
+
+    def numRows(self):
+        return self._num_rows
+
+    def numColumns(self):
+        return self._num_columns
+
+    def numElements(self):
+        return self._num_rows * self._num_columns
+
+    def userData(self):
+        return self._user_data
+
+    def setRangeMin(self, rangeMin):
+        self._range_min = float(rangeMin)
+        return None
+
+    def setRangeMax(self, rangeMax):
+        self._range_max = float(rangeMax)
+        return None
+
+    def setSoftRangeMin(self, softRangeMin):
+        self._soft_range_min = float(softRangeMin)
+        return None
+
+    def setSoftRangeMax(self, softRangeMax):
+        self._soft_range_max = float(softRangeMax)
+        return None
+
+    def setUIHidden(self, hiddenState):
+        self._ui_hidden = bool(hiddenState)
+        return None
+
+    def UIHidden(self):
+        return self._ui_hidden
+
+    def setEnumFieldNames(self, fieldNames):
+        self._enum_field_names = str(fieldNames)
+        return None
+
+    def setKeyable(self, keyable):
+        self._keyable = bool(keyable)
+        return None
+
+    def keyable(self):
+        return self._keyable
+
+    def isATexture(self):
+        return MUniformParameter.kType1DTexture <= self._type <= MUniformParameter.kTypeEnvTexture
+
+    def hasChanged(self, iterator):
+        changed = self._dirty
+        self._dirty = False
+        return changed
+
+    def getAsFloatArray(self, iterator):
+        if not self._float_array:
+            return [0.0] * max(1, self.numElements())
+        return list(self._float_array)
+
+    def setAsFloatArray(self, value, maxElements):
+        self._float_array = [float(v) for v in list(value)[: int(maxElements)]]
+        self._dirty = True
+        return None
+
+    def getAsFloat(self, iterator):
+        return float(self._float_array[0]) if self._float_array else 0.0
+
+    def setAsFloat(self, value):
+        self._float_array = [float(value)]
+        self._dirty = True
+        return None
+
+    def getAsString(self, iterator):
+        return self._string_value
+
+    def setAsString(self, value):
+        self._string_value = str(value)
+        self._dirty = True
+        return None
+
+    def getAsBool(self, iterator):
+        return self._bool_value
+
+    def setAsBool(self, value):
+        self._bool_value = bool(value)
+        self._dirty = True
+        return None
+
+    def getAsInt(self, iterator):
+        return self._int_value
+
+    def setAsInt(self, value):
+        self._int_value = int(value)
+        self._dirty = True
+        return None
+
+    def setUINiceName(self, name):
+        self._ui_nice_name = str(name)
+        return None
+
+    def getPlug(self):
+        import aztek.OpenAztek as _om1
+        return _om1.MPlug()
+
+    def getSource(self):
+        import aztek.OpenAztek as _om1
+        return _om1.MPlug()
+
+    def setDirty(self):
+        self._dirty = True
+        return None
+
+
+class MUniformParameterList:
+    """An ordered list of uniform parameters."""
+
+    def __init__(self, source=None):
+        self._items = []
+        if source is not None:
+            for element in source:
+                self._items.append(MUniformParameter(element))
+
+    def append(self, element):
+        self._items.append(MUniformParameter(element))
+        return None
+
+    def length(self):
+        return len(self._items)
+
+    def setLength(self, n):
+        n = int(n)
+        if n < len(self._items):
+            del self._items[n:]
+        while len(self._items) < n:
+            self._items.append(MUniformParameter())
+        return None
+
+    def getElement(self, n):
+        n = int(n)
+        if not 0 <= n < len(self._items):
+            return MUniformParameter()
+        return MUniformParameter(self._items[n])
+
+    def setElement(self, n, p):
+        n = int(n)
+        value = MUniformParameter(p)
+        if 0 <= n < len(self._items):
+            self._items[n] = value
+        else:
+            while len(self._items) <= n:
+                self._items.append(MUniformParameter())
+            self._items[n] = value
+        return None
+
+    def __len__(self):
+        return len(self._items)
+
+    def __iter__(self):
+        return (MUniformParameter(p) for p in self._items)
+
+    def __getitem__(self, n):
+        return self.getElement(n)
+
+
+class MVertexBufferArray:
+    """Named vertex buffers, as a render item hands them to a draw."""
+
+    def __init__(self):
+        self._items = []
+
+    @staticmethod
+    def className():
+        return "MVertexBufferArray"
+
+    def count(self):
+        return len(self._items)
+
+    def getBuffer(self, nameOrIndex):
+        if isinstance(nameOrIndex, int):
+            return self._items[nameOrIndex][1] if 0 <= nameOrIndex < len(self._items) else None
+        for name, buffer in self._items:
+            if name == str(nameOrIndex):
+                return buffer
+        return None
+
+    def getName(self, index):
+        index = int(index)
+        return self._items[index][0] if 0 <= index < len(self._items) else ""
+
+    def addBuffer(self, name, buffer):
+        self._items.append((str(name), buffer))
+        return None
+
+    def clear(self):
+        self._items = []
+        return None
