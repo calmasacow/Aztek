@@ -1384,14 +1384,14 @@ import maya.OpenMayaRender as mr
 import maya.OpenMayaFX as ffx
 
 root = os.getcwd()
-while not os.path.exists(os.path.join(root, "OPENMAYA_PHASE3_CLASSES.tsv")):
+while not os.path.exists(os.path.join(root, "docs", "openmaya_work", "reference", "OpenMayaRender.md")):
     parent = os.path.dirname(root)
     if parent == root:
         break
     root = parent
 text = open(os.path.join(root, "docs", "openmaya_work", "reference", "OpenMayaRender.md")).read()
 text += open(os.path.join(root, "docs", "openmaya_work", "reference", "OpenMayaFX.md")).read()
-classes = [line.split("\t")[1] for line in open(os.path.join(root, "OPENMAYA_PHASE3_CLASSES.tsv")).read().splitlines()[1:] if line.strip()]
+classes = [line.split("\t")[1] for line in open(os.path.join(root, "docs", "openmaya_1_0", "batches3", "agent2.tsv")).read().splitlines()[1:] if line.strip()]
 
 def section(name):
     m = re.search(r"^### " + re.escape(name) + r"\s*$(.*?)(?=^### |\Z)", text, re.S | re.M)
