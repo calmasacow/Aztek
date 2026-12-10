@@ -4049,20 +4049,27 @@ class MScriptUtil:
         return int(index)
 
     @staticmethod
+    def _item(pointer, index):
+        i = int(index)
+        if isinstance(pointer, _Ptr):
+            return pointer.v[i] if i < len(pointer.v) else 0
+        return pointer[i]
+
+    @staticmethod
     def getIntArrayItem(pointer, index):
-        return int(_get(pointer, int(index)))
+        return int(MScriptUtil._item(pointer, index))
 
     getUintArrayItem = getShortArrayItem = getUshortArrayItem = getCharArrayItem = getUcharArrayItem = getIntArrayItem
 
     @staticmethod
     def getFloatArrayItem(pointer, index):
-        return float(_get(pointer, int(index)))
+        return float(MScriptUtil._item(pointer, index))
 
     getDoubleArrayItem = getFloatArrayItem
 
     @staticmethod
     def getBoolArrayItem(pointer, index):
-        return bool(_get(pointer, int(index)))
+        return bool(MScriptUtil._item(pointer, index))
 
     @staticmethod
     def _set_item(pointer, index, value):
