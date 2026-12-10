@@ -4323,6 +4323,24 @@ def _a5_quat_from_mat3(m):
     return x, y, z, w
 
 
+def _a5_is_quaternion(value):
+    return all(hasattr(value, part) for part in ("x", "y", "z", "w"))
+
+
+def _a5_quat_product(left, right):
+    """The reference's product: the left quaternion is applied first, as the left matrix is in a matrix product."""
+    a = MQuaternion(left)
+    b = MQuaternion(right)
+    x1, y1, z1, w1 = b.x, b.y, b.z, b.w
+    x2, y2, z2, w2 = a.x, a.y, a.z, a.w
+    return MQuaternion(
+        w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+        w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+        w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
+        w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+    )
+
+
 class MQuaternion:
     """A rotation as a unit quaternion: x, y, z and the scalar w."""
 
@@ -4615,7 +4633,11 @@ class MQuaternion:
     def __rmul__(self, other):
         if isinstance(other, (int, float)):
             return MQuaternion(self.x * other, self.y * other, self.z * other, self.w * other)
-        return self * other
+        if isinstance(other, _MatrixBase) or hasattr(other, "getElement"):
+            return MMatrix(other) * self.asMatrix()
+        if _a5_is_quaternion(other):
+            return _a5_quat_product(other, self)
+        return NotImplemented
 
     def __imul__(self, other):
         result = self * other
@@ -4623,18 +4645,12 @@ class MQuaternion:
         return self
 
     def __mul__(self, other):
-        if isinstance(other, MQuaternion):
-            # The reference's product applies the left quaternion first, as its matrix product does.
-            x1, y1, z1, w1 = other.x, other.y, other.z, other.w
-            x2, y2, z2, w2 = self.x, self.y, self.z, self.w
-            return MQuaternion(
-                w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
-                w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
-                w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
-                w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
-            )
-        if isinstance(other, _MatrixBase):
-            return self.asMatrix() * other
+        if _a5_is_quaternion(other):
+            return _a5_quat_product(self, other)
+        if isinstance(other, (int, float)):
+            return MQuaternion(self.x * other, self.y * other, self.z * other, self.w * other)
+        if isinstance(other, _MatrixBase) or hasattr(other, "getElement"):
+            return self.asMatrix() * MMatrix(other)
         return NotImplemented
 
     def __eq__(self, other):
@@ -4892,7 +4908,10 @@ def _a5_mat4_many(*matrices):
 
 
 class MTransformationMatrix:
-    """A transform as its parts: translation, rotation, scale, shear and the pivots the reference keeps."""
+    """A transform as its parts: translation, rotation, scale, shear and the pivots the reference keeps.
+
+    The fields are the ones the 1.0 callers that copy a transform between classes write: `_t`, `_q`, `_order`,
+    `_s`, `_sh`, `_rp`, `_rpt`, `_sp`, `_spt` and `_ro`."""
 
     kInvalid = 0
     kXYZ = 1
@@ -4905,153 +4924,141 @@ class MTransformationMatrix:
     kTolerance = 1e-10
 
     def __init__(self, source=None):
-        self._translation = MVector(0.0, 0.0, 0.0)
-        self._rotation = MEulerRotation()
-        self._order = self.kXYZ
-        self._scale = [1.0, 1.0, 1.0]
-        self._shear = [0.0, 0.0, 0.0]
-        self._rotate_pivot = MPoint(0.0, 0.0, 0.0)
-        self._scale_pivot = MPoint(0.0, 0.0, 0.0)
-        self._rotate_pivot_translation = MVector(0.0, 0.0, 0.0)
-        self._scale_pivot_translation = MVector(0.0, 0.0, 0.0)
-        self._orientation = MQuaternion()
+        self._t = MVector(0.0, 0.0, 0.0)
+        self._q = MQuaternion()
+        self._order = 0
+        self._euler = None
+        self._s = [1.0, 1.0, 1.0]
+        self._sh = [0.0, 0.0, 0.0]
+        self._rp = MVector(0.0, 0.0, 0.0)
+        self._rpt = MVector(0.0, 0.0, 0.0)
+        self._sp = MVector(0.0, 0.0, 0.0)
+        self._spt = MVector(0.0, 0.0, 0.0)
+        self._ro = MQuaternion()
         if isinstance(source, MTransformationMatrix):
-            self._copy(source)
-        elif isinstance(source, _MatrixBase):
+            self._adopt(source)
+        elif isinstance(source, _MatrixBase) or hasattr(source, "getElement"):
             self._from_matrix(source)
-
-    def __getattribute__(self, name):
-        if name not in ("__dict__", "_adopt", "__class__"):
-            state = object.__getattribute__(self, "__dict__")
-            if "_t" in state:
-                object.__getattribute__(self, "_adopt")()
-        return object.__getattribute__(self, name)
-
-    def _adopt(self):
-        """Take the state an old 1.0 wrapper copied in from a matrix object into this class's own fields."""
-        state = object.__getattribute__(self, "__dict__")
-        if "_t" not in state:
-            return
-        translation = state.pop("_t", None)
-        quaternion = state.pop("_q", None)
-        euler_order = int(state.pop("_order", 0))
-        state.pop("_euler", None)
-        scale = state.pop("_s", None)
-        shear = state.pop("_sh", None)
-        rotate_pivot = state.pop("_rp", None)
-        rotate_pivot_t = state.pop("_rpt", None)
-        scale_pivot = state.pop("_sp", None)
-        scale_pivot_t = state.pop("_spt", None)
-        orientation = state.pop("_ro", None)
-        object.__setattr__(self, "_order", _A5_EULER_TO_TM.get(euler_order, self.kXYZ))
-        if quaternion is not None:
-            rotation = MEulerRotation(quaternion)
-            rotation.order = self._euler_order()
-            object.__setattr__(self, "_rotation", rotation)
-        if translation is not None:
-            object.__setattr__(self, "_translation", MVector(translation.x, translation.y, translation.z))
-        if scale is not None:
-            object.__setattr__(self, "_scale", [float(v) for v in list(scale)[:3]])
-        if shear is not None:
-            object.__setattr__(self, "_shear", [float(v) for v in list(shear)[:3]])
-        if rotate_pivot is not None:
-            object.__setattr__(self, "_rotate_pivot", MPoint(rotate_pivot.x, rotate_pivot.y, rotate_pivot.z))
-        if rotate_pivot_t is not None:
-            object.__setattr__(self, "_rotate_pivot_translation", MVector(rotate_pivot_t.x, rotate_pivot_t.y, rotate_pivot_t.z))
-        if scale_pivot is not None:
-            object.__setattr__(self, "_scale_pivot", MPoint(scale_pivot.x, scale_pivot.y, scale_pivot.z))
-        if scale_pivot_t is not None:
-            object.__setattr__(self, "_scale_pivot_translation", MVector(scale_pivot_t.x, scale_pivot_t.y, scale_pivot_t.z))
-        if orientation is not None:
-            object.__setattr__(self, "_orientation", MQuaternion(orientation))
 
     @classmethod
     def className(cls):
         return cls.__name__
 
-    def _copy(self, other):
-        self._translation = MVector(other._translation)
-        self._rotation = MEulerRotation(other._rotation)
-        self._order = other._order
-        self._scale = list(other._scale)
-        self._shear = list(other._shear)
-        self._rotate_pivot = MPoint(other._rotate_pivot)
-        self._scale_pivot = MPoint(other._scale_pivot)
-        self._rotate_pivot_translation = MVector(other._rotate_pivot_translation)
-        self._scale_pivot_translation = MVector(other._scale_pivot_translation)
-        self._orientation = MQuaternion(other._orientation)
+    def _adopt(self, other):
+        """Take another transform's parts, whichever value classes they are held in."""
+        t, q, ro = other._t, other._q, other._ro
+        self._t = MVector(t.x, t.y, t.z)
+        self._q = MQuaternion(q)
+        self._order = int(getattr(other, "_order", 0)) % 6
+        euler = getattr(other, "_euler", None)
+        self._euler = MEulerRotation(euler) if euler is not None else None
+        self._s = [float(v) for v in list(other._s)[:3]]
+        self._sh = [float(v) for v in list(other._sh)[:3]]
+        for name in ("_rp", "_rpt", "_sp", "_spt"):
+            value = getattr(other, name, None)
+            if value is not None:
+                setattr(self, name, MVector(value.x, value.y, value.z))
+        self._ro = MQuaternion(ro)
 
     def _from_matrix(self, matrix):
-        rows = [matrix.getElement(r, c) for r in range(4) for c in range(4)]
-        self._translation = MVector(rows[12], rows[13], rows[14])
-        columns = [[rows[r * 4 + c] for r in range(3)] for c in range(3)]
-        scale = []
-        for column in columns:
-            length = _a5_math.sqrt(column[0] ** 2 + column[1] ** 2 + column[2] ** 2)
-            scale.append(length if length > 1e-15 else 1.0)
-        normalized = [[rows[r * 4 + c] / scale[c] for c in range(3)] for r in range(3)]
-        x, y, z = _a5_decompose(normalized, 0)
-        self._order = self.kXYZ
-        self._rotation = MEulerRotation(x, y, z, 0)
-        self._scale = scale
-        self._shear = [0.0, 0.0, 0.0]
+        m = MMatrix(matrix)
+        self._t = MVector(m.getElement(3, 0), m.getElement(3, 1), m.getElement(3, 2))
+        rows = [MVector(m.getElement(r, 0), m.getElement(r, 1), m.getElement(r, 2)) for r in range(3)]
+        sx = rows[0].length() or 1.0
+        r0 = rows[0] / sx
+        xy = r0 * rows[1]
+        r1 = rows[1] - r0 * xy
+        sy = r1.length() or 1.0
+        r1 = r1 / sy
+        xz = r0 * rows[2]
+        yz = r1 * rows[2]
+        r2 = rows[2] - r0 * xz - r1 * yz
+        sz = r2.length() or 1.0
+        r2 = r2 / sz
+        if (r0 ^ r1) * r2 < 0.0:
+            sx = -sx
+            xy, xz = -xy, -xz
+            r0 = -r0
+        self._s = [sx, sy, sz]
+        self._sh = [xy / sy if sy else 0.0, xz / sz if sz else 0.0, yz / sz if sz else 0.0]
+        rotation = MMatrix(
+            [r0.x, r0.y, r0.z, 0.0, r1.x, r1.y, r1.z, 0.0, r2.x, r2.y, r2.z, 0.0, 0.0, 0.0, 0.0, 1.0]
+        )
+        self._order = 0
+        self._euler = MEulerRotation.decompose(rotation, self._order)
+        self._q = self._euler.asQuaternion()
 
     def _euler_order(self):
-        return _A5_TM_TO_EULER.get(int(self._order), 0)
+        return int(self._order) % 6
 
-    def _matrix_list(self):
-        rp, sp = self._rotate_pivot, self._scale_pivot
-        rpt, spt = self._rotate_pivot_translation, self._scale_pivot_translation
-        rotation = self._rotation.asMatrix()._m
-        orientation = self._orientation.asMatrix()._m
-        return _a5_mat4_many(
-            _a5_translate4(-sp.x, -sp.y, -sp.z),
-            _a5_scale4(*self._scale),
-            _a5_shear4(self._shear),
-            _a5_translate4(sp.x + spt.x, sp.y + spt.y, sp.z + spt.z),
-            _a5_translate4(-rp.x, -rp.y, -rp.z),
-            rotation,
-            orientation,
-            _a5_translate4(
-                rp.x + rpt.x + self._translation.x,
-                rp.y + rpt.y + self._translation.y,
-                rp.z + rpt.z + self._translation.z,
-            ),
+    def _rotation_euler(self):
+        if self._euler is None:
+            self._euler = MEulerRotation.decompose(MQuaternion(self._q).asMatrix(), self._euler_order())
+        return self._euler
+
+    def _set_quaternion(self, quaternion):
+        self._q = MQuaternion(quaternion)
+        self._euler = None
+
+    def _translate_matrix(self, vector, sign=1.0):
+        return MMatrix(
+            [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+             vector.x * sign, vector.y * sign, vector.z * sign, 1.0]
         )
 
+    def _scale_matrix(self):
+        sx, sy, sz = self._s
+        return MMatrix([sx, 0.0, 0.0, 0.0, 0.0, sy, 0.0, 0.0, 0.0, 0.0, sz, 0.0, 0.0, 0.0, 0.0, 1.0])
+
+    def _shear_matrix(self):
+        xy, xz, yz = self._sh
+        return MMatrix([1.0, 0.0, 0.0, 0.0, xy, 1.0, 0.0, 0.0, xz, yz, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0])
+
     def asMatrix(self, percent=None):
-        matrix = MMatrix(self._matrix_list())
-        if percent is not None:
-            p = float(percent) / 100.0 if abs(float(percent)) > 1.0 else float(percent)
-            identity = MMatrix()
-            values = [identity.getElement(r, c) + (matrix.getElement(r, c) - identity.getElement(r, c)) * p for r in range(4) for c in range(4)]
-            matrix = MMatrix(values)
+        p = 1.0 if percent is None else float(percent)
+        if p != 1.0:
+            partial = MTransformationMatrix(self)
+            partial._t = MVector(self._t.x * p, self._t.y * p, self._t.z * p)
+            partial._q = MQuaternion.slerp(MQuaternion(), self._q, p)
+            partial._euler = None
+            partial._s = [1.0 + (value - 1.0) * p for value in self._s]
+            partial._sh = [value * p for value in self._sh]
+            return partial.asMatrix()
+        matrix = self._translate_matrix(self._sp, -1.0) * self._scale_matrix() * self._shear_matrix()
+        matrix = matrix * self._translate_matrix(MVector(self._sp.x + self._spt.x, self._sp.y + self._spt.y, self._sp.z + self._spt.z))
+        matrix = matrix * self._translate_matrix(self._rp, -1.0) * MQuaternion(self._ro).asMatrix() * MQuaternion(self._q).asMatrix()
+        matrix = matrix * self._translate_matrix(
+            MVector(self._rp.x + self._rpt.x, self._rp.y + self._rpt.y, self._rp.z + self._rpt.z)
+        )
+        matrix = matrix * self._translate_matrix(self._t)
         return matrix
 
     def asMatrixInverse(self):
         return self.asMatrix().inverse()
 
     def asScaleMatrix(self):
-        return MMatrix(_a5_scale4(*self._scale))
+        return self._scale_matrix() * self._shear_matrix()
 
     def asRotateMatrix(self):
-        return MMatrix(_a5_mat4_mul(self._rotation.asMatrix()._m, self._orientation.asMatrix()._m))
+        return MQuaternion(self._ro).asMatrix() * MQuaternion(self._q).asMatrix()
 
     def translation(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return MVector(self._translation)
+        return MVector(self._t)
 
     def getTranslation(self, space=None, status=None):
         return self.translation(space, status)
 
     def setTranslation(self, vector, space=None, status=None):
-        self._translation = MVector(vector)
+        self._t = MVector(vector)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def addTranslation(self, vector, space=None, status=None):
         v = MVector(vector)
-        self._translation = MVector(self._translation.x + v.x, self._translation.y + v.y, self._translation.z + v.z)
+        if space == MSpace.kPreTransform:
+            v = v * MQuaternion(self._q).asMatrix()
+        self._t = MVector(self._t.x + v.x, self._t.y + v.y, self._t.z + v.z)
         _a5_status(status, MStatus.kSuccess)
         return None
 
@@ -5060,58 +5067,62 @@ class MTransformationMatrix:
 
     def scale(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return list(self._scale)
+        return list(self._s)
 
     def getScale(self, pointer, space=None, status=None):
-        _put(pointer, *self._scale)
+        _put(pointer, *self._s)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def setScale(self, values, space=None, status=None):
-        self._scale = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
-        while len(self._scale) < 3:
-            self._scale.append(1.0)
+        self._s = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        while len(self._s) < 3:
+            self._s.append(1.0)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def addScale(self, values, space=None, status=None):
         numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
         for i in range(3):
-            self._scale[i] *= numbers[i]
+            self._s[i] *= numbers[i]
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def shear(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return list(self._shear)
+        return list(self._sh)
 
     def getShear(self, pointer, space=None, status=None):
-        _put(pointer, *self._shear)
+        _put(pointer, *self._sh)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def setShear(self, values, space=None, status=None):
-        self._shear = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
-        while len(self._shear) < 3:
-            self._shear.append(0.0)
+        self._sh = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        while len(self._sh) < 3:
+            self._sh.append(0.0)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def addShear(self, values, space=None, status=None):
         numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
         for i in range(3):
-            self._shear[i] *= numbers[i]
+            self._sh[i] *= numbers[i]
         _a5_status(status, MStatus.kSuccess)
         return self
 
     def rotation(self):
-        return self._rotation.asQuaternion()
+        return MQuaternion(self._q)
 
     def eulerRotation(self):
-        return MEulerRotation(self._rotation)
+        return MEulerRotation(self._rotation_euler())
 
-    def rotationComponents(self, out=None):
-        values = [self._rotation.x, self._rotation.y, self._rotation.z, self._order]
+    def rotationComponents(self, asQuaternion=False, out=None):
+        if asQuaternion:
+            values = [self._q.x, self._q.y, self._q.z, self._q.w]
+        else:
+            e = self._rotation_euler()
+            values = [e.x, e.y, e.z, self.rotationOrder()]
         if out is None:
             return values
         if isinstance(out, _Ptr):
@@ -5123,58 +5134,67 @@ class MTransformationMatrix:
             pass
         return None
 
-    def setRotationComponents(self, values, space=None):
+    def setRotationComponents(self, values, asQuaternion=False, space=None):
         numbers = [float(v) for v in (values.v if isinstance(values, _Ptr) else list(values))]
-        if len(numbers) >= 4:
-            self._order = int(numbers[3])
-            self._rotation = MEulerRotation(numbers[0], numbers[1], numbers[2], self._euler_order())
+        if asQuaternion:
+            self._set_quaternion(MQuaternion(numbers[0], numbers[1], numbers[2], numbers[3]))
         elif len(numbers) >= 3:
-            self._rotation = MEulerRotation(numbers[0], numbers[1], numbers[2], self._euler_order())
+            order = self._euler_order()
+            if len(numbers) >= 4:
+                order = _A5_TM_TO_EULER.get(int(numbers[3]), order)
+            self._order = order
+            self._euler = MEulerRotation(numbers[0], numbers[1], numbers[2], order)
+            self._q = self._euler.asQuaternion()
         return None
 
     def rotationOrder(self, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return self._order
-
-    def _set_euler(self, euler):
-        self._rotation = MEulerRotation(euler.x, euler.y, euler.z, self._euler_order())
+        return self._euler_order() + 1
 
     def setRotation(self, rotation, order=None, space=None, status=None):
         if isinstance(rotation, _Ptr):
             values = rotation.v
             if order is not None and not isinstance(order, _Ptr):
-                self._order = int(order)
-            self._rotation = MEulerRotation(values[0], values[1], values[2], self._euler_order())
+                self._order = _A5_TM_TO_EULER.get(int(order), 0)
+            self._euler = MEulerRotation(values[0], values[1], values[2], self._euler_order())
+            self._q = self._euler.asQuaternion()
         elif isinstance(rotation, MQuaternion):
-            got = rotation.asEulerRotation(self._euler_order())
-            self._rotation = got
+            if order is not None and not isinstance(order, _Ptr):
+                self._order = _A5_TM_TO_EULER.get(int(order), self._euler_order())
+            self._set_quaternion(rotation)
         elif isinstance(rotation, MEulerRotation):
             if order is not None and not isinstance(order, _Ptr):
-                self._order = int(order)
-            self._rotation = MEulerRotation(rotation.x, rotation.y, rotation.z, self._euler_order())
+                self._order = _A5_TM_TO_EULER.get(int(order), 0)
+            else:
+                self._order = int(rotation.order) % 6
+            self._euler = MEulerRotation(rotation.x, rotation.y, rotation.z, self._euler_order())
+            self._q = self._euler.asQuaternion()
         else:
             values = list(rotation) if not isinstance(rotation, (int, float)) else [rotation, 0.0, 0.0]
-            self._rotation = MEulerRotation(
+            self._euler = MEulerRotation(
                 float(values[0]), float(values[1]) if len(values) > 1 else 0.0,
                 float(values[2]) if len(values) > 2 else 0.0, self._euler_order(),
             )
+            self._q = self._euler.asQuaternion()
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def getRotation(self, out=None, order=None, space=None):
         if isinstance(out, _Ptr):
-            _put(out, self._rotation.x, self._rotation.y, self._rotation.z)
+            e = self._rotation_euler()
+            _put(out, e.x, e.y, e.z)
             if order is not None:
-                _put(order, self._order)
+                _put(order, self.rotationOrder())
             return None
         if isinstance(out, MQuaternion):
             q = self.rotation()
             out.x, out.y, out.z, out.w = q.x, q.y, q.z, q.w
             return None
         if isinstance(out, MEulerRotation):
-            out.x, out.y, out.z, out.order = self._rotation.x, self._rotation.y, self._rotation.z, self._euler_order()
+            e = self._rotation_euler()
+            out.x, out.y, out.z, out.order = e.x, e.y, e.z, self._euler_order()
             if order is not None and isinstance(order, _Ptr):
-                _put(order, self._order)
+                _put(order, self.rotationOrder())
             return None
         return self.eulerRotation()
 
@@ -5190,108 +5210,129 @@ class MTransformationMatrix:
 
     def setRotationQuaternion(self, x, y=None, z=None, w=None, space=None):
         if isinstance(x, MQuaternion):
-            q = MQuaternion(x)
+            quaternion = MQuaternion(x)
         elif y is None:
-            q = MQuaternion(x)
+            quaternion = MQuaternion(x)
         else:
-            q = MQuaternion(float(x), float(y), float(z), float(w))
-        self._rotation = q.asEulerRotation(self._euler_order())
+            quaternion = MQuaternion(float(x), float(y), float(z), float(w))
+        self._set_quaternion(quaternion.normal())
         return None
 
     def addRotationQuaternion(self, x, y=None, z=None, w=None, space=None, status=None):
         if isinstance(x, MQuaternion):
-            q = MQuaternion(x)
+            quaternion = MQuaternion(x)
         elif y is None:
-            q = MQuaternion(x)
+            quaternion = MQuaternion(x)
         else:
-            q = MQuaternion(float(x), float(y), float(z), float(w))
-        self._compose_rotation(q.asEulerRotation(self._euler_order()))
+            quaternion = MQuaternion(float(x), float(y), float(z), float(w))
+        self._compose_quaternion(quaternion.normal(), space)
         _a5_status(status, MStatus.kSuccess)
         return self
 
     def addRotation(self, rotation, order=None, space=None, status=None):
         values = rotation.v[:3] if isinstance(rotation, _Ptr) else list(rotation)[:3]
-        euler_order = _A5_TM_TO_EULER.get(int(order), 0) if order is not None and not isinstance(order, _Ptr) else self._euler_order()
+        euler_order = _A5_TM_TO_EULER.get(int(order), self._euler_order()) if order is not None and not isinstance(order, _Ptr) else self._euler_order()
         added = MEulerRotation(float(values[0]), float(values[1]), float(values[2]), euler_order)
-        self._compose_rotation(added)
+        self._compose_quaternion(added.asQuaternion(), space)
         _a5_status(status, MStatus.kSuccess)
         return self
 
-    def _compose_rotation(self, added):
-        current = self._rotation.asMatrix()
-        result = MMatrix(_a5_mat4_mul(current._m, added.asMatrix()._m))
-        got = MEulerRotation.decompose(result, self._euler_order())
-        self._rotation = got
+    def _compose_quaternion(self, quaternion, space):
+        current = MQuaternion(self._q)
+        if space in (MSpace.kObject, MSpace.kPreTransform):
+            self._set_quaternion(quaternion * current)
+        else:
+            self._set_quaternion(current * quaternion)
 
     def reorderRotation(self, order, status=None):
-        self._order = int(order)
-        self._rotation.order = self._euler_order()
+        self._order = _A5_TM_TO_EULER.get(int(order), 0)
+        self._euler = None
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def setToRotationAxis(self, axis, angle):
         vector = MVector(axis)
-        if vector.length() == 0.0:
-            return None
-        q = MQuaternion(float(angle), vector)
-        self._rotation = q.asEulerRotation(self._euler_order())
+        self._q = MQuaternion() if vector.length() == 0.0 else MQuaternion(float(angle), vector)
+        self._euler = None
         return self
 
     def rotateTo(self, rotation):
         if isinstance(rotation, MQuaternion):
-            self._rotation = rotation.asEulerRotation(self._euler_order())
+            self._set_quaternion(rotation)
         else:
-            self._set_euler(MEulerRotation(rotation))
+            self.setRotation(rotation)
         return self
 
     def rotateBy(self, rotation, space=None, status=None):
         if isinstance(rotation, MQuaternion):
-            self._compose_rotation(rotation.asEulerRotation(self._euler_order()))
+            self._compose_quaternion(rotation, space)
         else:
-            self._compose_rotation(MEulerRotation(rotation))
+            self._compose_quaternion(MEulerRotation(rotation).asQuaternion(), space)
         _a5_status(status, MStatus.kSuccess)
         return self
 
     def rotationOrientation(self):
-        return MQuaternion(self._orientation)
+        return MQuaternion(self._ro)
 
     def setRotationOrientation(self, quaternion):
-        self._orientation = MQuaternion(quaternion)
+        self._ro = MQuaternion(quaternion)
         return self
 
     def rotatePivot(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return MPoint(self._rotate_pivot)
+        return MPoint(self._rp.x, self._rp.y, self._rp.z)
 
     def setRotatePivot(self, point, space=None, balance=True, status=None):
-        self._rotate_pivot = MPoint(point)
+        p = MVector(point)
+        if balance:
+            before = self.asMatrix()
+            self._rp = p
+            after = self.asMatrix()
+            self._rpt = MVector(
+                self._rpt.x + before.getElement(3, 0) - after.getElement(3, 0),
+                self._rpt.y + before.getElement(3, 1) - after.getElement(3, 1),
+                self._rpt.z + before.getElement(3, 2) - after.getElement(3, 2),
+            )
+        else:
+            self._rp = p
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def scalePivot(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return MPoint(self._scale_pivot)
+        return MPoint(self._sp.x, self._sp.y, self._sp.z)
 
     def setScalePivot(self, point, space=None, balance=True, status=None):
-        self._scale_pivot = MPoint(point)
+        p = MVector(point)
+        if balance:
+            before = self.asMatrix()
+            self._sp = p
+            after = self.asMatrix()
+            self._spt = MVector(
+                self._spt.x + before.getElement(3, 0) - after.getElement(3, 0),
+                self._spt.y + before.getElement(3, 1) - after.getElement(3, 1),
+                self._spt.z + before.getElement(3, 2) - after.getElement(3, 2),
+            )
+        else:
+            self._sp = p
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def rotatePivotTranslation(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return MVector(self._rotate_pivot_translation)
+        return MVector(self._rpt)
 
     def setRotatePivotTranslation(self, vector, space=None, status=None):
-        self._rotate_pivot_translation = MVector(vector)
+        self._rpt = MVector(vector)
         _a5_status(status, MStatus.kSuccess)
         return None
 
     def scalePivotTranslation(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
-        return MVector(self._scale_pivot_translation)
+        return MVector(self._spt)
 
     def setScalePivotTranslation(self, vector, space=None, status=None):
-        self._scale_pivot_translation = MVector(vector)
+        self._spt = MVector(vector)
         _a5_status(status, MStatus.kSuccess)
         return None
 
