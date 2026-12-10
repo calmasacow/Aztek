@@ -2213,11 +2213,11 @@ class MFnIkJoint(_om1.MFnTransform):
         self._obj = _om1.MSelectionList().add(made).getDependNode(0)
         return self.object()
 
-    def _euler(self, attr):
+    def _joint_euler(self, attr):
         v = _ik_get(self._obj, attr, [0.0, 0.0, 0.0])
         return _om1.MEulerRotation(float(v[0]), float(v[1]), float(v[2]))
 
-    def _set_euler(self, attr, rotation):
+    def _set_joint_euler(self, attr, rotation):
         if isinstance(rotation, _om1.MQuaternion):
             e = rotation.asEulerRotation()
         elif isinstance(rotation, _om1.MEulerRotation):
@@ -2230,7 +2230,7 @@ class MFnIkJoint(_om1.MFnTransform):
         return _om1.MStatus()
 
     def getOrientation(self, *args):
-        e = self._euler("jointOrient")
+        e = self._joint_euler("jointOrient")
         if not args:
             return e.asQuaternion()
         out = args[0]
@@ -2245,10 +2245,10 @@ class MFnIkJoint(_om1.MFnTransform):
         return _om1.MStatus()
 
     def setOrientation(self, *args):
-        return self._set_euler("jointOrient", args[0])
+        return self._set_joint_euler("jointOrient", args[0])
 
     def getScaleOrientation(self, *args):
-        e = self._euler("rotateAxis")
+        e = self._joint_euler("rotateAxis")
         if not args:
             return e.asQuaternion()
         out = args[0]
@@ -2263,7 +2263,7 @@ class MFnIkJoint(_om1.MFnTransform):
         return _om1.MStatus()
 
     def setScaleOrientation(self, *args):
-        return self._set_euler("rotateAxis", args[0])
+        return self._set_joint_euler("rotateAxis", args[0])
 
     def getSegmentScale(self, scale=None):
         values = [float(v) for v in _ik_get(self._obj, "scale", [1.0, 1.0, 1.0])]
@@ -3135,3 +3135,300 @@ class MFnBlendShapeDeformer(MFnGeometryFilter):
     def historyLocation(self, ReturnStatus=None):
         _anim_status(ReturnStatus)
         return self.kNormal
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The GPU deformer and falloff values: real containers, and the host's OpenCL surface is empty by design.
+
+
+class MIndexMapper:
+    """Which full point each affected point is: the pairs a GPU deformer is given."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, other=None):
+        if isinstance(other, MIndexMapper):
+            self._full = other._full
+            self._map = list(other._map)
+        else:
+            self._full = 0
+            self._map = []
+
+    def _set(self, full_count, mapping):
+        self._full = int(full_count)
+        self._map = [int(i) for i in mapping]
+
+    def fullCount(self):
+        return int(self._full)
+
+    def affectCount(self):
+        return len(self._map)
+
+    def affectToFull(self, aid):
+        i = int(aid)
+        return self._map[i] if 0 <= i < len(self._map) else i
+
+
+class MBufferIdentifier:
+    """Which deformer's buffer, on which falloff layer."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, source=None, layerId=0):
+        self._source = source
+        self._layer = int(layerId)
+
+    def __eq__(self, other):
+        if not isinstance(other, MBufferIdentifier):
+            return NotImplemented
+        return self._source is other._source and self._layer == other._layer
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    def __hash__(self):
+        return hash((id(self._source), self._layer))
+
+
+class MFalloffFunction:
+    """A falloff function's returned value, as the reference nests it."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    class ReturnValue:
+        def __init__(self, value=0.0):
+            self._value = float(value)
+
+        def value(self):
+            return self._value
+
+        def setValue(self, value):
+            self._value = float(value)
+            return None
+
+
+class MFalloffContext:
+    """The falloff weights a GPU deformer is given, per buffer and layer, and the geometry they follow."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, geometry=None):
+        self._values = {}
+        self._synced = set()
+        self._geometry = _om1.MObject(geometry) if geometry is not None else _om1.MObject()
+        self._mapper = MIndexMapper()
+        self._topology_dirty = False
+
+    def getValues(self, bufferId):
+        return _om1.MFloatArray(self._values.get(bufferId, []))
+
+    def setValue(self, array, bufferId):
+        self._values[bufferId] = [float(v) for v in array]
+        self._synced.discard((0, bufferId))
+        return None
+
+    def isTopologyDirty(self):
+        return bool(self._topology_dirty)
+
+    def isSync(self, syncId, bufferId):
+        return (int(syncId), bufferId) in self._synced
+
+    def sync(self, syncId, bufferId):
+        self._synced.add((int(syncId), bufferId))
+        return None
+
+    def getGeometry(self, originalGeometry=False):
+        return _om1.MObject(self._geometry)
+
+    def getIndexMapper(self):
+        return MIndexMapper(self._mapper)
+
+
+class MGPUEventList:
+    """The OpenCL events a GPU deformer must wait for; the host has no device, so the list stays Python-side."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, other=None):
+        self._events = list(other._events) if isinstance(other, MGPUEventList) else []
+
+    def add(self, event):
+        self._events.append(event)
+        return None
+
+    def array(self):
+        return list(self._events)
+
+    def size(self):
+        return len(self._events)
+
+
+class MGPUDeformerBuffer:
+    """One buffer a GPU deformer works on: its plug, name, element shape and OpenCL handles."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, *args):
+        self._valid = False
+        self._plug = _om1.MPlug()
+        self._name = _om1.MUniqueString("")
+        self._read_only = False
+        self._element_size = 0
+        self._element_count = 0
+        self._capacity = 0
+        self._buffer = _om1.MAutoCLMem()
+        self._event = _om1.MAutoCLEvent()
+        if len(args) >= 1 and isinstance(args[0], MGPUDeformerBuffer):
+            other = args[0]
+            self.__dict__.update(other.__dict__)
+            self._plug = _om1.MPlug(other._plug)
+            self._name = _om1.MUniqueString(other._name)
+            self._buffer = _om1.MAutoCLMem(other._buffer)
+            self._event = _om1.MAutoCLEvent(other._event)
+            return
+        if len(args) >= 8:
+            plug, name, read_only, element_size, element_count, capacity, buffer, event = args[:8]
+            self._plug = _om1.MPlug(plug)
+            self._name = _om1.MUniqueString(name)
+            self._read_only = bool(read_only)
+            self._element_size = int(element_size)
+            self._element_count = int(element_count)
+            self._capacity = int(capacity)
+            self._buffer = _om1.MAutoCLMem(buffer)
+            self._event = _om1.MAutoCLEvent(event)
+            self._valid = True
+
+    def createMOpenCLBuffer(self):
+        if not self._valid:
+            return _om1.MOpenCLBuffer()
+        return _om1.MOpenCLBuffer(None, 0, self._capacity, None, None)
+
+    def isValid(self):
+        return bool(self._valid)
+
+    def name(self):
+        return _om1.MUniqueString(self._name)
+
+    def plug(self):
+        return _om1.MPlug(self._plug)
+
+    def isReadOnly(self):
+        return bool(self._read_only)
+
+    def elementSizeInBytes(self):
+        return int(self._element_size)
+
+    def elementCount(self):
+        return int(self._element_count)
+
+    def buffer(self):
+        return _om1.MAutoCLMem(self._buffer)
+
+    def bufferReadyEvent(self):
+        return _om1.MAutoCLEvent(self._event)
+
+    def setBufferReadyEvent(self, event):
+        self._event = _om1.MAutoCLEvent(event)
+        return None
+
+    def destroy(self):
+        self._valid = False
+        self._buffer = _om1.MAutoCLMem()
+        self._event = _om1.MAutoCLEvent()
+        return None
+
+
+class MGPUDeformerData:
+    """The buffers a GPU deformer exchanges: by name, and by name and plug."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, impl=None):
+        self._buffers = {}
+        if isinstance(impl, MGPUDeformerData):
+            self._buffers = {k: MGPUDeformerBuffer(v) for k, v in impl._buffers.items()}
+
+    def setBuffer(self, buffer):
+        b = MGPUDeformerBuffer(buffer)
+        self._buffers[(str(b.name()),)] = b
+        self._buffers[(str(b.name()), str(b.plug().name()))] = b
+        return None
+
+    def getBuffer(self, name, plug=None):
+        key = (str(name),) if plug is None else (str(name), str(_om1.MPlug(plug).name()))
+        found = self._buffers.get(key)
+        return MGPUDeformerBuffer(found) if found is not None else MGPUDeformerBuffer()
+
+
+class MGPUDeformerRegistrationInfo:
+    """What a GPU deformer registration answers about its node: the host has no GPU deformer path."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def createGPUDeformer(self):
+        return None
+
+    def validateNodeInGraph(self, block, evaluationNode, plug, messages=None):
+        return True
+
+    def validateNodeValues(self, block, evaluationNode, plug, messages=None):
+        return True
+
+    def outputMeshAttribute(self):
+        return _om1.MObject()
+
+    def inputMeshAttribute(self):
+        return _om1.MObject()
+
+    def inputMeshAttributes(self, inputAttributes):
+        if inputAttributes is not None:
+            _anim_fill(inputAttributes, [])
+        return None
+
+    def matchAncestorLogicalIndices(self, original, target):
+        _copy(target, _om1.MPlug(original))
+        return True
+
+    def passThroughInputMeshAttribute(self):
+        return _om1.MObject()
+
+
+_GPU_REGISTRY = {}
+
+
+class MGPUDeformerRegistry:
+    """The registered GPU deformer creators, by node class and registrant."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    @staticmethod
+    def registerGPUDeformerCreator(nodeClassName, registrantId, registrationInfo):
+        key = (str(nodeClassName), str(registrantId))
+        if key in _GPU_REGISTRY:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _GPU_REGISTRY[key] = {"info": registrationInfo, "attrs": []}
+        return _om1.MStatus()
+
+    @staticmethod
+    def deregisterGPUDeformerCreator(nodeClassName, registrantId):
+        key = (str(nodeClassName), str(registrantId))
+        if key not in _GPU_REGISTRY:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        del _GPU_REGISTRY[key]
+        return _om1.MStatus()
+
+    @staticmethod
+    def addConditionalAttribute(nodeClassName, registrantId, conditionalAttribute):
+        key = (str(nodeClassName), str(registrantId))
+        entry = _GPU_REGISTRY.get(key)
+        if entry is None:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        entry["attrs"].append(conditionalAttribute)
+        return _om1.MStatus()
+
+
+class MRandom:
+    """The reference's random source class; it declares no public member to implement."""
+
+    __module__ = "aztek.OpenAztekAnim"

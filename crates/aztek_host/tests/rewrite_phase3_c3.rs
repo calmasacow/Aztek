@@ -640,6 +640,11 @@ try:
 except RuntimeError as ex:
     print("damping" in str(ex))
 nik = om.MString(); print(j.getHikJointName(nik).statusCode(), str(nik))
+j.setRotation(om.MEulerRotation(0.0, 0.0, 0.0))
+j.rotateBy(om.MQuaternion(0.0, 0.3826834, 0.0, 0.9238795))
+rot_q = om.MEulerRotation(); j.getRotation(rot_q); print(round(rot_q.y, 3))
+j.setRotation(om.MEulerRotation(0.0, 0.0, 0.5))
+rot_e = om.MEulerRotation(); j.getRotation(rot_e); print(round(rot_e.z, 3))
 
 eff = oma.MFnIkEffector()
 made = eff.create(joint)
@@ -694,6 +699,8 @@ print(system.setGlobalSnap(False).statusCode(), system.isGlobalSnap(), system.se
             "0.0 0.0 ",
             "True",
             "0 ",
+            "0.785",
+            "0.5",
             "False True",
             "True",
             "False True",
@@ -831,4 +838,116 @@ fn rewrite_phase3_c3_deformers() {
     expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
     deformer_surface();
     deformer_behavior();
+}
+
+fn gpu_value_surface() {
+    expect(
+        r#"
+groups = {
+    "MRandom": "",
+    "MIndexMapper": "fullCount affectCount affectToFull",
+    "MBufferIdentifier": "",
+    "MFalloffFunction": "",
+    "MFalloffContext": "getValues setValue isTopologyDirty isSync sync getGeometry getIndexMapper",
+    "MGPUEventList": "add array size",
+    "MGPUDeformerBuffer": "createMOpenCLBuffer isValid name plug isReadOnly elementSizeInBytes elementCount buffer bufferReadyEvent setBufferReadyEvent destroy",
+    "MGPUDeformerData": "setBuffer getBuffer",
+    "MGPUDeformerRegistrationInfo": "createGPUDeformer validateNodeInGraph validateNodeValues outputMeshAttribute inputMeshAttribute inputMeshAttributes matchAncestorLogicalIndices passThroughInputMeshAttribute",
+    "MGPUDeformerRegistry": "registerGPUDeformerCreator deregisterGPUDeformerCreator addConditionalAttribute",
+}
+missing = [(n, m) for n, names in groups.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(len(groups), missing, all(hasattr(getattr(oma, n), "__module__") for n in groups))
+print(oma.MFalloffFunction.ReturnValue().value(), oma.MFalloffFunction.ReturnValue(2.5).value())
+print([getattr(oma, n).__module__ for n in groups])
+"#,
+        &[
+            "10 [] True",
+            "0.0 2.5",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+        ],
+    );
+}
+
+fn gpu_value_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+sel = om.MSelectionList(); sel.add(cube + ".tx"); plug = om.MPlug(); sel.getPlug(0, plug)
+mapper = oma.MIndexMapper()
+mapper._set(5, [0, 2, 4])
+print(mapper.fullCount(), mapper.affectCount(), mapper.affectToFull(1), mapper.affectToFull(9))
+other = oma.MIndexMapper(mapper)
+print(other.fullCount(), other.affectToFull(2))
+a = oma.MBufferIdentifier(None, 3); b = oma.MBufferIdentifier(None, 3); c = oma.MBufferIdentifier(None, 4)
+print(a == b, a == c, hash(a) == hash(b))
+ctx = oma.MFalloffContext(plug.node())
+ctx.setValue(om.MFloatArray([0.25, 0.5, 0.75]), a)
+print([round(v, 3) for v in ctx.getValues(a)], ctx.isTopologyDirty(), ctx.isSync(7, a))
+ctx.sync(7, a); print(ctx.isSync(7, a), ctx.isSync(8, a))
+print(ctx.getGeometry().isNull() == False, ctx.getIndexMapper().fullCount())
+ctx.getIndexMapper()._set(4, [1, 3])
+print(ctx.getIndexMapper().fullCount())
+events = oma.MGPUEventList()
+events.add(om.MAutoCLEvent()); events.add(om.MOpenCLBuffer())
+print(events.size(), len(events.array()))
+buf = oma.MGPUDeformerBuffer(plug, om.MUniqueString("positions"), True, 4, 8, 32, om.MAutoCLMem(), om.MAutoCLEvent())
+print(buf.isValid(), str(buf.name().string()), str(buf.plug().name()), buf.isReadOnly(), buf.elementSizeInBytes(), buf.elementCount())
+print(buf.createMOpenCLBuffer() is not None, buf.buffer().isNull(), buf.bufferReadyEvent().isNull())
+import maya.OpenMaya as om1
+buf.setBufferReadyEvent(om1.MAutoCLEvent(4)); print(buf.bufferReadyEvent().get())
+buf2 = oma.MGPUDeformerBuffer(buf)
+print(buf2.isValid(), str(buf2.name().string()))
+buf.destroy(); print(buf.isValid(), buf.elementCount())
+data = oma.MGPUDeformerData()
+data.setBuffer(buf2)
+byName = data.getBuffer(om.MUniqueString("positions"))
+byPlug = data.getBuffer(om.MUniqueString("positions"), plug)
+print(byName.isValid(), str(byName.name().string()), byPlug.isValid())
+print(data.getBuffer(om.MUniqueString("nothing")).isValid())
+info = oma.MGPUDeformerRegistrationInfo()
+attrs = om.MObjectArray()
+print(info.createGPUDeformer() is None, info.validateNodeInGraph(None, None, plug), info.validateNodeValues(None, None, plug, None))
+print(info.inputMeshAttributes(attrs) is None, attrs.length(), info.matchAncestorLogicalIndices(plug, om.MPlug()), info.outputMeshAttribute().isNull())
+print(oma.MGPUDeformerRegistry.registerGPUDeformerCreator("nodeType", "reg", info).statusCode())
+print(oma.MGPUDeformerRegistry.registerGPUDeformerCreator("nodeType", "reg", info).statusCode())
+print(oma.MGPUDeformerRegistry.addConditionalAttribute("nodeType", "reg", om.MObject()).statusCode())
+print(oma.MGPUDeformerRegistry.deregisterGPUDeformerCreator("nodeType", "reg").statusCode())
+print(oma.MGPUDeformerRegistry.deregisterGPUDeformerCreator("nodeType", "reg").statusCode())
+print(oma.MRandom is not None, issubclass(oma.MIndexMapper, object))
+"#,
+        &[
+            "5 3 2 9",
+            "5 4",
+            "True False True",
+            "[0.25, 0.5, 0.75] False False",
+            "True False",
+            "True 0",
+            "0",
+            "2 2",
+            "True positions pCube1.translateX True 4 8",
+            "True True True",
+            "4",
+            "True positions",
+            "False 8",
+            "True positions True",
+            "False",
+            "True True True",
+            "True 0 True True",
+            "0",
+            "1",
+            "0",
+            "0",
+            "1",
+            "True True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_gpu_values() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    gpu_value_surface();
+    gpu_value_behavior();
 }
