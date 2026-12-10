@@ -4614,6 +4614,39 @@ class MQuaternion:
     def squad(q1, q2, q3, q4, t):
         return MQuaternion.slerp(MQuaternion.slerp(q1, q2, t), MQuaternion.slerp(q3, q4, t), t)
 
+    @staticmethod
+    def dslerp(p, q, t, direction):
+        """Slerp with a chosen direction: a negative direction takes the long way round, otherwise the short way."""
+        a = MQuaternion(p).normal()
+        b = MQuaternion(q).normal()
+        t = float(t)
+        dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
+        if (int(direction) < 0 and dot > 0.0) or (int(direction) >= 0 and dot < 0.0):
+            b = -b
+            dot = -dot
+        if dot > 1.0 - 1e-9:
+            return MQuaternion(
+                a.x + (b.x - a.x) * t,
+                a.y + (b.y - a.y) * t,
+                a.z + (b.z - a.z) * t,
+                a.w + (b.w - a.w) * t,
+            ).normal()
+        theta = _a5_math.acos(_a5_clamp(dot))
+        sine = _a5_math.sin(theta)
+        wa = _a5_math.sin((1.0 - t) * theta) / sine
+        wb = _a5_math.sin(t * theta) / sine
+        return MQuaternion(a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb)
+
+    @staticmethod
+    def squadPt(q0, q1, q2):
+        """The intermediate squad control point at q1, from the average tangent of the arcs to q0 and q2."""
+        middle = MQuaternion(q1).normal()
+        inverse = middle.inverse()
+        first = (inverse * MQuaternion(q0)).log()
+        last = (inverse * MQuaternion(q2)).log()
+        tangent = MQuaternion(-(first.x + last.x) * 0.25, -(first.y + last.y) * 0.25, -(first.z + last.z) * 0.25, 0.0)
+        return (middle * tangent.exp()).normal()
+
     def __len__(self):
         return 4
 

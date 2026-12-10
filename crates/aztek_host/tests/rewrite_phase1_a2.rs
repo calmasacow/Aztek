@@ -193,3 +193,45 @@ print(v.isParallel(om.MFloatVector(1, 1e-6, 0)))
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mquaternion() {
+    aztek_init();
+    expect(
+        r#"
+import math
+import maya.OpenMaya as om
+i = om.MQuaternion()
+x = om.MVector(1, 0, 0)
+r60 = om.MQuaternion(math.radians(60), x)
+r120 = om.MQuaternion(math.radians(120), x)
+r240 = om.MQuaternion(math.radians(240), x)
+print(om.MQuaternion.dslerp(i, r120, 0.5, 1).isEquivalent(r60, 1e-9))
+print(om.MQuaternion.dslerp(i, r120, 0.0, 1).isEquivalent(i, 1e-9), om.MQuaternion.dslerp(i, r120, 1.0, 1).isEquivalent(r120, 1e-9))
+short = om.MQuaternion.dslerp(i, r240, 0.5, 1)
+long = om.MQuaternion.dslerp(i, r240, 0.5, -1)
+print(short.isEquivalent(om.MQuaternion(math.radians(-60), x), 1e-9))
+print(round(long.x, 6), round(long.w, 6))
+print(om.MQuaternion.dslerp(i, r240, 0.5, 0).isEquivalent(short, 1e-9))
+r30 = om.MQuaternion(math.radians(30), x)
+m30 = om.MQuaternion(math.radians(-30), x)
+r15 = om.MQuaternion(math.radians(15), x)
+print(om.MQuaternion.squadPt(i, r30, r60).isEquivalent(r30, 1e-9))
+print(om.MQuaternion.squadPt(m30, i, r30).isEquivalent(i, 1e-9))
+p = om.MQuaternion.squadPt(i, r30, r120)
+print(p.isEquivalent(r15, 1e-9), round(p.x * p.x + p.y * p.y + p.z * p.z + p.w * p.w, 9))
+print(om.MQuaternion.squadPt(i, i, i).isEquivalent(i, 1e-9))
+"#,
+        &[
+            "True",
+            "True True",
+            "True",
+            "0.866025 0.5",
+            "True",
+            "True",
+            "True",
+            "True 1.0",
+            "True",
+        ],
+    );
+}
+
