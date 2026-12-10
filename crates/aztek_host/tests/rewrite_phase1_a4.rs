@@ -116,10 +116,28 @@ print(db.commandArgumentInt(0), len(db.getObjectStrings()))
     );
 }
 
+fn marglist_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+
+a = om.MArgList()
+a.addArg(True)
+a.addArg(4)
+a.addArg(2.5)
+print(om.MArgList.className(), a.className(), a.length())
+print(a.asBool(0), a.asInt(1), a.asDouble(2))
+print(a.flagIndex("-x") == 4294967295)
+"#,
+        &["MArgList MArgList 3", "True 4 2.5", "True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
     mpxnode_cache_and_write_state();
     mpxassembly_cache_and_write_state();
     margdatabase_class_name();
+    marglist_class_name();
 }

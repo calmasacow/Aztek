@@ -1593,6 +1593,10 @@ class MProfiler:
 class MArgList:
     """A command's arguments: the token list, its typed reads and the out arguments 1.0 fills."""
 
+    @staticmethod
+    def className():
+        return "MArgList"
+
     def __init__(self, items=None):
         self._a = list(items) if items is not None else []
 
