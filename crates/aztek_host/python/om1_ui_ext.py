@@ -2888,3 +2888,1052 @@ class MRampAttribute:
 
     def __ne__(self, other):
         return not self == other
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Streams
+
+
+class MStreamUtils:
+    """Reading and writing the reference's stream arguments: text by default, little-endian when binary."""
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def stdOutStream():
+        import sys
+
+        return sys.stdout
+
+    @staticmethod
+    def stdErrorStream():
+        import sys
+
+        return sys.stderr
+
+    @staticmethod
+    def _ok(failed):
+        return MStatus(MStatus.kFailure if failed else MStatus.kSuccess)
+
+    @staticmethod
+    def writeChar(out, value, binary=False):
+        try:
+            code = int(value) & 0xFF if isinstance(value, int) else ord(str(value)[0]) & 0xFF
+            out.write(bytes([code]) if binary else chr(code))
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def writeCharBuffer(out, value, binary=False):
+        try:
+            text = str(value)
+            out.write(text.encode("latin-1", "replace") if binary else text)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def _write_number(out, value, binary, packer, text):
+        try:
+            if binary:
+                out.write(packer(value))
+            else:
+                out.write(text)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def writeInt(out, value, binary=False):
+        return MStreamUtils._write_number(out, int(value), binary, lambda v: _a5_struct.pack("<i", v), str(int(value)))
+
+    @staticmethod
+    def writeFloat(out, value, binary=False):
+        return MStreamUtils._write_number(
+            out, float(value), binary, lambda v: _a5_struct.pack("<f", v), _a5_number_text(float(value))
+        )
+
+    @staticmethod
+    def writeDouble(out, value, binary=False):
+        return MStreamUtils._write_number(out, float(value), binary, lambda v: _a5_struct.pack("<d", v), _a5_number_text(float(value)))
+
+    @staticmethod
+    def readChar(stream, value, binary=False):
+        try:
+            data = stream.read(1)
+            if not data:
+                return MStatus(MStatus.kFailure)
+            if isinstance(data, bytes):
+                _put(value, data[0])
+            else:
+                _put(value, ord(data[0]))
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def readCharBuffer(stream, value, length, binary=False):
+        try:
+            data = stream.read(int(length))
+            if not data:
+                return MStatus(MStatus.kFailure)
+            if value is None:
+                return data.decode("latin-1") if isinstance(data, bytes) else data
+            if isinstance(value, bytearray):
+                value[: len(data)] = data
+            elif isinstance(value, list):
+                values = list(data) if isinstance(data, bytes) else [ord(c) for c in data]
+                value[: len(values)] = values
+            else:
+                _put(value, *list(data))
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def readInt(stream, value, binary=False):
+        try:
+            data = stream.read(4 if binary else 12)
+            if not data:
+                return MStatus(MStatus.kFailure)
+            number = _a5_struct.unpack("<i", data[:4])[0] if binary else int(data.split()[0])
+            _put(value, number)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def readFloat(stream, value, binary=False):
+        try:
+            if binary:
+                data = stream.read(4)
+                if len(data) < 4:
+                    return MStatus(MStatus.kFailure)
+                number = _a5_struct.unpack("<f", data)[0]
+            else:
+                number = float(stream.read(64).split()[0])
+            _put(value, number)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+    @staticmethod
+    def readDouble(stream, value, binary=False):
+        try:
+            if binary:
+                data = stream.read(8)
+                if len(data) < 8:
+                    return MStatus(MStatus.kFailure)
+                number = _a5_struct.unpack("<d", data)[0]
+            else:
+                number = float(stream.read(64).split()[0])
+            _put(value, number)
+            return MStatus(MStatus.kSuccess)
+        except Exception:
+            return MStatus(MStatus.kFailure)
+
+
+def _a5_number_text(value):
+    if value == int(value) and abs(value) < 1e16:
+        return str(int(value)) + ".0"
+    return repr(value)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# PNG: the image class reads and writes the format with the standard library only
+
+
+def _a5_png_encode(width, height, rgba):
+    import zlib
+
+    raw = bytearray()
+    stride = width * 4
+    for y in range(height):
+        raw.append(0)
+        raw.extend(rgba[y * stride:(y + 1) * stride])
+    header = b"\x89PNG\r\n\x1a\n"
+    ihdr = _a5_struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    return header + _a5_png_chunk(b"IHDR", ihdr) + _a5_png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + _a5_png_chunk(b"IEND", b"")
+
+
+def _a5_png_chunk(tag, body):
+    import zlib
+
+    return _a5_struct.pack(">I", len(body)) + tag + body + _a5_struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+
+
+def _a5_png_decode(data):
+    """A PNG's size and RGBA bytes; raises ValueError for a file this reader cannot take."""
+    import zlib
+
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    at = 8
+    width = height = depth = color = 0
+    palette = b""
+    compressed = bytearray()
+    while at + 8 <= len(data):
+        size = _a5_struct.unpack(">I", data[at:at + 4])[0]
+        tag = data[at + 4:at + 8]
+        body = data[at + 8:at + 8 + size]
+        at += 12 + size
+        if tag == b"IHDR":
+            width, height, depth, color, _, _, interlace = _a5_struct.unpack(">IIBBBBB", body)
+            if interlace:
+                raise ValueError("interlaced PNG")
+        elif tag == b"PLTE":
+            palette = body
+        elif tag == b"IDAT":
+            compressed.extend(body)
+        elif tag == b"IEND":
+            break
+    if width == 0 or height == 0:
+        raise ValueError("no PNG header")
+    if depth not in (8, 16):
+        raise ValueError("PNG bit depth")
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color)
+    if channels is None:
+        raise ValueError("PNG colour type")
+    step = channels * (2 if depth == 16 else 1)
+    raw = zlib.decompress(bytes(compressed))
+    stride = width * step
+    rows = []
+    prior = bytearray(stride)
+    pos = 0
+    for _ in range(height):
+        kind = raw[pos]
+        pos += 1
+        line = bytearray(raw[pos:pos + stride])
+        pos += stride
+        for i in range(stride):
+            left = line[i - step] if i >= step else 0
+            up = prior[i]
+            upleft = prior[i - step] if i >= step else 0
+            if kind == 1:
+                line[i] = (line[i] + left) & 0xFF
+            elif kind == 2:
+                line[i] = (line[i] + up) & 0xFF
+            elif kind == 3:
+                line[i] = (line[i] + ((left + up) >> 1)) & 0xFF
+            elif kind == 4:
+                p = left + up - upleft
+                pa, pb, pc = abs(p - left), abs(p - up), abs(p - upleft)
+                nearest = left if pa <= pb and pa <= pc else (up if pb <= pc else upleft)
+                line[i] = (line[i] + nearest) & 0xFF
+            elif kind != 0:
+                raise ValueError("PNG filter")
+        rows.append(bytes(line))
+        prior = line
+    out = bytearray(width * height * 4)
+    for y, line in enumerate(rows):
+        for x in range(width):
+            base = x * step
+            if color == 0:
+                v = line[base]
+                r = g = b = v
+                a = 255
+            elif color == 4:
+                r = g = b = line[base]
+                a = line[base + (2 if depth == 16 else 1)]
+            elif color == 2:
+                r, g, b = line[base], line[base + (2 if depth == 16 else 1)], line[base + (4 if depth == 16 else 2)]
+                a = 255
+            elif color == 6:
+                r, g, b, a = line[base], line[base + (2 if depth == 16 else 1)], line[base + (4 if depth == 16 else 2)], line[base + (6 if depth == 16 else 3)]
+            else:
+                index = line[base]
+                r, g, b = palette[index * 3:index * 3 + 3] if palette else (0, 0, 0)
+                a = 255
+            at4 = (y * width + x) * 4
+            out[at4:at4 + 4] = bytes((r, g, b, a))
+    return width, height, out
+
+
+class _A5Pixels(list):
+    """A pixel buffer that indexes like a list and hands out its bytes."""
+
+    def _bytes(self):
+        return bytes(int(v) & 0xFF for v in self)
+
+    def _floats(self):
+        return [float(v) for v in self]
+
+
+class MImage:
+    """A byte or float RGBA image, its optional depth map, and the file forms it reads and writes."""
+
+    kUnknown = 0
+    kByte = 1
+    kFloat = 2
+    kNoFormat = 0
+    kHeightFieldBumpFormat = 1
+    kNormalMapBumpFormat = 2
+    kUnknownFormat = 3
+
+    def __init__(self, source=None):
+        self._width = 0
+        self._height = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._byte = None
+        self._float = None
+        self._depth = None
+        self._depth_width = 0
+        self._depth_height = 0
+        if isinstance(source, MImage):
+            self._width, self._height, self._channels, self._type = source._width, source._height, source._channels, source._type
+            self._rgba = source._rgba
+            self._byte = _A5Pixels(source._byte) if source._byte is not None else None
+            self._float = _A5Pixels(source._float) if source._float is not None else None
+            self._depth = list(source._depth) if source._depth is not None else None
+            self._depth_width, self._depth_height = source._depth_width, source._depth_height
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _store_byte(self, data, width, height, channels):
+        self._width, self._height, self._channels = int(width), int(height), int(channels)
+        count = max(self._width * self._height * self._channels, 0)
+        self._byte = _A5Pixels(int(v) & 0xFF for v in list(data)[:count])
+        while len(self._byte) < count:
+            self._byte.append(0)
+        self._float = None
+
+    def _store_float(self, data, width, height, channels):
+        self._width, self._height, self._channels = int(width), int(height), int(channels)
+        count = max(self._width * self._height * self._channels, 0)
+        self._float = _A5Pixels(float(v) for v in list(data)[:count])
+        while len(self._float) < count:
+            self._float.append(0.0)
+        self._byte = None
+
+    def create(self, width, height, channels=4, type=kByte):
+        if int(width) < 0 or int(height) < 0:
+            _a5_fail("(kInvalidParameter): The image size is negative")
+        self._rgba = False
+        if int(type) == self.kFloat:
+            self._store_float([0.0] * (int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kFloat
+        else:
+            self._store_byte(bytes(int(width) * int(height) * int(channels)), width, height, channels)
+            self._type = self.kByte
+        return None
+
+    def _rgba_bytes(self):
+        if self._byte is not None:
+            raw = list(self._byte)
+            if self._channels == 3:
+                out = bytearray(self._width * self._height * 4)
+                for p in range(self._width * self._height):
+                    out[p * 4:p * 4 + 3] = raw[p * 3:p * 3 + 3]
+                    out[p * 4 + 3] = 255
+                return bytes(out)
+            return bytes(raw)
+        out = bytearray(self._width * self._height * 4)
+        step = max(1, self._channels)
+        for p in range(self._width * self._height):
+            for c in range(min(4, step)):
+                if p * step + c < len(self._float):
+                    out[p * 4 + c] = int(max(0.0, min(1.0, self._float[p * step + c])) * 255.0 + 0.5)
+            if step < 4:
+                out[p * 4 + 3] = 255
+        return bytes(out)
+
+    def _read_format(self, pathname):
+        name = str(pathname)
+        with open(name, "rb") as handle:
+            data = handle.read()
+        try:
+            return _a5_png_decode(data)
+        except ValueError:
+            raise RuntimeError("(kFailure): The image could not be read: %s" % name)
+
+    def readFromFile(self, pathname, type=kByte):
+        width, height, rgba = self._read_format(pathname)
+        if int(type) == self.kFloat:
+            self._store_float([v / 255.0 for v in rgba], width, height, 4)
+            self._type = self.kFloat
+        else:
+            self._store_byte(rgba, width, height, 4)
+            self._type = self.kByte
+        self._rgba = True
+        return None
+
+    def readFromTextureNode(self, fileTextureObject, type=kByte):
+        try:
+            plug = MFnDependencyNode(fileTextureObject).findPlug("fileTextureName", False)
+            name = plug.asString()
+        except Exception:
+            _a5_fail("(kInvalidParameter): The object is not a file texture")
+        if not name:
+            _a5_fail("(kFailure): The file texture has no image")
+        return self.readFromFile(name, type)
+
+    def getSize(self, width=None, height=None):
+        if width is None and height is None:
+            return (self._width, self._height)
+        _put(width, self._width)
+        _put(height, self._height)
+        return None
+
+    def pixelType(self):
+        return self._type
+
+    def depth(self):
+        return self._channels
+
+    def isRGBA(self):
+        return self._rgba
+
+    def setRGBA(self, rgbaFormat):
+        self._rgba = bool(rgbaFormat)
+        return None
+
+    def pixels(self):
+        return self._byte
+
+    def floatPixels(self):
+        return self._float
+
+    def setPixels(self, pixels, width, height):
+        if pixels is None:
+            _a5_fail("(kInvalidParameter): No pixels were given")
+        if hasattr(pixels, "_bytes"):
+            data = pixels._bytes()
+        elif isinstance(pixels, (bytes, bytearray, memoryview)):
+            data = bytes(pixels)
+        else:
+            data = bytes(int(v) & 0xFF for v in pixels)
+        self._store_byte(data, width, height, 4)
+        self._type = self.kByte
+        return None
+
+    def setFloatPixels(self, pixels, width, height, channels=4):
+        if pixels is None:
+            _a5_fail("(kInvalidParameter): No pixels were given")
+        data = pixels._floats() if hasattr(pixels, "_floats") else list(pixels)
+        self._store_float(data, width, height, channels)
+        self._type = self.kFloat
+        return None
+
+    def convertPixelFormat(self, type, scale=1.0, offset=0.0):
+        if int(type) == self.kFloat:
+            if self._float is not None:
+                return None
+            raw = self._rgba_bytes()
+            self._store_float([b / 255.0 * float(scale) + float(offset) for b in raw], self._width, self._height, 4)
+            self._type = self.kFloat
+            return None
+        if self._byte is not None:
+            return None
+        out = bytearray(self._width * self._height * 4)
+        step = max(1, self._channels)
+        for p in range(self._width * self._height):
+            for c in range(min(4, step)):
+                if p * step + c < len(self._float):
+                    v = (self._float[p * step + c] - float(offset)) / (float(scale) or 1.0)
+                    out[p * 4 + c] = int(max(0.0, min(1.0, v)) * 255.0 + 0.5)
+            if step < 4:
+                out[p * 4 + 3] = 255
+        self._store_byte(out, self._width, self._height, 4)
+        self._type = self.kByte
+        return None
+
+    def writeToFile(self, pathname, outputFormat="iff"):
+        name = str(pathname)
+        fmt = _a5_image_format(name, outputFormat)
+        if not fmt:
+            _a5_fail("(kFailure): The image format is not available")
+        data = _a5_png_encode(self._width, self._height, self._rgba_bytes())
+        with open(name, "wb") as handle:
+            handle.write(data)
+        return None
+
+    def writeToFileWithDepth(self, pathname, outputFormat="iff", writeDepth=False):
+        self.writeToFile(pathname, outputFormat)
+        if writeDepth and self._depth is not None:
+            name = str(pathname)
+            base, dot, _ = name.rpartition(".")
+            depth_name = (base if dot else name) + "_depth.png"
+            values = bytearray(int(max(0.0, min(1.0, v)) * 255.0 + 0.5) for v in self._depth)
+            rows = bytearray()
+            stride = max(self._depth_width, 1)
+            for y in range(self._depth_height):
+                rows.append(0)
+                rows.extend(values[y * stride:(y + 1) * stride])
+            import zlib
+
+            ihdr = _a5_struct.pack(">IIBBBBB", self._depth_width, self._depth_height, 8, 0, 0, 0, 0)
+            png = b"\x89PNG\r\n\x1a\n" + _a5_png_chunk(b"IHDR", ihdr) + _a5_png_chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+            png += _a5_png_chunk(b"IEND", b"")
+            with open(depth_name, "wb") as handle:
+                handle.write(png)
+        return None
+
+    def setDepthMap(self, depth, width, height):
+        values = depth._floats() if hasattr(depth, "_floats") else list(depth)
+        self._depth = [float(v) for v in values[: int(width) * int(height)]]
+        self._depth_width, self._depth_height = int(width), int(height)
+        return None
+
+    def haveDepth(self):
+        return self._depth is not None
+
+    def getDepthMapSize(self, width=None, height=None):
+        if width is None and height is None:
+            return (self._depth_width, self._depth_height)
+        _put(width, self._depth_width)
+        _put(height, self._depth_height)
+        return None
+
+    def getDepthMapRange(self, minValue=None, maxValue=None):
+        lo, hi = (0.0, 1.0) if not self._depth else (min(self._depth), max(self._depth))
+        if minValue is None and maxValue is None:
+            return (lo, hi)
+        _put(minValue, lo)
+        _put(maxValue, hi)
+        return None
+
+    def depthMap(self):
+        if self._depth is None:
+            _a5_fail("(kFailure): The image has no depth map")
+        return MFloatArray(self._depth)
+
+    def readDepthMap(self, pathname):
+        width, height, rgba = self._read_format(pathname)
+        self._depth_width, self._depth_height = width, height
+        self._depth = []
+        for p in range(width * height):
+            r, g, b = rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]
+            self._depth.append((0.299 * r + 0.587 * g + 0.114 * b) / 255.0)
+        return None
+
+    def resize(self, width, height, preserveAspectRatio=True):
+        if int(width) == self._width and int(height) == self._height:
+            return None
+        if int(width) <= 0 or int(height) <= 0:
+            _a5_fail("(kInvalidParameter): The image size is not positive")
+        raw = self._rgba_bytes()
+        if preserveAspectRatio and self._width and self._height:
+            aspect = self._width / float(self._height)
+            w, h = int(width), int(height)
+            if w / float(h) > aspect:
+                w = max(1, int(round(h * aspect)))
+            else:
+                h = max(1, int(round(w / aspect)))
+        else:
+            w, h = int(width), int(height)
+        out = bytearray(w * h * 4)
+        for y in range(h):
+            sy = min(self._height - 1, y * self._height // h)
+            for x in range(w):
+                sx = min(self._width - 1, x * self._width // w)
+                out[(y * w + x) * 4:(y * w + x) * 4 + 4] = raw[(sy * self._width + sx) * 4:(sy * self._width + sx) * 4 + 4]
+        self._store_byte(out, w, h, 4)
+        self._type = self.kByte
+        return None
+
+    def verticalFlip(self):
+        if self._width == 0 or self._height == 0:
+            return None
+        raw = self._rgba_bytes()
+        row = self._width * 4
+        out = bytearray(len(raw))
+        for y in range(self._height):
+            out[y * row:(y + 1) * row] = raw[(self._height - 1 - y) * row:(self._height - y) * row]
+        self._store_byte(out, self._width, self._height, 4)
+        self._type = self.kByte
+        return None
+
+    def release(self):
+        self._width = self._height = 0
+        self._channels = 4
+        self._type = self.kByte
+        self._rgba = False
+        self._byte = self._float = None
+        self._depth = None
+        self._depth_width = self._depth_height = 0
+        return None
+
+    @staticmethod
+    def filterExists(sourceFormat, targetFormat):
+        return int(sourceFormat) == MImage.kHeightFieldBumpFormat and int(targetFormat) == MImage.kNormalMapBumpFormat
+
+    def filter(self, sourceFormat, targetFormat, scale=1.0, offset=0.0):
+        if not MImage.filterExists(sourceFormat, targetFormat):
+            _a5_fail("(kFailure): The image filter is not available")
+        raw = self._rgba_bytes()
+        width, height = self._width, self._height
+        out = bytearray(width * height * 4)
+
+        def height_at(x, y):
+            return raw[(max(0, min(height - 1, y)) * width + max(0, min(width - 1, x))) * 4] / 255.0
+
+        for y in range(height):
+            for x in range(width):
+                dx = (height_at(x + 1, y) - height_at(x - 1, y)) * float(scale)
+                dy = (height_at(x, y + 1) - height_at(x, y - 1)) * float(scale)
+                nx, ny, nz = -dx, -dy, 1.0
+                length = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+                k = (y * width + x) * 4
+                out[k] = int(max(0.0, min(1.0, nx / length * 0.5 + 0.5 + float(offset))) * 255.0 + 0.5)
+                out[k + 1] = int(max(0.0, min(1.0, ny / length * 0.5 + 0.5 + float(offset))) * 255.0 + 0.5)
+                out[k + 2] = int(max(0.0, min(1.0, nz / length * 0.5 + 0.5 + float(offset))) * 255.0 + 0.5)
+                out[k + 3] = 255
+        self._store_byte(out, width, height, 4)
+        self._type = self.kByte
+        return None
+
+
+def _a5_image_format(pathname, output_format):
+    ext = str(pathname).rsplit(".", 1)[-1].lower() if "." in str(pathname) else ""
+    asked = str(output_format).lower() if output_format is not None else ""
+    if asked in ("", "iff"):
+        asked = ext
+    return {"png": "PNG", "jpg": "JPG", "jpeg": "JPG", "bmp": "BMP", "tga": "TGA", "tif": "TIFF", "tiff": "TIFF"}.get(asked, "")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# IFF files
+
+
+class MIffFile:
+    """A reader for the reference's IFF files: the FORM group, its chunks and the numbers in them."""
+
+    def __init__(self, fileName=None):
+        self._data = b""
+        self._active = False
+        self._chunks = {}
+        self._group = None
+        self._read_tag = None
+        self._read_at = 0
+        self._read_end = 0
+        if fileName is not None:
+            self.open(fileName)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def open(self, fileName):
+        try:
+            with open(str(fileName), "rb") as handle:
+                self._data = handle.read()
+        except Exception:
+            self._active = False
+            _a5_fail("(kFailure): The IFF file could not be opened: %s" % str(fileName))
+        self._active = True
+        self._chunks = {}
+        return None
+
+    def close(self):
+        self._data = b""
+        self._active = False
+        self._chunks = {}
+        self._group = None
+        return None
+
+    def isActive(self):
+        return self._active
+
+    def _tag_text(self, value):
+        if isinstance(value, MIffTag):
+            return str(value)
+        if isinstance(value, int):
+            return "".join(chr((value >> shift) & 0xFF) for shift in (24, 16, 8, 0))
+        return str(value)
+
+    def _parse_group(self, at):
+        if at + 12 > len(self._data) or self._data[at:at + 4] != b"FORM":
+            _a5_fail("(kFailure): The file has no FORM group")
+        size = _a5_struct.unpack(">I", self._data[at + 4:at + 8])[0]
+        kind = self._data[at + 8:at + 12].decode("latin-1")
+        end = min(len(self._data), at + 8 + size)
+        chunks = {}
+        pos = at + 12
+        while pos + 8 <= end:
+            tag = self._data[pos:pos + 4].decode("latin-1")
+            length = _a5_struct.unpack(">I", self._data[pos + 4:pos + 8])[0]
+            body = self._data[pos + 8:pos + 8 + length]
+            chunks.setdefault(tag, (pos + 8, length))
+            pos += 8 + length + (length % 2)
+        return kind, chunks
+
+    def beginReadGroup(self, tag=None, kind=None):
+        try:
+            kind_text, chunks = self._parse_group(0)
+        except RuntimeError:
+            _a5_fail("(kFailure): The file has no FORM group")
+        self._chunks = chunks
+        self._group = ("FORM", kind_text)
+        if tag is None and kind is None:
+            return ("FORM", kind_text)
+        _a5_out_str(tag, "FORM")
+        _a5_out_str(kind, kind_text)
+        return None
+
+    def endReadGroup(self):
+        self._chunks = {}
+        return None
+
+    def _chunk(self, chunkTag):
+        key = self._tag_text(chunkTag)
+        if key not in self._chunks:
+            _a5_fail("(kFailure): The IFF file has no Chunk tagged %s" % key)
+        return self._chunks[key]
+
+    def getChunk(self, chunkTag, byteCount=None):
+        at, length = self._chunk(chunkTag)
+        body = self._data[at:at + length]
+        if byteCount is None:
+            return body
+        _put(byteCount, length)
+        return body
+
+    def beginGet(self, chunkTag, byteCount):
+        at, length = self._chunk(chunkTag)
+        self._read_at = at
+        self._read_end = at + length
+        self._read_tag = chunkTag
+        _put(byteCount, length)
+        return None
+
+    def _read(self, count):
+        count = int(count)
+        if self._read_at + count > self._read_end:
+            count = max(0, self._read_end - self._read_at)
+        chunk = self._data[self._read_at:self._read_at + count]
+        self._read_at += count
+        return chunk
+
+    def endGet(self):
+        self._read_tag = None
+        self._read_at = 0
+        self._read_end = 0
+        return None
+
+    def get(self, buf, byteCount, *rest):
+        data = self._read(byteCount)
+        if isinstance(buf, bytearray):
+            buf[: len(data)] = data
+        elif isinstance(buf, list):
+            buf[: len(data)] = list(data)
+        elif buf is not None:
+            for i, value in enumerate(data):
+                _put(buf, *data)
+                break
+        return len(data)
+
+    def iffGetShort(self, result):
+        data = self._read(2)
+        if len(data) < 2:
+            _a5_fail("(kFailure): The IFF chunk has no short")
+        _put(result, _a5_struct.unpack(">h", data)[0])
+        return None
+
+    def iffGetInt(self, result):
+        data = self._read(4)
+        if len(data) < 4:
+            _a5_fail("(kFailure): The IFF chunk has no int")
+        _put(result, _a5_struct.unpack(">i", data)[0])
+        return None
+
+    def iffGetFloat(self, result):
+        data = self._read(4)
+        if len(data) < 4:
+            _a5_fail("(kFailure): The IFF chunk has no float")
+        _put(result, _a5_struct.unpack(">f", data)[0])
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# OpenCL handles: the host builds without an OpenCL device, so the handles are empty and the calls refuse or report failure
+
+
+class MAutoCLEvent:
+    """A reference-counted OpenCL event handle; empty in this host."""
+
+    def __init__(self, value=None, *rest):
+        self._value = None
+        if isinstance(value, MAutoCLEvent):
+            self._value = value._value
+        elif value is not None:
+            self._value = int(value)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def attach(self, value):
+        self._value = int(value)
+        return None
+
+    def detach(self):
+        value = self._value
+        self._value = None
+        return 0 if value is None else int(value)
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def get(self):
+        return 0 if self._value is None else int(self._value)
+
+    def isNull(self):
+        return self._value is None
+
+    def getReadOnlyRef(self):
+        return self._value
+
+    def getReferenceForAssignment(self):
+        return self._value
+
+    def swap(self, other):
+        self._value, other._value = other._value, self._value
+        return None
+
+    def _number(self):
+        return -1 if self._value is None else int(self._value)
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLEvent):
+            return self._value == other._value
+        if other is None:
+            return self._value is None
+        return self._value is not None and int(self._value) == int(other)
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    def __lt__(self, other):
+        return self._number() < (other._number() if isinstance(other, MAutoCLEvent) else int(other))
+
+    def __hash__(self):
+        return 0 if self._value is None else hash(self._value)
+
+
+class MAutoCLKernel:
+    """A reference-counted OpenCL kernel handle; empty in this host."""
+
+    class NoRef:
+        pass
+
+    def __init__(self, value=None, *rest):
+        self._value = None
+        if isinstance(value, MAutoCLKernel):
+            self._value = value._value
+        elif value is not None:
+            self._value = int(value)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def attach(self, value):
+        self._value = int(value)
+        return None
+
+    def detach(self):
+        value = self._value
+        self._value = None
+        return value
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def get(self):
+        return self._value
+
+    def isNull(self):
+        return self._value is None
+
+    def getReadOnlyRef(self):
+        return self._value
+
+    def getReferenceForAssignment(self):
+        return self._value
+
+    def swap(self, other):
+        self._value, other._value = other._value, self._value
+        return None
+
+    def _number(self):
+        return -1 if self._value is None else int(self._value)
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLKernel):
+            return self._value == other._value
+        if other is None:
+            return self._value is None
+        return self._value is not None and int(self._value) == int(other)
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    def __lt__(self, other):
+        return self._number() < (other._number() if isinstance(other, MAutoCLKernel) else int(other))
+
+    def __hash__(self):
+        return 0 if self._value is None else hash(self._value)
+
+
+class MAutoCLMem:
+    """A reference-counted OpenCL memory handle; empty in this host."""
+
+    def __init__(self, value=None, *rest):
+        self._value = None
+        if isinstance(value, MAutoCLMem):
+            self._value = value._value
+        elif value is not None and isinstance(value, int):
+            self._value = int(value)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def attach(self, value):
+        self._value = int(value)
+        return None
+
+    def detach(self):
+        value = self._value
+        self._value = None
+        return value
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def get(self):
+        return self._value
+
+    def isNull(self):
+        return self._value is None
+
+    def getReadOnlyRef(self):
+        return self._value
+
+    def getReferenceForAssignment(self):
+        return self._value
+
+    def swap(self, other):
+        self._value, other._value = other._value, self._value
+        return None
+
+    def _number(self):
+        return -1 if self._value is None else int(self._value)
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __eq__(self, other):
+        if isinstance(other, MAutoCLMem):
+            return self._value == other._value
+        if other is None:
+            return self._value is None
+        return self._value is not None and int(self._value) == int(other)
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    def __lt__(self, other):
+        return self._number() < (other._number() if isinstance(other, MAutoCLMem) else int(other))
+
+    def __hash__(self):
+        return 0 if self._value is None else hash(self._value)
+
+
+class MOpenCLBuffer:
+    """An OpenCL buffer: empty in a build without an OpenCL device, as here."""
+
+    def __init__(self, gpuContext=None, flags=0, size=None, hostPtr=None, err=None):
+        self._buffer = MAutoCLMem()
+        if err is not None:
+            _put(err, -1)
+
+    def buffer(self):
+        return self._buffer
+
+    def bufferReadyEvent(self):
+        return None
+
+    def ensureBufferSize(self, size):
+        return -1
+
+    def uploadDataToGPU(self, gpuQueue, blockingWrite, offset, size, hostPtr, numEvents, events):
+        return -1
+
+    def reset(self):
+        self._buffer = MAutoCLMem()
+        return None
+
+
+class MOpenCLInfo:
+    """The OpenCL entry points; the host has no device, so the handles are absent and the kernels cannot be built."""
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def getOpenCLContext():
+        return None
+
+    @staticmethod
+    def getMayaDefaultOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def createOpenCLCommandQueue():
+        return None
+
+    @staticmethod
+    def getOpenCLDeviceId():
+        return None
+
+    @staticmethod
+    def getOpenCLKernel(kernelPath, kernelName, *rest):
+        return None
+
+    @staticmethod
+    def getOpenCLKernelFromString(source, programName, kernelName, *rest):
+        return None
+
+    @staticmethod
+    def releaseOpenCLKernel(kernel):
+        return False
+
+    @staticmethod
+    def supportsDoublePrecision():
+        return False
+
+    @staticmethod
+    def appendMessage(messages, format, *args):
+        try:
+            text = str(format) % args if args else str(format)
+        except Exception:
+            text = str(format)
+        messages.append(MString(text))
+        return None
+
+    @staticmethod
+    def checkCLErrorStatus(status):
+        if int(status) != 0:
+            _a5_fail("(kFailure): OpenCL error %d" % int(status))
+        return None
