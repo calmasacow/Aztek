@@ -1031,7 +1031,12 @@ class _MatrixBase:
     def __len__(self):
         return 4
 
+    def __iter__(self):
+        return iter(self._m)
+
     def __getitem__(self, row):
+        if not 0 <= row < 4:
+            raise IndexError("matrix row out of range")
         return _Row(self, row)
 
     def __setitem__(self, row, values):
