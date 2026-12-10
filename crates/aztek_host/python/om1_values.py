@@ -900,6 +900,24 @@ class MFloatPoint(MPoint):
     __slots__ = ()
     _conv = staticmethod(_f32)
 
+    def setCast(self, value):
+        """Copies a point, a vector or a four-number sequence into this point, as the C++ casts do."""
+        if hasattr(value, "w"):
+            self.x, self.y, self.z, self.w = self._conv(value.x), self._conv(value.y), self._conv(value.z), self._conv(value.w)
+        elif all(hasattr(value, part) for part in ("x", "y", "z")):
+            self.x, self.y, self.z = self._conv(value.x), self._conv(value.y), self._conv(value.z)
+            self.w = self._conv(1.0)
+        else:
+            numbers = list(value)
+            if len(numbers) not in (3, 4):
+                _fail("(kInvalidParameter): A point needs three or four numbers")
+            self.x, self.y, self.z = (self._conv(numbers[i]) for i in range(3))
+            self.w = self._conv(numbers[3]) if len(numbers) == 4 else self._conv(1.0)
+        return None
+
+    def isEquivalent(self, other, tolerance=1e-5):
+        return self.distanceTo(other) <= tolerance and abs(self.w - other[3]) <= tolerance
+
 
 class MColor:
     _conv = float

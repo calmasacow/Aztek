@@ -135,3 +135,40 @@ print(h.homogenize().x, h.y, h.z, h.w)
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mfloatpoint() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+p = om.MFloatPoint()
+print(p.setCast(om.MPoint(1.5, 2.5, 3.5, 2.0)) is None, p.x, p.y, p.z, p.w)
+print(p.setCast(om.MVector(4.5, 5.5, 6.5)) is None, p.x, p.y, p.z, p.w)
+print(p.setCast([7.5, 8.5, 9.5, 3.0]) is None, p.x, p.y, p.z, p.w)
+print(p.setCast((1, 2, 3)) is None, p.x, p.y, p.z, p.w)
+q = om.MFloatPoint(2, 4, 6, 2)
+print(q.homogenize() is q, q.x, q.y, q.z, q.w)
+print(q.rationalize() is q, q.x, q.y, q.z, q.w)
+a = om.MFloatPoint(1, 2, 3, 1)
+print(a.isEquivalent(om.MFloatPoint(1.000001, 2, 3, 1)), a.isEquivalent(om.MFloatPoint(1.001, 2, 3, 1)))
+print(a.isEquivalent(om.MFloatPoint(1, 2, 3, 1.000001)))
+try:
+    om.MFloatPoint().setCast([1, 2])
+    print("no failure")
+except RuntimeError:
+    print("short sequence refused")
+"#,
+        &[
+            "True 1.5 2.5 3.5 2.0",
+            "True 4.5 5.5 6.5 1.0",
+            "True 7.5 8.5 9.5 3.0",
+            "True 1.0 2.0 3.0 1.0",
+            "True 4.0 8.0 12.0 2.0",
+            "True 2.0 4.0 6.0 2.0",
+            "True False",
+            "True",
+            "short sequence refused",
+        ],
+    );
+}
+
