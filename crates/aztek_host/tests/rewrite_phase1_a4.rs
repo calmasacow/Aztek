@@ -223,6 +223,22 @@ print(cid > 0, seen)
     );
 }
 
+fn mmessage_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+
+print(om.MMessage.className(), om.MMessage().className())
+print(om.MMessage.kDefaultAction, om.MMessage.kDoNotDoAction, om.MMessage.kDoAction)
+print(om.MMessage.registeringCallableScript())
+print(om.MMessage.setRegisteringCallableScript() is None, om.MMessage.registeringCallableScript())
+print(om.MMessage.stopRegisteringCallableScript() is None, om.MMessage.registeringCallableScript())
+print(om.MMessage.currentCallbackId())
+"#,
+        &["MMessage MMessage", "0 1 2", "False", "True True", "True False", "0"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -232,6 +248,7 @@ fn rewrite_phase1_a4() {
     marglist_class_name();
     margparser_class_name();
     mcommandresult_class_name();
+    mmessage_class_name();
     mconditionmessage_class_name();
     mdagmessage_class_name();
     meventmessage_class_name();

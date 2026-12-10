@@ -392,6 +392,10 @@ class MMessage:
     kDoAction = 2
 
     @staticmethod
+    def className():
+        return "MMessage"
+
+    @staticmethod
     def removeCallback(id):
         id = int(id)
         record = _cb_regs.pop(id, None)
