@@ -1988,6 +1988,18 @@ class MTexture:
             self._pixels = bytes(int(v) & 0xFF for v in values)
         elif isinstance(pixelData, (bytes, bytearray)):
             self._pixels = bytes(pixelData)
+        elif getattr(pixelData, "_kind", None) in ("node", "world"):
+            try:
+                import aztek.OpenAztek as _om1
+                plug = _om1.MFnDependencyNode(pixelData).findPlug("fileTextureName", False)
+                name = plug.asString()
+            except Exception:
+                raise RuntimeError("(kNotImplemented): The host cannot read the texture node's image")
+            if not name:
+                raise RuntimeError("(kFailure): The texture node has no image")
+            image = _om1.MImage()
+            image.readFromFile(name)
+            return self.update(image, generateMipMaps)
         elif pixelData is None:
             self._pixels = None
         else:
