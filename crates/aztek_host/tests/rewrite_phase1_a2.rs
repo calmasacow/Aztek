@@ -66,3 +66,41 @@ print(z.homogenize().isEquivalent(z), z.adjoint().isEquivalent(z))
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mfloatmatrix() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+i = om.MFloatMatrix()
+print(i.det4x4(), i.det3x3(), i.isSingular(), i.adjoint().isEquivalent(om.MFloatMatrix()), i.homogenize().isEquivalent(om.MFloatMatrix()))
+t = om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 2,3,4,1])
+print(t.det4x4(), t.det3x3())
+print(t.adjoint().isEquivalent(om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, -2,-3,-4,1])))
+a = om.MFloatMatrix([1,2,3,0, 4,5,6,0, 7,8,10,0, 0,0,0,1])
+print(a.det3x3(), a.det4x4())
+h = om.MFloatMatrix([1,0,0,0, 0,2,0,0, 0,0,3,0, 2,4,6,2])
+r = h.homogenize()
+print(r(0,0), r(1,1), r(2,2), r(3,0), r(3,1), r(3,2), r(3,3))
+p = om.MFloatMatrix([2,0,0,0, 0,2,0,0, 0,0,2,0, 1,2,3,1])
+q = om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 4,5,6,1])
+product = om.MFloatMatrix()
+print(product.setToProduct(p, q) is product, product.isEquivalent(p * q))
+print(product.isEquivalent(om.MFloatMatrix([2,0,0,0, 0,2,0,0, 0,0,2,0, 5,7,9,1])))
+print(om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]).isEquivalent(om.MFloatMatrix([1.000001,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])))
+print(om.MFloatMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]).isEquivalent(om.MFloatMatrix([1.0001,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])))
+"#,
+        &[
+            "1.0 1.0 False True True",
+            "1.0 1.0",
+            "True",
+            "-3.0 -3.0",
+            "1.0 2.0 3.0 1.0 2.0 3.0 1.0",
+            "True True",
+            "True",
+            "True",
+            "False",
+        ],
+    );
+}
+

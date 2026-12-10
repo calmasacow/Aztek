@@ -1185,6 +1185,27 @@ class MFloatMatrix(_MatrixBase):
     _conv = staticmethod(_f32)
     kTolerance = 1e-5
 
+    def setToProduct(self, left, right):
+        """This matrix is set to `left * right`, the reference's in-place product, and returns itself."""
+        first, second = type(self)(left), type(self)(right)
+        self._m = [self._conv(sum(first._m[r * 4 + k] * second._m[k * 4 + c] for k in range(4))) for r in range(4) for c in range(4)]
+        return self
+
+    def adjoint(self):
+        return type(self)([self._conv(v) for v in _matrix_adjoint(self._m)])
+
+    def det4x4(self):
+        return self._conv(_matrix_det4x4(self._m))
+
+    def det3x3(self):
+        return self._conv(_minor3(self._m, 0, 1, 2, 0, 1, 2))
+
+    def homogenize(self):
+        return type(self)([self._conv(v) for v in _matrix_homogenize(self._m)])
+
+    def isSingular(self):
+        return abs(self.det4x4()) < 1e-12
+
 
 MMatrix.kIdentity = MMatrix()
 MFloatMatrix.kIdentity = MFloatMatrix()
