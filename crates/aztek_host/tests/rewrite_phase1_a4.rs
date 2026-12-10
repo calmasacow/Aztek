@@ -186,6 +186,23 @@ print(om.MConditionMessage.getConditionState("SomethingSelected"))
     );
 }
 
+fn mdagmessage_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+print(om.MDagMessage.className(), om.MDagMessage().className())
+print(om.MDagMessage.kParentAdded, om.MDagMessage.kInstanceRemoved, om.MDagMessage.kLast)
+print(om.MDagMessage.kAll == (1 << 28) - 1, om.MDagMessage.kScale == 7)
+cid = om.MDagMessage.addChildAddedCallback(lambda *a: None)
+print(cid > 0, om.MMessage.removeCallback(cid) is None)
+"#,
+        &["MDagMessage MDagMessage", "0 6 7", "True True", "True True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -196,4 +213,5 @@ fn rewrite_phase1_a4() {
     margparser_class_name();
     mcommandresult_class_name();
     mconditionmessage_class_name();
+    mdagmessage_class_name();
 }

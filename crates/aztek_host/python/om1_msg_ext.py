@@ -643,6 +643,10 @@ class MDagMessage(MMessage):
     kInstanceRemoved = 6
     kLast = 7
 
+    @staticmethod
+    def className():
+        return "MDagMessage"
+
     kScaleX = 1 << 0
     kScaleY = 1 << 1
     kScaleZ = 1 << 2
