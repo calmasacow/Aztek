@@ -239,6 +239,28 @@ print(om.MMessage.currentCallbackId())
     );
 }
 
+fn mnodemessage_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+cmds.polyCube(n="box")
+node = om.MSelectionList().add("box").getDependNode(0)
+print(om.MNodeMessage.className(), om.MNodeMessage().className())
+print(om.MNodeMessage.kConnectionMade, om.MNodeMessage.kAttributeSet, om.MNodeMessage.kLast)
+log = []
+cid = om.MNodeMessage.addNodeDirtyCallback(node, lambda *a: log.append("dirty"))
+cmds.setAttr("box.tx", 5)
+cmds.flushIdleQueue()
+om.MMessage.removeCallback(cid)
+print(cid > 0, len(log) >= 1)
+"#,
+        &["MNodeMessage MNodeMessage", "1 8 32768", "True True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -252,4 +274,5 @@ fn rewrite_phase1_a4() {
     mconditionmessage_class_name();
     mdagmessage_class_name();
     meventmessage_class_name();
+    mnodemessage_class_name();
 }

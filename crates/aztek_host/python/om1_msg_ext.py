@@ -835,6 +835,10 @@ class MNodeMessage(MMessage):
     kKeyChangeLast = 3
 
     @staticmethod
+    def className():
+        return "MNodeMessage"
+
+    @staticmethod
     def _add(what, kind, node, function, client):
         n = _cb_node_id(node)
         return _cb_add(kind, function, client, {"kind": what, "node": n}, n)
