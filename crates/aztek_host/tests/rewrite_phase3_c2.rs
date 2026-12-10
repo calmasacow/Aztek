@@ -375,3 +375,37 @@ print(bufs.clear() is None, bufs.count())
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_render_view() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+print(mr.MRenderView.className(), mr.MRenderView.doesRenderEditorExist())
+print(mr.MRenderView.getRenderRegion())
+print(mr.MRenderView.startRender(64, 32, False, True), mr.MRenderView.getRenderRegion())
+left = [0]; right = [0]; bottom = [0]; top = [0]
+print(mr.MRenderView.getRenderRegion(left, right, bottom, top), left[0], right[0], bottom[0], top[0])
+print(mr.MRenderView.startRegionRender(100, 50, 10, 90, 5, 45, True, False), mr.MRenderView.getRenderRegion())
+print(mr.MRenderView.updatePixels(10, 90, 5, 45, [0.0] * 4, False), mr.MRenderView._updates, mr.MRenderView._active)
+print(mr.MRenderView.refresh(10, 90, 5, 45))
+print(mr.MRenderView.endRender(), mr.MRenderView._active)
+p = om.MDagPath()
+print(mr.MRenderView.setCurrentCamera(p) is None, mr.MRenderView._camera is p)
+"#,
+        &[
+            "MRenderView True",
+            "(0, 0, 0, 0)",
+            "None (0, 64, 0, 32)",
+            "None 0 64 0 32",
+            "None (10, 90, 5, 45)",
+            "None 1 True",
+            "None",
+            "None False",
+            "True True",
+        ],
+    );
+}

@@ -1033,3 +1033,82 @@ class MVertexBufferArray:
     def clear(self):
         self._items = []
         return None
+
+
+class MRenderView:
+    """The render editor's image: its size, region, pixels and current camera.
+
+    Aztek's batch renderer has no interactive editor window, so the calls keep the image state the reference exposes
+    and accept the pixels a caller sends; nothing is copied to a screen."""
+
+    _width = 0
+    _height = 0
+    _region = (0, 0, 0, 0)
+    _active = False
+    _camera = None
+    _updates = 0
+
+    @staticmethod
+    def className():
+        return "MRenderView"
+
+    @staticmethod
+    def doesRenderEditorExist():
+        return True
+
+    @staticmethod
+    def setCurrentCamera(camera):
+        MRenderView._camera = camera
+        return None
+
+    @staticmethod
+    def getRenderRegion(left=None, right=None, bottom=None, top=None):
+        values = MRenderView._region
+        outs = (left, right, bottom, top)
+        if any(value is not None for value in outs):
+            for out, value in zip(outs, values):
+                if out is not None:
+                    try:
+                        out[0] = value
+                    except Exception:
+                        pass
+            return None
+        return values
+
+    @staticmethod
+    def startRender(width, height, doNotClearBackground=False, immediateFeedback=False):
+        MRenderView._width = int(width)
+        MRenderView._height = int(height)
+        MRenderView._region = (0, int(width), 0, int(height))
+        MRenderView._active = True
+        MRenderView._updates = 0
+        return None
+
+    @staticmethod
+    def startRegionRender(imageWidth, imageHeight, regionLeft, regionRight, regionBottom, regionTop, doNotClearBackground=False, immediateFeedback=False):
+        MRenderView._width = int(imageWidth)
+        MRenderView._height = int(imageHeight)
+        MRenderView._region = (int(regionLeft), int(regionRight), int(regionBottom), int(regionTop))
+        MRenderView._active = True
+        MRenderView._updates = 0
+        return None
+
+    @staticmethod
+    def updatePixels(left, right, bottom, top, pPixels, isHdr=False, numberOfAOVs=0, pAOVs=None):
+        if not MRenderView._active:
+            return None
+        try:
+            len(pPixels)
+        except TypeError:
+            return None
+        MRenderView._updates += 1
+        return None
+
+    @staticmethod
+    def refresh(left, right, bottom, top):
+        return None
+
+    @staticmethod
+    def endRender():
+        MRenderView._active = False
+        return None
