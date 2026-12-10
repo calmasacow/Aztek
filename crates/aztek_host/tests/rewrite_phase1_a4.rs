@@ -65,6 +65,36 @@ print(a.setMPSafe(True) is None, b._mp_safe)
     );
 }
 
+fn mpxnode_this_mobject_identity() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+import maya.api.OpenMaya as om2
+import maya.OpenMayaMPx as mpx
+
+cmds.newScene()
+name = cmds.polyCube(name="identityBox")[0]
+old = om.MSelectionList().add(name).getDependNode(0)
+new = om2.MSelectionList().add(name).getDependNode(0)
+node = mpx.MPxNode()
+node._node_id = old._id
+obj = node.thisMObject()
+
+print(isinstance(obj, om.MObject), obj.isNull(), obj.hasFn(om.MFn.kDependencyNode))
+print(obj._id == old._id, obj._id == new._id, obj.apiType() == old.apiType())
+print(obj == old, old == obj)
+print(obj == new, new == obj)
+"#,
+        &[
+            "True False True",
+            "True True True",
+            "True True",
+            "True True",
+        ],
+    );
+}
+
 fn mpxassembly_cache_and_write_state() {
     expect(
         r#"
@@ -343,6 +373,7 @@ print(om.MSyntax.kInvalidArgType, om.MSyntax.kLastArgType, om.MSyntax.kLastObjec
 fn rewrite_phase1_a4() {
     aztek_init();
     mpxnode_cache_and_write_state();
+    mpxnode_this_mobject_identity();
     mpxassembly_cache_and_write_state();
     margdatabase_class_name();
     marglist_class_name();

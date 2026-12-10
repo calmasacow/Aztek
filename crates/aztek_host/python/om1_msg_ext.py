@@ -2239,8 +2239,32 @@ def _attr_key(attr):
     return str(spec or "")
 
 
+class _NodeMObject(MObject):
+    """The handle thisMObject returns: a 1.0 node MObject that also compares equal to the 2.0 handle on the node.
+
+    The 1.0 class already presents itself as the 2.0 class for isinstance, so `2.0_handle == thisMObject()` works.
+    This handle adds the other order: it reads a 2.0 handle's fields, so `thisMObject() == 2.0_handle` works too.
+    """
+
+    __slots__ = ()
+
+    @property
+    def __class__(self):
+        return MObject.kNullObj.__class__
+
+    def __eq__(self, other):
+        if not isinstance(other, MObject) and hasattr(other, "_kind") and hasattr(other, "_data"):
+            other = MObject(other)
+        return MObject.__eq__(self, other)
+
+    def __ne__(self, other):
+        return not self == other
+
+    __hash__ = MObject.__hash__
+
+
 def _node_object(id):
-    o = MObject()
+    o = _NodeMObject()
     o._kind, o._id = "node", int(id)
     return o
 
