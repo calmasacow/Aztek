@@ -11,6 +11,7 @@ import sys as _sys
 import threading as _threading
 import time as _time
 
+import _aztek
 import aztek.api.OpenAztek as _om2
 
 _V1 = {}
@@ -8707,18 +8708,10 @@ class MImage:
 
     def readFromFile(self, pathname, type=kByte):
         name = _image_name(pathname)
-        QtGui = _image_qt()
-        if QtGui is None:
-            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
-        image = QtGui.QImage(name)
-        if image.isNull():
+        got = _aztek.image_read(name)
+        if got is None:
             _om2._fail(status="kFailure", message="The image could not be read: %s" % (name,))
-        image = image.convertToFormat(QtGui.QImage.Format_RGBA8888)
-        width, height = image.width(), image.height()
-        raw = bytes(image.bits())
-        stride = image.bytesPerLine()
-        if stride != width * 4:
-            raw = b"".join(raw[y * stride:y * stride + width * 4] for y in range(height))
+        width, height, raw = got
         if type == self.kFloat:
             self._store_float([b / 255.0 for b in raw], width, height, 4)
             self._type = self.kFloat
@@ -8823,17 +8816,11 @@ class MImage:
 
     def readDepthMap(self, pathname):
         name = _image_name(pathname)
-        QtGui = _image_qt()
-        if QtGui is None:
-            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
-        image = QtGui.QImage(name)
-        if image.isNull():
+        got = _aztek.image_read(name, True)
+        if got is None:
             _om2._fail(status="kFailure", message="The depth map could not be read: %s" % (name,))
-        image = image.convertToFormat(QtGui.QImage.Format_Grayscale8)
-        self._depth_w, self._depth_h = image.width(), image.height()
-        raw = bytes(image.bits())
-        stride = image.bytesPerLine()
-        self._depth = [b / 255.0 for y in range(self._depth_h) for b in raw[y * stride:y * stride + self._depth_w]]
+        self._depth_w, self._depth_h, raw = got
+        self._depth = [b / 255.0 for b in raw]
         return None
 
     def resize(self, width, height, preserveAspectRatio=True):
@@ -8896,12 +8883,7 @@ class MImage:
         fmt = _image_format(name, output_format)
         if not fmt:
             _om2._fail(status="kFailure", message="The image format is not available")
-        QtGui = _image_qt()
-        if QtGui is None:
-            _om2._fail(status="kNotImplemented", message="Image files need Qt in this build")
-        raw = self._rgba_bytes()
-        image = QtGui.QImage(raw, self._w, self._h, self._w * 4, QtGui.QImage.Format_RGBA8888)
-        if not image.save(name, fmt):
+        if not _aztek.image_write(name, fmt, self._w, self._h, self._rgba_bytes()):
             _om2._fail(status="kFailure", message="The image could not be written: %s" % (name,))
         return None
 
@@ -8912,10 +8894,7 @@ class MImage:
             base, dot, _ = name.rpartition(".")
             depth_name = (base if dot else name) + "_depth.png"
             depth = bytearray(int(max(0.0, min(1.0, v)) * 255.0 + 0.5) for v in self._depth)
-            QtGui = _image_qt()
-            if QtGui is not None:
-                image = QtGui.QImage(bytes(depth), self._depth_w, self._depth_h, self._depth_w, QtGui.QImage.Format_Grayscale8)
-                image.save(depth_name, "PNG")
+            _aztek.image_write(depth_name, "PNG", self._depth_w, self._depth_h, bytes(depth))
         return None
 
     def release(self):
