@@ -1167,3 +1167,169 @@ print(arr.deleteArray(), arr.length())
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_instancer_pfx_fluid_particles() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaFX as fx
+
+inst = fx.MFnInstancer()
+print(fx.MFnInstancer.className(), inst.particleCount())
+paths = []; matrix = om.MMatrix()
+print(inst.instancesForParticle(0, paths, matrix), len(paths), matrix == om.MMatrix())
+p = []; m = []; starts = []; indices = []
+print(inst.allInstances(p, m, starts, indices), len(p), len(m), len(starts), len(indices))
+
+pfx = fx.MFnPfxGeometry()
+print(fx.MFnPfxGeometry.className(), pfx.type())
+mn = [0.0, 0.0, 0.0]; mx = [0.0, 0.0, 0.0]
+print(pfx.getBoundingBox(mn, mx), mn, mx)
+try:
+    pfx.getLineData(fx.MRenderLineArray(), fx.MRenderLineArray(), fx.MRenderLineArray(), True, True, True, True, True, True, True, True, True)
+    print("lines")
+except RuntimeError:
+    print("no lines")
+
+print(fx.MHairSystem.className(), fx.MHairSystem.registeringCallableScript())
+print(fx.MHairSystem.registerCollisionSolverCollide(lambda *a: None), fx.MHairSystem.registerCollisionSolverPreFrame(lambda *a: None), fx.MHairSystem.unregisterCollisionSolverCollide(), fx.MHairSystem.unregisterCollisionSolverPreFrame())
+objs = [1]; ids = [1]
+print(fx.MHairSystem.getCollisionObject(None, 0, None), len(objs))
+print(fx.MHairSystem.getCollisionObject(None, None, None, objs, ids), len(objs), len(ids))
+print(fx.MHairSystem.setRegisteringCallableScript(), fx.MHairSystem.registeringCallableScript())
+
+print(fx.MFnFluid.kZero, fx.MFnFluid.kDynamicGrid, fx.MFnFluid.kCenterGradient, fx.MFnFluid.kStaticFalloffGrid, fx.MFnFluid.kUseShadingColor, fx.MFnFluid.kGrid)
+fluid = fx.MFnFluid()
+print(fx.MFnFluid.className(), type(fluid.create3D(2, 2, 2, 2.0, 2.0, 2.0)).__name__)
+x = [0]; y = [0]; z = [0]
+fluid.getResolution(x, y, z)
+dx = [0.0]; dy = [0.0]; dz = [0.0]
+fluid.getDimensions(dx, dy, dz)
+print(x[0], y[0], z[0], dx[0], dy[0], dz[0], fluid.gridSize(), len(fluid.density()), len(fluid.falloff()), len(fluid.pressure()), len(fluid.temperature()), len(fluid.fuel()))
+velx = []; vely = []; velz = []
+fluid.getVelocity(velx, vely, velz)
+print(len(velx), len(vely), len(velz))
+fluid.setSize(3, 2, 1, 3.0, 2.0, 1.0, False)
+fluid.getResolution(x, y, z)
+print(x[0], y[0], z[0], fluid.gridSize())
+fluid.setDensityMode(fx.MFnFluid.kDynamicGrid, fx.MFnFluid.kConstant)
+mode = [0]; grad = [0]
+fluid.getDensityMode(mode, grad)
+print(mode[0], grad[0])
+print(fluid.index(1, 0), fluid.index(1, 1, 0), fluid.index(1, 1, 0, 3, 2, 1))
+ai = [0]; bi = [0]; ci = [0]
+print(fluid.index(1, ai, bi, ci), ai[0], bi[0], ci[0])
+print(fluid.index(1, 3, 2, 1, ai, bi, ci), ai[0], bi[0], ci[0])
+gc = [0, 0, 0]
+print(fluid.toGridIndex(om.MPoint(0, 0, 0), gc), gc)
+center = om.MPoint()
+print(fluid.voxelCenterPosition(0, 0, 0, center), center.x, center.y, center.z)
+print(fluid.isAutoResize(), fluid.isResizeToEmitter(), fluid.updateGrid())
+try:
+    fluid.getForceAtPoint([], [], [], [], 0.04)
+    print("forced")
+except RuntimeError:
+    print("no force")
+
+ps = fx.MFnParticleSystem()
+print(fx.MFnParticleSystem.className(), type(ps.create()).__name__, ps.isValid())
+ps.emit(om.MPoint(0, 0, 0))
+ps.emit([om.MPoint(1, 0, 0), om.MPoint(0, 1, 0)], [om.MVector(0, 0, 1), om.MVector(0, 0, 2)])
+print(ps.count(), ps.particleName(), ps.renderType())
+positions = []; velocities = []; radii = []
+ps.position(positions); ps.velocity(velocities); ps.radius(radii)
+print(len(positions), positions[1].x, len(velocities), velocities[2].z, len(radii), radii[2])
+ages = []; ids = []
+ps.age(ages); ps.particleIds(ids)
+print(len(ages), ids)
+print(ps.hasLifespan(), ps.hasRgb(), ps.hasOpacity(), ps.hasEmission())
+ps.setPerParticleAttribute("custom", [1.0, 2.0, 3.0])
+out = []
+print(ps.getPerParticleAttribute("custom", out), list(out), ps.isPerParticleDoubleAttribute("custom"))
+ps.setCount(1)
+print(ps.count())
+print(fx.MFnParticleSystem.kCloud, fx.MFnParticleSystem.kTube, fx.MFnParticleSystem.kStreak)
+
+print(fx.MPxEmitterNode.kDirectional, fx.MPxEmitterNode.kOmni, fx.MPxEmitterNode.kSurface, fx.MPxEmitterNode.kCurve, fx.MPxEmitterNode.kVolume)
+em = fx.MPxEmitterNode()
+print(fx.MPxEmitterNode.className(), em.getEmitterType({}), em.getRate({"rate": 3.0}), em.getMinDistance({}), em.getMaxDistance({}))
+r = em.randgen()
+print(0.0 <= r <= 1.0)
+box = om.MBoundingBox()
+print(em.volumePrimitiveBoundingBox(box), em.volumePrimitivePointInside(om.MPoint(0, 0, 0), om.MMatrix()), round(em.volumePrimitiveDistanceFromAxis(om.MPoint(1, 0, 0), om.MMatrix()), 6))
+print(em.hasValidEmission2dTexture(None), em.getRandomState(0, {}))
+print(em.setRandomState(0, {}), em.getRandomState(0, {}), em.resetRandomState(0, {}), em.getRandomState(0, {}))
+
+field = fx.MPxFieldNode()
+print(fx.MPxFieldNode.className(), field.falloffCurve(0.5), field.isFalloffCurveConstantOne(), field.compute(None, None))
+w = [9]; h = [9]; xb = [9]; yb = [9]
+print(field.iconSizeAndOrigin(w, h, xb, yb), w[0], h[0], xb[0], yb[0])
+try:
+    field.getForceAtPoint([], [], [], [], 0.04)
+    print("forced")
+except RuntimeError:
+    print("no force")
+
+fluidEmitter = fx.MPxFluidEmitterNode()
+print(fx.MPxFluidEmitterNode.className(), fluidEmitter.fluidDensityEmission({}), fluidEmitter.fluidHeatEmission({}), fluidEmitter.fluidFuelEmission({}), fluidEmitter.fluidEmitColor({}), fluidEmitter.fluidDropoff({}), fluidEmitter.turbulence({}), fluidEmitter.fluidJitter({}))
+color = fluidEmitter.fluidColor({})
+print(color.r, color.g, color.b)
+
+mapper = fx.MPxParticleAttributeMapperNode()
+print(fx.MPxParticleAttributeMapperNode.className(), mapper.compute(None, None), mapper.computeNode is not None)
+
+spring = fx.MPxSpringNode()
+f1 = om.MVector(); f2 = om.MVector()
+print(fx.MPxSpringNode.className(), spring.applySpringLaw(10.0, 1.0, 1.0, 1.0, 1.0, om.MVector(0, 0, 0), om.MVector(2, 0, 0), om.MVector(), om.MVector(), f1, f2), f1.x, f2.x)
+"#,
+        &[
+            "MFnInstancer 0",
+            "0 0 True",
+            "None 0 0 0 0",
+            "MFnPfxGeometry 943",
+            "None [0.0, 0.0, 0.0] [0.0, 0.0, 0.0]",
+            "no lines",
+            "MHairSystem False",
+            "None None None None",
+            "None 1",
+            "None 0 0",
+            "None True",
+            "0 2 7 1 0 1",
+            "MFnFluid MObject",
+            "2 2 2 2.0 2.0 2.0 8 8 8 8 8 8",
+            "8 8 8",
+            "3 2 1 6",
+            "2 0",
+            "1 4 4",
+            "None 1 0 0",
+            "None 1 0 0",
+            "True [1, 1, 0]",
+            "None -1.0 -0.5 0.0",
+            "False False None",
+            "no force",
+            "MFnParticleSystem MObject False",
+            "3  6",
+            "3 1.0 3 2.0 3 0.1",
+            "3 [0, 1, 2]",
+            "True True True False",
+            "3 [1.0, 2.0, 3.0] True",
+            "1",
+            "0 1 9",
+            "0 1 2 3 4",
+            "MPxEmitterNode 0 3.0 0.0 0.0",
+            "True",
+            "True True 1.0",
+            "False 0",
+            "None 0 None 0",
+            "MPxFieldNode 1.0 True None",
+            "None 0 0 0 0",
+            "no force",
+            "MPxFluidEmitterNode 0.0 0.0 0.0 False 0.0 0.0 False",
+            "0.0 0.0 0.0",
+            "MPxParticleAttributeMapperNode None True",
+            "MPxSpringNode None 10.0 -10.0",
+        ],
+    );
+}
