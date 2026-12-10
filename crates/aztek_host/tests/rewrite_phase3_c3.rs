@@ -345,3 +345,96 @@ fn rewrite_phase3_c3_control() {
     curve_change_behavior();
     util_behavior();
 }
+
+fn anim_curve_surface() {
+    expect(
+        r#"
+names = "type create animCurveType timedAnimCurveTypeForPlug unitlessAnimCurveTypeForPlug evaluate isStatic numKeyframes numKeys remove addKeyframe addKey addKeys addKeysWithTangents insertKey find findClosest time value unitlessInput setValue setTime setUnitlessInput isTimeInput isUnitlessInput inTangentType outTangentType setInTangentType setOutTangentType setTangentTypes getTangent setTangent setAngle setWeight weightsLocked tangentsLocked setWeightsLocked setTangentsLocked preInfinityType postInfinityType setPreInfinityType setPostInfinityType isWeighted setIsWeighted isBreakdown setIsBreakdown className".split()
+print(len(names), [n for n in names if not hasattr(oma.MFnAnimCurve, n)])
+print(issubclass(oma.MFnAnimCurve, om.MFnDependencyNode), oma.MFnAnimCurve.__module__)
+bad = [c.__module__ for c in oma.MFnAnimCurve.__mro__ if c.__module__.startswith("aztek.api")]
+print(bad)
+c = oma.MFnAnimCurve
+print(c.kAnimCurveTA, c.kAnimCurveTL, c.kAnimCurveTT, c.kAnimCurveTU, c.kAnimCurveUA, c.kAnimCurveUL, c.kAnimCurveUT, c.kAnimCurveUU, c.kAnimCurveUnknown)
+print(c.kTangentGlobal, c.kTangentFixed, c.kTangentLinear, c.kTangentFlat, c.kTangentSmooth, c.kTangentStep, c.kTangentSlow, c.kTangentFast)
+print(c.kConstant, c.kLinear, c.kCycle, c.kCycleRelative, c.kOscillate)
+"#,
+        &[
+            "47 []",
+            "True aztek.OpenAztekAnim",
+            "[]",
+            "0 1 2 3 4 5 6 7 8",
+            "0 1 2 3 4 6 5 7",
+            "0 1 3 4 5",
+        ],
+    );
+}
+
+fn anim_curve_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+attr = om.MFnDependencyNode(node).attribute("translateX")
+fn = oma.MFnAnimCurve()
+curve = fn.create(node, attr)
+print(curve.isNull(), fn.animCurveType() == fn.kAnimCurveTL, fn.isTimeInput(), fn.isUnitlessInput(), fn.isStatic())
+print(fn.numKeys(), fn.name())
+print(fn.addKey(om.MTime(1.0), 0.0, fn.kTangentAuto, fn.kTangentAuto), fn.addKey(om.MTime(11.0), 10.0))
+print(fn.numKeyframes(), round(fn.value(0), 3), round(fn.time(1).value, 3), round(fn.unitlessInput(1), 3))
+print(round(fn.evaluate(om.MTime(6.0)), 1), round(fn.evaluate(om.MTime(11.0)), 1))
+print(fn.find(om.MTime(11.0)), fn.find(om.MTime(5.0)), fn.findClosest(om.MTime(9.0)))
+print(fn.inTangentType(0), fn.outTangentType(0), fn.inTangentType(1))
+fn.setInTangentType(0, fn.kTangentLinear); print(fn.inTangentType(0))
+print(fn.tangentsLocked(0), fn.weightsLocked(0))
+fn.setTangentsLocked(0, False); fn.setWeightsLocked(0, False); print(fn.tangentsLocked(0), fn.weightsLocked(0))
+fn.setIsWeighted(True); print(fn.isWeighted()); fn.setIsWeighted(False); print(fn.isWeighted())
+fn.setPreInfinityType(fn.kLinear); fn.setPostInfinityType(fn.kCycle)
+print(fn.preInfinityType(), fn.postInfinityType())
+print(round(fn.evaluate(om.MTime(-4.0)), 3), round(fn.evaluate(om.MTime(30.0)), 3))
+fn.setValue(1, 20.0); print(round(fn.value(1), 3))
+fn.setTime(1, om.MTime(21.0)); print(round(fn.time(1).value, 3), fn.findClosest(om.MTime(20.0)))
+print(fn.insertKey(om.MTime(6.0)), fn.numKeys(), fn.isBreakdown(1))
+fn.setIsBreakdown(0, True); print(fn.isBreakdown(0), fn.isBreakdown(1))
+print(fn.remove(1).statusCode(), fn.numKeys())
+empty = oma.MFnAnimCurve(); unitless = empty.create(empty.kAnimCurveUU)
+k = empty.addKey(0.5, 2.0)
+print(unitless.isNull(), empty.isUnitlessInput(), round(empty.unitlessInput(k), 3), round(empty.value(k), 3))
+sel = om.MSelectionList(); sel.add(cube + ".translateX"); plug = om.MPlug(); sel.getPlug(0, plug)
+again = oma.MFnAnimCurve(plug)
+print(again.numKeys(), again.animCurveType() == again.kAnimCurveTL, again.object() == curve)
+"#,
+        &[
+            "False True True False True",
+            "0 pCube1_translateX",
+            "0 1",
+            "2 0.0 11.0 11.0",
+            "5.0 10.0",
+            "1 None 1",
+            "11 11 11",
+            "2",
+            "True True",
+            "False False",
+            "True",
+            "False",
+            "1 3",
+            "-5.0 9.72",
+            "20.0",
+            "21.0 1",
+            "1 3 False",
+            "True False",
+            "0 2",
+            "False True 0.5 2.0",
+            "2 True True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_animcurve() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    anim_curve_surface();
+    anim_curve_behavior();
+}

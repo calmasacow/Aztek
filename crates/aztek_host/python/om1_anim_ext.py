@@ -8,6 +8,7 @@
 
 import itertools as _itertools
 import json as _json
+import math as _math
 import sys as _sys
 
 import maya.cmds as _cmds
@@ -935,3 +936,666 @@ class MAnimUtil:
                 except Exception:
                     pass
         return (len(array) > 0) if animatablePlugs is not None else array
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MFnAnimCurve: a curve's keys, the plug it drives, and the key defaults around them.
+
+# MObject.hasFn answers MFn::kAnimCurve from any of the curve kinds.
+_FN_PARENTS = getattr(_om1, "_FN_PARENTS", None)
+if isinstance(_FN_PARENTS, dict):
+    for _curve in (
+        "kAnimCurveTimeToAngular", "kAnimCurveTimeToDistance", "kAnimCurveTimeToTime", "kAnimCurveTimeToUnitless",
+        "kAnimCurveUnitlessToAngular", "kAnimCurveUnitlessToDistance", "kAnimCurveUnitlessToTime",
+        "kAnimCurveUnitlessToUnitless",
+    ):
+        _FN_PARENTS.setdefault(_curve, ("kAnimCurve",))
+    del _curve
+
+_CURVE_NODE_NAMES = ["animCurveTA", "animCurveTL", "animCurveTT", "animCurveTU",
+                     "animCurveUA", "animCurveUL", "animCurveUT", "animCurveUU"]
+_CURVE_FN = {
+    "animCurveTA": 0, "animCurveTL": 1, "animCurveTT": 2, "animCurveTU": 3,
+    "animCurveUA": 4, "animCurveUL": 5, "animCurveUT": 6, "animCurveUU": 7,
+}
+_INFINITY_BY_NAME = {"constant": 0, "linear": 1, "cycle": 3, "cycleRelative": 4, "oscillate": 5}
+_INFINITY_NAME = {0: "constant", 1: "linear", 3: "cycle", 4: "cycleRelative", 5: "oscillate"}
+
+
+def _anim_curve_node(name):
+    o = _om1.MObject()
+    o._kind, o._id = "node", int(name)
+    return o
+
+
+def _anim_curve_node_id(obj):
+    if type(obj).__name__ == "MPlug":
+        obj = obj.node()
+    if type(obj).__name__ == "MDagPath":
+        obj = obj.node()
+    return int(obj._id) if getattr(obj, "_kind", None) == "node" else 0
+
+
+def _anim_curve_json(curve):
+    return [list(k) for k in _om1._api("anim.keys", id=curve).get("keys") or []]
+
+
+def _anim_curve_full_keys(curve):
+    return _om1._api("anim.keys", id=curve)
+
+
+def _anim_curve_set(curve, keys, weighted=None):
+    data = {"keys": keys}
+    _om1._api("anim.setKeys", id=curve, keys=data)
+    if weighted is not None:
+        _cmds.keyTangent(_om1.MFnDependencyNode(_anim_curve_node(curve)).name(), edit=True, weightedTangents=bool(weighted))
+
+
+def _anim_curve_attr_name(attr):
+    spec = getattr(attr, "_attr", None)
+    if isinstance(spec, dict):
+        return spec.get("name") or spec.get("short") or ""
+    return str(spec or "")
+
+
+def _anim_curve_time_value(value):
+    return float(value.asUnits(_om1.MTime.uiUnit())) if isinstance(value, _om1.MTime) else float(value)
+
+
+class MFnAnimCurve(_om1.MFnDependencyNode):
+    """An animation curve: its keyframes, their tangents and locks, its infinities, and the plug it drives."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kAnimCurveTA = 0
+    kAnimCurveTL = 1
+    kAnimCurveTT = 2
+    kAnimCurveTU = 3
+    kAnimCurveUA = 4
+    kAnimCurveUL = 5
+    kAnimCurveUT = 6
+    kAnimCurveUU = 7
+    kAnimCurveUnknown = 8
+
+    kTangentGlobal = 0
+    kTangentFixed = 1
+    kTangentLinear = 2
+    kTangentFlat = 3
+    kTangentSmooth = 4
+    kTangentSlow = 5
+    kTangentStep = 6
+    kTangentFast = 7
+    kTangentClamped = 8
+    kTangentPlateau = 9
+    kTangentStepNext = 10
+    kTangentAuto = 11
+    kTangentAutoMix = 12
+    kTangentAutoEase = 13
+    kTangentAutoCustom = 14
+
+    kConstant = 0
+    kLinear = 1
+    kCycle = 3
+    kCycleRelative = 4
+    kOscillate = 5
+
+    def __init__(self, obj=None, ReturnStatus=None):
+        self._target = None
+        self._obj = _om1.MObject()
+        self._path = None
+        if obj is not None:
+            if isinstance(obj, _om1.MPlug):
+                self._target = _om1.MPlug(obj)
+                source = obj.source()
+                if not source.isNull() and source.node().hasFn(_om1.MFn.kAnimCurve):
+                    self._obj = source.node()
+                else:
+                    self._obj = _om1.MObject()
+            else:
+                self.setObject(obj)
+        _anim_status(ReturnStatus)
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kAnimCurve):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnAnimCurve"
+
+    # The curve's keys, as the host keeps them.
+
+    def _keys(self):
+        return _anim_curve_json(self._id())
+
+    def _set_keys(self, keys):
+        _anim_curve_set(self._id(), keys)
+
+    def _keep(self, change):
+        if change is not None:
+            change._keep(self._id())
+
+    def _driven_plug(self):
+        if self._target is not None:
+            return self._target
+        curve_name = None
+        try:
+            curve_name = str(_om1.MFnDependencyNode(self._obj).name())
+        except Exception:
+            return None
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(source).startswith(curve_name + ".") and not str(dest).startswith(curve_name + "."):
+                return _anim_plug_named(dest)
+        return None
+
+    def _type_for_plug(self, plug, timed):
+        try:
+            name = str(plug.name())
+            node, _, attr = name.rpartition(".")
+            kind = str(_cmds.getAttr(name, type=True))
+            if kind in ("double", "float", "long", "short", "bool", "string", "time", "double3", "float3"):
+                exact = str(_cmds.attributeQuery(attr, node=node, attributeType=True))
+                kind = exact if exact.endswith("Angle") or exact.endswith("Linear") or exact == "time" else kind
+        except Exception:
+            kind = "double"
+        if timed:
+            return 0 if kind in ("doubleAngle", "floatAngle") else 1 if kind in ("doubleLinear", "floatLinear") else 2 if kind == "time" else 3
+        return 4 if kind in ("doubleAngle", "floatAngle") else 5 if kind in ("doubleLinear", "floatLinear") else 6 if kind == "time" else 7
+
+    def _create_curve(self, curve_type, name=None):
+        kw = {"skipSelect": True}
+        if name:
+            kw["name"] = str(name)
+        made = _cmds.createNode(_CURVE_NODE_NAMES[int(curve_type)], **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return made
+
+    def _ensure_curve(self):
+        if not self._obj.isNull():
+            return
+        if self._target is None:
+            _anim_fail("(kFailure): The curve drives no plug")
+        plug = self._target
+        plug_name = str(plug.name())
+        node, _, attr = plug_name.rpartition(".")
+        curve_name = node.replace("|", "_").rsplit(":", 1)[-1] + "_" + attr
+        curve_type = self._type_for_plug(plug, True)
+        made = self._create_curve(curve_type, curve_name)
+        _cmds.connectAttr(made + ".output", plug_name, force=True)
+
+    # Creation.
+
+    def create(self, *args):
+        args = list(args)
+        modifier = None
+        if args and type(args[-1]).__name__ in ("MDGModifier", "MDagModifier"):
+            modifier = args.pop()
+        curve_type = None
+        plug = None
+        if args and isinstance(args[0], int):
+            curve_type = int(args[0])
+        elif args and isinstance(args[0], _om1.MPlug):
+            plug = _om1.MPlug(args[0])
+            if len(args) > 1 and isinstance(args[1], int):
+                curve_type = int(args[1])
+        else:
+            node = args[0]
+            attr = args[1] if len(args) > 1 else None
+            if len(args) > 2 and isinstance(args[2], int):
+                curve_type = int(args[2])
+            try:
+                node_name = str(_om1.MFnDependencyNode(node).name())
+                plug = _anim_plug_named(node_name + "." + _anim_curve_attr_name(attr))
+            except Exception:
+                plug = None
+        if plug is not None and not plug.isNull():
+            self._target = _om1.MPlug(plug)
+            source = plug.source()
+            if not source.isNull() and source.node().hasFn(_om1.MFn.kAnimCurve):
+                self._obj = source.node()
+                return self.object()
+            self._obj = _om1.MObject()
+            if curve_type is not None:
+                plug_name = str(plug.name())
+                node, _, attr = plug_name.rpartition(".")
+                made = self._create_curve(curve_type, node.replace("|", "_").rsplit(":", 1)[-1] + "_" + attr)
+                _cmds.connectAttr(made + ".output", plug_name, force=True)
+            else:
+                self._ensure_curve()
+            return self.object()
+        self._create_curve(curve_type if curve_type is not None else self.kAnimCurveTU)
+        return self.object()
+
+    # The curve's kind and its values.
+
+    def animCurveType(self, status=None):
+        _anim_status(status)
+        try:
+            info = _om1._api("node.info", id=self._id())
+            for entry in info.get("chain") or []:
+                if entry in _CURVE_FN:
+                    return _CURVE_FN[entry]
+        except Exception:
+            pass
+        return self.kAnimCurveUnknown
+
+    def timedAnimCurveTypeForPlug(self, plug, status=None):
+        _anim_status(status)
+        curve_type = self._type_for_plug(plug, True)
+        return curve_type
+
+    def unitlessAnimCurveTypeForPlug(self, plug, status=None):
+        _anim_status(status)
+        curve_type = self._type_for_plug(plug, False)
+        return curve_type
+
+    def isStatic(self, status=None):
+        _anim_status(status)
+        return not self._keys()
+
+    def numKeyframes(self, status=None):
+        _anim_status(status)
+        return len(self._keys())
+
+    def numKeys(self, status=None):
+        _anim_status(status)
+        return len(self._keys())
+
+    def isTimeInput(self, status=None):
+        _anim_status(status)
+        return self.animCurveType() <= self.kAnimCurveTU
+
+    def isUnitlessInput(self, status=None):
+        _anim_status(status)
+        return self.animCurveType() > self.kAnimCurveTU
+
+    def evaluate(self, *args):
+        if not args:
+            _anim_fail()
+        at = args[0]
+        value = self._evaluate(at)
+        if len(args) == 1:
+            return value
+        out = args[1]
+        if out is None:
+            return _om1.MStatus()
+        if type(out).__name__ == "MTime":
+            _copy(out, _anim_time(value))
+        else:
+            _put(out, float(value))
+        return _om1.MStatus()
+
+    def _evaluate(self, at):
+        keys = self._keys()
+        if not keys:
+            return 0.0
+        frame = _anim_curve_time_value(at)
+        first, last = float(keys[0][0]), float(keys[-1][0])
+        span = last - first
+        if span <= 0.0:
+            return float(keys[0][1])
+        if frame < first:
+            mode = self.preInfinityType()
+            if mode == self.kLinear:
+                if len(keys) < 2:
+                    return float(keys[0][1])
+                slope = (float(keys[1][1]) - float(keys[0][1])) / (float(keys[1][0]) - first)
+                return float(keys[0][1]) + (frame - first) * slope
+            if mode == self.kCycle:
+                frame = first + ((frame - first) % span)
+            elif mode == self.kCycleRelative:
+                cycles = int((frame - first) // span)
+                frame = first + ((frame - first) % span)
+                extra = cycles * (float(keys[-1][1]) - float(keys[0][1]))
+                return extra + float(_om1._api("anim.eval", id=self._id(), frame=frame))
+            elif mode == self.kOscillate:
+                period = 2.0 * span
+                pos = (frame - first) % period
+                frame = first + (pos if pos <= span else period - pos)
+            else:
+                return float(keys[0][1])
+        elif frame > last:
+            mode = self.postInfinityType()
+            if mode == self.kLinear:
+                if len(keys) < 2:
+                    return float(keys[-1][1])
+                slope = (float(keys[-1][1]) - float(keys[-2][1])) / (last - float(keys[-2][0]))
+                return float(keys[-1][1]) + (frame - last) * slope
+            if mode == self.kCycle:
+                frame = first + ((frame - first) % span)
+            elif mode == self.kCycleRelative:
+                cycles = int((frame - first) // span)
+                frame = first + ((frame - first) % span)
+                extra = cycles * (float(keys[-1][1]) - float(keys[0][1]))
+                return extra + float(_om1._api("anim.eval", id=self._id(), frame=frame))
+            elif mode == self.kOscillate:
+                period = 2.0 * span
+                pos = (frame - first) % period
+                frame = first + (pos if pos <= span else period - pos)
+            else:
+                return float(keys[-1][1])
+        return float(_om1._api("anim.eval", id=self._id(), frame=frame))
+
+    def _at(self, index):
+        keys = self._keys()
+        index = int(index)
+        if not 0 <= index < len(keys):
+            raise IndexError("MFnAnimCurve key index out of range")
+        return keys
+
+    def time(self, index, status=None):
+        _anim_status(status)
+        return _anim_time(self._at(index)[index][0])
+
+    def value(self, index, status=None):
+        _anim_status(status)
+        return float(self._at(index)[index][1])
+
+    def unitlessInput(self, index, status=None):
+        _anim_status(status)
+        return float(self._at(index)[index][0])
+
+    def setValue(self, index, value, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][1] = float(value)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTime(self, index, time, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][0] = _anim_curve_time_value(time)
+        keys.sort(key=lambda k: float(k[0]))
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setUnitlessInput(self, index, unitlessInput, change=None):
+        return self.setTime(index, float(unitlessInput), change)
+
+    # Keys.
+
+    def _new_key(self, frame, value, tangent_in=0, tangent_out=0):
+        return [float(frame), float(value), _TANGENT_NAMES.get(int(tangent_in), "auto"),
+                _TANGENT_NAMES.get(int(tangent_out), "auto"), 0.0, 0.0, False, 1.0, 1.0, True, True, False]
+
+    def _insert(self, frame, value, tangent_in=0, tangent_out=0):
+        keys = self._keys()
+        for i, key in enumerate(keys):
+            if abs(float(key[0]) - frame) < 1e-9:
+                keys[i][1] = float(value)
+                keys[i][2] = _TANGENT_NAMES.get(int(tangent_in), keys[i][2])
+                keys[i][3] = _TANGENT_NAMES.get(int(tangent_out), keys[i][3])
+                self._set_keys(keys)
+                return i
+        keys.append(self._new_key(frame, value, tangent_in, tangent_out))
+        keys.sort(key=lambda k: float(k[0]))
+        self._set_keys(keys)
+        return next(i for i, key in enumerate(keys) if abs(float(key[0]) - frame) < 1e-9)
+
+    def addKeyframe(self, time, value, tangentInType=0, tangentOutType=0, change=None):
+        self._keep(change)
+        self._ensure_curve()
+        self._insert(_anim_curve_time_value(time), value, tangentInType, tangentOutType)
+        return _om1.MStatus()
+
+    def addKey(self, *args, **kwargs):
+        if not len(args) >= 2:
+            _anim_fail()
+        first, second = args[0], args[1]
+        rest = list(args[2:])
+        change = kwargs.pop("change", None)
+        if rest and type(rest[-1]).__name__ == "MAnimCurveChange":
+            change = rest.pop()
+        tangent_in = int(rest[0]) if len(rest) > 0 and isinstance(rest[0], int) else 0
+        tangent_out = int(rest[1]) if len(rest) > 1 and isinstance(rest[1], int) else 0
+        if isinstance(first, _om1.MTime):
+            frame = _anim_curve_time_value(first)
+            value = _anim_curve_time_value(second) if isinstance(second, _om1.MTime) else float(second)
+        else:
+            frame = float(first)
+            value = _anim_curve_time_value(second) if isinstance(second, _om1.MTime) else float(second)
+        self._keep(change)
+        self._ensure_curve()
+        return self._insert(frame, value, tangent_in, tangent_out)
+
+    def addKeys(self, timeArray, valueArray, tangentInType=0, tangentOutType=0, keepExistingKeys=False, change=None):
+        times = list(timeArray)
+        values = list(valueArray)
+        for t, v in zip(times, values):
+            if not keepExistingKeys or self.find(t) is None:
+                self.addKey(t, v, tangentInType, tangentOutType, change)
+        return _om1.MStatus()
+
+    def addKeysWithTangents(self, timeArray, valueArray, tangentInType=0, tangentOutType=0,
+                            tangentInTypeArray=None, tangentOutTypeArray=None, tangentInXArray=None,
+                            tangentInYArray=None, tangentOutXArray=None, tangentOutYArray=None,
+                            tangentsLockedArray=None, weightsLockedArray=None, convertUnits=True,
+                            keepExistingKeys=False, change=None):
+        times, values = list(timeArray), list(valueArray)
+        indices = []
+        for i, (t, v) in enumerate(zip(times, values)):
+            it = tangentInTypeArray[i] if tangentInTypeArray is not None and i < len(tangentInTypeArray) else tangentInType
+            ot = tangentOutTypeArray[i] if tangentOutTypeArray is not None and i < len(tangentOutTypeArray) else tangentOutType
+            indices.append(self.addKey(t, v, it, ot, change))
+            index = indices[-1]
+            if tangentInXArray is not None and tangentInYArray is not None and i < len(tangentInXArray) and i < len(tangentInYArray):
+                keys = self._keys()
+                keys[index][4] = float(tangentInYArray[i]) / float(tangentInXArray[i]) if float(tangentInXArray[i]) else 0.0
+                keys[index][7] = float(tangentInXArray[i])
+                self._set_keys(keys)
+            if tangentOutXArray is not None and tangentOutYArray is not None and i < len(tangentOutXArray) and i < len(tangentOutYArray):
+                keys = self._keys()
+                keys[index][5] = float(tangentOutYArray[i]) / float(tangentOutXArray[i]) if float(tangentOutXArray[i]) else 0.0
+                keys[index][8] = float(tangentOutXArray[i])
+                self._set_keys(keys)
+            if tangentsLockedArray is not None and i < len(tangentsLockedArray):
+                self.setTangentsLocked(index, bool(tangentsLockedArray[i]), change)
+            if weightsLockedArray is not None and i < len(weightsLockedArray):
+                self.setWeightsLocked(index, bool(weightsLockedArray[i]), change)
+        return _om1.MStatus()
+
+    def insertKey(self, time, breakdown=False, change=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        frame = _anim_curve_time_value(time)
+        value = self._evaluate(time)
+        self._keep(change)
+        keys = self._keys()
+        keys.append(self._new_key(frame, value))
+        keys.sort(key=lambda k: float(k[0]))
+        index = next(i for i, key in enumerate(keys) if abs(float(key[0]) - frame) < 1e-9)
+        keys[index][6] = bool(breakdown)
+        self._set_keys(keys)
+        return index
+
+    def remove(self, index, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        del keys[int(index)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def find(self, *args):
+        if not args:
+            _anim_fail()
+        at = args[0]
+        out = args[1] if len(args) > 1 else None
+        status = args[2] if len(args) > 2 else None
+        _anim_status(status)
+        frame = _anim_curve_time_value(at)
+        for i, key in enumerate(self._keys()):
+            if abs(float(key[0]) - frame) < 1e-6:
+                if out is not None:
+                    _put(out, i)
+                    return True
+                return i
+        if out is not None:
+            return False
+        return None
+
+    def findClosest(self, at, status=None):
+        _anim_status(status)
+        keys = self._keys()
+        if not keys:
+            _anim_fail("(kFailure): The curve has no keys")
+        frame = _anim_curve_time_value(at)
+        return min(range(len(keys)), key=lambda i: abs(float(keys[i][0]) - frame))
+
+    # Tangents, their locks and the curve's infinities.
+
+    def inTangentType(self, index, status=None):
+        _anim_status(status)
+        return _TANGENT_BY_NAME.get(str(self._at(index)[index][2]).lower(), self.kTangentGlobal)
+
+    def outTangentType(self, index, status=None):
+        _anim_status(status)
+        return _TANGENT_BY_NAME.get(str(self._at(index)[index][3]).lower(), self.kTangentGlobal)
+
+    def setInTangentType(self, index, tangentType, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][2] = _TANGENT_NAMES[int(tangentType)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setOutTangentType(self, index, tangentType, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][3] = _TANGENT_NAMES[int(tangentType)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTangentTypes(self, indexArray, tangentInType=0, tangentOutType=0, change=None):
+        for index in list(indexArray):
+            self.setInTangentType(index, tangentInType, change)
+            self.setOutTangentType(index, tangentOutType, change)
+        return _om1.MStatus()
+
+    def _tangent(self, index, inTangent):
+        key = self._at(index)[index]
+        return float(key[4] if inTangent else key[5]), float(key[7] if inTangent else key[8])
+
+    def getTangent(self, index, *args):
+        # getTangent(index, x, y, inTangent) or getTangent(index, angle, weight, inTangent)
+        if len(args) < 3:
+            _anim_fail()
+        first, second, in_tangent = args[0], args[1], bool(args[2])
+        slope, weight = self._tangent(index, in_tangent)
+        fps = 24.0
+        if type(first).__name__ == "MAngle":
+            frames = max(weight, 1e-9)
+            _copy(first, _om1.MAngle(_math_atan2(slope * frames, frames)))
+            _put(second, float(_math_hypot(frames, slope * frames)) / fps)
+        else:
+            x = weight / fps
+            _put(first, x)
+            _put(second, slope * weight)
+        return _om1.MStatus()
+
+    def setTangent(self, index, *args):
+        # setTangent(index, x, y, inTangent, change=None, convertUnits=True) or (index, angle, weight, ...)
+        if len(args) < 3:
+            _anim_fail()
+        first, second, in_tangent = args[0], args[1], bool(args[2])
+        rest = list(args[3:])
+        change = next((a for a in rest if type(a).__name__ == "MAnimCurveChange"), None)
+        self._keep(change)
+        keys = self._at(index)
+        fps = 24.0
+        if type(first).__name__ == "MAngle":
+            weight = float(second)
+            frames = max(weight, 1e-9)
+            slope = _math_tan(first.asRadians()) if abs(_math_cos(first.asRadians())) > 1e-12 else 0.0
+            keys[int(index)][4 if in_tangent else 5] = slope
+            keys[int(index)][7 if in_tangent else 8] = frames
+        else:
+            x, y = float(first), float(second)
+            frames = x * fps
+            keys[int(index)][4 if in_tangent else 5] = (y / frames) if abs(frames) > 1e-12 else 0.0
+            keys[int(index)][7 if in_tangent else 8] = frames
+        keys[int(index)][2 if in_tangent else 3] = "fixed"
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setAngle(self, index, angle, inTangent, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        slope = _math_tan(angle.asRadians()) if abs(_math_cos(angle.asRadians())) > 1e-12 else 0.0
+        keys[int(index)][4 if inTangent else 5] = slope
+        keys[int(index)][2 if inTangent else 3] = "fixed"
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setWeight(self, index, weight, inTangent, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][7 if inTangent else 8] = float(weight)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def weightsLocked(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][10])
+
+    def tangentsLocked(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][9])
+
+    def setWeightsLocked(self, index, locked, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][10] = bool(locked)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTangentsLocked(self, index, locked, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][9] = bool(locked)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def _infinity(self, pre):
+        try:
+            name = _one(_cmds.setInfinity(self._nm(), q=True, **{"preInfinite" if pre else "postInfinite": True}), "constant")
+        except Exception:
+            name = "constant"
+        return _INFINITY_BY_NAME.get(str(name), self.kConstant)
+
+    def preInfinityType(self, status=None):
+        _anim_status(status)
+        return self._infinity(True)
+
+    def postInfinityType(self, status=None):
+        _anim_status(status)
+        return self._infinity(False)
+
+    def setPreInfinityType(self, infinityType, change=None):
+        self._keep(change)
+        _cmds.setInfinity(self._nm(), preInfinite=_INFINITY_NAME[int(infinityType)])
+        return _om1.MStatus()
+
+    def setPostInfinityType(self, infinityType, change=None):
+        self._keep(change)
+        _cmds.setInfinity(self._nm(), postInfinite=_INFINITY_NAME[int(infinityType)])
+        return _om1.MStatus()
+
+    def isWeighted(self, status=None):
+        _anim_status(status)
+        return bool(_one(_cmds.keyTangent(self._nm(), q=True, weightedTangents=True), False))
+
+    def setIsWeighted(self, isWeighted, change=None):
+        self._keep(change)
+        _cmds.keyTangent(self._nm(), edit=True, weightedTangents=bool(isWeighted))
+        return _om1.MStatus()
+
+    def isBreakdown(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][6])
+
+    def setIsBreakdown(self, index, isBreakdown, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][6] = bool(isBreakdown)
+        self._set_keys(keys)
+        return _om1.MStatus()
