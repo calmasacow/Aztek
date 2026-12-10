@@ -2568,3 +2568,570 @@ class MIkSystem:
     @staticmethod
     def setGlobalSolve(isSnap):
         return MIkSystem._set_switch("globalSolve", isSnap)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Deformers: geometry, weights, skin and blend shapes.
+
+
+def _plug_node(name):
+    try:
+        return _om1.MSelectionList().add(str(name)).getPlug(0).node()
+    except Exception:
+        return _om1.MObject()
+
+
+def _deformer_name(node):
+    return str(_om1.MFnDependencyNode(node).name())
+
+
+def _filter_geometry(node, incoming):
+    """The shapes the deformer reads (incoming) or writes (outgoing), from its connections."""
+    name = _deformer_name(node)
+    found = []
+    for src, dst in _om1._api("node.connections", id=int(node._id)) or []:
+        external, internal = (src, dst) if incoming else (dst, src)
+        internal = str(internal)
+        if not internal.startswith(name + ".") or ("input" if incoming else "output") not in internal.lower():
+            continue
+        target = _plug_node(external)
+        if target.isNull():
+            continue
+        if not any(target == other for other in found):
+            found.append(target)
+    return found
+
+
+def _component_indices(components):
+    idx = getattr(components, "_comp", None) if components is not None else None
+    return [int(i) for i in idx] if isinstance(idx, (list, tuple)) else None
+
+
+def _deformer_weights(node, group):
+    name = _deformer_name(node)
+    try:
+        value = _om1._cmds.getAttr("%s.weightList[%d].weights" % (name, int(group)))
+    except Exception:
+        return []
+    if isinstance(value, list) and len(value) == 1 and isinstance(value[0], list):
+        return [float(v) for v in value[0]]
+    return [float(v) for v in value] if isinstance(value, list) else [float(value)]
+
+
+def _group_of_path(node, path):
+    shape = path.node() if type(path).__name__ == "MDagPath" else path
+    for i, other in enumerate(_filter_geometry(node, True)):
+        if other == shape:
+            return i
+    return -1
+
+
+class MFnGeometryFilter(_om1.MFnDependencyNode):
+    """A deformer: the geometry in and out, its groups, its set and its envelope."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kGeometryFilter):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnGeometryFilter"
+
+    def getInputGeometry(self, objects):
+        _anim_fill(objects, _filter_geometry(self._obj, True))
+        return _om1.MStatus()
+
+    def getOutputGeometry(self, objects):
+        _anim_fill(objects, _filter_geometry(self._obj, False))
+        return _om1.MStatus()
+
+    def inputShapeAtIndex(self, index, ReturnStatus=None):
+        shapes = _filter_geometry(self._obj, True)
+        i = int(index)
+        if not 0 <= i < len(shapes):
+            _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+            return _om1.MObject()
+        _anim_status(ReturnStatus)
+        return _om1.MObject(shapes[i])
+
+    def outputShapeAtIndex(self, index, ReturnStatus=None):
+        shapes = _filter_geometry(self._obj, False)
+        i = int(index)
+        if not 0 <= i < len(shapes):
+            _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+            return _om1.MObject()
+        _anim_status(ReturnStatus)
+        return _om1.MObject(shapes[i])
+
+    def indexForOutputShape(self, shape, ReturnStatus=None):
+        for i, other in enumerate(_filter_geometry(self._obj, False)):
+            if other == shape:
+                _anim_status(ReturnStatus)
+                return i
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        return 0
+
+    def getPathAtIndex(self, index, path):
+        shapes = _filter_geometry(self._obj, True)
+        i = int(index)
+        if not 0 <= i < len(shapes):
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        try:
+            _copy(path, _om1.MDagPath._of(int(shapes[i]._id)))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def _groups(self):
+        try:
+            return list(_om1._cmds.getAttr(_deformer_name(self._obj) + ".input", multiIndices=True) or [])
+        except Exception:
+            return []
+
+    def indexForGroupId(self, groupId, ReturnStatus=None):
+        name = _deformer_name(self._obj)
+        for i in self._groups():
+            try:
+                if int(_om1._cmds.getAttr("%s.input[%d].groupId" % (name, i))) == int(groupId):
+                    _anim_status(ReturnStatus)
+                    return i
+            except Exception:
+                continue
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        return 0
+
+    def groupIdAtIndex(self, index, ReturnStatus=None):
+        name = _deformer_name(self._obj)
+        try:
+            value = int(_om1._cmds.getAttr("%s.input[%d].groupId" % (name, int(index))))
+            _anim_status(ReturnStatus)
+            return value
+        except Exception:
+            _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+            return 0
+
+    def numOutputConnections(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(_filter_geometry(self._obj, False))
+
+    def indexForOutputConnection(self, connectionIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(connectionIndex)
+
+    def deformerSet(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = _deformer_name(self._obj)
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(dest) == name + ".deformerSet":
+                return _plug_node(source)
+        return _om1.MObject()
+
+    def envelope(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_om1._cmds.getAttr(_deformer_name(self._obj) + ".envelope"))
+
+    def setEnvelope(self, envelope):
+        _om1._cmds.setAttr(_deformer_name(self._obj) + ".envelope", float(envelope))
+        return _om1.MStatus()
+
+    def getComponentAtIndex(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MObject()
+
+
+class MFnWeightGeometryFilter(MFnGeometryFilter):
+    """A deformer whose weight per point can be read and written, by group or by shape."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kWeightGeometryFilter) and not obj.hasFn(_om1.MFn.kSkinClusterFilter):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnWeightGeometryFilter"
+
+    def _weight_array(self, *args):
+        # (index, components, weights) or (path, components, weights)
+        if isinstance(args[0], int):
+            group = args[0]
+            out = args[2] if len(args) > 2 else None
+        else:
+            group = max(_group_of_path(self._obj, args[0]), 0)
+            out = args[2] if len(args) > 2 else None
+        values = _deformer_weights(self._obj, group)
+        indices = _component_indices(args[1]) if len(args) > 1 else None
+        if indices is not None:
+            values = [values[i] for i in indices if 0 <= i < len(values)]
+        if out is None:
+            return values
+        _anim_fill(out, values)
+        return _om1.MStatus()
+
+    def getWeights(self, *args):
+        return self._weight_array(*args)
+
+    def setWeight(self, *args):
+        if len(args) < 3:
+            _anim_fail()
+        path = args[0]
+        group = max(_group_of_path(self._obj, path), 0)
+        weights = _deformer_weights(self._obj, group)
+        rest = list(args[1:])
+        if rest and isinstance(rest[0], int) and len(rest) > 1 and isinstance(rest[1], (int, float)):
+            group = rest[0]
+            weights = _deformer_weights(self._obj, group)
+            rest = rest[1:]
+        value = next((r for r in rest if isinstance(r, (int, float))), None)
+        values = next((r for r in rest if isinstance(r, list)), None)
+        if values is not None:
+            indices = _component_indices(next((r for r in rest if hasattr(r, "_kind") and r._kind == "comp"), None))
+            if indices is not None:
+                for pos, i in enumerate(indices):
+                    if 0 <= i < len(weights) and pos < len(values):
+                        weights[i] = float(values[pos])
+            else:
+                weights = [float(v) for v in values]
+        elif value is not None:
+            indices = _component_indices(next((r for r in rest if hasattr(r, "_kind") and r._kind == "comp"), None))
+            if indices is not None:
+                for i in indices:
+                    if 0 <= i < len(weights):
+                        weights[i] = float(value)
+            else:
+                weights = [float(value) for _ in weights]
+        try:
+            _om1._cmds.setAttr("%s.weightList[%d].weights" % (_deformer_name(self._obj), group),
+                               *weights, type="doubleArray")
+        except Exception:
+            _anim_fail("(kFailure): The host did not take those weights")
+        return _om1.MStatus()
+
+    def _plug_strings(self, selection):
+        name = _deformer_name(self._obj)
+        out = []
+        for group in self._groups():
+            for i in range(len(_deformer_weights(self._obj, group))):
+                out.append("%s.weightList[%d].weights[%d]" % (name, group, i))
+        return out
+
+    def weightPlugStrings(self, selectionList, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(" ".join(self._plug_strings(selectionList)))
+
+    def getWeightPlugStrings(self, selectionList, *args):
+        if not args:
+            return self.weightPlugStrings(selectionList)
+        out = args[0]
+        if type(out).__name__ == "MString":
+            _copy(out, _om1.MString(" ".join(self._plug_strings(selectionList))))
+        else:
+            _anim_fill(out, [_om1.MString(s) for s in self._plug_strings(selectionList)])
+        return _om1.MStatus()
+
+
+class MFnSkinCluster(MFnWeightGeometryFilter):
+    """A skin cluster: its influence objects, each point's weights and its affected points."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kSkinClusterFilter):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnSkinCluster"
+
+    def _data(self):
+        return _om1._api("skin.data", id=self._id())
+
+    def _influences(self):
+        return [(int(i), int(j)) for i, j in (self._data().get("influences") or [])]
+
+    def influenceObjects(self, paths=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        out = []
+        for _element, joint in self._influences():
+            try:
+                out.append(_om1.MDagPath._of(joint))
+            except Exception:
+                pass
+        if paths is None:
+            return out
+        _anim_fill(paths, out)
+        return len(out)
+
+    def indexForInfluenceObject(self, path, ReturnStatus=None):
+        target = path.node() if type(path).__name__ == "MDagPath" else path
+        for element, joint in self._influences():
+            if joint == int(getattr(target, "_id", 0)):
+                _anim_status(ReturnStatus)
+                return element
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        return 0
+
+    def _rows(self):
+        rows = []
+        for flat in self._data().get("weights") or []:
+            row = {}
+            for i in range(0, len(flat), 2):
+                row[int(flat[i])] = float(flat[i + 1])
+            rows.append(row)
+        return rows
+
+    def _points(self, components):
+        return _component_indices(components)
+
+    def _fill_weights(self, rows, points, influence, out):
+        picked = points if points is not None else range(len(rows))
+        values = [rows[i].get(influence, 0.0) if 0 <= i < len(rows) else 0.0 for i in picked]
+        if out is None:
+            return values
+        _anim_fill(out, values)
+        return _om1.MStatus()
+
+    def getWeights(self, path, components, *args):
+        rows = self._rows()
+        points = self._points(components)
+        if len(args) >= 2 and isinstance(args[0], (int, float)) and hasattr(args[1], "setLength"):
+            return self._fill_weights(rows, points, int(args[0]), args[1])
+        if len(args) >= 2 and hasattr(args[0], "setLength") and (hasattr(args[1], "v") or hasattr(args[1], "_v")):
+            influences = self._influences()
+            picked = points if points is not None else range(len(rows))
+            flat = []
+            for i in picked:
+                row = rows[i] if 0 <= i < len(rows) else {}
+                for element, _joint in influences:
+                    flat.append(row.get(element, 0.0))
+            _anim_fill(args[0], flat)
+            _put(args[1], len(influences))
+            return _om1.MStatus()
+        if len(args) >= 2 and isinstance(args[0], list):
+            indices = [int(i) for i in args[0]]
+            if indices and hasattr(indices[0], "id"):
+                indices = [int(i.id()) if hasattr(i, "id") else int(i) for i in args[0]]
+            picked = points if points is not None else range(len(rows))
+            _anim_fill(args[1], [sum(rows[i].get(j, 0.0) for j in indices) if 0 <= i < len(rows) else 0.0 for i in picked])
+            return _om1.MStatus()
+        return self._fill_weights(rows, points, 0, args[0] if args else None)
+
+    def _skin_percent(self, influence_element, value, points, normalize):
+        mesh = None
+        shapes = _filter_geometry(self._obj, False)
+        if shapes:
+            mesh = str(_om1.MFnDependencyNode(shapes[0]).name())
+        if mesh is None:
+            _anim_fail("(kFailure): The skin cluster deforms no shape")
+        joint = next((j for element, j in self._influences() if element == influence_element), None)
+        if joint is None:
+            _anim_fail("(kFailure): The skin cluster has no such influence")
+        target = str(_om1.MFnDependencyNode(_anim_node(joint)).name())
+        if points is None:
+            count = len(self._rows())
+            names = ["%s.vtx[%d]" % (mesh, i) for i in range(count)]
+        else:
+            names = ["%s.vtx[%d]" % (mesh, i) for i in points]
+        if not names:
+            return _om1.MStatus()
+        _cmds.skinPercent(_deformer_name(self._obj), *names, transformValue=(target, float(value)), normalize=1 if normalize else 0)
+        return _om1.MStatus()
+
+    def setWeights(self, path, components, influenceOrIndices, values, normalize=True, oldValues=None):
+        points = self._points(components)
+        rows = self._rows()
+        if isinstance(influenceOrIndices, int):
+            if oldValues is not None:
+                _anim_fill(oldValues, [(rows[i].get(influenceOrIndices, 0.0) if 0 <= i < len(rows) else 0.0) for i in (points if points is not None else range(len(rows)))])
+            return self._skin_percent(influenceOrIndices, values, points, normalize)
+        indices = [int(i) for i in influenceOrIndices]
+        values = list(values)
+        for pos, element in enumerate(indices):
+            if pos < len(values):
+                self._skin_percent(element, values[pos], points, normalize)
+        return _om1.MStatus()
+
+    def getPointsAffectedByInfluence(self, path, result=None, weights=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        element = self.indexForInfluenceObject(path)
+        rows = self._rows()
+        shapes = _filter_geometry(self._obj, False)
+        mesh = str(_om1.MFnDependencyNode(shapes[0]).name()) if shapes else ""
+        picked, values = [], []
+        for i, row in enumerate(rows):
+            if row.get(element, 0.0) > 0.0:
+                picked.append(i)
+                values.append(row[element])
+        if result is None:
+            return (picked, values)
+        try:
+            _om1.MSelectionList.clear(result)
+            for i in picked:
+                result.add("%s.vtx[%d]" % (mesh, i))
+        except Exception:
+            pass
+        if weights is not None:
+            _anim_fill(weights, values)
+        return _om1.MStatus()
+
+    def getBlendWeights(self, path, components, weights, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            values = _om1._cmds.getAttr(_deformer_name(self._obj) + ".blendWeights")
+        except Exception:
+            _anim_fail("(kNotImplemented): The host does not expose a skin cluster's blend weights")
+        _anim_fill(weights, [float(v) for v in values] if isinstance(values, list) else [float(values)])
+        return _om1.MStatus()
+
+    def setBlendWeights(self, path, components, weights):
+        _anim_fail("(kNotImplemented): The host does not write a skin cluster's blend weights")
+
+
+class MFnBlendShapeDeformer(MFnGeometryFilter):
+    """A blend shape: its base objects, its targets and a weight for each."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kLocalOrigin = 0
+    kWorldOrigin = 1
+    kFrontOfChain = 0
+    kNormal = 1
+    kPost = 2
+    kOther = 3
+    kObject = 0
+    kTangent = 1
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kBlendShape):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnBlendShapeDeformer"
+
+    def create(self, baseObject, originSpace=None, ReturnStatus=None, *rest):
+        _anim_status(ReturnStatus)
+        base = baseObject
+        if type(base).__name__ == "MObjectArray" or isinstance(base, list):
+            objects = list(base)
+        else:
+            objects = [base]
+        names = [str(_om1.MFnDependencyNode(o).name()) for o in objects if o is not None and not o.isNull()]
+        made = _cmds.blendShape(*names) if names else _cmds.createNode("blendShape", skipSelect=True)
+        handle = _one(made)
+        self._obj = _om1.MSelectionList().add(str(handle)).getDependNode(0)
+        return self.object()
+
+    def addBaseObject(self, object):
+        return _om1.MStatus()
+
+    def getBaseObjects(self, objects):
+        _anim_fill(objects, _filter_geometry(self._obj, True))
+        return _om1.MStatus()
+
+    def addTarget(self, baseObject, weightIndex, *args):
+        rest = list(args)
+        newTarget = rest[0] if rest and hasattr(rest[0], "_kind") else None
+        fullWeight = next((r for r in rest if isinstance(r, (int, float))), 1.0)
+        try:
+            if newTarget is not None:
+                _cmds.blendShape(_deformer_name(self._obj), edit=True,
+                                 t=(str(_om1.MFnDependencyNode(baseObject).name()), int(weightIndex),
+                                    str(_om1.MFnDependencyNode(newTarget).name()), float(fullWeight)))
+            else:
+                _cmds.blendShape(_deformer_name(self._obj), edit=True,
+                                 t=(str(_om1.MFnDependencyNode(baseObject).name()), int(weightIndex), float(fullWeight)))
+        except Exception:
+            _anim_fail("(kFailure): The host did not take that blend shape target")
+        return _om1.MStatus()
+
+    def removeTarget(self, baseObject, weightIndex, target, fullWeight):
+        try:
+            _cmds.blendShape(_deformer_name(self._obj), edit=True, rm=True,
+                             t=(str(_om1.MFnDependencyNode(baseObject).name()), int(weightIndex)))
+        except Exception:
+            _anim_fail("(kFailure): The host did not remove that blend shape target")
+        return _om1.MStatus()
+
+    def getTargets(self, baseObject, weightIndex, targetObjects):
+        try:
+            got = _cmds.blendShape(_deformer_name(self._obj), q=True, target=True) or []
+        except Exception:
+            got = []
+        found = []
+        for name in got:
+            try:
+                node = _om1.MSelectionList().add(str(name)).getDependNode(0)
+            except Exception:
+                node = _om1.MObject()
+            if not node.isNull():
+                found.append(node)
+        _anim_fill(targetObjects, found)
+        return _om1.MStatus()
+
+    def _weight_count(self):
+        try:
+            return int(_one(_cmds.blendShape(_deformer_name(self._obj), q=True, weightCount=True), 0))
+        except Exception:
+            return 0
+
+    def _weights(self):
+        try:
+            got = _cmds.blendShape(_deformer_name(self._obj), q=True, weight=True) or []
+        except Exception:
+            got = []
+        return [float(v) for v in got]
+
+    def numWeights(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._weight_count()
+
+    def _weight_indices(self):
+        return list(range(self._weight_count()))
+
+    def weightIndexList(self, indexList=None):
+        if indexList is None:
+            return self._weight_indices()
+        _anim_fill(indexList, self._weight_indices())
+        return _om1.MStatus()
+
+    def targetItemIndexList(self, weightIndex, baseObject, targetItemIndices):
+        _anim_fill(targetItemIndices, [0])
+        return _om1.MStatus()
+
+    def weight(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        weights = self._weights()
+        i = int(index)
+        return weights[i] if 0 <= i < len(weights) else 0.0
+
+    def setWeight(self, index, weight):
+        _cmds.blendShape(_deformer_name(self._obj), edit=True, weight=(int(index), float(weight)))
+        return _om1.MStatus()
+
+    def envelope(self, ReturnStatus=None):
+        return MFnGeometryFilter.envelope(self, ReturnStatus)
+
+    def setEnvelope(self, envelope):
+        return MFnGeometryFilter.setEnvelope(self, envelope)
+
+    def origin(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            return int(_om1._cmds.getAttr(_deformer_name(self._obj) + ".origin"))
+        except Exception:
+            return self.kLocalOrigin
+
+    def setOrigin(self, space):
+        try:
+            _om1._cmds.setAttr(_deformer_name(self._obj) + ".origin", int(space))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def historyLocation(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self.kNormal
