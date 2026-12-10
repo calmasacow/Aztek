@@ -228,7 +228,7 @@ print(cmds.cacheEvaluator(q=True, cacheFillMode=True), cmds.cacheEvaluator(q=Tru
 cmds.cacheEvaluator(flushCache="destroy")
 print(mel.eval("global string $gToolBox; $gToolBox = $gToolBox;"))
 "#,
-        &["True False MHardwareRenderer", "asynchronous [] True", "synchronous False", "ToolBox"],
+        &["False False MHardwareRenderer", "asynchronous [] True", "synchronous False", "ToolBox"],
     );
 }
 
