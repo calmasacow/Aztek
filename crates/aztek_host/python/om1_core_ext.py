@@ -1797,6 +1797,20 @@ for _n, _v in vars(MFn).items():
         _FN_NAME_FOR_VALUE.setdefault(_v, _n)
 del _n, _v
 
+# The 2.0 message layer's keyframe deltas still carry the 2.0 kind numbers; a 1.0 callback answers
+# with the reference's 1.0 kind for the same delta.
+_DELTA_2_VALUES = {
+    950: 947,  # kKeyframeDelta
+    951: 948,  # kKeyframeDeltaMove
+    952: 949,  # kKeyframeDeltaScale
+    953: 950,  # kKeyframeDeltaAddRemove
+    954: 951,  # kKeyframeDeltaBlockAddRemove
+    955: 952,  # kKeyframeDeltaInfType
+    956: 953,  # kKeyframeDeltaTangent
+    957: 954,  # kKeyframeDeltaWeighted
+    958: 955,  # kKeyframeDeltaBreakdown
+}
+
 
 def _fn_named(const_name):
     return getattr(MFn, const_name, MFn.kInvalid)
@@ -1873,7 +1887,11 @@ class MObject:
         if kind == "comp":
             return [self._fn] + [_fn_named(n) for n in _FN_PARENTS.get(_FN_NAME_FOR_VALUE.get(self._fn, ""), ("kComponent",))]
         if kind in ("data", "plugin"):
-            return [self._fn] + [_fn_named(n) for n in _FN_PARENTS.get(_FN_NAME_FOR_VALUE.get(self._fn, ""), ())]
+            fn = self._fn
+            # The 2.0 message layer makes its keyframe deltas with the 2.0 kind numbers. A 1.0 callback
+            # receives those objects, so answer the reference's 1.0 kind for them.
+            fn = _DELTA_2_VALUES.get(fn, fn)
+            return [fn] + [_fn_named(n) for n in _FN_PARENTS.get(_FN_NAME_FOR_VALUE.get(fn, ""), ())]
         return []
 
     def apiType(self):
