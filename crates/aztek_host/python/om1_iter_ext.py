@@ -1840,6 +1840,17 @@ class MItInstancer:
 # Mesh data shared by the geometry and mesh iterators
 
 
+def _iflush_points():
+    """Point edits another 1.0 class holds back (MFnMesh.setPoint) go in before the arrays are read."""
+    try:
+        import _aztek_main as _main
+
+        if _main._before_call:
+            _main._before_call[0]()
+    except Exception:
+        pass
+
+
 class _IMesh:
     """A mesh's arrays, decoded once, with the adjacency the iterators ask for."""
 
@@ -1848,6 +1859,7 @@ class _IMesh:
         self.reload()
 
     def reload(self):
+        _iflush_points()
         d = _iaz.mesh_arrays(self.shape)
         self.points = _inums("d", d["points"])
         self.counts = _inums("q", d["counts"])
@@ -2920,6 +2932,11 @@ class MItMeshEdge(_MeshIter):
 
     def _total(self):
         return self._m().num_edges
+
+    def index(self, which=None, status=None):
+        if which is not None:
+            return self.vertexId(which, status)
+        return _MeshIter.index(self, status)
 
     def vertexId(self, which, status=None):
         if which not in (0, 1):
