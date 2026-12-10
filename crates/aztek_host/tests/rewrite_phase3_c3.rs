@@ -1,0 +1,347 @@
+//! Phase 3 agent C3: the animation keyframe deltas and MAnimMessage, written as 1.0 classes.
+//!
+//! The audit checks every reference member and constant, the 1.0 class identity and the MRO. The behavior tests walk a
+//! real keyframe edit through the callbacks (add, move, breakdown, remove), read the other delta families from their
+//! callback data, and exercise the whole MAnimMessage registration surface.
+
+use std::ffi::{CStr, CString};
+
+use aztek_host::*;
+use serde_json::Value;
+
+fn log() -> Vec<(i64, String)> {
+    let p = aztek_take_log();
+    let s = unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
+    aztek_free(p);
+    let v: Value = serde_json::from_str(&s).unwrap();
+    v.as_array().unwrap().iter().map(|l| (l["kind"].as_i64().unwrap(), l["text"].as_str().unwrap().to_string())).collect()
+}
+
+fn expect(src: &str, want: &[&str]) {
+    log();
+    let c = CString::new(src).unwrap();
+    aztek_python(c.as_ptr());
+    let l = log();
+    let errors: Vec<&String> = l.iter().filter(|(k, _)| *k == 2).map(|(_, t)| t).collect();
+    assert!(errors.is_empty(), "Python failed:\n{}\nrunning:\n{src}", errors.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+    let rest: Vec<String> = l.iter().filter(|(k, _)| *k != 3).map(|(k, t)| format!("[{k}] {t}")).collect();
+    let got: Vec<String> = l.into_iter().filter(|(k, _)| *k == 3).map(|(_, t)| t).collect();
+    assert_eq!(got, want, "running:\n{src}\nlog:\n{}", rest.join("\n"));
+}
+
+fn surface() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaAnim as oma
+classes = {
+    "MFnKeyframeDelta": "type paramCurve keyIndex className",
+    "MFnKeyframeDeltaAddRemove": "type deltaType value time keyIndex replacedValue className",
+    "MFnKeyframeDeltaMove": "type previousIndex currentTime previousTime currentValue previousValue keyIndex className",
+    "MFnKeyframeDeltaScale": "type startTime endTime currentStartTime currentEndTime pivotTime className",
+    "MFnKeyframeDeltaTangent": "type previousTangentType currentTangentType getPreviousPosition getCurrentPosition isInTangent className",
+    "MFnKeyframeDeltaBreakdown": "type wasBreakdown isBreakdown className",
+    "MFnKeyframeDeltaWeighted": "type wasWeighted className",
+    "MFnKeyframeDeltaInfType": "type previousInfinityType currentInfinityType isPreInfinity className",
+    "MFnKeyframeDeltaBlockAddRemove": "type deltaType startTime endTime numKeys getValues getTimes className",
+}
+missing = [(n, m) for n, names in classes.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(sum(len(names.split()) for names in classes.values()), missing)
+print(oma.MFnKeyframeDeltaAddRemove.kAdded, oma.MFnKeyframeDeltaAddRemove.kRemoved, oma.MFnKeyframeDeltaAddRemove.kReplaced)
+print(oma.MFnKeyframeDeltaBlockAddRemove.kAdded, oma.MFnKeyframeDeltaBlockAddRemove.kRemoved)
+msgs = "addAnimCurveEditedCallback addAnimKeyframeEditedCallback addNodeAnimKeyframeEditedCallback addAnimKeyframeEditCheckCallback addPreBakeResultsCallback addPostBakeResultsCallback addDisableImplicitControlCallback flushAnimKeyframeEditedCallbacks className".split()
+print(len(msgs), [m for m in msgs if not hasattr(oma.MAnimMessage, m)], oma.MAnimMessage.className())
+bad = [c.__module__ for c in oma.MFnKeyframeDeltaMove.__mro__ if c.__module__.startswith("aztek.api")]
+print(bad, oma.MFnKeyframeDeltaMove.__mro__[2].__name__, oma.MAnimMessage.__mro__[1].__name__)
+print([getattr(oma, n).__module__ for n in classes], oma.MAnimMessage.__module__)
+"#,
+        &[
+            "53 []",
+            "0 1 2",
+            "0 1",
+            "9 [] MAnimMessage",
+            "[] MFnBase MMessage",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim'] aztek.OpenAztekAnim",
+        ],
+    );
+}
+
+fn callback_deltas() {
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    expect(
+        r#"
+cube = cmds.polyCube()[0]
+cmds.setKeyframe(cube, attribute="tx", time=1, value=0)
+curves, deltas = [], []
+
+def on_curves(objs, cd):
+    curves.append(sorted(om.MFnDependencyNode(o).name() for o in objs))
+
+def on_keys(objs, cd):
+    for i in range(objs.length()):
+        o = objs[i]
+        if o.hasFn(om.MFn.kKeyframeDeltaAddRemove):
+            f = oma.MFnKeyframeDeltaAddRemove(o)
+            deltas.append(("added" if f.deltaType() == f.kAdded else "removed", f.keyIndex(),
+                           f.time().asUnits(om.MTime.uiUnit()), f.value(), f.type() == om.MFn.kKeyframeDeltaAddRemove))
+        elif o.hasFn(om.MFn.kKeyframeDeltaMove):
+            f = oma.MFnKeyframeDeltaMove(o)
+            deltas.append(("move", f.previousTime().asUnits(om.MTime.uiUnit()), f.currentTime().asUnits(om.MTime.uiUnit()),
+                           f.previousValue(), f.currentValue()))
+        elif o.hasFn(om.MFn.kKeyframeDeltaBreakdown):
+            f = oma.MFnKeyframeDeltaBreakdown(o)
+            deltas.append(("breakdown", f.wasBreakdown(), f.isBreakdown()))
+        assert o.hasFn(om.MFn.kKeyframeDelta)
+        assert om.MFnDependencyNode(oma.MFnKeyframeDelta(o).paramCurve()).name() == "pCube1_translateX"
+
+c1 = oma.MAnimMessage.addAnimCurveEditedCallback(on_curves)
+c2 = oma.MAnimMessage.addAnimKeyframeEditedCallback(on_keys)
+cmds.setKeyframe(cube, attribute="tx", time=10, value=5)
+cmds.keyframe(cube, attribute="tx", time=(10, 10), valueChange=7, absolute=True)
+cmds.keyframe(cube, attribute="tx", time=(10, 10), timeChange=12, absolute=True)
+cmds.keyframe(cube, attribute="tx", time=(12, 12), breakdown=True)
+cmds.cutKey(cube, attribute="tx", time=(12, 12), clear=True)
+print(curves[0], len(curves))
+for d in deltas:
+    print(d)
+om.MMessage.removeCallback(c1)
+om.MMessage.removeCallback(c2)
+cmds.setKeyframe(cube, attribute="tx", time=20, value=1)
+print(len(curves), len(deltas))
+print(oma.MAnimMessage.flushAnimKeyframeEditedCallbacks())
+"#,
+        &[
+            "['pCube1_translateX'] 5",
+            "('added', 1, 10.0, 5.0, True)",
+            "('move', 10.0, 10.0, 5.0, 7.0)",
+            "('move', 10.0, 12.0, 7.0, 7.0)",
+            "('breakdown', False, True)",
+            "('removed', 1, 12.0, 7.0, True)",
+            "5 5",
+            "None",
+        ],
+    );
+    // A callback on a node hears only its own curve.
+    expect(
+        r#"
+cmds.newScene()
+a = cmds.polyCube()[0]
+b = cmds.polyCube()[0]
+heard = []
+sel = om.MSelectionList(); sel.add(b)
+obj = om.MObject(); sel.getDependNode(0, obj)
+cid = oma.MAnimMessage.addNodeAnimKeyframeEditedCallback(obj, lambda objs, cd: heard.append(objs.length()))
+cmds.setKeyframe(a, attribute="ty", time=1, value=1)
+cmds.setKeyframe(b, attribute="ty", time=1, value=1)
+print(heard)
+om.MMessage.removeCallback(cid)
+cmds.setKeyframe(b, attribute="ty", time=2, value=2)
+print(heard)
+"#,
+        &["[1]", "[1]"],
+    );
+}
+
+fn other_deltas() {
+    expect(
+        r#"
+def delta(fn, **data):
+    # The message layer's delta data carries the 2.0 kind numbers; the 1.0 core answers the 1.0 kind for them.
+    o = om.MObject(); o._kind = "data"; o._fn = fn + 3; o._data = data
+    return o
+
+f = oma.MFnKeyframeDeltaWeighted(delta(om.MFn.kKeyframeDeltaWeighted, curve=1, index=3, wasWeighted=True))
+print(f.type() == om.MFn.kKeyframeDeltaWeighted, f.wasWeighted(), f.keyIndex(), f.paramCurve().isNull())
+
+f = oma.MFnKeyframeDeltaInfType(delta(om.MFn.kKeyframeDeltaInfType, curve=1, index=0, infinity=3, previousInfinity=0, isPreInfinity=False))
+print(f.currentInfinityType(), f.previousInfinityType(), f.isPreInfinity(), f.type() == om.MFn.kKeyframeDeltaInfType)
+
+f = oma.MFnKeyframeDeltaScale(delta(om.MFn.kKeyframeDeltaScale, curve=1, index=2, startTime=1.0, endTime=4.0, currentStartTime=2.0, currentEndTime=8.0, pivotTime=1.0))
+print(f.startTime().value, f.endTime().value, f.currentStartTime().value, f.currentEndTime().value, f.pivotTime().value)
+
+f = oma.MFnKeyframeDeltaBlockAddRemove(delta(om.MFn.kKeyframeDeltaBlockAddRemove, curve=1, added=True, startTime=1.0, endTime=3.0, times=[1.0, 2.0, 3.0], values=[4.0, 5.0, 6.0]))
+vals, times = om.MDoubleArray(), om.MTimeArray()
+print(f.deltaType() == f.kAdded, f.numKeys(), f.startTime().value, f.endTime().value)
+print(f.getValues(vals), list(vals), f.getTimes(times), [t.value for t in times])
+
+f = oma.MFnKeyframeDeltaTangent(delta(om.MFn.kKeyframeDeltaTangent, curve=1, index=0, inTangent=2, outTangent=4, previousInTangent=5, previousOutTangent=4, x=1.5, y=0.5, previousX=0.25, previousY=0.75))
+ux = om.MScriptUtil(); px = ux.asDoublePtr()
+uy = om.MScriptUtil(); py = uy.asDoublePtr()
+print(f.isInTangent(), f.currentTangentType(), f.previousTangentType())
+print(f.getCurrentPosition(px, py).statusCode(), round(om.MScriptUtil.getDouble(px), 2), round(om.MScriptUtil.getDouble(py), 2))
+print(f.getPreviousPosition(px, py).statusCode(), round(om.MScriptUtil.getDouble(px), 2), round(om.MScriptUtil.getDouble(py), 2))
+
+f = oma.MFnKeyframeDeltaAddRemove(delta(om.MFn.kKeyframeDeltaAddRemove, curve=1, index=4, added=False, time=9.0, value=1.25, replaced=True, replacedValue=0.5))
+print(f.deltaType() == f.kReplaced, f.value(), f.replacedValue(), f.time().value)
+"#,
+        &[
+            "True True 3 False",
+            "3 0 False True",
+            "1.0 4.0 2.0 8.0 1.0",
+            "True 3 1.0 3.0",
+            "None [4.0, 5.0, 6.0] None [1.0, 2.0, 3.0]",
+            "True 2 5",
+            "0 1.5 0.5",
+            "0 0.25 0.75",
+            "True 1.25 0.5 9.0",
+        ],
+    );
+}
+
+fn message_surface() {
+    expect(
+        r#"
+ids = [
+    oma.MAnimMessage.addAnimCurveEditedCallback(lambda objs, cd: None),
+    oma.MAnimMessage.addAnimKeyframeEditedCallback(lambda objs, cd: None, 7),
+    oma.MAnimMessage.addAnimKeyframeEditCheckCallback(lambda ptr, cd: None),
+    oma.MAnimMessage.addPreBakeResultsCallback(lambda mod, cd: None),
+    oma.MAnimMessage.addPostBakeResultsCallback(lambda mod, cd: None),
+    oma.MAnimMessage.addDisableImplicitControlCallback(lambda mod, cd: None),
+]
+print(len(ids), len(set(ids)), all(i > 0 for i in ids))
+for i in ids:
+    om.MMessage.removeCallback(i)
+try:
+    oma.MAnimMessage.addAnimKeyframeEditedCallback(42)
+except RuntimeError:
+    print("not callable")
+"#,
+        &["6 6 True", "not callable"],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3() {
+    aztek_init();
+    surface();
+    expect("import maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma", &[]);
+    callback_deltas();
+    other_deltas();
+    message_surface();
+}
+
+fn control_surface() {
+    expect(
+        r#"
+names = "isValid playbackMode setPlaybackMode viewMode setViewMode playbackBy setPlaybackBy minTime maxTime setMinTime setMaxTime setMinMaxTime animationStartTime animationEndTime setAnimationStartTime setAnimationEndTime setAnimationStartEndTime currentTime setCurrentTime playbackSpeed setPlaybackSpeed playForward playBackward isPlaying isScrubbing stop autoKeyMode setAutoKeyMode globalInTangentType setGlobalInTangentType globalOutTangentType setGlobalOutTangentType weightedTangents setWeightedTangents className".split()
+print(len(names), [n for n in names if not hasattr(oma.MAnimControl, n)])
+print(oma.MAnimControl.__module__, "aztek.api" in "".join(c.__module__ for c in oma.MAnimControl.__mro__))
+c = oma.MAnimControl
+print(c.kPlaybackOnce, c.kPlaybackLoop, c.kPlaybackOscillate, c.kPlaybackViewAll, c.kPlaybackViewActive)
+print(c.isValid(), c.setPlaybackMode(c.kPlaybackOscillate).statusCode(), c.playbackMode())
+print(c.setViewMode(c.kPlaybackViewActive).statusCode(), c.viewMode())
+print(c.setMinTime(om.MTime(1.0)).statusCode(), c.setMaxTime(om.MTime(24.0)).statusCode(), c.minTime().value, c.maxTime().value)
+print(c.setMinMaxTime(om.MTime(2.0), om.MTime(12.0)).statusCode(), c.minTime().value, c.maxTime().value)
+print(c.setAnimationStartTime(om.MTime(3.0)).statusCode(), c.setAnimationEndTime(om.MTime(30.0)).statusCode(), c.animationStartTime().value, c.animationEndTime().value)
+print(c.setAnimationStartEndTime(om.MTime(4.0), om.MTime(40.0)).statusCode(), c.animationStartTime().value, c.animationEndTime().value)
+print(c.setCurrentTime(om.MTime(6.0)).statusCode(), c.currentTime().value)
+print(c.setPlaybackSpeed(0.5).statusCode(), c.playbackSpeed(), c.setPlaybackBy(2.0).statusCode(), c.playbackBy())
+print(c.setAutoKeyMode(True).statusCode(), c.autoKeyMode(), c.setAutoKeyMode(False).statusCode(), c.autoKeyMode())
+print(c.setGlobalInTangentType(4).statusCode(), c.globalInTangentType(), c.setGlobalOutTangentType(11).statusCode(), c.globalOutTangentType())
+print(c.setWeightedTangents(True).statusCode(), c.weightedTangents(), c.setWeightedTangents(False).statusCode(), c.weightedTangents())
+print(c.playForward().statusCode(), c.isPlaying(), c.stop().statusCode(), c.isPlaying(), c.isScrubbing())
+print(oma.MAnimCurveChange.__module__, [n for n in "undoIt redoIt isInteractive setInteractive className".split() if not hasattr(oma.MAnimCurveChange, n)])
+print(len("isAnimated findAnimatedPlugs findAnimation findSetDrivenKeyAnimation findConstraint findAnimatablePlugs className".split()),
+      [n for n in "isAnimated findAnimatedPlugs findAnimation findSetDrivenKeyAnimation findConstraint findAnimatablePlugs className".split() if not hasattr(oma.MAnimUtil, n)])
+"#,
+        &[
+            "35 []",
+            "aztek.OpenAztekAnim False",
+            "0 1 2 0 1",
+            "True 0 2",
+            "0 1",
+            "0 0 1.0 24.0",
+            "0 2.0 12.0",
+            "0 0 2.0 30.0",
+            "0 2.0 40.0",
+            "0 6.0",
+            "0 0.5 0 2.0",
+            "0 True 0 False",
+            "0 4 0 11",
+            "0 True 0 False",
+            "0 True 0 False False",
+            "aztek.OpenAztekAnim []",
+            "7 []",
+        ],
+    );
+}
+
+fn curve_change_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+cmds.setKeyframe(cube, attribute="tx", time=1, value=0)
+change = oma.MAnimCurveChange(om.MStatus())
+print(change.className(), change.isInteractive(), change.setInteractive(True), change.isInteractive())
+sel = om.MSelectionList(); sel.add(cube + ".tx"); plug = om.MPlug(); sel.getPlug(0, plug)
+fn = oma.MFnAnimCurve(plug)
+print(cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+fn.addKey(om.MTime(5.0), 10.0, change=change)
+print(cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print(change.undoIt().statusCode(), cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print(change.redoIt().statusCode(), cmds.keyframe(cube, attribute="tx", q=True, keyframeCount=True))
+print([round(v, 1) for v in cmds.keyframe(cube, attribute="tx", q=True, valueChange=True)])
+"#,
+        &[
+            "MAnimCurveChange False None True",
+            "1",
+            "2",
+            "0 1",
+            "0 2",
+            "[0.0, 10.0]",
+        ],
+    );
+}
+
+fn util_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+print(oma.MAnimUtil.isAnimated(node), oma.MAnimUtil.isAnimated(node, True))
+cmds.setKeyframe(cube, attribute="tx", time=1, value=0)
+print(oma.MAnimUtil.isAnimated(node))
+plugs = om.MPlugArray()
+print(oma.MAnimUtil.findAnimatedPlugs(node, plugs), plugs.length(), plugs[0].partialName())
+print(oma.MAnimUtil.isAnimated(plugs[0], False))
+anims = om.MObjectArray()
+print(oma.MAnimUtil.findAnimation(plugs[0], anims), anims.length(), om.MFnDependencyNode(anims[0]).name())
+sel = om.MSelectionList(); sel.add(cube)
+animatable = om.MPlugArray()
+print(oma.MAnimUtil.findAnimatablePlugs(sel, animatable), animatable.length() > 0)
+# A set-driven key: ty driven by the animated tx.
+cmds.setDrivenKeyframe(cube + ".ty", cd=cube + ".tx", dv=0, v=0)
+sdk_curves, drivers = om.MObjectArray(), om.MPlugArray()
+print(oma.MAnimUtil.findSetDrivenKeyAnimation(om.MSelectionList().add(cube + ".ty").getPlug(0), sdk_curves, drivers),
+      sdk_curves.length() > 0, drivers.length() > 0)
+# A constraint driving translate: the constraint and its targets.
+a = cmds.spaceLocator(n="targetA")[0]
+made = cmds.parentConstraint(a, cube)[0]
+cons = om.MObject(); targets = om.MObjectArray()
+found = oma.MAnimUtil.findConstraint(om.MSelectionList().add(cube + ".translate").getPlug(0), cons, targets)
+print(found, cons.isNull(), targets.length(), om.MFnDependencyNode(cons).name() == made)
+"#,
+        &[
+            "False False",
+            "True",
+            "True 1 tx",
+            "True",
+            "True 1 pCube1_translateX",
+            "True True",
+            "True True True",
+            "True False 1 True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_control() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    control_surface();
+    curve_change_behavior();
+    util_behavior();
+}
