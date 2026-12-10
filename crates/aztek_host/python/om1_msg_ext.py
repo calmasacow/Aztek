@@ -2515,6 +2515,10 @@ class MPxCommand:
     kString = 2
     kNoArg = 3
 
+    @staticmethod
+    def className():
+        return "MPxCommand"
+
     _result = None
     _has_result = False
 

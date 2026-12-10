@@ -261,6 +261,23 @@ print(cid > 0, len(log) >= 1)
     );
 }
 
+fn mpxcommand_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaMPx as mpx
+
+c = mpx.MPxCommand()
+print(mpx.MPxCommand.className(), c.className())
+print(c.setCommandString("makeThing") is None, str(c.commandString()))
+print(c.setUndoable(True) is None, c.isUndoable())
+c.setResult(9)
+print(c.currentIntResult(), c.currentResultType() == c.kLong)
+"#,
+        &["MPxCommand MPxCommand", "True makeThing", "True True", "9 True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -275,4 +292,5 @@ fn rewrite_phase1_a4() {
     mdagmessage_class_name();
     meventmessage_class_name();
     mnodemessage_class_name();
+    mpxcommand_class_name();
 }
