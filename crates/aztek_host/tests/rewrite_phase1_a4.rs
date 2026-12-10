@@ -295,6 +295,25 @@ print("className" in dir(mpx.MPxSurfaceShape))
     );
 }
 
+fn mscenemessage_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+print(om.MSceneMessage.className(), om.MSceneMessage().className())
+print(om.MSceneMessage.kSceneUpdate, om.MSceneMessage.kMayaInitialized, om.MSceneMessage.kLast)
+cid = om.MSceneMessage.addCallback(om.MSceneMessage.kSceneUpdate, lambda *a: None)
+print(cid > 0, om.MMessage.removeCallback(cid) is None)
+flag = []
+cid = om.MSceneMessage.addCheckCallback(om.MSceneMessage.kBeforeNewCheck, lambda *a: flag.append(True))
+print(cid > 0, om.MMessage.removeCallback(cid) is None)
+"#,
+        &["MSceneMessage MSceneMessage", "0 29 51", "True True", "True True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -311,4 +330,5 @@ fn rewrite_phase1_a4() {
     mnodemessage_class_name();
     mpxcommand_class_name();
     mpxsurfaceshape_class_name();
+    mscenemessage_class_name();
 }

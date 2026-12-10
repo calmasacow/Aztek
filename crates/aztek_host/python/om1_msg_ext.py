@@ -511,6 +511,10 @@ class MSceneMessage(MMessage):
     kLast = 51
 
     @staticmethod
+    def className():
+        return "MSceneMessage"
+
+    @staticmethod
     def _add(kind, msg, function, client):
         return _cb_add(kind, function, client, {"kind": "scene", "msg": int(msg)})
 
