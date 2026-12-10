@@ -951,3 +951,198 @@ fn rewrite_phase3_c3_gpu_values() {
     gpu_value_surface();
     gpu_value_behavior();
 }
+
+fn remaining_surface() {
+    expect(
+        r#"
+groups = {
+    "MFnLattice": "type create reset getDivisions setDivisions point className",
+    "MFnLatticeDeformer": "type create addGeometry removeGeometry getAffectedGeometry getDivisions setDivisions resetLattice deformLattice baseLattice className",
+    "MFnWireDeformer": "type create addGeometry removeGeometry getAffectedGeometry numWires addWire wire wireDropOffDistance setWireDropOffDistance wireScale setWireScale holdingShape setHoldingShape envelope setEnvelope rotation setRotation localIntensity setLocalIntensity crossingEffect setCrossingEffect numDropoffLocators setDropoffLocator getDropoffLocator className",
+    "MFnMotionPath": "type create setPathObject pathObject addAnimatedObject getAnimatedObjects setFollow follow setFollowAxis followAxis setUpAxis upAxis setBank bank setBankScale bankScale setBankThreshold bankThreshold setUseNormal useNormal setInverseNormal inverseNormal setUStart setUEnd uStart uEnd setUTimeStart setUTimeEnd uTimeStart uTimeEnd numPositionMarkers getPositionMarker numOrientationMarkers getOrientationMarker className",
+    "MFnCharacter": "type attachSourceToCharacter attachInstanceToCharacter addCurveToClip createBlend blendExists removeBlend getCharacterThatOwnsPlug getMemberPlugs getSubCharacters getClipScheduler getScheduledClipCount getScheduledClip getSourceClipCount getSourceClip getBlendCount getBlend getBlendClips className",
+    "MFnClip": "type createSourceClip createInstancedClip isInstancedClip isPose sourceClip getPreCycle getPostCycle getCycle getWeight getScale getAbsolute getEnabled getStartFrame getSourceStart getSourceDuration getMemberAnimCurves getAbsoluteChannelSettings getTrack setPoseClip setPreCycle setPostCycle setCycle setWeight setScale setAbsolute setEnabled setStartFrame setSourceData setTrack setAbsoluteChannelSettings className",
+    "MRandom": "",
+    "MPxDeformerNode": "type weightValue setUseExistingConnectionWhenSetEditing setDeformationDetails getDeformationDetails className",
+    "MPxSkinCluster": "type weightValue className",
+    "MPxBlendShape": "type deformData className",
+    "MPxGeometryFilter": "type deform accessoryAttribute accessoryNodeSetup setUseExistingConnectionWhenSetEditing setDeformationDetails getDeformationDetails setModifiedCallback getGeometryIterator getFixedSetupData className",
+    "MPxConstraint": "type weightAttribute targetAttribute constraintRotateOrderAttribute passiveOutputAttribute getOutputAttributes closestPoint closestNormal closestTangent computeAim worldUpVector worldConstraintPoint className",
+    "MPxConstraintCommand": "doIt undoIt redoIt appendSyntax constraintNode parseArgs syntax doEdit doCreate doQuery createdConstraint supportsOffset hasVectorFlags constraintTypeId targetType aimVectorAttribute upVectorAttribute worldUpMatrixAttribute worldUpTypeAttribute worldUpVectorAttribute offsetAttribute constraintInstancedAttribute constraintOutputAttribute constraintRestAttribute constraintEnableRestAttribute constraintTargetInstancedAttribute constraintTargetAttribute constraintTargetWeightAttribute objectAttribute getObjectAttributesArray handleNewTargets connectTarget connectObjectAndConstraint setRestPosition connectGeometryAttribute connectTargetAttribute connectObjectAttribute transformObject className",
+    "MPxIkSolver": "preSolve doSolve postSolve solverTypeName isSingleChainOnly isPositionOnly hasJointLimitSupport hasUniqueSolution groupHandlesByTopology setFuncValueTolerance setMaxIterations handleGroup setHandleGroup toWorldSpace toSolverSpace funcValueTolerance maxIterations snapHandle getJointAngles setJointAngles setToRestAngles className",
+    "MPxIkSolverNode": "type preSolve doSolve postSolve solverTypeName rotatePlane setRotatePlane singleChainOnly setSingleChainOnly positionOnly setPositionOnly supportJointLimits setSupportJointLimits uniqueSolution setUniqueSolution isSingleChainOnly isPositionOnly hasJointLimitSupport hasUniqueSolution groupHandlesByTopology setFuncValueTolerance setMaxIterations handleGroup setHandleGroup toWorldSpace toSolverSpace funcValueTolerance maxIterations snapHandle isAttributeCreatedBySolver className",
+    "MPxGPUDeformer": "evaluate terminate createOutputBuffer getIndexMapper getFixedSetupData isFalloffWeightsDirty hasAttributeBeenModified hasPlugBeenModified sPositionsName sGeometryMatrixName sInverseGeometryMatrixName isFalloffWeightsDependantOnCurrentGeometry className",
+}
+missing = [(n, m) for n, names in groups.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(len(groups), missing)
+print([getattr(oma, n).__module__ for n in groups])
+print(oma.MPn if False else "-")
+print(oma.MPxGeometryFilter.kDeformsUVs, oma.MPxGeometryFilter.kDeformsColors, oma.MPxConstraint.kScene, oma.MPxConstraint.kObject, oma.MPxConstraint.kObjectRotation, oma.MPxConstraint.kVector, oma.MPxConstraint.kLast, oma.MPxConstraintCommand.kTransform, oma.MPxConstraintCommand.kGeometryShape)
+print(oma.MPxDeformerNode.weightList.isNull(), oma.MPxGeometryFilter.input.isNull(), oma.MPxSkinCluster.bindPreMatrix.isNull())
+print(oma.MPxGPUDeformer.sPositionsName().string(), oma.MPxGPUDeformer.sGeometryMatrixName().string(), oma.MPxGPUDeformer.sInverseGeometryMatrixName().string())
+print(om.MFn.__module__, len([n for n in dir(om.MFn) if n.startswith("k")]) > 1000, om.MFn.kPlugin, issubclass(om.MFn, object))
+"#,
+        &[
+            "16 []",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+            "-",
+            "2 4 0 1 2 3 4 0 1",
+            "False False False",
+            "positions geometryMatrix inverseGeometryMatrix",
+            "aztek.OpenAztek True 581 True",
+        ],
+    );
+}
+
+fn remaining_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+cmds.lattice(cube, divisions=(2, 3, 2))
+lat = cmds.ls(type="lattice")[0]
+lf = oma.MFnLattice(om.MSelectionList().add(lat).getDependNode(0))
+print(lf.type() == om.MFn.kLattice, lf.getDivisions())
+p = lf.point(0, 0, 0); print(p.x == p.x, lf.setDivisions(2, 2, 2).statusCode(), lf.getDivisions())
+print(lf.reset().statusCode())
+ffd = cmds.ls(type="ffd")[0]
+d = oma.MFnLatticeDeformer(om.MSelectionList().add(ffd).getDependNode(0))
+print(d.type() == om.MFn.kFFD, d.deformLattice().isNull(), d.baseLattice().isNull(), d.getDivisions())
+print(d.setDivisions(2, 3, 2).statusCode(), d.resetLattice().statusCode())
+
+wire_curve = cmds.curve(n="wireCrv", d=1, p=[(0, 0, 0), (3, 0, 0)])
+cmds.select(cube, r=True)
+w = oma.MFnWireDeformer()
+wnode = w.create()
+print(wnode.isNull(), w.type() == om.MFn.kWire)
+print(w.addWire(om.MSelectionList().add(wire_curve).getDependNode(0)).statusCode(), w.numWires())
+print(w.setWireDropOffDistance(0, 2.5).statusCode(), w.wireDropOffDistance(0))
+print(w.setRotation(0.5).statusCode(), w.rotation(), w.setLocalIntensity(0.25).statusCode(), w.localIntensity())
+print(w.setCrossingEffect(0.75).statusCode(), w.crossingEffect(), w.numDropoffLocators(0), w.holdingShape(0).isNull())
+try:
+    w.setWireScale(0, 2.0)
+except RuntimeError as ex:
+    print("wire scale" in str(ex))
+
+cmds.newScene()
+path = cmds.curve(n="pathCrv", d=1, p=[(0, 0, 0), (5, 0, 0)])
+loc = cmds.spaceLocator(n="walk")[0]
+mp = oma.MFnMotionPath()
+node = mp.create(om.MSelectionList().add(path).getDagPath(0), om.MSelectionList().add(loc).getDagPath(0),
+                 om.MTime(1.0), om.MTime(24.0))
+print(node.isNull(), mp.type() == om.MFn.kMotionPath, mp.pathObject().length() > 0)
+print(mp.follow(), mp.setFollow(True).statusCode(), mp.follow())
+print(mp.followAxis(), mp.setFollowAxis(oma.MFnMotionPath.kZaxis).statusCode(), mp.followAxis())
+print(mp.upAxis(), mp.setUpAxis(oma.MFnMotionPath.kXaxis).statusCode(), mp.upAxis())
+print(mp.bank(), mp.setBank(True).statusCode(), mp.bank(), round(mp.bankScale(), 2), mp.setBankScale(2.0).statusCode(), mp.bankScale())
+print(mp.bankThreshold(), mp.setBankThreshold(45.0).statusCode(), mp.bankThreshold())
+print(mp.useNormal(), mp.setUseNormal(True).statusCode(), mp.useNormal(), mp.inverseNormal(), mp.setInverseNormal(True).statusCode(), mp.inverseNormal())
+print(round(mp.uStart(), 3), round(mp.uEnd(), 3), round(mp.uTimeStart().value, 1), round(mp.uTimeEnd().value, 1))
+print(mp.numPositionMarkers(), mp.numOrientationMarkers(), mp.getPositionMarker(0).isNull())
+objs = om.MDagPathArray(); print(mp.getAnimatedObjects(objs).statusCode(), objs.length())
+
+cmds.newScene()
+box = cmds.polyCube()[0]
+ch = cmds.character(box + ".tx", box + ".ty", n="hero")
+cnode = om.MSelectionList().add("hero").getDependNode(0)
+fc = oma.MFnCharacter(cnode)
+plugs = om.MPlugArray(); print(fc.getMemberPlugs(plugs).statusCode(), plugs.length())
+owned = om.MObject()
+ok = fc.getCharacterThatOwnsPlug(plugs[0], owned) if plugs.length() else False
+print(ok, (not owned.isNull()) and om.MFnDependencyNode(owned).name() == "hero")
+print(fc.getBlendCount(), fc.getBlend(0).isNull(), fc.getBlendClips(0, om.MObject(), om.MObject()).statusCode())
+try:
+    fc.getSourceClipCount()
+except RuntimeError as ex:
+    print("clip library" in str(ex))
+
+clip_node = cmds.createNode("clipChannel")
+cf = oma.MFnClip(om.MSelectionList().add(clip_node).getDependNode(0))
+print(cf.isInstancedClip(), cf.isPose(), cf.getWeight(), cf.getScale(), cf.getAbsolute(), cf.getEnabled(), cf.getPreCycle(), cf.getTrack())
+print(cf.getStartFrame().value, cf.getSourceStart().value, cf.getSourceDuration().value)
+try:
+    cf.createSourceClip(om.MTime(1.0), om.MTime(10.0), om.MDGModifier())
+except RuntimeError as ex:
+    print("clip node" in str(ex))
+
+deformer = oma.MPxDeformerNode()
+print(deformer.type() == 2, deformer.weightValue(None, 0, 0), deformer.getDeformationDetails())
+print(deformer.setDeformationDetails(4).statusCode(), deformer.getDeformationDetails())
+print(oma.MPxSkinCluster().type(), oma.MPxBlendShape().type(), oma.MPxGeometryFilter().type())
+gf = oma.MPxGeometryFilter()
+print(gf.deform(None, None, None, 0).statusCode(), gf.accessoryAttribute().isNull(), gf.getGeometryIterator(None, None, None, 0), gf.getFixedSetupData("x").isNull())
+con = oma.MPxConstraint()
+shape = om.MSelectionList().add(box).getDagPath(0); shape.extendToShape(); shape_obj = shape.node()
+cp = om.MPoint(); print(con.closestPoint(shape_obj, om.MPoint(1, 1, 1), cp).statusCode(), round(cp.x, 2) != 0.0)
+nrm = om.MVector(); print(con.closestNormal(shape_obj, om.MPoint(1, 1, 1), nrm).statusCode(), round(nrm.length(), 3))
+aim = con.computeAim(om.MMatrix(), om.MVector(1, 0, 0), om.MVector(1, 0, 0), om.MVector(0, 1, 0), om.MVector(0, 1, 0))
+print(round(aim.x, 3), round(aim.y, 3), round(aim.z, 3))
+up = con.worldUpVector(con.kScene, om.MVector(), om.MMatrix(), om.MPoint()); print(up.x, up.y, up.z)
+wp = con.worldConstraintPoint(om.MMatrix(), om.MVector(1, 2, 3), om.MVector(0.5, 0, 0), om.MVector(0, 0.5, 0))
+print(round(wp.x, 2), round(wp.y, 2), round(wp.z, 2))
+cc = oma.MPxConstraintCommand()
+print(cc.doIt(om.MArgList()).statusCode(), cc.undoIt().statusCode(), cc.redoIt().statusCode(), cc.targetType(), cc.constraintNode() is None)
+print(cc.syntax().numberOfFlags() if hasattr(cc.syntax(), "numberOfFlags") else "-", cc.transformObject().isNull())
+ik = oma.MPxIkSolver()
+print(str(ik.solverTypeName()), ik.isSingleChainOnly(), ik.isPositionOnly(), ik.setMaxIterations(9).statusCode(), ik.maxIterations(), ik.preSolve().statusCode())
+ikn = oma.MPxIkSolverNode()
+print(ikn.type() == 8, ikn.rotatePlane(), ikn.setRotatePlane(False).statusCode(), ikn.rotatePlane(), ikn.uniqueSolution(), ikn.setUniqueSolution(True).statusCode(), ikn.hasUniqueSolution())
+gpu = oma.MPxGPUDeformer()
+print(gpu.evaluate(), oma.MPxGPUDeformer.kSuccess, str(gpu.sPositionsName().string()), gpu.getFixedSetupData("x").isNull(), gpu.hasPlugBeenModified(None))
+print(oma.MPxGPUDeformer.isFalloffWeightsDependantOnCurrentGeometry(None, 0), oma.MPxGeometryFilter.kDeformsUVs, oma.MPxGeometryFilter.kDeformsColors)
+"#,
+        &[
+            "True (2, 3, 2)",
+            "True 0 (2, 2, 2)",
+            "1",
+            "True False False (2, 2, 2)",
+            "0 0",
+            "False True",
+            "0 1",
+            "0 2.5",
+            "0 0.5 0 0.25",
+            "0 0.75 0 True",
+            "True",
+            "False True True",
+            "False 0 True",
+            "0 0 2",
+            "1 0 0",
+            "False 0 True 1.0 0 2.0",
+            "90.0 0 45.0",
+            "False 0 True False 0 True",
+            "0.0 1.0 1.0 24.0",
+            "0 0 True",
+            "0 1",
+            "0 2",
+            "False False",
+            "0 True 1",
+            "True",
+            "False False 1.0 1.0 True True 0.0 0",
+            "0.0 0.0 0.0",
+            "True",
+            "True 1.0 0",
+            "0 4",
+            "23 25 24",
+            "0 True 0 True",
+            "0 True",
+            "0 1.0",
+            "0.0 -0.0 0.0",
+            "0.0 1.0 0.0",
+            "1.5 2.5 3.0",
+            "0 0 0 0 True",
+            "- True",
+            " False False 0 9 0",
+            "True True 0 False False 0 True",
+            "0 0 positions True False",
+            "False 2 4",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_remaining() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    remaining_surface();
+    remaining_behavior();
+}

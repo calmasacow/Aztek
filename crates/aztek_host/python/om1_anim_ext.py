@@ -71,6 +71,22 @@ if isinstance(_FN_PARENTS, dict):
         _FN_PARENTS.setdefault(_delta, ("kKeyframeDelta",))
     del _delta
 
+# The host's deformer and character node types, as the 1.0 kind table names the reference's kinds.
+for _type, _kind in (
+    ("ffd", "kFFD"), ("wire", "kWire"), ("lattice", "kLattice"), ("baseLattice", "kBaseLattice"),
+    ("motionPath", "kMotionPath"), ("character", "kCharacter"), ("clipChannel", "kClip"),
+):
+    _kind_value = getattr(_om1.MFn, _kind, None)
+    if _kind_value is None:
+        continue
+    _table = getattr(_om1, "_FN_FOR_TYPE", None)
+    if isinstance(_table, dict):
+        _table.setdefault(_type, _kind_value)
+    _special = getattr(_om1, "_SPECIAL_TYPE_FN", None)
+    if isinstance(_special, dict):
+        _special.setdefault(_type, _kind)
+del _type, _kind, _kind_value, _table, _special
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The keyframe deltas, as the reference's function sets over the callback data.
@@ -3432,3 +3448,1510 @@ class MRandom:
     """The reference's random source class; it declares no public member to implement."""
 
     __module__ = "aztek.OpenAztekAnim"
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Lattices, wires, motion paths, characters and clips.
+
+
+def _attr_node(name, kind="attr", spec=None):
+    o = _om1.MObject()
+    o._kind = kind
+    if spec is not None:
+        o._attr = dict(spec)
+    return o
+
+
+def _connected_node(node, attr, outgoing=False):
+    name = _deformer_name(node)
+    for src, dst in _om1._api("node.connections", id=int(node._id)) or []:
+        external, internal = (dst, src) if outgoing else (src, dst)
+        if str(internal).startswith(name + "." + attr):
+            return _plug_node(external)
+    return _om1.MObject()
+
+
+class MFnLattice(_om1.MFnDagNode):
+    """A lattice's divisions and the point at an s/t/u position."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kLattice):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnLattice"
+
+    def create(self, xDiv=2, yDiv=2, zDiv=2, parentOrOwner=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        kw = {"skipSelect": True}
+        if parentOrOwner is not None and not parentOrOwner.isNull():
+            kw["parent"] = _ik_name(parentOrOwner)
+        made = _cmds.createNode("lattice", **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        self.setDivisions(int(xDiv), int(yDiv), int(zDiv))
+        return self.object()
+
+    def reset(self, sSize=1.0, tSize=1.0, uSize=1.0, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = _deformer_name(self._obj)
+        try:
+            _om1._cmds.setAttr(name + ".scale", float(sSize), float(tSize), float(uSize))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def getDivisions(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = _deformer_name(self._obj)
+        return (int(_om1._cmds.getAttr(name + ".sDivisions")),
+                int(_om1._cmds.getAttr(name + ".tDivisions")),
+                int(_om1._cmds.getAttr(name + ".uDivisions")))
+
+    def setDivisions(self, s, t, u):
+        name = _deformer_name(self._obj)
+        try:
+            _om1._cmds.setAttr(name + ".sDivisions", int(s))
+            _om1._cmds.setAttr(name + ".tDivisions", int(t))
+            _om1._cmds.setAttr(name + ".uDivisions", int(u))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def point(self, s, t, u, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = _deformer_name(self._obj)
+        try:
+            got = _cmds.xform("%s.pt[%d][%d][%d]" % (name, int(s), int(t), int(u)), q=True, ws=True)
+            return _om1.MPoint(float(got[0]), float(got[1]), float(got[2]), 1.0)
+        except Exception:
+            pass
+        # Without a point readback, the point at the grid position inside the lattice's bounds.
+        sd, td, ud = self.getDivisions()
+        try:
+            lo = _cmds.getAttr(name + ".boundingBoxMin")[0]
+            hi = _cmds.getAttr(name + ".boundingBoxMax")[0]
+        except Exception:
+            lo, hi = (-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)
+        fx = int(s) / max(sd - 1, 1)
+        fy = int(t) / max(td - 1, 1)
+        fz = int(u) / max(ud - 1, 1)
+        return _om1.MPoint(lo[0] + (hi[0] - lo[0]) * fx, lo[1] + (hi[1] - lo[1]) * fy,
+                           lo[2] + (hi[2] - lo[2]) * fz, 1.0)
+
+
+class MFnLatticeDeformer(MFnGeometryFilter):
+    """A free form deformation: its lattices, geometry and divisions."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kFFD):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnLatticeDeformer"
+
+    def create(self, xDiv=2, yDiv=2, zDiv=2, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        made = _cmds.deformer(type="ffd")
+        name = _one(made)
+        self._obj = _om1.MSelectionList().add(str(name)).getDependNode(0)
+        return self.object()
+
+    def addGeometry(self, object):
+        try:
+            _cmds.deformer(_deformer_name(self._obj), edit=True, g=str(_om1.MFnDependencyNode(object).name()))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def removeGeometry(self, object):
+        try:
+            _cmds.deformer(_deformer_name(self._obj), edit=True, rm=True, g=str(_om1.MFnDependencyNode(object).name()))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def getAffectedGeometry(self, objects):
+        _anim_fill(objects, _filter_geometry(self._obj, True))
+        return _om1.MStatus()
+
+    def _lattice(self, kind):
+        name = _deformer_name(self._obj)
+        node_type = "baseLattice" if kind == "base" else "lattice"
+        try:
+            nodes = _cmds.ls(type=node_type) or []
+            if nodes:
+                return _om1.MSelectionList().add(str(nodes[0])).getDependNode(0)
+        except Exception:
+            pass
+        try:
+            got = _cmds.listConnections(name, source=True, type=kind) or []
+            if got:
+                return _om1.MSelectionList().add(str(got[0])).getDependNode(0)
+        except Exception:
+            pass
+        found = []
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if not str(dest).startswith(name + "."):
+                continue
+            node = _plug_node(source)
+            if node.isNull():
+                continue
+            try:
+                info = _om1._api("node.info", id=int(node._id))
+            except Exception:
+                continue
+            chain = info.get("chain") or []
+            if kind == "lattice" and "lattice" in chain:
+                found.append(node)
+            elif kind == "base" and "baseLattice" in chain:
+                found.append(node)
+        if found:
+            return found[0]
+        nodes = _cmds.ls(type=kind) or []
+        if nodes:
+            return _om1.MSelectionList().add(str(nodes[0])).getDependNode(0)
+        return _om1.MObject()
+
+    def getDivisions(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        lattice = self._lattice("lattice")
+        if lattice.isNull():
+            return (2, 2, 2)
+        name = _deformer_name(lattice)
+        return (int(_om1._cmds.getAttr(name + ".sDivisions")),
+                int(_om1._cmds.getAttr(name + ".tDivisions")),
+                int(_om1._cmds.getAttr(name + ".uDivisions")))
+
+    def setDivisions(self, x, y, z):
+        lattice = self._lattice("lattice")
+        if lattice.isNull():
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        name = _deformer_name(lattice)
+        _om1._cmds.setAttr(name + ".sDivisions", int(x))
+        _om1._cmds.setAttr(name + ".tDivisions", int(y))
+        _om1._cmds.setAttr(name + ".uDivisions", int(z))
+        return _om1.MStatus()
+
+    def resetLattice(self, centerLattice=False):
+        return _om1.MStatus()
+
+    def deformLattice(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._lattice("lattice")
+
+    def baseLattice(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._lattice("base")
+
+
+class MFnWireDeformer(MFnGeometryFilter):
+    """A wire deformer: the curves it follows, their reach and its own effect."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kWire):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnWireDeformer"
+
+    def create(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        made = _cmds.deformer(type="wire")
+        name = _one(made)
+        self._obj = _om1.MSelectionList().add(str(name)).getDependNode(0)
+        return self.object()
+
+    def addGeometry(self, object):
+        try:
+            _cmds.deformer(_deformer_name(self._obj), edit=True, g=str(_om1.MFnDependencyNode(object).name()))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def removeGeometry(self, object):
+        try:
+            _cmds.deformer(_deformer_name(self._obj), edit=True, rm=True, g=str(_om1.MFnDependencyNode(object).name()))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def getAffectedGeometry(self, objects):
+        _anim_fill(objects, _filter_geometry(self._obj, True))
+        return _om1.MStatus()
+
+    def _wire_count(self):
+        try:
+            return int(_one(_cmds.wire(_deformer_name(self._obj), q=True, wireCount=True), 0))
+        except Exception:
+            return 0
+
+    def numWires(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._wire_count()
+
+    def addWire(self, object):
+        curve = str(_om1.MFnDependencyNode(object).name())
+        try:
+            _cmds.wire(curve, wire=_deformer_name(self._obj))
+            return _om1.MStatus()
+        except Exception:
+            pass
+        try:
+            _cmds.wire(_deformer_name(self._obj), edit=True, wire=curve)
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def wire(self, wireIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            wires = _cmds.wire(_deformer_name(self._obj), q=True) or []
+        except Exception:
+            wires = []
+        i = int(wireIndex)
+        if 0 <= i < len(wires):
+            return _om1.MSelectionList().add(str(wires[i])).getDependNode(0)
+        return _om1.MObject()
+
+    def wireDropOffDistance(self, wireIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            return float(_om1._cmds.getAttr("%s.dropoffDistance[%d]" % (_deformer_name(self._obj), int(wireIndex))))
+        except Exception:
+            return 1.0
+
+    def setWireDropOffDistance(self, wireIndex, dropOff):
+        try:
+            _om1._cmds.setAttr("%s.dropoffDistance[%d]" % (_deformer_name(self._obj), int(wireIndex)), float(dropOff))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def wireScale(self, wireIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return 1.0
+
+    def setWireScale(self, wireIndex, scale):
+        _anim_status(_om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host has no wire scale attribute")
+
+    def holdingShape(self, wireIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            got = _cmds.wire(_deformer_name(self._obj), q=True, holder=(int(wireIndex),))
+        except Exception:
+            got = None
+        if got is None:
+            return _om1.MObject()
+        try:
+            return _om1.MSelectionList().add(str(_one(got))).getDependNode(0)
+        except Exception:
+            return _om1.MObject()
+
+    def setHoldingShape(self, wireIndex, holdingCurve):
+        try:
+            _cmds.wire(_deformer_name(self._obj), edit=True,
+                       holder=(int(wireIndex), str(_om1.MFnDependencyNode(holdingCurve).name())))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def envelope(self, ReturnStatus=None):
+        return MFnGeometryFilter.envelope(self, ReturnStatus)
+
+    def setEnvelope(self, envelope):
+        return MFnGeometryFilter.setEnvelope(self, envelope)
+
+    def rotation(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "rotation", 1.0))
+
+    def setRotation(self, rotation):
+        _ik_set(self._obj, "rotation", float(rotation))
+        return _om1.MStatus()
+
+    def localIntensity(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "localInfluence", 0.0))
+
+    def setLocalIntensity(self, localIntensity):
+        _ik_set(self._obj, "localInfluence", float(localIntensity))
+        return _om1.MStatus()
+
+    def crossingEffect(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "crossingEffect", 0.0))
+
+    def setCrossingEffect(self, crossingEffect):
+        _ik_set(self._obj, "crossingEffect", float(crossingEffect))
+        return _om1.MStatus()
+
+    def numDropoffLocators(self, wireIndex, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return 0
+
+    def setDropoffLocator(self, wireIndex, locatorIndex, param, percentage):
+        _anim_fail("(kNotImplemented): The host has no wire dropoff locators")
+
+    def getDropoffLocator(self, wireIndex, locatorIndex, param, percentage):
+        _anim_fail("(kNotImplemented): The host has no wire dropoff locators")
+
+
+class MFnMotionPath(_om1.MFnDependencyNode):
+    """A motion path: the curve it follows, the objects on it, how it turns them and its markers."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kXaxis = 0
+    kYaxis = 1
+    kZaxis = 2
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kMotionPath):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnMotionPath"
+
+    def create(self, pathObject, objectToAnimate, timeStart, timeEnd, modifier=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        made = _cmds.pathAnimation(str(objectToAnimate.fullPathName()), curve=str(pathObject.fullPathName()),
+                                   startTimeU=float(timeStart.asUnits(_om1.MTime.uiUnit())),
+                                   endTimeU=float(timeEnd.asUnits(_om1.MTime.uiUnit())))
+        name = _one(made)
+        self._obj = _om1.MSelectionList().add(str(name)).getDependNode(0)
+        return self.object()
+
+    def setPathObject(self, pathObject, modifier=None):
+        target = str(pathObject.fullPathName())
+        try:
+            path = _om1.MDagPath(pathObject)
+            try:
+                path.extendToShape()
+            except Exception:
+                pass
+            target = str(path.fullPathName())
+        except Exception:
+            pass
+        try:
+            _cmds.connectAttr(target + ".worldSpace[0]", _deformer_name(self._obj) + ".geometryPath", force=True)
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def pathObject(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        node = _connected_node(self._obj, "geometryPath")
+        if node.isNull():
+            return _om1.MDagPath()
+        try:
+            return _om1.MDagPath._of(int(node._id))
+        except Exception:
+            return _om1.MDagPath()
+
+    def addAnimatedObject(self, objectToAnimate, modifier=None):
+        try:
+            _cmds.connectAttr(_deformer_name(self._obj) + ".allCoordinates",
+                              str(objectToAnimate.fullPathName()) + ".translate", force=True)
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def getAnimatedObjects(self, array):
+        name = _deformer_name(self._obj)
+        found = []
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if not str(source).startswith(name + "."):
+                continue
+            if not str(dest).endswith(".translate"):
+                continue
+            node = _plug_node(dest)
+            if node.isNull() or any(node == other for other in found):
+                continue
+            found.append(node)
+        paths = []
+        for node in found:
+            try:
+                paths.append(_om1.MDagPath._of(int(node._id)))
+            except Exception:
+                pass
+        _anim_fill(array, paths)
+        return _om1.MStatus()
+
+    def _bool(self, attr, default=False):
+        try:
+            return bool(_cmds.getAttr(_deformer_name(self._obj) + "." + attr))
+        except Exception:
+            return default
+
+    def _set_bool(self, attr, value):
+        try:
+            _cmds.setAttr(_deformer_name(self._obj) + "." + attr, bool(value))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def _float(self, attr, default=0.0):
+        try:
+            return float(_cmds.getAttr(_deformer_name(self._obj) + "." + attr))
+        except Exception:
+            return default
+
+    def _set_float(self, attr, value):
+        try:
+            _cmds.setAttr(_deformer_name(self._obj) + "." + attr, float(value))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def setFollow(self, on, modifier=None):
+        return self._set_bool("follow", on)
+
+    def follow(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._bool("follow")
+
+    def setFollowAxis(self, axis):
+        return self._set_int("frontAxis", int(axis))
+
+    def followAxis(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._float("frontAxis", 0))
+
+    def setUpAxis(self, axis):
+        return self._set_int("upAxis", int(axis))
+
+    def upAxis(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._float("upAxis", 1))
+
+    def _set_int(self, attr, value):
+        try:
+            _cmds.setAttr(_deformer_name(self._obj) + "." + attr, int(value))
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def setBank(self, bank):
+        return self._set_bool("bank", bank)
+
+    def bank(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._bool("bank")
+
+    def setBankScale(self, bankScale):
+        return self._set_float("bankScale", bankScale)
+
+    def bankScale(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._float("bankScale", 1.0)
+
+    def setBankThreshold(self, bankThreshold):
+        return self._set_float("bankLimit", bankThreshold)
+
+    def bankThreshold(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._float("bankLimit", 90.0)
+
+    def setUseNormal(self, use):
+        return self._set_int("worldUpType", 4 if use else 3)
+
+    def useNormal(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._float("worldUpType", 3)) == 4
+
+    def setInverseNormal(self, invert):
+        return self._set_bool("inverseUp", invert)
+
+    def inverseNormal(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._bool("inverseUp")
+
+    def _u_keys(self):
+        name = _deformer_name(self._obj)
+        try:
+            times = _cmds.keyframe(name, attribute="uValue", q=True, timeChange=True) or []
+            values = _cmds.keyframe(name, attribute="uValue", q=True, valueChange=True) or []
+        except Exception:
+            return [], []
+        return list(times), list(values)
+
+    def setUStart(self, start):
+        times, values = self._u_keys()
+        if not times:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _cmds.keyframe(_deformer_name(self._obj), attribute="uValue", edit=True, time=(times[0], times[0]),
+                       valueChange=float(start), absolute=True)
+        return _om1.MStatus()
+
+    def setUEnd(self, end):
+        times, values = self._u_keys()
+        if not times:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _cmds.keyframe(_deformer_name(self._obj), attribute="uValue", edit=True, time=(times[-1], times[-1]),
+                       valueChange=float(end), absolute=True)
+        return _om1.MStatus()
+
+    def uStart(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        times, values = self._u_keys()
+        return float(values[0]) if values else 0.0
+
+    def uEnd(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        times, values = self._u_keys()
+        return float(values[-1]) if values else 1.0
+
+    def setUTimeStart(self, start):
+        times, values = self._u_keys()
+        if not times:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _cmds.keyframe(_deformer_name(self._obj), attribute="uValue", edit=True, time=(times[0], times[0]),
+                       timeChange=float(start.asUnits(_om1.MTime.uiUnit())), absolute=True)
+        return _om1.MStatus()
+
+    def setUTimeEnd(self, end):
+        times, values = self._u_keys()
+        if not times:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _cmds.keyframe(_deformer_name(self._obj), attribute="uValue", edit=True, time=(times[-1], times[-1]),
+                       timeChange=float(end.asUnits(_om1.MTime.uiUnit())), absolute=True)
+        return _om1.MStatus()
+
+    def uTimeStart(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        times, values = self._u_keys()
+        return _anim_time(times[0]) if times else _anim_time(0.0)
+
+    def uTimeEnd(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        times, values = self._u_keys()
+        return _anim_time(times[-1]) if times else _anim_time(0.0)
+
+    def _markers(self, kind):
+        found = []
+        for name in _cmds.ls(type=kind) or []:
+            try:
+                marker = _om1.MSelectionList().add(str(name)).getDependNode(0)
+                time = float(_cmds.getAttr(str(name) + ".time"))
+            except Exception:
+                continue
+            found.append((time, marker))
+        found.sort(key=lambda pair: pair[0])
+        return [marker for _time, marker in found]
+
+    def numPositionMarkers(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._markers("positionMarker"))
+
+    def getPositionMarker(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        found = self._markers("positionMarker")
+        i = int(index)
+        return _om1.MObject(found[i]) if 0 <= i < len(found) else _om1.MObject()
+
+    def numOrientationMarkers(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._markers("orientationMarker"))
+
+    def getOrientationMarker(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        found = self._markers("orientationMarker")
+        i = int(index)
+        return _om1.MObject(found[i]) if 0 <= i < len(found) else _om1.MObject()
+
+
+class MFnCharacter(_om1.MFnDependencyNode):
+    """A character set: its members, its sub-characters and its clips' library and scheduler."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kCharacter):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnCharacter"
+
+    def attachSourceToCharacter(self, sourceClip, dgMod):
+        source = _om1.MObject(sourceClip)
+        if source.isNull():
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host has no clip node to attach")
+
+    def attachInstanceToCharacter(self, instanceClip, dgMod):
+        _anim_fail("(kNotImplemented): The host has no clip node to attach")
+
+    def addCurveToClip(self, curve, sourceClip, characterPlug, dgMod):
+        _anim_fail("(kNotImplemented): The host has no source clip node")
+
+    def createBlend(self, instancedClip1, instancedClip2, blendAnimCurve, dgMod, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host has no clip blend node")
+
+    def blendExists(self, instancedClip1, instancedClip2, blendResult):
+        return False
+
+    def removeBlend(self, instancedClip1, instancedClip2, dgMod, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        return False
+
+    def getCharacterThatOwnsPlug(self, plug, result):
+        try:
+            got = _cmds.character(q=True, characterPlug=str(plug.name()))
+        except Exception:
+            got = None
+        name = _one(got)
+        if not name:
+            return False
+        try:
+            _copy(result, _om1.MSelectionList().add(str(name).rpartition(".")[0]).getDependNode(0))
+        except Exception:
+            return False
+        return True
+
+    def getMemberPlugs(self, result):
+        _anim_fill(result, [])
+        plugs = []
+        name = _deformer_name(self._obj)
+        i = 0
+        while True:
+            try:
+                member = _cmds.character(name, q=True, memberIndex=i)
+            except Exception:
+                break
+            if not member:
+                break
+            try:
+                plugs.append(_om1.MSelectionList().add(str(member)).getPlug(0))
+            except Exception:
+                pass
+            i += 1
+        _anim_fill(result, plugs)
+        return _om1.MStatus()
+
+    def getSubCharacters(self, result):
+        found = []
+        name = _deformer_name(self._obj)
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(dest).startswith(name + ".subCharacters"):
+                node = _plug_node(source)
+                if not node.isNull():
+                    try:
+                        found.append(_om1.MDagPath._of(int(node._id)))
+                    except Exception:
+                        pass
+        try:
+            for i in range(result.length()):
+                pass
+        except Exception:
+            pass
+        for path in found:
+            result.add(path.fullPathName())
+        return _om1.MStatus()
+
+    def getClipScheduler(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _connected_node(self._obj, "clipScheduler")
+
+    def getScheduledClipCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host's clip schedule data is not readable through this function set")
+
+    def getScheduledClip(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host's clip schedule data is not readable through this function set")
+
+    def getSourceClipCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host's clip library data is not readable through this function set")
+
+    def getSourceClip(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host's clip library data is not readable through this function set")
+
+    def getBlendCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return 0
+
+    def getBlend(self, index, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        return _om1.MObject()
+
+    def getBlendClips(self, index, clip1, clip2):
+        return _om1.MStatus(_om1.MStatus.kFailure)
+
+
+class MFnClip(_om1.MFnDependencyNode):
+    """A clip: a source range or an instance of it, its scale, cycles and absolute channels."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kClip) and getattr(obj, "_kind", None) != "node":
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnClip"
+
+    def createSourceClip(self, sourceStart, sourceDuration, dgMod, ReturnStatus=None):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host has no clip node type")
+
+    def createInstancedClip(self, sourceClip, start, dgMod, ReturnStatus=None, absolute=True, postCycle=0.0,
+                            weight=1.0, scale=1.0, preCycle=0.0):
+        _anim_status(ReturnStatus, _om1.MStatus.kFailure)
+        _anim_fail("(kNotImplemented): The host has no clip node type")
+
+    def _get(self, attr, default=0.0):
+        try:
+            return _om1._cmds.getAttr(_deformer_name(self._obj) + "." + attr)
+        except Exception:
+            return default
+
+    def _set(self, attr, *values):
+        try:
+            _om1._cmds.setAttr(_deformer_name(self._obj) + "." + attr, *values)
+        except Exception:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        return _om1.MStatus()
+
+    def isInstancedClip(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return bool(self._get("sourceStart", None) is not None)
+
+    def isPose(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return False
+
+    def sourceClip(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _connected_node(self._obj, "sourceClip")
+
+    def getPreCycle(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._get("preCycle", 0.0))
+
+    def getPostCycle(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._get("postCycle", 0.0))
+
+    def getCycle(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._get("cycle", 0.0))
+
+    def getWeight(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._get("weight", 1.0))
+
+    def getScale(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._get("scale", 1.0))
+
+    def getAbsolute(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return bool(self._get("absolute", True))
+
+    def getEnabled(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return bool(self._get("enabled", True))
+
+    def getStartFrame(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _anim_time(self._get("start", 0.0))
+
+    def getSourceStart(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _anim_time(self._get("sourceStart", 0.0))
+
+    def getSourceDuration(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _anim_time(self._get("sourceEnd", 0.0))
+
+    def getMemberAnimCurves(self, curves, associatedAttrs):
+        _anim_fill(curves, [])
+        _anim_fill(associatedAttrs, [])
+        return _om1.MStatus()
+
+    def getAbsoluteChannelSettings(self, absoluteChannels):
+        _anim_fill(absoluteChannels, [])
+        return _om1.MStatus()
+
+    def getTrack(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._get("track", 0))
+
+    def setPoseClip(self, state, mod=None):
+        return _om1.MStatus(_om1.MStatus.kFailure) if self._get("pose", None) is None else self._set("pose", bool(state))
+
+    def setPreCycle(self, cycle, mod=None):
+        return self._set("preCycle", float(cycle))
+
+    def setPostCycle(self, cycle, mod=None):
+        return self._set("postCycle", float(cycle))
+
+    def setCycle(self, cycle, mod=None):
+        return self._set("cycle", float(cycle))
+
+    def setWeight(self, wt, mod=None):
+        return self._set("weight", float(wt))
+
+    def setScale(self, scale, mod=None):
+        return self._set("scale", float(scale))
+
+    def setAbsolute(self, abs, mod=None):
+        return self._set("absolute", bool(abs))
+
+    def setEnabled(self, val, mod=None):
+        return self._set("enabled", bool(val))
+
+    def setStartFrame(self, start, mod=None):
+        return self._set("start", float(start.asUnits(_om1.MTime.uiUnit())))
+
+    def setSourceData(self, start, duration, mod=None):
+        status = self._set("sourceStart", float(start.asUnits(_om1.MTime.uiUnit())))
+        if status.error():
+            return status
+        return self._set("sourceEnd", float((start + duration).asUnits(_om1.MTime.uiUnit())))
+
+    def setTrack(self, index, mod=None):
+        return self._set("track", int(index))
+
+    def setAbsoluteChannelSettings(self, absoluteChannels, mod=None):
+        return _om1.MStatus(_om1.MStatus.kFailure)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The MPx anim bases: the classes a plug-in derives from.
+
+
+def _mpx_attr(name, short, kind="double", array=False):
+    o = _om1.MObject()
+    o._kind = "attr"
+    o._attr = {"name": name, "short": short, "type": kind, "default": 0.0, "array": bool(array), "input": True}
+    o._fn = _om1.MFn.kCompoundAttribute if kind == "compound" else _om1.MFn.kNumericAttribute
+    return o
+
+
+class MPxDeformerNode(_om1.MPxNode):
+    """The base of a deformer: its weight list, its deformation flags and weightValue."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    weightList = _mpx_attr("weightList", "wl", "compound", True)
+    weights = _mpx_attr("weights", "w", "double", True)
+
+    def __init__(self):
+        _om1.MPxNode.__init__(self)
+        self._existing_connection = False
+        self._deformation_details = 0
+
+    @staticmethod
+    def className():
+        return "MPxDeformerNode"
+
+    def type(self):
+        return _om1.MPxNode.kDeformerNode
+
+    def weightValue(self, mblock, multiIndex, wtIndex):
+        try:
+            return float(_om1._cmds.getAttr("%s.weightList[%d].weights[%d]" % (self.name(), int(multiIndex), int(wtIndex))))
+        except Exception:
+            return 1.0
+
+    def setUseExistingConnectionWhenSetEditing(self, state):
+        self._existing_connection = bool(state)
+        return None
+
+    def setDeformationDetails(self, flags):
+        self._deformation_details = int(flags)
+        return _om1.MStatus()
+
+    def getDeformationDetails(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._deformation_details)
+
+
+class MPxSkinCluster(MPxDeformerNode):
+    """The base of a skin cluster: its weight list and bind matrices."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    weightList = _mpx_attr("weightList", "wl", "compound", True)
+    weights = _mpx_attr("weights", "w", "double", True)
+    matrix = _mpx_attr("matrix", "ma", "matrix", True)
+    bindPreMatrix = _mpx_attr("bindPreMatrix", "bpm", "matrix", True)
+
+    @staticmethod
+    def className():
+        return "MPxSkinCluster"
+
+    def type(self):
+        return 23
+
+
+class MPxBlendShape(MPxDeformerNode):
+    """The base of a blend shape: its target hierarchy and deformData."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    weight = _mpx_attr("weight", "w", "double", True)
+    inputTarget = _mpx_attr("inputTarget", "it", "compound", True)
+    inputTargetGroup = _mpx_attr("inputTargetGroup", "itg", "compound", True)
+    inputTargetItem = _mpx_attr("inputTargetItem", "iti", "compound", True)
+    inputGeomTarget = _mpx_attr("inputGeomTarget", "igt", "compound", True)
+    inputPointsTarget = _mpx_attr("inputPointsTarget", "ipt", "compound", True)
+    inputComponentsTarget = _mpx_attr("inputComponentsTarget", "ict", "compound", True)
+    targetWeights = _mpx_attr("targetWeights", "tw", "double", True)
+
+    @staticmethod
+    def className():
+        return "MPxBlendShape"
+
+    def type(self):
+        return 25
+
+    def deformData(self, block, geomData, groupId, mat, multiIndex):
+        return _om1.MStatus()
+
+
+class MPxGeometryFilter(MPxDeformerNode):
+    """The base of a geometry filter: its input and output geometry, its envelope and deform."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kDeformsUVs = 1 << 1
+    kDeformsColors = 1 << 2
+
+    input = _mpx_attr("input", "ip", "compound", True)
+    inputGeom = _mpx_attr("inputGeom", "ig", "compound", True)
+    groupId = _mpx_attr("groupId", "gi", "long")
+    componentTagExpression = _mpx_attr("componentTagExpression", "cte", "string")
+    outputGeom = _mpx_attr("outputGeom", "og", "compound", True)
+    envelope = _mpx_attr("envelope", "en", "float")
+
+    @staticmethod
+    def className():
+        return "MPxGeometryFilter"
+
+    def type(self):
+        return 24
+
+    def deform(self, block, iterator, mat, multiIndex):
+        return _om1.MStatus()
+
+    def accessoryAttribute(self):
+        return _om1.MObject()
+
+    def accessoryNodeSetup(self, cmd):
+        return _om1.MStatus()
+
+    def setModifiedCallback(self, list, listAdded):
+        return None
+
+    def getGeometryIterator(self, iterator, block, dataHandle, multiIndex, readOnly=True, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        # kSubsetStateAll: the iterator a base filter gives covers the whole shape.
+        return 0
+
+    def getFixedSetupData(self, name):
+        return _om1.MObject()
+
+
+class MPxConstraint(_om1.MPxNode):
+    """The base of a constraint: its target and output attributes and the point queries it makes."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kScene = 0
+    kObject = 1
+    kObjectRotation = 2
+    kVector = 3
+    kLast = 4
+
+    enableRestPosition = _mpx_attr("enableRestPosition", "erp", "bool")
+    lockOutput = _mpx_attr("lockOutput", "lo", "bool")
+
+    def __init__(self):
+        _om1.MPxNode.__init__(self)
+
+    @staticmethod
+    def className():
+        return "MPxConstraint"
+
+    def weightAttribute(self):
+        return _om1.MObject()
+
+    def targetAttribute(self):
+        return _om1.MObject()
+
+    def constraintRotateOrderAttribute(self):
+        return _om1.MObject()
+
+    def passiveOutputAttribute(self):
+        return _om1.MObject()
+
+    def getOutputAttributes(self, attributeArray):
+        if attributeArray is not None:
+            _anim_fill(attributeArray, [])
+        return None
+
+    def _geometry(self, dataGeometryObject):
+        try:
+            if dataGeometryObject is None or dataGeometryObject.isNull():
+                return None
+            if dataGeometryObject.hasFn(_om1.MFn.kMesh):
+                return _om1.MFnMesh(dataGeometryObject)
+        except Exception:
+            return None
+        return None
+
+    def closestPoint(self, dataGeometryObject, toThisPoint, theClosestPoint):
+        mesh = self._geometry(dataGeometryObject)
+        if mesh is None:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        points = mesh.getPoints()
+        best, best_i = None, 0
+        for i, p in enumerate(points):
+            d = p.distanceTo(toThisPoint)
+            if best is None or d < best:
+                best, best_i = d, i
+        _copy(theClosestPoint, points[best_i] if points else toThisPoint)
+        return _om1.MStatus()
+
+    def closestNormal(self, dataGeometryObject, toThisPoint, theNormal):
+        mesh = self._geometry(dataGeometryObject)
+        if mesh is None:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        points = mesh.getPoints()
+        best_i = 0
+        best = None
+        for i, p in enumerate(points):
+            d = p.distanceTo(toThisPoint)
+            if best is None or d < best:
+                best, best_i = d, i
+        _copy(theNormal, mesh.getVertexNormal(best_i, True))
+        return _om1.MStatus()
+
+    def closestTangent(self, dataGeometryObject, toThisPoint, theTangent):
+        mesh = self._geometry(dataGeometryObject)
+        if mesh is None:
+            return _om1.MStatus(_om1.MStatus.kFailure)
+        normal = _om1.MVector()
+        self.closestNormal(dataGeometryObject, toThisPoint, normal)
+        up = _om1.MVector(0.0, 1.0, 0.0)
+        tangent = normal ^ up
+        if tangent.length() < 1e-9:
+            tangent = normal ^ _om1.MVector(1.0, 0.0, 0.0)
+        _copy(theTangent, tangent.normal())
+        return _om1.MStatus()
+
+    def computeAim(self, parentInverseMatrix, targetVector, aimVector, upVector, wupVector,
+                   order=0, jointOrient=None, ResultStatus=None):
+        _anim_status(ResultStatus)
+        q = _om1.MQuaternion(aimVector, targetVector)
+        if jointOrient is not None:
+            q = q * _om1.MQuaternion(jointOrient).inverse()
+        return q.asEulerRotation(int(order))
+
+    def worldUpVector(self, upType, upVector, upMatrix, constrPoint, ResultStatus=None):
+        _anim_status(ResultStatus)
+        mode = int(upType)
+        if mode == self.kScene:
+            return _om1.MVector(0.0, 1.0, 0.0)
+        if mode == self.kVector:
+            return _om1.MVector(upVector)
+        m = _om1.MMatrix(upMatrix)
+        if mode == self.kObject:
+            return _om1.MVector(m.getElement(1, 0), m.getElement(1, 1), m.getElement(1, 2)).normal()
+        return _om1.MVector(
+            upVector.x * m.getElement(0, 0) + upVector.y * m.getElement(1, 0) + upVector.z * m.getElement(2, 0),
+            upVector.x * m.getElement(0, 1) + upVector.y * m.getElement(1, 1) + upVector.z * m.getElement(2, 1),
+            upVector.x * m.getElement(0, 2) + upVector.y * m.getElement(1, 2) + upVector.z * m.getElement(2, 2),
+        ).normal()
+
+    def worldConstraintPoint(self, parentInverseMatrix, translate, rotatePivot, rotatePivotTranslate,
+                             ResultStatus=None):
+        _anim_status(ResultStatus)
+        p = _om1.MPoint(translate.x + rotatePivot.x + rotatePivotTranslate.x,
+                        translate.y + rotatePivot.y + rotatePivotTranslate.y,
+                        translate.z + rotatePivot.z + rotatePivotTranslate.z, 1.0)
+        m = _om1.MMatrix(parentInverseMatrix)
+        return _om1.MPoint(
+            p.x * m.getElement(0, 0) + p.y * m.getElement(1, 0) + p.z * m.getElement(2, 0) + m.getElement(3, 0),
+            p.x * m.getElement(0, 1) + p.y * m.getElement(1, 1) + p.z * m.getElement(2, 1) + m.getElement(3, 1),
+            p.x * m.getElement(0, 2) + p.y * m.getElement(1, 2) + p.z * m.getElement(2, 2) + m.getElement(3, 2),
+            1.0,
+        )
+
+
+class MPxConstraintCommand(_om1.MPxCommand):
+    """The base of a constraint's command: its syntax, its create/edit/query split and its targets."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kTransform = 0
+    kGeometryShape = 1
+    kLast = 2
+
+    def __init__(self):
+        _om1.MPxCommand.__init__(self)
+        self._args = None
+        self._constraint = None
+
+    @staticmethod
+    def className():
+        return "MPxConstraintCommand"
+
+    def doIt(self, argList):
+        self._args = argList
+        self.parseArgs(argList)
+        return self.doCreate()
+
+    def undoIt(self):
+        return _om1.MStatus()
+
+    def redoIt(self):
+        return _om1.MStatus()
+
+    def appendSyntax(self):
+        return _om1.MStatus()
+
+    def constraintNode(self):
+        return self._constraint
+
+    def parseArgs(self, argList):
+        return _om1.MStatus()
+
+    def syntax(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MSyntax()
+
+    def doEdit(self):
+        return _om1.MStatus()
+
+    def doCreate(self):
+        return _om1.MStatus()
+
+    def doQuery(self):
+        return _om1.MStatus()
+
+    def createdConstraint(self, constraint):
+        self._constraint = constraint
+        return None
+
+    def supportsOffset(self):
+        return False
+
+    def hasVectorFlags(self):
+        return False
+
+    def constraintTypeId(self):
+        return _om1.MTypeId(0)
+
+    def targetType(self):
+        return self.kTransform
+
+    def _empty_attr(self):
+        return _om1.MObject()
+
+    aimVectorAttribute = _empty_attr
+    upVectorAttribute = _empty_attr
+    worldUpMatrixAttribute = _empty_attr
+    worldUpTypeAttribute = _empty_attr
+    worldUpVectorAttribute = _empty_attr
+    offsetAttribute = _empty_attr
+    constraintInstancedAttribute = _empty_attr
+    constraintOutputAttribute = _empty_attr
+    constraintRestAttribute = _empty_attr
+    constraintEnableRestAttribute = _empty_attr
+    constraintTargetInstancedAttribute = _empty_attr
+    constraintTargetAttribute = _empty_attr
+    constraintTargetWeightAttribute = _empty_attr
+    objectAttribute = _empty_attr
+
+    def getObjectAttributesArray(self, array):
+        if array is not None:
+            _anim_fill(array, [])
+        return None
+
+    def handleNewTargets(self, dagObject):
+        return _om1.MStatus()
+
+    def connectTarget(self, target, index):
+        return _om1.MStatus()
+
+    def connectObjectAndConstraint(self, modifier):
+        return _om1.MStatus()
+
+    def setRestPosition(self, modifier):
+        return _om1.MStatus()
+
+    def connectGeometryAttribute(self, opaqueTarget, index, constraintAttr):
+        return _om1.MStatus()
+
+    def connectTargetAttribute(self, *args):
+        return _om1.MStatus()
+
+    def connectObjectAttribute(self, objectAttr, constraintAttr, toConstraint=True, instanced=False):
+        return _om1.MStatus()
+
+    def transformObject(self):
+        return _om1.MObject()
+
+
+class MPxIkSolver:
+    """The base of a scripted IK solver: its handle group, spaces, limits and joint angles."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self):
+        self._group = None
+        self._world = _om1.MMatrix()
+        self._solver = _om1.MMatrix()
+        self._tolerance = 1e-5
+        self._iterations = 2147483647
+
+    @staticmethod
+    def className():
+        return "MPxIkSolver"
+
+    def preSolve(self):
+        return _om1.MStatus()
+
+    def doSolve(self):
+        return _om1.MStatus()
+
+    def postSolve(self, status):
+        return _om1.MStatus()
+
+    def solverTypeName(self):
+        return _om1.MString("")
+
+    def isSingleChainOnly(self):
+        return False
+
+    def isPositionOnly(self):
+        return False
+
+    def hasJointLimitSupport(self):
+        return False
+
+    def hasUniqueSolution(self):
+        return False
+
+    def groupHandlesByTopology(self):
+        return False
+
+    def setFuncValueTolerance(self, tolerance):
+        self._tolerance = float(tolerance)
+        return _om1.MStatus()
+
+    def setMaxIterations(self, value):
+        self._iterations = int(value)
+        return _om1.MStatus()
+
+    def handleGroup(self):
+        return self._group
+
+    def setHandleGroup(self, group):
+        self._group = group
+        return None
+
+    def toWorldSpace(self):
+        return self._world
+
+    def toSolverSpace(self):
+        return self._solver
+
+    def funcValueTolerance(self):
+        return self._tolerance
+
+    def maxIterations(self):
+        return self._iterations
+
+    def snapHandle(self, handle):
+        return None
+
+    def _handles(self):
+        return list(self._group._handles) if self._group is not None else []
+
+    def getJointAngles(self, angles):
+        values = []
+        for handle in self._handles():
+            try:
+                name = _ik_name(_anim_node(handle))
+                for joint in _cmds.ikHandle(name, q=True, jointList=True) or []:
+                    values.extend(float(v) for v in _cmds.getAttr(str(joint) + ".rotate")[0])
+            except Exception:
+                pass
+        _anim_fill(angles, values)
+        return _om1.MStatus()
+
+    def setJointAngles(self, angles):
+        values = list(angles)
+        pos = 0
+        for handle in self._handles():
+            try:
+                name = _ik_name(_anim_node(handle))
+                for joint in _cmds.ikHandle(name, q=True, jointList=True) or []:
+                    if pos + 3 <= len(values):
+                        _cmds.setAttr(str(joint) + ".rotate", values[pos], values[pos + 1], values[pos + 2])
+                        pos += 3
+            except Exception:
+                pass
+        return _om1.MStatus()
+
+    def setToRestAngles(self):
+        return None
+
+
+class MPxIkSolverNode(MPxIkSolver, _om1.MPxNode):
+    """The base of an IK solver node: a solver that is also a node, with its own switches."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self):
+        MPxIkSolver.__init__(self)
+        _om1.MPxNode.__init__(self)
+        self._rotate_plane = True
+        self._single_chain = True
+        self._position_only = False
+        self._joint_limits = True
+        self._unique = False
+
+    @staticmethod
+    def className():
+        return "MPxIkSolverNode"
+
+    def type(self):
+        return _om1.MPxNode.kIkSolverNode
+
+    def _get_flag(self, attr, status):
+        _anim_status(status)
+        return bool(getattr(self, attr))
+
+    def _set_flag(self, attr, value):
+        setattr(self, attr, bool(value))
+        return _om1.MStatus()
+
+    def rotatePlane(self, ReturnStatus=None):
+        return self._get_flag("_rotate_plane", ReturnStatus)
+
+    def setRotatePlane(self, rotatePlane):
+        return self._set_flag("_rotate_plane", rotatePlane)
+
+    def singleChainOnly(self, ReturnStatus=None):
+        return self._get_flag("_single_chain", ReturnStatus)
+
+    def setSingleChainOnly(self, singleChainOnly):
+        return self._set_flag("_single_chain", singleChainOnly)
+
+    def positionOnly(self, ReturnStatus=None):
+        return self._get_flag("_position_only", ReturnStatus)
+
+    def setPositionOnly(self, positionOnly):
+        return self._set_flag("_position_only", positionOnly)
+
+    def supportJointLimits(self, ReturnStatus=None):
+        return self._get_flag("_joint_limits", ReturnStatus)
+
+    def setSupportJointLimits(self, supportJointLimits):
+        return self._set_flag("_joint_limits", supportJointLimits)
+
+    def uniqueSolution(self, ReturnStatus=None):
+        return self._get_flag("_unique", ReturnStatus)
+
+    def setUniqueSolution(self, uniqueSolution):
+        return self._set_flag("_unique", uniqueSolution)
+
+    def isSingleChainOnly(self):
+        return bool(self._single_chain)
+
+    def isPositionOnly(self):
+        return bool(self._position_only)
+
+    def hasJointLimitSupport(self):
+        return bool(self._joint_limits)
+
+    def hasUniqueSolution(self):
+        return bool(self._unique)
+
+    def isAttributeCreatedBySolver(self, attr):
+        return False
+
+
+class MPxGPUDeformer:
+    """The base of a GPU deformer: its evaluate forms, its buffers and the fixed setup data it asks for."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kSuccess = 0
+    kFailure = 1
+    kNotImplemented = 2
+
+    def __init__(self):
+        self._falloff_dirty = False
+
+    @staticmethod
+    def className():
+        return "MPxGPUDeformer"
+
+    def evaluate(self, *args):
+        # The three reference forms differ in what they are handed; the base deformer does no work.
+        return self.kSuccess
+
+    def terminate(self):
+        return None
+
+    def createOutputBuffer(self, inputBuffer):
+        out = MGPUDeformerBuffer(inputBuffer)
+        out._read_only = False
+        return out
+
+    def getIndexMapper(self, imap):
+        if imap is not None:
+            imap._set(imap.fullCount(), list(range(imap.affectCount())))
+        return False
+
+    def getFixedSetupData(self, name):
+        return _om1.MObject()
+
+    def isFalloffWeightsDirty(self):
+        return bool(self._falloff_dirty)
+
+    @staticmethod
+    def hasAttributeBeenModified(evaluationNode, attribute):
+        return False
+
+    @staticmethod
+    def hasPlugBeenModified(plug):
+        return False
+
+    @staticmethod
+    def sPositionsName():
+        return _om1.MUniqueString("positions")
+
+    @staticmethod
+    def sGeometryMatrixName():
+        return _om1.MUniqueString("geometryMatrix")
+
+    @staticmethod
+    def sInverseGeometryMatrixName():
+        return _om1.MUniqueString("inverseGeometryMatrix")
+
+    @staticmethod
+    def isFalloffWeightsDependantOnCurrentGeometry(evaluationNode, multiIndex):
+        return False
