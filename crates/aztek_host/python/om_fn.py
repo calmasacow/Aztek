@@ -6942,7 +6942,14 @@ def _component_selector(fn, ids):
     return letter, ",".join(pieces)
 
 
-class MFnMeshData(MFnBase):
+class MFnMeshData(MFnGeometryData):
+    def _check(self, obj):
+        if obj._kind != "data" or obj._fn != MFn.kMeshData:
+            _fail()
+
+    def type(self):
+        return MFn.kMeshData
+
     def create(self):
         o = MObject()
         o._kind, o._fn, o._data = "data", MFn.kMeshData, _MeshValue()
