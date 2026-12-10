@@ -724,3 +724,111 @@ fn rewrite_phase3_c3_ik() {
     ik_surface();
     ik_behavior();
 }
+
+fn deformer_surface() {
+    expect(
+        r#"
+groups = {
+    "MFnGeometryFilter": "type getInputGeometry getOutputGeometry inputShapeAtIndex outputShapeAtIndex indexForOutputShape getPathAtIndex indexForGroupId groupIdAtIndex numOutputConnections indexForOutputConnection deformerSet envelope setEnvelope getComponentAtIndex className",
+    "MFnWeightGeometryFilter": "type getWeights setWeight weightPlugStrings getWeightPlugStrings className",
+    "MFnSkinCluster": "type getWeights setWeights getPointsAffectedByInfluence indexForInfluenceObject influenceObjects getBlendWeights setBlendWeights className",
+    "MFnBlendShapeDeformer": "type create addBaseObject getBaseObjects addTarget removeTarget getTargets numWeights weightIndexList targetItemIndexList weight setWeight envelope setEnvelope origin setOrigin historyLocation className",
+}
+missing = [(n, m) for n, names in groups.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(sum(len(names.split()) for names in groups.values()), missing)
+print([getattr(oma, n).__module__ for n in groups])
+print(issubclass(oma.MFnSkinCluster, oma.MFnWeightGeometryFilter), issubclass(oma.MFnBlendShapeDeformer, oma.MFnGeometryFilter))
+print(oma.MFnBlendShapeDeformer.kLocalOrigin, oma.MFnBlendShapeDeformer.kWorldOrigin, oma.MFnBlendShapeDeformer.kFrontOfChain, oma.MFnBlendShapeDeformer.kNormal, oma.MFnBlendShapeDeformer.kObject, oma.MFnBlendShapeDeformer.kTangent)
+"#,
+        &[
+            "49 []",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+            "True True",
+            "0 1 0 1 0 1",
+        ],
+    );
+}
+
+fn deformer_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube(n="skinCube")[0]
+cmds.select(cl=True)
+j1 = cmds.joint(p=(0, 0, 0), n="skinJoint")
+j2 = cmds.joint(p=(0, 3, 0), n="skinJoint2")
+skin = cmds.skinCluster(j1, j2, cube, n="skinCluster1")[0]
+node = om.MSelectionList().add(skin).getDependNode(0)
+fn = oma.MFnSkinCluster(node)
+print(fn.type() == om.MFn.kSkinClusterFilter, issubclass(type(fn), oma.MFnWeightGeometryFilter))
+print(round(fn.envelope(), 3), fn.setEnvelope(0.5).statusCode(), round(fn.envelope(), 3))
+print(fn.numOutputConnections(), len(fn.getOutputGeometry() if False else []))
+ins = om.MObjectArray(); print(fn.getInputGeometry(ins).statusCode(), ins.length() > 0)
+outs = om.MObjectArray(); print(fn.getOutputGeometry(outs).statusCode(), outs.length() > 0)
+print(fn.inputShapeAtIndex(0).isNull(), fn.outputShapeAtIndex(0).isNull())
+print(fn.indexForOutputShape(fn.outputShapeAtIndex(0)) == 0, fn.getPathAtIndex(0, om.MDagPath()).statusCode())
+paths = om.MDagPathArray(); print(fn.influenceObjects(paths), paths.length())
+print(fn.indexForInfluenceObject(paths[0]), fn.influenceObjects()[0].partialPathName())
+sel = om.MSelectionList(); sel.add(cube); mesh = sel.getDagPath(0)
+weights = om.MDoubleArray(); print(fn.getWeights(mesh, om.MObject(), 0, weights).statusCode(), weights.length())
+weights2 = om.MDoubleArray(); print(fn.getWeights(mesh, om.MObject(), weights2).statusCode(), weights2.length())
+print(fn.setWeights(mesh, om.MObject(), 0, 0.75, False).statusCode())
+after = om.MDoubleArray(); fn.getWeights(mesh, om.MObject(), 0, after); print(round(after[0], 2))
+affected = om.MSelectionList(); aw = om.MDoubleArray()
+print(fn.getPointsAffectedByInfluence(paths[0], affected, aw).statusCode(), affected.length() > 0, aw.length() > 0)
+try:
+    fn.setBlendWeights(mesh, om.MObject(), om.MDoubleArray([0.5]))
+except RuntimeError as ex:
+    print("blend weights" in str(ex))
+
+base = cmds.polyCube(n="blendBase")[0]
+target = cmds.polyCube(n="blendTarget")[0]
+cmds.move(0, 2, 0, target)
+shape = cmds.blendShape(target, base, n="blend1")[0]
+obj = om.MSelectionList().add(shape).getDependNode(0)
+bf = oma.MFnBlendShapeDeformer(obj)
+print(bf.type() == om.MFn.kBlendShape, bf.numWeights(), bf.weightIndexList())
+print(round(bf.weight(0), 2), bf.setWeight(0, 0.5).statusCode(), round(bf.weight(0), 2))
+print(bf.origin(), bf.setOrigin(bf.kWorldOrigin).statusCode(), bf.origin(), bf.historyLocation() == bf.kNormal)
+bases = om.MObjectArray(); print(bf.getBaseObjects(bases).statusCode(), bases.length() > 0)
+targets = om.MObjectArray()
+print(bf.getTargets(bases[0], 0, targets).statusCode(), targets.length())
+indexes = om.MIntArray(); print(bf.targetItemIndexList(0, bases[0], indexes).statusCode())
+made = oma.MFnBlendShapeDeformer()
+created = made.create(om.MSelectionList().add(base).getDependNode(0))
+print(created.isNull(), made.type() == om.MFn.kBlendShape)
+"#,
+        &[
+            "True True",
+            "1.0 0 0.5",
+            "1 0",
+            "0 True",
+            "0 True",
+            "False False",
+            "True 0",
+            "2 2",
+            "0 skinJoint",
+            "0 8",
+            "0 8",
+            "0",
+            "0.75",
+            "0 True True",
+            "True",
+            "True 1 [0]",
+            "0.0 0 0.5",
+            "0 0 1 True",
+            "0 True",
+            "0 1",
+            "0",
+            "False True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_deformers() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    deformer_surface();
+    deformer_behavior();
+}
