@@ -1870,3 +1870,1021 @@ class MImageFileInfo:
             return self._mips
         self._mips = bool(value)
         return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Edits
+
+
+class MEdit:
+    """The base of the reference's edit records: what kind of edit it is and where it stands."""
+
+    kNullEdit = 0
+    kSetAttrEdit = 1
+    kConnectDisconnectEdit = 2
+    kAddRemoveAttrEdit = 3
+    kParentEdit = 4
+    kFcurveEdit = 5
+
+    def __init__(self):
+        self._applied = False
+        self._failed = False
+        self._top = True
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kNullEdit
+
+    def getString(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString("")
+
+    def isApplied(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._applied
+
+    def isFailed(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._failed
+
+    def isTopLevel(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._top
+
+    def setApplied(self, isApplied):
+        self._applied = bool(isApplied)
+        return None
+
+    def setFailed(self, failed):
+        self._failed = bool(failed)
+        return None
+
+    def hasEditData(self):
+        return False
+
+    def matches(self, editData):
+        return False
+
+
+class MSetAttrEdit(MEdit):
+    """A recorded attribute set: the plug and its full name."""
+
+    def __init__(self, plug=None):
+        MEdit.__init__(self)
+        self._plug = MPlug(plug) if isinstance(plug, MPlug) else None
+        self._name = ""
+        if isinstance(plug, MPlug):
+            try:
+                self._name = str(plug.name())
+            except Exception:
+                self._name = ""
+
+    def plug(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPlug(self._plug) if self._plug is not None else MPlug()
+
+    def plugName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._name)
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kSetAttrEdit
+
+
+class MConnectDisconnectAttrEdit(MEdit):
+    """A recorded connection or disconnection between two plugs."""
+
+    def __init__(self, srcName=None, dstName=None, isConnection=False):
+        MEdit.__init__(self)
+        self._src_name = str(srcName) if srcName is not None else ""
+        self._dst_name = str(dstName) if dstName is not None else ""
+        self._connection = bool(isConnection)
+        self._src = None
+        self._dst = None
+        if srcName is not None:
+            self._src = _a5_plug_object(srcName)
+            self._src_name = _a5_plug_name(srcName)
+        if dstName is not None:
+            self._dst = _a5_plug_object(dstName)
+            self._dst_name = _a5_plug_name(dstName)
+
+    def srcPlugName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._src_name)
+
+    def dstPlugName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._dst_name)
+
+    def srcPlug(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPlug(self._src) if self._src is not None else MPlug()
+
+    def dstPlug(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPlug(self._dst) if self._dst is not None else MPlug()
+
+    def isConnection(self):
+        return self._connection
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kConnectDisconnectEdit
+
+
+class MAddRemoveAttrEdit(MEdit):
+    """A recorded attribute addition or removal on a node."""
+
+    def __init__(self, node=None, attributeName="", nodeName="", added=False):
+        MEdit.__init__(self)
+        self._node = MObject(node) if isinstance(node, MObject) else MObject()
+        self._attribute = str(attributeName or "")
+        self._node_name = str(nodeName or "")
+        self._added = bool(added)
+
+    def node(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject(self._node)
+
+    def attributeName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._attribute)
+
+    def nodeName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._node_name)
+
+    def isAttributeAdded(self):
+        return self._added
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kAddRemoveAttrEdit
+
+
+class MParentingEdit(MEdit):
+    """A recorded reparenting: the object that moved and its new parent."""
+
+    def __init__(self, parentedName=None, parentName=None):
+        MEdit.__init__(self)
+        self._parented_name = str(parentedName) if parentedName is not None else ""
+        self._parent_name = str(parentName) if parentName is not None else ""
+        self._parented = _a5_node_object(parentedName) if parentedName is not None else MObject()
+        self._parent = _a5_node_object(parentName) if parentName is not None else MObject()
+        if parentedName is not None:
+            self._parented_name = _a5_node_name(self._parented) or self._parented_name
+        if parentName is not None:
+            self._parent_name = _a5_node_name(self._parent) or self._parent_name
+
+    def parentedObject(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject(self._parented)
+
+    def parentedObjectName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._parented_name)
+
+    def parent(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject(self._parent)
+
+    def parentName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._parent_name)
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kParentEdit
+
+
+class MFcurveEdit(MEdit):
+    """A recorded F-curve edit: the curve it changed."""
+
+    def __init__(self, curveName=None):
+        MEdit.__init__(self)
+        self._curve_name = str(curveName) if curveName is not None else ""
+        self._curve = _a5_node_object(curveName) if curveName is not None else MObject()
+        if curveName is not None:
+            self._curve_name = _a5_node_name(self._curve) or self._curve_name
+
+    def fcurve(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject(self._curve)
+
+    def fcurveName(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MString(self._curve_name)
+
+    def editType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kFcurveEdit
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The evaluation graph
+
+
+class MEvaluationNodeIterator:
+    """The plug iterator of one evaluation node."""
+
+    def __init__(self, source=None):
+        self._node = source if isinstance(source, MEvaluationNode) else None
+        self._done = True
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def isDone(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._done
+
+    def plug(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPlug()
+
+    def next(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        self._done = True
+        return None
+
+    def reset(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        self._done = True
+        return None
+
+
+class MEvaluationNode:
+    """One node of the evaluation graph: its parents, children, plugs and the datablock it evaluates."""
+
+    def __init__(self, source=None):
+        self._parents = []
+        self._children = []
+        self._skips = {}
+        if isinstance(source, MEvaluationNode):
+            self._parents = list(source._parents)
+            self._children = list(source._children)
+            self._skips = dict(source._skips)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def parentCount(self):
+        return len(self._parents)
+
+    def parent(self, index):
+        i = int(index)
+        if 0 <= i < len(self._parents):
+            return MEvaluationNode(self._parents[i])
+        return MEvaluationNode()
+
+    def childCount(self):
+        return len(self._children)
+
+    def child(self, index):
+        i = int(index)
+        if 0 <= i < len(self._children):
+            return MEvaluationNode(self._children[i])
+        return MEvaluationNode()
+
+    def connect(self, child, status=None):
+        if not isinstance(child, MEvaluationNode):
+            _a5_fail("(kInvalidParameter): connect needs an MEvaluationNode")
+        self._children.append(MEvaluationNode(child))
+        child._parents.append(MEvaluationNode(self))
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def iterator(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MEvaluationNodeIterator(self)
+
+    def _attr_key(self, attribute):
+        try:
+            return str(MFnAttribute(attribute).name())
+        except Exception:
+            return str(attribute)
+
+    def dirtyPlugExists(self, attribute, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return False
+
+    def dirtyPlug(self, attribute, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MPlug()
+
+    def dependencyNode(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject()
+
+    def datablock(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        try:
+            return MDataBlock()
+        except Exception:
+            return object()
+
+    def skipEvaluation(self, attribute, allowSingleDownstreamDependency=False, status=None):
+        self._skips[self._attr_key(attribute)] = bool(allowSingleDownstreamDependency)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def skippingEvaluation(self, attribute, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._attr_key(attribute) in self._skips
+
+
+class MEvaluationGraph:
+    """The graph a node is evaluated in, its context and its root."""
+
+    def __init__(self, source=None):
+        self._time = source._time if isinstance(source, MEvaluationGraph) else None
+        self._root = MEvaluationNode()
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def partialEvaluation(self):
+        return False
+
+    def rootNode(self):
+        return MEvaluationNode(self._root)
+
+    def context(self, status=None):
+        if isinstance(status, _Ptr):
+            _put(status, MStatus.kSuccess)
+        else:
+            _a5_status(status, MStatus.kSuccess)
+        return MDGContext(self._time)
+
+    @staticmethod
+    def ownerGraph(evalNode):
+        return MEvaluationGraph()
+
+
+class MEvaluationManager:
+    """Whether the evaluation manager is building a graph or evaluating in this call."""
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def graphConstructionActive():
+        return False
+
+    @staticmethod
+    def evaluationManagerActive(context=None):
+        return False
+
+    @staticmethod
+    def evaluationInExecution(context=None):
+        return False
+
+
+class MGraphNodeIterator:
+    """A walk over a cluster's evaluation nodes."""
+
+    def __init__(self, source=None):
+        self._at = 0
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def isDone(self, status=None):
+        if isinstance(status, _Ptr):
+            _put(status, MStatus.kSuccess)
+        else:
+            _a5_status(status, MStatus.kSuccess)
+        return True
+
+    def currentEvaluationNode(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MEvaluationNode()
+
+    def next(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def reset(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        self._at = 0
+        return None
+
+
+class MCustomEvaluatorClusterNode:
+    """A cluster evaluated by a custom evaluator: its scheduling and node walk."""
+
+    kSerial = 0
+    kGloballySerial = 1
+    kUntrusted = 2
+    kLast = 3
+
+    def __init__(self):
+        self._graph = None
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def schedulingType(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self.kSerial
+
+    def asMObject(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject()
+
+    def evaluate(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def evaluateNode(self, node, status=None):
+        if not isinstance(node, MEvaluationNode):
+            _a5_status(status, MStatus.kInvalidParameter)
+            _a5_fail("(kInvalidParameter): evaluateNode needs an MEvaluationNode")
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def evaluator(self, status=None):
+        _a5_status(status, MStatus.kFailure)
+        _a5_fail("(kFailure): There is no evaluator for this cluster node")
+
+    def ownerGraph(self, status=None):
+        _a5_status(status, MStatus.kFailure)
+        _a5_fail("(kFailure): There is no owner graph for this cluster node")
+
+
+class MTopologyClusterNode:
+    """A cluster evaluated by a topology evaluator."""
+
+    def __init__(self):
+        self._evaluator = None
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def asMObject(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MObject()
+
+    def ownerGraph(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return MEvaluationGraph()
+
+    def evaluator(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        if self._evaluator is None:
+            self._evaluator = _a5_topology_evaluator()
+        return self._evaluator
+
+
+def _a5_topology_evaluator():
+    try:
+        import maya.OpenMayaMPx as mpx
+
+        return mpx.MPxTopologyEvaluator()
+    except Exception:
+        return _A5TopologyEvaluatorFallback()
+
+
+class _A5TopologyEvaluatorFallback:
+    """A topology evaluator for builds without the MPx module: an inactive hook set."""
+
+    def __init__(self):
+        self._active = False
+
+    @classmethod
+    def className(cls):
+        return "MPxTopologyEvaluator"
+
+    def active(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._active
+
+    def setActive(self, isNowActive, status=None):
+        self._active = bool(isNowActive)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Curve and ramp attributes
+
+
+def _a5_attr_name(attribute):
+    if isinstance(attribute, MObject):
+        try:
+            return str(MFnAttribute(attribute).name())
+        except Exception:
+            pass
+        try:
+            spec = getattr(attribute, "_attr", None)
+            if isinstance(spec, dict):
+                return str(spec.get("name", ""))
+        except Exception:
+            pass
+    return str(attribute)
+
+
+_CURVE_ATTRS = {}
+_RAMP_ATTRS = {}
+
+
+def _a5_node_key(node):
+    if isinstance(node, MObject):
+        return _a5_node_name(node)
+    return str(node)
+
+
+class MCurveAttribute:
+    """A value curve on a node attribute: indexed positions with values."""
+
+    def __init__(self, a=None, b=None, status=None):
+        self._key = None
+        if isinstance(a, MCurveAttribute):
+            self._key = a._key
+        elif isinstance(a, MPlug):
+            try:
+                name = str(a.name())
+            except Exception:
+                name = ""
+            node, _, leaf = name.partition(".")
+            self._key = (node, leaf)
+        elif isinstance(a, MObject) and b is not None:
+            self._key = (_a5_node_key(a), _a5_attr_name(b))
+        elif isinstance(a, str):
+            node, _, leaf = a.partition(".")
+            self._key = (node, leaf)
+        _a5_status(status, MStatus.kSuccess)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _store(self):
+        if self._key is None:
+            _a5_fail("(kFailure): The curve attribute is not attached to a node")
+        return _CURVE_ATTRS.setdefault(self._key, {})
+
+    def _sorted(self):
+        store = self._store()
+        return [store[k] for k in sorted(store, key=lambda i: (store[i][0], i))]
+
+    def getNumEntries(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return len(self._store())
+
+    def getEntries(self, indexes, positions, values, status=None):
+        store = self._store()
+        ids = sorted(store)
+        _a5_out_array(indexes, ids)
+        _a5_out_array(positions, [store[i][0] for i in ids])
+        _a5_out_array(values, [store[i][1] for i in ids])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def addEntries(self, positions, values, status=None):
+        store = self._store()
+        if len(positions) != len(values):
+            _a5_status(status, MStatus.kInvalidParameter)
+            _a5_fail("(kInvalidParameter): positions and values must have the same length")
+        at = max(store) + 1 if store else 0
+        for position, value in zip(positions, values):
+            store[at] = (float(position), float(value))
+            at += 1
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def deleteEntries(self, indexes, status=None):
+        store = self._store()
+        for index in indexes:
+            store.pop(int(index), None)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setValueAtIndex(self, value, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_status(status, MStatus.kInvalidParameter)
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        store[i] = (store[i][0], float(value))
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setPositionAtIndex(self, position, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_status(status, MStatus.kInvalidParameter)
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        store[i] = (float(position), store[i][1])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def hasIndex(self, index, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return int(index) in self._store()
+
+    def _at(self, position):
+        points = self._sorted()
+        if not points:
+            return 0.0
+        if position <= points[0][0]:
+            return points[0][1]
+        if position >= points[-1][0]:
+            return points[-1][1]
+        for (p0, v0), (p1, v1) in zip(points, points[1:]):
+            if p0 <= position <= p1:
+                if p1 == p0:
+                    return v1
+                return v0 + (v1 - v0) * (position - p0) / (p1 - p0)
+        return points[-1][1]
+
+    def getValueAtPosition(self, position, value, status=None):
+        _put(value, self._at(float(position)))
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def getValuesAtPositions(self, positions, values, status=None):
+        _a5_out_array(values, [self._at(float(p)) for p in positions])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def sampleValueCurve(self, numberOfSamples, values, status=None):
+        n = int(numberOfSamples)
+        if n < 2:
+            _a5_status(status, MStatus.kInvalidParameter)
+            _a5_fail("(kInvalidParameter): The parameter must be at least two samples")
+        points = self._sorted()
+        if not points:
+            _a5_out_array(values, [])
+            return None
+        start, end = points[0][0], points[-1][0]
+        step = (end - start) / float(n - 1)
+        _a5_out_array(values, [self._at(start + step * i) for i in range(n)])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def sort(self, ascending=True, status=None):
+        store = self._store()
+        ordered = sorted(store.values(), key=lambda e: e[0], reverse=not bool(ascending))
+        store.clear()
+        for i, entry in enumerate(ordered):
+            store[i] = entry
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus.kSuccess
+
+    def pack(self, status=None):
+        store = self._store()
+        ordered = [store[k] for k in sorted(store)]
+        store.clear()
+        for i, entry in enumerate(ordered):
+            store[i] = entry
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus.kSuccess
+
+    def setCurve(self, values, positions, status=None):
+        store = self._store()
+        store.clear()
+        for i, (position, value) in enumerate(zip(positions, values)):
+            store[i] = (float(position), float(value))
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    @staticmethod
+    def createCurveAttr(attrLongName, attrShortName, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return _a5_attr_object(str(attrLongName), str(attrShortName))
+
+    @staticmethod
+    def createCurve(attrLongName, attrShortName, node, values, positions, status=None):
+        name = _a5_node_key(node)
+        long_name = str(attrLongName)
+        try:
+            import maya.cmds as cmds
+
+            cmds.addAttr(name, longName=long_name, shortName=str(attrShortName), attributeType="double", keyable=True)
+        except Exception:
+            pass
+        store = _CURVE_ATTRS.setdefault((name, long_name), {})
+        store.clear()
+        for i, (position, value) in enumerate(zip(positions, values)):
+            store[i] = (float(position), float(value))
+        _a5_status(status, MStatus.kSuccess)
+        return _a5_attr_object(long_name, str(attrShortName))
+
+    def __eq__(self, other):
+        return isinstance(other, MCurveAttribute) and self._key == other._key
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MRampAttribute:
+    """A colour or value ramp on a node attribute: indexed positions with values and interpolation."""
+
+    kNone = 0
+    kLinear = 1
+    kSmooth = 2
+    kSpline = 3
+
+    def __init__(self, a=None, b=None, status=None):
+        self._key = None
+        self._color = False
+        if isinstance(a, MRampAttribute):
+            self._key = a._key
+            self._color = a._color
+        elif isinstance(a, MPlug):
+            try:
+                name = str(a.name())
+            except Exception:
+                name = ""
+            node, _, leaf = name.partition(".")
+            self._key = (node, leaf)
+            self._color = _RAMP_ATTRS.get(self._key, {}).get("color", False)
+        elif isinstance(a, MObject) and b is not None:
+            self._key = (_a5_node_key(a), _a5_attr_name(b))
+            self._color = _RAMP_ATTRS.get(self._key, {}).get("color", False)
+        _a5_status(status, MStatus.kSuccess)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def _store(self):
+        if self._key is None:
+            _a5_fail("(kFailure): The ramp attribute is not attached to a node")
+        return _RAMP_ATTRS.setdefault(self._key, {"color": self._color, "entries": {}})["entries"]
+
+    def _kind(self):
+        return _RAMP_ATTRS.get(self._key, {"color": self._color}).get("color", self._color)
+
+    def isCurveRamp(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return not self._kind()
+
+    def isColorRamp(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._kind()
+
+    def getNumEntries(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return len(self._store())
+
+    def numEntries(self):
+        return len(self._store())
+
+    def hasIndex(self, index, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return int(index) in self._store()
+
+    def _entry_list(self):
+        store = self._store()
+        return [store[k] for k in sorted(store, key=lambda i: (store[i][0], i))]
+
+    def getEntries(self, *args):
+        store = self._store()
+        ids = sorted(store)
+        color = self._kind()
+        values = (
+            MColorArray([MColor(*store[i][1]) if len(store[i][1]) >= 3 else MColor(store[i][1][0], store[i][1][0], store[i][1][0]) for i in ids])
+            if color
+            else MFloatArray([store[i][1][0] for i in ids])
+        )
+        result = (
+            MIntArray(ids),
+            MFloatArray([store[i][0] for i in ids]),
+            values,
+            MIntArray([store[i][2] for i in ids]),
+        )
+        if args:
+            outs = list(args)
+            if len(outs) >= 4:
+                for out, value in zip(outs[:4], result):
+                    _a5_out_array(out, value)
+                if len(outs) > 4:
+                    _a5_status(outs[4], MStatus.kSuccess)
+                return None
+        return result
+
+    def addEntries(self, positions, values, interps, status=None):
+        store = self._store()
+        color = self._kind()
+        at = max(store) + 1 if store else 0
+        for i, position in enumerate(positions):
+            if color:
+                c = MColor(values[i]) if i < len(values) else MColor(0.0, 0.0, 0.0, 1.0)
+                store[at] = (float(position), [c.r, c.g, c.b], int(interps[i]) if i < len(interps) else self.kLinear)
+            else:
+                store[at] = (float(position), [float(values[i])], int(interps[i]) if i < len(interps) else self.kLinear)
+            at += 1
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def deleteEntries(self, indexes, status=None):
+        store = self._store()
+        for index in indexes:
+            store.pop(int(index), None)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setValueAtIndex(self, value, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        store[i] = (store[i][0], [float(value)], store[i][2])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setColorAtIndex(self, color, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        c = MColor(color)
+        store[i] = (store[i][0], [c.r, c.g, c.b], store[i][2])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setPositionAtIndex(self, position, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        store[i] = (float(position), store[i][1], store[i][2])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setInterpolationAtIndex(self, interp, index, status=None):
+        store = self._store()
+        i = int(index)
+        if i not in store:
+            _a5_fail("(kInvalidParameter): No entry has that index")
+        store[i] = (store[i][0], store[i][1], int(interp))
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def setRamp(self, *args):
+        store = self._store()
+        color = self._kind()
+        if len(args) >= 3:
+            values, positions, interps = args[0], args[1], args[2]
+            store.clear()
+            for i, position in enumerate(positions):
+                if isinstance(values[0], MColor):
+                    c = MColor(values[i])
+                    store[i] = (float(position), [c.r, c.g, c.b], int(interps[i]) if i < len(interps) else self.kLinear)
+                else:
+                    store[i] = (float(position), [float(values[i])], int(interps[i]) if i < len(interps) else self.kLinear)
+            return None
+        value = args[0]
+        position = float(args[1]) if len(args) > 1 else 1.0
+        interp = int(args[2]) if len(args) > 2 else self.kLinear
+        store.clear()
+        if isinstance(value, MColor):
+            store[0] = (position, [value.r, value.g, value.b], interp)
+        else:
+            store[0] = (position, [float(value)], interp)
+        return None
+
+    def _at(self, position):
+        points = self._entry_list()
+        if not points:
+            return [0.0]
+        if position <= points[0][0]:
+            return list(points[0][1])
+        if position >= points[-1][0]:
+            return list(points[-1][1])
+        for (p0, v0, _), (p1, v1, _) in zip(points, points[1:]):
+            if p0 <= position <= p1:
+                if p1 == p0:
+                    return list(v1)
+                f = (position - p0) / (p1 - p0)
+                return [a + (b - a) * f for a, b in zip(v0, v1)]
+        return list(points[-1][1])
+
+    def getValueAtPosition(self, position, value=None, status=None, *rest):
+        got = self._at(float(position))
+        if value is None:
+            return got[0]
+        _put(value, got[0])
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def getColorAtPosition(self, position, color=None, status=None, *rest):
+        got = self._at(float(position))
+        made = MColor(got[0], got[1] if len(got) > 1 else got[0], got[2] if len(got) > 2 else got[0], 1.0)
+        if color is None:
+            return made
+        try:
+            color.r, color.g, color.b, color.a = made.r, made.g, made.b, 1.0
+        except Exception:
+            pass
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def _samples(self, numberOfSamples):
+        n = int(numberOfSamples)
+        if n < 2:
+            _a5_fail("(kInvalidParameter): The parameter must be at least two samples")
+        points = self._entry_list()
+        if not points:
+            return []
+        start, end = points[0][0], points[-1][0]
+        step = (end - start) / float(n - 1)
+        return [self._at(start + step * i) for i in range(n)]
+
+    def sampleValueRamp(self, numberOfSamples, values=None, status=None):
+        samples = [s[0] for s in self._samples(numberOfSamples)]
+        made = MFloatArray(samples)
+        if values is None:
+            return made
+        _a5_out_array(values, made)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def sampleColorRamp(self, numberOfSamples, colors=None, status=None):
+        samples = self._samples(numberOfSamples)
+        made = MColorArray([MColor(s[0], s[1] if len(s) > 1 else s[0], s[2] if len(s) > 2 else s[0], 1.0) for s in samples])
+        if colors is None:
+            return made
+        _a5_out_array(colors, made)
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
+    def sort(self, ascending=True, status=None):
+        store = self._store()
+        ordered = sorted(store.values(), key=lambda e: e[0], reverse=not bool(ascending))
+        store.clear()
+        for i, entry in enumerate(ordered):
+            store[i] = entry
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus.kSuccess
+
+    def pack(self, status=None):
+        store = self._store()
+        ordered = [store[k] for k in sorted(store)]
+        store.clear()
+        for i, entry in enumerate(ordered):
+            store[i] = entry
+        _a5_status(status, MStatus.kSuccess)
+        return MStatus.kSuccess
+
+    @staticmethod
+    def _make(name, short, node, color, entries):
+        key = (_a5_node_key(node), str(name))
+        _RAMP_ATTRS[key] = {"color": bool(color), "entries": entries}
+        return _a5_attr_object(str(name), str(short), {"ramp": "color" if color else "curve"})
+
+    @staticmethod
+    def createCurveRamp(attrLongName, attrShortName, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        key = ("", str(attrLongName))
+        _RAMP_ATTRS[key] = {"color": False, "entries": {}}
+        return _a5_attr_object(str(attrLongName), str(attrShortName), {"ramp": "curve"})
+
+    @staticmethod
+    def createColorRamp(attrLongName, attrShortName, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        key = ("", str(attrLongName))
+        _RAMP_ATTRS[key] = {"color": True, "entries": {}}
+        return _a5_attr_object(str(attrLongName), str(attrShortName), {"ramp": "color"})
+
+    @staticmethod
+    def createRamp(attrLongName, attrShortName, node, value, position=1.0, interp=None, status=None):
+        color = isinstance(value, MColor)
+        entries = {}
+        if isinstance(value, (MFloatArray, MColorArray)):
+            positions = position if isinstance(position, (list, tuple, MFloatArray)) else [position]
+            interps = interp if isinstance(interp, (list, tuple, MIntArray)) else [interp if interp is not None else MRampAttribute.kLinear]
+            for i, pos in enumerate(positions):
+                if color and i < len(value):
+                    c = MColor(value[i])
+                    entries[i] = (float(pos), [c.r, c.g, c.b], int(interps[i]) if i < len(interps) else MRampAttribute.kLinear)
+                elif i < len(value):
+                    entries[i] = (float(pos), [float(value[i])], int(interps[i]) if i < len(interps) else MRampAttribute.kLinear)
+        elif color:
+            c = MColor(value)
+            entries[0] = (float(position), [c.r, c.g, c.b], int(interp) if interp is not None else MRampAttribute.kLinear)
+        else:
+            entries[0] = (float(position), [float(value)], int(interp) if interp is not None else MRampAttribute.kLinear)
+        _a5_status(status, MStatus.kSuccess)
+        return MRampAttribute._make(attrLongName, attrShortName, node, color, entries)
+
+    def __eq__(self, other):
+        return isinstance(other, MRampAttribute) and self._key == other._key
+
+    def __ne__(self, other):
+        return not self == other
