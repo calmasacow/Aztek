@@ -54,7 +54,7 @@ print("COUNT", len([n for n in dir(om.MCommandResult) if not n.startswith("_")])
             "True",
             "True True",
             "True True True",
-            "COUNT 16",
+            "COUNT 17",
         ],
     );
 }

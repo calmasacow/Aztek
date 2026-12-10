@@ -1224,6 +1224,10 @@ class MCommandResult:
     kMatrix = 11
     kMatrixArray = 12
 
+    @staticmethod
+    def className():
+        return "MCommandResult"
+
     def __init__(self):
         self._v = None
 

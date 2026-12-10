@@ -149,6 +149,27 @@ print(parser.numberOfFlagUses("name"), parser.commandArgumentString(0))
     );
 }
 
+fn mcommandresult_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+cmds.polyCube(n="box")
+out = om.MCommandResult()
+om.MGlobal.executeCommand("ls -type transform", out)
+print(om.MCommandResult.className(), out.className())
+print(out.resultType() == om.MCommandResult.kStringArray)
+names = om.MStringArray()
+out.getResult(names)
+print("box" in [str(n) for n in names])
+print(om.MCommandResult().resultType() == om.MCommandResult.kInvalid)
+"#,
+        &["MCommandResult MCommandResult", "True", "True", "True"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -157,4 +178,5 @@ fn rewrite_phase1_a4() {
     margdatabase_class_name();
     marglist_class_name();
     margparser_class_name();
+    mcommandresult_class_name();
 }
