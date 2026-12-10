@@ -5596,6 +5596,8 @@ _MPX_EXPORTS = (
     "MPxMayaAsciiFilterOutput", "MPxMotionPathNode", "MPxMultiPolyTweakUVCommand", "MPxNode", "MPxObjectSet",
     "MPxPolyTrg", "MPxPolyTweakUVCommand", "MPxRepresentation", "MPxSurfaceShape", "MPxTopologyEvaluator",
     "MPxTransform", "MPxTransformationMatrix", "MPxTransformationMatrixPreRotation", "MPxTransformPreRotation",
+    # The registration function set a 1.0 plug-in uses is the 1.0 class too, not the 2.0-backed wrapper in om1_mpx.
+    "MFnPlugin",
 )
 
 _ENGINE_EXPORTS = ("MPxNode", "MPxCommand", "MPxData", "MPxSurfaceShape", "MPxFileTranslator")
