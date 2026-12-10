@@ -263,7 +263,17 @@ class MDataHandle:
         if isinstance(v, str):
             return MFnData.kString
         if isinstance(v, MObject):
-            return MFnData.kPlugin if v._fn == MFn.kPluginData else MFnData.kInvalid
+            for fn_name, data_name in (
+                ("kMeshData", "kMesh"),
+                ("kNurbsCurveData", "kNurbsCurve"),
+                ("kNurbsSurfaceData", "kNurbsSurface"),
+                ("kSubdSurfaceData", "kSubdSurface"),
+                ("kPluginData", "kPlugin"),
+            ):
+                fn = getattr(MFn, fn_name, None)
+                if fn is not None and v._fn == fn:
+                    return getattr(MFnData, data_name)
+            return MFnData.kInvalid
         if isinstance(v, MMatrix):
             return MFnData.kMatrix
         if isinstance(v, (list, tuple)):
