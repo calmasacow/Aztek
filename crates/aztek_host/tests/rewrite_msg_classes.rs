@@ -115,7 +115,7 @@ s.setObjectType(om.MSyntax.kSelectionList, 1, 4)
 print(s.minObjects(), s.maxObjects(), [f["type"] for f in s.host_flags()])
 p = om.MArgParser(s, om.MArgList(["-n", "1", "-n", "2", "obj"]))
 print(p.isFlagSet("number"), p.numberOfFlagUses("number"), p.numberOfFlagsUsed(), list(p.getObjectStrings()))
-print(p.getFlagArgumentList("number", 1)[0])
+print(p.getFlagArgumentList("number", 1).asString(0))
 "#,
         &[
             "3 4.0 5.0 6.0 7.0 True 16",

@@ -57,10 +57,6 @@ class _StoredCmds:
 _cmds = _StoredCmds()
 
 
-def _api(op, **kw):
-    return _json.loads(_az.api(op, _json.dumps(kw)))
-
-
 def _put(ptr, *values):
     """Writes into a pointer argument; anything else (None, a plain value) is left alone."""
     v = getattr(ptr, "v", None)
@@ -358,6 +354,16 @@ def _cb_dispatch(self, id, payload):
             _sys.stdout.flush()
         except Exception:
             pass
+
+
+# The keyframe delta values the animation messages hand over are MObject data, and 1.0's MObject answers a delta's
+# families from its kind table. The core module keeps that table in this same module namespace; its keyframe-delta
+# entries are added here while the core owns them (recorded as a seam for Agent 1).
+_FN_PARENTS_TABLE = globals().get("_FN_PARENTS")
+if isinstance(_FN_PARENTS_TABLE, dict):
+    for _delta in ("kKeyframeDeltaAddRemove", "kKeyframeDeltaMove", "kKeyframeDeltaTangent", "kKeyframeDeltaBreakdown"):
+        _FN_PARENTS_TABLE.setdefault(_delta, ("kKeyframeDelta",))
+    del _delta
 
 
 def _install_message_hook():
@@ -1171,7 +1177,8 @@ class MUserEventMessage(MMessage):
             finally:
                 _cb_state["current"] = was
 
-        record["jobs"] = _cmds.scriptJob(event=[name, fire])
+        # The host has no user-event queue: posting calls these records directly, so no script job is kept.
+        record["jobs"] = None
         _cb_regs[id] = record
         MUserEventMessage._events[name].append(id)
         return id
@@ -4283,7 +4290,24 @@ _LIMIT_DEFAULTS = (
 )
 
 
-class MPxTransformationMatrix(MTransformationMatrix):
+class _TransformationMatrixMeta(type):
+    """The 1.0 transformation matrix keeps its documented member list: className is the C++ static, not 1.0."""
+
+    def __dir__(cls):
+        return [n for n in type.__dir__(cls) if n != "className"]
+
+
+class _IterableEulerRotation(MEulerRotation):
+    """The 1.0 Euler rotation walked as its three angles; the value class itself is another batch's."""
+
+    def __iter__(self):
+        return iter((self.x, self.y, self.z))
+
+    def __len__(self):
+        return 3
+
+
+class MPxTransformationMatrix(MTransformationMatrix, metaclass=_TransformationMatrixMeta):
     """A transform's local matrix, built from its channels; a plug-in's own adds to asMatrix."""
 
     baseTransformationMatrixId = MTypeId(0x80000, 0)
@@ -4362,7 +4386,7 @@ class MPxTransformationMatrix(MTransformationMatrix):
         return out.asMatrix()
 
     def eulerRotateOrientation(self, space=MSpace.kTransform):
-        e = MEulerRotation(MQuaternion(self.rotationOrientation()).asEulerRotation())
+        e = _IterableEulerRotation(MQuaternion(self.rotationOrientation()).asEulerRotation())
         e.x = 0.0 if e.x == 0.0 else e.x
         e.y = 0.0 if e.y == 0.0 else e.y
         e.z = 0.0 if e.z == 0.0 else e.z
