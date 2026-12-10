@@ -1,0 +1,411 @@
+//! Phase 3, Agent C2: the 1.0 render state and geometry descriptors written from the C++ reference.
+
+use std::ffi::{CStr, CString};
+
+use aztek_host::*;
+use serde_json::Value;
+
+fn log() -> Vec<(i64, String)> {
+    let p = aztek_take_log();
+    let s = unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
+    aztek_free(p);
+    let v: Value = serde_json::from_str(&s).unwrap();
+    v.as_array().unwrap().iter().map(|l| (l["kind"].as_i64().unwrap(), l["text"].as_str().unwrap().to_string())).collect()
+}
+
+fn expect(src: &str, want: &[&str]) {
+    log();
+    let c = CString::new(src).unwrap();
+    aztek_python(c.as_ptr());
+    let l = log();
+    let errors: Vec<&String> = l.iter().filter(|(k, _)| *k == 2).map(|(_, t)| t).collect();
+    assert!(errors.is_empty(), "Python failed:\n{}\nrunning:\n{src}", errors.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+    let got: Vec<String> = l.into_iter().filter(|(k, _)| *k == 3).map(|(_, t)| t).collect();
+    assert_eq!(got, want, "running:\n{src}");
+}
+
+#[test]
+fn rewrite_phase3_c2_render_state_descriptors() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MSamplerState.className(), mr.MSamplerState.kMinMagMipPoint, mr.MSamplerState.kAnisotropic, mr.MSamplerState.kTexWrap, mr.MSamplerState.kTexBorder)
+s = mr.MSamplerState()
+d = s.desc()
+print(type(d).__name__, d.filter, d.comparisonFn, d.addressU, d.addressV, d.addressW, d.borderColor, d.mipLODBias, d.minLOD, d.maxLOD, d.maxAnisotropy, d.coordCount, d.elementIndex)
+print(s.resourceHandle())
+
+d.filter = mr.MSamplerState.kMinMagMipLinear
+d.addressV = mr.MSamplerState.kTexClamp
+d.borderColor = [1.0, 0.5, 0.25, 1.0]
+d.maxAnisotropy = 8
+copy = mr.MSamplerStateDesc(d)
+print(copy.filter, copy.addressV, copy.borderColor, copy.maxAnisotropy)
+d.maxAnisotropy = 4
+print(copy.maxAnisotropy, copy.borderColor is d.borderColor)
+copy.setDefaults()
+print(copy.filter, copy.addressU, copy.maxLOD, copy.coordCount, copy.maxAnisotropy)
+
+st = mr.MStencilOpDesc()
+print(mr.MStencilOpDesc.className(), st.stencilPassOp, st.stencilFailOp, st.stencilDepthFailOp, st.stencilFunc)
+st.stencilPassOp = 3
+st.stencilFunc = 2
+st2 = mr.MStencilOpDesc(st)
+print(st2.stencilPassOp, st2.stencilFunc)
+st2.setDefaults()
+print(st2.stencilPassOp, st2.stencilFunc)
+
+b = mr.MTargetBlendDesc()
+print(mr.MTargetBlendDesc.className(), b.blendEnable, b.sourceBlend, b.destinationBlend, b.blendOperation, b.alphaSourceBlend, b.alphaDestinationBlend, b.alphaBlendOperation, b.targetWriteMask)
+b.blendEnable = True
+b.destinationBlend = 3
+b.targetWriteMask = 0x7
+b2 = mr.MTargetBlendDesc(b)
+print(b2.blendEnable, b2.destinationBlend, b2.targetWriteMask)
+b2.setDefaults()
+print(b2.blendEnable, b2.destinationBlend, b2.targetWriteMask)
+"#,
+        &[
+            "MSamplerState 0 85 1 4",
+            "MSamplerStateDesc 0 8 1 1 1 [0.0, 0.0, 0.0, 0.0] 0.0 0 16 1 2 0",
+            "None",
+            "21 3 [1.0, 0.5, 0.25, 1.0] 8",
+            "8 False",
+            "0 1 16 2 1",
+            "MStencilOpDesc 1 1 1 8",
+            "3 2",
+            "1 8",
+            "MTargetBlendDesc False 2 1 1 2 1 1 15",
+            "True 3 7",
+            "False 1 15",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_vertex_buffer_descriptors() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+d = mr.MVertexBufferDescriptor("position", 1, 1, 3)
+print(mr.MVertexBufferDescriptor.className(), d.name(), d.semantic(), d.semanticName(), d.dataType(), d.dimension(), d.offset(), d.dataTypeSize(), d.stride())
+d.setName("normal")
+d.setSemantic(2)
+d.setSemanticName("customStream")
+d.setDataType(2)
+d.setDimension(4)
+d.setOffset(2)
+print(d.name(), d.semantic(), d.semanticName(), d.dataType(), d.dimension(), d.offset(), d.dataTypeSize(), d.stride())
+copy = mr.MVertexBufferDescriptor(d)
+d.setDimension(1)
+print(copy.dimension(), copy.offset(), copy.stride())
+named = mr.MVertexBufferDescriptor("colour", 4, "myColour", 1, 4)
+print(named.name(), named.semantic(), named.semanticName(), named.dataType(), named.dimension(), named.dataTypeSize(), named.stride())
+print(mr.MVertexBufferDescriptor("c", 4, 4, 1).dataTypeSize(), mr.MVertexBufferDescriptor("c", 4, 7, 1).dataTypeSize(), mr.MVertexBufferDescriptor("c", 4, 8, 1).dataTypeSize())
+
+lst = mr.MVertexBufferDescriptorList()
+print(mr.MVertexBufferDescriptorList.className(), lst.length())
+print(lst.append(mr.MVertexBufferDescriptor("a", 1, 1, 3)), lst.append(mr.MVertexBufferDescriptor("b", 2, 1, 3)))
+print(lst.length())
+got = lst.getDescriptor(1)
+print(got.name(), got.semantic())
+out = mr.MVertexBufferDescriptor()
+print(lst.getDescriptor(0, out), out.name(), out.semantic())
+print(lst.getDescriptor(5), lst.getDescriptor(5, out))
+print(lst.removeAt(0), lst.length(), lst.getDescriptor(0).name())
+print(lst.removeAt(4), lst.length())
+lst.clear()
+print(lst.length(), lst.getDescriptor(0))
+"#,
+        &[
+            "MVertexBufferDescriptor position 1  1 3 0 4 12",
+            "normal 2 customStream 2 4 2 8 40",
+            "4 2 40",
+            "colour 4 myColour 1 4 4 16",
+            "1 4 4",
+            "MVertexBufferDescriptorList 0",
+            "True True",
+            "2",
+            "b 2",
+            "True a 1",
+            "None False",
+            "True 1 b",
+            "False 1",
+            "0 None",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_render_target_and_context() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+t = mr.MRenderTargetDescription()
+print(mr.MRenderTargetDescription.className(), t.name(), t.width(), t.height(), t.multiSampleCount(), t.rasterFormat(), t.arraySliceCount(), t.isCubeMap(), t.allowsUnorderedAccess())
+t.setName("colour")
+t.setWidth(640)
+t.setHeight(480)
+t.setMultiSampleCount(4)
+t.setRasterFormat(12)
+t.setArraySliceCount(2)
+t.setIsCubeMap(False)
+t.setAllowsUnorderedAccess(True)
+print(t.name(), t.width(), t.height(), t.multiSampleCount(), t.rasterFormat(), t.arraySliceCount(), t.isCubeMap(), t.allowsUnorderedAccess())
+u = mr.MRenderTargetDescription("depth", 640, 480, 4, 12, 6, True)
+print(u.name(), u.width(), u.height(), u.multiSampleCount(), u.rasterFormat(), u.arraySliceCount(), u.isCubeMap())
+v = mr.MRenderTargetDescription("array", 640, 480, 4, 12, 2, True)
+print(v.arraySliceCount(), v.isCubeMap())
+print(t.compatibleWithDescription(u), t.compatibleWithDescription(v))
+w = mr.MRenderTargetDescription("small", 320, 480, 4, 12, 1, False)
+print(t.compatibleWithDescription(w))
+
+s = mr.MSelectionContext()
+print(mr.MSelectionContext.className(), s.selectionLevel(), mr.MSelectionContext.kNone, mr.MSelectionContext.kObject, mr.MSelectionContext.kComponent, mr.MSelectionContext.kFace, mr.MSelectionContext.kEdge, mr.MSelectionContext.kVertex)
+print(s.setSelectionLevel(mr.MSelectionContext.kVertex) is None, s.selectionLevel())
+s.setSelectionLevel(99)
+print(s.selectionLevel())
+
+u = mr.MUserData()
+print(mr.MUserData.className(), u.deleteAfterUse())
+print(u.setDeleteAfterUse(True) is None, u.deleteAfterUse(), mr.MUserData(False).deleteAfterUse())
+
+a = mr.MTextureArguments("C:/Users/runner/AppData/Local/Temp/scene.ma", 3, False, "layer1", 2)
+print(a._file_path, a._mipmap_levels, a._use_exposure_control, a._layer_name, a._alpha_channel_idx)
+print(a.setContextNodeFullName("|group|texture") is None, a._context_node_full_name)
+node = object()
+print(a.setFileTextureNode(node) is None, a._file_texture_node is node)
+b = mr.MTextureArguments("C:/textures/wood.png")
+print(b._file_path, b._mipmap_levels, b._use_exposure_control, b._layer_name, b._alpha_channel_idx)
+
+mr.MSwatchRenderRegister.registerSwatchRender("mySwatch", lambda *a: None)
+mr.MSwatchRenderRegister.registerSwatchRender("mySwatch", lambda *a: None)
+mr.MSwatchRenderRegister.unregisterSwatchRender("mySwatch")
+mr.MSwatchRenderRegister.unregisterSwatchRender("missing")
+print("swatch ok")
+try:
+    mr.MSwatchRenderRegister.registerSwatchRender("bad", 3)
+    print("bad accepted")
+except RuntimeError:
+    print("bad swatch")
+"#,
+        &[
+            "MRenderTargetDescription  0 0 1 0 1 False False",
+            "colour 640 480 4 12 2 False True",
+            "depth 640 480 4 12 6 True",
+            "2 False",
+            "True True",
+            "False",
+            "MSelectionContext 0 0 1 2 3 4 5",
+            "True 5",
+            "99",
+            "MUserData False",
+            "True True False",
+            "C:/Users/runner/AppData/Local/Temp/scene.ma 3 False layer1 2",
+            "True |group|texture",
+            "True True",
+            "C:/textures/wood.png 0 True  -1",
+            "swatch ok",
+            "bad swatch",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_varying_parameters() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MVaryingParameter.kInvalidParameter, mr.MVaryingParameter.kStructure, mr.MVaryingParameter.kFloat, mr.MVaryingParameter.kDouble, mr.MVaryingParameter.kInt32, mr.MVaryingParameter.kUnsignedInt32)
+print(mr.MVaryingParameter.kNoSemantic, mr.MVaryingParameter.kPosition, mr.MVaryingParameter.kNormal, mr.MVaryingParameter.kTexCoord, mr.MVaryingParameter.kTangent, mr.MVaryingParameter.kBinormal)
+p = mr.MVaryingParameter("POSITION", mr.MVaryingParameter.kFloat, 1, 3, 3, mr.MVaryingParameter.kPosition, "", False, "POSITION0")
+print(mr.MVaryingParameter.className(), p.name(), p.type(), p.semantic(), p.semanticName(), p.destinationSet(), p.dimension(), p.getElementSize(), p.getMaximumStride())
+print(p.getSourceType(), repr(p.getSourceSetName()), p.getUpdateId())
+print(p.setSource(mr.MVaryingParameter.kNormal, "NORMAL0") is None, p.getSourceType(), p.getSourceSetName(), p.getUpdateId())
+print(p.getBuffer(None))
+d = mr.MVaryingParameter("TEXCOORD", mr.MVaryingParameter.kDouble, 1, 4, 4, mr.MVaryingParameter.kTexCoord, "diffuse", True, "TEXCOORD0")
+print(d.name(), d.type(), d.semantic(), d.destinationSet(), d.dimension(), d.getElementSize(), d.getMaximumStride())
+copy = mr.MVaryingParameter(d)
+d.setSource(mr.MVaryingParameter.kColor, "x")
+print(copy.getSourceType(), copy.getSourceSetName(), copy.semanticName())
+s = mr.MVaryingParameter("STRUCT", mr.MVaryingParameter.kStructure)
+a = mr.MVaryingParameter("A", mr.MVaryingParameter.kFloat, 1, 3, 3)
+b = mr.MVaryingParameter("B", mr.MVaryingParameter.kDouble, 1, 2, 2)
+print(s.addElement(a) is None, s.addElement(b) is None, s.numElements(), s.getElementSize(), s.getMaximumStride())
+e = s.getElement(1)
+print(e.name(), e.type(), e.dimension())
+before = s.getUpdateId()
+print(s.removeElements() is None, s.numElements(), s.getUpdateId() > before)
+try:
+    a.addElement(b)
+    print("structure accepted")
+except RuntimeError:
+    print("not a structure")
+
+lst = mr.MVaryingParameterList()
+print(lst.length(), lst.getElement(0).name())
+lst.append(a)
+lst.append(b)
+print(lst.length(), lst.getElement(0).name(), lst.getElement(1).name())
+lst.setLength(4)
+print(lst.length(), lst.getElement(3).name(), lst.getElement(3).type())
+lst.setLength(1)
+print(lst.length())
+c = mr.MVaryingParameter("C", mr.MVaryingParameter.kInt32)
+lst.setElement(0, c)
+print(lst.getElement(0).name(), lst.getElement(0).type())
+lst.setElement(3, c)
+print(lst.length(), lst.getElement(3).name())
+other = mr.MVaryingParameterList(lst)
+lst.setElement(0, a)
+print(other.getElement(0).name(), lst.getElement(0).name())
+"#,
+        &[
+            "-1 0 1 2 7 8",
+            "0 1 2 3 7 8",
+            "MVaryingParameter POSITION 1 1 POSITION0  3 4 12",
+            "0 '' 0",
+            "True 2 NORMAL0 1",
+            "None",
+            "TEXCOORD 2 3 diffuse 4 8 32",
+            "0  TEXCOORD0",
+            "True True 2 12 28",
+            "B 2 2",
+            "True 0 True",
+            "not a structure",
+            "0 ",
+            "2 A B",
+            "4  1",
+            "1",
+            "C 7",
+            "4 C",
+            "C A",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_uniform_parameters() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MUniformParameter.className(), mr.MUniformParameter.kTypeFloat, mr.MUniformParameter.kTypeEnvTexture, mr.MUniformParameter.kTypeEnum)
+print(mr.MUniformParameter.kSemanticUnknown, mr.MUniformParameter.kSemanticColor, mr.MUniformParameter.kSemanticWorldViewProjectionMatrix, mr.MUniformParameter.kSemanticTime, mr.MUniformParameter.kSemanticHWSHighlighting)
+data = object()
+u = mr.MUniformParameter("time", mr.MUniformParameter.kTypeFloat, mr.MUniformParameter.kSemanticTime, 2, 3, data)
+print(u.name(), u.type(), u.semantic(), u.numRows(), u.numColumns(), u.numElements(), u.userData() is data)
+print(u.isATexture(), u.keyable(), u.UIHidden(), u.getAsFloatArray(None), u.getAsFloat(None), repr(u.getAsString(None)), u.getAsBool(None), u.getAsInt(None))
+print(u.hasChanged(None), u.hasChanged(None))
+u.setAsFloatArray([1, 2, 3, 4], 3)
+print(u.getAsFloatArray(None), u.getAsFloat(None), u.hasChanged(None), u.hasChanged(None))
+u.setAsFloat(9.5)
+print(u.getAsFloat(None))
+u.setAsString("shader")
+u.setAsBool(True)
+u.setAsInt(12)
+print(u.getAsString(None), u.getAsBool(None), u.getAsInt(None))
+u.setKeyable(True)
+u.setUIHidden(True)
+u.setEnumFieldNames("a=b:c=d")
+u.setRangeMin(0.0); u.setRangeMax(2.0); u.setSoftRangeMin(0.1); u.setSoftRangeMax(1.9)
+u.setUINiceName("Time")
+print(u.keyable(), u.UIHidden())
+copy = mr.MUniformParameter(u)
+u.setAsFloat(1.0)
+print(copy.getAsFloat(None), u.getAsFloat(None), copy.keyable(), copy.UIHidden())
+copy.setDirty()
+print(copy.hasChanged(None), copy.hasChanged(None))
+t = mr.MUniformParameter("tex", mr.MUniformParameter.kType2DTexture, mr.MUniformParameter.kSemanticColorTexture)
+print(t.isATexture(), t.numElements())
+print(type(u.getPlug()).__name__, type(u.getSource()).__name__)
+
+lst = mr.MUniformParameterList()
+print(lst.length(), lst.getElement(0).name())
+lst.append(u)
+lst.append(t)
+print(lst.length(), lst.getElement(0).name(), lst.getElement(1).name())
+lst.setLength(4)
+print(lst.length(), lst.getElement(3).type())
+lst.setElement(0, t)
+print(lst.getElement(0).name(), lst.getElement(0).type())
+other = mr.MUniformParameterList(lst)
+lst.setElement(0, u)
+print(other.getElement(0).name(), lst.getElement(0).name())
+
+bufs = mr.MVertexBufferArray()
+a = object(); b = object()
+print(mr.MVertexBufferArray.className(), bufs.count(), bufs.getBuffer("a"), bufs.getName(0))
+print(bufs.addBuffer("a", a) is None, bufs.addBuffer("b", b) is None)
+print(bufs.count(), bufs.getBuffer("a") is a, bufs.getBuffer(1) is b, bufs.getName(0), bufs.getName(1), bufs.getBuffer("missing"), bufs.getName(9))
+print(bufs.clear() is None, bufs.count())
+"#,
+        &[
+            "MUniformParameter 3 8 10",
+            "0 9 25 34 59",
+            "time 3 34 2 3 6 True",
+            "False False False [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] 0.0 '' False 0",
+            "True False",
+            "[1.0, 2.0, 3.0] 1.0 True False",
+            "9.5",
+            "shader True 12",
+            "True True",
+            "9.5 1.0 True True",
+            "True False",
+            "True 1",
+            "MPlug MPlug",
+            "0 ",
+            "2 time tex",
+            "4 0",
+            "tex 5",
+            "tex time",
+            "MVertexBufferArray 0 None ",
+            "True True",
+            "2 True True a b None ",
+            "True 0",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_render_view() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+print(mr.MRenderView.className(), mr.MRenderView.doesRenderEditorExist())
+print(mr.MRenderView.getRenderRegion())
+print(mr.MRenderView.startRender(64, 32, False, True), mr.MRenderView.getRenderRegion())
+left = [0]; right = [0]; bottom = [0]; top = [0]
+print(mr.MRenderView.getRenderRegion(left, right, bottom, top), left[0], right[0], bottom[0], top[0])
+print(mr.MRenderView.startRegionRender(100, 50, 10, 90, 5, 45, True, False), mr.MRenderView.getRenderRegion())
+print(mr.MRenderView.updatePixels(10, 90, 5, 45, [0.0] * 4, False), mr.MRenderView._updates, mr.MRenderView._active)
+print(mr.MRenderView.refresh(10, 90, 5, 45))
+print(mr.MRenderView.endRender(), mr.MRenderView._active)
+p = om.MDagPath()
+print(mr.MRenderView.setCurrentCamera(p) is None, mr.MRenderView._camera is p)
+"#,
+        &[
+            "MRenderView True",
+            "(0, 0, 0, 0)",
+            "None (0, 64, 0, 32)",
+            "None 0 64 0 32",
+            "None (10, 90, 5, 45)",
+            "None 1 True",
+            "None",
+            "None False",
+            "True True",
+        ],
+    );
+}
