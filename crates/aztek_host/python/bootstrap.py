@@ -99,8 +99,19 @@ def _unplain(v):
     return v
 
 
+def _compute_command(name):
+    """The answer a compute or a solve has to give for a command: only the API's own compute context can answer."""
+    api = sys.modules.get("aztek.api.OpenAztek")
+    local = getattr(api, "_compute_local", None) if api is not None else None
+    ctx = getattr(local, "ctx", None) if local is not None else None
+    return ctx.get("command") if ctx is not None else None
+
+
 def _command(name):
     def run(*args, **kwargs):
+        answered = _compute_command(name)
+        if answered is not None:
+            return answered(name, args, kwargs)
         flat = []
         for a in args:
             # The reference takes lists of names wherever it takes names.

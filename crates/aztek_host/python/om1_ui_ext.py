@@ -4475,7 +4475,7 @@ class MQuaternion:
             _put(axis, vector.x, vector.y, vector.z)
         if theta is not None:
             _put(theta, angle)
-        return None
+        return True
 
     def asAxisAngle(self):
         return self.getAxisAngle()

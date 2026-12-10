@@ -2619,6 +2619,12 @@ class _MeshIter:
         status = kwargs.pop("status", None)
         if args:
             self.__init__(args[0], args[1] if len(args) > 1 else None)
+        elif self._data is not None:
+            # The scene may have gained colours, UVs or normals since the last walk; re-read them.
+            self._data._colors.clear()
+            self._data._tangents.clear()
+            self._data._tid.clear()
+            self._data._nid = None
         self._k = 0
         self._n = None
         _istatus(status)

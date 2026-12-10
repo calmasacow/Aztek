@@ -701,6 +701,11 @@ fn names(py: Python<'_>) -> PyResult<String> {
 #[pyfunction]
 fn api(py: Python<'_>, op: &str, args: &str) -> PyResult<String> {
     let args: Value = serde_json::from_str(args).unwrap_or(Value::Null);
+    if IN_COMPUTE.with(Cell::get) && crate::python_api::compute_read(op) {
+        // A solve or compute may ask the DAG about the nodes around it; only the reads that do not re-evaluate.
+        let out = py.detach(|| crate::with_compute_host(|h| crate::python_api::compute_query(&mut h.core, op, &args)));
+        return out.map(|v| v.to_string()).map_err(PyRuntimeError::new_err);
+    }
     host(py, |c| crate::python_api::query(c, op, &args))?.map(|v| v.to_string()).map_err(PyRuntimeError::new_err)
 }
 

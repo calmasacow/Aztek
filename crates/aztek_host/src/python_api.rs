@@ -294,6 +294,25 @@ pub fn read_query(g: &Graph, op: &str, a: &Value) -> Option<Result<Value, String
     READS.contains(&op).then(r)
 }
 
+/// Reads a node's compute may make: what a solver asks of the DAG while the graph is mid-evaluation. The two reads
+/// that evaluate the graph are left out, since that would re-enter the compute that is already running.
+pub fn compute_read(op: &str) -> bool {
+    matches!(
+        op,
+        "node.find" | "node.exists" | "node.all" | "node.roots" | "node.info" | "node.attrs"
+            | "node.typeAttrs" | "node.connections" | "plug.info" | "plug.connections" | "plug.elements"
+            | "dag.matrices"
+    )
+}
+
+/// A read a compute makes: the same answers as `query`, without evaluating the graph it is already inside.
+pub fn compute_query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
+    if let Some(r) = read_query(&mut core.s.graph, op, a) {
+        return r;
+    }
+    Err(format!("(kFailure): {op} is not a compute read"))
+}
+
 pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
     let g = &mut core.s.graph;
     if op == "dag.matrices" {

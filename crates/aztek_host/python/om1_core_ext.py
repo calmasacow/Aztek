@@ -1517,7 +1517,29 @@ class MPlug:
         info = self._info()
         obj = MObject()
         obj._kind, obj._id = "attr", info["node"]
-        obj._attr = {"name": info["long"], "type": info["type"], "short": info["short"]}
+        obj._attr = {
+            "name": info["long"],
+            "short": info.get("short", ""),
+            "type": info["type"],
+            "array": info.get("array", False),
+            "keyable": info.get("keyable", False),
+            "storable": info.get("storable", True),
+            "hidden": info.get("hidden", False),
+            "channelBox": info.get("channelBox", False),
+            "color": info.get("color", False),
+            "nice": info.get("nice", "") or "",
+            "dynamic": info.get("user", False),
+            "extension": info.get("extension", False),
+            "input": info.get("input", True),
+            "output": info.get("output", False),
+            "default": info.get("default"),
+            "children": list(info.get("children") or []),
+            "childShort": list(info.get("childShort") or []),
+            "enum": list(info.get("enum") or []),
+        }
+        for key in ("min", "max", "softMin", "softMax"):
+            if info.get(key) is not None:
+                obj._attr[key] = info[key]
         obj._fn = MFn.kAttribute
         _st(status)
         return obj

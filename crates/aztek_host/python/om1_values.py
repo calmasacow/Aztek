@@ -696,6 +696,10 @@ class MVector(_Triple):
             return type(self)(self.x * other, self.y * other, self.z * other)
         return NotImplemented
 
+    def transformAsNormal(self, matrix):
+        """A normal takes the inverse transpose of the matrix, without its translation."""
+        return self * matrix.inverse().transpose()
+
     def __imul__(self, other):
         result = self * other
         if not isinstance(result, _Triple):

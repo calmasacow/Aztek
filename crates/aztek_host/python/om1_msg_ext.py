@@ -4487,6 +4487,13 @@ class MPxTransform(MPxNode):
         xform.setTranslation(MVector(values("translate", (0, 0, 0))), MSpace.kTransform)
         return None
 
+    def _az_local_matrix(self, block):
+        """The local matrix the host asks a transform for, from the matrix its channels make."""
+        xform = self.createTransformationMatrix()
+        self.computeLocalTransformation(xform, block)
+        self._xform = xform
+        return xform.asMatrix()
+
     def transformationMatrix(self):
         return MMatrix(self._matrix().asMatrix())
 
