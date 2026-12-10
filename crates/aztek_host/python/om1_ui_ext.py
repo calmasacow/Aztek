@@ -6184,7 +6184,7 @@ class MRichSelection:
     def setSelection(self, selection, status=None):
         self._selection = MSelectionList(selection)
         _a5_status(status, MStatus.kSuccess)
-        return None
+        return self
 
     def getSelection(self, selection, status=None):
         _a5_selection_fill(selection, self._selection)
