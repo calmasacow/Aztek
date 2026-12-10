@@ -298,10 +298,11 @@ class _ApiImporter:
         "aztek.api.OpenAztekUI": ["om_thin", "om2_ui"],
         "aztek.api.OpenAztekRender": ["om_thin", "om2_render"],
         "aztek.OpenAztek": ["om1_values", "om1_core", "om1", "om1_core_ext", "om1_fn_ext", "om1_iter_ext", "om1_ui_ext", "om1_msg_ext"],
-        "aztek.OpenAztekAnim": ["om1_anim"],
+        "aztek.OpenAztekAnim": ["om1_anim", "om1_anim_ext"],
         "aztek.OpenAztekMPx": ["om1_mpx"],
-        "aztek.OpenAztekUI": ["omui"],
-        "aztek.OpenAztekRender": ["om_thin", "om1_render"],
+        "aztek.OpenAztekUI": ["omui", "om1_ui2_ext"],
+        "aztek.OpenAztekRender": ["om_thin", "om1_render", "om1_render_ext", "om1_render2_ext"],
+        "aztek.OpenAztekFX": ["om1_fx_ext"],
     }
 
     # Other names for the same modules: the reference's, and Aztek's earlier ones.
@@ -316,6 +317,7 @@ class _ApiImporter:
         "maya.OpenMayaAnim": "aztek.OpenAztekAnim",
         "maya.OpenMayaMPx": "aztek.OpenAztekMPx",
         "maya.OpenMayaUI": "aztek.OpenAztekUI",
+        "maya.OpenMayaFX": "aztek.OpenAztekFX",
         "maya.OpenMayaRender": "aztek.OpenAztekRender",
     }
 
