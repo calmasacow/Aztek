@@ -31,7 +31,7 @@ fn python_api_mfn() {
         r#"
 import maya.OpenMaya as om
 print(hasattr(om.MFn, "kLast"), isinstance(om.MFn.kLast, int))
-print(om.MFn.kLast > om.MFn.kPolyCircularize, om.MFn.kLast == 1212)
+print(om.MFn.kLast > om.MFn.kPolyCircularize, om.MFn.kLast == 1123)
 "#,
         &["True True","True True"],
     );

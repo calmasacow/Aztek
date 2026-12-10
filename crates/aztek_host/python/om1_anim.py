@@ -62,9 +62,16 @@ def _sk_blend(self, path, comp, arr=None):
     return _out(arr, _oma2.MFnSkinCluster.getBlendWeights(self, path, comp))
 
 
+def _sk_check(self, obj):
+    # The 1.0 kind table is the reference's, so the check uses the 1.0 constant rather than the 2.0 one.
+    if not obj.hasFn(_om1.MFn.kSkinClusterFilter):
+        _om1._fail()
+
+
 MFnSkinCluster = _v1(
     _oma2.MFnSkinCluster,
     {
+        "_check": _sk_check,
         "influenceObjects": _sk_influences,
         "getWeights": _sk_get_weights,
         "setWeights": _sk_set_weights,
