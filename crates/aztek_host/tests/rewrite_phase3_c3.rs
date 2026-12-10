@@ -345,3 +345,382 @@ fn rewrite_phase3_c3_control() {
     curve_change_behavior();
     util_behavior();
 }
+
+fn anim_curve_surface() {
+    expect(
+        r#"
+names = "type create animCurveType timedAnimCurveTypeForPlug unitlessAnimCurveTypeForPlug evaluate isStatic numKeyframes numKeys remove addKeyframe addKey addKeys addKeysWithTangents insertKey find findClosest time value unitlessInput setValue setTime setUnitlessInput isTimeInput isUnitlessInput inTangentType outTangentType setInTangentType setOutTangentType setTangentTypes getTangent setTangent setAngle setWeight weightsLocked tangentsLocked setWeightsLocked setTangentsLocked preInfinityType postInfinityType setPreInfinityType setPostInfinityType isWeighted setIsWeighted isBreakdown setIsBreakdown className".split()
+print(len(names), [n for n in names if not hasattr(oma.MFnAnimCurve, n)])
+print(issubclass(oma.MFnAnimCurve, om.MFnDependencyNode), oma.MFnAnimCurve.__module__)
+bad = [c.__module__ for c in oma.MFnAnimCurve.__mro__ if c.__module__.startswith("aztek.api")]
+print(bad)
+c = oma.MFnAnimCurve
+print(c.kAnimCurveTA, c.kAnimCurveTL, c.kAnimCurveTT, c.kAnimCurveTU, c.kAnimCurveUA, c.kAnimCurveUL, c.kAnimCurveUT, c.kAnimCurveUU, c.kAnimCurveUnknown)
+print(c.kTangentGlobal, c.kTangentFixed, c.kTangentLinear, c.kTangentFlat, c.kTangentSmooth, c.kTangentStep, c.kTangentSlow, c.kTangentFast)
+print(c.kConstant, c.kLinear, c.kCycle, c.kCycleRelative, c.kOscillate)
+"#,
+        &[
+            "47 []",
+            "True aztek.OpenAztekAnim",
+            "[]",
+            "0 1 2 3 4 5 6 7 8",
+            "0 1 2 3 4 6 5 7",
+            "0 1 3 4 5",
+        ],
+    );
+}
+
+fn anim_curve_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+attr = om.MFnDependencyNode(node).attribute("translateX")
+fn = oma.MFnAnimCurve()
+curve = fn.create(node, attr)
+print(curve.isNull(), fn.animCurveType() == fn.kAnimCurveTL, fn.isTimeInput(), fn.isUnitlessInput(), fn.isStatic())
+print(fn.numKeys(), fn.name())
+print(fn.addKey(om.MTime(1.0), 0.0, fn.kTangentAuto, fn.kTangentAuto), fn.addKey(om.MTime(11.0), 10.0))
+print(fn.numKeyframes(), round(fn.value(0), 3), round(fn.time(1).value, 3), round(fn.unitlessInput(1), 3))
+print(round(fn.evaluate(om.MTime(6.0)), 1), round(fn.evaluate(om.MTime(11.0)), 1))
+print(fn.find(om.MTime(11.0)), fn.find(om.MTime(5.0)), fn.findClosest(om.MTime(9.0)))
+print(fn.inTangentType(0), fn.outTangentType(0), fn.inTangentType(1))
+fn.setInTangentType(0, fn.kTangentLinear); print(fn.inTangentType(0))
+print(fn.tangentsLocked(0), fn.weightsLocked(0))
+fn.setTangentsLocked(0, False); fn.setWeightsLocked(0, False); print(fn.tangentsLocked(0), fn.weightsLocked(0))
+fn.setIsWeighted(True); print(fn.isWeighted()); fn.setIsWeighted(False); print(fn.isWeighted())
+fn.setPreInfinityType(fn.kLinear); fn.setPostInfinityType(fn.kCycle)
+print(fn.preInfinityType(), fn.postInfinityType())
+print(round(fn.evaluate(om.MTime(-4.0)), 3), round(fn.evaluate(om.MTime(30.0)), 3))
+fn.setValue(1, 20.0); print(round(fn.value(1), 3))
+fn.setTime(1, om.MTime(21.0)); print(round(fn.time(1).value, 3), fn.findClosest(om.MTime(20.0)))
+print(fn.insertKey(om.MTime(6.0)), fn.numKeys(), fn.isBreakdown(1))
+fn.setIsBreakdown(0, True); print(fn.isBreakdown(0), fn.isBreakdown(1))
+print(fn.remove(1).statusCode(), fn.numKeys())
+empty = oma.MFnAnimCurve(); unitless = empty.create(empty.kAnimCurveUU)
+k = empty.addKey(0.5, 2.0)
+print(unitless.isNull(), empty.isUnitlessInput(), round(empty.unitlessInput(k), 3), round(empty.value(k), 3))
+sel = om.MSelectionList(); sel.add(cube + ".translateX"); plug = om.MPlug(); sel.getPlug(0, plug)
+again = oma.MFnAnimCurve(plug)
+print(again.numKeys(), again.animCurveType() == again.kAnimCurveTL, again.object() == curve)
+"#,
+        &[
+            "False True True False True",
+            "0 pCube1_translateX",
+            "0 1",
+            "2 0.0 11.0 11.0",
+            "5.0 10.0",
+            "1 None 1",
+            "11 11 11",
+            "2",
+            "True True",
+            "False False",
+            "True",
+            "False",
+            "1 3",
+            "-5.0 9.72",
+            "20.0",
+            "21.0 1",
+            "1 3 False",
+            "True False",
+            "0 2",
+            "False True 0.5 2.0",
+            "2 True True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_animcurve() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    anim_curve_surface();
+    anim_curve_behavior();
+}
+
+fn keyframe_iter_surface() {
+    expect(
+        r#"
+names = "reset next isDone time setTime value setValue inTangentType outTangentType setInTangentType setOutTangentType getTangentOut getTangentIn tangentsLocked setTangentsLocked className".split()
+print(len(names), [n for n in names if not hasattr(oma.MItKeyframe, n)])
+print(oma.MItKeyframe.__module__, oma.MItKeyframe.kTangentAuto, oma.MItKeyframe.kTangentLinear, oma.MItKeyframe.kTangentStep)
+clip = "set clear isEmpty clipboardItems startTime endTime startUnitlessInput endUnitlessInput theAPIClipboard className".split()
+print(len(clip), [n for n in clip if not hasattr(oma.MAnimCurveClipboard, n)])
+item = "animCurve getAddressingInfo fullAttributeName leafAttributeName nodeName animCurveType setAnimCurve setAddressingInfo setNameInfo className".split()
+print(len(item), [n for n in item if not hasattr(oma.MAnimCurveClipboardItem, n)])
+array = "set setLength length remove insert append clear setSizeIncrement sizeIncrement isValid get copy className".split()
+print(len(array), [n for n in array if not hasattr(oma.MAnimCurveClipboardItemArray, n)])
+print([getattr(oma, n).__module__ for n in ("MItKeyframe", "MAnimCurveClipboard", "MAnimCurveClipboardItem", "MAnimCurveClipboardItemArray")])
+"#,
+        &[
+            "16 []",
+            "aztek.OpenAztekAnim 11 2 5",
+            "10 []",
+            "10 []",
+            "13 []",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+        ],
+    );
+}
+
+fn keyframe_iter_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+attr = om.MFnDependencyNode(node).attribute("translateX")
+fn = oma.MFnAnimCurve()
+curve = fn.create(node, attr)
+fn.addKey(om.MTime(1.0), 0.0)
+fn.addKey(om.MTime(6.0), 5.0)
+fn.addKey(om.MTime(11.0), 10.0)
+it = oma.MItKeyframe(curve)
+seen = []
+while not it.isDone():
+    seen.append((round(it.time().value, 1), round(it.value(), 1), it.inTangentType(), it.outTangentType()))
+    it.next()
+print(seen, it.isDone())
+it.reset()
+print(it.isDone(), round(it.value(), 1), it.tangentsLocked())
+print(it.setValue(2.5).statusCode(), round(it.value(), 1))
+print(it.setTime(om.MTime(2.0)).statusCode(), round(it.time().value, 1))
+print(it.setInTangentType(it.kTangentLinear).statusCode(), it.inTangentType(), it.setOutTangentType(it.kTangentStep).statusCode(), it.outTangentType())
+ux = om.MScriptUtil(); px = ux.asDoublePtr(); uy = om.MScriptUtil(); py = uy.asDoublePtr()
+print(it.getTangentIn(px, py).statusCode(), it.getTangentOut(px, py).statusCode())
+print(it.setTangentsLocked(False).statusCode(), it.tangentsLocked())
+it.reset(curve); print(it.isDone())
+"#,
+        &[
+            "[(1.0, 0.0, 11, 11), (6.0, 5.0, 11, 11), (11.0, 10.0, 11, 11)] True",
+            "False 0.0 True",
+            "0 2.5",
+            "0 2.0",
+            "0 2 0 5",
+            "0 0",
+            "0 False",
+            "False",
+        ],
+    );
+}
+
+fn clipboard_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+cube = cmds.polyCube()[0]
+node = om.MSelectionList().add(cube).getDependNode(0)
+fns, curves = [], []
+for channel in ("translateX", "translateY"):
+    attr = om.MFnDependencyNode(node).attribute(channel)
+    fn = oma.MFnAnimCurve(); curves.append(fn.create(node, attr)); fns.append(fn)
+    fn.addKey(om.MTime(1.0), 0.0); fn.addKey(om.MTime(11.0), 4.0)
+items = oma.MAnimCurveClipboardItemArray()
+for i, curve in enumerate(curves):
+    item = oma.MAnimCurveClipboardItem()
+    item.setAnimCurve(curve)
+    item.setAddressingInfo(1, i, 3)
+    item.setNameInfo("pCube1", "translate%d" % i, "t%d" % i)
+    items.append(item)
+print(items.length(), items.className())
+ok = om.MScriptUtil(); ok.createFromInt(99); p = ok.asIntPtr()
+print(items.isValid(p), om.MScriptUtil.getInt(p))
+bad = oma.MAnimCurveClipboardItemArray(items)
+bad.append(oma.MAnimCurveClipboardItem())
+print(bad.isValid(p), om.MScriptUtil.getInt(p))
+first = items[0]
+print(first.nodeName(), first.fullAttributeName(), first.leafAttributeName(), first.animCurveType() == oma.MFnAnimCurve.kAnimCurveTL)
+r = om.MScriptUtil(); r.createFromInt(0); rp = r.asIntPtr()
+c = om.MScriptUtil(); c.createFromInt(0); cp = c.asIntPtr()
+a = om.MScriptUtil(); a.createFromInt(0); ap = a.asIntPtr()
+print(first.getAddressingInfo(rp, cp, ap).statusCode(), om.MScriptUtil.getInt(rp), om.MScriptUtil.getInt(cp), om.MScriptUtil.getInt(ap))
+print(first == items[0], first == items[1])
+copy = oma.MAnimCurveClipboardItemArray()
+print(copy.copy(items).statusCode(), copy.length(), copy[1] == items[1])
+print(items.insert(first, 0).statusCode(), items.remove(0).statusCode(), items.length())
+print(items.setSizeIncrement(4), items.sizeIncrement())
+cells = []
+print(items.get(cells).statusCode(), len(cells))
+clip = oma.MAnimCurveClipboard()
+print(clip.isEmpty(), clip.set(items).statusCode(), clip.isEmpty(), clip.clipboardItems().length())
+print(round(clip.startTime().value, 1), round(clip.endTime().value, 1), clip.startUnitlessInput(), clip.endUnitlessInput())
+print(clip.set(items, om.MTime(2.0), om.MTime(12.0), 0.5, 1.5).statusCode(), round(clip.startTime().value, 1), round(clip.endTime().value, 1), clip.startUnitlessInput(), clip.endUnitlessInput())
+other = oma.MAnimCurveClipboard()
+print(other.set(clip).statusCode(), other.clipboardItems().length(), round(other.endTime().value, 1))
+print(oma.MAnimCurveClipboard.theAPIClipboard() is oma.MAnimCurveClipboard.theAPIClipboard())
+print(clip.clear().statusCode(), clip.isEmpty())
+"#,
+        &[
+            "2 MAnimCurveClipboardItemArray",
+            "True 2",
+            "False 2",
+            "pCube1 translate0 t0 True",
+            "0 1 0 3",
+            "True False",
+            "0 2 True",
+            "0 0 2",
+            "None 4",
+            "0 2",
+            "True 0 False 2",
+            "1.0 11.0 0.0 0.0",
+            "0 2.0 12.0 0.5 1.5",
+            "0 2 12.0",
+            "True",
+            "0 True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_clipboard() {
+    aztek_init();
+    expect("import maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    keyframe_iter_surface();
+    keyframe_iter_behavior();
+    clipboard_behavior();
+}
+
+fn ik_surface() {
+    expect(
+        r#"
+groups = {
+    "MFnIkEffector": "type create className",
+    "MFnIkHandle": "type create getStartJoint setStartJoint getEffector setEffector setStartJointAndEffector priority setPriority stickiness setStickiness weight setWeight poWeight setPOWeight solver setSolver className",
+    "MFnIkJoint": "type create getOrientation setOrientation getScaleOrientation setScaleOrientation getSegmentScale setSegmentScale getStiffness setStiffness getPreferredAngle setPreferredAngle getDegreesOfFreedom setDegreesOfFreedom minRotateDampXRange minRotateDampYRange minRotateDampZRange maxRotateDampXRange maxRotateDampYRange maxRotateDampZRange setMinRotateDampXRange setMinRotateDampYRange setMinRotateDampZRange setMaxRotateDampXRange setMaxRotateDampYRange setMaxRotateDampZRange minRotateDampXStrength minRotateDampYStrength minRotateDampZStrength maxRotateDampXStrength maxRotateDampYStrength maxRotateDampZStrength setMinRotateDampXStrength setMinRotateDampYStrength setMinRotateDampZStrength setMaxRotateDampXStrength setMaxRotateDampYStrength setMaxRotateDampZStrength hikJointName getHikJointName getPreferedAngle setPreferedAngle className",
+    "MFnHikEffector": "type create getPivotOffset setPivotOffset getEffColor setEffColor getAuxiliaryEffectors className",
+    "MFnIkSolver": "type maxIterations setMaxIterations tolerance setTolerance className",
+    "MIkHandleGroup": "priority solverID solverPriority setPriority setSolverID checkEffectorAtGoal solve dofCount handleCount handle className",
+    "MIkSystem": "findSolver getSolvers isGlobalSnap setGlobalSnap isGlobalSolve setGlobalSolve className",
+}
+missing = [(n, m) for n, names in groups.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(sum(len(names.split()) for names in groups.values()), missing)
+print([getattr(oma, n).__module__ for n in groups])
+print(oma.MFnIkJoint.__mro__[1].__name__, oma.MFnIkHandle.__mro__[1].__name__, oma.MFnIkSolver.__mro__[1].__name__)
+print(oma.MFnIkHandle.kStickyOff, oma.MFnIkHandle.kStickyOn, oma.MFnIkHandle.kSuperSticky)
+print(oma.MFnIkJoint.kXYZ, oma.MFnIkJoint.kYZX, oma.MFnIkJoint.kZXY, oma.MFnIkJoint.kXZY, oma.MFnIkJoint.kYXZ, oma.MFnIkJoint.kZYX)
+"#,
+        &[
+            "96 []",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+            "MFnTransform MFnTransform MFnTransform",
+            "0 1 2",
+            "0 1 2 3 4 5",
+        ],
+    );
+}
+
+fn ik_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+parent = cmds.polyCube()[0]
+pobj = om.MSelectionList().add(parent).getDependNode(0)
+j = oma.MFnIkJoint()
+joint = j.create(pobj)
+print(joint.isNull(), j.type() == om.MFn.kJoint, om.MFnDagNode(joint).parent(0) == pobj)
+e = om.MEulerRotation(); j.getOrientation(e); print(round(e.x, 3), round(e.y, 3), round(e.z, 3))
+print(j.setOrientation(om.MEulerRotation(0.0, math.pi / 2, 0.0)).statusCode())
+q = om.MQuaternion(); j.getOrientation(q); print(round(q.x, 3), round(q.y, 3), round(q.z, 3))
+rot = []; order = om.MScriptUtil(); order.createFromInt(0); op = order.asIntPtr()
+print(j.getOrientation(rot, op).statusCode(), round(rot[1], 3), om.MScriptUtil.getInt(op))
+print(j.setOrientation([0.0, math.pi / 4, 0.0, 0]).statusCode(), round(om.MEulerRotation(j.getOrientation()).y, 3))
+print(j.setScaleOrientation(om.MEulerRotation(0.1, 0.0, 0.0)).statusCode(), round(j.getScaleOrientation().x, 3))
+scale = []; print(j.getSegmentScale(scale).statusCode(), scale, j.setSegmentScale([2.0, 2.0, 2.0]).statusCode(), j.getSegmentScale())
+stiff = []; print(j.getStiffness(stiff).statusCode(), stiff, j.setStiffness([10.0, 20.0, 30.0]).statusCode(), j.getStiffness())
+pref = []; print(j.getPreferredAngle(pref).statusCode(), pref, j.setPreferedAngle([0.0, 0.2, 0.0]).statusCode(), round(j.getPreferedAngle()[1], 3))
+ux = om.MScriptUtil(); ux.createFromInt(0); px = ux.asIntPtr()
+uy = om.MScriptUtil(); uy.createFromInt(0); py = uy.asIntPtr()
+uz = om.MScriptUtil(); uz.createFromInt(0); pz = uz.asIntPtr()
+j.setDegreesOfFreedom(True, False, True)
+print(j.getDegreesOfFreedom(px, py, pz).statusCode(), om.MScriptUtil.getInt(px), om.MScriptUtil.getInt(py), om.MScriptUtil.getInt(pz))
+print(j.minRotateDampXRange(), j.maxRotateDampYStrength(), j.hikJointName())
+try:
+    j.setMinRotateDampXRange(1.0)
+except RuntimeError as ex:
+    print("damping" in str(ex))
+nik = om.MString(); print(j.getHikJointName(nik).statusCode(), str(nik))
+
+eff = oma.MFnIkEffector()
+made = eff.create(joint)
+print(made.isNull(), eff.type() == om.MFn.kIkEffector)
+hik = oma.MFnHikEffector()
+try:
+    hik.create()
+except RuntimeError as ex:
+    print("hikEffector" in str(ex))
+
+cmds.select(cl=True)
+j1 = cmds.joint(p=(0, 0, 0)); j2 = cmds.joint(p=(0, 2, 0))
+p1 = om.MSelectionList().add(j1).getDagPath(0); p2 = om.MSelectionList().add(j2).getDagPath(0)
+h = oma.MFnIkHandle()
+handle = h.create(p1, p2)
+print(handle.isNull(), h.type() == om.MFn.kIkHandle)
+start = om.MDagPath(); print(h.getStartJoint(start).statusCode(), start.partialPathName())
+end = om.MDagPath(); print(h.getEffector(end).statusCode(), end.partialPathName())
+print(h.setStartJoint(p1).statusCode(), h.setStartJointAndEffector(p1, p2).statusCode())
+print(h.priority(), h.setPriority(3).statusCode(), h.priority())
+print(round(h.weight(), 3), h.setWeight(0.5).statusCode(), round(h.weight(), 3))
+print(round(h.poWeight(), 3), h.setPOWeight(0.25).statusCode(), round(h.poWeight(), 3))
+print(h.stickiness(), h.setStickiness(oma.MFnIkHandle.kStickyOn).statusCode(), h.stickiness())
+try:
+    h.setStickiness(oma.MFnIkHandle.kSuperSticky)
+except RuntimeError as ex:
+    print("SuperSticky" in str(ex) or "super sticky" in str(ex))
+print(om.MFnDependencyNode(h.solver()).name(), h.setSolver("ikSCsolver").statusCode(), om.MFnDependencyNode(h.solver()).name())
+grp = oma.MIkHandleGroup([handle])
+print(grp.handleCount(), grp.dofCount(), grp.priority(), grp.setPriority(2).statusCode(), grp.solverPriority(), grp.solverID())
+print(grp.setSolverID(7).statusCode(), grp.solverID(), grp.solve().statusCode(), grp.checkEffectorAtGoal())
+print(om.MFnDependencyNode(grp.handle(0)).name() == om.MFnDependencyNode(handle).name())
+
+system = oma.MIkSystem()
+names = om.MStringArray(); print(system.getSolvers(names).statusCode(), names.length() > 0)
+print(system.findSolver("ikRPsolver").isNull(), system.findSolver("noSuchSolver").isNull())
+print(system.setGlobalSolve(False).statusCode(), system.isGlobalSolve(), system.setGlobalSolve(True).statusCode(), system.isGlobalSolve())
+print(system.setGlobalSnap(False).statusCode(), system.isGlobalSnap(), system.setGlobalSnap(True).statusCode(), system.isGlobalSnap())
+"#,
+        &[
+            "False True True",
+            "0.0 0.0 0.0",
+            "0",
+            "0.0 0.707 0.0",
+            "0 1.571 1",
+            "0 0.785",
+            "0 0.05",
+            "0 [1.0, 1.0, 1.0] 0 [2.0, 2.0, 2.0]",
+            "0 [0.0, 0.0, 0.0] 0 [10.0, 20.0, 30.0]",
+            "0 [0.0, 0.0, 0.0] 0 0.2",
+            "0 1 0 1",
+            "0.0 0.0 ",
+            "True",
+            "0 ",
+            "False True",
+            "True",
+            "False True",
+            "0 joint2",
+            "0 effector1",
+            "0 0",
+            "1 0 3",
+            "1.0 0 0.5",
+            "1.0 0 0.25",
+            "0 0 1",
+            "True",
+            "ikRPsolver 0 ikSCsolver",
+            "1 3 0 0 2 0",
+            "0 7 0 False",
+            "True",
+            "0 True",
+            "False True",
+            "0 False 0 True",
+            "0 False 0 True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_ik() {
+    aztek_init();
+    expect("import math\nimport maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    ik_surface();
+    ik_behavior();
+}

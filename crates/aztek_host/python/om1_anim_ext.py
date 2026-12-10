@@ -8,6 +8,7 @@
 
 import itertools as _itertools
 import json as _json
+import math as _math
 import sys as _sys
 
 import maya.cmds as _cmds
@@ -39,6 +40,10 @@ def _anim_fill(array, values):
 
 
 def _anim_node(node_id):
+    if type(node_id).__name__ == "MDagPath":
+        return node_id.node()
+    if hasattr(node_id, "_kind"):
+        return _om1.MObject(node_id)
     o = _om1.MObject()
     if node_id:
         o._kind, o._id = "node", int(node_id)
@@ -935,3 +940,1631 @@ class MAnimUtil:
                 except Exception:
                     pass
         return (len(array) > 0) if animatablePlugs is not None else array
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MFnAnimCurve: a curve's keys, the plug it drives, and the key defaults around them.
+
+# MObject.hasFn answers MFn::kAnimCurve from any of the curve kinds.
+_FN_PARENTS = getattr(_om1, "_FN_PARENTS", None)
+if isinstance(_FN_PARENTS, dict):
+    for _curve in (
+        "kAnimCurveTimeToAngular", "kAnimCurveTimeToDistance", "kAnimCurveTimeToTime", "kAnimCurveTimeToUnitless",
+        "kAnimCurveUnitlessToAngular", "kAnimCurveUnitlessToDistance", "kAnimCurveUnitlessToTime",
+        "kAnimCurveUnitlessToUnitless",
+    ):
+        _FN_PARENTS.setdefault(_curve, ("kAnimCurve",))
+    del _curve
+
+_CURVE_NODE_NAMES = ["animCurveTA", "animCurveTL", "animCurveTT", "animCurveTU",
+                     "animCurveUA", "animCurveUL", "animCurveUT", "animCurveUU"]
+_CURVE_FN = {
+    "animCurveTA": 0, "animCurveTL": 1, "animCurveTT": 2, "animCurveTU": 3,
+    "animCurveUA": 4, "animCurveUL": 5, "animCurveUT": 6, "animCurveUU": 7,
+}
+_INFINITY_BY_NAME = {"constant": 0, "linear": 1, "cycle": 3, "cycleRelative": 4, "oscillate": 5}
+_INFINITY_NAME = {0: "constant", 1: "linear", 3: "cycle", 4: "cycleRelative", 5: "oscillate"}
+
+
+def _anim_curve_node(name):
+    o = _om1.MObject()
+    o._kind, o._id = "node", int(name)
+    return o
+
+
+def _anim_curve_node_id(obj):
+    if type(obj).__name__ == "MPlug":
+        obj = obj.node()
+    if type(obj).__name__ == "MDagPath":
+        obj = obj.node()
+    return int(obj._id) if getattr(obj, "_kind", None) == "node" else 0
+
+
+def _anim_curve_json(curve):
+    return [list(k) for k in _om1._api("anim.keys", id=curve).get("keys") or []]
+
+
+def _anim_curve_full_keys(curve):
+    return _om1._api("anim.keys", id=curve)
+
+
+def _anim_curve_set(curve, keys, weighted=None):
+    data = {"keys": keys}
+    _om1._api("anim.setKeys", id=curve, keys=data)
+    if weighted is not None:
+        _cmds.keyTangent(_om1.MFnDependencyNode(_anim_curve_node(curve)).name(), edit=True, weightedTangents=bool(weighted))
+
+
+def _anim_curve_attr_name(attr):
+    spec = getattr(attr, "_attr", None)
+    if isinstance(spec, dict):
+        return spec.get("name") or spec.get("short") or ""
+    return str(spec or "")
+
+
+def _anim_curve_time_value(value):
+    return float(value.asUnits(_om1.MTime.uiUnit())) if isinstance(value, _om1.MTime) else float(value)
+
+
+class MFnAnimCurve(_om1.MFnDependencyNode):
+    """An animation curve: its keyframes, their tangents and locks, its infinities, and the plug it drives."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kAnimCurveTA = 0
+    kAnimCurveTL = 1
+    kAnimCurveTT = 2
+    kAnimCurveTU = 3
+    kAnimCurveUA = 4
+    kAnimCurveUL = 5
+    kAnimCurveUT = 6
+    kAnimCurveUU = 7
+    kAnimCurveUnknown = 8
+
+    kTangentGlobal = 0
+    kTangentFixed = 1
+    kTangentLinear = 2
+    kTangentFlat = 3
+    kTangentSmooth = 4
+    kTangentSlow = 5
+    kTangentStep = 6
+    kTangentFast = 7
+    kTangentClamped = 8
+    kTangentPlateau = 9
+    kTangentStepNext = 10
+    kTangentAuto = 11
+    kTangentAutoMix = 12
+    kTangentAutoEase = 13
+    kTangentAutoCustom = 14
+
+    kConstant = 0
+    kLinear = 1
+    kCycle = 3
+    kCycleRelative = 4
+    kOscillate = 5
+
+    def __init__(self, obj=None, ReturnStatus=None):
+        self._target = None
+        self._obj = _om1.MObject()
+        self._path = None
+        if obj is not None:
+            if isinstance(obj, _om1.MPlug):
+                self._target = _om1.MPlug(obj)
+                source = obj.source()
+                if not source.isNull() and source.node().hasFn(_om1.MFn.kAnimCurve):
+                    self._obj = source.node()
+                else:
+                    self._obj = _om1.MObject()
+            else:
+                self.setObject(obj)
+        _anim_status(ReturnStatus)
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kAnimCurve):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnAnimCurve"
+
+    # The curve's keys, as the host keeps them.
+
+    def _keys(self):
+        return _anim_curve_json(self._id())
+
+    def _set_keys(self, keys):
+        _anim_curve_set(self._id(), keys)
+
+    def _keep(self, change):
+        if change is not None:
+            change._keep(self._id())
+
+    def _driven_plug(self):
+        if self._target is not None:
+            return self._target
+        curve_name = None
+        try:
+            curve_name = str(_om1.MFnDependencyNode(self._obj).name())
+        except Exception:
+            return None
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(source).startswith(curve_name + ".") and not str(dest).startswith(curve_name + "."):
+                return _anim_plug_named(dest)
+        return None
+
+    def _type_for_plug(self, plug, timed):
+        try:
+            name = str(plug.name())
+            node, _, attr = name.rpartition(".")
+            kind = str(_cmds.getAttr(name, type=True))
+            if kind in ("double", "float", "long", "short", "bool", "string", "time", "double3", "float3"):
+                exact = str(_cmds.attributeQuery(attr, node=node, attributeType=True))
+                kind = exact if exact.endswith("Angle") or exact.endswith("Linear") or exact == "time" else kind
+        except Exception:
+            kind = "double"
+        if timed:
+            return 0 if kind in ("doubleAngle", "floatAngle") else 1 if kind in ("doubleLinear", "floatLinear") else 2 if kind == "time" else 3
+        return 4 if kind in ("doubleAngle", "floatAngle") else 5 if kind in ("doubleLinear", "floatLinear") else 6 if kind == "time" else 7
+
+    def _create_curve(self, curve_type, name=None):
+        kw = {"skipSelect": True}
+        if name:
+            kw["name"] = str(name)
+        made = _cmds.createNode(_CURVE_NODE_NAMES[int(curve_type)], **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return made
+
+    def _ensure_curve(self):
+        if not self._obj.isNull():
+            return
+        if self._target is None:
+            _anim_fail("(kFailure): The curve drives no plug")
+        plug = self._target
+        plug_name = str(plug.name())
+        node, _, attr = plug_name.rpartition(".")
+        curve_name = node.replace("|", "_").rsplit(":", 1)[-1] + "_" + attr
+        curve_type = self._type_for_plug(plug, True)
+        made = self._create_curve(curve_type, curve_name)
+        _cmds.connectAttr(made + ".output", plug_name, force=True)
+
+    # Creation.
+
+    def create(self, *args):
+        args = list(args)
+        modifier = None
+        if args and type(args[-1]).__name__ in ("MDGModifier", "MDagModifier"):
+            modifier = args.pop()
+        curve_type = None
+        plug = None
+        if args and isinstance(args[0], int):
+            curve_type = int(args[0])
+        elif args and isinstance(args[0], _om1.MPlug):
+            plug = _om1.MPlug(args[0])
+            if len(args) > 1 and isinstance(args[1], int):
+                curve_type = int(args[1])
+        else:
+            node = args[0]
+            attr = args[1] if len(args) > 1 else None
+            if len(args) > 2 and isinstance(args[2], int):
+                curve_type = int(args[2])
+            try:
+                node_name = str(_om1.MFnDependencyNode(node).name())
+                plug = _anim_plug_named(node_name + "." + _anim_curve_attr_name(attr))
+            except Exception:
+                plug = None
+        if plug is not None and not plug.isNull():
+            self._target = _om1.MPlug(plug)
+            source = plug.source()
+            if not source.isNull() and source.node().hasFn(_om1.MFn.kAnimCurve):
+                self._obj = source.node()
+                return self.object()
+            self._obj = _om1.MObject()
+            if curve_type is not None:
+                plug_name = str(plug.name())
+                node, _, attr = plug_name.rpartition(".")
+                made = self._create_curve(curve_type, node.replace("|", "_").rsplit(":", 1)[-1] + "_" + attr)
+                _cmds.connectAttr(made + ".output", plug_name, force=True)
+            else:
+                self._ensure_curve()
+            return self.object()
+        self._create_curve(curve_type if curve_type is not None else self.kAnimCurveTU)
+        return self.object()
+
+    # The curve's kind and its values.
+
+    def animCurveType(self, status=None):
+        _anim_status(status)
+        try:
+            info = _om1._api("node.info", id=self._id())
+            for entry in info.get("chain") or []:
+                if entry in _CURVE_FN:
+                    return _CURVE_FN[entry]
+        except Exception:
+            pass
+        return self.kAnimCurveUnknown
+
+    def timedAnimCurveTypeForPlug(self, plug, status=None):
+        _anim_status(status)
+        curve_type = self._type_for_plug(plug, True)
+        return curve_type
+
+    def unitlessAnimCurveTypeForPlug(self, plug, status=None):
+        _anim_status(status)
+        curve_type = self._type_for_plug(plug, False)
+        return curve_type
+
+    def isStatic(self, status=None):
+        _anim_status(status)
+        return not self._keys()
+
+    def numKeyframes(self, status=None):
+        _anim_status(status)
+        return len(self._keys())
+
+    def numKeys(self, status=None):
+        _anim_status(status)
+        return len(self._keys())
+
+    def isTimeInput(self, status=None):
+        _anim_status(status)
+        return self.animCurveType() <= self.kAnimCurveTU
+
+    def isUnitlessInput(self, status=None):
+        _anim_status(status)
+        return self.animCurveType() > self.kAnimCurveTU
+
+    def evaluate(self, *args):
+        if not args:
+            _anim_fail()
+        at = args[0]
+        value = self._evaluate(at)
+        if len(args) == 1:
+            return value
+        out = args[1]
+        if out is None:
+            return _om1.MStatus()
+        if type(out).__name__ == "MTime":
+            _copy(out, _anim_time(value))
+        else:
+            _put(out, float(value))
+        return _om1.MStatus()
+
+    def _evaluate(self, at):
+        keys = self._keys()
+        if not keys:
+            return 0.0
+        frame = _anim_curve_time_value(at)
+        first, last = float(keys[0][0]), float(keys[-1][0])
+        span = last - first
+        if span <= 0.0:
+            return float(keys[0][1])
+        if frame < first:
+            mode = self.preInfinityType()
+            if mode == self.kLinear:
+                if len(keys) < 2:
+                    return float(keys[0][1])
+                slope = (float(keys[1][1]) - float(keys[0][1])) / (float(keys[1][0]) - first)
+                return float(keys[0][1]) + (frame - first) * slope
+            if mode == self.kCycle:
+                frame = first + ((frame - first) % span)
+            elif mode == self.kCycleRelative:
+                cycles = int((frame - first) // span)
+                frame = first + ((frame - first) % span)
+                extra = cycles * (float(keys[-1][1]) - float(keys[0][1]))
+                return extra + float(_om1._api("anim.eval", id=self._id(), frame=frame))
+            elif mode == self.kOscillate:
+                period = 2.0 * span
+                pos = (frame - first) % period
+                frame = first + (pos if pos <= span else period - pos)
+            else:
+                return float(keys[0][1])
+        elif frame > last:
+            mode = self.postInfinityType()
+            if mode == self.kLinear:
+                if len(keys) < 2:
+                    return float(keys[-1][1])
+                slope = (float(keys[-1][1]) - float(keys[-2][1])) / (last - float(keys[-2][0]))
+                return float(keys[-1][1]) + (frame - last) * slope
+            if mode == self.kCycle:
+                frame = first + ((frame - first) % span)
+            elif mode == self.kCycleRelative:
+                cycles = int((frame - first) // span)
+                frame = first + ((frame - first) % span)
+                extra = cycles * (float(keys[-1][1]) - float(keys[0][1]))
+                return extra + float(_om1._api("anim.eval", id=self._id(), frame=frame))
+            elif mode == self.kOscillate:
+                period = 2.0 * span
+                pos = (frame - first) % period
+                frame = first + (pos if pos <= span else period - pos)
+            else:
+                return float(keys[-1][1])
+        return float(_om1._api("anim.eval", id=self._id(), frame=frame))
+
+    def _at(self, index):
+        keys = self._keys()
+        index = int(index)
+        if not 0 <= index < len(keys):
+            raise IndexError("MFnAnimCurve key index out of range")
+        return keys
+
+    def time(self, index, status=None):
+        _anim_status(status)
+        return _anim_time(self._at(index)[index][0])
+
+    def value(self, index, status=None):
+        _anim_status(status)
+        return float(self._at(index)[index][1])
+
+    def unitlessInput(self, index, status=None):
+        _anim_status(status)
+        return float(self._at(index)[index][0])
+
+    def setValue(self, index, value, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][1] = float(value)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTime(self, index, time, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][0] = _anim_curve_time_value(time)
+        keys.sort(key=lambda k: float(k[0]))
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setUnitlessInput(self, index, unitlessInput, change=None):
+        return self.setTime(index, float(unitlessInput), change)
+
+    # Keys.
+
+    def _new_key(self, frame, value, tangent_in=0, tangent_out=0):
+        return [float(frame), float(value), _TANGENT_NAMES.get(int(tangent_in), "auto"),
+                _TANGENT_NAMES.get(int(tangent_out), "auto"), 0.0, 0.0, False, 1.0, 1.0, True, True, False]
+
+    def _insert(self, frame, value, tangent_in=0, tangent_out=0):
+        keys = self._keys()
+        for i, key in enumerate(keys):
+            if abs(float(key[0]) - frame) < 1e-9:
+                keys[i][1] = float(value)
+                keys[i][2] = _TANGENT_NAMES.get(int(tangent_in), keys[i][2])
+                keys[i][3] = _TANGENT_NAMES.get(int(tangent_out), keys[i][3])
+                self._set_keys(keys)
+                return i
+        keys.append(self._new_key(frame, value, tangent_in, tangent_out))
+        keys.sort(key=lambda k: float(k[0]))
+        self._set_keys(keys)
+        return next(i for i, key in enumerate(keys) if abs(float(key[0]) - frame) < 1e-9)
+
+    def addKeyframe(self, time, value, tangentInType=0, tangentOutType=0, change=None):
+        self._keep(change)
+        self._ensure_curve()
+        self._insert(_anim_curve_time_value(time), value, tangentInType, tangentOutType)
+        return _om1.MStatus()
+
+    def addKey(self, *args, **kwargs):
+        if not len(args) >= 2:
+            _anim_fail()
+        first, second = args[0], args[1]
+        rest = list(args[2:])
+        change = kwargs.pop("change", None)
+        if rest and type(rest[-1]).__name__ == "MAnimCurveChange":
+            change = rest.pop()
+        tangent_in = int(rest[0]) if len(rest) > 0 and isinstance(rest[0], int) else 0
+        tangent_out = int(rest[1]) if len(rest) > 1 and isinstance(rest[1], int) else 0
+        if isinstance(first, _om1.MTime):
+            frame = _anim_curve_time_value(first)
+            value = _anim_curve_time_value(second) if isinstance(second, _om1.MTime) else float(second)
+        else:
+            frame = float(first)
+            value = _anim_curve_time_value(second) if isinstance(second, _om1.MTime) else float(second)
+        self._keep(change)
+        self._ensure_curve()
+        return self._insert(frame, value, tangent_in, tangent_out)
+
+    def addKeys(self, timeArray, valueArray, tangentInType=0, tangentOutType=0, keepExistingKeys=False, change=None):
+        times = list(timeArray)
+        values = list(valueArray)
+        for t, v in zip(times, values):
+            if not keepExistingKeys or self.find(t) is None:
+                self.addKey(t, v, tangentInType, tangentOutType, change)
+        return _om1.MStatus()
+
+    def addKeysWithTangents(self, timeArray, valueArray, tangentInType=0, tangentOutType=0,
+                            tangentInTypeArray=None, tangentOutTypeArray=None, tangentInXArray=None,
+                            tangentInYArray=None, tangentOutXArray=None, tangentOutYArray=None,
+                            tangentsLockedArray=None, weightsLockedArray=None, convertUnits=True,
+                            keepExistingKeys=False, change=None):
+        times, values = list(timeArray), list(valueArray)
+        indices = []
+        for i, (t, v) in enumerate(zip(times, values)):
+            it = tangentInTypeArray[i] if tangentInTypeArray is not None and i < len(tangentInTypeArray) else tangentInType
+            ot = tangentOutTypeArray[i] if tangentOutTypeArray is not None and i < len(tangentOutTypeArray) else tangentOutType
+            indices.append(self.addKey(t, v, it, ot, change))
+            index = indices[-1]
+            if tangentInXArray is not None and tangentInYArray is not None and i < len(tangentInXArray) and i < len(tangentInYArray):
+                keys = self._keys()
+                keys[index][4] = float(tangentInYArray[i]) / float(tangentInXArray[i]) if float(tangentInXArray[i]) else 0.0
+                keys[index][7] = float(tangentInXArray[i])
+                self._set_keys(keys)
+            if tangentOutXArray is not None and tangentOutYArray is not None and i < len(tangentOutXArray) and i < len(tangentOutYArray):
+                keys = self._keys()
+                keys[index][5] = float(tangentOutYArray[i]) / float(tangentOutXArray[i]) if float(tangentOutXArray[i]) else 0.0
+                keys[index][8] = float(tangentOutXArray[i])
+                self._set_keys(keys)
+            if tangentsLockedArray is not None and i < len(tangentsLockedArray):
+                self.setTangentsLocked(index, bool(tangentsLockedArray[i]), change)
+            if weightsLockedArray is not None and i < len(weightsLockedArray):
+                self.setWeightsLocked(index, bool(weightsLockedArray[i]), change)
+        return _om1.MStatus()
+
+    def insertKey(self, time, breakdown=False, change=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        frame = _anim_curve_time_value(time)
+        value = self._evaluate(time)
+        self._keep(change)
+        keys = self._keys()
+        keys.append(self._new_key(frame, value))
+        keys.sort(key=lambda k: float(k[0]))
+        index = next(i for i, key in enumerate(keys) if abs(float(key[0]) - frame) < 1e-9)
+        keys[index][6] = bool(breakdown)
+        self._set_keys(keys)
+        return index
+
+    def remove(self, index, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        del keys[int(index)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def find(self, *args):
+        if not args:
+            _anim_fail()
+        at = args[0]
+        out = args[1] if len(args) > 1 else None
+        status = args[2] if len(args) > 2 else None
+        _anim_status(status)
+        frame = _anim_curve_time_value(at)
+        for i, key in enumerate(self._keys()):
+            if abs(float(key[0]) - frame) < 1e-6:
+                if out is not None:
+                    _put(out, i)
+                    return True
+                return i
+        if out is not None:
+            return False
+        return None
+
+    def findClosest(self, at, status=None):
+        _anim_status(status)
+        keys = self._keys()
+        if not keys:
+            _anim_fail("(kFailure): The curve has no keys")
+        frame = _anim_curve_time_value(at)
+        return min(range(len(keys)), key=lambda i: abs(float(keys[i][0]) - frame))
+
+    # Tangents, their locks and the curve's infinities.
+
+    def inTangentType(self, index, status=None):
+        _anim_status(status)
+        return _TANGENT_BY_NAME.get(str(self._at(index)[index][2]).lower(), self.kTangentGlobal)
+
+    def outTangentType(self, index, status=None):
+        _anim_status(status)
+        return _TANGENT_BY_NAME.get(str(self._at(index)[index][3]).lower(), self.kTangentGlobal)
+
+    def setInTangentType(self, index, tangentType, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][2] = _TANGENT_NAMES[int(tangentType)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setOutTangentType(self, index, tangentType, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][3] = _TANGENT_NAMES[int(tangentType)]
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTangentTypes(self, indexArray, tangentInType=0, tangentOutType=0, change=None):
+        for index in list(indexArray):
+            self.setInTangentType(index, tangentInType, change)
+            self.setOutTangentType(index, tangentOutType, change)
+        return _om1.MStatus()
+
+    def _tangent(self, index, inTangent):
+        key = self._at(index)[index]
+        return float(key[4] if inTangent else key[5]), float(key[7] if inTangent else key[8])
+
+    def getTangent(self, index, *args):
+        # getTangent(index, x, y, inTangent) or getTangent(index, angle, weight, inTangent)
+        if len(args) < 3:
+            _anim_fail()
+        first, second, in_tangent = args[0], args[1], bool(args[2])
+        slope, weight = self._tangent(index, in_tangent)
+        fps = 24.0
+        if type(first).__name__ == "MAngle":
+            frames = max(weight, 1e-9)
+            _copy(first, _om1.MAngle(_math_atan2(slope * frames, frames)))
+            _put(second, float(_math_hypot(frames, slope * frames)) / fps)
+        else:
+            x = weight / fps
+            _put(first, x)
+            _put(second, slope * weight)
+        return _om1.MStatus()
+
+    def setTangent(self, index, *args):
+        # setTangent(index, x, y, inTangent, change=None, convertUnits=True) or (index, angle, weight, ...)
+        if len(args) < 3:
+            _anim_fail()
+        first, second, in_tangent = args[0], args[1], bool(args[2])
+        rest = list(args[3:])
+        change = next((a for a in rest if type(a).__name__ == "MAnimCurveChange"), None)
+        self._keep(change)
+        keys = self._at(index)
+        fps = 24.0
+        if type(first).__name__ == "MAngle":
+            weight = float(second)
+            frames = max(weight, 1e-9)
+            slope = _math_tan(first.asRadians()) if abs(_math_cos(first.asRadians())) > 1e-12 else 0.0
+            keys[int(index)][4 if in_tangent else 5] = slope
+            keys[int(index)][7 if in_tangent else 8] = frames
+        else:
+            x, y = float(first), float(second)
+            frames = x * fps
+            keys[int(index)][4 if in_tangent else 5] = (y / frames) if abs(frames) > 1e-12 else 0.0
+            keys[int(index)][7 if in_tangent else 8] = frames
+        keys[int(index)][2 if in_tangent else 3] = "fixed"
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setAngle(self, index, angle, inTangent, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        slope = _math_tan(angle.asRadians()) if abs(_math_cos(angle.asRadians())) > 1e-12 else 0.0
+        keys[int(index)][4 if inTangent else 5] = slope
+        keys[int(index)][2 if inTangent else 3] = "fixed"
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setWeight(self, index, weight, inTangent, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][7 if inTangent else 8] = float(weight)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def weightsLocked(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][10])
+
+    def tangentsLocked(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][9])
+
+    def setWeightsLocked(self, index, locked, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][10] = bool(locked)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def setTangentsLocked(self, index, locked, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][9] = bool(locked)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+    def _infinity(self, pre):
+        try:
+            name = _one(_cmds.setInfinity(self._nm(), q=True, **{"preInfinite" if pre else "postInfinite": True}), "constant")
+        except Exception:
+            name = "constant"
+        return _INFINITY_BY_NAME.get(str(name), self.kConstant)
+
+    def preInfinityType(self, status=None):
+        _anim_status(status)
+        return self._infinity(True)
+
+    def postInfinityType(self, status=None):
+        _anim_status(status)
+        return self._infinity(False)
+
+    def setPreInfinityType(self, infinityType, change=None):
+        self._keep(change)
+        _cmds.setInfinity(self._nm(), preInfinite=_INFINITY_NAME[int(infinityType)])
+        return _om1.MStatus()
+
+    def setPostInfinityType(self, infinityType, change=None):
+        self._keep(change)
+        _cmds.setInfinity(self._nm(), postInfinite=_INFINITY_NAME[int(infinityType)])
+        return _om1.MStatus()
+
+    def isWeighted(self, status=None):
+        _anim_status(status)
+        return bool(_one(_cmds.keyTangent(self._nm(), q=True, weightedTangents=True), False))
+
+    def setIsWeighted(self, isWeighted, change=None):
+        self._keep(change)
+        _cmds.keyTangent(self._nm(), edit=True, weightedTangents=bool(isWeighted))
+        return _om1.MStatus()
+
+    def isBreakdown(self, index, status=None):
+        _anim_status(status)
+        return bool(self._at(index)[index][6])
+
+    def setIsBreakdown(self, index, isBreakdown, change=None):
+        self._keep(change)
+        keys = self._at(index)
+        keys[int(index)][6] = bool(isBreakdown)
+        self._set_keys(keys)
+        return _om1.MStatus()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MItKeyframe: a walk over one curve's keys.
+
+
+class MItKeyframe:
+    """A walk over an anim curve's keys, with the edits the reference gives at the current key."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kTangentGlobal = 0
+    kTangentFixed = 1
+    kTangentLinear = 2
+    kTangentFlat = 3
+    kTangentSmooth = 4
+    kTangentStep = 5
+    kTangentSlow = 6
+    kTangentFast = 7
+    kTangentClamped = 8
+    kTangentPlateau = 9
+    kTangentStepNext = 10
+    kTangentAuto = 11
+    kTangentAutoMix = 12
+    kTangentAutoEase = 13
+    kTangentAutoCustom = 14
+
+    def __init__(self, animCurveNode=None, ReturnStatus=None):
+        self._curve = MFnAnimCurve(animCurveNode) if animCurveNode is not None else MFnAnimCurve()
+        self._at = 0
+        _anim_status(ReturnStatus)
+
+    @staticmethod
+    def className():
+        return "MItKeyframe"
+
+    def reset(self, animCurveNode=None):
+        if animCurveNode is not None:
+            self._curve = MFnAnimCurve(animCurveNode)
+        self._at = 0
+        return _om1.MStatus()
+
+    def next(self):
+        self._at += 1
+        return _om1.MStatus()
+
+    def isDone(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._at >= self._curve.numKeys()
+
+    def time(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.time(self._at)
+
+    def setTime(self, time):
+        return self._curve.setTime(self._at, time)
+
+    def value(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.value(self._at)
+
+    def setValue(self, value):
+        return self._curve.setValue(self._at, value)
+
+    def inTangentType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.inTangentType(self._at)
+
+    def outTangentType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.outTangentType(self._at)
+
+    def setInTangentType(self, tangentType):
+        return self._curve.setInTangentType(self._at, tangentType)
+
+    def setOutTangentType(self, tangentType):
+        return self._curve.setOutTangentType(self._at, tangentType)
+
+    def getTangentOut(self, x, y):
+        return self._curve.getTangent(self._at, x, y, False)
+
+    def getTangentIn(self, x, y):
+        return self._curve.getTangent(self._at, x, y, True)
+
+    def tangentsLocked(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.tangentsLocked(self._at)
+
+    def setTangentsLocked(self, locked):
+        return self._curve.setTangentsLocked(self._at, locked)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The anim curve clipboard: its items, their addressing, and the clipboard the reference shares.
+
+
+class MAnimCurveClipboardItem:
+    """One curve on the clipboard: the curve, the attribute it drives, its names and its addressing."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, other=None):
+        self._curve = _om1.MObject()
+        self._row, self._child, self._attribute = 0, 0, 0
+        self._node_name = _om1.MString("")
+        self._full_name = _om1.MString("")
+        self._leaf_name = _om1.MString("")
+        if other is not None:
+            self._curve = _om1.MObject(other._curve)
+            self._row, self._child, self._attribute = other._row, other._child, other._attribute
+            self._node_name = _om1.MString(str(other._node_name))
+            self._full_name = _om1.MString(str(other._full_name))
+            self._leaf_name = _om1.MString(str(other._leaf_name))
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboardItem"
+
+    def animCurve(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MObject(self._curve)
+
+    def getAddressingInfo(self, rowCount, childCount, attributeCount):
+        _put(rowCount, self._row)
+        _put(childCount, self._child)
+        _put(attributeCount, self._attribute)
+        return _om1.MStatus()
+
+    def fullAttributeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._full_name))
+
+    def leafAttributeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._leaf_name))
+
+    def nodeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._node_name))
+
+    def animCurveType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        if self._curve.isNull():
+            return MFnAnimCurve.kAnimCurveUnknown
+        try:
+            return MFnAnimCurve(self._curve).animCurveType()
+        except Exception:
+            return MFnAnimCurve.kAnimCurveUnknown
+
+    def setAnimCurve(self, curve):
+        self._curve = _om1.MObject(curve)
+        return _om1.MStatus()
+
+    def setAddressingInfo(self, rowCount, childCount, attributeCount):
+        self._row, self._child, self._attribute = int(rowCount), int(childCount), int(attributeCount)
+        return _om1.MStatus()
+
+    def setNameInfo(self, nodeName, fullName, leafName):
+        self._node_name = _om1.MString(str(nodeName))
+        self._full_name = _om1.MString(str(fullName))
+        self._leaf_name = _om1.MString(str(leafName))
+        return _om1.MStatus()
+
+    def __eq__(self, other):
+        if not isinstance(other, MAnimCurveClipboardItem):
+            return NotImplemented
+        return (self._curve == other._curve and (self._row, self._child, self._attribute)
+                == (other._row, other._child, other._attribute)
+                and str(self._full_name) == str(other._full_name))
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+
+class MAnimCurveClipboardItemArray(list):
+    """A run of clipboard items, with the reference's array spellings and its validation."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, *args):
+        self._inc = 1
+        list.__init__(self)
+        if not args:
+            return
+        if len(args) == 2:
+            if isinstance(args[0], int):
+                list.extend(self, [MAnimCurveClipboardItem(args[1]) for _ in range(int(args[0]))])
+            else:
+                list.extend(self, [MAnimCurveClipboardItem(x) for x in list(args[0])[: int(args[1])]])
+        elif isinstance(args[0], int):
+            list.extend(self, [MAnimCurveClipboardItem() for _ in range(int(args[0]))])
+        else:
+            list.extend(self, [MAnimCurveClipboardItem(x) for x in args[0]])
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboardItemArray"
+
+    def length(self):
+        return len(self)
+
+    def set(self, element, index):
+        self[int(index)] = element
+        return _om1.MStatus()
+
+    def setLength(self, length):
+        length = int(length)
+        if length < len(self):
+            del self[length:]
+        else:
+            list.extend(self, [MAnimCurveClipboardItem() for _ in range(length - len(self))])
+        return _om1.MStatus()
+
+    def remove(self, index):
+        del self[int(index)]
+        return _om1.MStatus()
+
+    def insert(self, element, index):
+        list.insert(self, int(index), MAnimCurveClipboardItem(element))
+        return _om1.MStatus()
+
+    def append(self, element):
+        list.append(self, MAnimCurveClipboardItem(element))
+        return _om1.MStatus()
+
+    def clear(self):
+        list.clear(self)
+        return _om1.MStatus()
+
+    def setSizeIncrement(self, newIncrement):
+        self._inc = max(int(newIncrement), 1)
+        return None
+
+    def sizeIncrement(self):
+        return self._inc
+
+    def isValid(self, failedIndex):
+        for i, item in enumerate(self):
+            if item._curve.isNull():
+                _put(failedIndex, i)
+                return False
+        _put(failedIndex, len(self))
+        return True
+
+    def get(self, pointer):
+        if isinstance(pointer, list):
+            pointer[:] = list(self)
+        else:
+            _put(pointer, *self)
+        return _om1.MStatus()
+
+    def copy(self, source):
+        self[:] = [MAnimCurveClipboardItem(x) for x in source]
+        return _om1.MStatus()
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [MAnimCurveClipboardItem(v) for v in value])
+        else:
+            list.__setitem__(self, index, MAnimCurveClipboardItem(value))
+
+    def __getitem__(self, index):
+        result = list.__getitem__(self, index)
+        return MAnimCurveClipboardItemArray(result) if isinstance(index, slice) else result
+
+
+class MAnimCurveClipboard:
+    """The animation keys copied from one set of curves: the items and the range they span."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self):
+        self._items = MAnimCurveClipboardItemArray()
+        self._start = _anim_time(0.0)
+        self._end = _anim_time(0.0)
+        self._start_unitless = 0.0
+        self._end_unitless = 0.0
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboard"
+
+    @staticmethod
+    def theAPIClipboard():
+        if getattr(MAnimCurveClipboard, "_api_clipboard", None) is None:
+            MAnimCurveClipboard._api_clipboard = MAnimCurveClipboard()
+        return MAnimCurveClipboard._api_clipboard
+
+    def set(self, *args):
+        if len(args) == 1 and isinstance(args[0], MAnimCurveClipboard):
+            other = args[0]
+            self._items = MAnimCurveClipboardItemArray(other._items)
+            self._start, self._end = _om1.MTime(other._start), _om1.MTime(other._end)
+            self._start_unitless, self._end_unitless = other._start_unitless, other._end_unitless
+            return _om1.MStatus()
+        if not args:
+            _anim_fail()
+        items = args[0]
+        self._items = MAnimCurveClipboardItemArray(items)
+        if len(args) >= 5:
+            self._start = _om1.MTime(args[1])
+            self._end = _om1.MTime(args[2])
+            self._start_unitless = float(args[3])
+            self._end_unitless = float(args[4])
+            return _om1.MStatus()
+        firsts, lasts = [], []
+        for item in self._items:
+            if item._curve.isNull():
+                continue
+            try:
+                fn = MFnAnimCurve(item._curve)
+                if fn.numKeys():
+                    firsts.append(fn.time(0).value)
+                    lasts.append(fn.time(fn.numKeys() - 1).value)
+            except Exception:
+                pass
+        if firsts:
+            self._start = _anim_time(min(firsts))
+            self._end = _anim_time(max(lasts))
+        return _om1.MStatus()
+
+    def clear(self):
+        self._items = MAnimCurveClipboardItemArray()
+        self._start = self._end = _anim_time(0.0)
+        self._start_unitless = self._end_unitless = 0.0
+        return _om1.MStatus()
+
+    def isEmpty(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._items) == 0
+
+    def clipboardItems(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return MAnimCurveClipboardItemArray(self._items)
+
+    def startTime(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MTime(self._start)
+
+    def endTime(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MTime(self._end)
+
+    def startUnitlessInput(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._start_unitless)
+
+    def endUnitlessInput(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._end_unitless)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# IK: effectors, handles, joints, solvers, the handle groups solvers see and the global solver switches.
+
+
+def _ik_name(node):
+    try:
+        return str(_om1.MFnDagNode(node).fullPathName())
+    except Exception:
+        return str(_om1.MFnDependencyNode(node).name())
+
+
+def _ik_get(node, attr, default=None):
+    name = _ik_name(node)
+    try:
+        value = _om1._cmds.getAttr(name + "." + attr)
+        if isinstance(value, (list, tuple)) and len(value) == 1 and isinstance(value[0], (list, tuple)):
+            return list(value[0])
+        return value
+    except Exception:
+        if default is not None:
+            return default
+        _anim_fail("(kFailure): %s has no %s" % (name, attr))
+
+
+def _ik_set(node, attr, *values):
+    name = _ik_name(node)
+    try:
+        _om1._cmds.setAttr(name + "." + attr, *values)
+    except Exception:
+        _anim_fail("(kFailure): %s has no settable %s" % (name, attr))
+
+
+def _ik_vec_out(out, values):
+    if out is None:
+        return list(values)
+    if isinstance(out, list):
+        out[:] = list(values)
+    else:
+        _put(out, *values)
+    return None
+
+
+class MFnIkEffector(_om1.MFnTransform):
+    """An IK effector: the end of a chain, made under a parent."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkEffector):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkEffector"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        kw = {"skipSelect": True}
+        if parent is not None and not parent.isNull():
+            kw["parent"] = _ik_name(parent)
+        made = _cmds.createNode("ikEffector", **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return self.object()
+
+
+class MFnIkHandle(_om1.MFnTransform):
+    """An IK handle: the chain it drives, its effector, its solver and its weights."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kStickyOff = 0
+    kStickyOn = 1
+    kSuperSticky = 2
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkHandle):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkHandle"
+
+    def create(self, startJoint, effector, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        made = _cmds.ikHandle(startJoint=str(startJoint.fullPathName()), endEffector=str(effector.fullPathName()))
+        names = made if isinstance(made, (list, tuple)) else [made]
+        self._obj = _om1.MSelectionList().add(str(names[0])).getDependNode(0)
+        return self.object()
+
+    def _query(self, flag):
+        got = _cmds.ikHandle(_ik_name(self._obj), q=True, **{flag: True})
+        return _one(got)
+
+    def _ik_path_of(self, flag, out):
+        name = self._query(flag)
+        path = _om1.MSelectionList().add(str(name)).getDagPath(0) if name else _om1.MDagPath()
+        if out is None:
+            return path
+        _copy(out, path)
+        return _om1.MStatus()
+
+    def getStartJoint(self, jointPath=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._ik_path_of("startJoint", jointPath)
+
+    def setStartJoint(self, jointPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, startJoint=str(jointPath.fullPathName()))
+        return _om1.MStatus()
+
+    def getEffector(self, effectorPath=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._ik_path_of("endEffector", effectorPath)
+
+    def setEffector(self, effectorPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, endEffector=str(effectorPath.fullPathName()))
+        return _om1.MStatus()
+
+    def setStartJointAndEffector(self, jointPath, effectorPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, startJoint=str(jointPath.fullPathName()),
+                       endEffector=str(effectorPath.fullPathName()))
+        return _om1.MStatus()
+
+    def priority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(_ik_get(self._obj, "priority", 0))
+
+    def setPriority(self, priority):
+        _ik_set(self._obj, "priority", int(priority))
+        return _om1.MStatus()
+
+    def stickiness(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        value = int(_ik_get(self._obj, "stickiness", 0))
+        return self.kStickyOn if value else self.kStickyOff
+
+    def setStickiness(self, stickiness):
+        if int(stickiness) == self.kSuperSticky:
+            _anim_fail("(kNotImplemented): The host has no super sticky IK handle")
+        _ik_set(self._obj, "stickiness", 1 if int(stickiness) == self.kStickyOn else 0)
+        return _om1.MStatus()
+
+    def weight(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "weight", 1.0))
+
+    def setWeight(self, weight):
+        _ik_set(self._obj, "weight", float(weight))
+        return _om1.MStatus()
+
+    def poWeight(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "poWeight", 1.0))
+
+    def setPOWeight(self, weight):
+        _ik_set(self._obj, "poWeight", float(weight))
+        return _om1.MStatus()
+
+    def solver(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = self._query("solver")
+        try:
+            return _om1.MSelectionList().add(str(name)).getDependNode(0)
+        except Exception:
+            return _om1.MObject()
+
+    def setSolver(self, solver):
+        name = str(solver) if isinstance(solver, _om1.MString) else None
+        if name is None:
+            try:
+                name = str(_om1.MFnDependencyNode(solver).name())
+            except Exception:
+                name = str(solver)
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, solver=name)
+        return _om1.MStatus()
+
+
+class MFnHikEffector(_om1.MFnTransform):
+    """A HumanIK effector: its pivot offset, colour and auxiliary effectors."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kHikEffector):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnHikEffector"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        _anim_fail("(kNotImplemented): The host has no hikEffector node type")
+
+    def getPivotOffset(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MVector(*[float(v) for v in _ik_get(self._obj, "pivotOffset")])
+
+    def setPivotOffset(self, vector):
+        _ik_set(self._obj, "pivotOffset", vector.x, vector.y, vector.z)
+        return _om1.MStatus()
+
+    def getEffColor(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        v = _ik_get(self._obj, "effColor")
+        return _om1.MColor(float(v[0]), float(v[1]), float(v[2]), float(v[3]) if len(v) > 3 else 1.0)
+
+    def setEffColor(self, color):
+        _ik_set(self._obj, "effColor", color.r, color.g, color.b)
+        return _om1.MStatus()
+
+    def getAuxiliaryEffectors(self, effs):
+        name = _ik_name(self._obj)
+        found = 0
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(source) == name and "auxiliaryEffector" in str(dest):
+                try:
+                    effs.append(_om1.MSelectionList().add(str(dest).rpartition(".")[0]).getDependNode(0))
+                    found += 1
+                except Exception:
+                    pass
+        return _om1.MStatus()
+
+
+class MFnIkJoint(_om1.MFnTransform):
+    """A joint: a transform with a joint orientation, a scale orientation, stiffness and its degrees of freedom."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kXYZ = 0
+    kYZX = 1
+    kZXY = 2
+    kXZY = 3
+    kYXZ = 4
+    kZYX = 5
+    kNone = 0
+    kSmooth = 1
+    kRigid = 2
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kJoint):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkJoint"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        kw = {"skipSelect": True}
+        if parent is not None and not parent.isNull():
+            kw["parent"] = _ik_name(parent)
+        made = _cmds.createNode("joint", **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return self.object()
+
+    def _euler(self, attr):
+        v = _ik_get(self._obj, attr, [0.0, 0.0, 0.0])
+        return _om1.MEulerRotation(float(v[0]), float(v[1]), float(v[2]))
+
+    def _set_euler(self, attr, rotation):
+        if isinstance(rotation, _om1.MQuaternion):
+            e = rotation.asEulerRotation()
+        elif isinstance(rotation, _om1.MEulerRotation):
+            e = rotation
+        else:
+            values = list(rotation)
+            e = _om1.MEulerRotation(float(values[0]), float(values[1]), float(values[2]),
+                                    order=int(values[3]) if len(values) > 3 else 0)
+        _ik_set(self._obj, attr, e.x, e.y, e.z)
+        return _om1.MStatus()
+
+    def getOrientation(self, *args):
+        e = self._euler("jointOrient")
+        if not args:
+            return e.asQuaternion()
+        out = args[0]
+        if type(out).__name__ == "MQuaternion":
+            _copy(out, e.asQuaternion())
+        elif type(out).__name__ == "MEulerRotation":
+            _copy(out, e)
+        else:
+            _ik_vec_out(out, (e.x, e.y, e.z))
+            if len(args) > 1:
+                _put(args[1], _om1.MTransformationMatrix.kXYZ)
+        return _om1.MStatus()
+
+    def setOrientation(self, *args):
+        return self._set_euler("jointOrient", args[0])
+
+    def getScaleOrientation(self, *args):
+        e = self._euler("rotateAxis")
+        if not args:
+            return e.asQuaternion()
+        out = args[0]
+        if type(out).__name__ == "MQuaternion":
+            _copy(out, e.asQuaternion())
+        elif type(out).__name__ == "MEulerRotation":
+            _copy(out, e)
+        else:
+            _ik_vec_out(out, (e.x, e.y, e.z))
+            if len(args) > 1:
+                _put(args[1], _om1.MTransformationMatrix.kXYZ)
+        return _om1.MStatus()
+
+    def setScaleOrientation(self, *args):
+        return self._set_euler("rotateAxis", args[0])
+
+    def getSegmentScale(self, scale=None):
+        values = [float(v) for v in _ik_get(self._obj, "scale", [1.0, 1.0, 1.0])]
+        if scale is None:
+            return values
+        _ik_vec_out(scale, values)
+        return _om1.MStatus()
+
+    def setSegmentScale(self, scale):
+        values = list(scale)
+        _ik_set(self._obj, "scale", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    def getStiffness(self, stiffness=None):
+        values = [float(v) for v in _ik_get(self._obj, "stiffness", [0.0, 0.0, 0.0])]
+        if stiffness is None:
+            return values
+        _ik_vec_out(stiffness, values)
+        return _om1.MStatus()
+
+    def setStiffness(self, stiffness):
+        values = list(stiffness)
+        _ik_set(self._obj, "stiffness", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    def getPreferredAngle(self, rotation=None):
+        values = [float(v) for v in _ik_get(self._obj, "preferredAngle", [0.0, 0.0, 0.0])]
+        if rotation is None:
+            return values
+        _ik_vec_out(rotation, values)
+        return _om1.MStatus()
+
+    def setPreferredAngle(self, rotation):
+        values = list(rotation)
+        _ik_set(self._obj, "preferredAngle", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    getPreferedAngle = getPreferredAngle
+    setPreferedAngle = setPreferredAngle
+
+    def getDegreesOfFreedom(self, freeInX, freeInY, freeInZ):
+        _put(freeInX, bool(_ik_get(self._obj, "jointTypeX", True)))
+        _put(freeInY, bool(_ik_get(self._obj, "jointTypeY", True)))
+        _put(freeInZ, bool(_ik_get(self._obj, "jointTypeZ", True)))
+        return _om1.MStatus()
+
+    def setDegreesOfFreedom(self, freeInX, freeInY, freeInZ):
+        _ik_set(self._obj, "jointTypeX", bool(freeInX))
+        _ik_set(self._obj, "jointTypeY", bool(freeInY))
+        _ik_set(self._obj, "jointTypeZ", bool(freeInZ))
+        return _om1.MStatus()
+
+    # Rotate damping is not a host attribute: the reference's defaults are zero, and setting one is not available.
+    def _damping(self, status):
+        _anim_status(status)
+        return 0.0
+
+    def minRotateDampXRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampYRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampZRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampXRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampYRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampZRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampXStrength(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampYStrength(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampZStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampXStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampYStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampZStrength(self, status=None):
+        return self._damping(status)
+
+    @staticmethod
+    def _no_damping():
+        _anim_fail("(kNotImplemented): The host has no rotate damping attributes")
+
+    def setMinRotateDampXRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampYRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampZRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampXRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampYRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampZRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampXStrength(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampYStrength(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampZStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampXStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampYStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampZStrength(self, angle):
+        self._no_damping()
+
+    def hikJointName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString("")
+
+    def getHikJointName(self, name):
+        _copy(name, _om1.MString(""))
+        return _om1.MStatus()
+
+
+class MFnIkSolver(_om1.MFnTransform):
+    """An IK solver node: its iteration limit and tolerance."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkSolver):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkSolver"
+
+    def maxIterations(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(_ik_get(self._obj, "maxIterations", 0))
+
+    def setMaxIterations(self, maxIters):
+        _ik_set(self._obj, "maxIterations", int(maxIters))
+        return _om1.MStatus()
+
+    def tolerance(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "tolerance", 0.0))
+
+    def setTolerance(self, tolerance):
+        _ik_set(self._obj, "tolerance", float(tolerance))
+        return _om1.MStatus()
+
+
+class MIkHandleGroup:
+    """The handles one solver solves together: their priority, solver, degrees of freedom and goals."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, handles=None):
+        self._handles = list(handles or [])
+        self._priority = 0
+        self._solver_id = 0
+
+    @staticmethod
+    def className():
+        return "MIkHandleGroup"
+
+    def priority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._priority)
+
+    def solverID(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._solver_id)
+
+    def solverPriority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._priority)
+
+    def setPriority(self, priority):
+        self._priority = int(priority)
+        return _om1.MStatus()
+
+    def setSolverID(self, solver_id):
+        self._solver_id = int(solver_id)
+        return _om1.MStatus()
+
+    def checkEffectorAtGoal(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        at_goal = True
+        for handle in self._handles:
+            try:
+                node = _anim_node(handle)
+                name = _ik_name(node)
+                goal = _om1.MVector(*[float(v) for v in _cmds.getAttr(name + ".translate")])
+                effector = _cmds.ikHandle(name, q=True, endEffector=True)
+                eff_name = str(_one(effector))
+                eff = _om1.MVector(*[float(v) for v in _cmds.getAttr(eff_name + ".translate")])
+                if (goal - eff).length() > 1e-3:
+                    at_goal = False
+            except Exception:
+                at_goal = False
+        return at_goal
+
+    def solve(self):
+        # The host solves its chains itself; a scripted group asks for that solve and it has already run.
+        return _om1.MStatus()
+
+    def dofCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return 3 * len(self._handles)
+
+    def handleCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._handles)
+
+    def handle(self, ith, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        index = int(ith)
+        if not 0 <= index < len(self._handles):
+            _anim_fail("(kInvalidParameter): No handle at that index")
+        return _anim_node(self._handles[index])
+
+
+class MIkSystem:
+    """The IK system: its solvers and the global solve and snap switches."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    @staticmethod
+    def className():
+        return "MIkSystem"
+
+    @staticmethod
+    def _system_node():
+        nodes = _cmds.ls(type="ikSystem") or []
+        return str(_one(nodes)) if nodes else None
+
+    @staticmethod
+    def findSolver(name, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            return _om1.MSelectionList().add(str(name)).getDependNode(0)
+        except Exception:
+            return _om1.MObject()
+
+    @staticmethod
+    def getSolvers(names):
+        found = _cmds.ls(type=("ikRPsolver", "ikSCsolver", "ikSplineSolver")) or []
+        _anim_fill(names, [_om1.MString(str(n)) for n in found])
+        return _om1.MStatus()
+
+    @staticmethod
+    def _switch(name, ReturnStatus):
+        _anim_status(ReturnStatus)
+        system = MIkSystem._system_node()
+        if system is None:
+            return True
+        try:
+            return bool(_cmds.getAttr(system + "." + name))
+        except Exception:
+            return True
+
+    @staticmethod
+    def _set_switch(name, value):
+        system = MIkSystem._system_node()
+        if system is not None:
+            _cmds.setAttr(system + "." + name, bool(value))
+        return _om1.MStatus()
+
+    @staticmethod
+    def isGlobalSnap(ReturnStatus=None):
+        return MIkSystem._switch("globalSnap", ReturnStatus)
+
+    @staticmethod
+    def setGlobalSnap(isSnap):
+        return MIkSystem._set_switch("globalSnap", isSnap)
+
+    @staticmethod
+    def isGlobalSolve(ReturnStatus=None):
+        return MIkSystem._switch("globalSolve", ReturnStatus)
+
+    @staticmethod
+    def setGlobalSolve(isSnap):
+        return MIkSystem._set_switch("globalSolve", isSnap)
