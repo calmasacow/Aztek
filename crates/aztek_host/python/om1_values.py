@@ -710,7 +710,14 @@ class _Triple:
 
 
 class MVector(_Triple):
+    """A vector: the arithmetic, the unit axes, and the rotation that takes one direction to another."""
+
     __slots__ = ()
+
+    kXaxis = 0
+    kYaxis = 1
+    kZaxis = 2
+    kWaxis = 3
 
     def __add__(self, other):
         return type(self)(self.x + other[0], self.y + other[1], self.z + other[2])
@@ -787,6 +794,16 @@ class MVector(_Triple):
 
     def isEquivalent(self, other, tolerance=1e-10):
         return abs(self.x - other[0]) <= tolerance and abs(self.y - other[1]) <= tolerance and abs(self.z - other[2]) <= tolerance
+
+    def isParallel(self, other, tolerance=1e-10):
+        """Two directions are parallel when their unit vectors agree, in either sign."""
+        a = self.normal()
+        b = MVector(other).normal()
+        return abs(abs(a * b) - 1.0) <= tolerance
+
+    def rotateTo(self, other):
+        """The quaternion that rotates this direction onto the other one."""
+        return MQuaternion(self, MVector(other))
 
     def rotateBy(self, other):
         q = other if isinstance(other, MQuaternion) else MQuaternion(other)
