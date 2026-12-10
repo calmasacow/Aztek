@@ -275,6 +275,7 @@ class MCallbackIdArray(MIntArray):
 _msg_regs = {}
 _msg_current = [0]
 _event_ids = _itertools.count(1 << 41)
+_user_events = {}
 # Set by the 1.0 module: its classes for what callbacks are given, and its pointers for check callbacks' answers.
 _MSG_TO1 = [None]
 _MSG_PTR = [None]
@@ -440,6 +441,8 @@ class MMessage:
                     pass
         elif not r.get("local"):
             _api("message.unwatch", callback=int(id))
+        if r["kind"] == "userEvent":
+            del _user_events[r["event"]][int(id)]
         # A callback may remove itself while it runs.
         r["fn"] = None
 
@@ -836,6 +839,55 @@ class MEventMessage(MMessage):
     @staticmethod
     def getEventNames():
         return list(_cmds.scriptJob(listEvents=True) or [])
+
+
+class MUserEventMessage(MMessage):
+    @staticmethod
+    def registerUserEvent(eventName):
+        if not isinstance(eventName, str) or not eventName:
+            _fail(message="A user event name must be a non-empty string")
+        if eventName in _user_events:
+            _fail("kFailure", "The user event is already registered")
+        _user_events[eventName] = {}
+
+    @staticmethod
+    def isUserEvent(eventName):
+        return eventName in _user_events
+
+    @staticmethod
+    def deregisterUserEvent(eventName):
+        if eventName not in _user_events:
+            _fail("kFailure", "No such user event")
+        MMessage.removeCallbacks(_user_events[eventName])
+        del _user_events[eventName]
+
+    @staticmethod
+    def addUserEventCallback(eventName, function, clientData=None):
+        if eventName not in _user_events:
+            _fail("kUnknownParameter", "No such user event")
+        id = _local_callback("userEvent", function, clientData)
+        _msg_regs[id]["event"] = eventName
+        _user_events[eventName][id] = None
+        return id
+
+    @staticmethod
+    def postUserEvent(eventName, clientData=None):
+        if eventName not in _user_events:
+            _fail("kFailure", "No such user event")
+        for id in tuple(_user_events[eventName]):
+            callback = _msg_regs.get(id)
+            if callback is None:
+                continue
+            was = _msg_current[0]
+            _msg_current[0] = id
+            try:
+                callback["fn"](callback["client"] if clientData is None else clientData)
+            finally:
+                _msg_current[0] = was
+
+    @staticmethod
+    def className():
+        return "MUserEventMessage"
 
 
 def _msg_v1(cls, name, base=None):
