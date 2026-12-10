@@ -2069,6 +2069,10 @@ class MArgParser:
 class MArgDatabase(MArgParser):
     """The argument parser's database view: positional arguments as selection lists."""
 
+    @staticmethod
+    def className():
+        return "MArgDatabase"
+
     def getObjectList(self, sel=None):
         result = MSelectionList()
         for name in self.getObjectStrings():

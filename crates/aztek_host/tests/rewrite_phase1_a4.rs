@@ -101,9 +101,25 @@ print(a.setMPSafe(True) is None, other._mp_safe)
     );
 }
 
+fn margdatabase_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+
+syntax = om.MSyntax()
+syntax.addArg(om.MSyntax.kLong)
+db = om.MArgDatabase(syntax, om.MArgList([7]))
+print(om.MArgDatabase.className(), db.className())
+print(db.commandArgumentInt(0), len(db.getObjectStrings()))
+"#,
+        &["MArgDatabase MArgDatabase", "7 1"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
     mpxnode_cache_and_write_state();
     mpxassembly_cache_and_write_state();
+    margdatabase_class_name();
 }
