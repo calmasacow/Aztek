@@ -546,6 +546,10 @@ class MSceneMessage(MMessage):
 
 class MConditionMessage(MMessage):
     @staticmethod
+    def className():
+        return "MConditionMessage"
+
+    @staticmethod
     def addConditionCallback(condition, function, clientData=None):
         name = str(condition)
         if name not in MConditionMessage.getConditionNames():

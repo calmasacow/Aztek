@@ -170,6 +170,22 @@ print(om.MCommandResult().resultType() == om.MCommandResult.kInvalid)
     );
 }
 
+fn mconditionmessage_class_name() {
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+print(om.MConditionMessage.className(), om.MConditionMessage().className())
+print(issubclass(om.MConditionMessage, om.MMessage))
+print("SomethingSelected" in om.MConditionMessage.getConditionNames())
+print(om.MConditionMessage.getConditionState("SomethingSelected"))
+"#,
+        &["MConditionMessage MConditionMessage", "True", "True", "False"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -179,4 +195,5 @@ fn rewrite_phase1_a4() {
     marglist_class_name();
     margparser_class_name();
     mcommandresult_class_name();
+    mconditionmessage_class_name();
 }
