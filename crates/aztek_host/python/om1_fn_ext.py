@@ -379,6 +379,23 @@ def _fn_add_dynamic(node, spec, parent=None):
 # MFn, MFnBase and MFnDependencyNode
 
 
+def _fn_make_type_names():
+    """The MFn::Type numbers and their reference spellings, read from the MFn constants."""
+    names = {}
+    for name in dir(MFn):
+        if not name.startswith("k") or not name[1:2].isupper() or name == "kLast":
+            continue
+        try:
+            value = int(getattr(MFn, name))
+        except (TypeError, ValueError):
+            continue
+        names.setdefault(value, name[1].lower() + name[2:])
+    return names
+
+
+_fn_type_names = _fn_make_type_names()
+
+
 class MFnBase:
     """The base every function set shares: the object it works on and its kind."""
 
@@ -401,11 +418,17 @@ class MFnBase:
         self._obj = _fn_as_object(obj)
         return None
 
-    def object(self):
+    def object(self, status=None):
+        if self._obj.isNull():
+            _fn_status(status, MStatus.kFailure)
+        else:
+            _fn_ok(status)
         return MObject(self._obj)
 
     def hasObj(self, obj):
-        return True
+        if isinstance(obj, MObject):
+            return not obj.isNull()
+        return self._obj.hasFn(int(obj))
 
     def type(self):
         return self._obj.apiType() if not self._obj.isNull() else MFn.kInvalid
@@ -413,6 +436,14 @@ class MFnBase:
     @classmethod
     def className(cls):
         return cls.__name__
+
+    @staticmethod
+    def isValid(type):
+        return int(type) != MFn.kInvalid
+
+    @staticmethod
+    def typeString(type):
+        return _fn_type_names.get(int(type), "unknown")
 
 
 class MFnDependencyNode(MFnBase):

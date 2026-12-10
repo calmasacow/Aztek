@@ -529,29 +529,48 @@ class _TimeCursor:
         self._at += 1
         return value
 
+    def __eq__(self, other):
+        return isinstance(other, _TimeCursor) and self._array is other._array and self._at == other._at
+
+    def __ne__(self, other):
+        return not self == other
+
 
 class MTimeArray(list):
     """The 1.0 time array: a list that keeps its items as MTime and walks them by position."""
 
+    # The C++ kit's ArrayOf default, which its MTimeArray keeps.
+    _increment = 1
+
     def __init__(self, *args):
+        self._inc = int(type(self)._increment)
         list.__init__(self)
         if not args:
             return
         if len(args) == 2:
-            list.extend(self, [MTime(args[1]) for _ in range(int(args[0]))])
+            if isinstance(args[0], int):
+                list.extend(self, [MTime(args[1]) for _ in range(int(args[0]))])
+            else:
+                list.extend(self, [MTime(value) for value in list(args[0])[: int(args[1])]])
         elif isinstance(args[0], int):
             list.extend(self, [MTime() for _ in range(args[0])])
         else:
             list.extend(self, [MTime(value) for value in args[0]])
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
 
     def length(self):
         return len(self)
 
     def set(self, value, index):
         self[index] = value
+        return None
 
     def get(self, pointer):
         _put(pointer, *self)
+        return None
 
     def clear(self):
         list.clear(self)
@@ -559,6 +578,37 @@ class MTimeArray(list):
 
     def append(self, value):
         list.append(self, MTime(value))
+        return None
+
+    def insert(self, value, index):
+        list.insert(self, int(index), MTime(value))
+        return None
+
+    def remove(self, index):
+        del self[int(index)]
+        return None
+
+    def copy(self, source=None):
+        if source is None:
+            return type(self)(self)
+        self[:] = [MTime(value) for value in source]
+        return self
+
+    def setLength(self, length):
+        length = int(length)
+        if length < len(self):
+            del self[length:]
+        else:
+            list.extend(self, [MTime() for _ in range(length - len(self))])
+        return self
+
+    def setSizeIncrement(self, increment):
+        # The kit treats an increment of zero as one, so a later growth still moves.
+        self._inc = max(int(increment), 1)
+        return None
+
+    def sizeIncrement(self):
+        return self._inc
 
     def __setitem__(self, index, value):
         if isinstance(index, slice):
@@ -1256,26 +1306,39 @@ class _Array(list):
 
     _item = staticmethod(lambda x: x)
     _blank = staticmethod(lambda: 0)
+    # The C++ kit's ArrayOf default; the colour and matrix arrays keep their own.
+    _increment = 1
+    _increment_floor = 1
 
     def __init__(self, *args):
+        self._inc = int(type(self)._increment)
         list.__init__(self)
         if not args:
             return
         if len(args) == 2:
-            list.extend(self, [self._item(args[1]) for _ in range(int(args[0]))])
+            if isinstance(args[0], int):
+                list.extend(self, [self._item(args[1]) for _ in range(int(args[0]))])
+            else:
+                list.extend(self, [self._item(x) for x in list(args[0])[: int(args[1])]])
         elif isinstance(args[0], int):
             list.extend(self, [self._blank() for _ in range(args[0])])
         else:
             list.extend(self, [self._item(x) for x in args[0]])
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
 
     def length(self):
         return len(self)
 
     def set(self, value, index):
         self[index] = value
+        return None
 
     def get(self, pointer):
         _put(pointer, *self)
+        return None
 
     def clear(self):
         list.clear(self)
@@ -1283,12 +1346,22 @@ class _Array(list):
 
     def append(self, value):
         list.append(self, self._item(value))
+        return None
 
     def insert(self, value, index):
         list.insert(self, index, self._item(value))
+        return None
 
     def remove(self, index):
         del self[index]
+        return None
+
+    def setSizeIncrement(self, increment):
+        self._inc = max(int(increment), int(type(self)._increment_floor))
+        return None
+
+    def sizeIncrement(self):
+        return self._inc
 
     def copy(self, source=None):
         if source is None:
@@ -1352,30 +1425,96 @@ class _ArrayCursor:
 
 
 class MVectorArray(_Array):
+    """A run of 1.0 vectors: the reference's construction, mutation and walk spellings."""
+
     _item = staticmethod(lambda x: MVector(x))
     _blank = staticmethod(MVector)
 
 
 class MFloatVectorArray(_Array):
+    """A run of 1.0 single-precision vectors."""
+
     _item = staticmethod(lambda x: MFloatVector(x))
     _blank = staticmethod(MFloatVector)
 
 
 class MPointArray(_Array):
+    """A run of 1.0 points; a grown array fills with the origin, as the reference's does."""
+
     _item = staticmethod(lambda x: MPoint(x))
-    _blank = staticmethod(MPoint)
+    _blank = staticmethod(lambda: MPoint(0.0, 0.0, 0.0, 1.0))
+
+    def set(self, element, index, *rest):
+        if isinstance(element, (int, float)) and not isinstance(element, bool) and rest:
+            # set (unsigned int index, double x, double y, double z=0, double w=1)
+            _Array.set(self, self._item((index,) + rest), int(element))
+            return None
+        return _Array.set(self, self._item(element), index)
+
+    def append(self, element, y=None, z=None, w=None):
+        if y is not None:
+            # append (double x, double y, double z=0, double w=1)
+            element = (element, y, 0.0 if z is None else z, 1.0 if w is None else w)
+        list.append(self, self._item(element))
+        return None
 
 
 class MFloatPointArray(_Array):
+    """A run of 1.0 single-precision points; a grown array fills with the origin."""
+
     _item = staticmethod(lambda x: MFloatPoint(x))
-    _blank = staticmethod(MFloatPoint)
+    _blank = staticmethod(lambda: MFloatPoint(0.0, 0.0, 0.0, 1.0))
+
+    def set(self, element, index, *rest):
+        if isinstance(element, (int, float)) and not isinstance(element, bool) and rest:
+            # set (unsigned int index, float x, float y, float z=0, float w=1)
+            _Array.set(self, self._item((index,) + rest), int(element))
+            return None
+        return _Array.set(self, self._item(element), index)
+
+    def append(self, element, y=None, z=None, w=None):
+        if y is not None:
+            # append (float x, float y, float z=0, float w=1)
+            element = (element, y, 0.0 if z is None else z, 1.0 if w is None else w)
+        list.append(self, self._item(element))
+        return None
 
 
 class MMatrixArray(_Array):
+    """A run of 1.0 matrices, with the reference's own default growth increment."""
+
     _item = staticmethod(lambda x: MMatrix(x))
     _blank = staticmethod(MMatrix)
+    # The kit keeps its own increment here rather than the ArrayOf default.
+    _increment = 8
+    _increment_floor = 0
 
 
 class MColorArray(_Array):
+    """A run of 1.0 colours, with the reference's element, row and RGBA mutation spellings."""
+
     _item = staticmethod(lambda x: MColor(x))
     _blank = staticmethod(MColor)
+    # The kit keeps its own increment here rather than the ArrayOf default.
+    _increment = 8
+    _increment_floor = 0
+
+    def set(self, element, index, *rest):
+        if isinstance(element, int) and not isinstance(element, bool) and rest:
+            # set (unsigned int index, float r, float g, float b, float a=1)
+            _Array.set(self, self._item((index,) + rest), int(element))
+            return None
+        if isinstance(element, (list, tuple)) and element and isinstance(element[0], (list, tuple)):
+            # set (float elements[][4], unsigned int size): resize, then fill from the rows given
+            size = int(index)
+            rows = [self._item(row) for row in list(element)[:size]]
+            list.__setitem__(self, slice(None), rows + [self._blank() for _ in range(size - len(rows))])
+            return None
+        return _Array.set(self, self._item(element), index)
+
+    def append(self, element, g=None, b=None, a=1.0):
+        if g is not None:
+            # append (float r, float g, float b, float a=1)
+            element = (element, g, b, a)
+        list.append(self, self._item(element))
+        return None
