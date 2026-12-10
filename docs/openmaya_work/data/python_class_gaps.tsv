@@ -27,7 +27,7 @@ MCommandMessage	maya.OpenMaya	present	5	24	0
 MCommandResult	maya.OpenMaya	present	6	16	0			
 MCommonSystemUtils		missing class	4	0	4	(whole class)		
 MComputation	maya.OpenMaya	present	12	12	0			
-MConditionMessage		missing class	4	0	4	(whole class)		
+MConditionMessage	maya.OpenMaya	present	4	10	0			kDefaultAction; kDoAction; kDoNotDoAction
 MConnectDisconnectAttrEdit	maya.OpenMaya	present	7	21	0			
 MContainerMessage	maya.OpenMaya	present	3	13	0			
 MCurveAttribute	maya.OpenMaya	present	19	19	0			
