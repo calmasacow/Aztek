@@ -370,18 +370,21 @@ class MFnKeyframeDeltaBlockAddRemove(MFnKeyframeDelta):
 
 
 _ANIM_DELTA_FN = {
-    "move": _om1.MFn.kKeyframeDeltaMove,
-    "addRemove": _om1.MFn.kKeyframeDeltaAddRemove,
-    "tangent": _om1.MFn.kKeyframeDeltaTangent,
-    "breakdown": _om1.MFn.kKeyframeDeltaBreakdown,
+    # The kind numbers the message layer's delta data carries (the 2.0 numbers); the 1.0 core maps them to the
+    # reference's 1.0 kinds, so a delta object made here answers the same hasFn as one converted by _to1.
+    "move": 951,
+    "addRemove": 953,
+    "tangent": 956,
+    "breakdown": 958,
 }
+_ANIM_DELTA_FN_DEFAULT = 950
 
 
 def _anim_delta_object(record):
     """One delta from the host as an MObject the 1.0 delta function sets read."""
     o = _om1.MObject()
     o._kind = "data"
-    o._fn = _ANIM_DELTA_FN.get(record.get("type"), _om1.MFn.kKeyframeDelta)
+    o._fn = _ANIM_DELTA_FN.get(record.get("type"), _ANIM_DELTA_FN_DEFAULT)
     o._data = dict(record)
     return o
 

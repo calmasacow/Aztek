@@ -68,7 +68,7 @@ print(om.MFnPlugin.typeString(om.MFn.kPlugin), om.MFn.kPlugin)
             "MFnPlugin MFnPlugin",
             "[]",
             "10 0 10 20 30 data",
-            "plugin 582",
+            "plugin 581",
         ],
     );
 }

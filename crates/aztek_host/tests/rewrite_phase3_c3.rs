@@ -146,7 +146,8 @@ fn other_deltas() {
     expect(
         r#"
 def delta(fn, **data):
-    o = om.MObject(); o._kind = "data"; o._fn = fn; o._data = data
+    # The message layer's delta data carries the 2.0 kind numbers; the 1.0 core answers the 1.0 kind for them.
+    o = om.MObject(); o._kind = "data"; o._fn = fn + 3; o._data = data
     return o
 
 f = oma.MFnKeyframeDeltaWeighted(delta(om.MFn.kKeyframeDeltaWeighted, curve=1, index=3, wasWeighted=True))
