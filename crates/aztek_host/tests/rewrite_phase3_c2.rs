@@ -1076,3 +1076,94 @@ except RuntimeError:
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_swept_and_render_line_data() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaFX as fx
+
+line = fx.MDynSweptLine()
+v = line.vertex(0)
+print(fx.MDynSweptLine.className(), v.x, v.y, v.z, line.length(), line.tangent().x)
+line._set(om.MPoint(0, 0, 0), om.MPoint(3, 4, 0), om.MPoint(0, 0, 0), om.MPoint(0, 0, 0))
+print(line.vertex(1).x, line.vertex(1).y, line.length(), line.tangent().x, line.tangent().y)
+n = line.normal(3, 0, 4)
+print(round(n.x, 6), round(n.y, 6), round(n.z, 6))
+
+tri = fx.MDynSweptTriangle()
+print(fx.MDynSweptTriangle.className(), tri.area(), tri.normal().length())
+tri._set([om.MPoint(0, 0, 0), om.MPoint(1, 0, 0), om.MPoint(0, 1, 0)])
+print(tri.area(), tri.normal().x, tri.normal().y, tri.normal().z, tri.vertex(1).x, tri.normalToPoint(0, 0, 0).z)
+tri._uv = [om.MVector(0, 0, 0), om.MVector(1, 0, 0), om.MVector(0, 1, 0)]
+u = tri.uvPoint(1)
+print(u.x, u.y, u.z)
+
+print(fx.MDynamicsUtil.inRunup(), fx.MDynamicsUtil.runupIfRequired(), fx.MDynamicsUtil.inRunup())
+print(fx.MDynamicsUtil.addNodeTypeToRunup("nCloth"), fx.MDynamicsUtil.addNodeTypeToRunup("nCloth"), fx.MDynamicsUtil.removeNodeTypeFromRunup("nCloth"), fx.MDynamicsUtil.removeNodeTypeFromRunup("nCloth"))
+print(fx.MDynamicsUtil.hasValidDynamics2dTexture(None, None))
+
+data = fx.MFnDynSweptGeometryData()
+print(fx.MFnDynSweptGeometryData.className(), data.type(), data.lineCount(), data.triangleCount())
+data._lines = [line]
+data._triangles = [tri]
+print(data.lineCount(), data.triangleCount())
+l = data.sweptLine(0)
+print(l.length(), l.vertex(1).x)
+t = data.sweptTriangle(0)
+print(t.area())
+print(type(data.create()).__name__)
+
+nid = fx.MFnNIdData()
+print(fx.MFnNIdData.className(), nid.type(), type(nid.create()).__name__, nid.getObjectPtr())
+nobj = fx.MFnNObjectData()
+print(fx.MFnNObjectData.className(), nobj.type(), type(nobj.create()).__name__)
+marker = object()
+print(nobj.setObjectPtr(marker), nobj.getObjectPtr() is marker, nobj.getClothObjectPtr(), nobj.getRigidObjectPtr(), nobj.getParticleObjectPtr())
+out = [True]
+print(nobj.getCollide(out), out[0], nobj.getCached(out), out[0], nobj.isCached())
+print(nobj.setCached(True), nobj.isCached())
+nobj.getCached(out)
+print(out[0])
+
+rl = fx.MRenderLine()
+rl._set(line=[om.MVector(1, 2, 3), om.MVector(4, 5, 6)], twist=[om.MVector(0, 0, 1)],
+        width=[0.5, 1.0], flatness=[0.1], parameter=[0.0, 1.0], color=[om.MVector(1, 1, 1)],
+        incandescence=[om.MVector(0.5, 0.5, 0.5)], transparency=[om.MVector(0, 0, 0)])
+print(fx.MRenderLine.className(), len(rl.getLine()), rl.getLine()[1].x, len(rl.getTwist()), list(rl.getWidth()), list(rl.getFlatness()), list(rl.getParameter()), len(rl.getColor()), len(rl.getIncandescence()), len(rl.getTransparency()))
+arr = fx.MRenderLineArray()
+print(fx.MRenderLineArray.className(), arr.length(), arr.renderLine(0).getWidth())
+arr._add(rl)
+print(arr.length(), len(arr.renderLine(0).getWidth()))
+print(arr.deleteArray(), arr.length())
+"#,
+        &[
+            "MDynSweptLine 0.0 0.0 0.0 0.0 0.0",
+            "3.0 4.0 5.0 0.6 0.8",
+            "0.411597 -0.308697 0.857493",
+            "MDynSweptTriangle 0.0 0.0",
+            "0.5 0.0 0.0 1.0 1.0 1.0",
+            "1.0 0.0 0.0",
+            "False True True",
+            "True False True False",
+            "False",
+            "MFnDynSweptGeometryData 742 0 0",
+            "1 1",
+            "5.0 3.0",
+            "0.5",
+            "MObject",
+            "MFnNIdData 1033 MObject None",
+            "MFnNObjectData 1013 MObject",
+            "None True None None None",
+            "None False None False False",
+            "None True",
+            "True",
+            "MRenderLine 2 4.0 1 [0.5, 1.0] [0.1] [0.0, 1.0] 1 1 1",
+            "MRenderLineArray 0 []",
+            "1 2",
+            "None 0",
+        ],
+    );
+}
