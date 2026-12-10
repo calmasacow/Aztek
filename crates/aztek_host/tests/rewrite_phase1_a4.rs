@@ -133,6 +133,22 @@ print(a.flagIndex("-x") == 4294967295)
     );
 }
 
+fn margparser_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+
+syntax = om.MSyntax()
+syntax.addFlag("-n", "-name", om.MSyntax.kString)
+parser = om.MArgParser(syntax, om.MArgList(["-n", "box", "rest"]))
+print(om.MArgParser.className(), parser.className())
+print(parser.isFlagSet("-n"), str(parser.flagArgumentString("-n", 0)), parser.numberOfFlagsUsed())
+print(parser.numberOfFlagUses("name"), parser.commandArgumentString(0))
+"#,
+        &["MArgParser MArgParser", "True box 1", "1 rest"],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -140,4 +156,5 @@ fn rewrite_phase1_a4() {
     mpxassembly_cache_and_write_state();
     margdatabase_class_name();
     marglist_class_name();
+    margparser_class_name();
 }

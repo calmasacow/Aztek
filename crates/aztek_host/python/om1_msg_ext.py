@@ -1883,6 +1883,10 @@ def _value_kind(arg_type):
 class MArgParser:
     """A syntax and an argument list, parsed: the flags used, their values, and the positional arguments."""
 
+    @staticmethod
+    def className():
+        return "MArgParser"
+
     def __init__(self, syntax=None, args=None, status=None):
         self._syntax = syntax if syntax is not None else MSyntax()
         self._uses = {}
