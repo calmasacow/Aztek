@@ -4127,6 +4127,20 @@ class MPxAssembly(MPxNode):
     def className():
         return "MPxAssembly"
 
+    def forceCache(self):
+        return MDataBlock()
+
+    def setDoNotWrite(self, flag):
+        self._do_not_write = bool(flag)
+        return None
+
+    def doNotWrite(self, status=None):
+        _status_out(status, MStatus.kSuccess)
+        return bool(self._do_not_write)
+
+    def setMPSafe(self, isMPSafe):
+        return self._setMPSafe(isMPSafe)
+
     def type(self):
         return MPxNode.kAssembly
 

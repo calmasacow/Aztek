@@ -65,8 +65,45 @@ print(a.setMPSafe(True) is None, b._mp_safe)
     );
 }
 
+fn mpxassembly_cache_and_write_state() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaMPx as mpx
+
+a = mpx.MPxAssembly()
+print(mpx.MPxAssembly.className(), a.className())
+print(a.doNotWrite())
+print(a.setDoNotWrite(True) is None, a.doNotWrite())
+status = om.MStatus()
+print(a.doNotWrite(status), status.statusCode())
+print(a.setDoNotWrite(False) is None, a.doNotWrite())
+print(type(a.forceCache()).__name__)
+print(a.setMPSafe(True) is None, a._mp_safe)
+
+# The assembly's own hooks work on its own state, not on the node base's shared state.
+other = mpx.MPxAssembly()
+a.setDoNotWrite(True)
+print(a.doNotWrite(), other.doNotWrite())
+print(a.setMPSafe(True) is None, other._mp_safe)
+"#,
+        &[
+            "MPxAssembly MPxAssembly",
+            "False",
+            "True True",
+            "True 0",
+            "True False",
+            "MDataBlock",
+            "True True",
+            "True False",
+            "True False",
+        ],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
     mpxnode_cache_and_write_state();
+    mpxassembly_cache_and_write_state();
 }
