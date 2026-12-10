@@ -314,6 +314,31 @@ print(cid > 0, om.MMessage.removeCallback(cid) is None)
     );
 }
 
+fn msyntax_class_name() {
+    expect(
+        r#"
+import maya.OpenMaya as om
+
+syntax = om.MSyntax()
+print(om.MSyntax.className(), syntax.className())
+syntax.addFlag("-n", "-name", om.MSyntax.kLong)
+syntax.setMinObjects(1)
+syntax.setMaxObjects(4)
+syntax.enableQuery()
+syntax.enableEdit(False)
+print(syntax.minObjects(), syntax.maxObjects(), syntax.canQuery(), syntax.canEdit())
+print([f["name"] for f in syntax.host_flags()])
+print(om.MSyntax.kInvalidArgType, om.MSyntax.kLastArgType, om.MSyntax.kLastObjectFormat)
+"#,
+        &[
+            "MSyntax MSyntax",
+            "1 4 True False",
+            "['name', 'query', 'queried']",
+            "0 11 4",
+        ],
+    );
+}
+
 #[test]
 fn rewrite_phase1_a4() {
     aztek_init();
@@ -331,4 +356,5 @@ fn rewrite_phase1_a4() {
     mpxcommand_class_name();
     mpxsurfaceshape_class_name();
     mscenemessage_class_name();
+    msyntax_class_name();
 }

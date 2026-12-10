@@ -1797,6 +1797,10 @@ class MSyntax:
     kSelectionList = 3
     kLastObjectFormat = 4
 
+    @staticmethod
+    def className():
+        return "MSyntax"
+
     def __init__(self):
         self._flags = []
         self._args = []
