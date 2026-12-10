@@ -655,8 +655,12 @@ class MConditionMessage(MMessage):
         return id
 
     @staticmethod
-    def getConditionNames():
-        return list(_cmds.scriptJob(listConditions=True) or [])
+    def getConditionNames(names=None):
+        values = list(_cmds.scriptJob(listConditions=True) or [])
+        if names is None:
+            return values
+        names[:] = values
+        return None
 
     @staticmethod
     def getConditionState(name):
