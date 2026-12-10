@@ -2,7 +2,7 @@
 
 Date: 2026-12-10
 Scope: the literal C++ behavior behind the completed Python 1.0 API surface.
-Companion: `docs/openmaya_1_0/HOST_BEHAVIOR_GAPS.md`.
+Companion: `docs/openmaya_host_behavior/GAPS.md`.
 
 ## What the 1.0 surface already has
 
