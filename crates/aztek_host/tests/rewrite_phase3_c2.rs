@@ -139,3 +139,155 @@ print(lst.length(), lst.getDescriptor(0))
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_render_target_and_context() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+t = mr.MRenderTargetDescription()
+print(mr.MRenderTargetDescription.className(), t.name(), t.width(), t.height(), t.multiSampleCount(), t.rasterFormat(), t.arraySliceCount(), t.isCubeMap(), t.allowsUnorderedAccess())
+t.setName("colour")
+t.setWidth(640)
+t.setHeight(480)
+t.setMultiSampleCount(4)
+t.setRasterFormat(12)
+t.setArraySliceCount(2)
+t.setIsCubeMap(False)
+t.setAllowsUnorderedAccess(True)
+print(t.name(), t.width(), t.height(), t.multiSampleCount(), t.rasterFormat(), t.arraySliceCount(), t.isCubeMap(), t.allowsUnorderedAccess())
+u = mr.MRenderTargetDescription("depth", 640, 480, 4, 12, 6, True)
+print(u.name(), u.width(), u.height(), u.multiSampleCount(), u.rasterFormat(), u.arraySliceCount(), u.isCubeMap())
+v = mr.MRenderTargetDescription("array", 640, 480, 4, 12, 2, True)
+print(v.arraySliceCount(), v.isCubeMap())
+print(t.compatibleWithDescription(u), t.compatibleWithDescription(v))
+w = mr.MRenderTargetDescription("small", 320, 480, 4, 12, 1, False)
+print(t.compatibleWithDescription(w))
+
+s = mr.MSelectionContext()
+print(mr.MSelectionContext.className(), s.selectionLevel(), mr.MSelectionContext.kNone, mr.MSelectionContext.kObject, mr.MSelectionContext.kComponent, mr.MSelectionContext.kFace, mr.MSelectionContext.kEdge, mr.MSelectionContext.kVertex)
+print(s.setSelectionLevel(mr.MSelectionContext.kVertex) is None, s.selectionLevel())
+s.setSelectionLevel(99)
+print(s.selectionLevel())
+
+u = mr.MUserData()
+print(mr.MUserData.className(), u.deleteAfterUse())
+print(u.setDeleteAfterUse(True) is None, u.deleteAfterUse(), mr.MUserData(False).deleteAfterUse())
+
+a = mr.MTextureArguments("C:/Users/runner/AppData/Local/Temp/scene.ma", 3, False, "layer1", 2)
+print(a._file_path, a._mipmap_levels, a._use_exposure_control, a._layer_name, a._alpha_channel_idx)
+print(a.setContextNodeFullName("|group|texture") is None, a._context_node_full_name)
+node = object()
+print(a.setFileTextureNode(node) is None, a._file_texture_node is node)
+b = mr.MTextureArguments("C:/textures/wood.png")
+print(b._file_path, b._mipmap_levels, b._use_exposure_control, b._layer_name, b._alpha_channel_idx)
+
+mr.MSwatchRenderRegister.registerSwatchRender("mySwatch", lambda *a: None)
+mr.MSwatchRenderRegister.registerSwatchRender("mySwatch", lambda *a: None)
+mr.MSwatchRenderRegister.unregisterSwatchRender("mySwatch")
+mr.MSwatchRenderRegister.unregisterSwatchRender("missing")
+print("swatch ok")
+try:
+    mr.MSwatchRenderRegister.registerSwatchRender("bad", 3)
+    print("bad accepted")
+except RuntimeError:
+    print("bad swatch")
+"#,
+        &[
+            "MRenderTargetDescription  0 0 1 0 1 False False",
+            "colour 640 480 4 12 2 False True",
+            "depth 640 480 4 12 6 True",
+            "2 False",
+            "True True",
+            "False",
+            "MSelectionContext 0 0 1 2 3 4 5",
+            "True 5",
+            "99",
+            "MUserData False",
+            "True True False",
+            "C:/Users/runner/AppData/Local/Temp/scene.ma 3 False layer1 2",
+            "True |group|texture",
+            "True True",
+            "C:/textures/wood.png 0 True  -1",
+            "swatch ok",
+            "bad swatch",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_varying_parameters() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MVaryingParameter.kInvalidParameter, mr.MVaryingParameter.kStructure, mr.MVaryingParameter.kFloat, mr.MVaryingParameter.kDouble, mr.MVaryingParameter.kInt32, mr.MVaryingParameter.kUnsignedInt32)
+print(mr.MVaryingParameter.kNoSemantic, mr.MVaryingParameter.kPosition, mr.MVaryingParameter.kNormal, mr.MVaryingParameter.kTexCoord, mr.MVaryingParameter.kTangent, mr.MVaryingParameter.kBinormal)
+p = mr.MVaryingParameter("POSITION", mr.MVaryingParameter.kFloat, 1, 3, 3, mr.MVaryingParameter.kPosition, "", False, "POSITION0")
+print(mr.MVaryingParameter.className(), p.name(), p.type(), p.semantic(), p.semanticName(), p.destinationSet(), p.dimension(), p.getElementSize(), p.getMaximumStride())
+print(p.getSourceType(), repr(p.getSourceSetName()), p.getUpdateId())
+print(p.setSource(mr.MVaryingParameter.kNormal, "NORMAL0") is None, p.getSourceType(), p.getSourceSetName(), p.getUpdateId())
+print(p.getBuffer(None))
+d = mr.MVaryingParameter("TEXCOORD", mr.MVaryingParameter.kDouble, 1, 4, 4, mr.MVaryingParameter.kTexCoord, "diffuse", True, "TEXCOORD0")
+print(d.name(), d.type(), d.semantic(), d.destinationSet(), d.dimension(), d.getElementSize(), d.getMaximumStride())
+copy = mr.MVaryingParameter(d)
+d.setSource(mr.MVaryingParameter.kColor, "x")
+print(copy.getSourceType(), copy.getSourceSetName(), copy.semanticName())
+s = mr.MVaryingParameter("STRUCT", mr.MVaryingParameter.kStructure)
+a = mr.MVaryingParameter("A", mr.MVaryingParameter.kFloat, 1, 3, 3)
+b = mr.MVaryingParameter("B", mr.MVaryingParameter.kDouble, 1, 2, 2)
+print(s.addElement(a) is None, s.addElement(b) is None, s.numElements(), s.getElementSize(), s.getMaximumStride())
+e = s.getElement(1)
+print(e.name(), e.type(), e.dimension())
+before = s.getUpdateId()
+print(s.removeElements() is None, s.numElements(), s.getUpdateId() > before)
+try:
+    a.addElement(b)
+    print("structure accepted")
+except RuntimeError:
+    print("not a structure")
+
+lst = mr.MVaryingParameterList()
+print(lst.length(), lst.getElement(0).name())
+lst.append(a)
+lst.append(b)
+print(lst.length(), lst.getElement(0).name(), lst.getElement(1).name())
+lst.setLength(4)
+print(lst.length(), lst.getElement(3).name(), lst.getElement(3).type())
+lst.setLength(1)
+print(lst.length())
+c = mr.MVaryingParameter("C", mr.MVaryingParameter.kInt32)
+lst.setElement(0, c)
+print(lst.getElement(0).name(), lst.getElement(0).type())
+lst.setElement(3, c)
+print(lst.length(), lst.getElement(3).name())
+other = mr.MVaryingParameterList(lst)
+lst.setElement(0, a)
+print(other.getElement(0).name(), lst.getElement(0).name())
+"#,
+        &[
+            "-1 0 1 2 7 8",
+            "0 1 2 3 7 8",
+            "MVaryingParameter POSITION 1 1 POSITION0  3 4 12",
+            "0 '' 0",
+            "True 2 NORMAL0 1",
+            "None",
+            "TEXCOORD 2 3 diffuse 4 8 32",
+            "0  TEXCOORD0",
+            "True True 2 12 28",
+            "B 2 2",
+            "True 0 True",
+            "not a structure",
+            "0 ",
+            "2 A B",
+            "4  1",
+            "1",
+            "C 7",
+            "4 C",
+            "C A",
+        ],
+    );
+}

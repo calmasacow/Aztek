@@ -294,3 +294,412 @@ class MVertexBufferDescriptorList:
     def clear(self):
         self._items = []
         return None
+
+
+class MRenderTargetDescription:
+    """The name, size, sample count and format of a hardware render target."""
+
+    def __init__(self, *args):
+        self._name = ""
+        self._width = 0
+        self._height = 0
+        self._multi_sample_count = 1
+        self._raster_format = 0
+        self._array_slice_count = 1
+        self._is_cube_map = False
+        self._allows_unordered_access = False
+        if len(args) == 7:
+            self._name = str(args[0])
+            self._width = int(args[1])
+            self._height = int(args[2])
+            self._multi_sample_count = int(args[3])
+            self._raster_format = int(args[4])
+            self._array_slice_count = int(args[5])
+            self._is_cube_map = bool(args[6]) and self._array_slice_count == 6
+        elif args:
+            _fail("(kInvalidParameter): A render target description takes seven values")
+
+    @staticmethod
+    def className():
+        return "MRenderTargetDescription"
+
+    def name(self):
+        return self._name
+
+    def width(self):
+        return self._width
+
+    def height(self):
+        return self._height
+
+    def multiSampleCount(self):
+        return self._multi_sample_count
+
+    def rasterFormat(self):
+        return self._raster_format
+
+    def arraySliceCount(self):
+        return self._array_slice_count
+
+    def isCubeMap(self):
+        return self._is_cube_map
+
+    def allowsUnorderedAccess(self):
+        return self._allows_unordered_access
+
+    def setName(self, name):
+        self._name = str(name)
+        return None
+
+    def setWidth(self, val):
+        self._width = int(val)
+        return None
+
+    def setHeight(self, val):
+        self._height = int(val)
+        return None
+
+    def setMultiSampleCount(self, val):
+        self._multi_sample_count = int(val)
+        return None
+
+    def setRasterFormat(self, val):
+        self._raster_format = int(val)
+        return None
+
+    def setArraySliceCount(self, val):
+        self._array_slice_count = int(val)
+        return None
+
+    def setIsCubeMap(self, val):
+        self._is_cube_map = bool(val)
+        return None
+
+    def setAllowsUnorderedAccess(self, val):
+        self._allows_unordered_access = bool(val)
+        return None
+
+    def compatibleWithDescription(self, desc):
+        """Targets used together need the same dimensions and multisampling."""
+        return (
+            self._width == desc.width()
+            and self._height == desc.height()
+            and self._multi_sample_count == desc.multiSampleCount()
+        )
+
+
+class MSelectionContext:
+    """Which kind of component a selection is made against."""
+
+    kNone = 0
+    kObject = 1
+    kComponent = 2
+    kFace = 3
+    kEdge = 4
+    kVertex = 5
+
+    def __init__(self, level=kNone):
+        self._level = int(level)
+
+    @staticmethod
+    def className():
+        return "MSelectionContext"
+
+    def selectionLevel(self, status=None):
+        return self._level
+
+    def setSelectionLevel(self, level):
+        self._level = int(level)
+        return None
+
+
+class MUserData:
+    """A user data block the caller owns; it says whether the receiver must delete it."""
+
+    def __init__(self, deleteAfterUse=False):
+        self._delete = bool(deleteAfterUse)
+
+    @staticmethod
+    def className():
+        return "MUserData"
+
+    def deleteAfterUse(self):
+        return self._delete
+
+    def setDeleteAfterUse(self, shouldDelete):
+        self._delete = bool(shouldDelete)
+        return None
+
+
+class MTextureArguments:
+    """The arguments a texture is loaded with: its file, mip count, exposure, layer and alpha channel.
+
+    The file path is kept exactly as given, so a Windows drive letter is part of the path and never a path-list
+    separator, which is the 1.0 MFileObject rule."""
+
+    def __init__(self, filePath, mipmapLevels=0, useExposureControl=True, layerName="", alphaChannelIdx=-1):
+        self._file_path = filePath
+        self._mipmap_levels = int(mipmapLevels)
+        self._use_exposure_control = bool(useExposureControl)
+        self._layer_name = layerName
+        self._alpha_channel_idx = int(alphaChannelIdx)
+        self._context_node_full_name = ""
+        self._file_texture_node = None
+
+    def setContextNodeFullName(self, contextNodeFullName):
+        self._context_node_full_name = contextNodeFullName
+        return None
+
+    def setFileTextureNode(self, node):
+        self._file_texture_node = node
+        return None
+
+
+_swatch_renderers = {}
+
+
+class MSwatchRenderRegister:
+    """The swatch renderers a plug-in adds, by name."""
+
+    @staticmethod
+    def registerSwatchRender(swatchGenName, fnPtr):
+        name = str(swatchGenName)
+        if not callable(fnPtr):
+            _fail("(kInvalidParameter): The swatch renderer is not callable")
+        _swatch_renderers[name] = fnPtr
+        return None
+
+    @staticmethod
+    def unregisterSwatchRender(swatchGenName):
+        _swatch_renderers.pop(str(swatchGenName), None)
+        return None
+
+
+_VARYING_TYPE_SIZES = {
+    -1: 0, 0: 0,
+    1: 4,   # kFloat
+    2: 8,   # kDouble
+    3: 1,   # kChar
+    4: 1,   # kUnsignedChar
+    5: 2,   # kInt16
+    6: 2,   # kUnsignedInt16
+    7: 4,   # kInt32
+    8: 4,   # kUnsignedInt32
+}
+
+
+class MVaryingParameter:
+    """One varying input: its type, semantic, dimension and any child structure elements."""
+
+    kInvalidParameter = -1
+    kStructure = 0
+    kFloat = 1
+    kDouble = 2
+    kChar = 3
+    kUnsignedChar = 4
+    kInt16 = 5
+    kUnsignedInt16 = 6
+    kInt32 = 7
+    kUnsignedInt32 = 8
+
+    kNoSemantic = 0
+    kPosition = 1
+    kNormal = 2
+    kTexCoord = 3
+    kColor = 4
+    kWeight = 5
+    kTangent = 7
+    kBinormal = 8
+
+    def __init__(self, *args):
+        self._name = ""
+        self._type = MVaryingParameter.kFloat
+        self._min_dimension = 1
+        self._max_dimension = 1
+        self._dimension = 1
+        self._semantic = MVaryingParameter.kNoSemantic
+        self._destination_set = ""
+        self._invert_tex_coords = False
+        self._semantic_name = ""
+        self._source_type = MVaryingParameter.kNoSemantic
+        self._source_set = ""
+        self._children = []
+        self._update_id = 0
+        if not args:
+            return
+        if len(args) == 1 and isinstance(args[0], MVaryingParameter):
+            self._copy(args[0])
+            return
+        if len(args) >= 2:
+            self._name = str(args[0])
+            self._type = int(args[1])
+            if len(args) >= 5:
+                self._min_dimension = int(args[2])
+                self._max_dimension = int(args[3])
+                self._dimension = int(args[4])
+            if len(args) >= 6:
+                self._semantic = int(args[5])
+            if len(args) == 8:
+                self._destination_set = str(args[6])
+                self._invert_tex_coords = bool(args[7])
+            elif len(args) == 9:
+                self._destination_set = str(args[6])
+                self._invert_tex_coords = bool(args[7])
+                self._semantic_name = str(args[8])
+            elif len(args) == 7:
+                self._invert_tex_coords = bool(args[6])
+            return
+        _fail("(kInvalidParameter): A varying parameter needs a name and a type")
+
+    @staticmethod
+    def className():
+        return "MVaryingParameter"
+
+    def _copy(self, other):
+        self._name = other._name
+        self._type = other._type
+        self._min_dimension = other._min_dimension
+        self._max_dimension = other._max_dimension
+        self._dimension = other._dimension
+        self._semantic = other._semantic
+        self._destination_set = other._destination_set
+        self._invert_tex_coords = other._invert_tex_coords
+        self._semantic_name = other._semantic_name
+        self._source_type = other._source_type
+        self._source_set = other._source_set
+        self._children = [MVaryingParameter(c) for c in other._children]
+        self._update_id = other._update_id
+        return self
+
+    def name(self):
+        return self._name
+
+    def type(self):
+        return self._type
+
+    def semantic(self):
+        return self._semantic
+
+    def semanticName(self):
+        return self._semantic_name
+
+    def destinationSet(self):
+        return self._destination_set
+
+    def dimension(self):
+        return self._dimension
+
+    def getBuffer(self, geometry, data=None, elements=None, count=None):
+        """There is no geometry buffer to hand back without a render pass."""
+        if elements is not None:
+            try:
+                elements[0] = 0
+            except Exception:
+                pass
+        if count is not None:
+            try:
+                count[0] = 0
+            except Exception:
+                pass
+        return None
+
+    def getSourceType(self):
+        return self._source_type
+
+    def getSourceSetName(self):
+        return self._source_set
+
+    def setSource(self, type, setName):
+        self._source_type = int(type)
+        self._source_set = str(setName)
+        self._update_id += 1
+        return None
+
+    def getElementSize(self):
+        if self._type == MVaryingParameter.kStructure:
+            return sum(child.getElementSize() for child in self._children)
+        return _VARYING_TYPE_SIZES.get(self._type, 0)
+
+    def getMaximumStride(self):
+        if self._type == MVaryingParameter.kStructure:
+            return sum(child.getMaximumStride() for child in self._children)
+        return self.getElementSize() * max(1, self._dimension)
+
+    def addElement(self, child):
+        if self._type != MVaryingParameter.kStructure:
+            _fail("(kInvalidParameter): Only a structure varying parameter has elements")
+        self._children.append(MVaryingParameter(child))
+        self._update_id += 1
+        return None
+
+    def numElements(self):
+        return len(self._children)
+
+    def getElement(self, i):
+        i = int(i)
+        if not 0 <= i < len(self._children):
+            _fail("(kInvalidParameter): No such varying parameter element")
+        return MVaryingParameter(self._children[i])
+
+    def removeElements(self):
+        self._children = []
+        self._update_id += 1
+        return None
+
+    def getUpdateId(self):
+        return self._update_id
+
+
+class MVaryingParameterList:
+    """An ordered list of varying parameters."""
+
+    def __init__(self, source=None):
+        self._items = []
+        if source is not None:
+            for element in source:
+                self._items.append(MVaryingParameter(element))
+
+    def _copy(self, other):
+        self._items = [MVaryingParameter(p) for p in other._items]
+        return self
+
+    def append(self, element):
+        self._items.append(MVaryingParameter(element))
+        return None
+
+    def length(self):
+        return len(self._items)
+
+    def setLength(self, n):
+        n = int(n)
+        if n < len(self._items):
+            del self._items[n:]
+        while len(self._items) < n:
+            self._items.append(MVaryingParameter())
+        return None
+
+    def getElement(self, n):
+        n = int(n)
+        if not 0 <= n < len(self._items):
+            return MVaryingParameter()
+        return MVaryingParameter(self._items[n])
+
+    def setElement(self, n, p):
+        n = int(n)
+        value = MVaryingParameter(p)
+        if 0 <= n < len(self._items):
+            self._items[n] = value
+        else:
+            while len(self._items) <= n:
+                self._items.append(MVaryingParameter())
+            self._items[n] = value
+        return None
+
+    def __len__(self):
+        return len(self._items)
+
+    def __iter__(self):
+        return (MVaryingParameter(p) for p in self._items)
+
+    def __getitem__(self, n):
+        return self.getElement(n)
