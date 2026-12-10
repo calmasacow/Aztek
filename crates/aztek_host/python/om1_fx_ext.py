@@ -1222,6 +1222,10 @@ class MnCloth(MnParticle):
     def setSelfCollisionFlags(self, vertToVert, vertToEdge=False, vertToFace=False, edgeToEdge=False, edgeToFace=False):
         return self._set("selfCollision", (bool(vertToVert), bool(vertToEdge), bool(vertToFace), bool(edgeToEdge), bool(edgeToFace)))
 
+    def setCollisionFlags(self, vertToVert, edgeToEdge=False, faceToFace=False):
+        self._collision = {"vertToVert": bool(vertToVert), "edgeToEdge": bool(edgeToEdge), "faceToFace": bool(faceToFace)}
+        return None
+
     def setSelfTrappedCheck(self, on):
         return self._set("selfTrappedCheck", bool(on))
 

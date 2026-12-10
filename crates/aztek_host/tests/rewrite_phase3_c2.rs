@@ -1372,3 +1372,125 @@ print(len([n for n in dir(mr.MUniformParameter) if n.startswith("kSemantic")]), 
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_reference_audit() {
+    aztek_init();
+    expect(
+        r#"
+import os
+import re
+import maya.OpenMayaRender as mr
+import maya.OpenMayaFX as ffx
+
+root = os.getcwd()
+while not os.path.exists(os.path.join(root, "OPENMAYA_PHASE3_CLASSES.tsv")):
+    parent = os.path.dirname(root)
+    if parent == root:
+        break
+    root = parent
+text = open(os.path.join(root, "docs", "openmaya_work", "reference", "OpenMayaRender.md")).read()
+text += open(os.path.join(root, "docs", "openmaya_work", "reference", "OpenMayaFX.md")).read()
+classes = [line.split("\t")[1] for line in open(os.path.join(root, "OPENMAYA_PHASE3_CLASSES.tsv")).read().splitlines()[1:] if line.strip()]
+
+def section(name):
+    m = re.search(r"^### " + re.escape(name) + r"\s*$(.*?)(?=^### |\Z)", text, re.S | re.M)
+    return m.group(1) if m else ""
+
+missing = []
+wrong = []
+total_methods = 0
+total_constants = 0
+for name in classes:
+    body = section(name)
+    module = mr if hasattr(mr, name) else ffx
+    cls = getattr(module, name)
+    methods = set()
+    constants = {}
+    for line in body.splitlines():
+        if not line.startswith("- `"):
+            continue
+        content = line[3:-1]
+        if content.startswith("enum "):
+            m = re.search(r"enum\s+\w+\s*\{(.*)\}", content)
+            if not m:
+                continue
+            values = {}
+            previous = -1
+            for part in m.group(1).split(","):
+                part = part.strip()
+                if not part:
+                    continue
+                mm = re.match(r"^(k\w+)\s*(?:=\s*(.*))?$", part)
+                if not mm:
+                    continue
+                key, expr = mm.group(1), mm.group(2)
+                if expr is None:
+                    previous += 1
+                    values[key] = previous
+                else:
+                    try:
+                        value = eval(expr, {"__builtins__": {}}, dict(values))
+                    except Exception:
+                        value = None
+                    values[key] = value
+                    previous = value if isinstance(value, int) else previous + 1
+            constants.update(values)
+            continue
+        if content.startswith("typedef ") or "operator" in content or "~" in content:
+            continue
+        if content.lstrip().startswith("static") and "(" not in content:
+            m = re.search(r"\b([A-Za-z_]\w*)\s*(?:=.*)?$", content)
+            if m:
+                constants.setdefault(m.group(1), None)
+            continue
+        m = re.search(r"([A-Za-z_]\w*)\s*\(", content)
+        if m:
+            method = m.group(1)
+            if method == name:
+                continue
+            methods.add(method)
+    total_methods += len(methods)
+    total_constants += len(constants)
+    for method in sorted(methods):
+        if not hasattr(cls, method):
+            missing.append(name + "." + method)
+    for constant, expected in constants.items():
+        if not hasattr(cls, constant):
+            missing.append(name + "." + constant)
+        elif expected is not None and isinstance(expected, (int, bool)):
+            actual = getattr(cls, constant)
+            if isinstance(actual, (int, bool)) and actual != expected:
+                wrong.append("%s.%s=%r(%r)" % (name, constant, actual, expected))
+
+attribute_missing = []
+instances = {
+    "MSamplerStateDesc": mr.MSamplerStateDesc(),
+    "MStencilOpDesc": mr.MStencilOpDesc(),
+    "MTargetBlendDesc": mr.MTargetBlendDesc(),
+    "MSceneRender": mr.MSceneRender("audit"),
+}
+attributes = {
+    "MSamplerStateDesc": ["filter", "comparisonFn", "addressU", "addressV", "addressW", "borderColor", "mipLODBias", "minLOD", "maxLOD", "maxAnisotropy", "coordCount", "elementIndex"],
+    "MStencilOpDesc": ["stencilPassOp", "stencilFailOp", "stencilDepthFailOp", "stencilFunc"],
+    "MTargetBlendDesc": ["blendEnable", "sourceBlend", "destinationBlend", "blendOperation", "alphaSourceBlend", "alphaDestinationBlend", "alphaBlendOperation", "targetWriteMask"],
+    "MSceneRender": ["mClearOperation"],
+}
+for class_name, names in attributes.items():
+    instance = instances[class_name]
+    for attribute in names:
+        if not hasattr(instance, attribute):
+            attribute_missing.append(class_name + "." + attribute)
+print("audited", len(classes), total_methods, total_constants)
+print("missing: " + ",".join(missing))
+print("wrong: " + ",".join(wrong))
+print("attributes: " + ",".join(attribute_missing))
+"#,
+        &[
+            "audited 69 882 417",
+            "missing: ",
+            "wrong: ",
+            "attributes: ",
+        ],
+    );
+}
