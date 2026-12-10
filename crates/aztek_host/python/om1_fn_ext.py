@@ -11133,6 +11133,91 @@ _fn_standard_accessors()
 
 _FN_REGISTERED_NODES = {}
 
+# The host's numbers for the node kinds a plug-in may register (the kit's ABI): a dependency node, a deformer, a
+# locator, a transform, a constraint, a shape, an IK solver.
+_FN_HOST_KINDS = {
+    0: 0,    # kDependNode
+    2: 1,    # kDeformerNode
+    24: 1,   # kGeometryFilter, a deformer too
+    1: 2,    # kLocatorNode
+    11: 3,   # kTransformNode
+    17: 4,   # kConstraintNode
+    4: 5,    # kSurfaceShape
+    8: 6,    # kIkSolverNode
+}
+
+
+def _fn_plugin_module():
+    """The host's plug-in engine, which keeps the types and creators the host calls back into."""
+    return _fn_sys.modules.get("aztek.api.OpenAztek")
+
+
+def _fn_engine_table(name):
+    """One of the engine's live registries: the same table the 1.0 MPx classes and MFnPluginData read."""
+    module = _fn_plugin_module()
+    table = getattr(module, name, None) if module is not None else None
+    return table if isinstance(table, dict) else {}
+
+
+def _fn_forget_cached_command(name):
+    commands = _fn_sys.modules.get("aztek.cmds")
+    if commands is not None:
+        commands.__dict__.pop(str(name), None)
+
+
+def _fn_flatten_attrs(attrs):
+    """The attributes the host holds: three float children make a vec3; a compound's other children stay flat."""
+    out = []
+    for s in attrs:
+        if s["type"] == "compound":
+            kids = s["children"]
+            if len(kids) == 3 and all(k["type"] == "float" for k in kids) and not s.get("array"):
+                d = dict(s)
+                d["type"] = "vec3"
+                d["default"] = [k.get("default") or 0.0 for k in kids]
+                out.append(d)
+            elif s.get("array"):
+                for k in kids:
+                    if k["type"] == "compound":
+                        sub = k["children"]
+                        if len(sub) == 3 and all(c["type"] == "float" for c in sub):
+                            d = dict(k)
+                            d["type"] = "vec3"
+                            d["default"] = [c.get("default") or 0.0 for c in sub]
+                            d["children"] = [
+                                {"name": s["name"] + "." + c["name"], "short": s["short"] + "." + c["short"]} for c in sub
+                            ]
+                        else:
+                            _fn_not_implemented("Compounds inside an array of compounds aren't available: %s" % (k["name"],))
+                    else:
+                        d = dict(k)
+                    d["name"] = s["name"] + "." + k["name"]
+                    d["short"] = (s["short"] or s["name"]) + "." + (k["short"] or k["name"])
+                    d["array"] = True
+                    d["$group"], d["$child"] = s["name"], k["name"]
+                    d.pop("parent", None)
+                    out.append(d)
+            else:
+                out.extend(_fn_flatten_attrs(kids))
+        elif not s.get("parent") or s not in out:
+            out.append(s)
+    # A compound's children are added on their own too, as the reference's initializers do; they count once.
+    names, unique, inside = set(), [], set()
+    for s in attrs:
+        if s["type"] == "compound" and len(s["children"]) == 3 and not s.get("array"):
+            inside.update(k["name"] for k in s["children"])
+        if s["type"] == "compound" and s.get("array"):
+            for k in s["children"]:
+                inside.add(k["name"])
+                if k["type"] == "compound":
+                    inside.update(c["name"] for c in k["children"])
+    for s in out:
+        if s["name"] in names or (s["name"] in inside and (s["type"] != "vec3" or "$group" not in s and s.get("parent"))):
+            continue
+        names.add(s["name"])
+        unique.append(s)
+    return unique
+
 
 class MFnPlugin(MFnBase):
     """The registration surface a plug-in uses: its identity and the types it registers."""
@@ -11148,7 +11233,8 @@ class MFnPlugin(MFnBase):
     _matrix_ids = {}
 
     def __init__(self, obj=None, vendor="Unknown", version="Unknown", apiVersion="Any"):
-        self._obj = obj if isinstance(obj, MObject) else MObject()
+        # The engine hands the plug-in object in either API's MObject: copy its fields, not its class.
+        self._obj = _fn_as_object(obj)
         if self._obj._kind != "plugin":
             _fn_fail()
         self._p = self._obj._data
@@ -11162,6 +11248,10 @@ class MFnPlugin(MFnBase):
     def _check(self, obj):
         if obj._kind != "plugin":
             _fn_fail()
+
+    def type(self):
+        # The reference overrides MFnBase::type for this function set: a plug-in is MFn::kPlugin.
+        return MFn.kPlugin
 
     def vendor(self):
         return self._p.get("vendor", "Unknown")
@@ -11221,88 +11311,190 @@ class MFnPlugin(MFnBase):
         return self
 
     def registerCommand(self, name, creator, syntaxCreator=None):
-        self._p.setdefault("commands", []).append(str(name))
+        name = str(name)
+        if _fn_az.exists(name):
+            _fn_fail(status="kFailure", message="(kFailure): A command named %s already exists" % (name,))
+        syntax = syntaxCreator() if syntaxCreator is not None else None
+        owner = self._p.get("name", "")
+        _fn_az.register_command(name, owner, _fn_json.dumps(syntax.host_flags() if syntax is not None else []))
+        _fn_engine_table("_command_classes")[name] = {"creator": creator, "syntax": syntax, "owner": owner}
+        if syntax is None:
+            try:
+                import _aztek_main as main
+
+                main._plain_arg_commands.add(name)
+            except Exception:
+                pass
+        self._p.setdefault("commands", []).append(name)
+        _fn_forget_cached_command(name)
         return self
 
     def deregisterCommand(self, name):
+        name = str(name)
+        table = _fn_engine_table("_command_classes")
+        if name not in table and name not in self._p.get("commands", []):
+            _fn_fail(status="kFailure", message="(kFailure): No plug-in command named %s" % (name,))
+        try:
+            _fn_az.deregister_command(name)
+        except Exception:
+            pass
+        table.pop(name, None)
+        try:
+            import _aztek_main as main
+
+            main._plain_arg_commands.discard(name)
+        except Exception:
+            pass
         if name in self._p.get("commands", []):
             self._p["commands"].remove(name)
+        _fn_forget_cached_command(name)
+        return self
+
+    def _register_node(self, name, typeId, creator, initialize, kind, extra=None):
+        """A node of the host's kind: run its initialize for the attributes, then keep its creator for the engine."""
+        name = str(name)
+        reg = {"attrs": [], "affects": []}
+        node_base = globals().get("MPxNode")
+        was = getattr(node_base, "_registering", None)
+        if node_base is not None:
+            node_base._registering = reg
+        try:
+            if initialize is not None:
+                initialize()
+        finally:
+            if node_base is not None:
+                node_base._registering = was
+        attrs = _fn_flatten_attrs(reg["attrs"])
+        # What gets computed: what something affects, and whatever can't be written from outside.
+        affected = {b for _, b in reg["affects"]}
+        outputs, children, units, groups = [], {}, {}, {}
+        for s in attrs:
+            if s["name"] in affected and "input" not in s:
+                s["input"] = False
+            if not s.get("input", True):
+                outputs.append(s["name"])
+            if s.get("unit"):
+                units[s["name"]] = s["unit"]
+            if s["type"] == "vec3":
+                kids = s.get("children") or [
+                    {"name": s["name"] + a, "short": s["short"] + a.lower()} for a in "XYZ"
+                ]
+                children[s["name"]] = [k["name"] for k in kids]
+        for s in attrs:
+            if "$group" in s:
+                groups.setdefault(s["$group"], {})[s["$child"]] = (s["name"], s.get("default"))
+        host_attrs = [{k: v for k, v in a.items() if not k.startswith("$")} for a in attrs]
+        tid = MTypeId(typeId)
+        owner = self._p.get("name", "")
+        _fn_az.register_node(name, owner, _fn_json.dumps(host_attrs), kind, tid.id() & 0xFFFFFFFF)
+        entry = {
+            "creator": creator, "id": tid, "owner": owner, "outputs": outputs, "units": units,
+            "children": children, "attrs": attrs, "kind": kind, "groups": groups,
+        }
+        entry.update(extra or {})
+        _fn_engine_table("_node_classes")[name] = entry
+        _FN_REGISTERED_NODES[tid.id()] = name
+        self._p.setdefault("nodes", []).append(name)
         return self
 
     def registerNode(self, name, typeId, creator, initialize=None, nodeType=0, classification=None):
-        tid = MTypeId(typeId)
-        try:
-            _fn_az.register_node(str(name), self._p.get("name", ""), "[]", 0, tid.id() & 0xFFFFFFFF)
-        except Exception:
-            pass
-        _FN_REGISTERED_NODES[tid.id()] = str(name)
-        self._p.setdefault("nodes", []).append(str(name))
-        return self
+        kind = _FN_HOST_KINDS.get(int(nodeType))
+        if kind is None:
+            _fn_fail(status="kNotImplemented", message="(kNotImplemented): Plug-in nodes of that kind aren't available: %s" % (name,))
+        return self._register_node(name, typeId, creator, initialize, kind)
 
     def registerShape(self, name, typeId, creator, initialize, uiCreator=None, classification=None):
-        tid = MTypeId(typeId)
-        try:
-            _fn_az.register_node(str(name), self._p.get("name", ""), "[]", 5, tid.id() & 0xFFFFFFFF)
-        except Exception:
-            pass
-        _FN_REGISTERED_NODES[tid.id()] = str(name)
-        self._p.setdefault("nodes", []).append(str(name))
-        return self
+        return self._register_node(name, typeId, creator, initialize, 5)
 
     def registerTransform(self, name, typeId, creator, initialize, xformCreator, xformId, classification=None):
         tid = MTypeId(typeId)
-        try:
-            _fn_az.register_node(str(name), self._p.get("name", ""), "[]", 3, tid.id() & 0xFFFFFFFF)
-        except Exception:
-            pass
-        _FN_REGISTERED_NODES[tid.id()] = str(name)
-        self._p.setdefault("nodes", []).append(str(name))
         MFnPlugin._matrix_ids[tid.id()] = MTypeId(xformId)
-        return self
+        return self._register_node(
+            name, typeId, creator, initialize, 3, {"xform": xformCreator, "xformId": MTypeId(xformId)}
+        )
 
     def deregisterNode(self, typeId):
         tid = MTypeId(typeId)
+        table = _fn_engine_table("_node_classes")
         name = _FN_REGISTERED_NODES.get(tid.id())
+        if name is None:
+            for candidate, entry in table.items():
+                if getattr(entry.get("id"), "id", lambda: None)() == tid.id():
+                    name = candidate
+                    break
         if name is None:
             _fn_fail(status="kFailure", message="(kFailure): No plug-in node has that id")
         try:
             _fn_az.deregister_node(name)
         except Exception:
             pass
+        table.pop(name, None)
         _FN_REGISTERED_NODES.pop(tid.id(), None)
         if name in self._p.get("nodes", []):
             self._p["nodes"].remove(name)
         return self
 
     def registerData(self, name, typeId, creator, dataType=0):
+        name = str(name)
         tid = MTypeId(typeId)
-        try:
-            _fn_az.register_data(str(name))
-        except Exception:
-            pass
-        _FN_REGISTERED_NODES[tid.id()] = str(name)
-        self._p.setdefault("data", []).append(str(name))
+        table = _fn_engine_table("_data_classes")
+        if name in table or any(getattr(e.get("id"), "id", lambda: None)() == tid.id() for e in table.values()):
+            _fn_fail(status="kFailure", message="(kFailure): A data type named %s or with that id already exists" % (name,))
+        _fn_az.register_data(name)
+        table[name] = {"creator": creator, "id": tid, "owner": self._p.get("name", "")}
+        _FN_REGISTERED_NODES[tid.id()] = name
+        self._p.setdefault("data", []).append(name)
         return self
 
     def deregisterData(self, typeId):
         tid = MTypeId(typeId)
-        name = _FN_REGISTERED_NODES.pop(tid.id(), None)
+        table = _fn_engine_table("_data_classes")
+        name = _FN_REGISTERED_NODES.get(tid.id())
+        if name is None:
+            for candidate, entry in table.items():
+                if getattr(entry.get("id"), "id", lambda: None)() == tid.id():
+                    name = candidate
+                    break
         if name is None:
             _fn_fail(status="kFailure", message="(kFailure): No plug-in data type has that id")
         try:
             _fn_az.deregister_data(name)
         except Exception:
             pass
+        table.pop(name, None)
+        _FN_REGISTERED_NODES.pop(tid.id(), None)
         if name in self._p.get("data", []):
             self._p["data"].remove(name)
         return self
 
     def registerFileTranslator(self, name, pixmapName, creator, optionsScriptName=None,
                                defaultOptionsString=None, requiresFullMel=False, dataStorage=None):
-        self._p.setdefault("translators", []).append(str(name))
+        name = str(name)
+        made = creator()
+        base = globals().get("MPxFileTranslator")
+        if base is not None and not isinstance(made, base):
+            _fn_fail(status="kInvalidParameter", message="(kInvalidParameter): The creator didn't make an MPxFileTranslator")
+        table = _fn_engine_table("_translator_classes")
+        if name in table:
+            _fn_fail(status="kFailure", message="(kFailure): A file translator named %s already exists" % (name,))
+        _fn_az.register_translator(
+            name, self._p.get("name", ""), str(made.defaultExtension()), bool(made.haveReadMethod()),
+            bool(made.haveWriteMethod()), defaultOptionsString or "", optionsScriptName or "",
+        )
+        table[name] = {"creator": creator, "owner": self._p.get("name", ""), "options": optionsScriptName}
+        self._p.setdefault("translators", []).append(name)
         return self
 
     def deregisterFileTranslator(self, name):
+        name = str(name)
+        table = _fn_engine_table("_translator_classes")
+        if name not in table and name not in self._p.get("translators", []):
+            _fn_fail(status="kFailure", message="(kFailure): No file translator named %s" % (name,))
+        try:
+            _fn_az.deregister_translator(name)
+        except Exception:
+            pass
+        table.pop(name, None)
         if name in self._p.get("translators", []):
             self._p["translators"].remove(name)
         return self
