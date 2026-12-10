@@ -917,3 +917,39 @@ print(d.getFontList(names), names, d.getIconNames(names), names)
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_vertex_buffer() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+d = mr.MVertexBufferDescriptor("position", 1, 1, 3)
+b = mr.MVertexBuffer(d)
+print(mr.MVertexBuffer.className(), b.descriptor().name(), b.resourceHandle(), b.hasCustomResourceHandle(), b.vertexCount(), b.getVertexBuffer())
+print(len(b.acquire(24)))
+b.commit([1] * 24)
+print(b.vertexCount(), len(b.getVertexBuffer()))
+b.update([9] * 12, 1, 1, False)
+print(b.vertexCount(), len(b.getVertexBuffer()), b.getVertexBuffer()[12])
+print(b.map() is b.getVertexBuffer(), b.unmap(), b.lockResourceHandle(), b.unlockResourceHandle())
+b.unload()
+print(b.vertexCount(), b.getVertexBuffer())
+handle = object()
+print(b.resourceHandle(handle, 128), b.hasCustomResourceHandle(), b.resourceHandle() is handle)
+copy = mr.MVertexBuffer(b)
+print(copy.descriptor().name(), copy.getVertexBuffer())
+"#,
+        &[
+            "MVertexBuffer position None False 0 None",
+            "24",
+            "2 24",
+            "2 24 9",
+            "True None None None",
+            "0 None",
+            "None True True",
+            "position None",
+        ],
+    );
+}

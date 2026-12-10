@@ -3277,3 +3277,86 @@ class MUIDrawManager:
     def getIconNames(out=None, usingOGSPainter=True):
         _fill_strings(out, [])
         return 0
+
+
+class MVertexBuffer:
+    """A vertex buffer's descriptor and its CPU-side bytes."""
+
+    def __init__(self, descriptor, softwareStaged=True):
+        if isinstance(descriptor, MVertexBuffer):
+            self._descriptor = MVertexBufferDescriptor(descriptor._descriptor)
+            self._buffer = bytes(descriptor._buffer) if descriptor._buffer is not None else None
+            self._custom = descriptor._custom
+            self._custom_size = descriptor._custom_size
+            return
+        self._descriptor = MVertexBufferDescriptor(descriptor)
+        self._buffer = None
+        self._custom = None
+        self._custom_size = 0
+        self._staged = bool(softwareStaged)
+        self._locked = 0
+
+    @staticmethod
+    def className():
+        return "MVertexBuffer"
+
+    def descriptor(self):
+        return self._descriptor
+
+    def resourceHandle(self, handle=None, size=None):
+        if handle is None:
+            return self._custom
+        self._custom = handle
+        self._custom_size = int(size or 0)
+        return None
+
+    def hasCustomResourceHandle(self):
+        return self._custom is not None
+
+    def lockResourceHandle(self):
+        self._locked += 1
+        return None
+
+    def unlockResourceHandle(self):
+        self._locked = max(0, self._locked - 1)
+        return None
+
+    def acquire(self, size, writeOnly=False):
+        self._buffer = bytearray(int(size))
+        return self._buffer
+
+    def commit(self, buffer):
+        if buffer is not None:
+            self._buffer = bytes(buffer)
+        return None
+
+    def map(self):
+        return self._buffer
+
+    def unmap(self):
+        return None
+
+    def _stride(self):
+        return max(1, self._descriptor.stride())
+
+    def update(self, buffer, destOffset, numVerts, truncateIfSmaller):
+        offset = int(destOffset) * self._stride()
+        data = bytes(buffer)
+        current = bytearray(self._buffer or b"")
+        if truncateIfSmaller:
+            current = current[:offset]
+        if len(current) < offset:
+            current.extend(b"\0" * (offset - len(current)))
+        current[offset:offset + len(data)] = data
+        self._buffer = bytes(current)
+        return None
+
+    def unload(self):
+        self._buffer = None
+        return None
+
+    def vertexCount(self):
+        return len(self._buffer) // self._stride() if self._buffer else 0
+
+    def getVertexBuffer(self):
+        return self._buffer
