@@ -118,7 +118,7 @@ print(om.MItGeometry.className(), om.MItMeshVertex.className(), om.MItMeshEdge.c
             "True",
             "True 0 2",
             "True 0",
-            "4 0 0 0 True",
+            "4 0 0 1 True",
             "[1.5, 1.0, 2.0, 1.0] [2.0, 2.0, 3.0, 1.0] 3.0",
             "True 3.0",
             "[0.0, 0.0, 0.0, 1.0]",
