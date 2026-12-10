@@ -5088,6 +5088,13 @@ class MTransformationMatrix:
         _a5_status(status, MStatus.kSuccess)
         return None
 
+    def scaleBy(self, values, space=None, status=None):
+        numbers = [float(v) for v in (values.v[:3] if isinstance(values, _Ptr) else list(values)[:3])]
+        for i in range(3):
+            self._s[i] *= numbers[i]
+        _a5_status(status, MStatus.kSuccess)
+        return None
+
     def shear(self, space=None, status=None):
         _a5_status(status, MStatus.kSuccess)
         return list(self._sh)
