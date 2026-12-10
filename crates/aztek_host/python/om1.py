@@ -7322,8 +7322,17 @@ def _mm_node_callbacks(node, ids=None):
     _arr_fill(ids, got)
 
 
-MMessage = _om2._msg_v1(_om2.MMessage, "MMessage")
-MMessage.nodeCallbacks = staticmethod(_mm_node_callbacks)
+# MMessage and MConditionMessage are 1.0-owned in om1_msg. The other message
+# classes still use their baseline wrappers; these hooks let the 1.0 MMessage
+# remove and query their callbacks while that group is migrated.
+_msg_set_fallbacks(
+    _om2.MMessage.removeCallback,
+    _om2.MMessage.currentCallbackId,
+    _mm_node_callbacks,
+    _om2.MMessage.registeringCallableScript,
+    _om2.MMessage.setRegisteringCallableScript,
+    _om2.MMessage.stopRegisteringCallableScript,
+)
 MObjectSetMessage = _om2._msg_v1(_om2.MObjectSetMessage, "MObjectSetMessage", MMessage)
 MPaintMessage = _om2._msg_v1(_om2.MPaintMessage, "MPaintMessage", MMessage)
 MSceneMessage = _om2._msg_v1(_om2.MSceneMessage, "MSceneMessage")
@@ -7335,7 +7344,6 @@ MModelMessage = _om2._msg_v1(_om2.MModelMessage, "MModelMessage")
 MPolyMessage = _om2._msg_v1(_om2.MPolyMessage, "MPolyMessage")
 MCameraMessage = _om2._msg_v1(_om2.MCameraMessage, "MCameraMessage")
 MTimerMessage = _om2._msg_v1(_om2.MTimerMessage, "MTimerMessage")
-MConditionMessage = _om2._msg_v1(_om2.MConditionMessage, "MConditionMessage")
 MCameraSetMessage = _om2._msg_v1(_om2.MCameraSetMessage, "MCameraSetMessage")
 MCommandMessage = _om2._msg_v1(_om2.MCommandMessage, "MCommandMessage")
 MContainerMessage = _om2._msg_v1(_om2.MContainerMessage, "MContainerMessage")
@@ -7343,7 +7351,7 @@ MLockMessage = _om2._msg_v1(_om2.MLockMessage, "MLockMessage")
 # OpenAztekAnim's and OpenAztekUI's, made here with the rest.
 _MAnimMessage1 = _om2._msg_v1(_om2._MAnimMessage, "MAnimMessage")
 _MUiMessage1 = _om2._msg_v1(_om2._MUiMessage, "MUiMessage")
-for _c in (MMessage, MObjectSetMessage, MPaintMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, MConditionMessage, _MAnimMessage1, _MUiMessage1, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, MCameraMessage, MTimerMessage):
+for _c in (MObjectSetMessage, MPaintMessage, MSceneMessage, MDGMessage, MDagMessage, MNodeMessage, MEventMessage, MModelMessage, MPolyMessage, _MAnimMessage1, _MUiMessage1, MLockMessage, MContainerMessage, MCommandMessage, MCameraSetMessage, MCameraMessage, MTimerMessage):
     _c.__module__ = "aztek.OpenAztek"
     _c.nodeCallbacks = staticmethod(_mm_node_callbacks)
 del _c

@@ -5,6 +5,7 @@
 # tools/ci/test-workspace.sh [batch size]
 set -euo pipefail
 batch="${1:-40}"
+case "$batch" in ''|*[!0-9]*|0) batch=40 ;; esac
 target="${CARGO_TARGET_DIR:-target}"
 
 # Libraries, binaries and doc tests are a few binaries each: run them the ordinary way.
@@ -23,18 +24,27 @@ for dir in crates/*/; do
   done
   [ "${#names[@]}" -gt 0 ] || continue
 
-  for ((i = 0; i < ${#names[@]}; i += batch)); do
+  total="${#names[@]}"
+  batches=$(( (total + batch - 1) / batch ))
+  for ((i = 0; i < total; i += batch)); do
     chunk=("${names[@]:i:batch}")
     args=()
     for n in "${chunk[@]}"; do args+=(--test "$n"); done
-    echo "::group::$pkg: ${#chunk[@]} of ${#names[@]} integration tests"
+    first=$((i + 1))
+    last=$((i + ${#chunk[@]}))
+    batch_no=$((i / batch + 1))
+    echo "::group::$pkg: tests $first-$last of $total (batch $batch_no/$batches)"
     cargo test -p "$pkg" "${args[@]}"
     echo "::endgroup::"
     # The binaries are no longer needed; the next batch relinks only its own. Cargo keeps them in debug/deps or, with
-    # its newer build-dir layout, in debug/build/<package>/<hash>/out, so look for them anywhere under debug.
+    # its newer build-dir layout, in debug/build/<package>/<hash>/out, so look for them anywhere under debug. One
+    # scan for the whole batch, not one per test: this is the slow part on Windows.
+    pattern=""
     for n in "${chunk[@]}"; do
-      find "$target/debug" -type f -regextype posix-extended -regex ".*/$n-[0-9a-f]{16}(\\.exe)?" -delete 2>/dev/null || true
+      [ -n "$pattern" ] && pattern+="|"
+      pattern+="$n-[0-9a-f]{16}(\\..*)?"
     done
+    find "$target/debug" -type f -regextype posix-extended -regex ".*/(${pattern})$" -delete 2>/dev/null || true
     df -h "$target" 2>/dev/null | tail -n 1 || true
   done
 done
