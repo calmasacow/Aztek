@@ -34,9 +34,10 @@ import maya.cmds as cmds
 import maya.OpenMaya as om
 import os, tempfile
 cmds.newScene()
-d = tempfile.mkdtemp()
-a = os.path.join(d, "one.ma")
-b = os.path.join(d, "two.ma")
+# Paths as the reference gives them back on every system: with forward slashes.
+d = tempfile.mkdtemp().replace("\\", "/")
+a = d + "/one.ma"
+b = d + "/two.ma"
 print(om.MFileIO.kLoadDefault == 0, om.MFileIO.kLoadAllReferences, om.MFileIO.kLoadNoReferences)
 print(om.MFileIO.kRemoveNamespaceIfEmpty, om.MFileIO.kMergeNamespaceWithRootNamespace, om.MFileIO.kMergeNamespaceWithParentNamespace, om.MFileIO.kForceDeleteNamespaceContent)
 print(om.MFileIO.kExportTypeAll, om.MFileIO.kExportTypeSelected, om.MFileIO.kExportTypeAnim, om.MFileIO.kExportTypeAnimFromReference, om.MFileIO.kExportTypeAsReference, om.MFileIO.kExportTypeEdits, om.MFileIO.kExportTypePrefObjects)
@@ -75,7 +76,7 @@ robj = om.MObject(); rfn.getDependNode(0, robj)
 print(om.MFileIO.getReferenceFileByNode(robj) == b, om.MFileIO.saveReference(cmds.referenceQuery(b, referenceNode=True)) is None)
 rname = cmds.referenceQuery(b, referenceNode=True)
 print(om.MFileIO.unloadReferenceByNode(rname) == rname, om.MFileIO.loadReferenceByNode(rname) == rname)
-c = os.path.join(d, "three.ma")
+c = d + "/three.ma"
 cmds.select("box")
 print(om.MFileIO.exportSelected(c, "mayaAscii") is None, os.path.isfile(c), om.MFileIO.exportType() == om.MFileIO.kExportTypeSelected, om.MFileIO.beforeExportFilename() == c)
 print(om.MFileIO.exportAnim(c) is None, om.MFileIO.exportType() == om.MFileIO.kExportTypeAnim)
