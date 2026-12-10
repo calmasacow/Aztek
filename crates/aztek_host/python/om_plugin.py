@@ -3095,8 +3095,18 @@ class MPxMayaAsciiFilter(MPxFileTranslator):
     def file(self):
         return self._file
 
+    @staticmethod
+    def _copy_file(file):
+        """This facade's file object for the one passed in, which can also be a 1.0 MFileObject: copied by its name."""
+        if isinstance(file, MFileObject):
+            return MFileObject(file)
+        copy = MFileObject()
+        if file is not None:
+            copy.setRawFullName(file.rawFullName())
+        return copy
+
     def reader(self, file, optionsString, mode):
-        self._file = MFileObject(file)
+        self._file = self._copy_file(file)
         path = self._file.resolvedFullName() or self._file.rawFullName()
         if int(mode) == MPxFileTranslator.kImportAccessMode:
             _cmds.file(path, i=True, type="mayaAscii")
@@ -3107,7 +3117,7 @@ class MPxMayaAsciiFilter(MPxFileTranslator):
         return None
 
     def writer(self, file, optionsString, mode):
-        self._file = MFileObject(file)
+        self._file = self._copy_file(file)
         path = self._file.resolvedFullName() or self._file.rawFullName()
         if int(mode) == MPxFileTranslator.kSaveAccessMode:
             _cmds.file(rename=path)
