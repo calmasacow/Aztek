@@ -1740,6 +1740,7 @@ class MSceneRender:
         self._name = str(name)
         self._fragment = str(fragmentName)
         self._clear = _ClearOperation(str(name))
+        self.mClearOperation = self._clear
 
     def preRender(self):
         return None
@@ -2810,6 +2811,9 @@ class MRenderUtilities:
 
 class MRenderer:
     """The viewport renderer: its managers, override names, output size, notifications and GPU limits."""
+
+    kMemTexture = 0
+    kMemAll = 1
 
     _instance = None
 
