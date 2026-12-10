@@ -1,0 +1,68 @@
+//! Phase 1, Agent A2: the 1.0 matrix, point, vector and quaternion behavior completed from the C++ reference.
+
+use std::ffi::{CStr, CString};
+
+use aztek_host::*;
+use serde_json::Value;
+
+fn log() -> Vec<(i64, String)> {
+    let p = aztek_take_log();
+    let s = unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
+    aztek_free(p);
+    let v: Value = serde_json::from_str(&s).unwrap();
+    v.as_array().unwrap().iter().map(|l| (l["kind"].as_i64().unwrap(), l["text"].as_str().unwrap().to_string())).collect()
+}
+
+fn expect(src: &str, want: &[&str]) {
+    log();
+    let c = CString::new(src).unwrap();
+    aztek_python(c.as_ptr());
+    let l = log();
+    let errors: Vec<&String> = l.iter().filter(|(k, _)| *k == 2).map(|(_, t)| t).collect();
+    assert!(errors.is_empty(), "Python failed:\n{}\nrunning:\n{src}", errors.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+    let got: Vec<String> = l.into_iter().filter(|(k, _)| *k == 3).map(|(_, t)| t).collect();
+    assert_eq!(got, want, "running:\n{src}");
+}
+
+#[test]
+fn rewrite_phase1_a2_mmatrix() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+i = om.MMatrix()
+print(i.det4x4(), i.det3x3(), i.isSingular(), i.adjoint().isEquivalent(om.MMatrix()), i.homogenize().isEquivalent(om.MMatrix()))
+t = om.MMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 2,3,4,1])
+print(t.det4x4(), t.det3x3(), t.isSingular())
+print(t.adjoint().isEquivalent(om.MMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, -2,-3,-4,1])))
+print(t.inverse().isEquivalent(t.adjoint()))
+a = om.MMatrix([1,2,3,0, 4,5,6,0, 7,8,10,0, 0,0,0,1])
+print(a.det3x3(), a.det4x4())
+s = om.MMatrix([1,2,3,4, 1,2,3,4, 0,0,1,0, 0,0,0,1])
+print(s.det4x4(), s.det3x3(), s.isSingular())
+h = om.MMatrix([1,0,0,0, 0,2,0,0, 0,0,3,0, 2,4,6,2])
+r = h.homogenize()
+print(r(0,0), r(1,1), r(2,2), r(3,0), r(3,1), r(3,2), r(3,3))
+p = om.MMatrix([2,0,0,0, 0,2,0,0, 0,0,2,0, 1,2,3,1])
+q = om.MMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 4,5,6,1])
+product = om.MMatrix()
+print(product.setToProduct(p, q) is product, product.isEquivalent(p * q))
+print(product.isEquivalent(om.MMatrix([2,0,0,0, 0,2,0,0, 0,0,2,0, 5,7,9,1])))
+z = om.MMatrix([0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0])
+print(z.homogenize().isEquivalent(z), z.adjoint().isEquivalent(z))
+"#,
+        &[
+            "1.0 1.0 False True True",
+            "1.0 1.0 False",
+            "True",
+            "True",
+            "-3.0 -3.0",
+            "0.0 0.0 True",
+            "1.0 2.0 3.0 1.0 2.0 3.0 1.0",
+            "True True",
+            "True",
+            "True True",
+        ],
+    );
+}
+

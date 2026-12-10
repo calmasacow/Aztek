@@ -1013,6 +1013,47 @@ class _Row:
         return 4
 
 
+def _minor3(m, r0, r1, r2, c0, c1, c2):
+    """The determinant of the 3x3 submatrix of the flat 4x4 `m` at the given rows and columns."""
+    return (
+        m[r0 * 4 + c0] * (m[r1 * 4 + c1] * m[r2 * 4 + c2] - m[r1 * 4 + c2] * m[r2 * 4 + c1])
+        - m[r0 * 4 + c1] * (m[r1 * 4 + c0] * m[r2 * 4 + c2] - m[r1 * 4 + c2] * m[r2 * 4 + c0])
+        + m[r0 * 4 + c2] * (m[r1 * 4 + c0] * m[r2 * 4 + c1] - m[r1 * 4 + c1] * m[r2 * 4 + c0])
+    )
+
+
+def _matrix_adjoint(m):
+    """The flat transpose of the cofactor matrix: `det * inverse`, without dividing by the determinant."""
+    out = [0.0] * 16
+    for r in range(4):
+        rows = [i for i in range(4) if i != r]
+        for c in range(4):
+            columns = [i for i in range(4) if i != c]
+            value = _minor3(m, rows[0], rows[1], rows[2], columns[0], columns[1], columns[2])
+            out[c * 4 + r] = -value if (r + c) % 2 else value
+    return out
+
+
+def _matrix_det4x4(m):
+    """The determinant of the flat 4x4, expanded along its first row."""
+    total = 0.0
+    for c in range(4):
+        columns = [i for i in range(4) if i != c]
+        value = m[c] * _minor3(m, 1, 2, 3, columns[0], columns[1], columns[2])
+        total += -value if c % 2 else value
+    return total
+
+
+def _matrix_homogenize(m):
+    """Each row divided by its w column, when that column is not zero."""
+    out = [0.0] * 16
+    for r in range(4):
+        w = m[r * 4 + 3]
+        for c in range(4):
+            out[r * 4 + c] = m[r * 4 + c] / w if abs(w) > 1e-12 else m[r * 4 + c]
+    return out
+
+
 class _MatrixBase:
     __slots__ = ("_m",)
     _conv = float
@@ -1115,6 +1156,28 @@ class _MatrixBase:
 
 class MMatrix(_MatrixBase):
     __slots__ = ()
+
+    def setToProduct(self, left, right):
+        """This matrix is set to `left * right`, the reference's in-place product, and returns itself."""
+        first, second = type(self)(left), type(self)(right)
+        self._m = [self._conv(sum(first._m[r * 4 + k] * second._m[k * 4 + c] for k in range(4))) for r in range(4) for c in range(4)]
+        return self
+
+    def adjoint(self):
+        return type(self)(_matrix_adjoint(self._m))
+
+    def det4x4(self):
+        return self._conv(_matrix_det4x4(self._m))
+
+    def det3x3(self):
+        return self._conv(_minor3(self._m, 0, 1, 2, 0, 1, 2))
+
+    def homogenize(self):
+        return type(self)(_matrix_homogenize(self._m))
+
+    def isSingular(self):
+        """True when the matrix has no inverse: its determinant is within the reference's epsilon of zero."""
+        return abs(self.det4x4()) < 1e-12
 
 
 class MFloatMatrix(_MatrixBase):
