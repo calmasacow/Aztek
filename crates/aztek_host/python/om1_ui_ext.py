@@ -1,2 +1,1872 @@
 # Python API 1.0: Agent 5, UI, render, anim and the long tail, written from scratch.
 # Loaded after om1 so these definitions are the 1.0 classes. Do not copy 2.0 code and do not edit another batch module.
+#
+# The classes below are written from the C++ reference in docs/openmaya_work/reference/ and from the 1.0 tests. They
+# keep their own state; the only host contact is the command layer (`cmds`) and the small `_aztek` ABI, reached through
+# the helpers the branch already provides (`_put`, `_get`, `_Ptr`, `MStatus`, the values module and the lists it owns).
+
+import math as _a5_math
+import os as _a5_os
+import struct as _a5_struct
+import time as _a5_time
+
+
+def _a5_fail(message):
+    raise RuntimeError(message)
+
+
+def _a5_status(status, code=0):
+    """Report a code through an MStatus the caller passed; a pointer or a plain value is left alone."""
+    if status is None:
+        return
+    try:
+        if int(code) == 0:
+            status.setSuccess()
+        else:
+            status.set(False, int(code))
+    except Exception:
+        try:
+            status._code = int(code)
+        except Exception:
+            pass
+
+
+def _a5_ptr_cast(pointer):
+    """The numeric type an MScriptUtil pointer writes: int for the integer pointers, float for the real ones."""
+    return getattr(pointer, "cast", None)
+
+
+def _a5_is_int_ptr(pointer):
+    cast = _a5_ptr_cast(pointer)
+    return cast is None or cast is int or cast is bool or getattr(cast, "__name__", "") == "_bool"
+
+
+def _a5_out_str(out, value):
+    """Fill an MString or a one-item list handed in as a string out argument."""
+    text = str(value)
+    if out is None:
+        return
+    if isinstance(out, list):
+        out[:] = [MString(text)]
+        return
+    try:
+        out.set(text)
+    except Exception:
+        pass
+
+
+def _a5_out_strs(out, values):
+    if out is None:
+        return
+    items = [MString(str(v)) for v in values]
+    if isinstance(out, list):
+        out[:] = items
+        return
+    try:
+        out.set(items)
+    except Exception:
+        pass
+
+
+def _a5_out_array(out, values):
+    """Fill a 1.0 array or a plain list handed in for an array out argument."""
+    if out is None:
+        return
+    out[:] = list(values)
+
+
+def _a5_out_time(out, value):
+    if out is None:
+        return
+    try:
+        out.value = float(value)
+    except Exception:
+        pass
+
+
+def _a5_node_object(name):
+    """The MObject of a node named in the scene, or a null MObject."""
+    try:
+        selection = MSelectionList()
+        selection.add(str(name))
+        node = MObject()
+        selection.getDependNode(0, node)
+        return node
+    except Exception:
+        return MObject()
+
+
+def _a5_plug_object(name):
+    """The MPlug of a plug named in the scene, or a null MPlug."""
+    try:
+        selection = MSelectionList()
+        selection.add(str(name))
+        plug = MPlug()
+        selection.getPlug(0, plug)
+        return plug
+    except Exception:
+        return MPlug()
+
+
+def _a5_plug_name(name):
+    """A plug's long name, or the name as written when the plug cannot be resolved."""
+    plug = _a5_plug_object(name)
+    try:
+        if not plug.isNull():
+            return str(plug.name())
+    except Exception:
+        pass
+    return str(name)
+
+
+def _a5_node_name(obj):
+    """A node MObject's name, or '' for a null or non-node object."""
+    try:
+        if obj is None or obj.isNull():
+            return ""
+        return str(MFnDependencyNode(obj).name())
+    except Exception:
+        return ""
+
+
+def _a5_attr_object(long_name, short_name, spec=None, fn=None):
+    """A standalone attribute MObject the reference's attribute functions accept."""
+    obj = MObject()
+    obj._kind = "attr"
+    obj._fn = MFn.kAttribute if fn is None else fn
+    detail = {"name": str(long_name), "short": str(short_name), "type": "double", "default": 0.0}
+    if spec:
+        detail.update(spec)
+    obj._attr = detail
+    return obj
+
+
+def _a5_same_object(a, b):
+    try:
+        return a == b
+    except Exception:
+        return a is b
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Arrays
+
+
+class _A5Array(_Array):
+    """A 1.0 array: the pilot's list base, with the reference's size increment and its assignment spellings."""
+
+    _item = staticmethod(lambda x: x)
+    _blank = staticmethod(lambda: 0)
+    _increment = 0
+    _copy_returns_self = False
+
+    def __init__(self, *args):
+        self._inc = int(type(self)._increment)
+        list.__init__(self)
+        if not args:
+            return
+        if len(args) == 2:
+            if isinstance(args[0], int):
+                list.extend(self, [self._item(args[1]) for _ in range(int(args[0]))])
+            else:
+                list.extend(self, [self._item(x) for x in list(args[0])[: int(args[1])]])
+        elif isinstance(args[0], int):
+            list.extend(self, [self._blank() for _ in range(int(args[0]))])
+        elif isinstance(args[0], MAttributeSpec):
+            list.extend(self, [self._item(args[0])])
+        else:
+            list.extend(self, [self._item(x) for x in args[0]])
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def sizeIncrement(self):
+        return self._inc
+
+    def isSizeIncrement(self):
+        return self._inc
+
+    def setSizeIncrement(self, increment):
+        self._inc = int(increment)
+        return None
+
+    def setLength(self, length):
+        _Array.setLength(self, length)
+        return None
+
+    def copy(self, source=None):
+        if source is None:
+            return type(self)(self) if self._copy_returns_self else None
+        self[:] = [self._item(x) for x in source]
+        return self if self._copy_returns_self else None
+
+    def assign(self, source):
+        self[:] = [self._item(x) for x in source]
+        return self
+
+    def get(self, pointer):
+        _put(pointer, *self)
+        return None
+
+    def append(self, value):
+        list.append(self, self._item(value))
+        return None
+
+    def insert(self, value, index):
+        list.insert(self, int(index), self._item(value))
+        return None
+
+    def remove(self, index):
+        del self[int(index)]
+        return None
+
+    def set(self, value, index):
+        list.__setitem__(self, int(index), self._item(value))
+        return None
+
+    def clear(self):
+        list.clear(self)
+        return None
+
+    def __add__(self, other):
+        out = type(self)(self)
+        list.extend(out, [self._item(x) for x in other])
+        return out
+
+    def __radd__(self, other):
+        out = type(self)([self._item(x) for x in other])
+        list.extend(out, list(self))
+        return out
+
+    def __iadd__(self, other):
+        list.extend(self, [self._item(x) for x in other])
+        return self
+
+
+class _A5DoneCursor(_ArrayCursor):
+    """The array iterator the reference's own arrays expose: isDone/next/item as well as Python iteration."""
+
+    def isDone(self):
+        return self._at >= len(self._array)
+
+    def item(self):
+        return self._array[self._at]
+
+    def next(self):
+        self._at += 1
+        return None
+
+
+class MDoubleArray(_A5Array):
+    _item = staticmethod(float)
+    _blank = staticmethod(float)
+    _increment = 0
+
+    def begin(self):
+        return _ArrayCursor(self)
+
+    cbegin = begin
+
+    def end(self):
+        return _ArrayCursor(self, True)
+
+    cend = end
+
+
+class MFloatArray(MDoubleArray):
+    pass
+
+
+class MIntArray(MDoubleArray):
+    _item = staticmethod(int)
+    _blank = staticmethod(int)
+
+
+class MUintArray(MIntArray):
+    pass
+
+
+class MInt64Array(MIntArray):
+    _increment = 8
+
+    def assign(self, source):
+        self[:] = [int(x) for x in source]
+        return self
+
+
+class MUint64Array(MInt64Array):
+    _increment = 0
+
+
+class MAttributePatternArray(_A5Array):
+    _item = staticmethod(lambda x: x)
+    _blank = staticmethod(lambda: None)
+    _increment = 0
+    _copy_returns_self = False
+
+    def copy(self, source=None):
+        if source is None:
+            return type(self)(self)
+        self[:] = list(source)
+        return self
+
+    def setLength(self, length):
+        length = int(length)
+        if length < len(self):
+            del self[length:]
+        else:
+            list.extend(self, [None] * (length - len(self)))
+        return self
+
+    def begin(self):
+        return _A5DoneCursor(self)
+
+    def end(self):
+        return _A5DoneCursor(self, True)
+
+    cbegin = begin
+    cend = end
+
+
+class MAttributeSpecArray(_A5Array):
+    _item = staticmethod(lambda x: MAttributeSpec(x))
+    _blank = staticmethod(lambda: MAttributeSpec())
+    _increment = 8
+
+    def append(self, value):
+        if not isinstance(value, MAttributeSpec):
+            raise TypeError("MAttributeSpecArray holds MAttributeSpec values")
+        list.append(self, MAttributeSpec(value))
+
+    def insert(self, value, index):
+        if not isinstance(value, MAttributeSpec):
+            raise TypeError("MAttributeSpecArray holds MAttributeSpec values")
+        list.insert(self, int(index), MAttributeSpec(value))
+
+    def set(self, value, index):
+        if not isinstance(value, MAttributeSpec):
+            raise TypeError("MAttributeSpecArray holds MAttributeSpec values")
+        list.__setitem__(self, int(index), MAttributeSpec(value))
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [MAttributeSpec(v) for v in value])
+        else:
+            list.__setitem__(self, index, MAttributeSpec(value))
+
+    def begin(self):
+        return _ArrayCursor(self)
+
+    cbegin = begin
+
+    def end(self):
+        return _ArrayCursor(self, True)
+
+    cend = end
+
+
+class MTrimBoundaryArray(_A5Array):
+    _item = staticmethod(lambda x: x)
+    _blank = staticmethod(lambda: MObjectArray())
+    _increment = 0
+
+    def _checked(self, boundary):
+        if not isinstance(boundary, MObjectArray):
+            raise RuntimeError("(kInvalidParameter): A trim boundary is an MObjectArray")
+        return boundary
+
+    def append(self, boundary):
+        list.append(self, self._checked(boundary))
+
+    def insert(self, boundary, index):
+        list.insert(self, int(index), self._checked(boundary))
+
+    def set(self, boundary, index):
+        list.__setitem__(self, int(index), self._checked(boundary))
+
+    def assign(self, source):
+        self[:] = list(source)
+        return None
+
+    def reserve(self, length):
+        return None
+
+    def size(self):
+        return len(self)
+
+    def get(self, index):
+        return self[int(index)]
+
+    def getMergedBoundary(self, index, status=None):
+        i = int(index)
+        if i < 0 or i >= len(self):
+            _a5_fail("(kFailure): The trim boundary index is out of range")
+        boundary = self[i]
+        if len(boundary) == 0:
+            _a5_fail("(kFailure): The trim boundary is NULL")
+        first = boundary[0]
+        merged = first
+        for item in boundary[1:]:
+            if not _a5_same_object(item, first):
+                merged = MObject()
+                break
+        _a5_status(status, MStatus.kSuccess)
+        return merged
+
+    def begin(self):
+        return _ArrayCursor(self)
+
+    cbegin = begin
+
+    def end(self):
+        return _ArrayCursor(self, True)
+
+    cend = end
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Attribute indexes, specs and patterns
+
+
+class MAttributeIndex:
+    """One index of an attribute spec: an integer or a float value with optional bounds."""
+
+    kInteger = 0
+    kFloat = 1
+
+    def __init__(self, value=None):
+        self._type = self.kInteger
+        self._value = None
+        self._lower = None
+        self._upper = None
+        if isinstance(value, MAttributeIndex):
+            self._type = value._type
+            self._value = value._value
+            self._lower = value._lower
+            self._upper = value._upper
+        elif isinstance(value, float):
+            self._type = self.kFloat
+            self._value = float(value)
+        elif value is not None:
+            self._type = self.kInteger
+            self._value = int(value)
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def type(self):
+        return self._type
+
+    def setType(self, index_type):
+        self._type = int(index_type)
+        self._value = None
+        return None
+
+    def assign(self, other):
+        if not isinstance(other, MAttributeIndex):
+            raise TypeError("assign needs an MAttributeIndex")
+        self._type = other._type
+        self._value = other._value
+        self._lower = other._lower
+        self._upper = other._upper
+        return None
+
+    def hasRange(self):
+        return self._lower is not None or self._upper is not None
+
+    def hasValidRange(self):
+        if not self.hasRange():
+            return True
+        if self._lower is None or self._upper is None:
+            return True
+        return self._lower <= self._upper
+
+    def hasLowerBound(self):
+        return self._lower is not None
+
+    def hasUpperBound(self):
+        return self._upper is not None
+
+    def isBounded(self):
+        return self._value is not None or (self._lower is not None and self._upper is not None)
+
+    def _store(self, value, real):
+        if real or (self._type == self.kFloat and not isinstance(value, int)):
+            self._type = self.kFloat
+            self._value = float(value)
+        else:
+            self._type = self.kInteger
+            self._value = int(value)
+        return None
+
+    def setValue(self, value):
+        self._lower = None
+        self._upper = None
+        return self._store(value, isinstance(value, float))
+
+    def setLower(self, value):
+        self._lower = float(value) if self._type == self.kFloat else int(value)
+        return None
+
+    def setUpper(self, value):
+        self._upper = float(value) if self._type == self.kFloat else int(value)
+        return None
+
+    def _check(self, pointer, value):
+        if value is None:
+            _a5_fail("(kFailure): The attribute index has no value")
+        if self._type == self.kInteger and not _a5_is_int_ptr(pointer):
+            _a5_fail("(kFailure): The attribute index is an integer")
+        if self._type == self.kFloat and _a5_is_int_ptr(pointer):
+            _a5_fail("(kFailure): The attribute index is a float")
+
+    def getValue(self, pointer):
+        self._check(pointer, self._value)
+        _put(pointer, self._value)
+        return None
+
+    def getLower(self, pointer):
+        if self._lower is None:
+            _a5_fail("(kFailure): The attribute index has no lower bound")
+        self._check(pointer, self._lower)
+        _put(pointer, self._lower)
+        return None
+
+    def getUpper(self, pointer):
+        if self._upper is None:
+            _a5_fail("(kFailure): The attribute index has no upper bound")
+        self._check(pointer, self._upper)
+        _put(pointer, self._upper)
+        return None
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, MAttributeIndex)
+            and self._type == other._type
+            and self._value == other._value
+            and self._lower == other._lower
+            and self._upper == other._upper
+        )
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MAttributeSpec:
+    """A named attribute with a dimension count and one MAttributeIndex per dimension."""
+
+    def __init__(self, other=None):
+        self._name = ""
+        self._dimensions = 0
+        self._indexes = {}
+        if isinstance(other, MAttributeSpec):
+            self._name = other._name
+            self._dimensions = other._dimensions
+            self._indexes = {k: MAttributeIndex(v) for k, v in other._indexes.items()}
+        elif other is not None:
+            self._name = str(other)
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def name(self):
+        return MString(self._name)
+
+    def setName(self, name):
+        self._name = str(name)
+        return None
+
+    def dimensions(self):
+        return self._dimensions
+
+    def setDimensions(self, dimensions):
+        self._dimensions = int(dimensions)
+        return None
+
+    def assign(self, other):
+        if not isinstance(other, MAttributeSpec):
+            raise TypeError("assign needs an MAttributeSpec")
+        self._name = other._name
+        self._dimensions = other._dimensions
+        self._indexes = {k: MAttributeIndex(v) for k, v in other._indexes.items()}
+        return None
+
+    def __getitem__(self, index):
+        i = int(index)
+        if i not in self._indexes:
+            self._indexes[i] = MAttributeIndex()
+        return self._indexes[i]
+
+    def __eq__(self, other):
+        if not isinstance(other, MAttributeSpec):
+            return False
+        if self._name != other._name or self._dimensions != other._dimensions:
+            return False
+        keys = set(self._indexes) | set(other._indexes)
+        return all(self._indexes.get(k, MAttributeIndex()) == other._indexes.get(k, MAttributeIndex()) for k in keys)
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MAttributePattern:
+    """A named set of root attributes the host can apply to nodes."""
+
+    _patterns = {}
+
+    def __init__(self, source=None):
+        self._name = ""
+        self._roots = []
+        if isinstance(source, MAttributePattern):
+            self._name = source._name
+            self._roots = list(source._roots)
+        elif source is not None:
+            self._name = str(source)
+            MAttributePattern._patterns[self._name] = self
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def name(self):
+        return MString(self._name)
+
+    def addRootAttr(self, attribute):
+        self._roots.append(attribute)
+        return None
+
+    def rootAttrCount(self):
+        return len(self._roots)
+
+    def rootAttr(self, index):
+        i = int(index)
+        if i < 0 or i >= len(self._roots):
+            _a5_fail("(kFailure): The root attribute index is out of range")
+        return self._roots[i]
+
+    def removeRootAttr(self, attribute):
+        if isinstance(attribute, MObject):
+            for i, held in enumerate(self._roots):
+                if _a5_same_object(held, attribute):
+                    del self._roots[i]
+                    return None
+            return None
+        i = int(attribute)
+        if 0 <= i < len(self._roots):
+            del self._roots[i]
+        return None
+
+    @staticmethod
+    def findPattern(name):
+        key = str(name)
+        held = MAttributePattern._patterns.get(key)
+        if held is not None:
+            return held
+        try:
+            import maya.cmds as cmds
+
+            if key in (cmds.listAttrPatterns() or []):
+                made = MAttributePattern(key)
+                return made
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def attrPatternCount():
+        count = 0
+        try:
+            import maya.cmds as cmds
+
+            count = len(cmds.listAttrPatterns() or [])
+        except Exception:
+            count = 0
+        return max(count, len(MAttributePattern._patterns))
+
+    @staticmethod
+    def attrPattern(index):
+        i = int(index)
+        try:
+            import maya.cmds as cmds
+
+            names = cmds.listAttrPatterns() or []
+        except Exception:
+            names = []
+        if 0 <= i < len(names):
+            return MAttributePattern.findPattern(names[i])
+        local = list(MAttributePattern._patterns.values())
+        j = i - len(names)
+        if 0 <= j < len(local):
+            return local[j]
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MAttributePattern) and self._name == other._name and self._roots == other._roots
+
+    def __ne__(self, other):
+        return not self == other
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# External content tables
+
+
+class MExternalContentInfoTable:
+    """The external files a scene's nodes point at: written name, resolved name, node and roles."""
+
+    def __init__(self, source=None):
+        self._entries = []
+        if isinstance(source, MExternalContentInfoTable):
+            self._entries = [dict(e) for e in source._entries]
+
+    def _add(self, args):
+        key = str(args[0])
+        unresolved = str(args[1])
+        resolved = str(args[2])
+        context = ""
+        roles = []
+        rest = list(args[3:])
+        if rest and isinstance(rest[0], (list, tuple, MStringArray)):
+            roles = [str(r) for r in rest[0]]
+        elif len(rest) >= 2:
+            context = str(rest[0])
+            roles = [str(r) for r in rest[1]]
+        for entry in self._entries:
+            if entry["key"] == key:
+                entry.update({"unresolved": unresolved, "resolved": resolved, "context": context, "roles": roles})
+                return None
+        self._entries.append(
+            {"key": key, "unresolved": unresolved, "resolved": resolved, "context": context, "roles": roles}
+        )
+        return None
+
+    def addResolvedEntry(self, *args):
+        return self._add(args)
+
+    def addUnresolvedEntry(self, *args):
+        return self._add((args[0], args[1], "", "") + tuple(args[2:]))
+
+    def length(self):
+        return len(self._entries)
+
+    def _entry(self, key):
+        for entry in self._entries:
+            if entry["key"] == str(key):
+                return entry
+        _a5_fail("(kFailure): No external content entry has that key")
+        return None
+
+    def getInfo(self, key, *outs):
+        return self._fill(self._entry(key), outs)
+
+    def getEntry(self, index, key, *outs):
+        i = int(index)
+        if i < 0 or i >= len(self._entries):
+            _a5_fail("(kFailure): The external content entry index is out of range")
+        _a5_out_str(key, self._entries[i]["key"])
+        return self._fill(self._entries[i], outs)
+
+    def _fill(self, entry, outs):
+        outs = list(outs)
+        if len(outs) >= 4:
+            _a5_out_str(outs[0], entry["unresolved"])
+            _a5_out_str(outs[1], entry["resolved"])
+            _a5_out_str(outs[2], entry["context"])
+            _a5_out_strs(outs[3], entry["roles"])
+        elif len(outs) == 3:
+            _a5_out_str(outs[0], entry["unresolved"])
+            _a5_out_str(outs[1], entry["resolved"])
+            _a5_out_strs(outs[2], entry["roles"])
+        elif len(outs) == 2:
+            _a5_out_str(outs[0], entry["unresolved"])
+            _a5_out_str(outs[1], entry["resolved"])
+        return None
+
+
+class MExternalContentLocationTable:
+    """Where each external file is: a key and its location."""
+
+    def __init__(self, source=None):
+        self._entries = []
+        if isinstance(source, MExternalContentLocationTable):
+            self._entries = [tuple(e) for e in source._entries]
+
+    def addEntry(self, key, location):
+        entry = (str(key), str(location))
+        for i, held in enumerate(self._entries):
+            if held[0] == entry[0]:
+                self._entries[i] = entry
+                return None
+        self._entries.append(entry)
+        return None
+
+    def length(self):
+        return len(self._entries)
+
+    def getEntry(self, index, key, location):
+        i = int(index)
+        if i < 0 or i >= len(self._entries):
+            _a5_fail("(kFailure): The location entry index is out of range")
+        _a5_out_str(key, self._entries[i][0])
+        _a5_out_str(location, self._entries[i][1])
+        return None
+
+    def getLocation(self, key, location):
+        for held in self._entries:
+            if held[0] == str(key):
+                _a5_out_str(location, held[1])
+                return None
+        _a5_fail("(kFailure): No location entry has that key")
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# IFF tags, timers, atomics, locks and threads
+
+
+class MIffTag:
+    """A four-character IFF chunk tag."""
+
+    def _make(text):
+        return (ord(text[0]) << 24) | (ord(text[1]) << 16) | (ord(text[2]) << 8) | ord(text[3])
+
+    def __init__(self, *args):
+        self._tag = 0
+        if not args:
+            return
+        if len(args) == 1:
+            value = args[0]
+            if isinstance(value, MIffTag):
+                self._tag = value._tag
+            elif isinstance(value, str):
+                if len(value) != 4:
+                    _a5_fail("(kInvalidParameter): An IFF tag is exactly four characters")
+                self._tag = MIffTag._make(value)
+            else:
+                self._tag = int(value) & 0xFFFFFFFF
+            return
+        if len(args) == 4:
+            def byte(value):
+                return ord(value) if isinstance(value, str) else int(value)
+
+            self._tag = (
+                (byte(args[0]) & 0xFF) << 24
+                | (byte(args[1]) & 0xFF) << 16
+                | (byte(args[2]) & 0xFF) << 8
+                | (byte(args[3]) & 0xFF)
+            )
+            return
+        _a5_fail("(kInvalidParameter): An IFF tag is four characters or one number")
+
+    def __int__(self):
+        return self._tag
+
+    def __index__(self):
+        return self._tag
+
+    def __str__(self):
+        return "".join(chr((self._tag >> shift) & 0xFF) for shift in (24, 16, 8, 0))
+
+    def __repr__(self):
+        return "MIffTag(%r)" % str(self)
+
+    def __eq__(self, other):
+        if isinstance(other, MIffTag):
+            return self._tag == other._tag
+        if isinstance(other, int):
+            return self._tag == (other & 0xFFFFFFFF)
+        return NotImplemented
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._tag)
+
+
+MIffTag.kFORM = MIffTag("FORM")
+MIffTag.kCAT = MIffTag("CAT ")
+MIffTag.kLIST = MIffTag("LIST")
+MIffTag.kPROP = MIffTag("PROP")
+MIffTag.kFOR4 = MIffTag("FOR4")
+MIffTag.kFOR8 = MIffTag("FOR8")
+MIffTag.kCAT4 = MIffTag("CAT4")
+MIffTag.kCAT8 = MIffTag("CAT8")
+MIffTag.kLIS4 = MIffTag("LIS4")
+MIffTag.kLIS8 = MIffTag("LIS8")
+MIffTag.kPRO4 = MIffTag("PRO4")
+MIffTag.kPRO8 = MIffTag("PRO8")
+
+
+class MAtomic:
+    """The reference's atomic integer operations over a caller's int pointer."""
+
+    @staticmethod
+    def _read(pointer):
+        return int(_get(pointer))
+
+    @staticmethod
+    def _write(pointer, value):
+        _put(pointer, int(value))
+        return int(value)
+
+    @staticmethod
+    def preIncrement(pointer):
+        return MAtomic._write(pointer, MAtomic._read(pointer) + 1)
+
+    @staticmethod
+    def postIncrement(pointer):
+        old = MAtomic._read(pointer)
+        MAtomic._write(pointer, old + 1)
+        return old
+
+    @staticmethod
+    def increment(pointer, incrementValue):
+        return MAtomic._write(pointer, MAtomic._read(pointer) + int(incrementValue))
+
+    @staticmethod
+    def preDecrement(pointer):
+        return MAtomic._write(pointer, MAtomic._read(pointer) - 1)
+
+    @staticmethod
+    def postDecrement(pointer):
+        old = MAtomic._read(pointer)
+        MAtomic._write(pointer, old - 1)
+        return old
+
+    @staticmethod
+    def decrement(pointer, decrementValue):
+        return MAtomic._write(pointer, MAtomic._read(pointer) - int(decrementValue))
+
+    @staticmethod
+    def set(pointer, newValue):
+        return MAtomic._write(pointer, int(newValue))
+
+    @staticmethod
+    def compareAndSwap(pointer, compareValue, swapValue):
+        old = MAtomic._read(pointer)
+        if old == int(compareValue):
+            MAtomic._write(pointer, int(swapValue))
+        return old
+
+
+class MSpinLock:
+    """A lock the caller takes and leaves; tryLock reports whether it took it."""
+
+    def __init__(self):
+        self._held = False
+
+    def lock(self):
+        while self._held:
+            _a5_time.sleep(0)
+        self._held = True
+        return None
+
+    def tryLock(self):
+        if self._held:
+            return False
+        self._held = True
+        return True
+
+    def unlock(self):
+        self._held = False
+        return None
+
+
+class MMutexLock:
+    """A mutual-exclusion lock over a boolean the calling thread owns."""
+
+    def __init__(self):
+        self._held = False
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def lock(self):
+        while self._held:
+            _a5_time.sleep(0)
+        self._held = True
+        return None
+
+    def tryLock(self):
+        if self._held:
+            return False
+        self._held = True
+        return True
+
+    def unlock(self):
+        self._held = False
+        return None
+
+
+class MTimer:
+    """A stopped clock: the time between beginTimer and endTimer, accumulated across runs."""
+
+    def __init__(self, source=None):
+        self._elapsed = 0.0
+        self._start = None
+        if isinstance(source, MTimer):
+            self._elapsed = source._elapsed
+            self._start = source._start
+
+    def beginTimer(self):
+        self._start = _a5_time.perf_counter()
+        return None
+
+    def endTimer(self):
+        if self._start is not None:
+            self._elapsed += _a5_time.perf_counter() - self._start
+            self._start = None
+        return None
+
+    def elapsedTime(self):
+        total = self._elapsed
+        if self._start is not None:
+            total += _a5_time.perf_counter() - self._start
+        return total
+
+    def clear(self):
+        self._elapsed = 0.0
+        self._start = None
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MTimer) and abs(self.elapsedTime() - other.elapsedTime()) < 1e-9
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MThreadUtils:
+    """The process's thread count and cache line size."""
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def getNumThreads():
+        return _a5_os.cpu_count() or 1
+
+    @staticmethod
+    def syncNumOpenMPThreads():
+        return None
+
+    @staticmethod
+    def getCacheLineSize():
+        return 64
+
+
+class MThreadAsync:
+    """Runs a task and then its asynchronous callback, on the calling thread in this host."""
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def init():
+        return None
+
+    @staticmethod
+    def createTask(function, data, asyncCallback, root):
+        if not callable(function):
+            _a5_fail("(kInvalidParameter): The task is not callable")
+        if asyncCallback is not None and not callable(asyncCallback):
+            _a5_fail("(kInvalidParameter): The asynchronous callback is not callable")
+        if root is not None and not hasattr(root, "__a5_thread_root__"):
+            _a5_fail("(kInvalidParameter): The root task is not a thread root")
+        function(data)
+        if asyncCallback is not None:
+            asyncCallback(data)
+        return None
+
+    @staticmethod
+    def release():
+        return None
+
+
+class _A5ThreadRoot:
+    __a5_thread_root__ = True
+
+    def __init__(self):
+        self.tasks = []
+
+
+class MThreadPool:
+    """A parallel region: tasks made inside it run in the order they were made."""
+
+    _current = None
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def init():
+        return None
+
+    @staticmethod
+    def newParallelRegion(function, data):
+        if not callable(function):
+            _a5_fail("(kInvalidParameter): The region function is not callable")
+        root = _A5ThreadRoot()
+        outer = MThreadPool._current
+        MThreadPool._current = root
+        try:
+            function(data, root)
+        finally:
+            MThreadPool._current = outer
+        for task, task_data in root.tasks:
+            task(task_data)
+        return None
+
+    @staticmethod
+    def createTask(function, data, root):
+        if not hasattr(root, "__a5_thread_root__"):
+            _a5_fail("(kInvalidParameter): The root task is not a thread root")
+        root.tasks.append((function, data))
+        return None
+
+    @staticmethod
+    def executeAndJoin(root):
+        if not hasattr(root, "__a5_thread_root__"):
+            _a5_fail("(kInvalidParameter): The root task is not a thread root")
+        for task, task_data in root.tasks:
+            task(task_data)
+        root.tasks = []
+        return None
+
+    @staticmethod
+    def release():
+        return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Unique strings, UUIDs, weights, boxes and planes
+
+
+class MUniqueString:
+    """An interned string: the same text is the same object, and its hash is FNV-1a over the bytes."""
+
+    _pool = {}
+
+    def __new__(cls, value=""):
+        held = object.__new__(cls)
+        held._text = value._text if isinstance(value, MUniqueString) else str(value)
+        return held
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def intern(value):
+        text = value._text if isinstance(value, MUniqueString) else str(value)
+        held = MUniqueString._pool.get(text)
+        if held is None:
+            held = MUniqueString(text)
+            MUniqueString._pool[text] = held
+        return held
+
+    def string(self):
+        return MString(self._text)
+
+    def hash(self):
+        value = 0xCBF29CE484222325
+        for byte in self._text.encode("utf-8"):
+            value ^= byte
+            value = (value * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+        return value
+
+    def _other(self, other):
+        if isinstance(other, MUniqueString):
+            return other._text
+        return str(other)
+
+    def __eq__(self, other):
+        if isinstance(other, (MUniqueString, str)):
+            return self._text == self._other(other)
+        return NotImplemented
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    def __lt__(self, other):
+        return self._text < self._other(other)
+
+    def __le__(self, other):
+        return self._text <= self._other(other)
+
+    def __gt__(self, other):
+        return self._text > self._other(other)
+
+    def __ge__(self, other):
+        return self._text >= self._other(other)
+
+    def __hash__(self):
+        return hash(self._text)
+
+    def __str__(self):
+        return self._text
+
+    def __repr__(self):
+        return "MUniqueString(%r)" % self._text
+
+
+class MUuid:
+    """A 128-bit identifier, sixteen bytes in the reference's order."""
+
+    def __init__(self, value=None):
+        self._bytes = bytes(16)
+        if isinstance(value, MUuid):
+            self._bytes = value._bytes
+        elif isinstance(value, str):
+            text = value.strip().strip("{}").replace("-", "")
+            if len(text) != 32:
+                _a5_fail("(kInvalidParameter): A UUID string has 32 hexadecimal digits")
+            try:
+                self._bytes = bytes.fromhex(text)
+            except ValueError:
+                _a5_fail("(kInvalidParameter): A UUID string has 32 hexadecimal digits")
+        elif isinstance(value, (bytes, bytearray)) and len(value) == 16:
+            self._bytes = bytes(value)
+        elif value is not None:
+            raw = list(value)
+            if len(raw) == 4:
+                self._bytes = b"".join(int(x).to_bytes(4, "big") for x in raw)
+            elif len(raw) >= 16:
+                self._bytes = bytes(int(x) & 0xFF for x in raw[:16])
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def get(self, pointer):
+        _put(pointer, *self._bytes)
+        return None
+
+    def asString(self):
+        text = self._bytes.hex().upper()
+        return MString("%s-%s-%s-%s-%s" % (text[0:8], text[8:12], text[12:16], text[16:20], text[20:32]))
+
+    def copy(self, other):
+        if not isinstance(other, MUuid):
+            raise TypeError("copy needs an MUuid")
+        self._bytes = other._bytes
+        return None
+
+    def valid(self):
+        return any(self._bytes)
+
+    def generate(self):
+        self._bytes = _a5_os.urandom(16)
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MUuid) and self._bytes == other._bytes
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash(self._bytes)
+
+
+class MWeight:
+    """A skin weight: an influence and a seam value."""
+
+    def __init__(self, influence=0.0, seam=0.0):
+        if isinstance(influence, MWeight):
+            self._influence = influence._influence
+            self._seam = influence._seam
+        else:
+            self._influence = float(influence)
+            self._seam = float(seam)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def influence(self):
+        return self._influence
+
+    def seam(self):
+        return self._seam
+
+    def setInfluence(self, influence):
+        self._influence = float(influence)
+        return None
+
+    def setSeam(self, seam):
+        self._seam = float(seam)
+        return None
+
+    def __eq__(self, other):
+        return isinstance(other, MWeight) and self._influence == other._influence and self._seam == other._seam
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MBoundingBox:
+    """An axis-aligned box: two corners, the sizes and the containment tests."""
+
+    def __init__(self, corner1=None, corner2=None):
+        self._min = None
+        self._max = None
+        if isinstance(corner1, MBoundingBox):
+            if corner1._min is not None:
+                self._min = MPoint(corner1._min)
+                self._max = MPoint(corner1._max)
+        elif corner1 is not None:
+            self.expand(MPoint(corner1))
+            if corner2 is not None:
+                self.expand(MPoint(corner2))
+
+    def _corner(self, value):
+        return MPoint(value) if value is not None else MPoint()
+
+    def clear(self):
+        self._min = None
+        self._max = None
+        return None
+
+    def expand(self, point):
+        if isinstance(point, MBoundingBox):
+            if point._min is not None:
+                self.expand(point._min)
+                self.expand(point._max)
+            return None
+        p = MPoint(point)
+        if self._min is None:
+            self._min = MPoint(p)
+            self._max = MPoint(p)
+        else:
+            self._min = MPoint(min(self._min.x, p.x), min(self._min.y, p.y), min(self._min.z, p.z))
+            self._max = MPoint(max(self._max.x, p.x), max(self._max.y, p.y), max(self._max.z, p.z))
+        return None
+
+    def transformUsing(self, matrix):
+        m = MMatrix(matrix)
+        if self._min is None:
+            return None
+        corners = [
+            MPoint(self._min.x, self._min.y, self._min.z) * m,
+            MPoint(self._min.x, self._min.y, self._max.z) * m,
+            MPoint(self._min.x, self._max.y, self._min.z) * m,
+            MPoint(self._min.x, self._max.y, self._max.z) * m,
+            MPoint(self._max.x, self._min.y, self._min.z) * m,
+            MPoint(self._max.x, self._min.y, self._max.z) * m,
+            MPoint(self._max.x, self._max.y, self._min.z) * m,
+            MPoint(self._max.x, self._max.y, self._max.z) * m,
+        ]
+        self.clear()
+        for corner in corners:
+            self.expand(corner)
+        return None
+
+    def min(self):
+        return self._corner(self._min)
+
+    def max(self):
+        return self._corner(self._max)
+
+    def center(self):
+        a, b = self.min(), self.max()
+        return MPoint((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, (a.z + b.z) / 2.0)
+
+    def width(self):
+        return self.max().x - self.min().x
+
+    def height(self):
+        return self.max().y - self.min().y
+
+    def depth(self):
+        return self.max().z - self.min().z
+
+    def contains(self, point):
+        p = MPoint(point)
+        if self._min is None:
+            return False
+        return (
+            self._min.x <= p.x <= self._max.x
+            and self._min.y <= p.y <= self._max.y
+            and self._min.z <= p.z <= self._max.z
+        )
+
+    def intersects(self, box, tol=0.0):
+        if not isinstance(box, MBoundingBox) or self._min is None or box._min is None:
+            return False
+        t = float(tol)
+        return (
+            self._min.x <= box._max.x + t
+            and self._max.x + t >= box._min.x
+            and self._min.y <= box._max.y + t
+            and self._max.y + t >= box._min.y
+            and self._min.z <= box._max.z + t
+            and self._max.z + t >= box._min.z
+        )
+
+
+class MPlane:
+    """A plane n.x + d = 0, and the distances of points from it."""
+
+    def __init__(self, a=None, b=None, c=None, d=None):
+        self._normal = MVector(0.0, 0.0, 1.0)
+        self._distance = 0.0
+        if isinstance(a, MPlane):
+            self._normal, self._distance = MVector(a._normal), a._distance
+        elif a is not None and b is not None and c is not None and d is not None:
+            self.setPlane(a, b, c, d)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def normal(self):
+        return MVector(self._normal)
+
+    def distance(self, *args):
+        if args:
+            return abs(self.directedDistance(args[0]))
+        return self._distance
+
+    def relativeDistance(self, point):
+        return abs(self.directedDistance(point))
+
+    def directedDistance(self, point):
+        p = MVector(point)
+        return self._normal.x * p.x + self._normal.y * p.y + self._normal.z * p.z + self._distance
+
+    def setPlane(self, *args):
+        if len(args) == 2:
+            normal = MVector(args[0])
+            length = _a5_math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)
+            if length == 0.0:
+                _a5_fail("(kInvalidParameter): A plane needs a normal")
+            self._normal = MVector(normal.x / length, normal.y / length, normal.z / length)
+            self._distance = float(args[1]) / length
+            return None
+        if len(args) == 4:
+            return self.setPlane(MVector(float(args[0]), float(args[1]), float(args[2])), float(args[3]))
+        _a5_fail("(kInvalidParameter): setPlane takes a normal and a distance, or four numbers")
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, MPlane)
+            and self._normal == other._normal
+            and abs(self._distance - other._distance) < 1e-12
+        )
+
+    def __ne__(self, other):
+        return not self == other
+
+
+class MSharedPtr:
+    """A shared pointer to a 1.0 value: get, reset, and the value's own attributes through it."""
+
+    def __init__(self, value=None):
+        if isinstance(value, MSharedPtr):
+            self._value = value._value
+        else:
+            self._value = value
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def get(self):
+        return self._value
+
+    def reset(self):
+        self._value = None
+        return None
+
+    def __bool__(self):
+        return self._value is not None
+
+    def __eq__(self, other):
+        if isinstance(other, MSharedPtr):
+            return self._value is other._value or self._value == other._value
+        return self._value == other
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        value = self.__dict__.get("_value")
+        if value is None:
+            raise AttributeError(name)
+        return getattr(value, name)
+
+
+class MProfilingScope:
+    """A profiler event that ends when the scope is destroyed."""
+
+    def __init__(self, categoryId, colorIndex, eventName, description=None, associatedNode=None, status=None):
+        self._event = MProfiler.eventBegin(int(categoryId), int(colorIndex), str(eventName), str(description or ""))
+        _a5_status(status, MStatus.kSuccess)
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._end()
+        return False
+
+    def _end(self):
+        if self._event is not None and self._event >= 0:
+            MProfiler.eventEnd(self._event)
+            self._event = None
+
+    def __del__(self):
+        try:
+            self._end()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Computation, cache descriptions and the long-tail records
+
+
+class MComputation:
+    """A long operation's progress range and its interruption flag."""
+
+    def __init__(self):
+        self._min = 0
+        self._max = 100
+        self._progress = 0
+        self._interrupt = False
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def beginComputation(self, showProgressBar=False, isInterruptable=True, useWaitCursor=True):
+        self._interrupt = False
+        return None
+
+    def endComputation(self):
+        return None
+
+    def isInterruptRequested(self):
+        return self._interrupt
+
+    def setProgressRange(self, minValue, maxValue):
+        if int(minValue) > int(maxValue):
+            _a5_fail("(kInvalidParameter): The progress range is empty")
+        self._min = int(minValue)
+        self._max = int(maxValue)
+        return None
+
+    def progressMin(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._min
+
+    def progressMax(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._max
+
+    def setProgress(self, amount):
+        self._progress = max(self._min, min(self._max, int(amount)))
+        return None
+
+    def progress(self, status=None):
+        _a5_status(status, MStatus.kSuccess)
+        return self._progress
+
+    def setProgressStatus(self, text):
+        return None
+
+
+class MCacheFormatDescription:
+    """A geometry cache format: its channels, their sampling and its description."""
+
+    kNoFile = 0
+    kOneFile = 1
+    kOneFilePerFrame = 2
+    kUnknownData = 0
+    kDouble = 1
+    kDoubleArray = 2
+    kDoubleVectorArray = 3
+    kInt32Array = 4
+    kFloatArray = 5
+    kFloatVectorArray = 6
+    kRegular = 0
+    kIrregular = 1
+
+    def __init__(self, source=None):
+        self._distribution = self.kNoFile
+        self._time_per_frame = MTime(1.0)
+        self._info = []
+        self._channels = []
+        if isinstance(source, MCacheFormatDescription):
+            self._distribution = source._distribution
+            self._time_per_frame = MTime(source._time_per_frame)
+            self._info = list(source._info)
+            self._channels = [dict(c) for c in source._channels]
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def setDistribution(self, distribution):
+        self._distribution = int(distribution)
+        return None
+
+    def getDistribution(self):
+        return self._distribution
+
+    def setTimePerFrame(self, frame):
+        self._time_per_frame = MTime(frame)
+        return None
+
+    def getTimePerFrame(self):
+        return MTime(self._time_per_frame)
+
+    def addDescriptionInfo(self, info):
+        self._info.append(MString(str(info)))
+        return None
+
+    def getDescriptionInfo(self, info=None):
+        if info is None:
+            return MStringArray([MString(x) for x in self._info])
+        _a5_out_strs(info, self._info)
+        return None
+
+    def addChannel(self, name, interpretation, dataType, samplingType, samplingRate, startTime, endTime, status=None):
+        index = len(self._channels)
+        self._channels.append(
+            {
+                "name": str(name),
+                "interpretation": str(interpretation),
+                "type": int(dataType),
+                "sampling": int(samplingType),
+                "rate": MTime(samplingRate),
+                "start": MTime(startTime),
+                "end": MTime(endTime),
+            }
+        )
+        _a5_status(status, MStatus.kSuccess)
+        if isinstance(status, _Ptr):
+            _put(status, MStatus.kSuccess)
+        return index
+
+    def getNumChannels(self):
+        return len(self._channels)
+
+    def _channel(self, index):
+        i = int(index)
+        if i < 0 or i >= len(self._channels):
+            _a5_fail("(kFailure): The cache channel index is out of range")
+        return self._channels[i]
+
+    def getChannelName(self, index):
+        return MString(self._channel(index)["name"])
+
+    def getChannelInterpretation(self, index):
+        return MString(self._channel(index)["interpretation"])
+
+    def getChannelDataType(self, index):
+        return self._channel(index)["type"]
+
+    def getChannelSamplingType(self, index):
+        return self._channel(index)["sampling"]
+
+    def getChannelSamplingRate(self, index):
+        return MTime(self._channel(index)["rate"])
+
+    def getChannelStartTime(self, index):
+        return MTime(self._channel(index)["start"])
+
+    def getChannelEndTime(self, index):
+        return MTime(self._channel(index)["end"])
+
+    def getStartAndEndTimes(self, startTime, endTime):
+        if not self._channels:
+            _a5_out_time(startTime, 0.0)
+            _a5_out_time(endTime, 0.0)
+            return None
+        start = min(MTime(c["start"]).value for c in self._channels)
+        end = max(MTime(c["end"]).value for c in self._channels)
+        _a5_out_time(startTime, start)
+        _a5_out_time(endTime, end)
+        return None
+
+
+class MCacheConfigRuleRegistry:
+    """The cache configuration rule filters a plug-in registers."""
+
+    _filters = {}
+    _registering = False
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    @staticmethod
+    def setRegisteringCallableScript():
+        MCacheConfigRuleRegistry._registering = True
+        return None
+
+    @staticmethod
+    def registeringCallableScript():
+        return MCacheConfigRuleRegistry._registering
+
+    @staticmethod
+    def registerFilter(name, creator):
+        key = str(name)
+        if not key:
+            _a5_fail("(kInvalidParameter): A cache config rule filter needs a name")
+        if not callable(creator):
+            _a5_fail("(kInvalidParameter): The creator is not callable")
+        MCacheConfigRuleRegistry._filters[key] = creator
+        return None
+
+    @staticmethod
+    def unregisterFilter(name):
+        key = str(name)
+        if key not in MCacheConfigRuleRegistry._filters:
+            _a5_fail("(kFailure): No cache config rule filter has that name")
+        del MCacheConfigRuleRegistry._filters[key]
+        return None
+
+
+class MDAGDrawOverrideInfo:
+    """The two draw-override choices: display type and level of detail."""
+
+    kDisplayTypeNormal = 0
+    kDisplayTypeReference = 1
+    kDisplayTypeTemplate = 2
+    kLODFull = 0
+    kLODBoundingBox = 1
+
+
+class MaterialInputData:
+    """The material inputs a shading function reads: shininess, colours and transparency."""
+
+    shininess = 0.0
+    ambient = MColor(0.0, 0.0, 0.0, 1.0)
+    diffuse = MColor(0.0, 0.0, 0.0, 1.0)
+    emission = MColor(0.0, 0.0, 0.0, 1.0)
+    specular = MColor(0.0, 0.0, 0.0, 1.0)
+    hasTransparency = False
+
+    def __init__(self, shininess=0.0, ambient=None, diffuse=None, emission=None, specular=None, hasTransparency=False):
+        self.shininess = float(shininess)
+        self.ambient = MColor(ambient) if ambient is not None else MColor(0.0, 0.0, 0.0, 1.0)
+        self.diffuse = MColor(diffuse) if diffuse is not None else MColor(0.0, 0.0, 0.0, 1.0)
+        self.emission = MColor(emission) if emission is not None else MColor(0.0, 0.0, 0.0, 1.0)
+        self.specular = MColor(specular) if specular is not None else MColor(0.0, 0.0, 0.0, 1.0)
+        self.hasTransparency = bool(hasTransparency)
+
+
+class MImageFileInfo:
+    """An image file's size, channels and pixel description."""
+
+    kHwTextureUnknown = 0
+    kHwTexture1D = 1
+    kHwTexture2D = 2
+    kHwTexture3D = 3
+    kHwTextureRectangle = 4
+    kHwTextureCubeMap = 5
+    kImageTypeUnknown = 0
+    kImageTypeColor = 1
+    kImageTypeNormal = 2
+    kImageTypeBump = 3
+
+    def __init__(self, source=None):
+        self._width = 0
+        self._height = 0
+        self._channels = 0
+        self._images = 0
+        self._pixel = MImage.kByte
+        self._image = self.kImageTypeUnknown
+        self._hardware = self.kHwTextureUnknown
+        self._alpha = False
+        self._mips = False
+        if isinstance(source, MImageFileInfo):
+            self._width, self._height, self._channels, self._images = source._width, source._height, source._channels, source._images
+            self._pixel, self._image, self._hardware = source._pixel, source._image, source._hardware
+            self._alpha, self._mips = source._alpha, source._mips
+
+    @classmethod
+    def className(cls):
+        return cls.__name__
+
+    def width(self, value=None):
+        if value is None:
+            return self._width
+        self._width = int(value)
+        return None
+
+    def height(self, value=None):
+        if value is None:
+            return self._height
+        self._height = int(value)
+        return None
+
+    def channels(self, value=None):
+        if value is None:
+            return self._channels
+        self._channels = int(value)
+        return None
+
+    def numberOfImages(self, value=None):
+        if value is None:
+            return self._images
+        self._images = int(value)
+        return None
+
+    def pixelType(self, value=None):
+        if value is None:
+            return self._pixel
+        if int(value) not in (MImage.kUnknown, MImage.kByte, MImage.kFloat):
+            _a5_fail("(kInvalidParameter): That pixel type is not an MImage pixel type")
+        self._pixel = int(value)
+        return None
+
+    def imageType(self, value=None):
+        if value is None:
+            return self._image
+        if int(value) not in (self.kImageTypeUnknown, self.kImageTypeColor, self.kImageTypeNormal, self.kImageTypeBump):
+            _a5_fail("(kInvalidParameter): That image type is not an image type")
+        self._image = int(value)
+        return None
+
+    def hardwareType(self, value=None):
+        if value is None:
+            return self._hardware
+        if int(value) not in (
+            self.kHwTextureUnknown,
+            self.kHwTexture1D,
+            self.kHwTexture2D,
+            self.kHwTexture3D,
+            self.kHwTextureRectangle,
+            self.kHwTextureCubeMap,
+        ):
+            _a5_fail("(kInvalidParameter): That hardware type is not a texture type")
+        self._hardware = int(value)
+        return None
+
+    def hasAlpha(self, value=None):
+        if value is None:
+            return self._alpha
+        self._alpha = bool(value)
+        return None
+
+    def hasMipMaps(self, value=None):
+        if value is None:
+            return self._mips
+        self._mips = bool(value)
+        return None
