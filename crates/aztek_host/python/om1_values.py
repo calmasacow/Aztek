@@ -760,6 +760,10 @@ class MFloatVector(MVector):
     __slots__ = ()
     _conv = staticmethod(_f32)
 
+    def isParallel(self, other, tolerance=1e-5):
+        """True when the cross product is within tolerance of zero, as the kit's float vector defines it."""
+        return (self ^ other).length() <= tolerance
+
 
 class MPoint:
     _conv = float

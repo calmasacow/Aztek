@@ -172,3 +172,24 @@ except RuntimeError:
     );
 }
 
+#[test]
+fn rewrite_phase1_a2_mfloatvector() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+v = om.MFloatVector(1, 0, 0)
+print(v.isParallel(om.MFloatVector(2, 0, 0)), v.isParallel(om.MFloatVector(-1, 0, 0)))
+print(v.isParallel(om.MFloatVector(0, 1, 0)))
+print(v.isParallel(om.MFloatVector(1, 1e-6, 0), 1e-5), v.isParallel(om.MFloatVector(1, 1e-4, 0), 1e-5))
+print(v.isParallel(om.MFloatVector(1, 1e-6, 0)))
+"#,
+        &[
+            "True True",
+            "False",
+            "True False",
+            "True",
+        ],
+    );
+}
+
