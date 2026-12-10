@@ -409,3 +409,179 @@ print(mr.MRenderView.setCurrentCamera(p) is None, mr.MRenderView._camera is p)
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_render_target_and_selection_info() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMaya as om
+import maya.OpenMayaRender as mr
+
+t = mr.MRenderTargetLegacy(100, 50)
+print(t.width(), t.height(), t.makeTargetCurrent(), mr.MRenderTargetLegacy._current is t)
+img = om.MImage()
+print(t.writeColorBuffer(img, 0, 0, False))
+try:
+    t.writeColorBuffer(None)
+    print("no image accepted")
+except RuntimeError:
+    print("no image")
+info = mr.MRenderingInfo(640, 480)
+print(info.originX(), info.originY(), info.width(), info.height(), info.renderingAPI(), info.renderingVersion())
+print(type(info.cameraPath()).__name__, type(info.renderTarget()).__name__, info.renderTarget().width(), info.renderTarget().height())
+print(info.viewMatrix() == om.MMatrix(), info.projectionMatrix() == om.MMatrix())
+s = mr.MSelectionInfo()
+print(mr.MSelectionInfo.className(), s.singleSelection(), s.selectClosest(), s.selectable(1), s.selectableComponent(True, 1), s.isRay(), s.selectForHilite(1), s.selectOnHilitedOnly(), s.pointSnapping(), s.snapToActive())
+x = [9]; y = [9]; w = [9]; h = [9]
+print(s.selectRect(x, y, w, h), x[0], y[0], w[0], h[0])
+cx = [9]; cy = [9]
+print(s.cursorPoint(cx, cy), cx[0], cy[0])
+print(s.getAlignmentMatrix() == om.MMatrix())
+p = om.MPoint(); v = om.MVector()
+print(s.getLocalRay(p, v), p.x, p.y, p.z, v.x, v.y, v.z)
+mgr = mr.MRenderTargetManager()
+d = mr.MRenderTargetDescription("t", 320, 240, 1, 0, 1, False)
+a = mgr.acquireRenderTarget(d)
+b = mgr.acquireRenderTargetFromScreen("screen")
+print(type(a).__name__, a.width(), a.height(), type(b).__name__, b.width(), b.height())
+print(mgr.formatSupportsSRGBWrite(0), mgr.formatSupportsSRGBWrite(1))
+print(mgr.releaseRenderTarget(a), mgr.releaseRenderTarget(None))
+"#,
+        &[
+            "100 50 None True",
+            "None",
+            "no image",
+            "0 0 640 480 0 1.0",
+            "MDagPath MRenderTargetLegacy 640 480",
+            "True True",
+            "MSelectionInfo False False True True False False False False False",
+            "None 0 0 0 0",
+            "None 0 0",
+            "True",
+            "None 0.0 0.0 0.0 0.0 0.0 -1.0",
+            "MRenderTargetLegacy 320 240 MRenderTargetLegacy 0 0",
+            "False True",
+            "None None",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_viewport_and_swatch_base() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MViewportRenderer.kOpenGL, mr.MViewportRenderer.kDirect3D, mr.MViewportRenderer.kSoftware)
+print(mr.MViewportRenderer.kNoOverride, mr.MViewportRenderer.kOverrideAllDrawing, mr.MViewportRenderer.kOverrideThenStandard, mr.MViewportRenderer.kOverrideThenUI)
+v = mr.MViewportRenderer("myViewport")
+print(v.name(), v.UIname(), v.renderingOverride(), v.nativelySupports(mr.MViewportRenderer.kOpenGL, 4.0), v.override(1), v.overrideThenStandardExclusion())
+print(v.setUIName("My Viewport") is None, v.UIname())
+print(v.setRenderingOverride(mr.MViewportRenderer.kOverrideThenStandard) is None, v.renderingOverride())
+print(v.registerRenderer() is None, mr._viewport_renderers["myViewport"] is v)
+print(v.deregisterRenderer() is None, "myViewport" in mr._viewport_renderers)
+for call in (lambda: v.initialize(), lambda: v.uninitialize(), lambda: v.render(None)):
+    try:
+        call()
+        print("accepted")
+    except RuntimeError:
+        print("not implemented")
+op = mr.MUserRenderOperation("op")
+print(op.cameraOverride(), op.hasUIDrawables(), op.requiresLightData(), op.addUIDrawables(None, None))
+try:
+    op.execute(None)
+    print("accepted")
+except RuntimeError:
+    print("not implemented")
+sw = mr.MSwatchRenderBase(None, None, 64)
+print(sw.swatchNode(), sw.node(), sw.resolution(), sw.doIteration(), sw.renderParallel(), sw.renderQuality())
+print(sw.setRenderQuality(3) is None, sw.renderQuality())
+print(sw.image() is sw.image(), sw.image().getSize())
+print(sw.cancelParallelRendering() is None, mr.MSwatchRenderBase.cancelCurrentSwatchRender() is None, mr.MSwatchRenderBase.enableSwatchRender(False) is None)
+print(sw.finishParallelRender() is None)
+"#,
+        &[
+            "0 1 2",
+            "0 1 2 3",
+            "myViewport myViewport 0 False False 0",
+            "True My Viewport",
+            "True 2",
+            "True True",
+            "True False",
+            "not implemented",
+            "not implemented",
+            "not implemented",
+            "None False False None",
+            "not implemented",
+            "None None 64 False False 0",
+            "True 3",
+            "True (64, 64)",
+            "True True True",
+            "True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_state_and_scene_render() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+print(mr.MStateManager.className(), mr.MStateManager.kCompareNever, mr.MStateManager.kCompareAlways, mr.MStateManager.kNoShader, mr.MStateManager.kDomainShader)
+sm = mr.MStateManager()
+print(sm.getMaxSamplerCount(), sm.getBlendState(), sm.getRasterizerState(), sm.getDepthStencilState(), sm.getSamplerState(1, 0))
+print(sm.acquireBlendState(mr.MTargetBlendDesc()), sm.acquireRasterizerState(None), sm.acquireDepthStencilState(None))
+d = mr.MSamplerStateDesc()
+d.filter = mr.MSamplerState.kMinMagMipLinear
+st = sm.acquireSamplerState(d)
+print(type(st).__name__, st.desc().filter)
+print(sm.setSamplerState(mr.MStateManager.kPixelShader, 2, st) is None, sm.getSamplerState(mr.MStateManager.kPixelShader, 2) is st)
+print(sm.setBlendState(None) is None, sm.getBlendState())
+print(sm.releaseSamplerState(st) is None, sm.releaseSamplerState(None))
+scene = mr.MSceneRender("scene", "fragment")
+print(scene.fragmentName(), scene.renderFilterOverride() == mr.MSceneRender.kRenderAllItems, scene.getObjectTypeExclusions(), scene.objectTypeExclusions(), scene.displayModeOverride(), scene.lightModeOverride(), scene.shadowEnableOverride(), scene.postEffectsOverride(), scene.cullingOverride(), scene.hasUIDrawables())
+c = scene.clearOperation()
+print(c.mask(), c.clearColor(), c.clearColor2(), c.clearGradient(), c.clearDepth(), c.clearStencil())
+c.setMask(1); c.setClearColor([1, 2, 3, 4]); c.setClearDepth(0.5); c.setClearStencil(2); c.setClearGradient(True); c.setClearColor2([4, 3, 2, 1])
+print(c.mask(), c.clearColor(), c.clearColor2(), c.clearGradient(), c.clearDepth(), c.clearStencil())
+print(scene.preRender(), scene.postRender(), scene.preSceneRender(None), scene.postSceneRender(None), scene.getParameters())
+print(mr.MSceneRender.kExcludeNone, mr.MSceneRender.kExcludeMeshes, mr.MSceneRender.kExcludeHoldOuts, mr.MSceneRender.kExcludeAll)
+cont = mr.MSubSceneContainer()
+class Item:
+    def __init__(self, n):
+        self._n = n
+    def name(self):
+        return self._n
+a = Item("a"); b = Item("b")
+print(mr.MSubSceneContainer.className(), cont.count(), cont.find("a"))
+print(cont.add(a), cont.add(b), cont.add(Item("a")), cont.count(), cont.find("a").name())
+print(cont.remove("a"), cont.count(), cont.remove("x"))
+it = cont.getIterator()
+print(it.isDone(), it.item().name(), it.next(), it.isDone())
+print(cont.clear() is None, cont.count())
+"#,
+        &[
+            "MStateManager 1 8 0 5",
+            "16 None None None None",
+            "None None None",
+            "MSamplerState 21",
+            "True True",
+            "True None",
+            "True None",
+            "fragment True 0 0 0 0 None 0 0 False",
+            "3 [0.0, 0.0, 0.0, 1.0] [0.0, 0.0, 0.0, 1.0] False 1.0 0",
+            "1 [1.0, 2.0, 3.0, 4.0] [4.0, 3.0, 2.0, 1.0] True 0.5 2",
+            "None None None None None",
+            "0 4 2147483648 -1",
+            "MSubSceneContainer 0 None",
+            "True True True 2 a",
+            "True 1 False",
+            "False b None True",
+            "True 0",
+        ],
+    );
+}

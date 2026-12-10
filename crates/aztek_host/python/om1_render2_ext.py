@@ -1112,3 +1112,781 @@ class MRenderView:
     def endRender():
         MRenderView._active = False
         return None
+
+
+def _set_status(status, code=1):
+    if status is None:
+        return
+    try:
+        if hasattr(status, "setStatus"):
+            status.setStatus(code)
+        elif hasattr(status, "statusCode"):
+            status._code = code
+        elif isinstance(status, list) and status:
+            status[0] = code
+        elif hasattr(status, "_code"):
+            status._code = code
+    except Exception:
+        pass
+
+
+def _one_module():
+    import aztek.OpenAztek as _om1
+    return _om1
+
+
+class MRenderTargetLegacy:
+    """A software stand-in for a render target: its size, and where a caller's image would be written."""
+
+    _current = None
+
+    def __init__(self, width=0, height=0):
+        self._width = int(width)
+        self._height = int(height)
+        self._written = 0
+
+    def width(self):
+        return self._width
+
+    def height(self):
+        return self._height
+
+    def makeTargetCurrent(self):
+        MRenderTargetLegacy._current = self
+        return None
+
+    def writeColorBuffer(self, image, x=0, y=0, writeDepth=False):
+        if image is None:
+            _fail("(kInvalidParameter): An image is needed to write the colour buffer")
+        self._written += 1
+        return None
+
+
+class MRenderingInfo:
+    """The viewport a renderer draws into: its region, API, camera and matrices."""
+
+    def __init__(self, width=0, height=0):
+        self._origin_x = 0
+        self._origin_y = 0
+        self._width = int(width)
+        self._height = int(height)
+        self._api = 0
+        self._version = 1.0
+        self._camera = None
+        self._target = None
+        self._view = None
+        self._projection = None
+
+    def originX(self):
+        return self._origin_x
+
+    def originY(self):
+        return self._origin_y
+
+    def width(self):
+        return self._width
+
+    def height(self):
+        return self._height
+
+    def renderingAPI(self):
+        return self._api
+
+    def renderingVersion(self):
+        return self._version
+
+    def cameraPath(self):
+        if self._camera is None:
+            self._camera = _one_module().MDagPath()
+        return self._camera
+
+    def renderTarget(self):
+        if self._target is None:
+            self._target = MRenderTargetLegacy(self._width, self._height)
+        return self._target
+
+    def viewMatrix(self):
+        if self._view is None:
+            self._view = _one_module().MMatrix()
+        return self._view
+
+    def projectionMatrix(self):
+        if self._projection is None:
+            self._projection = _one_module().MMatrix()
+        return self._projection
+
+
+class MSelectionInfo:
+    """The selection state a viewport reports: whether a click selects one object, the rectangle and the ray."""
+
+    kNone = 0
+
+    def __init__(self):
+        self._single = False
+        self._closest = False
+        self._rect = (0, 0, 0, 0)
+        self._cursor = (0, 0)
+        self._ray = False
+        self._matrix = None
+        self._local_point = None
+        self._local_vector = None
+        self._hilite_only = False
+        self._point_snapping = False
+        self._snap_active = False
+
+    @staticmethod
+    def className():
+        return "MSelectionInfo"
+
+    def singleSelection(self, status=None):
+        _set_status(status, 0)
+        return self._single
+
+    def selectClosest(self, status=None):
+        _set_status(status, 0)
+        return self._closest
+
+    def selectable(self, mask, status=None):
+        _set_status(status, 0)
+        try:
+            return bool(mask)
+        except Exception:
+            return True
+
+    def selectableComponent(self, displayed, mask, status=None):
+        _set_status(status, 0)
+        return bool(displayed)
+
+    def selectRect(self, x=None, y=None, width=None, height=None):
+        for out, value in zip((x, y, width, height), self._rect):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    def cursorPoint(self, x=None, y=None):
+        for out, value in zip((x, y), self._cursor):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    def isRay(self, status=None):
+        _set_status(status, 0)
+        return self._ray
+
+    def getAlignmentMatrix(self, status=None):
+        _set_status(status, 0)
+        if self._matrix is None:
+            self._matrix = _one_module().MMatrix()
+        return self._matrix
+
+    def getLocalRay(self, pnt=None, vec=None):
+        _om1 = _one_module()
+        if pnt is not None and hasattr(pnt, "x"):
+            pnt.x, pnt.y, pnt.z, pnt.w = 0.0, 0.0, 0.0, 1.0
+        if vec is not None and hasattr(vec, "x"):
+            vec.x, vec.y, vec.z = 0.0, 0.0, -1.0
+        return None
+
+    def selectForHilite(self, mask, status=None):
+        _set_status(status, 0)
+        return self._hilite_only
+
+    def selectOnHilitedOnly(self, status=None):
+        _set_status(status, 0)
+        return self._hilite_only
+
+    def pointSnapping(self, status=None):
+        _set_status(status, 0)
+        return self._point_snapping
+
+    def snapToActive(self, status=None):
+        _set_status(status, 0)
+        return self._snap_active
+
+
+_viewport_renderers = {}
+
+
+class MViewportRenderer:
+    """A viewport renderer a plug-in registers: its name, UI name and drawing override."""
+
+    kOpenGL = 0
+    kDirect3D = 1
+    kSoftware = 2
+
+    kNoOverride = 0
+    kOverrideAllDrawing = 1
+    kOverrideThenStandard = 2
+    kOverrideThenUI = 3
+
+    def __init__(self, name):
+        self._name = str(name)
+        self._ui_name = self._name
+        self._override = MViewportRenderer.kNoOverride
+
+    def initialize(self):
+        raise RuntimeError("(kNotImplemented): The viewport renderer is not initialized")
+
+    def uninitialize(self):
+        raise RuntimeError("(kNotImplemented): The viewport renderer is not initialized")
+
+    def render(self, info):
+        raise RuntimeError("(kNotImplemented): The viewport renderer does not draw")
+
+    def nativelySupports(self, api, version):
+        return False
+
+    def override(self, override):
+        return False
+
+    def overrideThenStandardExclusion(self):
+        return 0
+
+    def registerRenderer(self):
+        _viewport_renderers[self._name] = self
+        return None
+
+    def deregisterRenderer(self):
+        _viewport_renderers.pop(self._name, None)
+        return None
+
+    def name(self):
+        return self._name
+
+    def UIname(self):
+        return self._ui_name
+
+    def setUIName(self, name):
+        self._ui_name = str(name)
+        return None
+
+    def renderingOverride(self):
+        return self._override
+
+    def setRenderingOverride(self, override):
+        self._override = int(override)
+        return None
+
+
+class MUserRenderOperation:
+    """A render operation a plug-in adds to an override."""
+
+    def __init__(self, name):
+        self._name = str(name)
+
+    def cameraOverride(self):
+        return None
+
+    def execute(self, drawContext):
+        raise RuntimeError("(kNotImplemented): The user render operation does not draw")
+
+    def hasUIDrawables(self):
+        return False
+
+    def addUIDrawables(self, drawManager, frameContext):
+        return None
+
+    def requiresLightData(self):
+        return False
+
+
+_swatch_enabled = True
+_swatch_cancelled = False
+
+
+class MSwatchRenderBase:
+    """A swatch renderer: the node it renders, its resolution, quality and image."""
+
+    def __init__(self, obj, renderObj, res):
+        self._swatch_node = obj
+        self._node = renderObj
+        self._resolution = int(res)
+        self._quality = 0
+        self._image = None
+
+    def doIteration(self):
+        return False
+
+    def renderParallel(self):
+        return False
+
+    def cancelParallelRendering(self):
+        global _swatch_cancelled
+        _swatch_cancelled = True
+        return None
+
+    def swatchNode(self):
+        return self._swatch_node
+
+    def node(self):
+        return self._node
+
+    def resolution(self):
+        return self._resolution
+
+    def image(self):
+        if self._image is None:
+            self._image = _one_module().MImage()
+            self._image.create(self._resolution, self._resolution, 4, 255)
+        return self._image
+
+    def setRenderQuality(self, quality):
+        self._quality = int(quality)
+        return None
+
+    def renderQuality(self):
+        return self._quality
+
+    @staticmethod
+    def cancelCurrentSwatchRender():
+        global _swatch_cancelled
+        _swatch_cancelled = True
+        return None
+
+    @staticmethod
+    def enableSwatchRender(enable):
+        global _swatch_enabled
+        _swatch_enabled = bool(enable)
+        return None
+
+    def finishParallelRender(self):
+        return None
+
+
+_target_manager = {}
+
+
+class MRenderTargetManager:
+    """Acquired render targets, keyed by the description that made them."""
+
+    @staticmethod
+    def className():
+        return "MRenderTargetManager"
+
+    def acquireRenderTarget(self, targetDescription):
+        target = MRenderTargetLegacy(targetDescription.width(), targetDescription.height())
+        _target_manager[id(target)] = target
+        return target
+
+    def acquireRenderTargetFromScreen(self, targetName):
+        target = MRenderTargetLegacy(0, 0)
+        _target_manager[id(target)] = target
+        return target
+
+    def formatSupportsSRGBWrite(self, format):
+        return int(format) != 0
+
+    def releaseRenderTarget(self, target):
+        if target is not None:
+            _target_manager.pop(id(target), None)
+        return None
+
+
+class MStateManager:
+    """The renderer's state cache: sampler states are real; blend, depth and raster states need the GPU objects."""
+
+    kCompareNever = 1
+    kCompareLess = 2
+    kCompareEqual = 3
+    kCompareLessEqual = 4
+    kCompareGreater = 5
+    kCompareNotEqual = 6
+    kCompareGreaterEqual = 7
+    kCompareAlways = 8
+
+    kNoShader = 0
+    kVertexShader = 1
+    kGeometryShader = 2
+    kPixelShader = 3
+    kHullShader = 4
+    kDomainShader = 5
+
+    def __init__(self):
+        self._blend = None
+        self._rasterizer = None
+        self._depth_stencil = None
+        self._samplers = {}
+        self._clip = None
+
+    @staticmethod
+    def className():
+        return "MStateManager"
+
+    def setBlendState(self, blendState):
+        if blendState is None:
+            _set_status(None, 1)
+            return None
+        self._blend = blendState
+        return None
+
+    def getBlendState(self, status=None):
+        _set_status(status, 0)
+        return self._blend
+
+    def setRasterizerState(self, rasterizerState):
+        self._rasterizer = rasterizerState
+        return None
+
+    def getRasterizerState(self, status=None):
+        _set_status(status, 0)
+        return self._rasterizer
+
+    def setDepthStencilState(self, depthStencilState):
+        self._depth_stencil = depthStencilState
+        return None
+
+    def getDepthStencilState(self, status=None):
+        _set_status(status, 0)
+        return self._depth_stencil
+
+    def setSamplerState(self, shader, samplerIndex, samplerState):
+        self._samplers[(int(shader), int(samplerIndex))] = samplerState
+        return None
+
+    def getSamplerState(self, shader, samplerIndex, status=None):
+        _set_status(status, 0)
+        return self._samplers.get((int(shader), int(samplerIndex)))
+
+    _sampler_states = {}
+
+    @staticmethod
+    def acquireBlendState(blendStateDesc, status=None):
+        _set_status(status, 1)
+        return None
+
+    @staticmethod
+    def releaseBlendState(state):
+        return None
+
+    @staticmethod
+    def acquireRasterizerState(rasterizerStateDesc, status=None):
+        _set_status(status, 1)
+        return None
+
+    @staticmethod
+    def releaseRasterizerState(state):
+        return None
+
+    @staticmethod
+    def acquireDepthStencilState(desc, status=None):
+        _set_status(status, 1)
+        return None
+
+    @staticmethod
+    def releaseDepthStencilState(state):
+        return None
+
+    @staticmethod
+    def getMaxSamplerCount():
+        return 16
+
+    @staticmethod
+    def acquireSamplerState(samplerStateDesc, status=None):
+        _set_status(status, 0)
+        state = MSamplerState(samplerStateDesc)
+        MStateManager._sampler_states[id(state)] = state
+        return state
+
+    @staticmethod
+    def releaseSamplerState(state):
+        if state is not None:
+            MStateManager._sampler_states.pop(id(state), None)
+        return None
+
+
+class _ClearOperation:
+    """The clear a scene render starts with: the mask, the colours and the depth/stencil values."""
+
+    kClearNone = 0
+    kClearColor = 1
+    kClearDepth = 2
+    kClearStencil = 4
+    kClearAll = ~0
+
+    def __init__(self, name="clear"):
+        self._name = name
+        self._mask = _ClearOperation.kClearColor | _ClearOperation.kClearDepth
+        self._color = [0.0, 0.0, 0.0, 1.0]
+        self._color2 = [0.0, 0.0, 0.0, 1.0]
+        self._gradient = False
+        self._depth = 1.0
+        self._stencil = 0
+
+    def name(self):
+        return self._name
+
+    def mask(self):
+        return self._mask
+
+    def clearColor(self):
+        return list(self._color)
+
+    def clearColor2(self):
+        return list(self._color2)
+
+    def clearGradient(self):
+        return self._gradient
+
+    def clearDepth(self):
+        return self._depth
+
+    def clearStencil(self):
+        return self._stencil
+
+    def setMask(self, mask):
+        self._mask = int(mask)
+        return None
+
+    def setClearColor(self, value):
+        self._color = [float(v) for v in list(value)[:4]]
+        return None
+
+    def setClearColor2(self, value):
+        self._color2 = [float(v) for v in list(value)[:4]]
+        return None
+
+    def setClearGradient(self, value):
+        self._gradient = bool(value)
+        return None
+
+    def setClearDepth(self, value):
+        self._depth = float(value)
+        return None
+
+    def setClearStencil(self, value):
+        self._stencil = int(value)
+        return None
+
+
+class MSceneRender:
+    """A scene draw operation: its filter, display and lighting overrides, and its clear operation."""
+
+    kExcludeNone = 0
+    kExcludeNurbsCurves = 1 << 0
+    kExcludeNurbsSurfaces = 1 << 1
+    kExcludeMeshes = 1 << 2
+    kExcludePlanes = 1 << 3
+    kExcludeLights = 1 << 4
+    kExcludeCameras = 1 << 5
+    kExcludeJoints = 1 << 6
+    kExcludeIkHandles = 1 << 7
+    kExcludeDeformers = 1 << 8
+    kExcludeDynamics = 1 << 9
+    kExcludeParticleInstancers = 1 << 10
+    kExcludeLocators = 1 << 11
+    kExcludeDimensions = 1 << 12
+    kExcludeSelectHandles = 1 << 13
+    kExcludePivots = 1 << 14
+    kExcludeTextures = 1 << 15
+    kExcludeGrid = 1 << 16
+    kExcludeCVs = 1 << 17
+    kExcludeHulls = 1 << 18
+    kExcludeStrokes = 1 << 19
+    kExcludeSubdivSurfaces = 1 << 20
+    kExcludeFluids = 1 << 21
+    kExcludeFollicles = 1 << 22
+    kExcludeHairSystems = 1 << 23
+    kExcludeImagePlane = 1 << 24
+    kExcludeNCloths = 1 << 25
+    kExcludeNRigids = 1 << 26
+    kExcludeDynamicConstraints = 1 << 27
+    kExcludeManipulators = 1 << 28
+    kExcludeNParticles = 1 << 29
+    kExcludeMotionTrails = 1 << 30
+    kExcludeHoldOuts = 1 << 31
+    kExcludeAll = ~0
+
+    kRenderPreSceneUIItems = 1 << 0
+    kRenderOpaqueShadedItems = 1 << 1
+    kRenderTransparentShadedItems = 1 << 2
+    kRenderShadedItems = (1 << 1) | (1 << 2)
+    kRenderPostSceneUIItems = 1 << 3
+    kRenderAllItems = ~0
+
+    kNoDisplayModeOverride = 0
+    kWireFrame = 1 << 0
+    kShaded = 1 << 1
+    kFlatShaded = 1 << 2
+    kShadeActiveOnly = 1 << 3
+    kBoundingBox = 1 << 4
+    kDefaultMaterial = 1 << 5
+    kTextured = 1 << 6
+
+    kNoLightingModeOverride = 0
+    kNoLight = 1
+    kAmbientLight = 2
+    kLightDefault = 3
+    kSelectedLights = 4
+    kSceneLights = 5
+
+    kPostEffectDisableNone = 0
+    kPostEffectDisableSSAO = 1 << 0
+    kPostEffectDisableMotionBlur = 1 << 1
+    kPostEffectDisableDOF = 1 << 2
+    kPostEffectDisableAll = ~0
+
+    kNoCullingOverride = 0
+    kCullNone = 1
+    kCullBackFaces = 2
+    kCullFrontFaces = 3
+
+    def __init__(self, name, fragmentName=""):
+        self._name = str(name)
+        self._fragment = str(fragmentName)
+        self._clear = _ClearOperation(str(name))
+
+    def preRender(self):
+        return None
+
+    def postRender(self):
+        return None
+
+    def preSceneRender(self, context):
+        return None
+
+    def postSceneRender(self, context):
+        return None
+
+    def renderFilterOverride(self):
+        return MSceneRender.kRenderAllItems
+
+    def cameraOverride(self):
+        return None
+
+    def objectSetOverride(self):
+        return None
+
+    def shaderOverride(self):
+        return None
+
+    def getObjectTypeExclusions(self):
+        return 0
+
+    def displayModeOverride(self):
+        return MSceneRender.kNoDisplayModeOverride
+
+    def lightModeOverride(self):
+        return MSceneRender.kNoLightingModeOverride
+
+    def shadowEnableOverride(self):
+        return None
+
+    def postEffectsOverride(self):
+        return MSceneRender.kPostEffectDisableNone
+
+    def cullingOverride(self):
+        return MSceneRender.kNoCullingOverride
+
+    def clearOperation(self):
+        return self._clear
+
+    def hasUIDrawables(self):
+        return False
+
+    def addPreUIDrawables(self, drawManager, frameContext):
+        return None
+
+    def addPostUIDrawables(self, drawManager, frameContext):
+        return None
+
+    def getParameters(self):
+        return None
+
+    def fragmentName(self):
+        return self._fragment
+
+    def objectTypeExclusions(self):
+        return self.getObjectTypeExclusions()
+
+
+class _SubSceneIterator:
+    def __init__(self, items, const=False):
+        self._items = list(items)
+        self._at = 0
+        self._const = const
+
+    def isDone(self):
+        return self._at >= len(self._items)
+
+    def next(self):
+        if not self.isDone():
+            self._at += 1
+        return None
+
+    def reset(self):
+        self._at = 0
+        return None
+
+    def item(self):
+        return None if self.isDone() else self._items[self._at]
+
+    def __iter__(self):
+        return iter(self._items)
+
+    def __next__(self):
+        if self.isDone():
+            raise StopIteration
+        value = self._items[self._at]
+        self._at += 1
+        return value
+
+
+class MSubSceneContainer:
+    """Render items a sub-scene keeps, by name."""
+
+    def __init__(self):
+        self._items = []
+
+    @staticmethod
+    def className():
+        return "MSubSceneContainer"
+
+    @staticmethod
+    def _name_of(item):
+        name = getattr(item, "name", None)
+        if callable(name):
+            try:
+                return str(name())
+            except Exception:
+                pass
+        return str(getattr(item, "_name", id(item)))
+
+    def add(self, item):
+        if item is None:
+            return False
+        name = MSubSceneContainer._name_of(item)
+        self._items = [(n, i) for n, i in self._items if n != name]
+        self._items.append((name, item))
+        return True
+
+    def remove(self, name):
+        name = str(name)
+        before = len(self._items)
+        self._items = [(n, i) for n, i in self._items if n != name]
+        return len(self._items) != before
+
+    def clear(self):
+        self._items = []
+        return None
+
+    def find(self, name):
+        name = str(name)
+        for n, item in self._items:
+            if n == name:
+                return item
+        return None
+
+    def count(self):
+        return len(self._items)
+
+    def getIterator(self):
+        return _SubSceneIterator([item for _n, item in self._items])
+
+    def getConstIterator(self):
+        return _SubSceneIterator([item for _n, item in self._items], True)
