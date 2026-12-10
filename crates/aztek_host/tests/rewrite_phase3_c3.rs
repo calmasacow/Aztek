@@ -580,3 +580,147 @@ fn rewrite_phase3_c3_clipboard() {
     keyframe_iter_behavior();
     clipboard_behavior();
 }
+
+fn ik_surface() {
+    expect(
+        r#"
+groups = {
+    "MFnIkEffector": "type create className",
+    "MFnIkHandle": "type create getStartJoint setStartJoint getEffector setEffector setStartJointAndEffector priority setPriority stickiness setStickiness weight setWeight poWeight setPOWeight solver setSolver className",
+    "MFnIkJoint": "type create getOrientation setOrientation getScaleOrientation setScaleOrientation getSegmentScale setSegmentScale getStiffness setStiffness getPreferredAngle setPreferredAngle getDegreesOfFreedom setDegreesOfFreedom minRotateDampXRange minRotateDampYRange minRotateDampZRange maxRotateDampXRange maxRotateDampYRange maxRotateDampZRange setMinRotateDampXRange setMinRotateDampYRange setMinRotateDampZRange setMaxRotateDampXRange setMaxRotateDampYRange setMaxRotateDampZRange minRotateDampXStrength minRotateDampYStrength minRotateDampZStrength maxRotateDampXStrength maxRotateDampYStrength maxRotateDampZStrength setMinRotateDampXStrength setMinRotateDampYStrength setMinRotateDampZStrength setMaxRotateDampXStrength setMaxRotateDampYStrength setMaxRotateDampZStrength hikJointName getHikJointName getPreferedAngle setPreferedAngle className",
+    "MFnHikEffector": "type create getPivotOffset setPivotOffset getEffColor setEffColor getAuxiliaryEffectors className",
+    "MFnIkSolver": "type maxIterations setMaxIterations tolerance setTolerance className",
+    "MIkHandleGroup": "priority solverID solverPriority setPriority setSolverID checkEffectorAtGoal solve dofCount handleCount handle className",
+    "MIkSystem": "findSolver getSolvers isGlobalSnap setGlobalSnap isGlobalSolve setGlobalSolve className",
+}
+missing = [(n, m) for n, names in groups.items() for m in names.split() if not hasattr(getattr(oma, n), m)]
+print(sum(len(names.split()) for names in groups.values()), missing)
+print([getattr(oma, n).__module__ for n in groups])
+print(oma.MFnIkJoint.__mro__[1].__name__, oma.MFnIkHandle.__mro__[1].__name__, oma.MFnIkSolver.__mro__[1].__name__)
+print(oma.MFnIkHandle.kStickyOff, oma.MFnIkHandle.kStickyOn, oma.MFnIkHandle.kSuperSticky)
+print(oma.MFnIkJoint.kXYZ, oma.MFnIkJoint.kYZX, oma.MFnIkJoint.kZXY, oma.MFnIkJoint.kXZY, oma.MFnIkJoint.kYXZ, oma.MFnIkJoint.kZYX)
+"#,
+        &[
+            "96 []",
+            "['aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim', 'aztek.OpenAztekAnim']",
+            "MFnTransform MFnTransform MFnTransform",
+            "0 1 2",
+            "0 1 2 3 4 5",
+        ],
+    );
+}
+
+fn ik_behavior() {
+    expect(
+        r#"
+cmds.newScene()
+parent = cmds.polyCube()[0]
+pobj = om.MSelectionList().add(parent).getDependNode(0)
+j = oma.MFnIkJoint()
+joint = j.create(pobj)
+print(joint.isNull(), j.type() == om.MFn.kJoint, om.MFnDagNode(joint).parent(0) == pobj)
+e = om.MEulerRotation(); j.getOrientation(e); print(round(e.x, 3), round(e.y, 3), round(e.z, 3))
+print(j.setOrientation(om.MEulerRotation(0.0, math.pi / 2, 0.0)).statusCode())
+q = om.MQuaternion(); j.getOrientation(q); print(round(q.x, 3), round(q.y, 3), round(q.z, 3))
+rot = []; order = om.MScriptUtil(); order.createFromInt(0); op = order.asIntPtr()
+print(j.getOrientation(rot, op).statusCode(), round(rot[1], 3), om.MScriptUtil.getInt(op))
+print(j.setOrientation([0.0, math.pi / 4, 0.0, 0]).statusCode(), round(om.MEulerRotation(j.getOrientation()).y, 3))
+print(j.setScaleOrientation(om.MEulerRotation(0.1, 0.0, 0.0)).statusCode(), round(j.getScaleOrientation().x, 3))
+scale = []; print(j.getSegmentScale(scale).statusCode(), scale, j.setSegmentScale([2.0, 2.0, 2.0]).statusCode(), j.getSegmentScale())
+stiff = []; print(j.getStiffness(stiff).statusCode(), stiff, j.setStiffness([10.0, 20.0, 30.0]).statusCode(), j.getStiffness())
+pref = []; print(j.getPreferredAngle(pref).statusCode(), pref, j.setPreferedAngle([0.0, 0.2, 0.0]).statusCode(), round(j.getPreferedAngle()[1], 3))
+ux = om.MScriptUtil(); ux.createFromInt(0); px = ux.asIntPtr()
+uy = om.MScriptUtil(); uy.createFromInt(0); py = uy.asIntPtr()
+uz = om.MScriptUtil(); uz.createFromInt(0); pz = uz.asIntPtr()
+j.setDegreesOfFreedom(True, False, True)
+print(j.getDegreesOfFreedom(px, py, pz).statusCode(), om.MScriptUtil.getInt(px), om.MScriptUtil.getInt(py), om.MScriptUtil.getInt(pz))
+print(j.minRotateDampXRange(), j.maxRotateDampYStrength(), j.hikJointName())
+try:
+    j.setMinRotateDampXRange(1.0)
+except RuntimeError as ex:
+    print("damping" in str(ex))
+nik = om.MString(); print(j.getHikJointName(nik).statusCode(), str(nik))
+
+eff = oma.MFnIkEffector()
+made = eff.create(joint)
+print(made.isNull(), eff.type() == om.MFn.kIkEffector)
+hik = oma.MFnHikEffector()
+try:
+    hik.create()
+except RuntimeError as ex:
+    print("hikEffector" in str(ex))
+
+cmds.select(cl=True)
+j1 = cmds.joint(p=(0, 0, 0)); j2 = cmds.joint(p=(0, 2, 0))
+p1 = om.MSelectionList().add(j1).getDagPath(0); p2 = om.MSelectionList().add(j2).getDagPath(0)
+h = oma.MFnIkHandle()
+handle = h.create(p1, p2)
+print(handle.isNull(), h.type() == om.MFn.kIkHandle)
+start = om.MDagPath(); print(h.getStartJoint(start).statusCode(), start.partialPathName())
+end = om.MDagPath(); print(h.getEffector(end).statusCode(), end.partialPathName())
+print(h.setStartJoint(p1).statusCode(), h.setStartJointAndEffector(p1, p2).statusCode())
+print(h.priority(), h.setPriority(3).statusCode(), h.priority())
+print(round(h.weight(), 3), h.setWeight(0.5).statusCode(), round(h.weight(), 3))
+print(round(h.poWeight(), 3), h.setPOWeight(0.25).statusCode(), round(h.poWeight(), 3))
+print(h.stickiness(), h.setStickiness(oma.MFnIkHandle.kStickyOn).statusCode(), h.stickiness())
+try:
+    h.setStickiness(oma.MFnIkHandle.kSuperSticky)
+except RuntimeError as ex:
+    print("SuperSticky" in str(ex) or "super sticky" in str(ex))
+print(om.MFnDependencyNode(h.solver()).name(), h.setSolver("ikSCsolver").statusCode(), om.MFnDependencyNode(h.solver()).name())
+grp = oma.MIkHandleGroup([handle])
+print(grp.handleCount(), grp.dofCount(), grp.priority(), grp.setPriority(2).statusCode(), grp.solverPriority(), grp.solverID())
+print(grp.setSolverID(7).statusCode(), grp.solverID(), grp.solve().statusCode(), grp.checkEffectorAtGoal())
+print(om.MFnDependencyNode(grp.handle(0)).name() == om.MFnDependencyNode(handle).name())
+
+system = oma.MIkSystem()
+names = om.MStringArray(); print(system.getSolvers(names).statusCode(), names.length() > 0)
+print(system.findSolver("ikRPsolver").isNull(), system.findSolver("noSuchSolver").isNull())
+print(system.setGlobalSolve(False).statusCode(), system.isGlobalSolve(), system.setGlobalSolve(True).statusCode(), system.isGlobalSolve())
+print(system.setGlobalSnap(False).statusCode(), system.isGlobalSnap(), system.setGlobalSnap(True).statusCode(), system.isGlobalSnap())
+"#,
+        &[
+            "False True True",
+            "0.0 0.0 0.0",
+            "0",
+            "0.0 0.707 0.0",
+            "0 1.571 1",
+            "0 0.785",
+            "0 0.05",
+            "0 [1.0, 1.0, 1.0] 0 [2.0, 2.0, 2.0]",
+            "0 [0.0, 0.0, 0.0] 0 [10.0, 20.0, 30.0]",
+            "0 [0.0, 0.0, 0.0] 0 0.2",
+            "0 1 0 1",
+            "0.0 0.0 ",
+            "True",
+            "0 ",
+            "False True",
+            "True",
+            "False True",
+            "0 joint2",
+            "0 effector1",
+            "0 0",
+            "1 0 3",
+            "1.0 0 0.5",
+            "1.0 0 0.25",
+            "0 0 1",
+            "True",
+            "ikRPsolver 0 ikSCsolver",
+            "1 3 0 0 2 0",
+            "0 7 0 False",
+            "True",
+            "0 True",
+            "False True",
+            "0 False 0 True",
+            "0 False 0 True",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c3_ik() {
+    aztek_init();
+    expect("import math\nimport maya.cmds as cmds\nimport maya.OpenMaya as om\nimport maya.OpenMayaAnim as oma\ncmds.newScene()", &[]);
+    ik_surface();
+    ik_behavior();
+}

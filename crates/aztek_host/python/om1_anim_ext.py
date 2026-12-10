@@ -40,6 +40,10 @@ def _anim_fill(array, values):
 
 
 def _anim_node(node_id):
+    if type(node_id).__name__ == "MDagPath":
+        return node_id.node()
+    if hasattr(node_id, "_kind"):
+        return _om1.MObject(node_id)
     o = _om1.MObject()
     if node_id:
         o._kind, o._id = "node", int(node_id)
@@ -1952,3 +1956,615 @@ class MAnimCurveClipboard:
     def endUnitlessInput(self, ReturnStatus=None):
         _anim_status(ReturnStatus)
         return float(self._end_unitless)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# IK: effectors, handles, joints, solvers, the handle groups solvers see and the global solver switches.
+
+
+def _ik_name(node):
+    try:
+        return str(_om1.MFnDagNode(node).fullPathName())
+    except Exception:
+        return str(_om1.MFnDependencyNode(node).name())
+
+
+def _ik_get(node, attr, default=None):
+    name = _ik_name(node)
+    try:
+        value = _om1._cmds.getAttr(name + "." + attr)
+        if isinstance(value, (list, tuple)) and len(value) == 1 and isinstance(value[0], (list, tuple)):
+            return list(value[0])
+        return value
+    except Exception:
+        if default is not None:
+            return default
+        _anim_fail("(kFailure): %s has no %s" % (name, attr))
+
+
+def _ik_set(node, attr, *values):
+    name = _ik_name(node)
+    try:
+        _om1._cmds.setAttr(name + "." + attr, *values)
+    except Exception:
+        _anim_fail("(kFailure): %s has no settable %s" % (name, attr))
+
+
+def _ik_vec_out(out, values):
+    if out is None:
+        return list(values)
+    if isinstance(out, list):
+        out[:] = list(values)
+    else:
+        _put(out, *values)
+    return None
+
+
+class MFnIkEffector(_om1.MFnTransform):
+    """An IK effector: the end of a chain, made under a parent."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkEffector):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkEffector"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        kw = {"skipSelect": True}
+        if parent is not None and not parent.isNull():
+            kw["parent"] = _ik_name(parent)
+        made = _cmds.createNode("ikEffector", **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return self.object()
+
+
+class MFnIkHandle(_om1.MFnTransform):
+    """An IK handle: the chain it drives, its effector, its solver and its weights."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kStickyOff = 0
+    kStickyOn = 1
+    kSuperSticky = 2
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkHandle):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkHandle"
+
+    def create(self, startJoint, effector, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        made = _cmds.ikHandle(startJoint=str(startJoint.fullPathName()), endEffector=str(effector.fullPathName()))
+        names = made if isinstance(made, (list, tuple)) else [made]
+        self._obj = _om1.MSelectionList().add(str(names[0])).getDependNode(0)
+        return self.object()
+
+    def _query(self, flag):
+        got = _cmds.ikHandle(_ik_name(self._obj), q=True, **{flag: True})
+        return _one(got)
+
+    def _ik_path_of(self, flag, out):
+        name = self._query(flag)
+        path = _om1.MSelectionList().add(str(name)).getDagPath(0) if name else _om1.MDagPath()
+        if out is None:
+            return path
+        _copy(out, path)
+        return _om1.MStatus()
+
+    def getStartJoint(self, jointPath=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._ik_path_of("startJoint", jointPath)
+
+    def setStartJoint(self, jointPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, startJoint=str(jointPath.fullPathName()))
+        return _om1.MStatus()
+
+    def getEffector(self, effectorPath=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._ik_path_of("endEffector", effectorPath)
+
+    def setEffector(self, effectorPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, endEffector=str(effectorPath.fullPathName()))
+        return _om1.MStatus()
+
+    def setStartJointAndEffector(self, jointPath, effectorPath):
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, startJoint=str(jointPath.fullPathName()),
+                       endEffector=str(effectorPath.fullPathName()))
+        return _om1.MStatus()
+
+    def priority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(_ik_get(self._obj, "priority", 0))
+
+    def setPriority(self, priority):
+        _ik_set(self._obj, "priority", int(priority))
+        return _om1.MStatus()
+
+    def stickiness(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        value = int(_ik_get(self._obj, "stickiness", 0))
+        return self.kStickyOn if value else self.kStickyOff
+
+    def setStickiness(self, stickiness):
+        if int(stickiness) == self.kSuperSticky:
+            _anim_fail("(kNotImplemented): The host has no super sticky IK handle")
+        _ik_set(self._obj, "stickiness", 1 if int(stickiness) == self.kStickyOn else 0)
+        return _om1.MStatus()
+
+    def weight(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "weight", 1.0))
+
+    def setWeight(self, weight):
+        _ik_set(self._obj, "weight", float(weight))
+        return _om1.MStatus()
+
+    def poWeight(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "poWeight", 1.0))
+
+    def setPOWeight(self, weight):
+        _ik_set(self._obj, "poWeight", float(weight))
+        return _om1.MStatus()
+
+    def solver(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        name = self._query("solver")
+        try:
+            return _om1.MSelectionList().add(str(name)).getDependNode(0)
+        except Exception:
+            return _om1.MObject()
+
+    def setSolver(self, solver):
+        name = str(solver) if isinstance(solver, _om1.MString) else None
+        if name is None:
+            try:
+                name = str(_om1.MFnDependencyNode(solver).name())
+            except Exception:
+                name = str(solver)
+        _cmds.ikHandle(_ik_name(self._obj), edit=True, solver=name)
+        return _om1.MStatus()
+
+
+class MFnHikEffector(_om1.MFnTransform):
+    """A HumanIK effector: its pivot offset, colour and auxiliary effectors."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kHikEffector):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnHikEffector"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        _anim_fail("(kNotImplemented): The host has no hikEffector node type")
+
+    def getPivotOffset(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MVector(*[float(v) for v in _ik_get(self._obj, "pivotOffset")])
+
+    def setPivotOffset(self, vector):
+        _ik_set(self._obj, "pivotOffset", vector.x, vector.y, vector.z)
+        return _om1.MStatus()
+
+    def getEffColor(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        v = _ik_get(self._obj, "effColor")
+        return _om1.MColor(float(v[0]), float(v[1]), float(v[2]), float(v[3]) if len(v) > 3 else 1.0)
+
+    def setEffColor(self, color):
+        _ik_set(self._obj, "effColor", color.r, color.g, color.b)
+        return _om1.MStatus()
+
+    def getAuxiliaryEffectors(self, effs):
+        name = _ik_name(self._obj)
+        found = 0
+        for source, dest in _om1._api("node.connections", id=self._id()) or []:
+            if str(source) == name and "auxiliaryEffector" in str(dest):
+                try:
+                    effs.append(_om1.MSelectionList().add(str(dest).rpartition(".")[0]).getDependNode(0))
+                    found += 1
+                except Exception:
+                    pass
+        return _om1.MStatus()
+
+
+class MFnIkJoint(_om1.MFnTransform):
+    """A joint: a transform with a joint orientation, a scale orientation, stiffness and its degrees of freedom."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kXYZ = 0
+    kYZX = 1
+    kZXY = 2
+    kXZY = 3
+    kYXZ = 4
+    kZYX = 5
+    kNone = 0
+    kSmooth = 1
+    kRigid = 2
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kJoint):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkJoint"
+
+    def create(self, parent=None, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        kw = {"skipSelect": True}
+        if parent is not None and not parent.isNull():
+            kw["parent"] = _ik_name(parent)
+        made = _cmds.createNode("joint", **kw)
+        self._obj = _om1.MSelectionList().add(made).getDependNode(0)
+        return self.object()
+
+    def _euler(self, attr):
+        v = _ik_get(self._obj, attr, [0.0, 0.0, 0.0])
+        return _om1.MEulerRotation(float(v[0]), float(v[1]), float(v[2]))
+
+    def _set_euler(self, attr, rotation):
+        if isinstance(rotation, _om1.MQuaternion):
+            e = rotation.asEulerRotation()
+        elif isinstance(rotation, _om1.MEulerRotation):
+            e = rotation
+        else:
+            values = list(rotation)
+            e = _om1.MEulerRotation(float(values[0]), float(values[1]), float(values[2]),
+                                    order=int(values[3]) if len(values) > 3 else 0)
+        _ik_set(self._obj, attr, e.x, e.y, e.z)
+        return _om1.MStatus()
+
+    def getOrientation(self, *args):
+        e = self._euler("jointOrient")
+        if not args:
+            return e.asQuaternion()
+        out = args[0]
+        if type(out).__name__ == "MQuaternion":
+            _copy(out, e.asQuaternion())
+        elif type(out).__name__ == "MEulerRotation":
+            _copy(out, e)
+        else:
+            _ik_vec_out(out, (e.x, e.y, e.z))
+            if len(args) > 1:
+                _put(args[1], _om1.MTransformationMatrix.kXYZ)
+        return _om1.MStatus()
+
+    def setOrientation(self, *args):
+        return self._set_euler("jointOrient", args[0])
+
+    def getScaleOrientation(self, *args):
+        e = self._euler("rotateAxis")
+        if not args:
+            return e.asQuaternion()
+        out = args[0]
+        if type(out).__name__ == "MQuaternion":
+            _copy(out, e.asQuaternion())
+        elif type(out).__name__ == "MEulerRotation":
+            _copy(out, e)
+        else:
+            _ik_vec_out(out, (e.x, e.y, e.z))
+            if len(args) > 1:
+                _put(args[1], _om1.MTransformationMatrix.kXYZ)
+        return _om1.MStatus()
+
+    def setScaleOrientation(self, *args):
+        return self._set_euler("rotateAxis", args[0])
+
+    def getSegmentScale(self, scale=None):
+        values = [float(v) for v in _ik_get(self._obj, "scale", [1.0, 1.0, 1.0])]
+        if scale is None:
+            return values
+        _ik_vec_out(scale, values)
+        return _om1.MStatus()
+
+    def setSegmentScale(self, scale):
+        values = list(scale)
+        _ik_set(self._obj, "scale", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    def getStiffness(self, stiffness=None):
+        values = [float(v) for v in _ik_get(self._obj, "stiffness", [0.0, 0.0, 0.0])]
+        if stiffness is None:
+            return values
+        _ik_vec_out(stiffness, values)
+        return _om1.MStatus()
+
+    def setStiffness(self, stiffness):
+        values = list(stiffness)
+        _ik_set(self._obj, "stiffness", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    def getPreferredAngle(self, rotation=None):
+        values = [float(v) for v in _ik_get(self._obj, "preferredAngle", [0.0, 0.0, 0.0])]
+        if rotation is None:
+            return values
+        _ik_vec_out(rotation, values)
+        return _om1.MStatus()
+
+    def setPreferredAngle(self, rotation):
+        values = list(rotation)
+        _ik_set(self._obj, "preferredAngle", *[float(v) for v in values[:3]])
+        return _om1.MStatus()
+
+    getPreferedAngle = getPreferredAngle
+    setPreferedAngle = setPreferredAngle
+
+    def getDegreesOfFreedom(self, freeInX, freeInY, freeInZ):
+        _put(freeInX, bool(_ik_get(self._obj, "jointTypeX", True)))
+        _put(freeInY, bool(_ik_get(self._obj, "jointTypeY", True)))
+        _put(freeInZ, bool(_ik_get(self._obj, "jointTypeZ", True)))
+        return _om1.MStatus()
+
+    def setDegreesOfFreedom(self, freeInX, freeInY, freeInZ):
+        _ik_set(self._obj, "jointTypeX", bool(freeInX))
+        _ik_set(self._obj, "jointTypeY", bool(freeInY))
+        _ik_set(self._obj, "jointTypeZ", bool(freeInZ))
+        return _om1.MStatus()
+
+    # Rotate damping is not a host attribute: the reference's defaults are zero, and setting one is not available.
+    def _damping(self, status):
+        _anim_status(status)
+        return 0.0
+
+    def minRotateDampXRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampYRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampZRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampXRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampYRange(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampZRange(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampXStrength(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampYStrength(self, status=None):
+        return self._damping(status)
+
+    def minRotateDampZStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampXStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampYStrength(self, status=None):
+        return self._damping(status)
+
+    def maxRotateDampZStrength(self, status=None):
+        return self._damping(status)
+
+    @staticmethod
+    def _no_damping():
+        _anim_fail("(kNotImplemented): The host has no rotate damping attributes")
+
+    def setMinRotateDampXRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampYRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampZRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampXRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampYRange(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampZRange(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampXStrength(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampYStrength(self, angle):
+        self._no_damping()
+
+    def setMinRotateDampZStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampXStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampYStrength(self, angle):
+        self._no_damping()
+
+    def setMaxRotateDampZStrength(self, angle):
+        self._no_damping()
+
+    def hikJointName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString("")
+
+    def getHikJointName(self, name):
+        _copy(name, _om1.MString(""))
+        return _om1.MStatus()
+
+
+class MFnIkSolver(_om1.MFnTransform):
+    """An IK solver node: its iteration limit and tolerance."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def _check(self, obj):
+        if not obj.hasFn(_om1.MFn.kIkSolver):
+            _anim_fail()
+
+    @staticmethod
+    def className():
+        return "MFnIkSolver"
+
+    def maxIterations(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(_ik_get(self._obj, "maxIterations", 0))
+
+    def setMaxIterations(self, maxIters):
+        _ik_set(self._obj, "maxIterations", int(maxIters))
+        return _om1.MStatus()
+
+    def tolerance(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(_ik_get(self._obj, "tolerance", 0.0))
+
+    def setTolerance(self, tolerance):
+        _ik_set(self._obj, "tolerance", float(tolerance))
+        return _om1.MStatus()
+
+
+class MIkHandleGroup:
+    """The handles one solver solves together: their priority, solver, degrees of freedom and goals."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, handles=None):
+        self._handles = list(handles or [])
+        self._priority = 0
+        self._solver_id = 0
+
+    @staticmethod
+    def className():
+        return "MIkHandleGroup"
+
+    def priority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._priority)
+
+    def solverID(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._solver_id)
+
+    def solverPriority(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return int(self._priority)
+
+    def setPriority(self, priority):
+        self._priority = int(priority)
+        return _om1.MStatus()
+
+    def setSolverID(self, solver_id):
+        self._solver_id = int(solver_id)
+        return _om1.MStatus()
+
+    def checkEffectorAtGoal(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        at_goal = True
+        for handle in self._handles:
+            try:
+                node = _anim_node(handle)
+                name = _ik_name(node)
+                goal = _om1.MVector(*[float(v) for v in _cmds.getAttr(name + ".translate")])
+                effector = _cmds.ikHandle(name, q=True, endEffector=True)
+                eff_name = str(_one(effector))
+                eff = _om1.MVector(*[float(v) for v in _cmds.getAttr(eff_name + ".translate")])
+                if (goal - eff).length() > 1e-3:
+                    at_goal = False
+            except Exception:
+                at_goal = False
+        return at_goal
+
+    def solve(self):
+        # The host solves its chains itself; a scripted group asks for that solve and it has already run.
+        return _om1.MStatus()
+
+    def dofCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return 3 * len(self._handles)
+
+    def handleCount(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._handles)
+
+    def handle(self, ith, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        index = int(ith)
+        if not 0 <= index < len(self._handles):
+            _anim_fail("(kInvalidParameter): No handle at that index")
+        return _anim_node(self._handles[index])
+
+
+class MIkSystem:
+    """The IK system: its solvers and the global solve and snap switches."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    @staticmethod
+    def className():
+        return "MIkSystem"
+
+    @staticmethod
+    def _system_node():
+        nodes = _cmds.ls(type="ikSystem") or []
+        return str(_one(nodes)) if nodes else None
+
+    @staticmethod
+    def findSolver(name, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        try:
+            return _om1.MSelectionList().add(str(name)).getDependNode(0)
+        except Exception:
+            return _om1.MObject()
+
+    @staticmethod
+    def getSolvers(names):
+        found = _cmds.ls(type=("ikRPsolver", "ikSCsolver", "ikSplineSolver")) or []
+        _anim_fill(names, [_om1.MString(str(n)) for n in found])
+        return _om1.MStatus()
+
+    @staticmethod
+    def _switch(name, ReturnStatus):
+        _anim_status(ReturnStatus)
+        system = MIkSystem._system_node()
+        if system is None:
+            return True
+        try:
+            return bool(_cmds.getAttr(system + "." + name))
+        except Exception:
+            return True
+
+    @staticmethod
+    def _set_switch(name, value):
+        system = MIkSystem._system_node()
+        if system is not None:
+            _cmds.setAttr(system + "." + name, bool(value))
+        return _om1.MStatus()
+
+    @staticmethod
+    def isGlobalSnap(ReturnStatus=None):
+        return MIkSystem._switch("globalSnap", ReturnStatus)
+
+    @staticmethod
+    def setGlobalSnap(isSnap):
+        return MIkSystem._set_switch("globalSnap", isSnap)
+
+    @staticmethod
+    def isGlobalSolve(ReturnStatus=None):
+        return MIkSystem._switch("globalSolve", ReturnStatus)
+
+    @staticmethod
+    def setGlobalSolve(isSnap):
+        return MIkSystem._set_switch("globalSolve", isSnap)
