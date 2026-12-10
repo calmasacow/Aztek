@@ -752,3 +752,122 @@ print(mgr.clearEffectCache(), mgr.removeEffectFromCache("file.fx", "tech"), mgr.
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_render_util_and_utilities() {
+    aztek_init();
+    expect(
+        r#"
+import os
+import maya.OpenMayaRender as mr
+
+print(mr.MRenderUtil.kNotRendering, mr.MRenderUtil.kBatchRender, mr.MRenderUtil.kInteractiveRender, mr.MRenderUtil.kIprRender, mr.MRenderUtil.kHardwareRender)
+print(mr.MRenderUtil.kAll, mr.MRenderUtil.kColorOnly, mr.MRenderUtil.kShadowOnly, mr.MRenderUtil.kAmbientOnly, mr.MRenderUtil.kDiffuseOnly, mr.MRenderUtil.kSpecularOnly)
+print(mr.MRenderUtil.mayaRenderState(), mr.MRenderUtil.renderPass(), mr.MRenderUtil.generatingIprFile(), mr.MRenderUtil.inCurrentRenderLayer(None))
+print(mr.MRenderUtil.relativeFileName(os.path.join(os.getcwd(), "crates", "x.ma")))
+print(mr.MRenderUtil.noiseTableSize(), mr.MRenderUtil.noiseTableCubeSide(), round(mr.MRenderUtil.valueInNoiseTable(0), 6), round(mr.MRenderUtil.valueInNoiseTable(256), 6))
+print(round(mr.MRenderUtil.noise1(0.5), 6), round(mr.MRenderUtil.noise2(0.5, 0.5), 6), round(mr.MRenderUtil.noise3(0.5, 0.5, 0.5), 6), round(mr.MRenderUtil.noise4(0.5, 0.5, 0.5, 0.5, 4), 6))
+print(mr.MRenderUtil.noise1(0.5) == mr.MRenderUtil.noise1(0.5), 0.0 <= mr.MRenderUtil.noise1(0.25) <= 1.0)
+path = "/tmp/opencode/c2_tex.ma"
+open(path, "w").write("x")
+print(mr.MRenderUtil.exactFileTextureName(path) == path)
+out = []
+print(mr.MRenderUtil.exactFileTextureName(path, False, "", out), out == [path])
+os.remove(path)
+print(mr.MRenderUtil.mainBeautyPassName(), mr.MRenderUtil.mainBeautyPassCustomTokenString())
+try:
+    mr.MRenderUtil.raytrace(None, None, None, None, 0, None, None)
+    print("raytraced")
+except RuntimeError:
+    print("no raytrace")
+print(mr.MRenderUtil.renderObjectItem(None, None), mr.MRenderUtil.getCommonRenderSettings(None), mr.MRenderUtil.sendRenderProgressInfo("x", 10))
+print(mr.MRenderUtilities.kPerspectiveCamera, mr.MRenderUtilities.kOrthogonalCameraWithMargin, mr.MRenderUtilities.kOrthogonalCameraCloseUp, mr.MRenderUtilities.kDefaultLights, mr.MRenderUtilities.kSwatchLight, mr.MRenderUtilities.kAmbientLight)
+r = [0]; g = [0]; b = [0]; a = [0]
+print(mr.MRenderUtilities.swatchBackgroundColor(r, g, b, a), r[0], g[0], b[0], a[0])
+print(mr.MRenderUtilities.acquireSwatchDrawContext(), mr.MRenderUtilities.acquireUVTextureDrawContext(), mr.MRenderUtilities.releaseDrawContext(None))
+try:
+    mr.MRenderUtilities.blitTargetToImage(None, None)
+    print("blitted")
+except RuntimeError:
+    print("no blit")
+"#,
+        &[
+            "0 1 2 3 4",
+            "0 1 2 3 4 5",
+            "0 0 False True",
+            "crates/x.ma",
+            "256 16 0.678286 0.678286",
+            "0.817897 0.671984 0.553704 0.575156",
+            "True True",
+            "True",
+            "/tmp/opencode/c2_tex.ma True",
+            "beauty %mainBeautyPass",
+            "no raytrace",
+            "None None None",
+            "0 1 2 0 1 2",
+            "None 0.2 0.2 0.2 1.0",
+            "None None None",
+            "no blit",
+        ],
+    );
+}
+
+#[test]
+fn rewrite_phase3_c2_renderer() {
+    aztek_init();
+    expect(
+        r#"
+import maya.OpenMayaRender as mr
+
+r = mr.MRenderer.theRenderer()
+print(r is mr.MRenderer.theRenderer(), r.drawAPI(), r.drawAPIIsOpenGL(), r.drawAPIVersion())
+w = [0]; h = [0]
+r.GPUmaximumOutputTargetSize(w, h)
+print(w[0], h[0])
+print(r.GPUDeviceHandle(), r.GPUmaximumVertexBufferSize(), r.GPUmaximumPrimitiveCount(), r.GPUtotalMemorySize(), r.GPUUsedMemorySize(0))
+print(type(r.getShaderManager()).__name__, type(r.getTextureManager()).__name__, type(r.getRenderTargetManager()).__name__, r.getFragmentManager())
+class Override:
+    def name(self):
+        return "ov"
+o = Override()
+print(r.registerOverride(o) is None, r.findRenderOverride("ov") is o, r.renderOverrideCount())
+print(r.setRenderOverrideName("ov") is None, r.activeRenderOverride(), r.renderOverrideName())
+print(r.deregisterOverride(o) is None, r.renderOverrideCount(), r.activeRenderOverride())
+print(r.copyTargetToScreen(None), r.render("x", None, 0))
+w = [0]; h = [0]
+r.setOutputTargetOverrideSize(1024, 768)
+r.getOutputTargetOverrideSize(w, h)
+print(w[0], h[0])
+r.unsetOutputTargetOverrideSize()
+w = [0]; h = [0]
+r.outputTargetSize(w, h)
+print(w[0], h[0])
+print(r.setLightRequiresShadows(None, True))
+print(r.addNotification(None, "n", "post", None) is None, r.notificationCount("post"), r.removeNotification("n", "post") is None, r.notificationCount("post"))
+print(r.presentOnScreen(), r.setPresentOnScreen(False) is None, r.presentOnScreen(), r.useGradient())
+print(r.clearColor().r, r.clearColor2().g)
+print(r.holdGPUMemory(10, None), r.releaseGPUMemory(10))
+print(r.getStandardViewportOperations([]))
+print(r.disableChangeManagementUntilNextRefresh(), r.setGeometryDrawDirty(None), r.needEvaluateAllLights(), r.setLightsAndShadowsDirty())
+"#,
+        &[
+            "True 0 False 1",
+            "16384 16384",
+            "None 1048576 1048576 0 0",
+            "MShaderManager MTextureManager MRenderTargetManager None",
+            "True True 1",
+            "True ov ov",
+            "True 0 ",
+            "False False",
+            "1024 768",
+            "0 0",
+            "True",
+            "True 1 True 0",
+            "True True False False",
+            "0.0 0.0",
+            "None None",
+            "None",
+            "None None None None",
+        ],
+    );
+}

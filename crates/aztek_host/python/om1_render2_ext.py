@@ -2499,3 +2499,514 @@ class MShaderManager:
     @staticmethod
     def getLastErrorSource(displayLineNumber=False, filterSource=False, numSurroundingLines=2):
         return ""
+
+
+def _noise_value(index):
+    h = (int(index) * 374761393 + 668265263) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777215.0
+
+
+def _smooth(t):
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _lattice_noise(coords):
+    import math as _m
+    n = len(coords)
+    base = [_m.floor(c) for c in coords]
+    talk = [_smooth(c - b) for c, b in zip(coords, base)]
+    total = 0.0
+    for corner in range(1 << n):
+        bits = corner
+        index = 0
+        weight = 1.0
+        for axis in range(n):
+            on = (bits >> axis) & 1
+            index = (index * 73856093) ^ ((base[axis] + on) * 19349663)
+            weight *= talk[axis] if on else (1.0 - talk[axis])
+        total += _noise_value(index) * weight
+    return total
+
+
+class MRenderUtil:
+    """Render-side helpers: render state, file texture names and the noise table."""
+
+    kNotRendering = 0
+    kBatchRender = 1
+    kInteractiveRender = 2
+    kIprRender = 3
+    kHardwareRender = 4
+
+    kAll = 0
+    kColorOnly = 1
+    kShadowOnly = 2
+    kAmbientOnly = 3
+    kDiffuseOnly = 4
+    kSpecularOnly = 5
+
+    @staticmethod
+    def className():
+        return "MRenderUtil"
+
+    @staticmethod
+    def mayaRenderState():
+        return MRenderUtil.kNotRendering
+
+    @staticmethod
+    def renderPass():
+        return MRenderUtil.kAll
+
+    @staticmethod
+    def generatingIprFile():
+        return False
+
+    @staticmethod
+    def inCurrentRenderLayer(objectPath, status=None):
+        _set_status(status, 0)
+        return True
+
+    @staticmethod
+    def relativeFileName(absFileName, status=None):
+        import os as _os
+        try:
+            value = _os.path.relpath(str(absFileName))
+            _set_status(status, 0)
+            return value
+        except Exception:
+            _set_status(status, 1)
+            return str(absFileName)
+
+    @staticmethod
+    def _resolve_texture(baseName, useFrameExt=False, currentFrameExt="", contextNodeFullName=""):
+        import glob as _glob
+        import os as _os
+        name = str(baseName)
+        if _os.path.exists(name):
+            return name
+        if useFrameExt:
+            root, ext = _os.path.splitext(name)
+            matches = sorted(_glob.glob(root + "*" + ext))
+            if matches:
+                return matches[0]
+            if currentFrameExt:
+                candidate = root + "." + str(currentFrameExt) + ext
+                if _os.path.exists(candidate):
+                    return candidate
+        return name
+
+    @staticmethod
+    def exactFileTextureName(*args, **kwargs):
+        status = kwargs.get("status")
+        result = None
+        if args and hasattr(args[0], "_kind"):
+            node = args[0]
+            try:
+                import aztek.OpenAztek as _om1
+                plug = _om1.MFnDependencyNode(node).findPlug("fileTextureName", False)
+                result = MRenderUtil._resolve_texture(plug.asString())
+            except Exception:
+                result = ""
+        elif args:
+            base = str(args[0])
+            use_frame = bool(args[1]) if len(args) > 1 else False
+            frame = str(args[2]) if len(args) > 2 else ""
+            context = str(args[3]) if len(args) > 3 else ""
+            result = MRenderUtil._resolve_texture(base, use_frame, frame, context)
+        _set_status(status, 0 if result else 1)
+        for out in args[1:]:
+            if isinstance(out, (bool, str, int, float)) or out is None:
+                continue
+            if hasattr(out, "append"):
+                try:
+                    out.clear()
+                    out.append(result or "")
+                    break
+                except Exception:
+                    try:
+                        out[:] = [result or ""]
+                        break
+                    except Exception:
+                        pass
+        return result
+
+    @staticmethod
+    def exactImagePlaneFileName(*args, **kwargs):
+        node = args[0] if args else None
+        try:
+            import aztek.OpenAztek as _om1
+            plug = _om1.MFnDependencyNode(node).findPlug("imageName", False)
+            return MRenderUtil._resolve_texture(plug.asString())
+        except Exception:
+            _set_status(kwargs.get("status"), 1)
+            return ""
+
+    @staticmethod
+    def exactFileTextureUvTileData(fileNode, tilePaths=None, tilePositions=None, status=None):
+        _fill_strings(tilePaths, [])
+        if tilePositions is not None:
+            try:
+                tilePositions.clear()
+            except Exception:
+                try:
+                    del tilePositions[:]
+                except Exception:
+                    pass
+        _set_status(status, 1)
+        return False
+
+    @staticmethod
+    def convertPsdFile(fileNode, forExport=False, status=None):
+        _set_status(status, 1)
+        return ""
+
+    @staticmethod
+    def raytrace(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no raytracer in the host")
+
+    @staticmethod
+    def raytraceFirstGeometryIntersections(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no raytracer in the host")
+
+    @staticmethod
+    def sampleShadingNetwork(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no shading network sampler in the host")
+
+    @staticmethod
+    def eval2dTexture(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no 2D texture evaluator in the host")
+
+    @staticmethod
+    def renderObjectItem(objectId, item):
+        return None
+
+    @staticmethod
+    def getCommonRenderSettings(rgData):
+        return None
+
+    @staticmethod
+    def sendRenderProgressInfo(pixFile, percentageDone):
+        return None
+
+    @staticmethod
+    def mainBeautyPassName():
+        return "beauty"
+
+    @staticmethod
+    def mainBeautyPassCustomTokenString():
+        return "%mainBeautyPass"
+
+    @staticmethod
+    def diffuseReflectance(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no light data")
+
+    @staticmethod
+    def maximumSpecularReflection(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no light data")
+
+    @staticmethod
+    def lightAttenuation(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no light data")
+
+    @staticmethod
+    def hemisphereCoverage(*args, **kwargs):
+        raise RuntimeError("(kNotImplemented): There is no light data")
+
+    @staticmethod
+    def noiseTableSize():
+        return 256
+
+    @staticmethod
+    def noiseTableCubeSide():
+        return 16
+
+    @staticmethod
+    def valueInNoiseTable(index):
+        return _noise_value(int(index) % 256)
+
+    @staticmethod
+    def noise1(x):
+        return _lattice_noise([float(x)])
+
+    @staticmethod
+    def noise2(x, y):
+        return _lattice_noise([float(x), float(y)])
+
+    @staticmethod
+    def noise3(x, y, z):
+        return _lattice_noise([float(x), float(y), float(z)])
+
+    @staticmethod
+    def noise4(x, y, z, t, numTimeSteps=1):
+        steps = max(1, int(numTimeSteps))
+        return _lattice_noise([float(x), float(y), float(z), float(t) * steps])
+
+
+class MRenderUtilities:
+    """Rendering conveniences a swatch or material viewer uses; the draw calls need the GPU."""
+
+    kPerspectiveCamera = 0
+    kOrthogonalCameraWithMargin = 1
+    kOrthogonalCameraCloseUp = 2
+
+    kDefaultLights = 0
+    kSwatchLight = 1
+    kAmbientLight = 2
+
+    @staticmethod
+    def className():
+        return "MRenderUtilities"
+
+    @staticmethod
+    def acquireSwatchDrawContext(colorTarget=None, depthTarget=None):
+        return None
+
+    @staticmethod
+    def acquireUVTextureDrawContext(colorTarget=None, depthTarget=None):
+        return None
+
+    @staticmethod
+    def releaseDrawContext(context, releaseTargets=True):
+        return None
+
+    @staticmethod
+    def swatchBackgroundColor(r=None, g=None, b=None, a=None):
+        for out, value in zip((r, g, b, a), (0.2, 0.2, 0.2, 1.0)):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    @staticmethod
+    def blitTargetToImage(target, image):
+        raise RuntimeError("(kNotImplemented): There is no GPU target to blit")
+
+    @staticmethod
+    def blitTargetToGL(target, region, unfiltered):
+        raise RuntimeError("(kNotImplemented): There is no GPU target to blit")
+
+    @staticmethod
+    def drawSimpleMesh(context, vertexBuffer, indexBuffer, primitiveType, start, count):
+        raise RuntimeError("(kNotImplemented): There is no GPU draw context")
+
+    @staticmethod
+    def renderMaterialViewerGeometry(shape, shaderNode, image, cameraMode=0, lightRig=0):
+        raise RuntimeError("(kNotImplemented): There is no material viewer renderer")
+
+
+class MRenderer:
+    """The viewport renderer: its managers, override names, output size, notifications and GPU limits."""
+
+    _instance = None
+
+    def __init__(self):
+        self._shader_manager = MShaderManager()
+        self._texture_manager = MTextureManager()
+        self._target_manager = MRenderTargetManager()
+        self._overrides = {}
+        self._active_override = ""
+        self._script_callbacks = []
+        self._override_size = None
+        self._present = True
+        self._gradient = False
+        self._shadows = {}
+        self._notifications = []
+        self._held = 0
+
+    @staticmethod
+    def theRenderer(initializeRenderer=True):
+        if MRenderer._instance is None:
+            MRenderer._instance = MRenderer()
+        return MRenderer._instance
+
+    def drawAPI(self):
+        return 0
+
+    def drawAPIIsOpenGL(self):
+        return False
+
+    def drawAPIVersion(self):
+        return 1
+
+    def GPUDeviceHandle(self):
+        return None
+
+    def GPUmaximumVertexBufferSize(self):
+        return 1 << 20
+
+    def GPUmaximumPrimitiveCount(self):
+        return 1 << 20
+
+    def GPUmaximumOutputTargetSize(self, w=None, h=None):
+        for out, value in ((w, 16384), (h, 16384)):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    def GPUtotalMemorySize(self):
+        return 0
+
+    def GPUUsedMemorySize(self, type):
+        return 0
+
+    def getFragmentManager(self):
+        return None
+
+    def getShaderManager(self):
+        return self._shader_manager
+
+    def getRenderTargetManager(self):
+        return self._target_manager
+
+    def getTextureManager(self):
+        return self._texture_manager
+
+    def copyTargetToScreen(self, renderTarget):
+        return False
+
+    def render(self, sourceName, targets, count):
+        return False
+
+    def registerOverride(self, roverride):
+        name = str(getattr(roverride, "name", lambda: id(roverride))())
+        self._overrides[name] = roverride
+        return None
+
+    def deregisterOverride(self, roverride):
+        name = str(getattr(roverride, "name", lambda: id(roverride))())
+        self._overrides.pop(name, None)
+        if self._active_override == name:
+            self._active_override = ""
+        return None
+
+    def findRenderOverride(self, name):
+        return self._overrides.get(str(name))
+
+    def activeRenderOverride(self):
+        return self._active_override
+
+    def renderOverrideCount(self):
+        return len(self._overrides)
+
+    def setRenderOverrideName(self, name):
+        self._active_override = str(name)
+        return None
+
+    def renderOverrideName(self, status=None):
+        _set_status(status, 0)
+        return self._active_override
+
+    def registerScriptCallback(self, callback):
+        self._script_callbacks.append(callback)
+        return None
+
+    def deregisterScriptCallback(self, callback):
+        try:
+            self._script_callbacks.remove(callback)
+        except Exception:
+            pass
+        return None
+
+    def holdGPUMemory(self, sizeInBytes, evictedGPUMemSize=None):
+        self._held += int(sizeInBytes)
+        if evictedGPUMemSize is not None:
+            try:
+                evictedGPUMemSize[0] = 0
+            except Exception:
+                pass
+        return None
+
+    def releaseGPUMemory(self, sizeInBytes):
+        self._held = max(0, self._held - int(sizeInBytes))
+        return None
+
+    def getStandardViewportOperations(self, operations):
+        if operations is not None:
+            try:
+                operations.clear()
+            except Exception:
+                pass
+        return None
+
+    def setOutputTargetOverrideSize(self, w, h):
+        self._override_size = (int(w), int(h))
+        return None
+
+    def getOutputTargetOverrideSize(self, w=None, h=None):
+        values = self._override_size if self._override_size else (0, 0)
+        for out, value in zip((w, h), values):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    def unsetOutputTargetOverrideSize(self):
+        self._override_size = None
+        return None
+
+    def outputTargetSize(self, w=None, h=None):
+        values = self._override_size if self._override_size else (0, 0)
+        for out, value in zip((w, h), values):
+            if out is not None:
+                try:
+                    out[0] = value
+                except Exception:
+                    pass
+        return None
+
+    def setLightRequiresShadows(self, obj, flag):
+        key = getattr(obj, "_id", id(obj))
+        self._shadows[key] = bool(flag)
+        return True
+
+    def addNotification(self, notification, name, semanticLocation, clientData):
+        self._notifications.append((str(name), str(semanticLocation), notification, clientData))
+        return None
+
+    def removeNotification(self, name, semanticLocation):
+        name, location = str(name), str(semanticLocation)
+        self._notifications = [n for n in self._notifications if not (n[0] == name and n[1] == location)]
+        return None
+
+    def notificationCount(self, semanticLocation):
+        location = str(semanticLocation)
+        return sum(1 for n in self._notifications if n[1] == location)
+
+    def presentOnScreen(self):
+        return self._present
+
+    def setPresentOnScreen(self, val):
+        self._present = bool(val)
+        return None
+
+    def useGradient(self):
+        return self._gradient
+
+    def clearColor(self):
+        return _one_module().MColor(0.0, 0.0, 0.0, 1.0)
+
+    def clearColor2(self):
+        return _one_module().MColor(0.0, 0.0, 0.0, 1.0)
+
+    @staticmethod
+    def disableChangeManagementUntilNextRefresh():
+        return None
+
+    @staticmethod
+    def setGeometryDrawDirty(obj, topologyChanged=True):
+        return None
+
+    @staticmethod
+    def needEvaluateAllLights():
+        return None
+
+    @staticmethod
+    def setLightsAndShadowsDirty():
+        return None
