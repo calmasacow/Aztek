@@ -454,6 +454,69 @@ class MMessage:
         return None
 
 
+class MModelMessage(MMessage):
+    """The model messages: the active selection list, duplicates, and a node entering or leaving the model."""
+
+    kActiveListModified = 0
+
+    @staticmethod
+    def className():
+        return "MModelMessage"
+
+    @staticmethod
+    def addCallback(message, function, clientData=None):
+        if int(message) != MModelMessage.kActiveListModified:
+            _fail("(kInvalidParameter): no such model message")
+        if not callable(function):
+            _fail("(kInvalidParameter): The callback is not callable")
+        id = next(_callback_ids)
+        record = {"kind": "modelMessage", "fn": function, "client": clientData, "node": -1, "host": False, "jobs": None}
+
+        def fire():
+            if record["fn"] is None:
+                return
+            was = _cb_state["current"]
+            _cb_state["current"] = id
+            try:
+                function(clientData)
+            except Exception as exc:
+                _cb_show_error(exc)
+            finally:
+                _cb_state["current"] = was
+
+        record["jobs"] = _cmds.scriptJob(event=["SelectionChanged", fire])
+        _cb_regs[id] = record
+        return id
+
+    @staticmethod
+    def addBeforeDuplicateCallback(function, clientData=None):
+        return _cb_add("basic", function, clientData, {"kind": "beforeDuplicate"})
+
+    @staticmethod
+    def addAfterDuplicateCallback(function, clientData=None):
+        return _cb_add("basic", function, clientData, {"kind": "afterDuplicate"})
+
+    @staticmethod
+    def _node_watch(kind, dagNode, function, clientData):
+        target = _cb_node_id(dagNode)
+        if target < 0:
+            _fail("(kInvalidParameter): The node does not exist")
+
+        def filtered(node, client):
+            if getattr(node, "_id", None) == target:
+                function(node, client)
+
+        return _cb_add("node", filtered, clientData, {"kind": kind}, target)
+
+    @staticmethod
+    def addNodeAddedToModelCallback(dagNode, function, clientData=None):
+        return MModelMessage._node_watch("nodeAdded", dagNode, function, clientData)
+
+    @staticmethod
+    def addNodeRemovedFromModelCallback(dagNode, function, clientData=None):
+        return MModelMessage._node_watch("nodeRemoved", dagNode, function, clientData)
+
+
 
 class MSceneMessage(MMessage):
     kSceneUpdate = 0
