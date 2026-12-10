@@ -3903,6 +3903,65 @@ def _fn_strip_scale(matrix):
     return MMatrix(norm(0) + norm(4) + norm(8) + [0.0, 0.0, 0.0, 1.0])
 
 
+
+
+def _fn_normal_out(vector, world):
+    """A normal transformed into world space: the inverse transpose of the world matrix."""
+    return (vector * world.inverse().transpose()).normal()
+
+
+def _fn_vec3_values(value):
+    if hasattr(value, "x"):
+        return [float(value.x), float(value.y), float(value.z)]
+    if hasattr(value, "v") and isinstance(getattr(value, "v"), list):
+        return [float(x) for x in value.v[:3]]
+    return [float(value[0]), float(value[1]), float(value[2])]
+
+
+def _fn_transform_fields(matrix):
+    """The parts of a transformation matrix, from a 1.0 or a 2.0 value alike."""
+    if hasattr(matrix, "_t") and hasattr(matrix, "_q") and hasattr(matrix, "_s"):
+        out = {"t": _fn_vec3_values(matrix._t), "s": [float(x) for x in matrix._s],
+               "q": matrix._q, "sh": [float(x) for x in getattr(matrix, "_sh", [0.0, 0.0, 0.0])]}
+        for key, attr in (("rp", "_rp"), ("sp", "_sp"), ("rpt", "_rpt"), ("spt", "_spt")):
+            if hasattr(matrix, attr):
+                out[key] = _fn_vec3_values(getattr(matrix, attr))
+        if hasattr(matrix, "_ro"):
+            out["ro"] = matrix._ro
+        return out
+    m = matrix.asMatrix() if hasattr(matrix, "asMatrix") else matrix
+    flat = list(m._m) if hasattr(m, "_m") else [float(x) for x in m]
+    t = flat[12:15]
+    rows = [flat[0:3], flat[4:7], flat[8:11]]
+    sizes = []
+    for row in rows:
+        n = _fn_math.sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2])
+        sizes.append(n if n else 1.0)
+    rot = MMatrix([rows[0][0] / sizes[0], rows[0][1] / sizes[0], rows[0][2] / sizes[0], 0.0,
+                   rows[1][0] / sizes[1], rows[1][1] / sizes[1], rows[1][2] / sizes[1], 0.0,
+                   rows[2][0] / sizes[2], rows[2][1] / sizes[2], rows[2][2] / sizes[2], 0.0,
+                   0.0, 0.0, 0.0, 1.0])
+    return {"t": t, "s": sizes, "q": _fn_decompose(rot, 0).asQuaternion(),
+            "sh": [0.0, 0.0, 0.0], "rp": [0.0, 0.0, 0.0], "sp": [0.0, 0.0, 0.0],
+            "rpt": [0.0, 0.0, 0.0], "spt": [0.0, 0.0, 0.0]}
+
+
+def _fn_tm_from_fields(fields):
+    tm = MTransformationMatrix()
+    tm._t = MVector(*fields["t"])
+    tm._s = list(fields["s"])
+    tm._sh = list(fields.get("sh", [0.0, 0.0, 0.0]))
+    tm._rp = MVector(*fields.get("rp", [0.0, 0.0, 0.0]))
+    tm._sp = MVector(*fields.get("sp", [0.0, 0.0, 0.0]))
+    tm._rpt = MVector(*fields.get("rpt", [0.0, 0.0, 0.0]))
+    tm._spt = MVector(*fields.get("spt", [0.0, 0.0, 0.0]))
+    if fields.get("q") is not None:
+        tm._q = MQuaternion(fields["q"])
+    if fields.get("ro") is not None:
+        tm._ro = MQuaternion(fields["ro"])
+    return tm
+
+
 def _fn_decompose(matrix, order=0):
     """The rotation of a pure rotation matrix in the given order, from a 1.0 matrix."""
     m = list(matrix._m) if hasattr(matrix, "_m") else [float(x) for x in matrix]
@@ -4121,10 +4180,11 @@ class MFnDagNode(MFnDependencyNode):
 
     def setIntermediateObject(self, on):
         _fn_cmds.setAttr(self._nm() + ".intermediateObject", bool(on))
-        return self
+        return None
 
     def setIsIntermediateObject(self, on):
-        return self.setIntermediateObject(on)
+        self.setIntermediateObject(on)
+        return None
 
     # Object colour
 
@@ -4152,7 +4212,7 @@ class MFnDagNode(MFnDependencyNode):
             _fn_cmds.setAttr(self._attr("objectColorRGB"), c.r, c.g, c.b, type="double3")
         else:
             self._set("objectColor", int(colour))
-        return self
+        return None
 
     def objectColorRGB(self):
         try:
@@ -4172,7 +4232,7 @@ class MFnDagNode(MFnDependencyNode):
 
     def setObjectColorType(self, kind):
         self._set("useObjectColor", int(kind))
-        return self
+        return None
 
     def usingObjectColor(self):
         return self.objectColorType() != self.kUseDefaultColor
@@ -4235,7 +4295,8 @@ class MFnDagNode(MFnDependencyNode):
         return None
 
     def setObjectColorRGB(self, colour):
-        return self.setObjectColor(colour)
+        self.setObjectColor(colour)
+        return None
 
 
 class MFnTransform(MFnDagNode):
@@ -4512,45 +4573,73 @@ class MFnTransform(MFnDagNode):
         return tm
 
     def setTransformation(self, tm):
-        _fn_set_vec(self._attr_("translate"), tm._t)
-        self.setScale(tm._s)
-        _fn_set_vec(self._attr_("shear"), tm._sh)
+        fields = _fn_transform_fields(tm)
+        _fn_set_vec(self._attr_("translate"), fields["t"])
+        self.setScale(fields["s"])
+        _fn_set_vec(self._attr_("shear"), fields.get("sh", [0.0, 0.0, 0.0]))
         order = int(_fn_cmds.getAttr(self._attr_("rotateOrder")))
-        q = tm._q * self._orient().inverse()
+        q = fields["q"] * self._orient().inverse()
         self._set_euler(_fn_decompose(q.asMatrix(), order))
-        _fn_set_vec(self._attr_("rotatePivot"), tm._rp)
-        _fn_set_vec(self._attr_("scalePivot"), tm._sp)
-        _fn_set_vec(self._attr_("rotatePivotTranslate"), tm._rpt)
-        _fn_set_vec(self._attr_("scalePivotTranslate"), tm._spt)
+        _fn_set_vec(self._attr_("rotatePivot"), fields.get("rp", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("scalePivot"), fields.get("sp", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("rotatePivotTranslate"), fields.get("rpt", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("scalePivotTranslate"), fields.get("spt", [0.0, 0.0, 0.0]))
         return self
 
     def set(self, transform):
         return self.setTransformation(transform)
 
-    def restPosition(self):
+    def _rest_fields(self):
+        st = getattr(self._obj, "_state", None)
+        if isinstance(st, dict) and "rest" in st:
+            return st["rest"]
         if not self._has(self._rest_attr):
-            return self.transformation()
+            return None
         v = self._hidden_array(self._rest_attr)
         if len(v) != 16:
+            return None
+        return _fn_transform_fields(v)
+
+    def restPosition(self):
+        fields = self._rest_fields()
+        if fields is None:
             return self.transformation()
-        return MTransformationMatrix(v)
+        return _fn_tm_from_fields(fields)
 
     def setRestPosition(self, matrix):
-        if not hasattr(matrix, "asMatrix"):
+        if not hasattr(matrix, "asMatrix") and not hasattr(matrix, "_t"):
             _fn_fail()
-        if not self._has(self._rest_attr):
-            _fn_cmds.addAttr(self._nm(), longName=self._rest_attr, dataType="doubleArray", hidden=True)
-        m = matrix.asMatrix()
-        values = list(m._m) if hasattr(m, "_m") else [float(x) for x in m]
-        _fn_cmds.setAttr(self._attr_(self._rest_attr), values, type="doubleArray")
+        fields = _fn_transform_fields(matrix)
+        self._obj._state["rest"] = fields
+        try:
+            if not self._has(self._rest_attr):
+                _fn_cmds.addAttr(self._nm(), longName=self._rest_attr, dataType="doubleArray", hidden=True)
+            m = matrix.asMatrix() if hasattr(matrix, "asMatrix") else _fn_tm_from_fields(fields).asMatrix()
+            values = list(m._m) if hasattr(m, "_m") else [float(x) for x in m]
+            _fn_cmds.setAttr(self._attr_(self._rest_attr), values, type="doubleArray")
+        except Exception:
+            pass
         return self
 
     def resetFromRestPosition(self):
-        if not self._has(self._rest_attr):
+        fields = self._rest_fields()
+        if fields is None:
             return self
-        return self.setTransformation(self.restPosition())
+        _fn_set_vec(self._attr_("translate"), fields["t"])
+        _fn_set_vec(self._attr_("scale"), fields["s"])
+        _fn_set_vec(self._attr_("shear"), fields.get("sh", [0.0, 0.0, 0.0]))
+        order = int(_fn_cmds.getAttr(self._attr_("rotateOrder")))
+        self._set_euler(_fn_decompose(fields["q"].asMatrix(), order))
+        _fn_set_vec(self._attr_("rotatePivot"), fields.get("rp", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("scalePivot"), fields.get("sp", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("rotatePivotTranslate"), fields.get("rpt", [0.0, 0.0, 0.0]))
+        _fn_set_vec(self._attr_("scalePivotTranslate"), fields.get("spt", [0.0, 0.0, 0.0]))
+        return self
 
     def clearRestPosition(self):
+        st = getattr(self._obj, "_state", None)
+        if isinstance(st, dict):
+            st.pop("rest", None)
         if self._has(self._rest_attr):
             _fn_cmds.deleteAttr(self._attr_(self._rest_attr))
         return self
@@ -5550,7 +5639,7 @@ class _FnMeshData:
     def dir_out(self, x, y, z, space):
         v = MVector(x, y, z)
         if space == MSpace.kWorld:
-            v = v.transformAsNormal(self.world()).normal()
+            v = _fn_normal_out(v, self.world())
         return v
 
     def face(self, f):
@@ -5734,6 +5823,10 @@ def _fn_mesh_facts(fn):
     return st
 
 
+def _fn_is_array_arg(value):
+    return value is not None and not isinstance(value, str) and hasattr(value, "append")
+
+
 def _fn_p3(p):
     return (float(p[0]), float(p[1]), float(p[2]))
 
@@ -5745,23 +5838,40 @@ def _fn_p4(c):
 
 
 def _fn_fill_list(dst, values):
+    if dst is None:
+        return
     values = list(values)
     if isinstance(dst, list):
-        dst[:] = values
-    elif hasattr(dst, "setLength"):
+        list.clear(dst)
+        list.extend(dst, values)
+        return
+    if hasattr(dst, "clear") and hasattr(dst, "append"):
+        dst.clear()
+        for v in values:
+            dst.append(v)
+        return
+    if hasattr(dst, "setLength"):
         dst.setLength(len(values))
         for i, v in enumerate(values):
             dst.set(v, i)
-    elif hasattr(dst, "v") and isinstance(dst.v, list):
-        dst.v[:] = values
 
 
 def _fn_fill_indices(dst, values):
     if dst is None:
         return
     if isinstance(dst, list):
-        dst[:] = [int(v) for v in values]
-    elif hasattr(dst, "setLength"):
+        list.clear(dst)
+        list.extend(dst, [int(v) for v in values])
+        return
+    if hasattr(dst, "clear") and hasattr(dst, "append"):
+        dst.clear()
+        for v in values:
+            dst.append(int(v))
+        return
+    if hasattr(dst, "v") and isinstance(getattr(dst, "v"), list):
+        _fn_out(dst, *[int(v) for v in values])
+        return
+    if hasattr(dst, "setLength"):
         dst.setLength(len(values))
         for i, v in enumerate(values):
             dst.set(int(v), i)
@@ -5771,8 +5881,15 @@ def _fn_fill_points(dst, values):
     if dst is None:
         return
     if isinstance(dst, list):
-        dst[:] = [MPoint(v) if not isinstance(v, MPoint) else v for v in values]
-    elif hasattr(dst, "setLength"):
+        list.clear(dst)
+        list.extend(dst, [MPoint(v) if not isinstance(v, MPoint) else v for v in values])
+        return
+    if hasattr(dst, "clear") and hasattr(dst, "append"):
+        dst.clear()
+        for v in values:
+            dst.append(MPoint(v) if not isinstance(v, MPoint) else v)
+        return
+    if hasattr(dst, "setLength"):
         dst.setLength(len(values))
         for i, v in enumerate(values):
             dst.set(MPoint(v), i)
@@ -5782,8 +5899,15 @@ def _fn_fill_vectors(dst, values):
     if dst is None:
         return
     if isinstance(dst, list):
-        dst[:] = [MVector(v) if not isinstance(v, MVector) else v for v in values]
-    elif hasattr(dst, "setLength"):
+        list.clear(dst)
+        list.extend(dst, [MVector(v) if not isinstance(v, MVector) else v for v in values])
+        return
+    if hasattr(dst, "clear") and hasattr(dst, "append"):
+        dst.clear()
+        for v in values:
+            dst.append(MVector(v) if not isinstance(v, MVector) else v)
+        return
+    if hasattr(dst, "setLength"):
         dst.setLength(len(values))
         for i, v in enumerate(values):
             dst.set(MVector(v), i)
@@ -6136,19 +6260,26 @@ class MFnMesh(MFnDagNode):
         _fn_ok(status)
         return len(self._m().colors(colorSet or "")["values"]) // 4
 
-    def getPoints(self, space=MSpace.kObject, out=None):
+    def getPoints(self, out=None, space=MSpace.kObject):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, space = None, out
         got = MPointArray([self._m().point(v, space) for v in range(self._m().num_vertices)])
         if out is None:
             return got
         _fn_fill_points(out, got)
         return None
 
-    def getFloatPoints(self, space=MSpace.kObject, out=None):
-        got = MFloatPointArray([MFloatPoint(p) for p in self.getPoints(space)])
+    def getFloatPoints(self, out=None, space=MSpace.kObject):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, space = None, out
+        got = MFloatPointArray([MFloatPoint(p) for p in self._m_points(space)])
         if out is None:
             return got
         _fn_fill_points(out, got)
         return None
+
+    def _m_points(self, space):
+        return MPointArray([self._m().point(v, space) for v in range(self._m().num_vertices)])
 
     def setPoints(self, points, space=MSpace.kObject):
         m = self._m()
@@ -6223,7 +6354,10 @@ class MFnMesh(MFnDagNode):
         got = self._m().edge_ends(int(edgeId))
         if out is None:
             return got
-        _fn_fill_indices(out, got)
+        if hasattr(out, "v"):
+            _fn_out(out, *got)
+        else:
+            _fn_fill_indices(out, got)
         return None
 
     def polygonVertexCount(self, polygonId, status=None):
@@ -6293,7 +6427,9 @@ class MFnMesh(MFnDagNode):
 
     # Normals
 
-    def getNormals(self, space=MSpace.kObject, out=None):
+    def getNormals(self, out=None, space=MSpace.kObject):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, space = None, out
         m = self._m()
         got = MFloatVectorArray([MFloatVector(m.dir_out(*n, space)) for n in m.normal_ids()[1]])
         if out is None:
@@ -6340,6 +6476,10 @@ class MFnMesh(MFnDagNode):
         return None
 
     def getVertexNormals(self, angleWeighted=False, space=MSpace.kObject, out=None):
+        if _fn_is_array_arg(angleWeighted):
+            out, angleWeighted = angleWeighted, False
+        elif isinstance(angleWeighted, int) and not isinstance(angleWeighted, bool) and angleWeighted not in (0, 1):
+            space, angleWeighted = angleWeighted, False
         m = self._m()
         got = MFloatVectorArray([m.vertex_normal(v, space) for v in range(m.num_vertices)])
         if out is None:
@@ -6356,6 +6496,8 @@ class MFnMesh(MFnDagNode):
         return None
 
     def getFaceVertexNormals(self, faceId, space=MSpace.kObject, out=None):
+        if _fn_is_array_arg(space):
+            out, space = space, MSpace.kObject
         m = self._m()
         a, b = m.face(int(faceId))
         got = MFloatVectorArray([m.corner_normal(c, space) for c in range(a, b)])
@@ -6364,7 +6506,9 @@ class MFnMesh(MFnDagNode):
         _fn_fill_vectors(out, got)
         return None
 
-    def getPolygonNormal(self, polygonId, space=MSpace.kObject, out=None):
+    def getPolygonNormal(self, polygonId, out=None, space=MSpace.kObject):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, space = None, out
         got = self._m().face_normal(int(polygonId), space)
         if out is None:
             return got
@@ -6449,6 +6593,8 @@ class MFnMesh(MFnDagNode):
         return m.tangent_ids()[c]
 
     def getTangents(self, normals=None, space=MSpace.kObject, uvSet=None, out=None):
+        if _fn_is_array_arg(normals):
+            out, normals = normals, None
         m = self._m()
         t = m.tangents(uvSet)
         got = []
@@ -6457,7 +6603,7 @@ class MFnMesh(MFnDagNode):
                 break
             v = MVector(t[c * 4], t[c * 4 + 1], t[c * 4 + 2])
             if space == MSpace.kWorld:
-                v = v.transformAsNormal(m.world()).normal()
+                v = _fn_normal_out(v, m.world())
             got.append(MFloatVector(v))
         if out is not None or normals is not None:
             _fn_fill_vectors(out if out is not None else normals, got)
@@ -6490,6 +6636,8 @@ class MFnMesh(MFnDagNode):
         return MFloatVectorArray(got)
 
     def getBinormals(self, normals=None, space=MSpace.kObject, uvSet=None, out=None):
+        if _fn_is_array_arg(normals):
+            out, normals = normals, None
         m = self._m()
         got = []
         t = m.tangents(uvSet)
@@ -6499,7 +6647,7 @@ class MFnMesh(MFnDagNode):
             tangent = MVector(t[c * 4], t[c * 4 + 1], t[c * 4 + 2])
             b = (m.corner_normal(c) ^ tangent) * t[c * 4 + 3]
             if space == MSpace.kWorld:
-                b = b.transformAsNormal(m.world()).normal()
+                b = _fn_normal_out(b, m.world())
             got.append(MFloatVector(b))
         if out is not None or normals is not None:
             _fn_fill_vectors(out if out is not None else normals, got)
@@ -6514,7 +6662,7 @@ class MFnMesh(MFnDagNode):
             return None
         b = (m.corner_normal(c) ^ MVector(t[0], t[1], t[2])) * t[3]
         if space == MSpace.kWorld:
-            b = b.transformAsNormal(m.world()).normal()
+            b = _fn_normal_out(b, m.world())
         if normal is not None:
             _fn_copy_arg(normal, b)
             return None
@@ -6528,7 +6676,7 @@ class MFnMesh(MFnDagNode):
             t = m.tangent_at(c, uvSet)
             v = MVector(0, 0, 0) if t is None else (m.corner_normal(c) ^ MVector(t[0], t[1], t[2])) * t[3]
             if space == MSpace.kWorld:
-                v = v.transformAsNormal(m.world()).normal()
+                v = _fn_normal_out(v, m.world())
             got.append(MFloatVector(v))
         if normals is not None:
             _fn_fill_vectors(normals, got)
@@ -6694,8 +6842,29 @@ class MFnMesh(MFnDagNode):
         p = MPoint(o.x + d.x * h[0], o.y + d.y * h[0], o.z + d.z * h[0])
         return MFloatPoint(p * m.world() if space == MSpace.kWorld else p)
 
-    def closestIntersection(self, raySource, rayDirection, space, maxParam, testBothDirections,
-                            faceIds=None, triIds=None, idsSorted=False, accelParams=None, tolerance=1e-6, **kw):
+    def closestIntersection(self, *args, **kwargs):
+        # 1.0 order: source, direction, faceIds, triIds, idsSorted, space, maxParam, both, accel,
+        # hitPoint, hitParam, hitFace, hitTriangle, bary1, bary2, tolerance.
+        if len(args) >= 9 and isinstance(args[5], int) and not isinstance(args[5], bool):
+            hitPoint, hitParam, hitFace, hitTriangle, bary1, bary2 = args[9:15]
+            tolerance = args[15] if len(args) > 15 else kwargs.get("tolerance", 1e-6)
+            m, o, d, hits = self._hits(args[0], args[1], args[5], args[6], args[7], args[2])
+            if not hits:
+                return False
+            h = hits[0]
+            _copy(hitPoint, self._hit_point(m, o, d, h, args[5]))
+            _fn_out(hitParam, h[0])
+            _fn_out(hitFace, int(h[1]))
+            _fn_out(hitTriangle, int(h[2]))
+            _fn_out(bary1, h[3])
+            _fn_out(bary2, h[4])
+            return True
+        raySource, rayDirection, space, maxParam, testBothDirections = args[:5]
+        faceIds = args[5] if len(args) > 5 else kwargs.get("faceIds")
+        triIds = args[6] if len(args) > 6 else kwargs.get("triIds")
+        idsSorted = args[7] if len(args) > 7 else kwargs.get("idsSorted", False)
+        accelParams = args[8] if len(args) > 8 else kwargs.get("accelParams")
+        tolerance = args[9] if len(args) > 9 else kwargs.get("tolerance", 1e-6)
         m, o, d, hits = self._hits(raySource, rayDirection, space, maxParam, testBothDirections, faceIds)
         if not hits:
             return (MFloatPoint(), 0.0, -1, -1, 0.0, 0.0)
@@ -6728,9 +6897,13 @@ class MFnMesh(MFnDagNode):
             _fn_fail(status="kFailure", message="(kFailure): Mesh has no faces")
         return m, MPoint(r[0], r[1], r[2]), r[3]
 
-    def getClosestPoint(self, point, space=MSpace.kObject, accelParams=None, out=None):
+    def getClosestPoint(self, point, out=None, space=MSpace.kObject, polygon_out=None):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, polygon_out, space = None, None, out
         m, p, f = self._closest(point, space)
         got = p * m.world() if space == MSpace.kWorld else p
+        if polygon_out is not None:
+            _fn_out(polygon_out, f)
         if out is None:
             return (got, f)
         _copy(out, got)
@@ -7380,6 +7553,8 @@ class MFnMesh(MFnDagNode):
         return got
 
     def getUVs(self, uvSet="", uArray=None, vArray=None):
+        if _fn_is_array_arg(uvSet):
+            uvSet, uArray, vArray = (uArray if isinstance(uArray, str) else ""), uvSet, uArray
         other = self._other_set(uvSet)
         if other is not None:
             uvs = other[1]
@@ -8100,9 +8275,15 @@ class MFnNurbsCurve(MFnDagNode):
             last = p
         return total
 
-    def getPointAtParam(self, param, space=MSpace.kObject):
+    def getPointAtParam(self, param, out=None, space=MSpace.kObject):
+        if isinstance(out, int) and not isinstance(out, bool):
+            out, space = None, out
         p = MPoint(_fn_api("curve.eval", id=self._id(), what="point", param=float(param)))
-        return p * self._world() if space == MSpace.kWorld else p
+        p = p * self._world() if space == MSpace.kWorld else p
+        if out is None:
+            return p
+        _copy(out, p)
+        return None
 
     def tangent(self, param, space=MSpace.kObject):
         v = MVector(_fn_api("curve.eval", id=self._id(), what="tangent", param=float(param)))
@@ -8119,7 +8300,11 @@ class MFnNurbsCurve(MFnDagNode):
         q = MPoint(point) * self._world().inverse() if space == MSpace.kWorld else MPoint(point)
         r = _fn_api("curve.eval", id=self._id(), what="closest", point=[q.x, q.y, q.z])
         p = MPoint(r["point"])
-        return (p * self._world() if space == MSpace.kWorld else p, r["param"])
+        p = p * self._world() if space == MSpace.kWorld else p
+        if paramGuess is not None and not isinstance(paramGuess, bool):
+            _fn_out(paramGuess, r["param"])
+            return p
+        return (p, r["param"])
 
     def getParamAtPoint(self, point, tolerance=1e-3, space=MSpace.kObject):
         p, t = MFnNurbsCurve.closestPoint(self, point, False, tolerance, space)
@@ -8442,6 +8627,8 @@ class MFnNurbsSurface(MFnDagNode):
         return None
 
     def getCVs(self, out, space=MSpace.kObject, status=None):
+        if type(out).__name__ not in ("MPointArray", "MFloatPointArray"):
+            _fn_fail("(kInvalidParameter): getCVs needs a point array")
         _fn_ok(status)
         _fn_fill_points(out, self.cvPositions(space))
         return None
@@ -11390,3 +11577,37 @@ def _fn_surface_create(self, *args, **kwargs):
 
 
 MFnNurbsSurface.create = _fn_surface_create
+
+
+# A 1.0 DAG path hands its matrices back as 1.0 matrices: the pilot caller indexes and calls them by row.
+if "MDagPath" in globals():
+    _fn_dp_matrix = getattr(MDagPath, "inclusiveMatrix", None)
+    if _fn_dp_matrix is not None:
+        def _fn_dp_inclusive(self, *args, **kwargs):
+            m = _fn_dp_matrix(self, *args, **kwargs)
+            if isinstance(m, MMatrix):
+                return m
+            return MMatrix(list(m._m) if hasattr(m, "_m") else list(m))
+        MDagPath.inclusiveMatrix = _fn_dp_inclusive
+
+
+# A 1.0 vector and a vector from another 1.0 function set still dot and cross: the operands need only x, y and z.
+if "MVector" in globals():
+    _fn_mv_mul = MVector.__mul__
+    _fn_mv_rmul = MVector.__rmul__
+
+    def _fn_mv_product(self, other):
+        if hasattr(other, "x") and hasattr(other, "y") and hasattr(other, "z"):
+            return self.x * other.x + self.y * other.y + self.z * other.z
+        return NotImplemented
+
+    def _fn_mv_mul_duck(self, other):
+        r = _fn_mv_mul(self, other)
+        return _fn_mv_product(self, other) if r is NotImplemented else r
+
+    def _fn_mv_rmul_duck(self, other):
+        r = _fn_mv_rmul(self, other)
+        return _fn_mv_product(self, other) if r is NotImplemented else r
+
+    MVector.__mul__ = _fn_mv_mul_duck
+    MVector.__rmul__ = _fn_mv_rmul_duck
