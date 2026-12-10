@@ -309,6 +309,8 @@ class MInt64Array(MIntArray):
 
 class MUint64Array(MInt64Array):
     _increment = 0
+    _item = staticmethod(lambda x: int(x) & 0xFFFFFFFFFFFFFFFF)
+    _blank = staticmethod(int)
 
 
 class MAttributePatternArray(_A5Array):
@@ -2650,7 +2652,16 @@ class MRampAttribute:
         return _RAMP_ATTRS.setdefault(self._key, {"color": self._color, "entries": {}})["entries"]
 
     def _kind(self):
-        return _RAMP_ATTRS.get(self._key, {"color": self._color}).get("color", self._color)
+        entry = _RAMP_ATTRS.get(self._key)
+        if entry is None:
+            return self._color
+        if "color" in entry:
+            return bool(entry["color"])
+        entries = entry.get("entries") or {}
+        if entries:
+            first = entries[min(entries)]
+            return len(first[1]) >= 3
+        return self._color
 
     def isCurveRamp(self, status=None):
         _a5_status(status, MStatus.kSuccess)

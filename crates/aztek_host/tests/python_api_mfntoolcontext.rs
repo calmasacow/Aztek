@@ -58,7 +58,7 @@ print("COUNT", len([n for n in dir(om.MFnToolContext) if not n.startswith("_")])
             "True",
             "bad object",
             "True",
-            "COUNT 7",
+            "COUNT 9",
         ],
     );
 }

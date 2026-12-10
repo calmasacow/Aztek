@@ -2272,8 +2272,7 @@ class MFnMatrixData(MFnData):
         return MMatrix(self._obj._data)
 
     def transformation(self):
-        m = self._obj._data
-        return MTransformationMatrix(list(m._m) if hasattr(m, "_m") else [float(x) for x in m])
+        return MTransformationMatrix(MMatrix(self._obj._data))
 
     def set(self, matrix):
         if hasattr(matrix, "asMatrix") and not isinstance(matrix, MMatrix):
@@ -2572,7 +2571,8 @@ class MFnComponent(MFnBase):
         if got is None or got[i] is None:
             _fn_fail(status="kFailure", message="(kFailure): Object does not exist")
         pair = got[i]
-        return _FnWeight(pair[0], pair[1])
+        weight_type = globals().get("MWeight", _FnWeight)
+        return weight_type(pair[0], pair[1])
 
     def setWeight(self, index, weight):
         i = int(index)
@@ -10613,6 +10613,17 @@ class MFnVolumeLight(MFnDagNode):
             else:
                 _fn_cmds.setAttr("%s.%s[0].%s_FloatValue" % (node, name, name), 1.0)
             _fn_cmds.setAttr("%s.%s[0].%s_Interp" % (node, name, name), 1)
+        try:
+            table = globals().get("_RAMP_ATTRS")
+            if table is not None:
+                key = (str(MFnDependencyNode(self._obj).name()), name)
+                entry = table.setdefault(key, {"color": bool(colour), "entries": {}})
+                entry["color"] = bool(colour)
+                entry.setdefault("entries", {}).setdefault(
+                    0, (0.0, [1.0, 1.0, 1.0] if colour else [1.0], 1)
+                )
+        except Exception:
+            pass
         return MRampAttribute(self._obj, name)
 
     def colorRamp(self, status=None):
@@ -10844,7 +10855,8 @@ class MFnPhongEShader(MFnDependencyNode):
 
     def _check(self, obj):
         MFnDependencyNode._check(self, obj)
-        if not obj.hasFn(MFn.kPhongExplorer):
+        chain = _fn_info(obj._id).get("chain", []) if obj._kind == "node" else []
+        if "phongE" not in chain:
             _fn_fail("(kInvalidParameter): The object is not a phong E shader")
 
     def type(self):
@@ -10965,7 +10977,8 @@ class MFnAnisotropyShader(MFnDependencyNode):
 
     def _check(self, obj):
         MFnDependencyNode._check(self, obj)
-        if not obj.hasFn(MFn.kAnisotropy):
+        chain = _fn_info(obj._id).get("chain", []) if obj._kind == "node" else []
+        if "anisotropic" not in chain:
             _fn_fail("(kInvalidParameter): The object is not an anisotropy shader")
 
     def type(self):

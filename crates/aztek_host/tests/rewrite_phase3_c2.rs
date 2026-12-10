@@ -1494,3 +1494,81 @@ print("attributes: " + ",".join(attribute_missing))
         ],
     );
 }
+
+#[test]
+fn rewrite_phase3_c2_function_set_regressions() {
+    aztek_init();
+    expect(
+        r#"
+import maya.cmds as cmds
+import maya.OpenMaya as om
+
+cmds.newScene()
+m = om.MMatrix()
+m[5] = 9.0
+print(m[1][1])
+m[0] = [1.0, 2.0, 3.0, 4.0]
+print(m[0][0], m[0][3], m[1][1])
+try:
+    m[16] = 1.0
+    print("range accepted")
+except IndexError:
+    print("range refused")
+
+tm = om.MTransformationMatrix()
+tm.setTranslation(om.MVector(1, 2, 3), om.MSpace.kTransform)
+fn = om.MFnMatrixData()
+obj = fn.create(tm)
+print(om.MFnMatrixData(obj).isTransformation(), om.MFnMatrixData(obj).transformation().translation(om.MSpace.kTransform).y)
+
+a = om.MFnAnisotropyShader()
+ao = a.create()
+print(om.MFnAnisotropyShader(ao).type() == om.MFn.kAnisotropy, om.MFnAnisotropyShader(ao).roughness())
+p = om.MFnPhongEShader()
+po = p.create()
+print(om.MFnPhongEShader(po).type() == om.MFn.kPhongExplorer)
+
+v = om.MFnVolumeLight()
+vo = v.create()
+cr = v.colorRamp()
+pr = v.penumbraRamp()
+print(cr.isColorRamp(), pr.isCurveRamp(), cr.numEntries(), pr.numEntries(), round(cr.getColorAtPosition(0.0).r, 4))
+cr.addEntries(om.MFloatArray([0.25]), om.MColorArray([om.MColor(1, 0, 0)]), om.MIntArray([1]))
+pr.addEntries(om.MFloatArray([0.5]), om.MFloatArray([0.25]), om.MIntArray([1]))
+print(cr.numEntries(), round(cr.getColorAtPosition(0.25).r, 4), pr.numEntries(), round(pr.getValueAtPosition(0.5), 4))
+
+big = 2 ** 64 - 1
+arr = om.MUint64Array()
+arr.append(-1)
+print(arr[0] == big)
+
+comp = om.MFnSingleIndexedComponent()
+comp.create(om.MFn.kMeshVertComponent)
+comp.addElement(0)
+comp.setWeight(0, om.MWeight(0.4, 0.1))
+w = comp.weight(0)
+print(type(w).__name__, round(w.influence(), 4), round(w.seam(), 4))
+
+node = cmds.createNode("transform", n="curveNode")
+sel = om.MSelectionList(); sel.add(node); curveObj = om.MObject(); sel.getDependNode(0, curveObj)
+attr = om.MCurveAttribute.createCurve("curveC", "cc", curveObj, om.MFloatArray([10.0, 20.0]), om.MFloatArray([0.0, 1.0]))
+curve = om.MCurveAttribute(curveObj, attr)
+ptr = om.MScriptUtil(); valuePtr = ptr.asFloatPtr()
+curve.getValueAtPosition(0.5, valuePtr)
+print(round(om.MScriptUtil.getFloat(valuePtr), 4), curve.getNumEntries())
+"#,
+        &[
+            "9.0",
+            "1.0 4.0 9.0",
+            "range refused",
+            "True 2.0",
+            "True 0.7",
+            "True",
+            "True True 1 1 1.0",
+            "2 1.0 2 0.25",
+            "True",
+            "MWeight 0.4 0.1",
+            "15.0 2",
+        ],
+    );
+}
