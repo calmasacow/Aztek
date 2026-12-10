@@ -1599,3 +1599,356 @@ class MFnAnimCurve(_om1.MFnDependencyNode):
         keys[int(index)][6] = bool(isBreakdown)
         self._set_keys(keys)
         return _om1.MStatus()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MItKeyframe: a walk over one curve's keys.
+
+
+class MItKeyframe:
+    """A walk over an anim curve's keys, with the edits the reference gives at the current key."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    kTangentGlobal = 0
+    kTangentFixed = 1
+    kTangentLinear = 2
+    kTangentFlat = 3
+    kTangentSmooth = 4
+    kTangentStep = 5
+    kTangentSlow = 6
+    kTangentFast = 7
+    kTangentClamped = 8
+    kTangentPlateau = 9
+    kTangentStepNext = 10
+    kTangentAuto = 11
+    kTangentAutoMix = 12
+    kTangentAutoEase = 13
+    kTangentAutoCustom = 14
+
+    def __init__(self, animCurveNode=None, ReturnStatus=None):
+        self._curve = MFnAnimCurve(animCurveNode) if animCurveNode is not None else MFnAnimCurve()
+        self._at = 0
+        _anim_status(ReturnStatus)
+
+    @staticmethod
+    def className():
+        return "MItKeyframe"
+
+    def reset(self, animCurveNode=None):
+        if animCurveNode is not None:
+            self._curve = MFnAnimCurve(animCurveNode)
+        self._at = 0
+        return _om1.MStatus()
+
+    def next(self):
+        self._at += 1
+        return _om1.MStatus()
+
+    def isDone(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._at >= self._curve.numKeys()
+
+    def time(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.time(self._at)
+
+    def setTime(self, time):
+        return self._curve.setTime(self._at, time)
+
+    def value(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.value(self._at)
+
+    def setValue(self, value):
+        return self._curve.setValue(self._at, value)
+
+    def inTangentType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.inTangentType(self._at)
+
+    def outTangentType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.outTangentType(self._at)
+
+    def setInTangentType(self, tangentType):
+        return self._curve.setInTangentType(self._at, tangentType)
+
+    def setOutTangentType(self, tangentType):
+        return self._curve.setOutTangentType(self._at, tangentType)
+
+    def getTangentOut(self, x, y):
+        return self._curve.getTangent(self._at, x, y, False)
+
+    def getTangentIn(self, x, y):
+        return self._curve.getTangent(self._at, x, y, True)
+
+    def tangentsLocked(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return self._curve.tangentsLocked(self._at)
+
+    def setTangentsLocked(self, locked):
+        return self._curve.setTangentsLocked(self._at, locked)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The anim curve clipboard: its items, their addressing, and the clipboard the reference shares.
+
+
+class MAnimCurveClipboardItem:
+    """One curve on the clipboard: the curve, the attribute it drives, its names and its addressing."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, other=None):
+        self._curve = _om1.MObject()
+        self._row, self._child, self._attribute = 0, 0, 0
+        self._node_name = _om1.MString("")
+        self._full_name = _om1.MString("")
+        self._leaf_name = _om1.MString("")
+        if other is not None:
+            self._curve = _om1.MObject(other._curve)
+            self._row, self._child, self._attribute = other._row, other._child, other._attribute
+            self._node_name = _om1.MString(str(other._node_name))
+            self._full_name = _om1.MString(str(other._full_name))
+            self._leaf_name = _om1.MString(str(other._leaf_name))
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboardItem"
+
+    def animCurve(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MObject(self._curve)
+
+    def getAddressingInfo(self, rowCount, childCount, attributeCount):
+        _put(rowCount, self._row)
+        _put(childCount, self._child)
+        _put(attributeCount, self._attribute)
+        return _om1.MStatus()
+
+    def fullAttributeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._full_name))
+
+    def leafAttributeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._leaf_name))
+
+    def nodeName(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MString(str(self._node_name))
+
+    def animCurveType(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        if self._curve.isNull():
+            return MFnAnimCurve.kAnimCurveUnknown
+        try:
+            return MFnAnimCurve(self._curve).animCurveType()
+        except Exception:
+            return MFnAnimCurve.kAnimCurveUnknown
+
+    def setAnimCurve(self, curve):
+        self._curve = _om1.MObject(curve)
+        return _om1.MStatus()
+
+    def setAddressingInfo(self, rowCount, childCount, attributeCount):
+        self._row, self._child, self._attribute = int(rowCount), int(childCount), int(attributeCount)
+        return _om1.MStatus()
+
+    def setNameInfo(self, nodeName, fullName, leafName):
+        self._node_name = _om1.MString(str(nodeName))
+        self._full_name = _om1.MString(str(fullName))
+        self._leaf_name = _om1.MString(str(leafName))
+        return _om1.MStatus()
+
+    def __eq__(self, other):
+        if not isinstance(other, MAnimCurveClipboardItem):
+            return NotImplemented
+        return (self._curve == other._curve and (self._row, self._child, self._attribute)
+                == (other._row, other._child, other._attribute)
+                and str(self._full_name) == str(other._full_name))
+
+    def __ne__(self, other):
+        result = self.__eq__(other)
+        return result if result is NotImplemented else not result
+
+    __hash__ = None
+
+
+class MAnimCurveClipboardItemArray(list):
+    """A run of clipboard items, with the reference's array spellings and its validation."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self, *args):
+        self._inc = 1
+        list.__init__(self)
+        if not args:
+            return
+        if len(args) == 2:
+            if isinstance(args[0], int):
+                list.extend(self, [MAnimCurveClipboardItem(args[1]) for _ in range(int(args[0]))])
+            else:
+                list.extend(self, [MAnimCurveClipboardItem(x) for x in list(args[0])[: int(args[1])]])
+        elif isinstance(args[0], int):
+            list.extend(self, [MAnimCurveClipboardItem() for _ in range(int(args[0]))])
+        else:
+            list.extend(self, [MAnimCurveClipboardItem(x) for x in args[0]])
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboardItemArray"
+
+    def length(self):
+        return len(self)
+
+    def set(self, element, index):
+        self[int(index)] = element
+        return _om1.MStatus()
+
+    def setLength(self, length):
+        length = int(length)
+        if length < len(self):
+            del self[length:]
+        else:
+            list.extend(self, [MAnimCurveClipboardItem() for _ in range(length - len(self))])
+        return _om1.MStatus()
+
+    def remove(self, index):
+        del self[int(index)]
+        return _om1.MStatus()
+
+    def insert(self, element, index):
+        list.insert(self, int(index), MAnimCurveClipboardItem(element))
+        return _om1.MStatus()
+
+    def append(self, element):
+        list.append(self, MAnimCurveClipboardItem(element))
+        return _om1.MStatus()
+
+    def clear(self):
+        list.clear(self)
+        return _om1.MStatus()
+
+    def setSizeIncrement(self, newIncrement):
+        self._inc = max(int(newIncrement), 1)
+        return None
+
+    def sizeIncrement(self):
+        return self._inc
+
+    def isValid(self, failedIndex):
+        for i, item in enumerate(self):
+            if item._curve.isNull():
+                _put(failedIndex, i)
+                return False
+        _put(failedIndex, len(self))
+        return True
+
+    def get(self, pointer):
+        if isinstance(pointer, list):
+            pointer[:] = list(self)
+        else:
+            _put(pointer, *self)
+        return _om1.MStatus()
+
+    def copy(self, source):
+        self[:] = [MAnimCurveClipboardItem(x) for x in source]
+        return _om1.MStatus()
+
+    def __setitem__(self, index, value):
+        if isinstance(index, slice):
+            list.__setitem__(self, index, [MAnimCurveClipboardItem(v) for v in value])
+        else:
+            list.__setitem__(self, index, MAnimCurveClipboardItem(value))
+
+    def __getitem__(self, index):
+        result = list.__getitem__(self, index)
+        return MAnimCurveClipboardItemArray(result) if isinstance(index, slice) else result
+
+
+class MAnimCurveClipboard:
+    """The animation keys copied from one set of curves: the items and the range they span."""
+
+    __module__ = "aztek.OpenAztekAnim"
+
+    def __init__(self):
+        self._items = MAnimCurveClipboardItemArray()
+        self._start = _anim_time(0.0)
+        self._end = _anim_time(0.0)
+        self._start_unitless = 0.0
+        self._end_unitless = 0.0
+
+    @staticmethod
+    def className():
+        return "MAnimCurveClipboard"
+
+    @staticmethod
+    def theAPIClipboard():
+        if getattr(MAnimCurveClipboard, "_api_clipboard", None) is None:
+            MAnimCurveClipboard._api_clipboard = MAnimCurveClipboard()
+        return MAnimCurveClipboard._api_clipboard
+
+    def set(self, *args):
+        if len(args) == 1 and isinstance(args[0], MAnimCurveClipboard):
+            other = args[0]
+            self._items = MAnimCurveClipboardItemArray(other._items)
+            self._start, self._end = _om1.MTime(other._start), _om1.MTime(other._end)
+            self._start_unitless, self._end_unitless = other._start_unitless, other._end_unitless
+            return _om1.MStatus()
+        if not args:
+            _anim_fail()
+        items = args[0]
+        self._items = MAnimCurveClipboardItemArray(items)
+        if len(args) >= 5:
+            self._start = _om1.MTime(args[1])
+            self._end = _om1.MTime(args[2])
+            self._start_unitless = float(args[3])
+            self._end_unitless = float(args[4])
+            return _om1.MStatus()
+        firsts, lasts = [], []
+        for item in self._items:
+            if item._curve.isNull():
+                continue
+            try:
+                fn = MFnAnimCurve(item._curve)
+                if fn.numKeys():
+                    firsts.append(fn.time(0).value)
+                    lasts.append(fn.time(fn.numKeys() - 1).value)
+            except Exception:
+                pass
+        if firsts:
+            self._start = _anim_time(min(firsts))
+            self._end = _anim_time(max(lasts))
+        return _om1.MStatus()
+
+    def clear(self):
+        self._items = MAnimCurveClipboardItemArray()
+        self._start = self._end = _anim_time(0.0)
+        self._start_unitless = self._end_unitless = 0.0
+        return _om1.MStatus()
+
+    def isEmpty(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return len(self._items) == 0
+
+    def clipboardItems(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return MAnimCurveClipboardItemArray(self._items)
+
+    def startTime(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MTime(self._start)
+
+    def endTime(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return _om1.MTime(self._end)
+
+    def startUnitlessInput(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._start_unitless)
+
+    def endUnitlessInput(self, ReturnStatus=None):
+        _anim_status(ReturnStatus)
+        return float(self._end_unitless)
