@@ -840,12 +840,55 @@ fn main_window() -> usize {
     MAIN_WINDOW.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// An image file as (width, height, pixels): 4 bytes a pixel (RGBA) or, with `gray`, 1, rows from the top. MImage
+/// reads files through this, so it works without Qt (batch, tests). None when the file can't be read.
+#[pyfunction]
+#[pyo3(signature = (path, gray = false))]
+fn image_read<'py>(py: Python<'py>, path: &str, gray: bool) -> Option<(u32, u32, Bound<'py, PyBytes>)> {
+    let img = image::open(path).ok()?;
+    let (w, h) = (img.width(), img.height());
+    let raw = if gray { img.into_luma8().into_raw() } else { img.into_rgba8().into_raw() };
+    Some((w, h, PyBytes::new(py, &raw)))
+}
+
+/// Writes pixels (4 bytes a pixel RGBA, or 1 for gray, rows from the top) to an image file whose format is `format`
+/// (PNG, JPG, BMP, TGA, TIFF). False when it can't be written.
+#[pyfunction]
+fn image_write(path: &str, format: &str, width: u32, height: u32, pixels: &[u8]) -> bool {
+    let fmt = match format.to_ascii_uppercase().as_str() {
+        "PNG" => image::ImageFormat::Png,
+        "JPG" | "JPEG" => image::ImageFormat::Jpeg,
+        "BMP" => image::ImageFormat::Bmp,
+        "TGA" => image::ImageFormat::Tga,
+        "TIF" | "TIFF" => image::ImageFormat::Tiff,
+        _ => return false,
+    };
+    let n = width as usize * height as usize;
+    let saved = if n > 0 && pixels.len() == n {
+        image::GrayImage::from_raw(width, height, pixels.to_vec()).map(|i| i.save_with_format(path, fmt).is_ok())
+    } else if pixels.len() == n * 4 {
+        image::RgbaImage::from_raw(width, height, pixels.to_vec()).map(|i| {
+            // JPEG has no alpha.
+            if fmt == image::ImageFormat::Jpeg {
+                image::DynamicImage::ImageRgba8(i).into_rgb8().save_with_format(path, fmt).is_ok()
+            } else {
+                i.save_with_format(path, fmt).is_ok()
+            }
+        })
+    } else {
+        None
+    };
+    saved.unwrap_or(false)
+}
+
 /// Set by the shell once its main window exists.
 pub static MAIN_WINDOW: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 #[pymodule]
 fn _aztek(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(main_window, m)?)?;
+    m.add_function(wrap_pyfunction!(image_read, m)?)?;
+    m.add_function(wrap_pyfunction!(image_write, m)?)?;
     m.add_function(wrap_pyfunction!(call, m)?)?;
     m.add_function(wrap_pyfunction!(stored_units, m)?)?;
     m.add_function(wrap_pyfunction!(mel, m)?)?;
