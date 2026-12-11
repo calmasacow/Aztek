@@ -7,6 +7,18 @@ proc string[] performAimConstraint_upTypes()
     return {"scene", "object", "objectrotation", "vector", "none"};
 }
 
+// Older Aztek preferences stored the menu index instead of the mode name.
+proc int performAimConstraint_upTypeIndex()
+{
+    string $saved = `optionVar -query aimConstraintWorldUpType`;
+    string $types[] = performAimConstraint_upTypes();
+    for ($i = 0; $i < size($types); $i++) {
+        if ($saved == $types[$i] || $saved == ("" + ($i + 1)))
+            return $i + 1;
+    }
+    return 4;
+}
+
 // The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
 proc performAimConstraint_options(int $force)
 {
@@ -21,7 +33,7 @@ proc performAimConstraint_options(int $force)
         -fv aimConstraintUpX 0.0
         -fv aimConstraintUpY 1.0
         -fv aimConstraintUpZ 0.0
-        -iv aimConstraintWorldUpType 4
+        -sv aimConstraintWorldUpType "vector"
         -fv aimConstraintWorldUpX 0.0
         -fv aimConstraintWorldUpY 1.0
         -fv aimConstraintWorldUpZ 0.0
@@ -53,9 +65,7 @@ proc string performAimConstraint_command()
     $cmd += " -aimVector " + performAimConstraint_vector("aimConstraintAim");
     $cmd += " -upVector " + performAimConstraint_vector("aimConstraintUp");
     string $types[] = performAimConstraint_upTypes();
-    int $type = `optionVar -query aimConstraintWorldUpType`;
-    if ($type < 1 || $type > 5)
-        $type = 4;
+    int $type = performAimConstraint_upTypeIndex();
     string $upType = $types[$type - 1];
     $cmd += " -worldUpType \"" + $upType + "\"";
     if ($upType == "vector" || $upType == "objectrotation")
@@ -78,15 +88,16 @@ global proc aimConstraintSetup(string $parent, int $forceFactorySettings)
         -value3 `optionVar -query aimConstraintAimZ` aimConstraintAim;
     floatFieldGrp -edit -value1 `optionVar -query aimConstraintUpX` -value2 `optionVar -query aimConstraintUpY`
         -value3 `optionVar -query aimConstraintUpZ` aimConstraintUp;
-    optionMenuGrp -edit -select `optionVar -query aimConstraintWorldUpType` aimConstraintWorldUpType;
+    optionMenuGrp -edit -select (performAimConstraint_upTypeIndex()) aimConstraintWorldUpType;
     floatFieldGrp -edit -value1 `optionVar -query aimConstraintWorldUpX` -value2 `optionVar -query aimConstraintWorldUpY`
         -value3 `optionVar -query aimConstraintWorldUpZ` aimConstraintWorldUp;
     textFieldGrp -edit -text `optionVar -query aimConstraintWorldUpObject` aimConstraintWorldUpObject;
     int $skipX = `optionVar -query aimConstraintSkipX`;
     int $skipY = `optionVar -query aimConstraintSkipY`;
     int $skipZ = `optionVar -query aimConstraintSkipZ`;
-    checkBoxGrp -edit -value1 (!$skipX && !$skipY && !$skipZ) aimConstraintSkipAll;
-    checkBoxGrp -edit -value1 (!$skipX) -value2 (!$skipY) -value3 (!$skipZ) aimConstraintSkip;
+    int $all = !$skipX && !$skipY && !$skipZ;
+    checkBoxGrp -edit -value1 $all aimConstraintSkipAll;
+    checkBoxGrp -edit -value1 (!$all && !$skipX) -value2 (!$all && !$skipY) -value3 (!$all && !$skipZ) aimConstraintSkip;
     floatSliderGrp -edit -value `optionVar -query aimConstraintWeight` aimConstraintWeight;
     aimConstraintEnabling($parent);
 }
@@ -112,7 +123,9 @@ global proc aimConstraintCallback(string $parent, int $doIt)
         optionVar -floatValue ("aimConstraint" + $g + "Y") `floatFieldGrp -query -value2 ("aimConstraint" + $g)`;
         optionVar -floatValue ("aimConstraint" + $g + "Z") `floatFieldGrp -query -value3 ("aimConstraint" + $g)`;
     }
-    optionVar -intValue aimConstraintWorldUpType `optionMenuGrp -query -select aimConstraintWorldUpType`;
+    string $types[] = performAimConstraint_upTypes();
+    int $type = `optionMenuGrp -query -select aimConstraintWorldUpType`;
+    optionVar -stringValue aimConstraintWorldUpType $types[$type - 1];
     optionVar -stringValue aimConstraintWorldUpObject `textFieldGrp -query -text aimConstraintWorldUpObject`;
     int $allSkip = `checkBoxGrp -query -value1 aimConstraintSkipAll`;
     optionVar -intValue aimConstraintSkipX (!$allSkip && !`checkBoxGrp -query -value1 aimConstraintSkip`);
@@ -147,8 +160,12 @@ proc performAimConstraint_optionBox()
         menuItem -label "None";
     floatFieldGrp -numberOfFields 3 -label "World up vector:" aimConstraintWorldUp;
     textFieldGrp -label "World up object:" aimConstraintWorldUpObject;
-    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint axes:" -label1 "All" aimConstraintSkipAll;
-    checkBoxGrp -numberOfCheckBoxes 3 -label "" -labelArray3 "X" "Y" "Z" aimConstraintSkip;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint axes:" -label1 "All"
+        -onCommand ("checkBoxGrp -edit -value1 0 -value2 0 -value3 0 " + $parent + "|aimConstraintSkip")
+        aimConstraintSkipAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
+        -onCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|aimConstraintSkipAll")
+        aimConstraintSkip;
     floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 aimConstraintWeight;
 
     if ($template)

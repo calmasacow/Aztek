@@ -3469,9 +3469,9 @@ aiffFO_changeImportAudioAtSpecifiedOffset		int $on	aiffFileOptions.mel	done	scri
 aiffFO_changeImportAudioAtStart		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_changeInheritFileAudioOffset		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
-aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-aimConstraintEnabling		string $parent	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
+aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+aimConstraintEnabling		string $parent	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 alignCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignCurveCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignCurveProperties			alignCurveToolScript.mel	done	scripts/others/alignCurveToolScript.mel

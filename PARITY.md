@@ -5141,8 +5141,9 @@ scenes: the same picture but for line edges.
 - Script-built controls: radioButtonGrp's -annotation1 to -annotation4 and -labelAnnotation, textField's
   -disableButtons, -disableClearButton, -disableHistoryButton and -drawInactiveFrame, componentEditor's
   -justifyHeaders and -showNamespaces, kept and queried. Not checked in a running window: whether the shell shows them.
-- 10/12/2026: Normal and Tangent Constraint store the world-up mode by name and still read older numeric preferences.
-  Their option boxes enable the vector and object fields according to the selected mode.
+- 10/12/2026: Aim, Normal and Tangent Constraint store the world-up mode by name and still read older numeric preferences.
+  Their option boxes enable the vector and object fields according to the selected mode. Aim Constraint switches
+  between All and individual constraint axes.
 - 02/12/2026: performAimConstraint, performNormalConstraint and performTangentConstraint, with their option boxes
   (Setup, Callback and Enabling, which turns the world up vector and object fields on for the world up type) keeping
   the aim, up and world up settings, weight, and for aim the offset and axes, in optionVars of Aztek's own names. The

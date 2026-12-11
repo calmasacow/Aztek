@@ -48,10 +48,12 @@ fn aim_normal_and_tangent_constraint_procedures() {
     // The option box: object up with an up object, leaving Z alone, half weight.
     ok(&mut c, "performAimConstraint 1;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkip;"), json!(false));
     ok(&mut c, "optionMenuGrp -e -sl 2 aimConstraintWorldUpType; aimConstraintEnabling aimConstraintOptions;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(false));
     assert_eq!(ok(&mut c, "textFieldGrp -q -en aimConstraintWorldUpObject;"), json!(true));
-    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v3 0 aimConstraintSkip;");
+    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v1 1 -v2 1 aimConstraintSkip;");
     ok(&mut c, "floatSliderGrp -e -v 0.5 aimConstraintWeight; aimConstraintCallback aimConstraintOptions 0;");
     assert_eq!(
         ok(&mut c, "performAimConstraint 2;"),
@@ -74,6 +76,7 @@ fn constraint_options_restore_world_up_names_and_legacy_indices() {
     for (command, prefix, select) in [
         ("performTangentConstraint", "tangentConstraint", "curve -n path -d 1 -p 0 0 0 -p 10 0 0; spaceLocator -n slider; select -r path slider;"),
         ("performNormalConstraint", "normalConstraint", "polyPlane -n ground; spaceLocator -n rider; select -r ground rider;"),
+        ("performAimConstraint", "aimConstraint", "spaceLocator -n target; move 0 0 5 target; spaceLocator -n aimer; select -r target aimer;"),
     ] {
         let mut c = Core::new();
         clear(&mut c, prefix, AIM_VARS);
