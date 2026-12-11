@@ -7201,7 +7201,6 @@ query-colour canvas have no host feature, so the script keeps their state and te
 records. The test is `crates/aztek_host/tests/procs_03_12_blind_data_editor.rs` with the batch script
 `crates/aztek_host/tests/batch/blind_data_editor.mel`.
 
-<<<<<<< HEAD
 ## Attribute Editor A–L templates
 
 11/12/2026. The A–L Attribute Editor template batch (100 procedures): field, filter, flexor, float and floor pages,
@@ -7212,8 +7211,7 @@ attributes they cover, the related-node procedures follow real connections and r
 operators select the named node. The host bundles no base-page helpers for these families, so a missing include is
 skipped and a page whose own rows are known writes them directly; the limitations are in `docs/SCRIPT_GAPS.md`. Tests
 are `crates/aztek_host/tests/procs_issue_1872.rs`. Unchecked against the reference.
-=======
+
 ## A–P Attribute Editor templates
 
 11/12/2026. The A–P template batch: the anisotropic shader, basic selector, camera filmback, image-plane, view, expression, extrude, field special-effects and volume, GPU cache, implicit shape, loft, text-curve, material-info and particle-seed pages and their callbacks. The filmback menu sets the camera aperture, the expression and seed custom controls follow their attributes, the volume and implicit-shape callbacks dim their rows, and the selector scroll field writes its attribute. Tests are `crates/aztek_host/tests/procs_issue_1905.rs`. The camera-set page lists its camera layers through the host's cameraSet node. Unchecked against the reference.
->>>>>>> mel/redo/issue-1905
