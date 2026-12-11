@@ -36,7 +36,7 @@ fn type_name(proc_name: &str) -> Option<String> {
 #[test]
 fn every_ledger_procedure_is_defined_and_loads() {
     let rows = rows();
-    assert!(rows.len() >= 89, "the batch ledger rows: {}", rows.len());
+    assert!(rows.len() >= 90, "the batch ledger rows: {}", rows.len());
     let mut c = Core::new();
     ok(&mut c, "source uiRes; source azMenuHelpers;");
     for row in &rows {
@@ -331,4 +331,11 @@ fn the_primitive_menu_builds_from_the_create_menu() {
     for wanted in ["Polygon Primitives", "NURBS Primitives", "Lights", "Cameras", "Curve Tools"] {
         assert!(labels.iter().any(|l| l == wanted), "{wanted}: {labels:?}");
     }
+}
+
+#[test]
+fn the_alembic_import_strings_register() {
+    let mut c = Core::new();
+    ok(&mut c, "source AbcImportInitStrings;");
+    ok(&mut c, "AbcImportInitStrings();");
 }

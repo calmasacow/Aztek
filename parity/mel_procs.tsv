@@ -2356,7 +2356,7 @@ AEworldSpacePivotsReplace		string $rotatePivot	AEtransformNoScroll.mel	done	scri
 AEwrinkleMapCB		string $node	AEnClothTemplate.mel	done	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs
 AEwtAddMatrixTemplate		string $nodeName	AEwtAddMatrixTemplate.mel	done	scripts/AETemplates/AEwtAddMatrixTemplate.mel; crates/aztek_host/tests/procs_issue_1876.rs
 AWNumberOfOccurrencesInStringArray	int	string $item, string $list[]	AWNumberOfOccurrencesInStringArray.mel	done	scripts/others/AWNumberOfOccurrencesInStringArray.mel
-AbcImportInitStrings			AbcImportInitStrings.mel	missing	
+AbcImportInitStrings			AbcImportInitStrings.mel	done	scripts/others/AbcImportInitStrings.mel; crates/aztek_host/tests/procs_issue_1876.rs
 AddFkToControlSet		string $pControlSet, string $pFkNode, int $pNodeId	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 AddSkToCharacter		string $pCharacter, string $pNode, int $pNodeId, int $doSelect	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel

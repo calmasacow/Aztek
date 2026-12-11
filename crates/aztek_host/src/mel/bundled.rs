@@ -1239,6 +1239,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/ModelingSurfacesMenu.mel", include_str!("../../../../scripts/startup/ModelingSurfacesMenu.mel")),
     ("startup/NucleusConstraintMenu.mel", include_str!("../../../../scripts/startup/NucleusConstraintMenu.mel")),
     ("startup/ModCreateMenu.mel", include_str!("../../../../scripts/startup/ModCreateMenu.mel")),
+    ("others/AbcImportInitStrings.mel", include_str!("../../../../scripts/others/AbcImportInitStrings.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a
