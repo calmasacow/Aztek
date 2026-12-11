@@ -76,8 +76,8 @@ proc performNurbsCylinder_optionBox()
 
     string $parent = `columnLayout -adjustableColumn true nurbsCylinderOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsCylinderAxis;
-    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCylinderStartSweep;
-    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCylinderEndSweep;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsCylinderStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsCylinderEndSweep;
     floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCylinderRadius;
     floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCylinderHeightRatio;
     radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsCylinderDegree;

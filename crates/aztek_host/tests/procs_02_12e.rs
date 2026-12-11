@@ -249,6 +249,34 @@ fn mirror_joint_procedure() {
 }
 
 #[test]
+fn nurbs_cylinder_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsCylinder", vars);
+    ok(&mut c, "performNurbsCylinder 1;");
+
+    for field in ["nurbsCylinderStartSweep", "nurbsCylinderEndSweep"] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn {field};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx {field};")).as_f64(), Some(360.0));
+    }
+    ok(&mut c, "floatSliderGrp -e -v 15 nurbsCylinderStartSweep; floatSliderGrp -e -v 180 nurbsCylinderEndSweep;");
+    ok(&mut c, "nurbsCylinderCallback nurbsCylinderOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsCylinderCallback nurbsCylinderOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let cylinder = made[0].as_str().expect("selected cylinder");
+    for (flag, expected) in [("startSweep", 15.0), ("endSweep", 180.0)] {
+        let actual = ok(&mut c, &format!("cylinder -q -{flag} {cylinder};")).as_f64().unwrap();
+        assert!((actual - expected).abs() < 1e-6, "{flag}: {actual}");
+    }
+
+    ok(&mut c, "nurbsCylinderSetup nurbsCylinderOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsCylinderStartSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsCylinderEndSweep;").as_f64(), Some(360.0));
+    clear(&mut c, "nurbsCylinder", vars);
+}
+
+#[test]
 fn nurbs_primitive_procedures() {
     let mut c = Core::new();
     let prims: &[(&str, &str, &[&str], &str, &str)] = &[

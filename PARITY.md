@@ -5498,6 +5498,8 @@ scenes: the same picture but for line edges.
   procedures createImagePlane, cameraImagePlaneUpdate, importImagePlane and importMovieImagePlane with their
   createImported callbacks. `imagePlane -e -camera` now moves a plane onto a camera (off the one it was on). The
   texture deformer box has no Advanced tab yet.
+- 11/12/2026: checked the NURBS Cylinder option box under Xvfb. Both sweep fields accept 0 to 360 degrees.
+  Apply uses the chosen sweep and Reset restores the full sweep.
 - 03/12/2026: the NURBS commands' tool scripts, each with its ToolSetup, Values and Properties: attach curves and
   surfaces, open/close curves and surfaces, detach curves and surfaces, duplicate surface curves and NURBS patches,
   extend curves and surfaces, curve fillet, fit B-spline, freeform and circular fillet, global stitch, insert knot and
