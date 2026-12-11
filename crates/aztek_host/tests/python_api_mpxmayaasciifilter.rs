@@ -35,7 +35,8 @@ import maya.cmds as cmds
 import maya.OpenMaya as om
 import maya.OpenMayaMPx as mpx
 
-path = os.path.join(tempfile.gettempdir(), "aztek_mpxasciifilter.ma")
+# A path as the reference gives it back on every system: with forward slashes.
+path = tempfile.gettempdir().replace("\\", "/") + "/aztek_mpxasciifilter.ma"
 cmds.newScene()
 cmds.polySphere(n="ball")
 f = mpx.MPxMayaAsciiFilter()
