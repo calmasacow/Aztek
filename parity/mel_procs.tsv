@@ -10160,8 +10160,8 @@ mirrorDeformerWeightsCallback		string $parent, int $doIt	performMirrorDeformerWe
 mirrorDeformerWeightsOptions			performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
 mirrorDeformerWeightsSelectedDeformer	string		performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
 mirrorDeformerWeightsSetup		string $parent, int $forceFactorySettings	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
-mirrorJointCallback		string $parent, int $doIt	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
-mirrorJointSetup		string $parent, int $forceFactorySettings	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
+mirrorJointCallback		string $parent, int $doIt	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel; crates/aztek_host/tests/procs_02_12e.rs
+mirrorJointSetup		string $parent, int $forceFactorySettings	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel; crates/aztek_host/tests/procs_02_12e.rs
 mirrorNurbsGeometry	string		mirrorNurbsGeometry.mel	missing	
 mirrorSkinWeightsCallback		string $parent, int $doIt	performMirrorSkinWeights.mel	partial	scripts/others/performMirrorSkinWeights.mel; the option box is not checked in a running window
 mirrorSkinWeightsOptions			performMirrorSkinWeights.mel	partial	scripts/others/performMirrorSkinWeights.mel; the option box is not checked in a running window

@@ -5145,6 +5145,8 @@ scenes: the same picture but for line edges.
   (Setup, Callback and Enabling, which turns the world up vector and object fields on for the world up type) keeping
   the aim, up and world up settings, weight, and for aim the offset and axes, in optionVars of Aztek's own names. The
   world up type is Scene up, Object up, Object rotation up, Vector or None. Not checked in a running window.
+- 10/12/2026: Mirror Joint uses the reference preference names for the plane and function. Existing Aztek settings
+  initialize missing values. Reset selects XY and Behavior in the MEL option box.
 - 02/12/2026: performBindSkin (newSkinCluster, then geomBind for a geodesic voxel bind), performDetachSkin and
   doDetachSkin (delete, keep or bake the history, joint colours off), and performMirrorJoint (plane, behaviour or
   orientation, search and replace), with their option boxes and optionVars of Aztek's own names. Bind Skin leaves out

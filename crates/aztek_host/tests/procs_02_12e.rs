@@ -233,19 +233,24 @@ fn bind_and_unbind_skin_procedures() {
 #[test]
 fn mirror_joint_procedure() {
     let mut c = Core::new();
-    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
-    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorYZ -mirrorBehavior"));
-    ok(&mut c, "performMirrorJoint 1; radioButtonGrp -e -sl 1 mirrorJointPlane; radioButtonGrp -e -sl 2 mirrorJointFunction;");
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Mode", "Function", "Search", "Replace"]);
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorXY -mirrorBehavior"));
+    ok(&mut c, "optionVar -remove mirrorJointMode -remove mirrorJointFunction -iv mirrorJointPlane 2 -iv mirrorJointBehavior 0;");
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorYZ"));
+    ok(&mut c, "optionVar -iv mirrorJointMode 3 -iv mirrorJointFunction 2; performMirrorJoint 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(3));
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointFunction;"), json!(2));
+    ok(&mut c, " radioButtonGrp -e -sl 1 mirrorJointPlane; radioButtonGrp -e -sl 2 mirrorJointFunction;");
     ok(&mut c, "textFieldGrp -e -tx \"l_\" mirrorJointSearch; textFieldGrp -e -tx \"r_\" mirrorJointReplace; mirrorJointCallback mirrorJointOptions 0;");
     assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorXY -searchReplace \"l_\" \"r_\""));
     ok(&mut c, "mirrorJointSetup mirrorJointOptions 1;");
-    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(2));
-    ok(&mut c, "mirrorJointCallback mirrorJointOptions 0; optionVar -sv mirrorJointSearch \"l_\" -sv mirrorJointReplace \"r_\";");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(1));
+    ok(&mut c, "radioButtonGrp -e -sl 2 mirrorJointPlane; mirrorJointCallback mirrorJointOptions 0; optionVar -sv mirrorJointSearch \"l_\" -sv mirrorJointReplace \"r_\";");
 
     ok(&mut c, "select -cl; joint -n l_arm -p 2 0 0; joint -n l_hand -p 4 0 0; select -r l_arm; performMirrorJoint 0;");
     assert_eq!(ok(&mut c, "objExists r_arm;"), json!(true));
     assert_eq!(ok(&mut c, "xform -q -ws -t r_hand;"), json!([-4.0, 0.0, 0.0]));
-    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Mode", "Function", "Search", "Replace"]);
 }
 
 #[test]
