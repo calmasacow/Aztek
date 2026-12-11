@@ -1,0 +1,17 @@
+// AEgeometryConstraintTemplate: a geometry constraint reuses the transform pages
+// and hides the target and rest-position rows.
+
+global proc AEgeometryConstraintTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "target";
+	editorTemplate -suppress "constraintParentInverseMatrix";
+	editorTemplate -suppress "enableRestPosition";
+	editorTemplate -suppress "lockOutput";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

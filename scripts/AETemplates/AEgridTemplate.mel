@@ -1,0 +1,19 @@
+// AEgridTemplate: the grid 2D texture page.
+
+global proc AEgridTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Grid Attributes") -collapse 0;
+	editorTemplate -addControl "lineColor";
+	editorTemplate -addControl "fillerColor";
+	editorTemplate -addControl "uWidth";
+	editorTemplate -addControl "vWidth";
+	editorTemplate -addControl "contrast";
+	editorTemplate -endLayout;
+	if (`exists AEtexture2dCommon`)
+		AEtexture2dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

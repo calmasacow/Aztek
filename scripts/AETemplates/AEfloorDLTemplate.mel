@@ -1,0 +1,13 @@
+// AEfloorDLTemplate: the double-precision floor utility page.
+
+global proc AEfloorDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Floor") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -7200,3 +7200,14 @@ query, presets, query-colour rows and the editor windows. Numeric blind data app
 query-colour canvas have no host feature, so the script keeps their state and text forms, as `docs/SCRIPT_GAPS.md`
 records. The test is `crates/aztek_host/tests/procs_03_12_blind_data_editor.rs` with the batch script
 `crates/aztek_host/tests/batch/blind_data_editor.mel`.
+
+## Attribute Editor A–L templates
+
+11/12/2026. The A–L Attribute Editor template batch (100 procedures): field, filter, flexor, float and floor pages,
+the flow and geometry filter pages, the follicle, hair, GPU cache and lattice related-node lists, the implicit
+primitives, IK solvers, joint and lattice pages, the lambert material pages, the math comparison pages and the light
+fog pages. Each page lays out its sections and controls in the reference order, the connection menus name the
+attributes they cover, the related-node procedures follow real connections and return the node to open last, and the
+operators select the named node. The host bundles no base-page helpers for these families, so a missing include is
+skipped and a page whose own rows are known writes them directly; the limitations are in `docs/SCRIPT_GAPS.md`. Tests
+are `crates/aztek_host/tests/procs_issue_1872.rs`. Unchecked against the reference.

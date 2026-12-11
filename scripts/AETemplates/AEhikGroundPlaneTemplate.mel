@@ -1,0 +1,17 @@
+// AEhikGroundPlaneTemplate: the length row of a HumanIK ground plane.
+
+global proc AEhikGroundPlaneTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	editorTemplate -beginLayout("HIK Ground Plane Attributes") -collapse 0;
+	editorTemplate -addControl "length";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "mentalRayControls";
+	editorTemplate -suppress "renderLayerInfo";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

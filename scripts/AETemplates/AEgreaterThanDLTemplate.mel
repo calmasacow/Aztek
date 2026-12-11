@@ -1,0 +1,14 @@
+// AEgreaterThanDLTemplate: the double-precision greater-than comparison page.
+
+global proc AEgreaterThanDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Greater Than") -collapse 0;
+	editorTemplate -addControl "input1";
+	editorTemplate -addControl "input2";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

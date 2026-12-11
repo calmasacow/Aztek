@@ -1,0 +1,10 @@
+// AEgeometryFilterTemplate: the base geometry filter page.
+
+global proc AEgeometryFilterTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	AEgeometryFilterCommon($nodeName);
+	AEgeometryFilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

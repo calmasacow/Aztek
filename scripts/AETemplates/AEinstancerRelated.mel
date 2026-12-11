@@ -1,0 +1,14 @@
+// AEinstancerRelated: the shapes an instancer is connected to, then the instancer
+// twice so the editor opens its own tab.
+
+global proc string[] AEinstancerRelated(string $node)
+{
+	string $related[];
+	string $links[] = `listConnections -shapes true $node`;
+	for ($link in $links)
+		$related[size($related)] = $link;
+	int $n = size($related);
+	$related[$n] = $node;
+	$related[$n + 1] = $node;
+	return $related;
+}

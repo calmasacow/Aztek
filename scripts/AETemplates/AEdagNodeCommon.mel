@@ -205,7 +205,6 @@ global proc AEdagNodeCommon(string $nodeName)
         if (size($selected))
             $node = $selected[0];
     }
-    editorTemplate -beginScrollLayout;
     editorTemplate -beginLayout "Node Information" -collapse 0;
     editorTemplate -addControl "boundingBoxMin";
     editorTemplate -addControl "boundingBoxMax";
@@ -218,6 +217,5 @@ global proc AEdagNodeCommon(string $nodeName)
     editorTemplate -addDynamicControl "hiddenInOutliner" "AEhiddenInOutlinerReplace";
     editorTemplate -endLayout;
     editorTemplate -addExtraControls;
-    editorTemplate -endScrollLayout;
     AEdagNodeCommonRefreshOutliners();
 }

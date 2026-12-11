@@ -1,0 +1,26 @@
+// AEimplicitSphereRelated: a sculpt deformer driving the sphere, its locator and
+// the sculpt itself, or just the sphere when it has no sculpt.
+
+global proc string[] AEimplicitSphereRelated(string $node)
+{
+	string $related[];
+	string $links[] = `listConnections -source false ($node + ".sphere")`;
+	for ($link in $links) {
+		if (`nodeType $link` != "sculpt")
+			continue;
+		$related[size($related)] = $link;
+		string $history[] = `listHistory ($link + ".startPosition")`;
+		for ($item in $history)
+			if (`nodeType $item` == "locator") {
+				string $parents[] = `listRelatives -p $item`;
+				if (size($parents) > 0)
+					$related[size($related)] = $parents[0];
+				break;
+			}
+		$related[size($related)] = $link;
+		break;
+	}
+	if (size($related) == 0)
+		$related[0] = $node;
+	return $related;
+}

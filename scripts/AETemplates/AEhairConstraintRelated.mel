@@ -1,0 +1,16 @@
+// AEhairConstraintRelated: the hair system a constraint drives, then the
+// constraint twice so the editor opens its own tab.
+
+global proc string[] AEhairConstraintRelated(string $node)
+{
+	string $related[];
+	string $plugs[] = `listConnections -source false -destination true -shapes true $node`;
+	for ($plug in $plugs)
+		if (`nodeType $plug` == "hairSystem") {
+			$related[size($related)] = $plug;
+			break;
+		}
+	$related[size($related)] = $node;
+	$related[size($related)] = $node;
+	return $related;
+}

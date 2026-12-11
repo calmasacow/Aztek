@@ -1,0 +1,12 @@
+// AEguideTemplate: the joint guide axis page.
+
+global proc AEguideTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Guide Attributes") -collapse 0;
+	editorTemplate -addControl "jointGuideAxis";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -endScrollLayout;
+}

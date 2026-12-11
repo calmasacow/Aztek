@@ -1,0 +1,10 @@
+// AEfilterTemplate: the base filter page, with no filter-specific rows.
+
+global proc AEfilterTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	AEfilterCommon($nodeName);
+	AEfilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,18 @@
+// AEinsertKnotSurfaceTemplate: the knot insertion history of a surface.
+
+global proc AEinsertKnotSurfaceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Insert Knot Surface History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface\"" "AEinputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -addControl "insertBetween";
+	editorTemplate -addControl "addKnots";
+	editorTemplate -addControl "direction";
+	editorTemplate -addControl "parameter";
+	editorTemplate -addControl "numberOfKnots";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,18 @@
+// AEgeometryFilterCommon: the envelope and input sections every geometry filter
+// page starts with.
+
+global proc AEgeometryFilterCommon(string $nodeName)
+{
+	editorTemplate -beginLayout("Deformer Attributes") -collapse 1;
+	editorTemplate -addControl "envelope";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Input Attributes") -collapse 1;
+	editorTemplate -addControl "input";
+	editorTemplate -suppress "inputGeometry";
+	editorTemplate -suppress "groupId";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "originalGeometry";
+	editorTemplate -suppress "outputGeometry";
+	editorTemplate -suppress "map64BitIndices";
+	editorTemplate -suppress "weightFunction";
+}

@@ -1,0 +1,13 @@
+// AEfloorTemplate: the floor utility page.
+
+global proc AEfloorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Floor") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

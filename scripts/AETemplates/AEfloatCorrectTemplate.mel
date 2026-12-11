@@ -1,0 +1,27 @@
+// AEfloatCorrectTemplate: gain, offset, gamma and clamping of a float.
+
+global proc AEfloatCorrectTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Inputs") -collapse 0;
+	editorTemplate -label "Float" -addControl "inFloat";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Float Correct") -collapse 0;
+	editorTemplate -label "Gain" -addControl "gain";
+	editorTemplate -label "Offset" -addControl "offset";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Gamma" -addControl "gammaScale";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Clamp Output" -addControl "clampOutput";
+	editorTemplate -label "Minimum" -addControl "clampMin";
+	editorTemplate -label "Maximum" -addControl "clampMax";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,43 @@
+// AElatticeRelated: the original lattice and flexor shape beside a lattice, the
+// ffd deformer it drives, and the preferred tab.
+
+global proc string[] AElatticeRelated(string $node)
+{
+	string $preferred = "";
+	string $related[];
+	string $siblings[] = `listRelatives $node`;
+	string $original = "";
+	string $flexor = "";
+	for ($sibling in $siblings) {
+		if (`nodeType $sibling` == "flexorShape")
+			$flexor = $sibling;
+		if (`nodeType $sibling` == "lattice" && size(`listHistory $sibling`) == 0)
+			$original = $sibling;
+	}
+	if ($original != "")
+		$related[size($related)] = $original;
+	if ($flexor != "")
+		$related[size($related)] = $flexor;
+	string $links[] = `listConnections -source false ($node + ".latticeOutput")`;
+	for ($link in $links) {
+		if (`nodeType $link` == "ffd" || `nodeType $link` == "jointFfd") {
+			$related[size($related)] = $link;
+			string $base[] = `listHistory ($link + ".baseLatticeMatrix")`;
+			for ($item in $base)
+				if (`nodeType $item` == "baseLattice") {
+					string $parents[] = `listRelatives -p $item`;
+					if (size($parents) > 0)
+						$related[size($related)] = $parents[0];
+					break;
+				}
+			break;
+		}
+	}
+	if ($flexor != "")
+		$related[size($related)] = $flexor;
+	else if ($original != "")
+		$related[size($related)] = $original;
+	if (size($related) == 0)
+		$related[0] = $node;
+	return $related;
+}
