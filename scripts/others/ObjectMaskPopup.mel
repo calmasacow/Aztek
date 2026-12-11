@@ -1,0 +1,11 @@
+// ObjectMaskPopup: the object selection mask popup: everything on, everything off, and save to shelf.
+
+global proc ObjectMaskPopup(string $parent)
+{
+	popupMenu -button 1 -mm 0 -p $parent objectMaskPopup;
+	menuItem -label "All Objects On" -command "if (`exists setObjectPickMask`) setObjectPickMask \"All\" 1;";
+	menuItem -label "All Objects Off" -command "if (`exists setObjectPickMask`) setObjectPickMask \"All\" 0;";
+	menuItem -divider true;
+	menuItem -label "Save to Shelf" -command "if (`exists saveObjectMaskToShelf`) saveObjectMaskToShelf;";
+	setParent -m ..;
+}

@@ -1,0 +1,14 @@
+// AEtxSITemplate: the txSI texture page.
+
+global proc AEtxSITemplate(string $nodeName)
+{
+	editorTemplate -beginLayout ("Shaker Attributes") -collapse 0;
+	editorTemplate -addControl "shaker";
+	editorTemplate -addControl "smoothness";
+	editorTemplate -addControl "channel1";
+	editorTemplate -addControl "channel2";
+	editorTemplate -endLayout;
+	if (`exists AEtexture3dCommon`)
+		AEtexture3dCommon($nodeName);
+	editorTemplate -addExtraControls;
+}

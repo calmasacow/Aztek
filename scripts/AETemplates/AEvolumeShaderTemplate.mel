@@ -1,0 +1,15 @@
+// AEvolumeShaderTemplate: the volume shader output page.
+
+global proc AEvolumeShaderTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Volume Shader Attributes") -collapse 0;
+	editorTemplate -addControl "outColor";
+	editorTemplate -addControl "outTransparency";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "outMatteOpacity";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

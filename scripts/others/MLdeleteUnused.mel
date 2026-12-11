@@ -1,0 +1,174 @@
+// MLdeleteUnused: cleans the scene of empty shading groups, materials nothing uses, and unreferenced render nodes.
+
+proc int mlHasShader(string $group)
+{
+	string $plugs[] = {".surfaceShader", ".volumeShader", ".displacementShader"};
+	for ($plug in $plugs)
+		if (size(`listConnections ($group + $plug)`) > 0)
+			return 1;
+	return 0;
+}
+
+global proc int shadingGroupUnused(string $shadingGroup)
+{
+	if (!`objExists $shadingGroup`)
+		return 0;
+	if ($shadingGroup == "initialShadingGroup" || $shadingGroup == "initialParticleSE"
+		|| $shadingGroup == "defaultLightSet" || $shadingGroup == "defaultObjectSet")
+		return 0;
+	string $groupType = "";
+	catchQuiet($groupType = `nodeType $shadingGroup`);
+	int $renderable = 0;
+	catchQuiet($renderable = `sets -q -renderable $shadingGroup`);
+	if (!$renderable && $groupType != "shadingEngine")
+		return 0;
+	string $members[] = {};
+	catchQuiet($members = `sets -q $shadingGroup`);
+	if (size($members) > 0)
+		return 0;
+	string $layers[] = {};
+	catchQuiet($layers = `listConnections -type renderLayer $shadingGroup`);
+	if (size($layers) > 0)
+		return 0;
+	string $templates[] = {};
+	catchQuiet($templates = `listConnections -type materialTemplate $shadingGroup`);
+	if (size($templates) > 0)
+		return 0;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listConnections -type shape -p 1 -d 1 -s 0 $shadingGroup`);
+	if (size($shapes) > 0)
+		return 0;
+	string $plugs[] = {".surfaceShader", ".volumeShader", ".displacementShader"};
+	for ($plug in $plugs) {
+		string $shader[] = {};
+		catchQuiet($shader = `listConnections ($shadingGroup + $plug)`);
+		if (size($shader) > 0)
+			return 0;
+	}
+	return 1;
+}
+
+proc string[] mlRenderNodes()
+{
+	string $types[] = {};
+	string $categories[] = {"texture", "utility", "math", "imageplane", "shader"};
+	for ($category in $categories) {
+		string $found[] = `listNodeTypes $category`;
+		for ($t in $found) {
+			int $seen = 0;
+			for ($u in $types)
+				if ($u == $t) { $seen = 1; break; }
+			if (!$seen)
+				$types[size($types)] = $t;
+		}
+	}
+	string $nodes[] = {};
+	for ($t in $types) {
+		string $ofType[] = `ls -type $t`;
+		for ($n in $ofType) {
+			int $seen = 0;
+			for ($m in $nodes)
+				if ($m == $n) { $seen = 1; break; }
+			if (!$seen)
+				$nodes[size($nodes)] = $n;
+		}
+	}
+	return $nodes;
+}
+
+proc int mlDeleteIfUnreferenced(string $node)
+{
+	if (!`objExists $node`)
+		return 0;
+	int $deleted = 0;
+	catchQuiet($deleted = `deleteIfNotReferenced $node`);
+	return $deleted;
+}
+
+proc int mlIsDefaultMaterial(string $node)
+{
+	string $defaults[] = `ls -defaultNodes -materials`;
+	for ($d in $defaults)
+		if ($d == $node)
+			return 1;
+	return 0;
+}
+
+global proc int MLdeleteUnused()
+{
+	int $deleted = 0;
+	string $sets[] = `ls -sets`;
+	for ($set in $sets)
+		if (!mlIsDefaultMaterial($set) && shadingGroupUnused($set))
+			$deleted += mlDeleteIfUnreferenced($set);
+
+	string $materials[] = `ls -long -mat`;
+	for ($material in $materials) {
+		if (!`objExists $material` || mlIsDefaultMaterial($material))
+			continue;
+		string $out[] = `listConnections -shapes true -connections true -source false $material`;
+		int $used = 0;
+		for ($i = 0; $i < size($out); $i += 2) {
+			if ($out[$i] != ($material + ".message")) {
+				$used = 1;
+				break;
+			}
+			string $se[] = `listConnections -type shadingEngine $out[$i]`;
+			if (size($se) > 0) {
+				$used = 1;
+				break;
+			}
+		}
+		if (!$used)
+			$deleted += mlDeleteIfUnreferenced($material);
+	}
+
+	int $again = 1;
+	int $rounds = 0;
+	while ($again && $rounds < 50) {
+		$rounds++;
+		$again = 0;
+		string $all[] = mlRenderNodes();
+		for ($node in $all) {
+			if (!`objExists $node` || mlIsDefaultMaterial($node))
+				continue;
+			string $type = `nodeType $node`;
+			if ($type == "heightField")
+				if (size(`listConnections -connections true -source true -shapes true $node`) != 0)
+					continue;
+			if ($type == "imagePlane") {
+				int $locked = 1;
+				catchQuiet($locked = `getAttr ($node + ".lockedToCamera")`);
+				if (!$locked)
+					continue;
+			}
+			string $out[] = `listConnections -connections true -source false -shapes true $node`;
+			int $used = 0;
+			for ($i = 0; $i < size($out); $i += 2) {
+				string $dest = $out[$i + 1];
+				if (`match ".message" $out[$i]` != ".message") {
+					$used = 1;
+					break;
+				}
+				string $destType = `nodeType $dest`;
+				if ($destType == "shadingEngine" || $destType == "imagePlane" || $destType == "arrayMapper"
+					|| $destType == "transform" || `objectType -isa "camera" $dest`
+					|| $destType == "directionalLight" || $destType == "spotLight"
+					|| $destType == "pointLight" || $destType == "areaLight") {
+					$used = 1;
+					break;
+				}
+				string $custom[] = `callbacks -executeCallbacks -hook "preventMaterialDeletionFromCleanUpSceneCommand" $node $dest $out[$i]`;
+				for ($blocked in $custom)
+					if ($blocked) { $used = 1; break; }
+			}
+			if (!$used) {
+				int $gone = mlDeleteIfUnreferenced($node);
+				$deleted += $gone;
+				if ($gone > 0)
+					$again = 1;
+			}
+		}
+	}
+	return $deleted;
+}

@@ -1,0 +1,15 @@
+// AEtimeWarpTemplate: the timeWarp page, with its internal arrays hidden.
+
+global proc AEtimeWarpTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "input";
+	editorTemplate -suppress "output";
+	editorTemplate -suppress "origFrames";
+	editorTemplate -suppress "endFrames";
+	editorTemplate -suppress "interpTypes";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

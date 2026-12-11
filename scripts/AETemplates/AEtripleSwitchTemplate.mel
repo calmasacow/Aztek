@@ -1,0 +1,17 @@
+// AEtripleSwitchTemplate: the triple switch page with its input shapes and default value.
+
+global proc AEtripleSwitchTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Triple Switch Attributes") -collapse 0;
+	if (`exists AEswitchControlTemplate`)
+		AEswitchControlTemplate($nodeName, "input", "inShape", "inTriple");
+	editorTemplate -addControl "default";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

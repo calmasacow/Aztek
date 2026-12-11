@@ -1,0 +1,18 @@
+// AEtransformMain: the transform section shared by transform pages.
+
+global proc AEtransformMain(string $nodeName)
+{
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "shear";
+	editorTemplate -addControl "rotateOrder";
+	editorTemplate -addControl "rotateAxis";
+	editorTemplate -addControl "inheritsTransform";
+	editorTemplate -addControl "offsetParentMatrix";
+	editorTemplate -suppress "rotationInterpolation";
+	editorTemplate -suppress "rotateQuaternion";
+	editorTemplate -suppress "mentalRayControls";
+	editorTemplate -endLayout;
+}

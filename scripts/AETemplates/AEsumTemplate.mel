@@ -1,0 +1,11 @@
+// AEsumTemplate: the sum node page, built from its input list.
+
+global proc AEsumTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Sum Attributes") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

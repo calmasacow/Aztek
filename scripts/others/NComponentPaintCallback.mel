@@ -1,0 +1,19 @@
+// NComponentPaintCallback: activates the per-vertex nComponent attribute paint tool.
+
+global proc NComponentPaintCallback(string $attr)
+{
+	global string $gArtAttrNComponentCurrentAttr;
+	string $attribute = $attr;
+	if ($attribute == "") {
+		$attribute = $gArtAttrNComponentCurrentAttr;
+		if ($attribute == "")
+			$attribute = "strength";
+	}
+	makePaintable -activateAll false;
+	makePaintable -activate true "nComponent" ($attribute + "PerVertex");
+	string $component = getNComponentToEdit(1);
+	if ($component != "")
+		artAttrPaintInstSelectAllDN("nComponent", "nComponent." + $component + "." + $attribute + "PerVertex");
+	else
+		warning "No nComponent was found to paint.";
+}

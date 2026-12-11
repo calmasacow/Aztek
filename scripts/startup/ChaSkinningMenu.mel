@@ -1,0 +1,56 @@
+// ChaSkinningMenu: bind and unbind skin, paint weights, normalize and edit influences.
+
+global proc ChaSkinningMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Skinning";
+	azMenuCommandItem("SmoothBindSkin", "smoothBindSkinItem");
+	azMenuCommandItem("SmoothBindSkinOptions", "smoothBindSkinOptItem");
+	azMenuCommandItem("InteractiveBindSkin", "interactiveBindSkinItem");
+	azMenuCommandItem("InteractiveBindSkinOptions", "interactiveBindSkinOptItem");
+	azMenuCommandItem("DetachSkin", "detachSkinItem");
+	azMenuCommandItem("DetachSkinOptions", "detachSkinOptItem");
+	azMenuCommandItem("GoToBindPose", "goToBindPoseItem");
+	azMenuCommandItem("GoToBindPoseOptions", "goToBindPoseOptItem");
+	menuItem -divider true -dividerLabel "Skinning Maps";
+	azMenuCommandItem("ArtPaintSkinWeightsTool", "paintSkinWeightsItem");
+	azMenuCommandItem("ArtPaintSkinWeightsToolOptions", "paintSkinWeightsOptItem");
+	azMenuCommandItem("MirrorSkinWeights", "mirrorSkinWeightsItem");
+	azMenuCommandItem("MirrorSkinWeightsOptions", "mirrorSkinWeightsOptItem");
+	azMenuCommandItem("CopySkinWeights", "copySkinWeightsItem");
+	azMenuCommandItem("CopySkinWeightsOptions", "copySkinWeightsOptItem");
+	azMenuCommandItem("SmoothSkinWeights", "smoothSkinWeightsItem");
+	azMenuCommandItem("SmoothSkinWeightsOptions", "smoothSkinWeightsOptItem");
+	azMenuCommandItem("WeightHammer", "weightHammerItem");
+	azMenuCommandItem("WeightHammerOptions", "weightHammerOptItem");
+	azMenuCommandItem("PruneSmallWeights", "pruneWeightsItem");
+	azMenuCommandItem("PruneSmallWeightsOptions", "pruneWeightsOptItem");
+	azMenuCommandItem("ResetWeightsToDefault", "resetWeightsItem");
+	azMenuCommandItem("ResetWeightsToDefaultOptions", "resetWeightsOptItem");
+	string $norm = azMenuSub("Normalization", "weightNrmMenu");
+	setParent -menu $norm;
+	azMenuCommandItem("DisableWeightNrm", "disableWeightNrmItem");
+	azMenuCommandItem("EnableWeightPostNrm", "enableWeightPostNrmItem");
+	azMenuCommandItem("EnableWeightNrm", "enableWeightNrmItem");
+	azMenuCommandItem("NormalizeWeights", "normalizeWeightsItem");
+	azMenuCommandItem("NormalizeWeightsOptions", "normalizeWeightsOptItem");
+	setParent -menu ..;
+	menuItem -divider true -longDivider false;
+	azMenuCommandItem("ExportSkinWeightMaps", "exportWeightMapsItem");
+	azMenuCommandItem("ImportSkinWeightMaps", "importWeightMapsItem");
+	menuItem -divider true -dividerLabel "Other";
+	azMenuCommandItem("VolumeSkinBinding", "volumeBindItem");
+	azMenuCommandItem("MoveSkinJointsTool", "moveSkinJointsItem");
+	azMenuCommandItem("MoveInfluence", "moveInfluenceItem");
+	string $infl = azMenuSub("Edit Influences", "editInfluencesMenu");
+	setParent -menu $infl;
+	azMenuCommandItem("AddInfluence", "addInfluenceItem");
+	azMenuCommandItem("RemoveInfluence", "removeInfluenceItem");
+	azMenuCommandItem("SetMaxInfluences", "maxInfluencesItem");
+	azMenuCommandItem("RemoveUnusedInfluences", "removeUnusedInfluencesItem");
+	setParent -menu ..;
+	azMenuCommandItem("SubstituteGeometry", "substituteGeometryItem");
+	azMenuCommandItem("BakeDeformerTool", "bakeDeformerItem");
+}

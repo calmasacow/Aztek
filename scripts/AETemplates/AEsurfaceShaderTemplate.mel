@@ -1,0 +1,22 @@
+// AEsurfaceShaderTemplate: the surfaceShader output page.
+
+global proc AEsurfaceShaderTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Surface Shader Attributes") -collapse 0;
+	editorTemplate -addControl "outColor";
+	editorTemplate -addControl "outTransparency";
+	editorTemplate -addControl "outGlowColor";
+	editorTemplate -addControl "outMatteOpacity";
+	editorTemplate -endLayout;
+	editorTemplate -callCustom "AEshaderTypeNew" "AEshaderTypeReplace" "message";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	if (`exists isLegacyViewportEnabled` && `isLegacyViewportEnabled` && `exists AEhardwareTextureTemplate`) {
+		editorTemplate -beginLayout ("Hardware Texturing") -collapse 1;
+		AEhardwareTextureTemplate($nodeName, "outColor outTransparency");
+		editorTemplate -endLayout;
+	}
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

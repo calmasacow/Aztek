@@ -1,0 +1,36 @@
+// AEtypeExtrudeTemplate: the Type extrude distance field, extrusion and bevel sections.
+
+global proc AEtypeExtrudeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -label ("Distance Field Mode") -addControl "mode";
+	editorTemplate -beginLayout ("Distance Field") -collapse 1;
+	editorTemplate -label ("Grid Size") -addControl "gridSize";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Extrude") -collapse 0;
+	if (`exists AEaddCurveControl`)
+		AEaddCurveControl($nodeName + ".extrudeCurve", "0, 0.5, 0.333, 0.5, 0.667, 0.5, 1, 0.5");
+	editorTemplate -label ("Enable Extrusion") -addControl "enableExtrude";
+	editorTemplate -label ("Extrude Divisions") -addControl "extrudeDivisions";
+	editorTemplate -label ("Extrude Distance") -addControl "extrudeDistance";
+	editorTemplate -label ("Extrude Offset") -addControl "extrudeOffset";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Bevel") -collapse 0;
+	editorTemplate -label ("Enable Front Bevel") -addControl "bevel";
+	if (`exists AEaddCurveControl`)
+		AEaddCurveControl($nodeName + ".frontBevelCurve", "0, 0.5, 0.333, 0.5, 0.667, 0.5, 1, 0.5");
+	editorTemplate -label ("Bevel Divisions") -addControl "bevelDivisions";
+	editorTemplate -label ("Bevel Distance") -addControl "bevelDistance";
+	editorTemplate -label ("Bevel Offset") -addControl "bevelOffset";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Back Bevel") -collapse 1;
+	editorTemplate -label ("Enable Back Bevel") -addControl "enableBackBevel";
+	if (`exists AEaddCurveControl`)
+		AEaddCurveControl($nodeName + ".backBevelCurve", "0, 0.5, 0.333, 0.5, 0.667, 0.5, 1, 0.5");
+	editorTemplate -label ("Bevel Divisions") -addControl "backBevelDivisions";
+	editorTemplate -label ("Bevel Distance") -addControl "backBevelDistance";
+	editorTemplate -label ("Bevel Offset") -addControl "backBevelOffset";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

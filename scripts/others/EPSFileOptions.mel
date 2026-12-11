@@ -1,0 +1,40 @@
+// EPSFileOptions: the EPS writer's scale factor and group check box; -post builds them, -query returns the option string.
+
+global proc int EPSFileOptions(string $parent, string $action, string $initialOptions, string $resultCallback)
+{
+	if ($action == "post") {
+		int $pushed = 0;
+		catchQuiet($pushed = `setUITemplate -pushTemplate DefaultTemplate`);
+		setParent $parent;
+		floatFieldGrp -label "Scale Factor" -v1 0 -pre 2 epsScaleFactorVal;
+		checkBoxGrp -label "Group" -l1 "" -v1 1 epsGroupVal;
+		string $options[] = {};
+		tokenize $initialOptions ";" $options;
+		for ($option in $options) {
+			if ($option == "") continue;
+			string $parts[];
+			tokenize $option "=" $parts;
+			if (size($parts) < 2) continue;
+			if ($parts[0] == "sc")
+				floatFieldGrp -e -v1 (float($parts[1])) epsScaleFactorVal;
+			else if ($parts[0] == "group") {
+				int $on = 1;
+				if ($parts[1] == "off") $on = 0;
+				else if ($parts[1] != "on") $on = int($parts[1]) > 0;
+				checkBoxGrp -e -v1 $on epsGroupVal;
+			}
+		}
+		if ($pushed)
+			catchQuiet(`setUITemplate -popTemplate`);
+		return 1;
+	}
+	if ($action == "query") {
+		int $group = `checkBoxGrp -q -v1 epsGroupVal`;
+		float $scale = `floatFieldGrp -q -v1 epsScaleFactorVal`;
+		string $result = $initialOptions + "sc=" + $scale + ";group=" + $group;
+		if (`exists $resultCallback`)
+			eval($resultCallback + " \"" + $result + "\"");
+		return 1;
+	}
+	return 0;
+}

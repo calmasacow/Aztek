@@ -1,0 +1,42 @@
+// ModelingUVMenu: the UV editor, projections, cut and sew, merge and the UV brush tools.
+
+global proc ModelingUVMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("TextureViewWindow", "uvEditorItem");
+	azMenuCommandItem("UVSetEditor", "uvSetEditorItem");
+	menuItem -divider true -dividerLabel "Create";
+	azMenuCommandItem("TogglePolyUVsCreateShader", "toggleCreateShaderItem");
+	menuItem -divider true -longDivider false;
+	azMenuCommandItem("UVAutomaticProjection", "autoProjectionItem");
+	azMenuCommandItem("UVAutomaticProjectionOptions", "autoProjectionOptItem");
+	azMenuCommandItem("BestPlaneTexturingTool", "bestPlaneItem");
+	azMenuCommandItem("UVCameraBasedProjection", "cameraProjectionItem");
+	azMenuCommandItem("UVCameraBasedProjectionOptions", "cameraProjectionOptItem");
+	azMenuCommandItem("UVContourStretchProjection", "contourProjectionItem");
+	azMenuCommandItem("UVContourStretchProjectionOptions", "contourProjectionOptItem");
+	azMenuCommandItem("UVNormalBasedProjection", "normalProjectionItem");
+	azMenuCommandItem("UVNormalBasedProjectionOptions", "normalProjectionOptItem");
+	menuItem -divider true -longDivider false;
+	azMenuCommandItem("UVCylindricProjection", "cylindricProjectionItem");
+	azMenuCommandItem("UVCylindricProjectionOptions", "cylindricProjectionOptItem");
+	azMenuCommandItem("UVPlanarProjection", "planarProjectionItem");
+	azMenuCommandItem("UVPlanarProjectionOptions", "planarProjectionOptItem");
+	azMenuCommandItem("UVSphericalProjection", "sphericalProjectionItem");
+	azMenuCommandItem("UVSphericalProjectionOptions", "sphericalProjectionOptItem");
+	menuItem -divider true -dividerLabel "Cut and Sew";
+	azMenuCommandItem("AutoSeamUVs", "autoSeamItem");
+	azMenuCommandItem("AutoSeamUVsOptions", "autoSeamOptItem");
+	azMenuCommandItem("CutUVsWithoutHotkey", "cutUVsItem");
+	azMenuCommandItem("SewUVsWithoutHotkey", "sewUVsItem");
+	azMenuCommandItem("SplitUV", "splitUVItem");
+	azMenuCommandItem("DeleteUVsWithoutHotkey", "deleteUVsItem");
+	azMenuCommandItem("MergeUV", "mergeUVItem");
+	azMenuCommandItem("MergeUVOptions", "mergeUVOptItem");
+	menuItem -divider true -dividerLabel "Tools";
+	azMenuCommandItem("SetCutSewUVTool", "cutSewToolItem");
+	azMenuCommandItem("SetMeshGrabUVTool", "grabUVToolItem");
+	azMenuCommandItem("ShowMeshGrabUVToolOptions", "grabUVToolOptItem");
+}

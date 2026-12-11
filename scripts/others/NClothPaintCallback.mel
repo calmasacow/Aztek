@@ -1,0 +1,49 @@
+// NClothPaintCallback: activates the per-vertex cloth attribute paint tool for the selected mesh.
+
+proc int matchClothTopology(string $poly, int $clothVertices)
+{
+	string $history[] = {};
+	catchQuiet($history = `listHistory -pdo true $poly`);
+	string $tool = `currentCtx`;
+	string $restore = "";
+	for ($node in $history) {
+		int $state = `getAttr ($node + ".nodeState")`;
+		if ($state == 1)
+			continue;
+		setAttr ($node + ".nodeState") 1;
+		$restore += "setAttr " + $node + ".nodeState " + $state + "; ";
+	}
+	int $vertices[] = `polyEvaluate -v $poly`;
+	if ($vertices[0] == $clothVertices) {
+		$restore += "artAttrCtx -e -toolOffProc \\\"\\\" " + $tool + ";";
+		artAttrCtx -e -toolOffProc $restore $tool;
+		return 1;
+	}
+	eval $restore;
+	return 0;
+}
+
+global proc NClothPaintCallback(string $attr)
+{
+	global string $gArtAttrNClothCurrentAttr;
+	string $attribute = $attr;
+	if ($attribute == "") {
+		$attribute = $gArtAttrNClothCurrentAttr;
+		if ($attribute == "")
+			$attribute = "thickness";
+	}
+	string $target[] = `getNMeshToPaint "" 1`;
+	if (size($target) < 2)
+		return;
+	string $nodeType = `nodeType $target[1]`;
+	makePaintable -activateAll false;
+	makePaintable -activate true $nodeType ($attribute + "PerVertex");
+	int $vertices[] = `polyEvaluate -v $target[0]`;
+	int $clothVertices = 0;
+	catchQuiet($clothVertices = `getAttr ($target[1] + ".count")`);
+	if ($clothVertices == 0)
+		$clothVertices = $vertices[0];
+	if ($vertices[0] != $clothVertices && !matchClothTopology($target[0], $clothVertices))
+		error "The number of mesh vertices does not match the cloth.";
+	artAttrPaintInstSelectAllDN($nodeType, $nodeType + "." + $target[1] + "." + $attribute + "PerVertex");
+}
