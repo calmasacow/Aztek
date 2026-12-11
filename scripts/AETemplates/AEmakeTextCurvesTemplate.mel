@@ -1,0 +1,49 @@
+// AEmakeTextCurvesTemplate: the text and font rows of a makeTextCurves node.
+
+global proc resetFontAttr(string $inputFont, string $parent, string $fontName)
+{
+	setParent $parent;
+	optionVar -stringValue textCurvesFont $fontName;
+	string $parts[];
+	tokenize($fontName, "|", $parts);
+	textField -e -text $parts[0] fontField;
+	setAttr -type "string" $inputFont $fontName;
+}
+
+global proc AEmakeTextCurvesReplace(string $inputFont)
+{
+	string $parts[];
+	tokenize(`getAttr $inputFont`, "|", $parts);
+	textField -e -text $parts[0] fontField;
+	string $parent = `setParent -q`;
+	popupMenu -e -pmc ("createFontPopup -scalable resetFontAttr " + $inputFont + " " + $parent) fontPopupMenu;
+}
+
+global proc AEmakeTextCurvesNew(string $inputFont)
+{
+	string $parts[];
+	tokenize($inputFont, ".", $parts);
+	columnLayout ($parts[1] + "Column");
+	rowLayout -cat 3 left 0 -nc 3 fontRowTotalLayout;
+	string $parent = `setParent -q`;
+	text -label "Font";
+	textField -ed false fontField;
+	symbolButton -image "pickMenuIcon.png" fontMenuIconBtn;
+	setParent ..;
+	popupMenu -b 1 -p fontMenuIconBtn -pmc ("createFontPopup -scalable resetFontAttr " + $inputFont + " " + $parent) fontPopupMenu;
+	setParent ..;
+	AEmakeTextCurvesReplace($inputFont);
+}
+
+global proc AEmakeTextCurvesTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Text Curves History") -collapse 0;
+	editorTemplate -addControl "text";
+	editorTemplate -callCustom "AEmakeTextCurvesNew" "AEmakeTextCurvesReplace" "font";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

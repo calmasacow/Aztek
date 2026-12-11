@@ -1,0 +1,33 @@
+// AEfieldSpecialEffects: the apply-per-vertex switch of a field.
+
+global proc checkAirPositional(string $nodeName[])
+{
+	if (`getAttr ($nodeName[0] + ".positional")`)
+		checkBoxGrp -e -en 0 ApplyPreVertexCheckBox;
+	else
+		checkBoxGrp -e -en 1 ApplyPreVertexCheckBox;
+}
+
+global proc AEapplyPerVertexNew(string $applyPerVertex)
+{
+	string $parts[];
+	tokenize($applyPerVertex, ".", $parts);
+	checkBoxGrp -ncb 1 -label1 "Apply Per Vertex" ApplyPreVertexCheckBox;
+	connectControl -index 2 ApplyPreVertexCheckBox $applyPerVertex;
+	checkAirPositional($parts);
+}
+
+global proc AEapplyPerVertexReplace(string $applyPerVertex)
+{
+	string $parts[];
+	tokenize($applyPerVertex, ".", $parts);
+	connectControl -index 2 ApplyPreVertexCheckBox $applyPerVertex;
+	checkAirPositional($parts);
+}
+
+global proc AEfieldSpecialEffects(string $nodeName)
+{
+	editorTemplate -beginLayout("Special Effects");
+	editorTemplate -callCustom "AEapplyPerVertexNew" "AEapplyPerVertexReplace" "applyPerVertex";
+	editorTemplate -endLayout;
+}

@@ -1,0 +1,88 @@
+// AEgpuCacheTemplate: the cache file row, reload control and render statistics of a
+// GPU cache shape.
+
+global proc AEgpuCacheCacheFileBrowser(string $fileNameAttr)
+{
+	string $filter = "Alembic (*.abc);;All Files (*.*)";
+	if (size(`workspace -fileRuleEntry alembicCache`) == 0) {
+		workspace -fileRule "alembicCache" "cache/alembic";
+		workspace -saveWorkspace;
+	}
+	string $folder = `workspace -fileRuleEntry alembicCache`;
+	$folder = `workspace -expandName $folder`;
+	string $result[] = `fileDialog2 -returnFilter 1 -fileFilter $filter -dialogStyle 2 -caption "Assign Cache File" -startingDirectory $folder -fileMode 1`;
+	if (size($result) == 0 || size($result[0]) == 0)
+		return;
+	setAttr $fileNameAttr -type "string" $result[0];
+	currentTime `currentTime -q`;
+}
+
+global proc AEgpuCacheFileNameNew(string $fileNameAttr)
+{
+	columnLayout -adjustableColumn true;
+	rowLayout -numberOfColumns 3;
+	text -label "Cache File Name" fileNameText;
+	textField fileNameField;
+	symbolButton -image "navButtonBrowse.png" browser;
+	setParent ..;
+	rowLayout -numberOfColumns 3 -columnAttach3 both left both;
+	separator -style none;
+	symbolButton -image "refresh.png" -annotation "Reload" reloadButton;
+	setParent ..;
+	setParent ..;
+	AEgpuCacheFileNameReplace($fileNameAttr);
+}
+
+global proc AEgpuCacheFileNameReplace(string $fileNameAttr)
+{
+	string $nodeName = `plugNode $fileNameAttr`;
+	connectControl -fileName fileNameField $fileNameAttr;
+	button -e -c ("AEgpuCacheCacheFileBrowser " + $fileNameAttr) browser;
+	symbolButton -e -command ("gpuCache -e -refresh " + $nodeName) reloadButton;
+}
+
+global proc AEgpuCacheTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("GPU Cache") -collapse 0;
+	editorTemplate -addDynamicControl "cacheStartFrame";
+	editorTemplate -callCustom "AEgpuCacheFileNameNew" "AEgpuCacheFileNameReplace" "cacheFileName";
+	editorTemplate -label "Geometry Path" -addControl "cacheGeomPath";
+	editorTemplate -endLayout;
+	for ($attr in {"doubleSided", "opposite", "smoothShading", "controlPoints", "weights", "tweak", "relativeTweak", "currentUVSet", "currentColorSet", "uvSet", "displayColors", "displayColorChannel", "displayImmediate", "colorSet", "compInstObjGroups", "ignoreSelfShadowing", "featureDisplacement", "initialSampleRate", "extraSampleRate", "textureThreshold", "normalThreshold", "boundingBoxScale", "collisionOffsetVelocityIncrement", "collisionDepthVelocityIncrement"})
+		editorTemplate -suppress $attr;
+	if (`exists AEgeometryShapeTemplate`)
+		source AEgeometryShapeTemplate;
+	editorTemplate -beginLayout("Render Stats");
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"castsShadows", "receiveShadows", "motionBlur", "primaryVisibility", "smoothShading", "visibleInReflections", "visibleInRefractions"})
+		editorTemplate -addControl $attr;
+	editorTemplate -interruptOptimize;
+	editorTemplate -addControl "doubleSided" "checkDoubleSided";
+	editorTemplate -addControl "opposite";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addSeparator;
+	editorTemplate -label "Geometry Antialiasing Override" -addControl "geometryAntialiasingOverride" "checkGeomAntialiasingOverride";
+	editorTemplate -addControl "antialiasingLevel";
+	editorTemplate -addControl "shadingSamplesOverride" "checkGeomShadingSamplesOverride";
+	editorTemplate -addControl "shadingSamples";
+	editorTemplate -addControl "maxShadingSamples";
+	editorTemplate -suppress "volumeSamplesOverride";
+	editorTemplate -suppress "volumeSamples";
+	editorTemplate -suppress "depthJitter";
+	editorTemplate -beginLayout("Motion Blur 3D");
+	editorTemplate -addControl "maxVisibilitySamplesOverride" "checkGeomMaxVisSamplesOverride";
+	editorTemplate -callCustom "AEmaxVisibilitySamplesNew" "AEmaxVisibilitySamplesReplace" "maxVisibilitySamples";
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	for ($attr in {"collisionEnable", "collisionOffset", "collisionDepth", "collisionPriority", "depthMapEnable", "depthMapWeight", "displayCollision"})
+		editorTemplate -addDynamicControl $attr;
+	if (`exists AEaddDynRampClothCollision`) {
+		AEaddDynRampClothCollision("collisionOffsetVelocityMultiplier");
+		AEaddDynRampClothCollision("collisionDepthVelocityMultiplier");
+	}
+	editorTemplate -endScrollLayout;
+}

@@ -1149,6 +1149,21 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/dynSetClipEffectsOptionControls.mel", include_str!("../../../../scripts/others/dynSetClipEffectsOptionControls.mel")),
     ("others/dynSetClipEffectsOptionVars.mel", include_str!("../../../../scripts/others/dynSetClipEffectsOptionVars.mel")),
     ("others/iiWindowEditor.mel", include_str!("../../../../scripts/others/iiWindowEditor.mel")),
+    ("AETemplates/AEanisotropicTemplate.mel", include_str!("../../../../scripts/AETemplates/AEanisotropicTemplate.mel")),
+    ("AETemplates/AEbasicSelectorTemplate.mel", include_str!("../../../../scripts/AETemplates/AEbasicSelectorTemplate.mel")),
+    ("AETemplates/AEcameraFilmbackNew.mel", include_str!("../../../../scripts/AETemplates/AEcameraFilmbackNew.mel")),
+    ("AETemplates/AEcameraImagePlaneNew.mel", include_str!("../../../../scripts/AETemplates/AEcameraImagePlaneNew.mel")),
+    ("AETemplates/AEcameraViewTemplate.mel", include_str!("../../../../scripts/AETemplates/AEcameraViewTemplate.mel")),
+    ("AETemplates/AEexpressionTemplate.mel", include_str!("../../../../scripts/AETemplates/AEexpressionTemplate.mel")),
+    ("AETemplates/AEextrudeTemplate.mel", include_str!("../../../../scripts/AETemplates/AEextrudeTemplate.mel")),
+    ("AETemplates/AEfieldSpecialEffects.mel", include_str!("../../../../scripts/AETemplates/AEfieldSpecialEffects.mel")),
+    ("AETemplates/AEfieldVolume.mel", include_str!("../../../../scripts/AETemplates/AEfieldVolume.mel")),
+    ("AETemplates/AEgpuCacheTemplate.mel", include_str!("../../../../scripts/AETemplates/AEgpuCacheTemplate.mel")),
+    ("AETemplates/AEimplicitShapeTemplate.mel", include_str!("../../../../scripts/AETemplates/AEimplicitShapeTemplate.mel")),
+    ("AETemplates/AEloftTemplate.mel", include_str!("../../../../scripts/AETemplates/AEloftTemplate.mel")),
+    ("AETemplates/AEmakeTextCurvesTemplate.mel", include_str!("../../../../scripts/AETemplates/AEmakeTextCurvesTemplate.mel")),
+    ("AETemplates/AEmaterialInfoTemplate.mel", include_str!("../../../../scripts/AETemplates/AEmaterialInfoTemplate.mel")),
+    ("AETemplates/AEparticleSeedNew.mel", include_str!("../../../../scripts/AETemplates/AEparticleSeedNew.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a
