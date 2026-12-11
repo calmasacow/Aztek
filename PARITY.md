@@ -439,6 +439,9 @@ Also here are `pairBlend`, `matchTransform`, `inheritTransform`, `container`, `c
 `paramDimension` (drawn with labels), `findDeformers`, `copyDeformerWeights` (closest point). `jointCluster` holds settings and
 softens nothing; `dropoffLocator` marks the place and doesn't change the wire. Not here: `flexor`, `combinationShape`,
 `skeletonEmbed`, `weightsColor`.
+10/12/2026: Match Transformation options can match bounds when Scale is selected. Turning Scale off disables the
+Bounds control and keeps its saved value. Factory reset turns bounds matching off. The control was checked in a
+running window.
 Animation (`anim_misc.rs`, `characters.rs`): `timeWarp` (linear between its frames), `setKeyPath`, `selectKeyframe`,
 `tickDrawSpecial`, `recordAttr` (kept for scripts; no `record`), `bakeClip`, `clipMatching`, `bakeSimulation`, `animDisplay`,
 `keyingGroup`, `characterMap`. Not here: `characterize`.
@@ -5171,9 +5174,6 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
-- 10/12/2026: Match Transformation options can match bounds when Scale is selected. Turning Scale off disables the
-  Bounds control and keeps its saved value. Factory reset turns bounds matching off. The control was checked in a
-  running window.
 - 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
   skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
   and setting their radius. The skeleton generator node, state and pair blend procedures remain.
