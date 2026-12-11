@@ -461,3 +461,26 @@ fn go_to_bind_pose_procedure() {
     let rz = ok(&mut c, "getAttr gbA.rz;").as_f64().unwrap();
     assert!(rz.abs() < 1e-6, "{rz}");
 }
+
+#[test]
+fn match_scaling_options_apply_bounding_box_scale_on_selected_axes() {
+    let mut c = Core::new();
+    ok(&mut c, "performMatchScale 1; performMatchScaleSetup matchScaleOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchScaleAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchScaleBoundingBoxes;"), json!(false));
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchScaleAll; checkBoxGrp -e -v1 1 matchScaleChecks;");
+    ok(&mut c, "checkBoxGrp -e -v1 1 matchScaleBoundingBoxes;");
+    ok(&mut c, "polyCube -n mover; polyCube -w 2 -n goal; scale 3 2 2 goal; select -r mover goal;");
+    ok(&mut c, "performMatchScaleCallback matchScaleOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchScale 2;"), json!("matchTransform -scaleX -scaleBox"));
+    assert_eq!(ok(&mut c, "getAttr mover.s;"), json!([1.0, 1.0, 1.0]));
+    ok(&mut c, "performMatchScaleCallback matchScaleOptions 1;");
+    assert_eq!(ok(&mut c, "getAttr mover.s;"), json!([6.0, 1.0, 1.0]));
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchScaleChecks; performMatchScaleCallback matchScaleOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchScale 2;"), json!(""));
+    assert_eq!(ok(&mut c, "getAttr mover.s;"), json!([6.0, 1.0, 1.0]));
+    ok(&mut c, "performMatchScaleSetup matchScaleOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchScaleAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchScaleBoundingBoxes;"), json!(false));
+    assert_eq!(ok(&mut c, "performMatchScale 2;"), json!("matchTransform -scale"));
+}
