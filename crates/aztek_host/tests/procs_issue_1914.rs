@@ -84,13 +84,6 @@ fn the_texture_converter_maps_and_selects_its_faces() {
 }
 
 #[test]
-fn the_type_tool_hooks_are_quiet() {
-    let mut c = Core::new();
-    ok(&mut c, "source typeToolCreateUI;");
-    ok(&mut c, "typeToolCreateUI(); typeToolBinUI(); newTypeOptions();");
-}
-
-#[test]
 fn the_uv_toolkit_cut_and_sew_page_builds() {
     let mut c = Core::new();
     ok(&mut c, "source uvTkBuildCutSewOptions; window uvTkWindow; formLayout uvTkForm;");

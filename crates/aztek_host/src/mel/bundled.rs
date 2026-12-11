@@ -961,7 +961,6 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/toolPropertyWindow1.mel", include_str!("../../../../scripts/others/toolPropertyWindow1.mel")),
     ("others/truncateUV.mel", include_str!("../../../../scripts/others/truncateUV.mel")),
     ("others/twoPointArcToolScript.mel", include_str!("../../../../scripts/others/twoPointArcToolScript.mel")),
-    ("others/typeToolCreateUI.mel", include_str!("../../../../scripts/others/typeToolCreateUI.mel")),
     ("others/uiToMelMsg.mel", include_str!("../../../../scripts/others/uiToMelMsg.mel")),
     ("others/unautoLoadPlugin.mel", include_str!("../../../../scripts/others/unautoLoadPlugin.mel")),
     ("others/unifiedRenderGlobalsWindow.mel", include_str!("../../../../scripts/others/unifiedRenderGlobalsWindow.mel")),

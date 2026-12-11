@@ -10295,8 +10295,8 @@ newFileSetup		string $parent, int $forceFactorySettings	performNewScene.mel	done
 newSkinCluster	string[]	string $inArgs	newSkinCluster.mel	done	scripts/others/newSkinCluster.mel
 newTextureCB	int	string $filename, string $fileType	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 newToOldRotateOrder	int	int $input	newToOldRotateOrder.mel	missing	
-newType			typeToolCreateUI.mel	missing	
-newTypeOptions			typeToolCreateUI.mel	done	scripts/others/typeToolCreateUI.mel; crates/aztek_host/tests/procs_issue_1914.rs
+newType			typeToolCreateUI.mel	n/a	maya.app.type.typeToolSetup Python plug-in is not shipped with this build
+newTypeOptions			typeToolCreateUI.mel	n/a	maya.app.type.typeToolSetup Python plug-in is not shipped with this build
 nexBuildDockMenu		string $dockMenu	drInit.mel	done	scripts/startup/drInit.mel
 nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
 nexBuildPanel		string $parentForm	drInit.mel	done	scripts/startup/drInit.mel; crates/aztek_host/tests/procs_03_12_dr_init.rs; docs/SCRIPT_GAPS.md
@@ -15068,8 +15068,8 @@ typeTRSToolValues		string $toolName	typeManipulatorToolScript.mel	missing
 typeTRSTool_GetFirstSelectedTypeNode	string		typeManipulatorToolScript.mel	missing	
 typeTRSTool_ResetAllCurrent			typeManipulatorToolScript.mel	missing	
 typeTRSTool_ResetCurrent			typeManipulatorToolScript.mel	missing	
-typeToolBinUI			typeToolCreateUI.mel	done	scripts/others/typeToolCreateUI.mel; crates/aztek_host/tests/procs_issue_1914.rs
-typeToolCreateUI			typeToolCreateUI.mel	done	scripts/others/typeToolCreateUI.mel; crates/aztek_host/tests/procs_issue_1914.rs
+typeToolBinUI			typeToolCreateUI.mel	n/a	maya.app.type.typeToolSetup Python plug-in is not shipped with this build
+typeToolCreateUI			typeToolCreateUI.mel	n/a	maya.app.type.typeToolSetup Python plug-in is not shipped with this build
 typeToolInitStrings			typeToolInitStrings.mel	missing	
 typeUninitPlugin			typeUninitPlugin.mel	missing	
 ufeMenuProc	int	string $parent, string $object, string $runtime	ufeMenuProc.mel	missing	

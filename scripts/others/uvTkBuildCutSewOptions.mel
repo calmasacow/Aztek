@@ -25,7 +25,14 @@ global proc uvTkDoStitchTogether()
     uvTkSetCutSewOptionVars(0);
     int $type = 0;
     catchQuiet($type = `optionVar -query uvTkStitchType`);
-    evalEcho("texMultiStitch " + $type);
+    if (size(`ls -sl -flatten`) == 0) {
+        warning "Select the UV edges to stitch together.";
+        return;
+    }
+    if (`exists polyMapSew`)
+        polyMapSew -ch 1;
+    else
+        error "There is no UV stitch command in this build.";
 }
 
 global proc string uvTkBuildCutSewOptions(string $parentForm)
