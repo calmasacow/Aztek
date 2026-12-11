@@ -14,8 +14,9 @@ cargo test --workspace --doc
 
 for dir in crates/*/; do
   [ -d "$dir/tests" ] || continue
-  # The package name, from the [package] table (aztek_app also names a binary).
-  pkg=$(sed -n '/^\[package\]/,/^\[/{s/^name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p}' "$dir/Cargo.toml" | head -n 1)
+  # The package name, from the [package] table (aztek_app also names a binary). awk, not sed: BSD sed on macOS
+  # rejects the closing } straight after the substitute's p, which is what GNU sed accepts.
+  pkg=$(awk -F'"' '/^\[package\]/{seen=1; next} seen && /^\[/{exit} seen && /^name[[:space:]]*=/{print $2; exit}' "$dir/Cargo.toml")
   [ -n "$pkg" ] || continue
   names=()
   for f in "$dir"tests/*.rs; do
