@@ -99,3 +99,27 @@ surface.
 - Pure-virtual bases: correctly report not implemented until a subclass supplies them.
 - No 1.0 class or method name is waiting on the host; only the behavior behind the listed
   methods is.
+
+## MEL script parity: host states after the redo (2026-12-11)
+
+The 18 MEL procedure batches rejected from PR #1980 were redone against the reference. Their
+per-issue state, the 567 rows still `missing`, and the exact missing command or node are recorded
+in `docs/openmaya_host_behavior/MEL_REDO_GAPS.md`.
+
+The host pieces those scripts still need, in order of the rows they unblock:
+
+- cache files and cache nodes (`cacheFile`, `cacheFileCombine`, `diskCache`, `findExistingCaches`,
+  geometry/nCloth/hair cache nodes);
+- the nCloth/nucleus/nComponent/nConstraint data and solver, including nCloth paint conversion;
+- goals, soft bodies and springs (`goal`, `spring`, `restLengthPS`/`stiffnessPS`/`dampingPS`);
+- HumanIK characterization, definition and skeleton-generator nodes;
+- clip, bake, blend, constraint and time-warp commands;
+- clip/colour/component editor panels, Visor, Hypergraph and the pose interpolator;
+- the batch/render-pass pipeline, PSD conversion and render-layer adjustment nodes;
+- paint data (`makePaintable`, painted-component selection, `texMultiStitch`) and Artisan stamp
+  profiles;
+- Python plug-in modules (type tool, motionMaker, Mudbox, OpenFlight);
+- wire `.ws` connections, ramp child `attributeQuery`, `uvSet[].uvSetName` arrays, proxy
+  references and tool-settings location.
+
+MASH is not host work: the plug-in is not shipped, so its row is `n/a`.
