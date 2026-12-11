@@ -442,10 +442,10 @@ AEcameraPrecompTemplateFilePathNew		string $fileAttribute	AEcameraTemplateCommon
 AEcameraPrecompTemplateFilePathReplace		string $fileAttribute	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEcameraReshowImagePlane		string $list	AEcameraShowImagePlane.mel	missing	
-AEcameraSetDeleteControls			AEcameraSetTemplate.mel	missing	
-AEcameraSetNew		string $attrName	AEcameraSetTemplate.mel	missing	
-AEcameraSetReplace		string $attrName	AEcameraSetTemplate.mel	missing	
-AEcameraSetTemplate		string $nodeName	AEcameraSetTemplate.mel	missing	
+AEcameraSetDeleteControls			AEcameraSetTemplate.mel	done	scripts/AETemplates/AEcameraSetTemplate.mel; crates/aztek_host/tests/procs_issue_1905.rs
+AEcameraSetNew		string $attrName	AEcameraSetTemplate.mel	done	scripts/AETemplates/AEcameraSetTemplate.mel; crates/aztek_host/tests/procs_issue_1905.rs
+AEcameraSetReplace		string $attrName	AEcameraSetTemplate.mel	done	scripts/AETemplates/AEcameraSetTemplate.mel; crates/aztek_host/tests/procs_issue_1905.rs
+AEcameraSetTemplate		string $nodeName	AEcameraSetTemplate.mel	done	scripts/AETemplates/AEcameraSetTemplate.mel; crates/aztek_host/tests/procs_issue_1905.rs
 AEcameraSetup		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEcameraShowImagePlane		string $list	AEcameraShowImagePlane.mel	missing	
 AEcameraTemplate		string $nodeName	AEcameraTemplate.mel	missing	

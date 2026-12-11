@@ -180,3 +180,20 @@ fn the_implicit_and_anisotropic_pages_build() {
     let page = take();
     assert!(controls(&page).iter().any(|a| a == "volumeSamples"), "{:?}", controls(&page));
 }
+
+#[test]
+fn the_camera_set_page_lists_its_layers() {
+    let mut c = Core::new();
+    ok(&mut c, "source AEcameraSetTemplate; createNode cameraSet -n shotCameras; connectAttr persp.message shotCameras.cameraLayer[0].camera; setAttr shotCameras.cameraLayer[0].active true; setAttr shotCameras.cameraLayer[0].order 2;");
+    ok(&mut c, "AEcameraSetTemplate(\"shotCameras\");");
+    let page = take();
+    assert!(page.as_array().unwrap().iter().any(|v| v["kind"] == "custom" && v["attrs"] == json!(["cameraLayer"])));
+    ok(&mut c, "window camSetWin; columnLayout camSetCol;");
+    ok(&mut c, "AEcameraSetNew(\"shotCameras.cameraLayer\");");
+    assert_eq!(ok(&mut c, "control -exists cameraSetCL_RC0;"), json!(true));
+    assert_eq!(ok(&mut c, "control -exists cameraSetCL_Active0;"), json!(true));
+    assert_eq!(ok(&mut c, "control -exists cameraSetCL_Order0;"), json!(true));
+    ok(&mut c, "AEcameraSetReplace(\"shotCameras.cameraLayer\");");
+    assert_eq!(ok(&mut c, "attrControlGrp -q -attribute cameraSetCL_Order0;"), json!("shotCameras.cameraLayer[0].order"));
+    ok(&mut c, "AEcameraSetDeleteControls(); deleteUI -window camSetWin;");
+}
