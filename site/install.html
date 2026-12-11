@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Aztek</title>
+<meta name="description" content="Aztek: a free 3D application for modelling, UVs, rigging, animation, dynamics and rendering, with the industry-standard commands, hotkeys, menus and file format. MIT-0, for Linux, Windows and macOS.">
+<meta property="og:title" content="Aztek. This is yours.">
+<meta property="og:description" content="A free 3D application that works the way you already do. Your scripts run, your files open, your rigs pose. MIT-0, Linux, Windows and macOS.">
+<meta property="og:image" content="https://srlegrand.github.io/Aztek/img/social-preview.png">
+<link rel="icon" type="image/png" href="img/aztek-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/aztek-icon.png" alt="" width="26" height="26"><span>Aztek</span></a>
+    <nav>
+      <a href="./#inside">Inside</a>
+      <a href="./#download">Download</a>
+      <a href="themes.html">Themes</a>
+      <a href="contribute.html">Contribute</a>
+      <a href="https://github.com/srlegrand/Aztek">GitHub</a>
+      <a href="https://discord.gg/XDEgpWDVKa">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <p class="kicker">Aztek</p>
+    <h1>Install</h1>
+    <p>Downloads, package repositories that upgrade with your system, and building from source.</p>
+  </div>
+</section>
+
+<main class="page">
+  <div class="wrap">
+<section id="packages">
+  <h2>Install a download</h2>
+  <p>Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
+    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app; it is signed and notarized, so it opens without a warning.</p>
+  <p class="small">The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
+  <p><a class="btn hot" href="./#download">Downloads</a></p>
+</section>
+<section>
+  <h2>Package repositories</h2>
+  <p class="small">Ubuntu, AlmaLinux, Rocky Linux, RHEL and Arch Linux can install Aztek from the stable package repository and upgrade it
+    with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every
+    Wednesday, and keeps the two most recent versions; the downloads above are the newest builds, straight from GitHub.</p>
+  <p class="small"><strong>Ubuntu 24.04 or 26.04:</strong></p>
+<pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | gpg --dearmor \
+  | sudo tee /usr/share/keyrings/aztek.gpg &gt;/dev/null
+CODENAME=$(. /etc/os-release &amp;&amp; echo "$VERSION_CODENAME")
+echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://aztek-repo.aztek3d-oss.workers.dev/ $CODENAME main" \
+  | sudo tee /etc/apt/sources.list.d/aztek.list
+sudo apt update &amp;&amp; sudo apt install aztek</code></pre>
+  <p class="small"><strong>AlmaLinux, Rocky Linux or RHEL 8, 9 or 10:</strong></p>
+<pre><code>sudo rpm --import https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
+EL=$(rpm -E %rhel)
+sudo tee /etc/yum.repos.d/aztek.repo &gt;/dev/null &lt;&lt;EOF
+[aztek]
+name=Aztek
+baseurl=https://aztek-repo.aztek3d-oss.workers.dev/el/$EL
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
+EOF
+sudo dnf install aztek</code></pre>
+  <p class="small"><strong>Arch Linux or Arch Linux ARM:</strong></p>
+<pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 3D863352B08AE34832FE546DBBC12A206539009E
+sudo tee /etc/pacman.d/aztek.conf &gt;/dev/null &lt;&lt;'EOF'
+[aztek]
+SigLevel = Required DatabaseRequired
+Server = https://aztek-repo.aztek3d-oss.workers.dev/arch/$arch
+EOF
+grep -qxF 'Include = /etc/pacman.d/aztek.conf' /etc/pacman.conf ||
+  echo 'Include = /etc/pacman.d/aztek.conf' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu aztek</code></pre>
+  <p class="small">The key id in the second line is the one the repository and its packages are signed with;
+    <code>$arch</code> is <code>x86_64</code> or <code>aarch64</code>.</p>
+</section>
+<section id="unsigned">
+  <h2>Running unsigned builds</h2>
+  <p class="small">The Windows package isn't signed with a paid certificate, so SmartScreen asks before running it the first
+    time, and again for each new download. The macOS build is signed with an Apple Developer ID and notarized by Apple, so it
+    opens normally. Builds made from source are never asked about.</p>
+  <p class="small"><strong>Windows:</strong> at "Windows protected your PC", click More info, then Run anyway. Unblock the zip before
+    unzipping (right-click, Properties, tick Unblock), or in PowerShell: <code>Unblock-File .\aztek-windows-x86_64.zip</code>.</p>
+</section>
+<section id="source">
+<h2>Build from source</h2>
+<pre><code>git clone https://github.com/srlegrand/Aztek.git
+cd Aztek</code></pre>
+  <p class="small">Then, on Linux:</p>
+<pre><code>./build.sh --deps --run</code></pre>
+  <p class="small">On macOS:</p>
+<pre><code>./build-macos.sh --run</code></pre>
+  <p class="small">On Windows, from PowerShell:</p>
+<pre><code>.\build.bat -Run</code></pre>
+  <p class="small">What you build yourself runs straight away; the Windows download needs one step the first time, under
+    <a href="#unsigned">Running unsigned builds</a>. The macOS build is signed with an Apple Developer ID and notarized by
+    Apple, so it opens normally.</p>
+  <p class="small">Needs Rust, CMake, Ninja and, on Windows, Visual Studio 2022 with the C++ workload. The first build fetches Qt 6.8.3, Python 3.13 and PySide6 6.8.3 into <code>build/</code>; nothing comes from the system's Qt or Python.
+    On Linux <code>--deps</code> installs what the build needs (apt, dnf or pacman) and only needs running once. On macOS the
+    script installs whatever is missing, Homebrew included; <code>git clone</code> first asks to install Xcode's command line tools.
+    On macOS <code>--package</code> makes a self-contained Aztek.app. Prebuilt packages are under <a href="./#download">Download</a>;
+    details in the <a href="https://github.com/srlegrand/Aztek#build-linux">README</a>.</p>
+</section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="mast">Aztek</div>
+      <p>Free and open source under <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>. Use, copy,
+        change, sell, re-host and redistribute it however you like, with no attribution required. Copies on any other host
+        are <a href="./#copy">welcome</a>. It comes with no warranty of any kind.</p>
+    </div>
+    <div>
+      <h4>Reference</h4>
+      <ul>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/docs/COMMANDS.md">Command reference</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md">Parity</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Aztek</h4>
+      <ul>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="contribute.html">Contribute</a></li>
+        <li><a href="themes.html">Themes</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek">GitHub</a></li>
+        <li><a href="https://discord.gg/XDEgpWDVKa">Discord</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

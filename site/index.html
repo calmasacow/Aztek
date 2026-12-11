@@ -3,668 +3,360 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aztek</title>
+<title>Aztek. This is yours.</title>
 <meta name="description" content="Aztek: a free 3D application for modelling, UVs, rigging, animation, dynamics and rendering, with the industry-standard commands, hotkeys, menus and file format. MIT-0, for Linux, Windows and macOS.">
-<meta property="og:title" content="Aztek">
-<meta property="og:description" content="Modelling, UVs, rigging, animation, dynamics and rendering, with the industry-standard commands, hotkeys and menus. MIT-0, Linux, Windows and macOS.">
+<meta property="og:title" content="Aztek. This is yours.">
+<meta property="og:description" content="A free 3D application that works the way you already do. Your scripts run, your files open, your rigs pose. MIT-0, Linux, Windows and macOS.">
 <meta property="og:image" content="https://srlegrand.github.io/Aztek/img/social-preview.png">
 <link rel="icon" type="image/png" href="img/aztek-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
-  <a class="brand" href="#"><img src="img/aztek-icon.png" alt="" width="28" height="28"><span>Aztek</span></a>
-  <nav>
-    <a href="#feedback">Anything off?</a>
-    <a href="#fix">Fix it</a>
-    <a href="#download">Download</a>
-    <a href="#glance">Features</a>
-    <a href="#dynamics">Dynamics</a>
-    <a href="#rendering">Rendering</a>
-    <a href="#examples">Examples</a>
-    <a href="#themes">Themes</a>
-    <a href="#copy">Copy it</a>
-    <a href="#licence">Licence</a>
-    <a href="https://github.com/srlegrand/Aztek">GitHub</a>
-    <a class="nav-discord" href="https://discord.gg/XDEgpWDVKa">Discord</a>
-  </nav>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/aztek-icon.png" alt="" width="26" height="26"><span>Aztek</span></a>
+    <nav>
+      <a href="#inside">Inside</a>
+      <a href="#download">Download</a>
+      <a href="themes.html">Themes</a>
+      <a href="contribute.html">Contribute</a>
+      <a href="https://github.com/srlegrand/Aztek">GitHub</a>
+      <a href="https://discord.gg/XDEgpWDVKa">Discord</a>
+    </nav>
+  </div>
 </header>
 
-<section class="hero">
-  <div class="hero-in">
-    <img class="splash" src="img/splash.png" alt="Aztek splash screen" width="1200" height="670">
-    <div class="hero-text">
-      <p class="kicker">Free and open source 3D</p>
-      <h1>Model, rig, animate, simulate and render. One application, the way you already work.</h1>
-      <p class="standfirst">Modelling, UVs, rigging, animation, cloth, particles, rigid bodies, a path tracer and USD, with the
-        industry-standard commands, flags, hotkeys, menus and marking menus. MEL and Python scripts run, <code>.ma</code>
-        and <code>.mb</code> files open and save, production rigs pose. Over fifty example scenes to start from. MIT-0, for Linux, Windows and macOS.</p>
-    </div>
-  </div>
-</section>
-
-<section class="build" id="build">
-  <h2>Build from source</h2>
-<pre><code>git clone https://github.com/srlegrand/Aztek.git
-cd Aztek</code></pre>
-  <p class="small">Then, on Linux:</p>
-<pre><code>./build.sh --deps --run</code></pre>
-  <p class="small">On macOS:</p>
-<pre><code>./build-macos.sh --run</code></pre>
-  <p class="small">On Windows, from PowerShell:</p>
-<pre><code>.\build.bat -Run</code></pre>
-  <p class="small">What you build yourself runs straight away; the Windows download needs one step the first time, under
-    <a href="#unsigned">Running unsigned builds</a>. The macOS build is signed with an Apple Developer ID and notarized by
-    Apple, so it opens normally.</p>
-  <p class="small">Needs Rust, CMake, Ninja and, on Windows, Visual Studio 2022 with the C++ workload. The first build fetches Qt 6.8.3, Python 3.13 and PySide6 6.8.3 into <code>build/</code>; nothing comes from the system's Qt or Python.
-    On Linux <code>--deps</code> installs what the build needs (apt, dnf or pacman) and only needs running once. On macOS the
-    script installs whatever is missing, Homebrew included; <code>git clone</code> first asks to install Xcode's command line tools.
-    On macOS <code>--package</code> makes a self-contained Aztek.app. Prebuilt packages are under <a href="#download">Download</a>;
-    details in the <a href="https://github.com/srlegrand/Aztek#build-linux">README</a>.</p>
-</section>
-
-<section class="feedback" id="feedback">
-  <div class="fb-copy">
-    <span class="fb-pill">This doesn't feel right!</span>
-    <h2>Anything off? One button.</h2>
-    <p>Aztek should feel like second nature to anyone who has spent years in a 3D package. If something doesn't work, or
-      works but doesn't feel quite right (a hotkey, a drag, a default, a menu in the wrong place), press the orange button
-      at the right of the shelf bar. The small arrow on its left folds it away; it stays in the Help menu.</p>
-    <p>Say what you did and what you expected; that's the whole report. Add screenshots or images of your own to draw on, a few seconds of video of
-      Aztek's windows or a clip of your own, or a copy of the scene, if it helps. It opens a filled-in GitHub issue in your browser, so every rough edge anyone notices ends up in
-      one <a href="https://github.com/srlegrand/Aztek/issues">public list</a>. Nothing is sent until you press Submit there.</p>
-  </div>
-  <img src="img/feedback.png" alt="The This doesn't feel right! window over the main window" loading="lazy">
-</section>
-
-<section class="fix" id="fix">
-  <h2>Fix it yourself</h2>
-  <p>If something is wrong and you can see how to fix it, fix it and send the change. Small fixes are as welcome as
-    large ones, and there is nothing to ask first. Three ways. <strong>Click one to unfold it:</strong></p>
-  <p><a href="https://github.com/srlegrand/Aztek/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> has the short version, with
-    how to say you are on an issue, what a change carries and what happens after you send it.</p>
-  <details>
-  <summary>By hand: build it, change it, send a patch or a pull request</summary>
-  <ol>
-    <li><strong>Get the tools, the source, and build it.</strong> You need <code>git</code>, and <code>gh</code>
-      (GitHub's command line tool) if you will send a pull request.
-      <div class="os-grid">
-        <div><h4>Linux</h4>
-<pre><code>sudo apt install git
-git clone https://github.com/srlegrand/Aztek.git
-cd Aztek
-./build.sh --deps --run</code></pre>
-          <p class="small">For <code>gh</code>, follow
-            <a href="https://github.com/cli/cli/blob/trunk/docs/install_linux.md">its Linux instructions</a>: the one
-            Debian and Ubuntu ship is too old to work with GitHub. Fedora and Rocky: <code>sudo dnf install git</code>; Arch:
-            <code>sudo pacman -S git</code>.</p></div>
-        <div><h4>macOS</h4>
-<pre><code>git clone https://github.com/srlegrand/Aztek.git
-cd Aztek
-./build-macos.sh --run</code></pre>
-          <p class="small"><code>git clone</code> asks to install Xcode's command line tools the first time: install them
-            and run it again. The build script installs <a href="https://brew.sh">Homebrew</a> and the rest. For <code>gh</code>, run
-            <code>brew install gh</code> in a new terminal.</p></div>
-        <div><h4>Windows</h4>
-<pre><code>winget install --id Git.Git
-winget install --id GitHub.cli
-git clone https://github.com/srlegrand/Aztek.git
-cd Aztek
-.\build.bat -Run</code></pre>
-          <p class="small">From PowerShell, with Visual Studio 2022 and Qt as the
-            <a href="https://github.com/srlegrand/Aztek#build">README</a> says.</p></div>
+<section class="cover">
+  <div class="wrap">
+    <div class="dateline"><span>Free 3D for Linux, Windows and macOS</span><span id="issue">Built from main, released as it passes</span><span>MIT-0</span></div>
+    <p class="masthead" aria-hidden="true">Aztek</p>
+    <img class="cover-art" src="img/cover-rig.png" alt="A production character rig posed in Aztek's viewport" width="1100" height="1251">
+    <div class="badge" aria-hidden="true"><strong>Free</strong>No account<br>No subscription</div>
+    <div class="cover-copy">
+      <h1>This is <span>yours.</span></h1>
+      <p class="standfirst">A free 3D application that works the way you already do. Model, rig, animate, simulate and render,
+        with the industry-standard commands, hotkeys, menus and marking menus. Nothing to relearn.</p>
+      <ul class="coverlines">
+        <li><b>Your scripts</b> MEL and Python run as they are</li>
+        <li><b>Your files</b> <code>.ma</code> and <code>.mb</code> open and save</li>
+        <li><b>Your rigs</b> Production rigs open and pose</li>
+        <li><b>One solver</b> Cloth, particles and rigid bodies together</li>
+        <li><b>Harold</b> A path tracer, built in</li>
+      </ul>
+      <div class="buttons">
+        <a class="btn hot" href="#download">Download</a>
+        <a class="btn ghost" href="#inside">What's inside</a>
       </div>
-      Open a new terminal after installing. Then, once, sign <code>gh</code> in to your GitHub account
-      (<a href="https://github.com/signup">a free one</a> will do):
-<pre><code>gh auth login</code></pre>
-      Answer GitHub.com, HTTPS, Yes to authenticating Git, and "Login with a web browser": it shows a code, opens the
-      browser, and you paste the code there. A patch attached to an issue needs no <code>gh</code>, only the account.</li>
-    <li><strong>Find the code.</strong> The Rust core is under <code>crates/</code>, the Qt interface under
-      <code>app/src</code>. Searching for a command's name, a menu label or an error message usually lands on the right
-      file. <a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md">PARITY.md</a> says how each area is meant
-      to behave.</li>
-    <li><strong>Make the change and check it.</strong> <code>./build.sh --run</code> rebuilds and starts Aztek;
-      <code>cargo test -p aztek_scene</code> runs a crate's tests.</li>
-    <li><strong>Send it.</strong> As a patch, with no fork needed:
-<pre><code>git add -A
-git diff --cached &gt; my-fix.patch</code></pre>
-      and send it with <a href="#send">Send the patch</a> below.
-      Or as a pull request, with <code>gh</code> signed in: the first command makes your own copy of the repository on
-      GitHub, the last pushes your branch there and opens the pull request.
-<pre><code>gh repo fork --remote
-git checkout -b my-fix
-git add -A
-git commit -m "What the fix does"
-gh pr create --fill</code></pre></li>
-  </ol>
-  </details>
-  <details>
-  <summary>With an LLM, nothing to install: the source zip and a chat</summary>
-  <p>No git, no build: a chat service that takes a file and can give one back is enough.</p>
-  <ol>
-    <li><a class="btn" href="https://github.com/srlegrand/Aztek/archive/refs/heads/main.zip">Download the source (.zip, about 30 MB)</a></li>
-    <li>Start a new chat, attach the zip, and send this with the problem filled in. If the service refuses the zip for
-      its size, unzip it and zip only <code>crates</code>, <code>app</code>, <code>CLAUDE.md</code> and
-      <code>PARITY.md</code> (about 5 MB).
-<pre><code>The attached zip is the source of Aztek (https://github.com/srlegrand/Aztek), a 3D application
-with a Rust core under crates/ and a Qt interface in C++ under app/src. Unzipped, everything
-sits in one top folder (Aztek-main).
-
-Read CLAUDE.md first: it holds the project's rules and layout. PARITY.md says how each area
-is meant to behave.
-
-The problem:
-&lt;What you did, what happened, and what you expected instead. Paste the issue's text and
-its number if there is one.&gt;
-
-Do this, in order:
-1. Find the code responsible and tell me what causes the problem.
-2. Make the smallest change that fixes it, in the style of the code around it. Don't
-   refactor, rename or reformat what the fix doesn't need.
-3. If the fix can be tested, add a test in that crate's tests/ folder.
-4. If the change alters behaviour that PARITY.md describes, update PARITY.md.
-
-Give me the result as one file to download, named my-fix.patch: a unified diff that
-`git apply` accepts, with paths from the repository's root (a/crates/..., b/crates/...,
-without the Aztek-main folder), holding only the lines that change and their context. Add
-no credit or attribution lines anywhere. If you can't make a file, put the whole diff in
-one code block.
-
-Then tell me, in a few lines: the files you changed and why, how to check the fix by hand
-in the app, and what you could not build, run or verify.</code></pre></li>
-    <li>Save what it gives back as <code>my-fix.patch</code> and send it with
-      <a href="#send">Send the patch</a> below. You need a GitHub account for that, nothing else.</li>
-    <li>Say in the issue that the patch was made this way and has not been built or run: nobody has yet seen it work,
-      so it gets checked before it goes in.</li>
-  </ol>
-  </details>
-  <details>
-  <summary>With an LLM, in the built source</summary>
-  <p>A coding assistant that can read the folder and run commands in it can find the code and make the change with
-    you, and build and test what it changes. Clone and build first, start the assistant in the <code>Aztek</code>
-    folder, and give it this, with the problem filled in:</p>
-<pre><code>You are working in a clone of Aztek (https://github.com/srlegrand/Aztek), a 3D application
-with a Rust core under crates/ and a Qt interface in C++ under app/src.
-
-Read CLAUDE.md first: it holds the project's rules and layout. PARITY.md says how each area
-is meant to behave.
-
-The problem:
-&lt;What you did, what happened, and what you expected instead. Paste the issue's text and
-its number if there is one.&gt;
-
-Do this, in order:
-1. Find the code responsible and tell me what causes the problem before changing anything.
-2. Make the smallest change that fixes it, in the style of the code around it. Don't
-   refactor, rename or reformat what the fix doesn't need.
-3. If the fix can be tested, add a test in that crate's tests/ folder, and run the crate's
-   tests: cargo test -p &lt;crate&gt;.
-4. Build with ./build.sh (build.bat on Windows, ./build-macos.sh on macOS) and fix what
-   doesn't compile.
-5. If the change alters behaviour that PARITY.md describes, update PARITY.md.
-6. Don't commit or push, and add no credit or attribution lines anywhere.
-
-When you are done:
-- run: git add -A &amp;&amp; git diff --cached &gt; my-fix.patch
-- list the files you changed and why, in a few lines
-- give me the steps to check the fix by hand in the app
-- say plainly what you could not test or verify</code></pre>
-  <p>Then build, start Aztek and check the fix yourself by the steps it gives: it can be wrong while sounding sure.
-    Read the patch before sending it, and say in the issue what you checked.</p>
-  </details>
-  <div class="send" id="send">
-    <h3>Send your fix</h3>
-    <p>Two buttons, each opening a filled-in page on GitHub. A free
-      <a href="https://github.com/signup">GitHub account</a> is all either needs.</p>
-    <div class="send-grid">
-      <form class="send-card" id="send-patch" action="https://github.com/srlegrand/Aztek/issues/new" target="_blank" rel="noopener">
-        <h4>You have a patch file</h4>
-        <p class="small">No git needed. On the page that opens, drag <code>my-fix.patch</code> into the box named
-          The patch and press Submit. A maintainer applies it from the issue by hand.</p>
-        <input type="hidden" name="template" value="patch.yml">
-        <label>What it fixes
-          <input type="text" name="title" id="sp-title" maxlength="120" placeholder="Extrude keeps the selection"></label>
-        <label>Issue number, if there is one
-          <input type="text" name="fixes" id="sp-issue" inputmode="numeric" maxlength="8" placeholder="42"></label>
-        <button class="btn hot" type="submit">Send the patch</button>
-      </form>
-      <form class="send-card" id="send-pr" action="https://github.com/srlegrand/Aztek/compare" target="_blank" rel="noopener">
-        <h4>You pushed a branch to your fork</h4>
-        <p class="small">On the page that opens, read it over and press Create pull request.</p>
-        <label>Your GitHub user name
-          <input type="text" id="pr-user" maxlength="39" placeholder="yourname" autocapitalize="off" spellcheck="false"></label>
-        <label>Your branch
-          <input type="text" id="pr-branch" maxlength="120" value="my-fix" autocapitalize="off" spellcheck="false"></label>
-        <label>What it fixes
-          <input type="text" id="pr-title" maxlength="120" placeholder="Extrude keeps the selection"></label>
-        <label>Issue number, if there is one
-          <input type="text" id="pr-issue" inputmode="numeric" maxlength="8" placeholder="42"></label>
-        <button class="btn" type="submit">Open the pull request</button>
-      </form>
     </div>
-    <p class="small">A patch file and a terminal, and you would rather open the pull request yourself? With
-      <code>gh</code> signed in:</p>
-<pre><code>gh repo fork srlegrand/Aztek --clone
-cd Aztek
-git checkout -b my-fix
-git apply ~/Downloads/my-fix.patch
-git add -A
-git commit -m "What the fix does"
-gh pr create --fill</code></pre>
   </div>
-  <p class="small">One fix per patch, a line on what was wrong and what happens now. A change you send goes in under
-    MIT-0 like everything else. The full steps are in the
-    <a href="https://github.com/srlegrand/Aztek#fix-it-yourself">README</a>.</p>
 </section>
 
-<section class="download" id="download">
-  <div class="dl-head">
-    <h2>Download</h2>
-    <p class="build-line" id="build-line">Released from builds of the main branch.</p>
+<section class="contents" id="inside">
+  <div class="wrap">
+    <div>
+      <p class="kicker">In this issue</p>
+      <h2>Inside</h2>
+      <p class="intro">Everything you use every day, in one application, with no account, no subscription and no owner who
+        can sell it, shelve it or switch it off. Over fifty example scenes to start from, under File &gt; Examples.</p>
+    </div>
+    <div class="toc">
+      <a href="#modelling"><b>01</b><div><strong>Modelling</strong><span>Polygons with history, NURBS, sculpting</span></div><img src="img/modelling.png" alt="" loading="lazy"></a>
+      <a href="#uvs"><b>02</b><div><strong>UVs</strong><span>Projections, unfold, layout, cut and sew</span></div><img src="img/uv-editor.png" alt="" loading="lazy"></a>
+      <a href="#rigging"><b>03</b><div><strong>Rigging</strong><span>Joints, IK, skinning, every deformer</span></div><img src="img/quadruped-rig.png" alt="" loading="lazy"></a>
+      <a href="#animation"><b>04</b><div><strong>Animation</strong><span>Graph Editor, Dope Sheet, layers</span></div><img src="img/graph-editor.png" alt="" loading="lazy"></a>
+      <a href="#dynamics"><b>05</b><div><strong>Dynamics</strong><span>Cloth, particles, rigid bodies, one solver</span></div><img src="img/clip-tower.jpg" alt="" loading="lazy"></a>
+      <a href="#rendering"><b>06</b><div><strong>Rendering</strong><span>Harold, a CPU path tracer</span></div><img src="img/harold-cornell.png" alt="" loading="lazy"></a>
+      <a href="#pipeline"><b>07</b><div><strong>Pipeline</strong><span><code>.ma</code>, <code>.mb</code>, references, USD, FBX, glTF</span></div><img src="img/rig-file.png" alt="" loading="lazy"></a>
+      <a href="#scripting"><b>08</b><div><strong>Scripting</strong><span>MEL, Python, the API, plug-ins</span></div><img src="img/script-window.png" alt="" loading="lazy"></a>
+      <a href="#interface"><b>09</b><div><strong>Interface</strong><span>Shelves, hotkeys, marking menus, hotbox</span></div><img src="img/marking-menu.png" alt="" loading="lazy"></a>
+      <a href="themes.html"><b>10</b><div><strong>Themes</strong><span>Twenty-six looks, and your own</span></div><img src="img/theme-tangerine.jpg" alt="" loading="lazy"></a>
+    </div>
   </div>
-  <div class="dl-grid">
-    <a class="dl win" data-asset="setup-x64.exe" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Windows</span><span class="file">installer .exe, 64 bit</span>
-    </a>
-    <a class="dl win" data-asset="windows-x86_64.zip" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Windows</span><span class="file">.zip, no install</span>
-    </a>
-    <a class="dl rocky" data-asset="el9.x86_64.rpm" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Rocky Linux 9</span><span class="file">.rpm</span>
-    </a>
-    <a class="dl rocky" data-asset="el8.x86_64.rpm" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Rocky Linux 8</span><span class="file">.rpm</span>
-    </a>
-    <a class="dl ubuntu" data-asset="ubuntu26.04" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Ubuntu 26.04</span><span class="file">.deb</span>
-    </a>
-    <a class="dl ubuntu" data-asset="ubuntu24.04" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Ubuntu 24.04</span><span class="file">.deb</span>
-    </a>
-    <a class="dl linux" data-asset="x86_64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Arch Linux</span><span class="file">.pkg.tar.zst, x86_64</span>
-    </a>
-    <a class="dl linux" data-asset="aarch64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Arch Linux ARM</span><span class="file">.pkg.tar.zst, aarch64</span>
-    </a>
-    <a class="dl linux" data-asset="x86_64.AppImage" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Any Linux</span><span class="file">.AppImage, nothing to install</span>
-    </a>
-    <a class="dl linux" data-asset="aarch64.AppImage" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Linux on ARM</span><span class="file">.AppImage, 64-bit ARM</span>
-    </a>
-    <a class="dl linux" data-asset="linux-x86_64.tar.gz" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">Linux</span><span class="file">.tar.gz, unpack and run</span>
-    </a>
-    <a class="dl mac" data-asset="macos-arm64.zip" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">macOS</span><span class="file">Apple silicon, .zip, signed, early</span>
-    </a>
-  </div>
-  <div class="buttons">
-    <a class="btn" href="https://github.com/srlegrand/Aztek">Source on GitHub</a>
-    <a class="btn" href="https://github.com/srlegrand/Aztek/fork">Fork it on GitHub</a>
-    <a class="btn hot" href="#copy">Copy it anywhere</a>
-    <a class="btn" href="https://github.com/srlegrand/Aztek/releases">All releases</a>
-  </div>
-  <p class="small">Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
-    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app; it is signed and notarized, so it opens without a warning. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
-  <h3 id="packages">Install from the package repository</h3>
-  <p class="small">Ubuntu, AlmaLinux, Rocky Linux, RHEL and Arch Linux can install Aztek from the stable package repository and upgrade it
-    with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every
-    Wednesday, and keeps the two most recent versions; the downloads above are the newest builds, straight from GitHub.</p>
-  <p class="small"><strong>Ubuntu 24.04 or 26.04:</strong></p>
-<pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | gpg --dearmor \
-  | sudo tee /usr/share/keyrings/aztek.gpg &gt;/dev/null
-CODENAME=$(. /etc/os-release &amp;&amp; echo "$VERSION_CODENAME")
-echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://aztek-repo.aztek3d-oss.workers.dev/ $CODENAME main" \
-  | sudo tee /etc/apt/sources.list.d/aztek.list
-sudo apt update &amp;&amp; sudo apt install aztek</code></pre>
-  <p class="small"><strong>AlmaLinux, Rocky Linux or RHEL 8, 9 or 10:</strong></p>
-<pre><code>sudo rpm --import https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
-EL=$(rpm -E %rhel)
-sudo tee /etc/yum.repos.d/aztek.repo &gt;/dev/null &lt;&lt;EOF
-[aztek]
-name=Aztek
-baseurl=https://aztek-repo.aztek3d-oss.workers.dev/el/$EL
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
-EOF
-sudo dnf install aztek</code></pre>
-  <p class="small"><strong>Arch Linux or Arch Linux ARM:</strong></p>
-<pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | sudo pacman-key --add -
-sudo pacman-key --lsign-key 3D863352B08AE34832FE546DBBC12A206539009E
-sudo tee /etc/pacman.d/aztek.conf &gt;/dev/null &lt;&lt;'EOF'
-[aztek]
-SigLevel = Required DatabaseRequired
-Server = https://aztek-repo.aztek3d-oss.workers.dev/arch/$arch
-EOF
-grep -qxF 'Include = /etc/pacman.d/aztek.conf' /etc/pacman.conf ||
-  echo 'Include = /etc/pacman.d/aztek.conf' | sudo tee -a /etc/pacman.conf
-sudo pacman -Syu aztek</code></pre>
-  <p class="small">The key id in the second line is the one the repository and its packages are signed with;
-    <code>$arch</code> is <code>x86_64</code> or <code>aarch64</code>.</p>
-  <h3 id="unsigned">Running unsigned builds</h3>
-  <p class="small">The Windows package isn't signed with a paid certificate, so SmartScreen asks before running it the first
-    time, and again for each new download. The macOS build is signed with an Apple Developer ID and notarized by Apple, so it
-    opens normally. Builds made from source are never asked about.</p>
-  <p class="small"><strong>Windows:</strong> at "Windows protected your PC", click More info, then Run anyway. Unblock the zip before
-    unzipping (right-click, Properties, tick Unblock), or in PowerShell: <code>Unblock-File .\aztek-windows-x86_64.zip</code>.</p>
 </section>
 
-<section class="why" id="why">
-  <div class="why-col">
-    <h2>Why</h2>
-    <p class="dropcap">The tools we build our work on shouldn't belong to whoever bought them last. Too many of them were bought, left to stand still, and kept on subscription while bugs older than some of the people using them went unfixed. Aztek works the way you already work, and it belongs to everyone who uses it: no account, no subscription, no owner who can sell it, shelve it or switch it off.</p>
-    <p class="pull">Back it up, clone it, fork it. As long as one copy exists somewhere, nobody can take it away.</p>
+<section class="reel">
+  <div class="wrap">
+    <p class="kicker">In motion</p>
+    <div class="grid">
+      <figure>
+        <video src="img/clip-flag.mp4" poster="img/clip-flag.jpg" autoplay muted loop playsinline preload="metadata"></video>
+        <figcaption><b>Cloth</b> A flag nailed to its pole, in a breeze. One of the example scenes.</figcaption>
+      </figure>
+      <figure>
+        <video src="img/clip-modelling.mp4" poster="img/clip-modelling.jpg" autoplay muted loop playsinline preload="metadata"></video>
+        <figcaption><b>History</b> Extrude, width and bevel keyed on their history nodes and played back.</figcaption>
+      </figure>
+      <figure>
+        <video src="img/clip-turntable.mp4" poster="img/clip-turntable.jpg" autoplay muted loop playsinline preload="metadata"></video>
+        <figcaption><b>Harold</b> Glass, gold, chrome, plastic and car paint under a sky.</figcaption>
+      </figure>
+    </div>
   </div>
-  <div class="copy-box" id="copy">
-    <h2>Copy it anywhere</h2>
-    <p>Copying Aztek somewhere else is welcome. Clone it, fork it, mirror it or re-host it on any git server or other
-      version control: Codeberg, GitLab, a forge in your country, a server at your studio, a drive in your pocket. With or
-      without changes, under your own name or none. There is nothing to ask and no one to credit: the licence is
-      <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>. Every extra copy makes the project harder to lose.</p>
+</section>
+
+<article class="spread" id="modelling">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">01</div>
+      <p class="kicker">Modelling</p>
+      <h3>Every edit a history node you can go back and change</h3>
+      <p class="lead">The standard polygon commands, NURBS and sculpting.</p>
+      <p>Quad Draw, Multi-Cut, edge loops, bevel, booleans, smooth and mirror, with symmetry and soft selection (B) and
+        eighteen sculpting brushes. Retopologize rebuilds a surface as clean quads. NURBS curves and surfaces with CVs,
+        edit points and isoparms as components.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><img src="img/modelling.png" alt="Component editing with construction history" loading="lazy"><figcaption><b>History</b> <code>polyExtrudeFace1</code> in the channel box's inputs.</figcaption></figure>
+      <figure><img src="img/quad-draw-view.png" alt="Quad Draw on a live surface" loading="lazy"><figcaption><b>Quad Draw</b> Retopology on a live surface.</figcaption></figure>
+      <figure><img src="img/nurbs-view.png" alt="NURBS surfaces and curves" loading="lazy"><figcaption><b>NURBS</b> Revolve, loft, extrude and trim.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="uvs">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">02</div>
+      <p class="kicker">UVs</p>
+      <h3>The UV Editor, by UV, shell, edge or face</h3>
+      <p class="lead">Projections, unfold, layout, cut and sew.</p>
+      <p>Move, rotate and scale in UV space, straighten, align and snap, arrange shells, texel density, several UV sets, and
+        the UV Toolkit with its brushes.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><img src="img/uv-editor.png" alt="The UV Editor with a crate unfolded and laid out" loading="lazy"><figcaption><b>UV Editor</b> A crate unfolded and laid out.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="rigging">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">03</div>
+      <p class="kicker">Rigging</p>
+      <h3>Production rigs open from their files and pose</h3>
+      <p class="lead">414 joints, 37 skinClusters, 82 IK handles: open in about three seconds, respond in tens of milliseconds.</p>
+      <p>Joints, RP, SC and spline IK, every constraint, smooth skin with weight painting, blendShape with the Shape Editor,
+        lattice, wrap, wire, delta mush and the rest of the deformers, and Humanoid IK with retargeting.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><video src="img/clip-rig-pose.mp4" poster="img/clip-rig-pose.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>A production rig</b> Opened from its <code>.ma</code> file and posed with its own controls.</figcaption></figure>
+      <figure><img src="img/rigging.png" alt="Joints, smooth skin and an RP IK handle" loading="lazy"><figcaption><b>Skin and IK</b> A skinned arm with an RP IK handle.</figcaption></figure>
+      <figure><img src="img/paint-weights.png" alt="Paint Skin Weights" loading="lazy"><figcaption><b>Weights</b> Paint Skin Weights.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="animation">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">04</div>
+      <p class="kicker">Animation</p>
+      <h3>Keys, curves and layers</h3>
+      <p class="lead">Weighted tangents and infinities, in the Graph Editor and the Dope Sheet.</p>
+      <p>Set driven keys, breakdowns, baking, motion trails, animation layers, character sets and clips, and playblast to
+        images or a movie.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><video src="img/clip-arm.mp4" poster="img/clip-arm.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Playback</b> A keyed IK arm with a pole vector.</figcaption></figure>
+      <figure><img src="img/graph-editor.png" alt="Graph Editor" loading="lazy"><figcaption><b>Graph Editor</b> Keyed channels.</figcaption></figure>
+      <figure><img src="img/dope-sheet.png" alt="Dope Sheet" loading="lazy"><figcaption><b>Dope Sheet</b> A walking robot's keys.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="dynamics">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">05</div>
+      <p class="kicker">Dynamics</p>
+      <h3>Cloth, particles and rigid bodies in one solver</h3>
+      <p class="lead">They collide with and push each other in the same step, and it never explodes.</p>
+      <p>Cloth on skinned or animated meshes, emitters and fields, active and passive rigid bodies, caching to disk. Older
+        dynamics nodes in <code>.ma</code> files load into it.</p>
+    </div>
+    <div class="media">
+      <figure><video src="img/clip-tower.mp4" poster="img/clip-tower.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Rigid bodies</b> A tower knocked down by a ball.</figcaption></figure>
+      <figure><video src="img/clip-rigid.mp4" poster="img/clip-rigid.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Rigid on cloth</b> Boxes into a hammock.</figcaption></figure>
+      <figure><video src="img/clip-cloth.mp4" poster="img/clip-cloth.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Cloth</b> A sheet on a ball, rendered with Harold.</figcaption></figure>
+      <figure><video src="img/clip-particles.mp4" poster="img/clip-particles.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Particles</b> Turbulence and a floor collider.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="rendering">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">06</div>
+      <p class="kicker">Rendering</p>
+      <h3>Harold, a physically based path tracer</h3>
+      <p class="lead">Every material and light in the scene renders through it, on the CPU.</p>
+      <p>The standard surface with subsurface, coat, sheen and transmission; area, sky dome and photometric lights;
+        displacement, motion blur, depth of field, AOVs into multi-layer EXR; interactive rendering as the scene changes,
+        and batch rendering with no display.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><video src="img/clip-ipr.mp4" poster="img/clip-ipr.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Interactive</b> The Render View keeping up with the camera.</figcaption></figure>
+      <figure class="wide"><img src="img/harold.png" alt="Two rigs and a row of materials rendered with Harold" loading="lazy"><figcaption><b>Harold</b> Two rigs and a row of materials under a sky.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="pipeline">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">07</div>
+      <p class="kicker">Pipeline</p>
+      <h3>Your files, as they are</h3>
+      <p class="lead"><code>.ma</code> and <code>.mb</code> read and written, references with their edits.</p>
+      <p>Namespaces, instances, locked nodes and Z up. USD read, written or opened as a stage with variants, payloads and a
+        Layer Editor. FBX and glTF 2.0 in and out.</p>
+    </div>
+    <div class="media">
+      <figure class="wide"><img src="img/rig-file.png" alt="A character rig opened from a .ma file" loading="lazy"><figcaption><b>.ma</b> A character rig opened from its file with its textures.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="scripting">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">08</div>
+      <p class="kicker">Scripting</p>
+      <h3>Existing scripts run unchanged</h3>
+      <p class="lead">MEL, Python, the Python API, and plug-ins.</p>
+      <p>Windows and layouts built from scripts become real widgets that dock. Python plug-ins load, and C++ plug-ins
+        rebuilt against Aztek's headers load their commands, nodes and deformers.</p>
+<pre><code>from aztek import cmds
+cube = cmds.polyCube(w=2)[0]
+cmds.setKeyframe(cube, at='ty', t=1, v=0)
+cmds.setKeyframe(cube, at='ty', t=24, v=5)</code></pre>
+    </div>
+    <div class="media">
+      <figure class="wide"><video src="img/clip-scripting.mp4" poster="img/clip-scripting.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Script Editor</b> A MEL script building cubes, then playing them.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<article class="spread" id="interface">
+  <div class="wrap">
+    <div class="copy">
+      <div class="num">09</div>
+      <p class="kicker">Interface</p>
+      <h3>Where your hands expect it</h3>
+      <p class="lead">Menu sets, shelves, hotkeys, marking menus and the hotbox.</p>
+      <p>Channel box, outliner, Attribute Editor, Node Editor, panel layouts and workspaces, and twenty-six
+        <a href="themes.html">themes</a> with an editor for your own.</p>
+    </div>
+    <div class="media">
+      <figure><img src="img/marking-menu.png" alt="Marking menu" loading="lazy"><figcaption><b>Marking menus</b> On the right button.</figcaption></figure>
+      <figure><img src="img/node-editor.png" alt="Node Editor" loading="lazy"><figcaption><b>Node Editor</b> Graph the selection.</figcaption></figure>
+      <figure class="wide"><img src="img/welcome-screen.png" alt="The welcome screen" loading="lazy"><figcaption><b>Welcome</b> New and recent scenes, and the examples.</figcaption></figure>
+    </div>
+  </div>
+</article>
+
+<section class="pull" id="copy">
+  <div class="wrap">
+    <blockquote>The tools we build our work on shouldn't belong to whoever bought them last.</blockquote>
+    <p class="why">Back it up, clone it, fork it, mirror it on any server, with or without changes, under your own name or
+      none. There is nothing to ask and no one to credit: the licence is
+      <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>. As long as one copy exists somewhere,
+      nobody can take it away.</p>
 <pre><code>git clone --mirror https://github.com/srlegrand/Aztek.git
 cd Aztek.git
 git push --mirror &lt;your repository's URL&gt;</code></pre>
   </div>
 </section>
 
-<section class="glance" id="glance">
-  <h2>At a glance</h2>
-  <div class="glance-grid">
-    <a class="g c-model" href="#modelling"><b>01</b><strong>Modelling</strong><span>Polygons with history, NURBS, sculpting, Quad Draw</span></a>
-    <a class="g c-uv" href="#uvs"><b>02</b><strong>UVs</strong><span>Projections, unfold, layout, cut and sew</span></a>
-    <a class="g c-rig" href="#rigging"><b>03</b><strong>Rigging</strong><span>Joints, IK, constraints, skinning, deformers, Humanoid IK</span></a>
-    <a class="g c-anim" href="#animation"><b>04</b><strong>Animation</strong><span>Graph Editor, Dope Sheet, layers, playblast</span></a>
-    <a class="g c-dyn" href="#dynamics"><b>05</b><strong>Dynamics</strong><span>Cloth, particles and rigid bodies in one solver</span></a>
-    <a class="g c-ren" href="#rendering"><b>06</b><strong>Rendering</strong><span>Harold, a CPU path tracer, and the lights you know</span></a>
-    <a class="g c-usd" href="#pipeline"><b>07</b><strong>Pipeline</strong><span><code>.ma</code> and <code>.mb</code> files, references, USD stages</span></a>
-    <a class="g c-code" href="#scripting"><b>08</b><strong>Scripting</strong><span>MEL, Python, the API, plug-ins, script-built UI</span></a>
+<section class="download" id="download">
+  <div class="wrap">
+    <div class="dl-head">
+      <div><p class="kicker">Get it</p><h2>Download</h2></div>
+      <p class="small" id="build-line">Released from builds of the main branch.</p>
+    </div>
+    <div class="dl-grid">
+      <a class="dl" data-asset="setup-x64.exe" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Windows</span><span class="file">Installer, 64 bit</span></a>
+      <a class="dl" data-asset="windows-x86_64.zip" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Windows</span><span class="file">.zip, no install</span></a>
+      <a class="dl" data-asset="macos-arm64.zip" href="https://github.com/srlegrand/Aztek/releases"><span class="os">macOS</span><span class="file">Apple silicon, signed</span></a>
+      <a class="dl" data-asset="x86_64.AppImage" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Any Linux</span><span class="file">.AppImage, nothing to install</span></a>
+      <a class="dl" data-asset="ubuntu24.04" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Ubuntu 24.04</span><span class="file">.deb</span></a>
+      <a class="dl" data-asset="ubuntu26.04" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Ubuntu 26.04</span><span class="file">.deb</span></a>
+      <a class="dl" data-asset="el9.x86_64.rpm" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Rocky Linux 9</span><span class="file">.rpm</span></a>
+      <a class="dl" data-asset="el8.x86_64.rpm" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Rocky Linux 8</span><span class="file">.rpm</span></a>
+      <a class="dl" data-asset="x86_64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Arch Linux</span><span class="file">x86_64</span></a>
+      <a class="dl" data-asset="aarch64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Arch Linux ARM</span><span class="file">aarch64</span></a>
+      <a class="dl" data-asset="aarch64.AppImage" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Linux on ARM</span><span class="file">.AppImage, 64-bit ARM</span></a>
+      <a class="dl" data-asset="linux-x86_64.tar.gz" href="https://github.com/srlegrand/Aztek/releases"><span class="os">Linux</span><span class="file">.tar.gz, unpack and run</span></a>
+    </div>
+    <div class="buttons">
+      <a class="btn" href="install.html">Install help and package repositories</a>
+      <a class="btn ghost" href="install.html#source">Build from source</a>
+      <a class="btn ghost" href="https://github.com/srlegrand/Aztek/releases">All releases</a>
+    </div>
+    <p class="small">The Windows build isn't signed with a paid certificate: at "Windows protected your PC", click More info, then
+      Run anyway. The macOS build is signed and notarized. Aztek can tell you when a new version is out; it asks on first start.</p>
   </div>
 </section>
 
-<section class="reel">
-  <figure>
-    <video src="img/clip-flag.mp4" poster="img/clip-flag.jpg" autoplay muted loop playsinline preload="metadata"></video>
-    <figcaption><b>Cloth</b> A flag nailed to its pole, in a breeze. One of the example scenes.</figcaption>
-  </figure>
-  <figure>
-    <video src="img/clip-modelling.mp4" poster="img/clip-modelling.jpg" autoplay muted loop playsinline preload="metadata"></video>
-    <figcaption><b>History</b> Extrude, width and bevel keyed on their history nodes and played back in the viewport.</figcaption>
-  </figure>
-  <figure>
-    <video src="img/clip-turntable.mp4" poster="img/clip-turntable.jpg" autoplay muted loop playsinline preload="metadata"></video>
-    <figcaption><b>Harold</b> Glass, gold, chrome, plastic and car paint under a sky, the camera going round.</figcaption>
-  </figure>
-</section>
-
-<section class="showcase">
-  <figure>
-    <img src="img/production-rig.png" alt="A production character rig opened in Aztek and posed" loading="lazy">
-    <figcaption><b>A production rig</b> Opened from its <code>.ma</code> file and posed: 414 joints, 37 skinClusters,
-      17 blendShapes, 82 IK handles, follicles, ribbons and wires. It opens in about 3 seconds and responds in 13 to 44 ms
-      per change.</figcaption>
-  </figure>
-</section>
-
-<section class="themes" id="themes">
-  <h2>Themes</h2>
-  <p>Classic, the reference's look, is the default. The <b>Themes</b> box at the top right of the menu bar
-    changes the colours, fonts and the shapes of buttons, fields, tabs, arrows and scroll bars, live: twenty-six of them,
-    darkest to lightest, and <b>Random!</b> for a new one each time. The <b>Theme Editor</b> edits every part and saves themes of your own to share.</p>
-  <figure class="theme-editor"><a href="img/theme-editor.png"><img src="img/theme-editor.png" alt="The Theme Editor" loading="lazy"></a><figcaption><b>Theme Editor</b> Colours, fonts, bevels, corners, tabs, arrows and scroll bars.</figcaption></figure>
-  <h3>Dark</h3>
-  <div class="theme-grid">
-    <figure><a href="img/theme-classic.jpg"><img src="img/theme-classic.jpg" alt="Aztek in the Classic theme" loading="lazy"></a><figcaption><b>Classic</b> The reference's look, and the default.</figcaption></figure>
-    <figure><a href="img/theme-obsidian.jpg"><img src="img/theme-obsidian.jpg" alt="Aztek in the Brinsmead theme" loading="lazy"></a><figcaption><b>Brinsmead</b> Pure black and electric cyan, monospaced type, square corners, cyan section bars.</figcaption></figure>
-    <figure><a href="img/theme-violet.jpg"><img src="img/theme-violet.jpg" alt="Aztek in the Nicolas theme" loading="lazy"></a><figcaption><b>Nicolas</b> Near-black with bold violet highlights and gold section bars.</figcaption></figure>
-    <figure><a href="img/theme-carbon.jpg"><img src="img/theme-carbon.jpg" alt="Aztek in the Flav theme" loading="lazy"></a><figcaption><b>Flav</b> Blue-grey charcoal and teal, round corners, pill tabs.</figcaption></figure>
-    <figure><a href="img/theme-tangerine.jpg"><img src="img/theme-tangerine.jpg" alt="Aztek in the Kurtenbach theme" loading="lazy"></a><figcaption><b>Kurtenbach</b> Charcoal and tangerine, geometric type, bold menus, borderless pills with big round corners.</figcaption></figure>
-    <figure><a href="img/theme-midnight.jpg"><img src="img/theme-midnight.jpg" alt="Aztek in the Kovacs theme" loading="lazy"></a><figcaption><b>Kovacs</b> Deep navy and gold, serif type with italic menus, round-topped tabs.</figcaption></figure>
-    <figure><a href="img/theme-graphite.jpg"><img src="img/theme-graphite.jpg" alt="Aztek in the Gibson theme" loading="lazy"></a><figcaption><b>Gibson</b> Forest green and lime, humanist type, soft gradients.</figcaption></figure>
-    <figure><a href="img/theme-shaq.jpg"><img src="img/theme-shaq.jpg" alt="Aztek in the Shaq theme" loading="lazy"></a><figcaption><b>Shaq</b> After Unreal Engine 5's editor: near-black and charcoal panels, black fields, its bright blue, Roboto.</figcaption></figure>
-    <figure><a href="img/theme-solarized-dark.jpg"><img src="img/theme-solarized-dark.jpg" alt="Aztek in the Springer theme" loading="lazy"></a><figcaption><b>Springer</b> Solarized dark with its yellow and orange: condensed type, single bevels, square edges.</figcaption></figure>
-    <figure><a href="img/theme-slate.jpg"><img src="img/theme-slate.jpg" alt="Aztek in the Ozymok theme" loading="lazy"></a><figcaption><b>Ozymok</b> Plum and hot pink, Gill-style type with italic menus, gradient buttons with a single bevel.</figcaption></figure>
-    <figure><a href="img/theme-dracula.jpg"><img src="img/theme-dracula.jpg" alt="Aztek in the Keating theme" loading="lazy"></a><figcaption><b>Keating</b> The Dracula scheme: pink highlights, purple section bars, rounded type, very round corners.</figcaption></figure>
-    <figure><a href="img/theme-classic98.jpg"><img src="img/theme-classic98.jpg" alt="Aztek in the DonnieAlex theme" loading="lazy"></a><figcaption><b>DonnieAlex</b> After Blender, in DonnieAlex's high-contrast take: mid-dark grey regions, its blue for panel headers and selection, grey rounded widgets, serif type.</figcaption></figure>
-    <figure><a href="img/theme-nord.jpg"><img src="img/theme-nord.jpg" alt="Aztek in the Novacek theme" loading="lazy"></a><figcaption><b>Novacek</b> The Nord scheme: frost blues, geometric type, borderless, round-topped tabs.</figcaption></figure>
-    <figure><a href="img/theme-terminus.jpg"><img src="img/theme-terminus.jpg" alt="Aztek in the Terminus theme" loading="lazy"></a><figcaption><b>Terminus</b> A late-90s dark scheme: slate panels, white section bars, fixed-width type.</figcaption></figure>
-    <figure><a href="img/theme-pewter.jpg"><img src="img/theme-pewter.jpg" alt="Aztek in the Tureski theme" loading="lazy"></a><figcaption><b>Tureski</b> Warm pewter grey and orange, wide Verdana-style type, double bevels, orange section bars.</figcaption></figure>
+<section class="panels">
+  <div class="wrap">
+    <div class="panel" id="feedback">
+      <p class="kicker">Anything off?</p>
+      <h3>One button</h3>
+      <img src="img/feedback.png" alt="The This doesn't feel right! window" loading="lazy">
+      <p class="ui">A hotkey, a drag, a default, a menu in the wrong place: press the orange button at the right of the shelf
+        bar, say what you did and what you expected. It opens a filled-in GitHub issue; nothing is sent until you press Submit.</p>
+    </div>
+    <div class="panel">
+      <p class="kicker">Fix it yourself</p>
+      <h3>Small fixes welcome</h3>
+      <p class="ui">See how to fix something? Fix it and send the change; there is nothing to ask first. By hand, or with an
+        LLM and nothing installed but a browser.</p>
+      <p><a class="btn" href="contribute.html">How to contribute</a></p>
+    </div>
+    <div class="panel">
+      <p class="kicker">Talk</p>
+      <h3>Discord</h3>
+      <p class="ui">Questions, show and tell, and where Aztek goes next.</p>
+      <p><a class="btn hot" href="https://discord.gg/XDEgpWDVKa">Join the Discord</a></p>
+      <p class="small">In the works: liquids, smoke and fire in the same solver (Bicrust), render layers and hair in Harold,
+        and more of the C++ plug-in kit.</p>
+    </div>
   </div>
-  <h3>Light</h3>
-  <div class="theme-grid">
-    <figure><a href="img/theme-studio96.jpg"><img src="img/theme-studio96.jpg" alt="Aztek in the Sebdvvv theme" loading="lazy"></a><figcaption><b>Sebdvvv</b> The mid-90s workstation animation packages: pink fields, bold italic menus, bevels.</figcaption></figure>
-    <figure><a href="img/theme-martino.jpg"><img src="img/theme-martino.jpg" alt="Aztek in the Martino theme" loading="lazy"></a><figcaption><b>Martino</b> Warm grey, soft rounded buttons, blue-grey section bars, dark rounded fields, white selection.</figcaption></figure>
-    <figure><a href="img/theme-desktop98.jpg"><img src="img/theme-desktop98.jpg" alt="Aztek in the Krieger theme" loading="lazy"></a><figcaption><b>Krieger</b> Silver and navy, two-tone bevels, 1998.</figcaption></figure>
-    <figure><a href="img/theme-workstation.jpg"><img src="img/theme-workstation.jpg" alt="Aztek in the Workstation theme" loading="lazy"></a><figcaption><b>Workstation</b> The light grey workstation desktop of the early 1990s.</figcaption></figure>
-    <figure><a href="img/theme-hourihan.jpg"><img src="img/theme-hourihan.jpg" alt="Aztek in the Hourihan theme" loading="lazy"></a><figcaption><b>Hourihan</b> Light grey with mid grey fields and darker section bars, round-topped tabs.</figcaption></figure>
-    <figure><a href="img/theme-sky.jpg"><img src="img/theme-sky.jpg" alt="Aztek in the Hourcade theme" loading="lazy"></a><figcaption><b>Hourcade</b> Pale sky blue and navy, humanist type, navy section bars, round pills.</figcaption></figure>
-    <figure><a href="img/theme-solarized-light.jpg"><img src="img/theme-solarized-light.jpg" alt="Aztek in the Buxton theme" loading="lazy"></a><figcaption><b>Buxton</b> Solarized light with its cyan and magenta: serif type, round-topped tabs.</figcaption></figure>
-    <figure><a href="img/theme-paper.jpg"><img src="img/theme-paper.jpg" alt="Aztek in the Hall theme" loading="lazy"></a><figcaption><b>Hall</b> Cream paper and red ink, typewriter type, bold menus, square corners, black section bars.</figcaption></figure>
-    <figure><a href="img/theme-ash.jpg"><img src="img/theme-ash.jpg" alt="Aztek in the AshT theme" loading="lazy"></a><figcaption><b>AshT</b> After Hello Kitty: candy pink and white, red highlights and section bars, black outlines, rounded type.</figcaption></figure>
-    <figure><a href="img/theme-macos.jpg"><img src="img/theme-macos.jpg" alt="Aztek in the Macintosh theme" loading="lazy"></a><figcaption><b>Macintosh</b> After macOS: pale grey windows, white controls and fields, its blue, SF Pro, soft round corners, segmented tabs.</figcaption></figure>
-    <figure><a href="img/theme-lilac.jpg"><img src="img/theme-lilac.jpg" alt="Aztek in the Stam theme" loading="lazy"></a><figcaption><b>Stam</b> Mint and teal, rounded type, gradients, the roundest corners.</figcaption></figure>
-  </div>
-</section>
-
-<section class="features">
-
-  <article class="spread c-model" id="modelling">
-    <div class="tab"><b>01</b>Modelling</div>
-    <div class="spread-copy">
-      <h3>Polygons, NURBS and sculpting, with construction history</h3>
-      <p class="lead">The standard polygon commands, each one a history node you can go back and change.</p>
-      <p>Quad Draw, Multi-Cut, Insert and Offset Edge Loop, Target Weld, Slide Edge, Crease, Create and Append Polygon,
-        booleans, bevel, smooth, mirror; symmetry and soft selection (B), eighteen sculpting brushes. Retopologize
-        rebuilds a surface as clean, closed quads with the reference's options. NURBS curves (CV and EP tools, rebuild,
-        attach, detach, offset, fillets, projection, trims) and surfaces (primitives, loft, revolve, extrude, boundary,
-        birail, <code>nurbsToPoly</code>), with CVs, edit points and isoparms as components.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><img src="img/modelling.png" alt="Component editing with construction history and the move manipulator" loading="lazy">
-        <figcaption><b>History</b> <code>polyExtrudeFace1</code> in the channel box's inputs, the move manipulator on the faces.</figcaption></figure>
-      <figure><img src="img/quad-draw-view.png" alt="Quad Draw on a live surface" loading="lazy"><figcaption><b>Quad Draw</b> Retopology on a live surface.</figcaption></figure>
-      <figure><img src="img/soft-select-view.png" alt="Soft selection falloff on a plane" loading="lazy"><figcaption><b>Soft selection</b> The falloff shown on the vertices.</figcaption></figure>
-      <figure class="wide"><img src="img/nurbs-view.png" alt="NURBS surfaces and curves" loading="lazy"><figcaption><b>NURBS</b> A revolved vase, a loft, an extrusion along a path and a trimmed plane.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-uv" id="uvs">
-    <div class="tab"><b>02</b>UVs</div>
-    <div class="spread-copy">
-      <h3>The UV Editor, by UV, shell, edge or face</h3>
-      <p class="lead">Planar, cylindrical, spherical and automatic projections, unfold, layout, cut and sew.</p>
-      <p>Move, rotate and scale in UV space, normalize and flip, straighten, align and snap, arrange shells, texel density, several UV sets, the UV Toolkit and its brushes, and the texture behind the grid.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><img src="img/uv-editor.png" alt="The UV Editor with a crate unfolded and laid out" loading="lazy"><figcaption><b>UV Editor</b> A crate unfolded and laid out, with the UV Toolkit beside it.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-rig" id="rigging">
-    <div class="tab"><b>03</b>Rigging</div>
-    <div class="spread-copy">
-      <h3>Joints, IK, constraints, skinning and every deformer</h3>
-      <p class="lead">Production rigs open from their files and pose.</p>
-      <p>Joints (orient, mirror, insert, segment scale compensate), RP, SC and spline IK, every constraint, smooth skin with
-        weight painting, mirror and copy, dual quaternion. blendShape in full (Shape Editor, in-betweens, live targets),
-        lattice, wrap, wire, delta mush, softMod, clusters, nonlinears, sculpt, jiggle, shrinkWrap, proximityWrap,
-        curveWarp. Humanoid IK characters with definitions, control rig and retargeting. Controls keep their colours.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><video src="img/clip-rig-pose.mp4" poster="img/clip-rig-pose.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>A production rig</b> Opened from its <code>.ma</code> file with its textures, and posed with its own controls.</figcaption></figure>
-      <figure class="wide"><img src="img/quadruped-rig.png" alt="A quadruped skeleton posed with the rotate tool" loading="lazy"><figcaption><b>Skeleton</b> A quadruped posed with the rotate tool.</figcaption></figure>
-      <figure><img src="img/rigging.png" alt="Joints, smooth skin and an RP IK handle" loading="lazy"><figcaption><b>Skin and IK</b> A skinned arm with an RP IK handle and its controls.</figcaption></figure>
-      <figure><img src="img/paint-weights.png" alt="Paint Skin Weights" loading="lazy"><figcaption><b>Paint Skin Weights</b> Influences and brush in Tool Settings.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-anim" id="animation">
-    <div class="tab"><b>04</b>Animation</div>
-    <div class="spread-copy">
-      <h3>Keys, curves and layers</h3>
-      <p class="lead">Keys with weighted tangents and infinities, in the Graph Editor and the Dope Sheet.</p>
-      <p>Set driven keys, breakdowns, copy and paste keys, baking, motion paths, motion trails, animation layers (additive,
-        override, merge, extract), character sets and clips, and playblast to images or a movie.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><video src="img/clip-arm.mp4" poster="img/clip-arm.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Playback</b> A keyed IK arm with a pole vector and coloured controls.</figcaption></figure>
-      <figure><img src="img/graph-editor.png" alt="Graph Editor" loading="lazy"><figcaption><b>Graph Editor</b> Keyed channels, key ticks on the time slider.</figcaption></figure>
-      <figure><img src="img/dope-sheet.png" alt="Dope Sheet" loading="lazy"><figcaption><b>Dope Sheet</b> The walking robot's keys.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-dyn" id="dynamics">
-    <div class="tab"><b>05</b>Dynamics</div>
-    <div class="spread-copy">
-      <h3>Cloth, particles and rigid bodies in one solver</h3>
-      <p class="lead">They all collide with and push each other in the same step.</p>
-      <p>Cloth on skinned or animated meshes with material presets, painted maps, colliders and constraints; emitters and
-        fields; active and passive rigid bodies; caching to disk. It never explodes: a point it can't place leaves the
-        simulation for a while and comes back, marked in the view. Older dynamics nodes in <code>.ma</code> files load into it.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><img src="img/ui-dynamics.png" alt="A cloth draped over a ball, with the cloth's attributes in the Attribute Editor" loading="lazy"><figcaption><b>Dynamics menu set</b> The sheet at frame 30, its cloth attributes in the Attribute Editor.</figcaption></figure>
-      <figure><video src="img/clip-cloth.mp4" poster="img/clip-cloth.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Cloth</b> A sheet dropped on a ball, rendered with Harold frame by frame.</figcaption></figure>
-      <figure><video src="img/clip-tower.mp4" poster="img/clip-tower.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Rigid bodies</b> A tower of blocks knocked down by a ball.</figcaption></figure>
-      <figure><video src="img/clip-rigid.mp4" poster="img/clip-rigid.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Rigid on cloth</b> Boxes falling into a cloth hammock.</figcaption></figure>
-      <figure><video src="img/clip-particles.mp4" poster="img/clip-particles.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Particles</b> An emitter, turbulence and a floor collider.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-ren" id="rendering">
-    <div class="tab"><b>06</b>Rendering</div>
-    <div class="spread-copy">
-      <h3>Harold, a physically based path tracer</h3>
-      <p class="lead">Every material and light in a scene renders through it, on the CPU.</p>
-      <p>The standard surface with subsurface, coat, sheen, transmission and thin film; area, sky dome with HDR images, mesh
-        and photometric lights; subdivision, displacement, motion blur and depth of field; AOVs into multi-layer EXR;
-        interactive rendering in the Render View as the scene changes, and batch rendering with no display. The viewport
-        lights a matte surface exactly as a render does: Use All Lights on 7, with decay, spot cones and highlights.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><video src="img/clip-ipr.mp4" poster="img/clip-ipr.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Interactive rendering</b> The Render View keeping up with the camera as it moves round the rig.</figcaption></figure>
-      <figure class="wide"><img src="img/ui-render.png" alt="The Harold Render View over the main window" loading="lazy"><figcaption><b>Render View</b> Five materials under a sky dome, rendering progressively.</figcaption></figure>
-      <figure class="wide"><img src="img/harold.png" alt="Two rigs and a row of materials rendered with Harold" loading="lazy"><figcaption><b>Harold</b> Two rigs and a row of materials, with a sky and a key light.</figcaption></figure>
-      <figure><img src="img/harold-cornell.png" alt="The Cornell box rendered with Harold" loading="lazy"><figcaption><b>Cornell box</b> One of the example scenes.</figcaption></figure>
-      <figure><img src="img/lights-view.png" alt="Lights in the viewport" loading="lazy"><figcaption><b>Viewport lights</b> Use All Lights, with blinn and phong highlights.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-usd" id="pipeline">
-    <div class="tab"><b>07</b>Pipeline</div>
-    <div class="spread-copy">
-      <h3><code>.ma</code> and <code>.mb</code> files, references and USD</h3>
-      <p class="lead">Files read and written in the standard layout. Binary <code>.mb</code> files are read and written too.</p>
-      <p>Deformer chains, constraints, utility nodes, expressions, materials, NURBS, drawing overrides and references with
-        their edits; namespaces, instances, locked nodes, Z up. USD (<code>.usd</code>, <code>.usda</code>,
-        <code>.usdc</code>, <code>.usdz</code>) read and written with transforms, meshes, skeletons, blend shapes, materials
-        and animation, or opened as a stage in the scene: prims to select and edit, variants, payloads, a Layer Editor, and a
-        <code>pxr</code> module for scripts. FBX (binary) and glTF 2.0 imported and exported: hierarchy, joints, meshes
-        with UV sets, materials and textures, skins, and for glTF blend shapes and animation.</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><img src="img/rig-file.png" alt="A character rig opened from a .ma file" loading="lazy"><figcaption><b>.ma</b> A character rig opened from its file with its textures.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-code" id="scripting">
-    <div class="tab"><b>08</b>Scripting</div>
-    <div class="spread-copy">
-      <h3>MEL, Python, the API and plug-ins</h3>
-      <p class="lead">Existing scripts import unchanged.</p>
-      <p>MEL (procedures, arrays, control flow, backticks, expressions) and Python with <code>aztek.cmds</code> and the
-        compatibility modules; the Python API, 2.0 and 1.0, Python plug-ins with <code>MPxCommand</code> and <code>MPxNode</code>,
-        <code>scriptJob</code>, <code>scriptNode</code>, <code>evalDeferred</code>. Windows, layouts and controls built from
-        scripts become Qt widgets, with <code>AE&lt;type&gt;Template</code> procedures and <code>workspaceControl</code> docking.
-        The global MEL procedures scripts expect to find come with Aztek, each written from a description of what the
-        reference's does. C++ plug-ins rebuilt against Aztek's headers load their commands, nodes and deformers.</p>
-<pre><code>from aztek import cmds
-cube = cmds.polyCube(w=2)[0]
-cmds.setKeyframe(cube, at='ty', t=1, v=0)
-cmds.setKeyframe(cube, at='ty', t=24, v=5)</code></pre>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><video src="img/clip-scripting.mp4" poster="img/clip-scripting.jpg" autoplay muted loop playsinline preload="none"></video><figcaption><b>Script Editor</b> A MEL script building cubes with expressions, then playing them.</figcaption></figure>
-      <figure class="wide"><img src="img/script-window.png" alt="A window built from MEL" loading="lazy"><figcaption><b>Script-built UI</b> Sliders, a colour slider and buttons driving a procedure.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-ui" id="interface">
-    <div class="tab"><b>09</b>Interface</div>
-    <div class="spread-copy">
-      <h3>Where your hands expect it</h3>
-      <p class="lead">Menu sets, shelves, hotkeys, marking menus and the hotbox.</p>
-      <p>Channel box, outliner, Attribute Editor, Node Editor, Tool Settings, Hotkey Editor, Modeling Toolkit, panel layouts and workspaces.
-        The Render View, Hypershade, UV Editor and Node Editor open as floating panels that dock into the main window when
-        dragged by their title. Manipulators on history and deformer nodes (T), with in-view numbers.</p>
-    </div>
-    <div class="spread-media">
-      <figure><img src="img/marking-menu.png" alt="Marking menu" loading="lazy"><figcaption><b>Marking menus</b> On the right button.</figcaption></figure>
-      <figure><img src="img/node-editor.png" alt="Node Editor" loading="lazy"><figcaption><b>Node Editor</b> Graph the selection, wire attributes.</figcaption></figure>
-      <figure class="wide"><img src="img/four-view.png" alt="Four views" loading="lazy"><figcaption><b>Four views</b> Space to toggle.</figcaption></figure>
-      <figure class="wide"><img src="img/welcome-screen.png" alt="The welcome screen" loading="lazy"><figcaption><b>Welcome screen</b> New and recent scenes, the examples, what changed, and the parity bar.</figcaption></figure>
-    </div>
-  </article>
-
-  <article class="spread c-ex" id="examples">
-    <div class="tab"><b>10</b>Examples</div>
-    <div class="spread-copy">
-      <h3>Over fifty scenes to open and pull apart</h3>
-      <p class="lead">File &gt; Examples, a submenu per area, plus scripts that open in the Script Editor.</p>
-      <p>Modelling (every primitive, a castle tower all in history, booleans, mirroring, NURBS), UVs, rigging (every
-        constraint, a reverse foot, spline IK, every deformer, linear against dual quaternion skins, set driven keys),
-        a keyed walking robot, animation, dynamics (a flag in the wind, a tower knocked down, particles in a vortex), rendering (the
-        standard surface's lobes, depth of field, motion blur, every light type) and pipeline (layers, namespaces, USD,
-        nested references).</p>
-    </div>
-    <div class="spread-media">
-      <figure class="wide"><img src="img/examples.jpg" alt="Twelve of the example scenes" loading="lazy"><figcaption><b>A few of them</b> Straight from the files, in the viewport.</figcaption></figure>
-      <figure class="wide"><img src="img/examples-menu.png" alt="File, Examples, Modelling submenu" loading="lazy"><figcaption><b>File &gt; Examples</b> Every scene opens without a warning; a test plays each one.</figcaption></figure>
-    </div>
-  </article>
-</section>
-
-<section class="works" id="works">
-  <h2>In the works</h2>
-  <div class="works-grid">
-    <div class="c-dyn"><h3>Bicrust</h3><p>Liquids, smoke, fire and procedural graphs inside the same solver as cloth,
-      particles and rigid bodies, colliding with and pushing them.</p></div>
-    <div class="c-ren"><h3>Harold</h3><p>Render layers and render setup, hair and curves, USD stages in renders.</p></div>
-    <div class="c-dyn"><h3>Dynamics speed</h3><p>Large cloth with self collision at interactive rates.</p></div>
-    <div class="c-code"><h3>C++ plug-in kit</h3><p>Rebuild a plug-in from its source against Aztek's headers. Commands,
-      nodes and deformers load; more classes are coming.</p></div>
-  </div>
-</section>
-
-
-<section class="licence" id="discord">
-  <h2>Discord</h2>
-  <p>Questions, show and tell, and talk about where Aztek goes next.</p>
-  <p><a class="btn discord big" href="https://discord.gg/XDEgpWDVKa">Join the Discord</a></p>
-</section>
-
-<section class="licence" id="licence">
-  <h2>Licence</h2>
-  <p>Aztek is free and open source under <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>.
-    Use, copy, change, sell, re-host and redistribute it however you like, with no attribution required. Copies
-    on any other host are <a href="#copy">welcome</a>. It comes with no warranty of any kind.</p>
-</section>
-
-<section class="docs-links">
-  <a href="https://github.com/srlegrand/Aztek/blob/main/docs/COMMANDS.md"><strong>Command reference</strong><span>All 1513 commands and their flags</span></a>
-  <a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md"><strong>Parity</strong><span>What matches the reference and what doesn't yet</span></a>
-  <a href="https://github.com/srlegrand/Aztek/issues"><strong>Issues</strong><span>Report a difference or a bug</span></a>
 </section>
 
 <footer>
-  <img src="img/logo.png" alt="Aztek" width="160">
+  <div class="wrap">
+    <div>
+      <div class="mast">Aztek</div>
+      <p>Free and open source under <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>. Use, copy,
+        change, sell, re-host and redistribute it however you like, with no attribution required. Copies on any other host
+        are <a href="./#copy">welcome</a>. It comes with no warranty of any kind.</p>
+    </div>
+    <div>
+      <h4>Reference</h4>
+      <ul>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/docs/COMMANDS.md">Command reference</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md">Parity</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Aztek</h4>
+      <ul>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="contribute.html">Contribute</a></li>
+        <li><a href="themes.html">Themes</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek">GitHub</a></li>
+        <li><a href="https://discord.gg/XDEgpWDVKa">Discord</a></li>
+      </ul>
+    </div>
+  </div>
 </footer>
 
 <script>
@@ -692,36 +384,13 @@ cmds.setKeyframe(cube, at='ty', t=24, v=5)</code></pre>
         link.href = hit.browser_download_url;
         link.title = hit.name + ' (' + from.name + ')';
       });
-      if (list[0] && list[0].name) document.getElementById('build-line').textContent = 'Newest: ' + list[0].name + ', built ' + new Date(list[0].published_at).toISOString().slice(0, 10).split('-').reverse().join('/') + '. Released from builds of the main branch.';
+      if (list[0] && list[0].name) {
+        var date = new Date(list[0].published_at).toISOString().slice(0, 10).split('-').reverse().join('/');
+        document.getElementById('build-line').textContent = 'Newest: ' + list[0].name + ', built ' + date + '.';
+        document.getElementById('issue').textContent = list[0].name.replace(/\s*\(.*\)$/, '') + ', ' + date;
+      }
     })
     .catch(function () { /* links stay on the releases page */ });
-})();
-
-(function () {
-  // Send your fix: each form opens a GitHub page filled in from its fields. Nothing is sent from this page.
-  var repo = 'https://github.com/srlegrand/Aztek';
-  function val(id) { return document.getElementById(id).value.trim(); }
-  function number(id) { var m = val(id).match(/\d+/); return m ? m[0] : ''; }
-  function query(o) {
-    return Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&');
-  }
-  var patch = document.getElementById('send-patch'), pr = document.getElementById('send-pr');
-  if (patch) patch.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var n = number('sp-issue');
-    window.open(repo + '/issues/new?' + query({ template: 'patch.yml', title: 'Patch: ' + val('sp-title'), fixes: n ? '#' + n : '' }), '_blank', 'noopener');
-  });
-  if (pr) pr.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var user = val('pr-user').replace(/^@/, ''), branch = val('pr-branch') || 'my-fix', n = number('pr-issue');
-    if (!/^[A-Za-z0-9-]+$/.test(user)) { document.getElementById('pr-user').focus(); return; }
-    var body = (n ? 'Fixes #' + n + '\n\n' : '') +
-      '**What was wrong and what happens now**\n\n\n' +
-      '**What I checked** (steps in the app, tests run, and what I could not check)\n\n\n' +
-      '**How it was made** (by hand, or with an LLM; built and run, or not)\n\n';
-    window.open(repo + '/compare/main...' + encodeURIComponent(user) + ':' + branch.split('/').map(encodeURIComponent).join('/') +
-      '?' + query({ quick_pull: '1', title: val('pr-title'), body: body }), '_blank', 'noopener');
-  });
 })();
 </script>
 </body>

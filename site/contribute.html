@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribute to Aztek</title>
+<meta name="description" content="Aztek: a free 3D application for modelling, UVs, rigging, animation, dynamics and rendering, with the industry-standard commands, hotkeys, menus and file format. MIT-0, for Linux, Windows and macOS.">
+<meta property="og:title" content="Aztek. This is yours.">
+<meta property="og:description" content="A free 3D application that works the way you already do. Your scripts run, your files open, your rigs pose. MIT-0, Linux, Windows and macOS.">
+<meta property="og:image" content="https://srlegrand.github.io/Aztek/img/social-preview.png">
+<link rel="icon" type="image/png" href="img/aztek-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/aztek-icon.png" alt="" width="26" height="26"><span>Aztek</span></a>
+    <nav>
+      <a href="./#inside">Inside</a>
+      <a href="./#download">Download</a>
+      <a href="themes.html">Themes</a>
+      <a href="contribute.html" aria-current="page">Contribute</a>
+      <a href="https://github.com/srlegrand/Aztek">GitHub</a>
+      <a href="https://discord.gg/XDEgpWDVKa">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <p class="kicker">Aztek</p>
+    <h1>Fix it</h1>
+    <p>If something is wrong and you can see how to fix it, fix it and send the change. Small fixes are as welcome as large ones, and there is nothing to ask first.</p>
+  </div>
+</section>
+
+<main class="page">
+  <div class="wrap">
+<section id="fix">
+<h2>Three ways</h2>
+  <p>If something is wrong and you can see how to fix it, fix it and send the change. Small fixes are as welcome as
+    large ones, and there is nothing to ask first. Three ways. <strong>Click one to unfold it:</strong></p>
+  <p><a href="https://github.com/srlegrand/Aztek/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> has the short version, with
+    how to say you are on an issue, what a change carries and what happens after you send it.</p>
+  <details>
+  <summary>By hand: build it, change it, send a patch or a pull request</summary>
+  <ol>
+    <li><strong>Get the tools, the source, and build it.</strong> You need <code>git</code>, and <code>gh</code>
+      (GitHub's command line tool) if you will send a pull request.
+      <div class="os-grid">
+        <div><h4>Linux</h4>
+<pre><code>sudo apt install git
+git clone https://github.com/srlegrand/Aztek.git
+cd Aztek
+./build.sh --deps --run</code></pre>
+          <p class="small">For <code>gh</code>, follow
+            <a href="https://github.com/cli/cli/blob/trunk/docs/install_linux.md">its Linux instructions</a>: the one
+            Debian and Ubuntu ship is too old to work with GitHub. Fedora and Rocky: <code>sudo dnf install git</code>; Arch:
+            <code>sudo pacman -S git</code>.</p></div>
+        <div><h4>macOS</h4>
+<pre><code>git clone https://github.com/srlegrand/Aztek.git
+cd Aztek
+./build-macos.sh --run</code></pre>
+          <p class="small"><code>git clone</code> asks to install Xcode's command line tools the first time: install them
+            and run it again. The build script installs <a href="https://brew.sh">Homebrew</a> and the rest. For <code>gh</code>, run
+            <code>brew install gh</code> in a new terminal.</p></div>
+        <div><h4>Windows</h4>
+<pre><code>winget install --id Git.Git
+winget install --id GitHub.cli
+git clone https://github.com/srlegrand/Aztek.git
+cd Aztek
+.\build.bat -Run</code></pre>
+          <p class="small">From PowerShell, with Visual Studio 2022 and Qt as the
+            <a href="https://github.com/srlegrand/Aztek#build">README</a> says.</p></div>
+      </div>
+      Open a new terminal after installing. Then, once, sign <code>gh</code> in to your GitHub account
+      (<a href="https://github.com/signup">a free one</a> will do):
+<pre><code>gh auth login</code></pre>
+      Answer GitHub.com, HTTPS, Yes to authenticating Git, and "Login with a web browser": it shows a code, opens the
+      browser, and you paste the code there. A patch attached to an issue needs no <code>gh</code>, only the account.</li>
+    <li><strong>Find the code.</strong> The Rust core is under <code>crates/</code>, the Qt interface under
+      <code>app/src</code>. Searching for a command's name, a menu label or an error message usually lands on the right
+      file. <a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md">PARITY.md</a> says how each area is meant
+      to behave.</li>
+    <li><strong>Make the change and check it.</strong> <code>./build.sh --run</code> rebuilds and starts Aztek;
+      <code>cargo test -p aztek_scene</code> runs a crate's tests.</li>
+    <li><strong>Send it.</strong> As a patch, with no fork needed:
+<pre><code>git add -A
+git diff --cached &gt; my-fix.patch</code></pre>
+      and send it with <a href="#send">Send the patch</a> below.
+      Or as a pull request, with <code>gh</code> signed in: the first command makes your own copy of the repository on
+      GitHub, the last pushes your branch there and opens the pull request.
+<pre><code>gh repo fork --remote
+git checkout -b my-fix
+git add -A
+git commit -m "What the fix does"
+gh pr create --fill</code></pre></li>
+  </ol>
+  </details>
+  <details>
+  <summary>With an LLM, nothing to install: the source zip and a chat</summary>
+  <p>No git, no build: a chat service that takes a file and can give one back is enough.</p>
+  <ol>
+    <li><a class="btn" href="https://github.com/srlegrand/Aztek/archive/refs/heads/main.zip">Download the source (.zip, about 30 MB)</a></li>
+    <li>Start a new chat, attach the zip, and send this with the problem filled in. If the service refuses the zip for
+      its size, unzip it and zip only <code>crates</code>, <code>app</code>, <code>CLAUDE.md</code> and
+      <code>PARITY.md</code> (about 5 MB).
+<pre><code>The attached zip is the source of Aztek (https://github.com/srlegrand/Aztek), a 3D application
+with a Rust core under crates/ and a Qt interface in C++ under app/src. Unzipped, everything
+sits in one top folder (Aztek-main).
+
+Read CLAUDE.md first: it holds the project's rules and layout. PARITY.md says how each area
+is meant to behave.
+
+The problem:
+&lt;What you did, what happened, and what you expected instead. Paste the issue's text and
+its number if there is one.&gt;
+
+Do this, in order:
+1. Find the code responsible and tell me what causes the problem.
+2. Make the smallest change that fixes it, in the style of the code around it. Don't
+   refactor, rename or reformat what the fix doesn't need.
+3. If the fix can be tested, add a test in that crate's tests/ folder.
+4. If the change alters behaviour that PARITY.md describes, update PARITY.md.
+
+Give me the result as one file to download, named my-fix.patch: a unified diff that
+`git apply` accepts, with paths from the repository's root (a/crates/..., b/crates/...,
+without the Aztek-main folder), holding only the lines that change and their context. Add
+no credit or attribution lines anywhere. If you can't make a file, put the whole diff in
+one code block.
+
+Then tell me, in a few lines: the files you changed and why, how to check the fix by hand
+in the app, and what you could not build, run or verify.</code></pre></li>
+    <li>Save what it gives back as <code>my-fix.patch</code> and send it with
+      <a href="#send">Send the patch</a> below. You need a GitHub account for that, nothing else.</li>
+    <li>Say in the issue that the patch was made this way and has not been built or run: nobody has yet seen it work,
+      so it gets checked before it goes in.</li>
+  </ol>
+  </details>
+  <details>
+  <summary>With an LLM, in the built source</summary>
+  <p>A coding assistant that can read the folder and run commands in it can find the code and make the change with
+    you, and build and test what it changes. Clone and build first, start the assistant in the <code>Aztek</code>
+    folder, and give it this, with the problem filled in:</p>
+<pre><code>You are working in a clone of Aztek (https://github.com/srlegrand/Aztek), a 3D application
+with a Rust core under crates/ and a Qt interface in C++ under app/src.
+
+Read CLAUDE.md first: it holds the project's rules and layout. PARITY.md says how each area
+is meant to behave.
+
+The problem:
+&lt;What you did, what happened, and what you expected instead. Paste the issue's text and
+its number if there is one.&gt;
+
+Do this, in order:
+1. Find the code responsible and tell me what causes the problem before changing anything.
+2. Make the smallest change that fixes it, in the style of the code around it. Don't
+   refactor, rename or reformat what the fix doesn't need.
+3. If the fix can be tested, add a test in that crate's tests/ folder, and run the crate's
+   tests: cargo test -p &lt;crate&gt;.
+4. Build with ./build.sh (build.bat on Windows, ./build-macos.sh on macOS) and fix what
+   doesn't compile.
+5. If the change alters behaviour that PARITY.md describes, update PARITY.md.
+6. Don't commit or push, and add no credit or attribution lines anywhere.
+
+When you are done:
+- run: git add -A &amp;&amp; git diff --cached &gt; my-fix.patch
+- list the files you changed and why, in a few lines
+- give me the steps to check the fix by hand in the app
+- say plainly what you could not test or verify</code></pre>
+  <p>Then build, start Aztek and check the fix yourself by the steps it gives: it can be wrong while sounding sure.
+    Read the patch before sending it, and say in the issue what you checked.</p>
+  </details>
+  <div class="send" id="send">
+    <h3>Send your fix</h3>
+    <p>Two buttons, each opening a filled-in page on GitHub. A free
+      <a href="https://github.com/signup">GitHub account</a> is all either needs.</p>
+    <div class="send-grid">
+      <form class="send-card" id="send-patch" action="https://github.com/srlegrand/Aztek/issues/new" target="_blank" rel="noopener">
+        <h4>You have a patch file</h4>
+        <p class="small">No git needed. On the page that opens, drag <code>my-fix.patch</code> into the box named
+          The patch and press Submit. A maintainer applies it from the issue by hand.</p>
+        <input type="hidden" name="template" value="patch.yml">
+        <label>What it fixes
+          <input type="text" name="title" id="sp-title" maxlength="120" placeholder="Extrude keeps the selection"></label>
+        <label>Issue number, if there is one
+          <input type="text" name="fixes" id="sp-issue" inputmode="numeric" maxlength="8" placeholder="42"></label>
+        <button class="btn hot" type="submit">Send the patch</button>
+      </form>
+      <form class="send-card" id="send-pr" action="https://github.com/srlegrand/Aztek/compare" target="_blank" rel="noopener">
+        <h4>You pushed a branch to your fork</h4>
+        <p class="small">On the page that opens, read it over and press Create pull request.</p>
+        <label>Your GitHub user name
+          <input type="text" id="pr-user" maxlength="39" placeholder="yourname" autocapitalize="off" spellcheck="false"></label>
+        <label>Your branch
+          <input type="text" id="pr-branch" maxlength="120" value="my-fix" autocapitalize="off" spellcheck="false"></label>
+        <label>What it fixes
+          <input type="text" id="pr-title" maxlength="120" placeholder="Extrude keeps the selection"></label>
+        <label>Issue number, if there is one
+          <input type="text" id="pr-issue" inputmode="numeric" maxlength="8" placeholder="42"></label>
+        <button class="btn" type="submit">Open the pull request</button>
+      </form>
+    </div>
+    <p class="small">A patch file and a terminal, and you would rather open the pull request yourself? With
+      <code>gh</code> signed in:</p>
+<pre><code>gh repo fork srlegrand/Aztek --clone
+cd Aztek
+git checkout -b my-fix
+git apply ~/Downloads/my-fix.patch
+git add -A
+git commit -m "What the fix does"
+gh pr create --fill</code></pre>
+  </div>
+  <p class="small">One fix per patch, a line on what was wrong and what happens now. A change you send goes in under
+    MIT-0 like everything else. The full steps are in the
+    <a href="https://github.com/srlegrand/Aztek#fix-it-yourself">README</a>.</p>
+</section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="mast">Aztek</div>
+      <p>Free and open source under <a href="https://github.com/srlegrand/Aztek/blob/main/LICENSE">MIT-0</a>. Use, copy,
+        change, sell, re-host and redistribute it however you like, with no attribution required. Copies on any other host
+        are <a href="./#copy">welcome</a>. It comes with no warranty of any kind.</p>
+    </div>
+    <div>
+      <h4>Reference</h4>
+      <ul>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/docs/COMMANDS.md">Command reference</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/blob/main/PARITY.md">Parity</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Aztek</h4>
+      <ul>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="contribute.html">Contribute</a></li>
+        <li><a href="themes.html">Themes</a></li>
+        <li><a href="https://github.com/srlegrand/Aztek">GitHub</a></li>
+        <li><a href="https://discord.gg/XDEgpWDVKa">Discord</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  // Send your fix: each form opens a GitHub page filled in from its fields. Nothing is sent from this page.
+  var repo = 'https://github.com/srlegrand/Aztek';
+  function val(id) { return document.getElementById(id).value.trim(); }
+  function number(id) { var m = val(id).match(/\d+/); return m ? m[0] : ''; }
+  function query(o) {
+    return Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&');
+  }
+  var patch = document.getElementById('send-patch'), pr = document.getElementById('send-pr');
+  if (patch) patch.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = number('sp-issue');
+    window.open(repo + '/issues/new?' + query({ template: 'patch.yml', title: 'Patch: ' + val('sp-title'), fixes: n ? '#' + n : '' }), '_blank', 'noopener');
+  });
+  if (pr) pr.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var user = val('pr-user').replace(/^@/, ''), branch = val('pr-branch') || 'my-fix', n = number('pr-issue');
+    if (!/^[A-Za-z0-9-]+$/.test(user)) { document.getElementById('pr-user').focus(); return; }
+    var body = (n ? 'Fixes #' + n + '\n\n' : '') +
+      '**What was wrong and what happens now**\n\n\n' +
+      '**What I checked** (steps in the app, tests run, and what I could not check)\n\n\n' +
+      '**How it was made** (by hand, or with an LLM; built and run, or not)\n\n';
+    window.open(repo + '/compare/main...' + encodeURIComponent(user) + ':' + branch.split('/').map(encodeURIComponent).join('/') +
+      '?' + query({ quick_pull: '1', title: val('pr-title'), body: body }), '_blank', 'noopener');
+  });
+})();
+</script>
+</body>
+</html>
