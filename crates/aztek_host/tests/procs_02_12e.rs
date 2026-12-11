@@ -298,6 +298,28 @@ const SKIN_VARS: &[&str] = &[
 ];
 
 #[test]
+fn mirror_skin_weights_options_use_the_selected_direction() {
+    let mut c = Core::new();
+    clear(&mut c, "", SKIN_VARS);
+    ok(&mut c, "select -cl; joint -n mirrorA -p -2 0 0; select -cl; joint -n mirrorB -p 2 0 0;");
+    ok(&mut c, "polyPlane -n mirrorGeo -w 4 -h 1 -sx 4 -sy 1; skinCluster -n mirrorSkin -mi 2 mirrorA mirrorB mirrorGeo;");
+    ok(&mut c, "skinPercent -tv mirrorA 1 -tv mirrorB 0 mirrorSkin mirrorGeo.vtx[0];");
+    ok(&mut c, "skinPercent -tv mirrorA 0 -tv mirrorB 1 mirrorSkin mirrorGeo.vtx[4];");
+    ok(&mut c, "select -r mirrorGeo; performMirrorSkinWeights 1;");
+    ok(&mut c, "checkBoxGrp -e -v1 0 mirrorSkinWeightsPositiveToNegative;");
+    ok(&mut c, "optionMenuGrp -e -sl 3 mirrorSkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 mirrorSkinWeightsInfluenceAssociation1;");
+    ok(&mut c, "mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[4];"), json!(0.0));
+
+    ok(&mut c, "mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[4];"), json!(1.0));
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[0];"), json!(1.0));
+    ok(&mut c, "mirrorSkinWeightsSetup mirrorSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 mirrorSkinWeightsPositiveToNegative;"), json!(true));
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
 fn skin_weight_procedures() {
     let mut c = Core::new();
     clear(&mut c, "", SKIN_VARS);
