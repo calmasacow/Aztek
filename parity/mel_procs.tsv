@@ -10384,9 +10384,9 @@ normalBasedProjectionOptions			performNormalBasedProjection.mel	missing
 normalBasedProjectionOptionsUI	string		performNormalBasedProjection.mel	missing	
 normalBasedProjectionSetOptionVars		int $forceFactorySettings	performNormalBasedProjection.mel	missing	
 normalBasedProjectionUpdateUVSetField			performNormalBasedProjection.mel	missing	
-normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
-normalConstraintEnabling		string $parent	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
-normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
+normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+normalConstraintEnabling		string $parent	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 normalize	int	float $v[]	normalize.mel	done	native command
 normalizeCurve		string $curveName	normalizeCurve.mel	missing	
 normalizeCurves		string $animCurveEd	normalizeCurves.mel	missing	
