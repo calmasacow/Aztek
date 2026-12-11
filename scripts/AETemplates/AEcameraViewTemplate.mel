@@ -1,0 +1,61 @@
+// AEcameraViewTemplate: the camera view page and its orthographic and pan/zoom dimming.
+
+global proc cameraViewCheckOrthographic(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".orthographic")`;
+	editorTemplate -dimControl $nodeName "orthographicWidth" ($on != 1);
+}
+
+global proc cameraViewCheckPanZoom(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".panZoomEnabled")`;
+	for ($attr in {"renderPanZoom", "horizontalPan", "verticalPan", "zoom"})
+		editorTemplate -dimControl $nodeName $attr ($on == 0);
+}
+
+global proc checkViewType(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".viewType")`;
+	if ($type == 0) {
+		for ($attr in {"eye", "centerOfInterest", "up", "tumblePivot", "usePivotAsLocalSpace", "horizontalAperture", "verticalAperture", "focalLength", "orthographic"})
+			editorTemplate -dimControl $nodeName $attr false;
+		cameraViewCheckOrthographic($nodeName);
+		for ($attr in {"panZoomEnabled", "renderPanZoom", "horizontalPan", "verticalPan", "zoom"})
+			editorTemplate -dimControl $nodeName $attr true;
+	} else if ($type == 1) {
+		for ($attr in {"eye", "centerOfInterest", "up", "tumblePivot", "usePivotAsLocalSpace", "horizontalAperture", "verticalAperture", "focalLength", "orthographic", "orthographicWidth"})
+			editorTemplate -dimControl $nodeName $attr true;
+		editorTemplate -dimControl $nodeName "panZoomEnabled" false;
+		cameraViewCheckPanZoom($nodeName);
+	}
+}
+
+global proc AEcameraViewTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "description";
+	editorTemplate -addControl "viewType" "checkViewType";
+	editorTemplate -addControl "eye";
+	editorTemplate -addControl "centerOfInterest";
+	editorTemplate -addControl "up";
+	editorTemplate -addControl "tumblePivot";
+	editorTemplate -addControl "usePivotAsLocalSpace";
+	editorTemplate -addControl "horizontalAperture";
+	editorTemplate -addControl "verticalAperture";
+	editorTemplate -addControl "focalLength";
+	editorTemplate -addControl "orthographic" "cameraViewCheckOrthographic";
+	editorTemplate -addControl "orthographicWidth";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "panZoomEnabled" "cameraViewCheckPanZoom";
+	editorTemplate -addControl "renderPanZoom";
+	editorTemplate -addControl "horizontalPan";
+	editorTemplate -addControl "verticalPan";
+	editorTemplate -addControl "zoom";
+	editorTemplate -suppress "description";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

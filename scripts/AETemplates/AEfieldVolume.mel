@@ -1,0 +1,79 @@
+// AEfieldVolume: the volume shape, trap and ramp rows of a field.
+
+global proc dimTrapInside(string $nodeName)
+{
+	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	int $shape = `getAttr ($nodeName + ".volumeShape")`;
+	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	int $hasEnds = ($shape == 3 || $shape == 4 || $shape == 7);
+	editorTemplate -dimControl $nodeName "trapEnds" ($excluded || $inside == 0 || $shape == 0 || !$hasEnds);
+	editorTemplate -dimControl $nodeName "trapRadius" ($excluded || $inside == 0 || $shape == 0);
+}
+
+global proc dimVolumeExclusion(string $nodeName)
+{
+	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	int $shape = `getAttr ($nodeName + ".volumeShape")`;
+	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	int $hasEnds = ($shape == 3 || $shape == 4 || $shape == 7);
+	editorTemplate -dimControl $nodeName "trapInside" ($excluded || $shape == 0);
+	editorTemplate -dimControl $nodeName "trapEnds" ($excluded || $inside == 0 || $shape == 0 || !$hasEnds);
+	editorTemplate -dimControl $nodeName "trapRadius" ($excluded || $inside == 0 || $shape == 0);
+}
+
+global proc dimVolumeAttributes(string $nodeName)
+{
+	int $shape = `getAttr ($nodeName + ".volumeShape")`;
+	int $isAxis = (`nodeType $nodeName` == "volumeAxisField");
+	if ($shape == 0) {
+		for ($attr in {"volumeExclusion", "trapInside", "trapRadius", "trapEnds", "volumeOffset", "volumeSweep", "sectionRadius", "curveRadius", "axialMagnitude"})
+			editorTemplate -dimControl $nodeName $attr true;
+		if ($isAxis)
+			for ($attr in {"awayFromCenter", "awayFromAxis", "aroundAxis", "alongAxis", "directionalSpeed", "direction", "displaySpeed"})
+				editorTemplate -dimControl $nodeName $attr true;
+		return;
+	}
+	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	if ($isAxis) {
+		editorTemplate -dimControl $nodeName "awayFromCenter" true;
+		for ($attr in {"awayFromAxis", "aroundAxis", "alongAxis", "directionalSpeed", "direction", "displaySpeed"})
+			editorTemplate -dimControl $nodeName $attr false;
+		if ($shape == 1 || $shape == 2) {
+			editorTemplate -dimControl $nodeName "awayFromCenter" false;
+			editorTemplate -dimControl $nodeName "awayFromAxis" true;
+		}
+	}
+	editorTemplate -dimControl $nodeName "trapInside" $excluded;
+	int $hasEnds = ($shape == 3 || $shape == 4 || $shape == 7);
+	editorTemplate -dimControl $nodeName "trapEnds" ($excluded || $inside == 0 || !$hasEnds);
+	editorTemplate -dimControl $nodeName "trapRadius" ($excluded || $inside == 0);
+	editorTemplate -dimControl $nodeName "volumeExclusion" false;
+	editorTemplate -dimControl $nodeName "volumeOffset" false;
+	editorTemplate -dimControl $nodeName "axialMagnitude" false;
+	editorTemplate -dimControl $nodeName "volumeSweep" ($shape == 1 || $shape == 7);
+	editorTemplate -dimControl $nodeName "sectionRadius" ($shape != 5 && $shape != 7);
+	editorTemplate -dimControl $nodeName "curveRadius" ($shape != 7);
+}
+
+global proc AEfieldVolume(string $nodeName)
+{
+	editorTemplate -beginLayout("Volume Control Attributes") -collapse 1;
+	editorTemplate -addControl "volumeShape" "dimVolumeAttributes";
+	if (`nodeType $nodeName` != "volumeAxisField")
+		editorTemplate -addControl "volumeExclusion" "dimVolumeExclusion";
+	else
+		editorTemplate -suppress "volumeExclusion";
+	editorTemplate -addControl "volumeOffset";
+	editorTemplate -addControl "volumeSweep";
+	editorTemplate -addControl "sectionRadius";
+	editorTemplate -addControl "trapInside" "dimTrapInside";
+	editorTemplate -addControl "trapRadius";
+	editorTemplate -addControl "trapEnds";
+	if (`exists AEaddRampControl`) {
+		AEaddRampControl($nodeName + ".axialMagnitude");
+		AEaddRampControl($nodeName + ".curveRadius");
+	}
+	dimVolumeAttributes($nodeName);
+	editorTemplate -endLayout;
+}

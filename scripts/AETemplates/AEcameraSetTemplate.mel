@@ -1,0 +1,134 @@
+// AEcameraSetTemplate: one row per camera layer in a camera set, showing its camera,
+// scene data and the active, order and clear-depth controls.
+
+proc string[] getCameraAndSetNodes(string $nodeName, string $multiAttr)
+{
+	string $pair[];
+	string $cameras[] = `listConnections -t transform ($nodeName + "." + $multiAttr + ".camera")`;
+	if (size($cameras) == 0)
+		return $pair;
+	string $parts[];
+	tokenize($cameras[0], ".", $parts);
+	$pair[0] = $parts[0];
+	string $sets[] = `listConnections -t objectSet ($nodeName + "." + $multiAttr + ".sceneData")`;
+	if (size($sets) > 0) {
+		tokenize($sets[0], ".", $parts);
+		$pair[1] = $parts[0];
+	} else {
+		$pair[1] = "";
+	}
+	string $aux[] = {"active", "order", "clearDepth"};
+	int $index = 1;
+	for ($attr in $aux)
+		$pair[++$index] = $nodeName + "." + $multiAttr + "." + $attr;
+	return $pair;
+}
+
+global proc AEcameraSetDeleteControls()
+{
+	global string $gAEcameraSetControls[];
+	for ($control in $gAEcameraSetControls)
+		deleteUI $control;
+	clear($gAEcameraSetControls);
+}
+
+proc buildCameraSetRow(string $nodeName, string $multi, int $index, int $create)
+{
+	global string $gAEcameraSetControls[];
+	string $pair[] = getCameraAndSetNodes($nodeName, $multi);
+	if (size($pair) == 0)
+		return;
+	string $row = "cameraSetCL_RC" + $index;
+	string $active = "cameraSetCL_Active" + $index;
+	string $order = "cameraSetCL_Order" + $index;
+	string $depth = "cameraSetCL_ClearDepth" + $index;
+	if (!$create && `control -exists $row`) {
+		control -e -visible true $row;
+		control -e -visible true $active;
+		control -e -visible true $order;
+		control -e -visible true $depth;
+		text -e -label $multi ("cameraSetCL_MultiLabel" + $index);
+		text -e -label $pair[0] ("cameraSetCL_CameraLabel" + $index);
+		text -e -label $pair[1] ("cameraSetCL_SetLabel" + $index);
+		attrControlGrp -e -attribute $pair[2] -cc "refresh -f" $active;
+		attrControlGrp -e -attribute $pair[3] -cc "refresh -f" $order;
+		attrControlGrp -e -attribute $pair[4] -cc "refresh -f" $depth;
+		return;
+	}
+	rowColumnLayout -numberOfColumns 2 -columnWidth 1 150 -columnWidth 2 150 -columnAlign 1 "right" -columnAlign 2 "left" $row;
+	text -label $multi -font "boldLabelFont" ("cameraSetCL_MultiLabel" + $index);
+	separator;
+	text -al "right" -label "Camera";
+	text -label $pair[0] -font "obliqueLabelFont" ("cameraSetCL_CameraLabel" + $index);
+	text -al "right" -label "Scene Data";
+	text -label $pair[1] -font "obliqueLabelFont" ("cameraSetCL_SetLabel" + $index);
+	setParent ..;
+	attrControlGrp -label "Active" -attribute $pair[2] -cc "refresh -f" $active;
+	$gAEcameraSetControls[size($gAEcameraSetControls)] = $row;
+	$gAEcameraSetControls[size($gAEcameraSetControls)] = $active;
+	attrControlGrp -label "Order" -attribute $pair[3] -cc "refresh -f" $order;
+	$gAEcameraSetControls[size($gAEcameraSetControls)] = $order;
+	attrControlGrp -label "Clear Depth" -attribute $pair[4] -cc "refresh -f" $depth;
+	$gAEcameraSetControls[size($gAEcameraSetControls)] = $depth;
+}
+
+global proc AEcameraSetNew(string $attrName)
+{
+	global string $gAEcameraSetControls[];
+	scriptJob -e "deleteAll" AEcameraSetDeleteControls;
+	string $parts[];
+	tokenize($attrName, ".", $parts);
+	columnLayout "cameraSetCameraLayerColumn";
+	int $indices[] = `getAttr -multiIndices ($parts[0] + ".cameraLayer")`;
+	int $index = 0;
+	for ($element in $indices) {
+		string $multi = "cameraLayer[" + $element + "]";
+		if (size(`listConnections -t transform ($parts[0] + "." + $multi + ".camera")`) == 0)
+			continue;
+		buildCameraSetRow($parts[0], $multi, $index, 1);
+		$index++;
+	}
+	setParent ..;
+	AEcameraSetReplace($attrName);
+}
+
+global proc AEcameraSetReplace(string $attrName)
+{
+	global string $gAEcameraSetControls[];
+	string $parts[];
+	tokenize($attrName, ".", $parts);
+	setParent "cameraSetCameraLayerColumn";
+	int $indices[] = `getAttr -multiIndices ($parts[0] + ".cameraLayer")`;
+	int $index = 0;
+	for ($element in $indices) {
+		string $multi = "cameraLayer[" + $element + "]";
+		if (size(`listConnections -t transform ($parts[0] + "." + $multi + ".camera")`) == 0)
+			continue;
+		buildCameraSetRow($parts[0], $multi, $index, 0);
+		$index++;
+	}
+	setParent ..;
+	int $needed = $index * 4;
+	int $children = `columnLayout -q -numberOfChildren "cameraSetCameraLayerColumn"`;
+	if ($needed < $children) {
+		string $controls[] = `columnLayout -q -childArray "cameraSetCameraLayerColumn"`;
+		for (int $i = $needed; $i < $children; $i++)
+			control -e -visible false $controls[$i];
+	}
+}
+
+global proc AEcameraSetTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Camera Layers") -collapse 0;
+	editorTemplate -callCustom "AEcameraSetNew" "AEcameraSetReplace" "cameraLayer";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -suppress "cameraLayer";
+	editorTemplate -suppress "camera";
+	editorTemplate -suppress "sceneData";
+	for ($attr in {"active", "order", "clearDepth"})
+		editorTemplate -suppress $attr;
+	editorTemplate -endScrollLayout;
+}

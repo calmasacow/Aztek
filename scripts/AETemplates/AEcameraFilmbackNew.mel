@@ -1,0 +1,81 @@
+// AEcameraFilmbackNew: the camera film gate menu, its preset table and the callbacks
+// that keep the aperture and squeeze in step with the chosen gate.
+
+global proc string[] globalFilmbackTable()
+{
+	global string $gFilmbackTable[];
+	if (size($gFilmbackTable) == 0)
+		$gFilmbackTable = {
+			"Theatrical", "0.404", "0.295", "1.0",
+			"Super 35", "0.493", "0.292", "1.0",
+			"Academy 35", "0.864", "0.630", "1.0",
+			"Projection TV", "0.816", "0.612", "1.0",
+			"35mm Aperture", "0.980", "0.735", "1.0",
+			"35mm Projection", "0.825", "0.446", "1.0",
+			"Anamorphic", "0.864", "0.732", "2.0",
+			"70mm Projection", "2.066", "0.906", "1.0",
+			"Vista Vision", "1.485", "0.991", "1.0",
+			"IMAX", "2.772", "2.072", "1.0"
+		};
+	return $gFilmbackTable;
+}
+
+global proc int equivalent(float $left, float $right)
+{
+	return ($left - 0.0001 < $right && $left + 0.0001 > $right);
+}
+
+global proc AEresetFilmbackMenu(string $hor, string $ver, string $squ, string $menu)
+{
+	string $table[] = globalFilmbackTable();
+	float $h = `getAttr $hor`;
+	float $v = `getAttr $ver`;
+	float $s = `getAttr $squ`;
+	int $index = 1;
+	for (int $i = 0; $i < size($table); $i += 4)
+		if (equivalent($h, (float)$table[$i + 1]) && equivalent($v, (float)$table[$i + 2]) && equivalent($s, (float)$table[$i + 3])) {
+			$index = $i / 4 + 2;
+			break;
+		}
+	optionMenu -e -select $index $menu;
+}
+
+global proc AEwhichCameraFilmback(string $hor, string $ver, string $squ, string $menu)
+{
+	string $table[] = globalFilmbackTable();
+	int $index = `optionMenu -q -select $menu`;
+	if ($index <= 1)
+		return;
+	if (!`getAttr -settable $hor` || !`getAttr -settable $ver` || !`getAttr -settable $squ`) {
+		AEresetFilmbackMenu($hor, $ver, $squ, $menu);
+		warning ("The camera film aperture is locked.");
+		return;
+	}
+	$index = ($index - 2) * 4;
+	setAttr $hor ((float)$table[$index + 1]);
+	setAttr $ver ((float)$table[$index + 2]);
+	setAttr $squ ((float)$table[$index + 3]);
+}
+
+global proc AEcameraFilmbackReplace(string $hor, string $ver, string $squ)
+{
+	string $menu = `optionMenu -q -fpn filmbackMenu`;
+	optionMenu -e -changeCommand ("AEwhichCameraFilmback " + $hor + " " + $ver + " " + $squ + " " + $menu) $menu;
+	scriptJob -parent $menu -replacePrevious -attributeChange $hor ("AEresetFilmbackMenu " + $hor + " " + $ver + " " + $squ + " " + $menu);
+	scriptJob -parent $menu -attributeChange $ver ("AEresetFilmbackMenu " + $hor + " " + $ver + " " + $squ + " " + $menu);
+	scriptJob -parent $menu -attributeChange $squ ("AEresetFilmbackMenu " + $hor + " " + $ver + " " + $squ + " " + $menu);
+	AEresetFilmbackMenu($hor, $ver, $squ, $menu);
+}
+
+global proc AEcameraFilmbackNew(string $hor, string $ver, string $squeeze)
+{
+	string $table[] = globalFilmbackTable();
+	rowLayout -numberOfColumns 2;
+	text -label "Film Gate";
+	optionMenu -l "" filmbackMenu;
+	menuItem -label "User";
+	for (int $i = 0; $i < size($table); $i += 4)
+		menuItem -l $table[$i];
+	setParent ..;
+	AEcameraFilmbackReplace($hor, $ver, $squeeze);
+}
