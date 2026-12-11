@@ -69,6 +69,31 @@ fn aim_normal_and_tangent_constraint_procedures() {
     }
 }
 
+#[test]
+fn tangent_options_restore_world_up_names_and_legacy_indices() {
+    let mut c = Core::new();
+    clear(&mut c, "tangentConstraint", AIM_VARS);
+    ok(&mut c, "optionVar -sv tangentConstraintWorldUpType objectrotation; performTangentConstraint 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl tangentConstraintWorldUpType;"), json!(3));
+    assert_eq!(ok(&mut c, "floatFieldGrp -q -en tangentConstraintWorldUp;"), json!(true));
+    assert_eq!(ok(&mut c, "textFieldGrp -q -en tangentConstraintWorldUpObject;"), json!(true));
+    ok(&mut c, "optionMenuGrp -e -sl 1 tangentConstraintWorldUpType; tangentConstraintEnabling tangentConstraintOptions;");
+    assert_eq!(ok(&mut c, "floatFieldGrp -q -en tangentConstraintWorldUp;"), json!(false));
+    assert_eq!(ok(&mut c, "textFieldGrp -q -en tangentConstraintWorldUpObject;"), json!(false));
+    ok(&mut c, "tangentConstraintCallback tangentConstraintOptions 0;");
+    assert_eq!(ok(&mut c, "optionVar -q tangentConstraintWorldUpType;"), json!("scene"));
+    ok(&mut c, "curve -n path -d 1 -p 0 0 0 -p 10 0 0; spaceLocator -n slider; select -r path slider;");
+    ok(&mut c, "tangentConstraintCallback tangentConstraintOptions 1;");
+    assert_eq!(ok(&mut c, "size(`ls -type tangentConstraint`);"), json!(1));
+    ok(&mut c, "optionVar -iv tangentConstraintWorldUpType 2; tangentConstraintSetup tangentConstraintOptions 0;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl tangentConstraintWorldUpType;"), json!(2));
+    assert_eq!(ok(&mut c, "textFieldGrp -q -en tangentConstraintWorldUpObject;"), json!(true));
+    ok(&mut c, "tangentConstraintSetup tangentConstraintOptions 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl tangentConstraintWorldUpType;"), json!(4));
+    assert_eq!(ok(&mut c, "optionVar -q tangentConstraintWorldUpType;"), json!("vector"));
+    clear(&mut c, "tangentConstraint", AIM_VARS);
+}
+
 const BIND_VARS: &[&str] = &[
     "BindTo", "BindMethod", "SkinMethod", "NormalizeWeights", "WeightDistribution", "MaxInfluences", "ObeyMaxInfluences",
     "RemoveUnused", "IncludeHidden", "DropoffRate", "HeatmapFalloff", "GeodesicFalloff", "Resolution", "ValidateVoxels",

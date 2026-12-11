@@ -14338,9 +14338,9 @@ synchronizeScriptEditorOption		int $newVal, string $menuItemSuffix	scriptEditorP
 takeBrowser		string $deviceEditorName	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
 takeBrowserReadTake		string $path, string $fileType	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
 tangentCVWin			tangentCVWin.mel	missing	
-tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
-tangentConstraintEnabling		string $parent	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
-tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
+tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+tangentConstraintEnabling		string $parent	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 tangentContinuityControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 targetWeldContextOptionsPopup			targetWeldContextOptionsPopup.mel	missing	
