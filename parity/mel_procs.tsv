@@ -6612,8 +6612,8 @@ deleteAttachmentCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/20
 deleteByTypeSubMenu		string $version	deleteByTypeSubMenu.mel	missing	
 deleteCacheFile		int $version, string $args[]	deleteCacheFile.mel	missing	
 deleteCacheFileOnObj	int	string $obj, int $deleteFiles	deleteCacheFile.mel	missing	
-deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
-deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
+deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
+deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
 deleteChannelsWidgetsEnable			performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteCharacter		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	

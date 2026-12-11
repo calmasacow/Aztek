@@ -5159,8 +5159,8 @@ scenes: the same picture but for line edges.
   each file). Copy and Mirror leave out UV space. Not checked in a running window.
 - 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
   partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
-- 10/12/2026: Delete Static Channels in Channel Box mode requires selected main attributes. An empty selection warns
-  and preserves the curves. The option box disables the shape and control-point choices in that mode.
+- 10/12/2026: Delete Channels and Delete Static Channels require selected main attributes in Channel Box mode. An empty
+  selection warns and preserves the curves. The option boxes disable the shape and control-point choices in that mode.
 - 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
   those selected in the channel box, driven keys, control points, shapes; optionVars of Aztek's own names), and
   doBakeSimulation (bakeResults -simulation over the time slider or a range). delete now reads
