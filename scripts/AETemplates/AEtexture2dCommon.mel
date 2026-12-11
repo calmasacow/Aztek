@@ -1,0 +1,38 @@
+// AEtexture2dCommon: the shared 2D texture colour, effect and UV sections.
+
+global proc AEtexture2dCommon(string $nodeName)
+{
+	string $type = "";
+	catchQuiet($type = `nodeType $nodeName`);
+	editorTemplate -beginLayout ("Color Balance");
+	if ($type == "file")
+		editorTemplate -addControl "exposure";
+	else
+		editorTemplate -suppress "exposure";
+	editorTemplate -addControl "defaultColor";
+	editorTemplate -addControl "colorGain";
+	editorTemplate -addControl "colorOffset";
+	editorTemplate -addControl "alphaGain";
+	editorTemplate -addControl "alphaOffset";
+	if ($type == "cloth" || $type == "ramp" || $type == "stencil")
+		editorTemplate -suppress "alphaIsLuminance";
+	else
+		editorTemplate -addControl "alphaIsLuminance";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Effects");
+	if ($type == "bulge" || $type == "cloth" || $type == "ramp" || $type == "water") {
+		editorTemplate -suppress "filter";
+		editorTemplate -suppress "filterOffset";
+	} else {
+		editorTemplate -addControl "filter";
+		editorTemplate -addControl "filterOffset";
+	}
+	editorTemplate -addControl "invert";
+	editorTemplate -callCustom "AEcolorRemapNew" "AEcolorRemapReplace" "outColor";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("UV Coordinates");
+	editorTemplate -addControl "uvCoord";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

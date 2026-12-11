@@ -1,0 +1,30 @@
+// AEwoodTemplate: the wood texture page.
+
+global proc AEwoodTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Wood Attributes") -collapse 0;
+	editorTemplate -addControl "fillerColor";
+	editorTemplate -addControl "veinColor";
+	editorTemplate -addControl "veinSpread";
+	editorTemplate -addControl "layerSize";
+	editorTemplate -addControl "randomness";
+	editorTemplate -addControl "age";
+	editorTemplate -addControl "grainColor";
+	editorTemplate -addControl "grainContrast";
+	editorTemplate -addControl "grainSpacing";
+	editorTemplate -addControl "center";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Noise Attributes") -collapse 0;
+	editorTemplate -addControl "amplitudeX";
+	editorTemplate -addControl "amplitudeY";
+	editorTemplate -addControl "ratio";
+	editorTemplate -addControl "ripples";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "depth";
+	editorTemplate -endLayout;
+	if (`exists AEtexture3dCommon`)
+		AEtexture3dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

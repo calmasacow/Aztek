@@ -1,0 +1,33 @@
+// AniGeoCacheMenu: the geometry cache entries: create, attach, export, replace, merge, delete, append and paint.
+
+global proc AniGeoCacheMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("geometryCache", "geometryCacheItem");
+	azMenuCommandItem("geometryCacheOpt", "geometryCacheOptItem");
+	azMenuCommandItem("attachGeometryCache", "attachGeometryCacheItem");
+	azMenuCommandItem("geometryExportCache", "geometryExportCacheItem");
+	azMenuCommandItem("geometryExportCacheOpt", "geometryExportCacheOptItem");
+	menuItem -divider true;
+	azMenuCommandItem("DisableAllGeometryCache", "disableAllGeometryCacheItem");
+	azMenuCommandItem("EnableAllGeometryCache", "enableAllGeometryCacheItem");
+	menuItem -divider true;
+	azMenuCommandItem("geometryReplaceCache", "geometryReplaceCacheItem");
+	azMenuCommandItem("geometryReplaceCacheOpt", "geometryReplaceCacheOptItem");
+	azMenuCommandItem("geometryMergeCache", "geometryMergeCacheItem");
+	azMenuCommandItem("geometryMergeCacheOpt", "geometryMergeCacheOptItem");
+	azMenuCommandItem("deleteGeometryCache", "geometryDeleteCacheItem");
+	azMenuCommandItem("geometryDeleteCacheOpt", "geometryDeleteCacheOptItem");
+	azMenuCommandItem("geometryAppendCache", "geometryAppendCacheItem");
+	azMenuCommandItem("geometryAppendCacheOpt", "geometryAppendCacheOptItem");
+	azMenuCommandItem("geometryReplaceCacheFrames", "geometryReplaceCacheFramesItem");
+	azMenuCommandItem("geometryReplaceCacheFramesOpt", "geometryReplaceCacheFramesOptItem");
+	azMenuCommandItem("geometryDeleteCacheFrames", "geometryDeleteCacheFramesItem");
+	azMenuCommandItem("geometryDeleteCacheFramesOpt", "geometryDeleteCacheFramesOptItem");
+	azMenuCommandItem("deleteHistoryAheadOfGeomCache", "deleteHistoryAheadOfGeomCacheItem");
+	menuItem -divider true;
+	azMenuCommandItem("PaintGeomCacheTool", "geometryPaintCacheItem");
+	azMenuCommandItem("PaintGeomCacheToolOptions", "geometryPaintCacheOptItem");
+}

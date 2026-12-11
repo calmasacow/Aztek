@@ -1,0 +1,50 @@
+// azMenuHelpers: small shared routines for the menu scripts. A menu entry names a command the build may not
+// have; the entry still appears, and running it reports the missing command instead of failing to build the menu.
+
+global proc int azMenuHasCommand(string $command)
+{
+	if (`exists $command`)
+		return 1;
+	int $there = 0;
+	catchQuiet($there = `runTimeCommand -exists $command`);
+	return $there;
+}
+
+global proc string azMenuCall(string $command)
+{
+	if (azMenuHasCommand($command))
+		return ($command + ";");
+	return "warning \"The " + $command + " command is not in this build.\";";
+}
+
+global proc string azMenuWords(string $name)
+{
+	string $out = "";
+	int $n = size($name);
+	for ($i = 1; $i <= $n; $i++) {
+		string $c = `substring $name $i $i`;
+		if ($i > 1 && `match "[A-Z]" $c` != "")
+			$out += " ";
+		$out += $c;
+	}
+	return $out;
+}
+
+global proc string azMenuItem(string $label, string $command, string $name)
+{
+	if ($label == "")
+		$label = azMenuWords($command);
+	menuItem -label $label -command (azMenuCall($command)) $name;
+	return $name;
+}
+
+global proc string azMenuCommandItem(string $command, string $name)
+{
+	return azMenuItem(azMenuWords($command), $command, $name);
+}
+
+global proc string azMenuSub(string $label, string $name)
+{
+	menuItem -label $label -subMenu true -tearOff true -allowOptionBoxes true $name;
+	return $name;
+}

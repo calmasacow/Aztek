@@ -1,0 +1,56 @@
+// InitializeNewScene: resets the playback range, current time, playblast default and the render defaults after a new scene.
+
+proc float initSceneDefault(string $specific, string $general, float $fallback)
+{
+	if (`optionVar -exists $specific`)
+		return `optionVar -query $specific`;
+	float $value = $fallback;
+	if (`optionVar -exists $general`)
+		catchQuiet($value = `optionVar -query $general`);
+	optionVar -category "Animation" -fv $specific $value;
+	return $value;
+}
+
+global proc InitializeNewScene()
+{
+	float $min = initSceneDefault("playbackMinDefault", "playbackMin", 1.0);
+	float $max = initSceneDefault("playbackMaxDefault", "playbackMax", 120.0);
+	optionVar -category "Animation" -fv playbackMin $min -fv playbackMax $max;
+	catchQuiet(`playbackOptions -min $min -max $max -selectionVisible 0`);
+	float $time = 1.0;
+	catchQuiet($time = `playbackOptions -q -min`);
+	catchQuiet(`currentTime $time`);
+
+	float $start = initSceneDefault("playbackMinRangeDefault", "playbackMinRange", 1.0);
+	float $end = initSceneDefault("playbackMaxRangeDefault", "playbackMaxRange", 200.0);
+	optionVar -category "Animation" -fv playbackMinRange $start -fv playbackMaxRange $end;
+	catchQuiet(`playbackOptions -animationStartTime $start -animationEndTime $end`);
+	optionVar -category "Animation" -fv playbackMin `playbackOptions -q -min` -fv playbackMax `playbackOptions -q -max`;
+	optionVar -init true -category "Animation.Playback.Playblast" -sv playblastFile "playblast";
+
+	if (`exists initDefaultFilters`)
+		catchQuiet(`initDefaultFilters`);
+	if (`exists loadPrefObjects`) {
+		int $loaded = 0;
+		catchQuiet($loaded = `loadPrefObjects`);
+		if (!$loaded)
+			warning "The saved interface preferences could not be loaded.";
+	}
+	if (`objExists defaultRenderGlobals`) {
+		catchQuiet(`setAttr defaultRenderGlobals.startFrame 1`);
+		catchQuiet(`setAttr defaultRenderGlobals.endFrame 10`);
+	}
+	if (`objExists defaultResolution`)
+		catchQuiet(`setAttr defaultResolution.pixelAspect 1`);
+	if (`objExists defaultHardwareRenderGlobals`)
+		catchQuiet(`setAttr -type "string" defaultHardwareRenderGlobals.resolution "ntsc_4d 646 485 1.333"`);
+	if (`exists renderer`) {
+		string $renderers[] = `renderer -query -namesOfAvailableRenderers`;
+		for ($rendererName in $renderers)
+			if (`exists loadPreferredRenderGlobalsPreset`)
+				catchQuiet(`loadPreferredRenderGlobalsPreset $rendererName`);
+	}
+	if (`exists createObjectTypeFilters`)
+		catchQuiet(`createObjectTypeFilters 0`);
+	catchQuiet(`polySelectConstraint -disable`);
+}

@@ -1,0 +1,32 @@
+// ModelEdMenu: the viewport right-button menus for the object, convert, command and tool options popups.
+
+global proc ModelEdMenu(string $panelName)
+{
+	global int $gIsMarkingMenuOn;
+	string $control = "";
+	catchQuiet($control = `modelEditor -q -control $panelName`);
+	if ($control == "")
+		$control = $panelName;
+	int $marking = 0;
+	catchQuiet($marking = $gIsMarkingMenuOn);
+	string $objectMenu = $panelName + "ObjectPop";
+	if (!`popupMenu -exists $objectMenu`) {
+		string $full = `popupMenu -parent $control $objectMenu`;
+		popupMenu -e -mm $marking -button 3 -aob true -pmc ("buildObjectMenuItemsNow \"" + $full + "\"") $objectMenu;
+	}
+	string $convertMenu = $panelName + "ConvertPop";
+	if (!`popupMenu -exists $convertMenu`) {
+		string $full = `popupMenu -parent $control -allowOptionBoxes true $convertMenu`;
+		popupMenu -e -markingMenu $marking -ctrlModifier true -button 3 -postMenuCommand ("buildConvertMM \"" + $full + "\"") $convertMenu;
+	}
+	string $commandMenu = $panelName + "CommandPop";
+	if (!`popupMenu -exists $commandMenu`) {
+		string $full = `popupMenu -parent $control -allowOptionBoxes true $commandMenu`;
+		popupMenu -e -markingMenu $marking -shiftModifier true -button 3 -postMenuCommand ("contextToolsMM \"" + $full + "\"") $commandMenu;
+	}
+	string $toolMenu = $panelName + "ToolOptionsPop";
+	if (!`popupMenu -exists $toolMenu`) {
+		string $full = `popupMenu -parent $control -allowOptionBoxes true $toolMenu`;
+		popupMenu -e -markingMenu $marking -ctrlModifier true -shiftModifier true -button 3 -postMenuCommand ("buildToolOptionsMM \"" + $full + "\"") $toolMenu;
+	}
+}

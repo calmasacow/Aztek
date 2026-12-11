@@ -1,0 +1,9 @@
+// AnimCurveEdMenu: attaches the graph editor's right-button menu to the editor control.
+
+global proc AnimCurveEdMenu(string $editor)
+{
+	if (`popupMenu -exists animCurveEditorMenu`)
+		popupMenu -edit -parent $editor animCurveEditorMenu;
+	else
+		popupMenu -ctrlModifier false -button 3 -allowOptionBoxes true -parent $editor animCurveEditorMenu;
+}

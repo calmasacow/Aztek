@@ -1,0 +1,11 @@
+// AEunknownTemplate: the unknown node page.
+
+global proc AEunknownTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addControl "className";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

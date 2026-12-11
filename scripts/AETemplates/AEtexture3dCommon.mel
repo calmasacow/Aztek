@@ -1,0 +1,35 @@
+// AEtexture3dCommon: the shared 3D texture colour and effect sections.
+
+global proc AEtexture3dCommon(string $nodeName)
+{
+	string $type = "";
+	catchQuiet($type = `nodeType $nodeName`);
+	editorTemplate -beginLayout ("Color Balance");
+	editorTemplate -addControl "defaultColor";
+	editorTemplate -addControl "colorGain";
+	editorTemplate -addControl "colorOffset";
+	editorTemplate -addControl "alphaGain";
+	editorTemplate -addControl "alphaOffset";
+	if ($type == "marble" || $type == "projection" || $type == "wood")
+		editorTemplate -suppress "alphaIsLuminance";
+	else
+		editorTemplate -addControl "alphaIsLuminance";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Effects");
+	if ($type == "granite" || $type == "leather" || $type == "snow") {
+		editorTemplate -suppress "filter";
+		editorTemplate -suppress "filterOffset";
+	} else {
+		editorTemplate -addControl "filter";
+		editorTemplate -addControl "filterOffset";
+	}
+	editorTemplate -addControl "invert";
+	editorTemplate -addControl "wrap";
+	editorTemplate -addControl "local";
+	editorTemplate -addControl "blend";
+	editorTemplate -callCustom "AEcolorRemapNew" "AEcolorRemapReplace" "outColor";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "placementMatrix";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

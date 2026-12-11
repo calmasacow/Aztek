@@ -1,0 +1,8 @@
+// AEtypeAdjustTemplate: the Type adjust node page. The node exposes no editable controls.
+
+global proc AEtypeAdjustTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

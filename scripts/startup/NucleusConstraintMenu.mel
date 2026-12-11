@@ -1,0 +1,40 @@
+// NucleusConstraintMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc NucleusConstraintMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true;
+	azMenuCommandItem("nConstraintComponent", "NucleusConstraintMenuItem1");
+	azMenuCommandItem("nConstraintComponentOptions", "NucleusConstraintMenuItem2");
+	azMenuCommandItem("nConstraintComponentToComponent", "NucleusConstraintMenuItem3");
+	azMenuCommandItem("nConstraintComponentToComponentOptions", "NucleusConstraintMenuItem4");
+	azMenuCommandItem("nConstraintForceField", "NucleusConstraintMenuItem5");
+	azMenuCommandItem("nConstraintForceFieldOptions", "NucleusConstraintMenuItem6");
+	azMenuCommandItem("nConstraintPointToSurface", "NucleusConstraintMenuItem7");
+	azMenuCommandItem("nConstraintPointToSurfaceOptions", "NucleusConstraintMenuItem8");
+	azMenuCommandItem("nConstraintSlideOnSurface", "NucleusConstraintMenuItem9");
+	azMenuCommandItem("nConstraintSlideOnSurfaceOptions", "NucleusConstraintMenuItem10");
+	azMenuCommandItem("nConstraintTearableSurface", "NucleusConstraintMenuItem11");
+	azMenuCommandItem("nConstraintTearableSurfaceOptions", "NucleusConstraintMenuItem12");
+	azMenuCommandItem("nConstraintTransform", "NucleusConstraintMenuItem13");
+	azMenuCommandItem("nConstraintTransformOptions", "NucleusConstraintMenuItem14");
+	menuItem -divider true;
+	azMenuCommandItem("nConstraintAttractToMatch", "NucleusConstraintMenuItem15");
+	azMenuCommandItem("nConstraintAttractToMatchOptions", "NucleusConstraintMenuItem16");
+	azMenuCommandItem("nConstraintDisableCollision", "NucleusConstraintMenuItem17");
+	azMenuCommandItem("nConstraintDisableCollisionOptions", "NucleusConstraintMenuItem18");
+	azMenuCommandItem("nConstraintCollisionExclusion", "NucleusConstraintMenuItem19");
+	azMenuCommandItem("nConstraintCollisionExclusionOptions", "NucleusConstraintMenuItem20");
+	azMenuCommandItem("dynamicConstraintRemove", "NucleusConstraintMenuItem21");
+	azMenuCommandItem("nConstraintWeldBorders", "NucleusConstraintMenuItem22");
+	azMenuCommandItem("nConstraintWeldBordersOptions", "NucleusConstraintMenuItem23");
+	menuItem -divider true;
+	azMenuCommandItem("nConstraintConstraintMembershipTool", "NucleusConstraintMenuItem24");
+	azMenuCommandItem("nConstraintAddMembers", "NucleusConstraintMenuItem25");
+	azMenuCommandItem("nConstraintRemoveMembers", "NucleusConstraintMenuItem26");
+	azMenuCommandItem("nConstraintReplaceMembers", "NucleusConstraintMenuItem27");
+	azMenuCommandItem("nConstraintSelectMembers", "NucleusConstraintMenuItem28");
+	menuItem -divider true;
+}

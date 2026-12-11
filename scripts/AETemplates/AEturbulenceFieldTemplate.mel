@@ -1,0 +1,23 @@
+// AEturbulenceFieldTemplate: the turbulence field page.
+
+global proc AEturbulenceFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Turbulence Field Attributes") -collapse 0;
+	editorTemplate -addControl "frequency";
+	editorTemplate -addControl "phaseX";
+	editorTemplate -addControl "phaseY";
+	editorTemplate -addControl "phaseZ";
+	editorTemplate -addControl "interpolationType";
+	editorTemplate -addControl "noiseLevel";
+	editorTemplate -addControl "noiseRatio";
+	editorTemplate -endLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	if (`exists AEfieldNoScroll`)
+		AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

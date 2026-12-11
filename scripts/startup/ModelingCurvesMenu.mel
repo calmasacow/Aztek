@@ -1,0 +1,46 @@
+// ModelingCurvesMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc ModelingCurvesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true;
+	azMenuCommandItem("LockCurveLength", "ModelingCurvesMenuItem1");
+	azMenuCommandItem("UnlockCurveLength", "ModelingCurvesMenuItem2");
+	azMenuCommandItem("BendCurves", "ModelingCurvesMenuItem3");
+	azMenuCommandItem("CurlCurves", "ModelingCurvesMenuItem4");
+	azMenuCommandItem("ScaleCurvature", "ModelingCurvesMenuItem5");
+	azMenuCommandItem("SmoothHairCurves", "ModelingCurvesMenuItem6");
+	azMenuCommandItem("StraightenCurves", "ModelingCurvesMenuItem7");
+	menuItem -divider true;
+	azMenuCommandItem("DuplicateCurve", "ModelingCurvesMenuItem8");
+	azMenuCommandItem("AlignCurve", "ModelingCurvesMenuItem9");
+	azMenuCommandItem("AddPointsTool", "ModelingCurvesMenuItem10");
+	azMenuCommandItem("AttachCurve", "ModelingCurvesMenuItem11");
+	azMenuCommandItem("DetachCurve", "ModelingCurvesMenuItem12");
+	azMenuCommandItem("CurveEditTool", "ModelingCurvesMenuItem13");
+	azMenuCommandItem("MoveCurveSeam", "ModelingCurvesMenuItem14");
+	azMenuCommandItem("OpenCloseCurve", "ModelingCurvesMenuItem15");
+	azMenuCommandItem("CurveFillet", "ModelingCurvesMenuItem16");
+	azMenuCommandItem("CutCurve", "ModelingCurvesMenuItem17");
+	azMenuCommandItem("IntersectCurve", "ModelingCurvesMenuItem18");
+	azMenuCommandItem("ExtendCurve", "ModelingCurvesMenuItem19");
+	azMenuCommandItem("ExtendCurveOnSurface", "ModelingCurvesMenuItem20");
+	azMenuCommandItem("InsertKnot", "ModelingCurvesMenuItem21");
+	azMenuCommandItem("OffsetCurve", "ModelingCurvesMenuItem22");
+	azMenuCommandItem("OffsetCurveOnSurface", "ModelingCurvesMenuItem23");
+	azMenuCommandItem("CVHardness", "ModelingCurvesMenuItem24");
+	azMenuCommandItem("FitBSpline", "ModelingCurvesMenuItem25");
+	azMenuCommandItem("ProjectTangent", "ModelingCurvesMenuItem26");
+	azMenuCommandItem("SmoothCurve", "ModelingCurvesMenuItem27");
+	azMenuCommandItem("BezierPresetBezier", "ModelingCurvesMenuItem28");
+	azMenuCommandItem("BezierPresetBezierCorner", "ModelingCurvesMenuItem29");
+	azMenuCommandItem("BezierPresetCorner", "ModelingCurvesMenuItem30");
+	azMenuCommandItem("BezierSetAnchorSmooth", "ModelingCurvesMenuItem31");
+	azMenuCommandItem("BezierSetAnchorBroken", "ModelingCurvesMenuItem32");
+	azMenuCommandItem("BezierSetAnchorEven", "ModelingCurvesMenuItem33");
+	azMenuCommandItem("BezierSetAnchorUneven", "ModelingCurvesMenuItem34");
+	azMenuCommandItem("RebuildCurve", "ModelingCurvesMenuItem35");
+	azMenuCommandItem("ReverseCurve", "ModelingCurvesMenuItem36");
+}

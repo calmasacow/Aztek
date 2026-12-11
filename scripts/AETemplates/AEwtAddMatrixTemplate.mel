@@ -1,0 +1,13 @@
+// AEwtAddMatrixTemplate: the weighted add matrix page.
+
+global proc AEwtAddMatrixTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Weighted Add Matrix Attributes") -collapse 0;
+	editorTemplate -addControl "wtMatrix";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
