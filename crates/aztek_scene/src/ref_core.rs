@@ -306,7 +306,7 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
         let mut extra = Vec::new();
         for &id in &ids {
             if g.node(id).is_some_and(|n| n.ty().is_a("transform")) {
-                extra.extend(g.children(id).iter().copied());
+                extra.extend(crate::dag::shapes(g, id, true));
             }
         }
         for x in extra {
