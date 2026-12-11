@@ -7,6 +7,8 @@ set -euo pipefail
 batch="${1:-40}"
 case "$batch" in ''|*[!0-9]*|0) batch=40 ;; esac
 target="${CARGO_TARGET_DIR:-target}"
+# Batches that failed. Every batch runs to the end, so one run shows every failing test, not only the first.
+failed=()
 
 # Libraries, binaries and doc tests are a few binaries each: run them the ordinary way.
 cargo test --workspace --lib --bins
@@ -35,7 +37,7 @@ for dir in crates/*/; do
     last=$((i + ${#chunk[@]}))
     batch_no=$((i / batch + 1))
     echo "::group::$pkg: tests $first-$last of $total (batch $batch_no/$batches)"
-    cargo test -p "$pkg" "${args[@]}"
+    cargo test --no-fail-fast -p "$pkg" "${args[@]}" || failed+=("$pkg tests $first-$last")
     echo "::endgroup::"
     # The binaries are no longer needed; the next batch relinks only its own. Cargo keeps them in debug/deps or, with
     # its newer build-dir layout, in debug/build/<package>/<hash>/out, so look for them anywhere under debug. One
@@ -50,3 +52,8 @@ for dir in crates/*/; do
     df -h "$target" 2>/dev/null | tail -n 1 || true
   done
 done
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "::error::failing batches: $(IFS=';'; echo "${failed[*]}" | sed 's/;/; /g')"
+  exit 1
+fi
