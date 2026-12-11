@@ -10445,8 +10445,8 @@ nurbsBooleanUnionProperties			nurbsBooleanUnionProperties.mel	done	scripts/other
 nurbsBooleanUnionValues		string $toolName	nurbsBooleanUnionValues.mel	done	scripts/others/nurbsBooleanUnionValues.mel
 nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
 nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
-nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
-nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
+nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	done	scripts/others/performNurbsCone.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	done	scripts/others/performNurbsCone.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsConvertMM		string $parent	nurbsConvertMM.mel	missing	
 nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
 nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
