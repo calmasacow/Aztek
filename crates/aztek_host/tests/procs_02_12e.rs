@@ -353,6 +353,29 @@ fn skin_weight_procedures() {
 }
 
 #[test]
+fn delete_static_channels_requires_explicit_channel_box_picks() {
+    let mut c = Core::new();
+    let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
+    clear(&mut c, "deleteStaticChannels", &vars);
+    ok(&mut c, "polyCube -n dc; setKeyframe -t 1 -v 2 dc.tx; setKeyframe -t 10 -v 2 dc.tx; setKeyframe -t 1 -v 3 dc.ty; setKeyframe -t 10 -v 3 dc.ty;");
+    ok(&mut c, "select -r dc; performDeleteStaticChannels 1; radioButtonGrp -e -sl 2 deleteStaticChannelsChannels;");
+    ok(&mut c, "deleteStaticChannelsWidgetsEnable; deleteStaticChannelsCallback deleteStaticChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -enable deleteStaticChannelsShapes;"), json!(false));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+    ok(&mut c, "window channelSelectionTest; columnLayout; channelBox mainChannelBox; deleteStaticChannelsCallback deleteStaticChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+    ok(&mut c, "channelBox -e -select dc.ty mainChannelBox; deleteStaticChannelsCallback deleteStaticChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+    ok(&mut c, "deleteStaticChannelsSetup deleteStaticChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl deleteStaticChannelsChannels;"), json!(1));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -enable deleteStaticChannelsShapes;"), json!(true));
+    clear(&mut c, "deleteStaticChannels", &vars);
+}
+
+#[test]
 fn delete_channels_procedures() {
     let mut c = Core::new();
     let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];

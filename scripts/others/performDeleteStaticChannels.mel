@@ -20,6 +20,18 @@ proc string performDeleteStaticChannels_command()
     string $cmd = "delete -staticChannels";
     $cmd += " -unitlessAnimationCurves " + (`optionVar -query deleteStaticChannelsDriven` ? "true" : "false");
     $cmd += " -hierarchy " + (`optionVar -query deleteStaticChannelsHierarchy` == 2 ? "below" : "none");
+    if (`optionVar -query deleteStaticChannelsChannels` == 2) {
+        string $attrs[];
+        if (`channelBox -exists mainChannelBox`)
+            $attrs = `channelBox -query -selectedMainAttributes mainChannelBox`;
+        if (!size($attrs)) {
+            warning "Select the channels to delete in the Channel Box.";
+            return "";
+        }
+        for ($attr in $attrs)
+            $cmd += " -attribute " + $attr;
+        return $cmd;
+    }
     $cmd += " -controlPoints " + `optionVar -query deleteStaticChannelsControlPoints`;
     $cmd += " -shape " + `optionVar -query deleteStaticChannelsShapes`;
     return $cmd;
@@ -93,9 +105,7 @@ proc performDeleteStaticChannels_optionBox()
     showOptionBox();
 }
 
-// $action: 0 deletes on the selected objects and returns the command, 1 opens the option box, 2 only returns the
-// command. With "From channel box" set, only the channels selected in the channel box are taken, or all of them when
-// none is.
+// Action 0 deletes and returns the command, 1 opens the options, and 2 only returns the command.
 global proc string performDeleteStaticChannels(int $action)
 {
     if ($action == 1) {
@@ -103,19 +113,12 @@ global proc string performDeleteStaticChannels(int $action)
         return "";
     }
     string $cmd = performDeleteStaticChannels_command();
-    if ($action == 0) {
+    if ($action == 0 && $cmd != "") {
         string $sel[] = `ls -selection`;
-        if (!size($sel)) {
+        if (!size($sel))
             warning "Select the objects to delete the channels of.";
-            return $cmd;
-        }
-        string $run = $cmd;
-        if (`optionVar -query deleteStaticChannelsChannels` == 2 && `channelBox -exists mainChannelBox`) {
-            string $attrs[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
-            for ($a in $attrs)
-                $run += " -attribute " + $a;
-        }
-        evalEcho $run;
+        else
+            evalEcho $cmd;
     }
     return $cmd;
 }

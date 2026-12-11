@@ -6689,8 +6689,8 @@ deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	done	scr
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
 deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
-deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
-deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
+deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
+deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
 deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	missing	
 deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
