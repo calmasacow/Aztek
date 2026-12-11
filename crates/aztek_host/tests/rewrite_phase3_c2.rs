@@ -624,7 +624,8 @@ print(mgr.findTexture("generated") is c, mgr.findTexture("missing"))
 print(mgr.acquireTiledTexture("tiles", [], [], None, 4, 4, [], []) .name())
 print(mgr.acquireDepthTexture("depth", om.MImage()).name())
 print(mgr.releaseTexture(c) is None, mgr.findTexture("generated"))
-path = "/tmp/opencode/c2_texture_test.png"
+import tempfile
+path = tempfile.gettempdir().replace("\\", "/") + "/c2_texture_test.png"
 print(mgr.saveTexture(t, path) is None, os.path.exists(path))
 os.remove(path)
 "#,
@@ -758,7 +759,7 @@ fn rewrite_phase3_c2_render_util_and_utilities() {
     aztek_init();
     expect(
         r#"
-import os
+import os, tempfile
 import maya.OpenMayaRender as mr
 
 print(mr.MRenderUtil.kNotRendering, mr.MRenderUtil.kBatchRender, mr.MRenderUtil.kInteractiveRender, mr.MRenderUtil.kIprRender, mr.MRenderUtil.kHardwareRender)
@@ -768,11 +769,11 @@ print(mr.MRenderUtil.relativeFileName(os.path.join(os.getcwd(), "crates", "x.ma"
 print(mr.MRenderUtil.noiseTableSize(), mr.MRenderUtil.noiseTableCubeSide(), round(mr.MRenderUtil.valueInNoiseTable(0), 6), round(mr.MRenderUtil.valueInNoiseTable(256), 6))
 print(round(mr.MRenderUtil.noise1(0.5), 6), round(mr.MRenderUtil.noise2(0.5, 0.5), 6), round(mr.MRenderUtil.noise3(0.5, 0.5, 0.5), 6), round(mr.MRenderUtil.noise4(0.5, 0.5, 0.5, 0.5, 4), 6))
 print(mr.MRenderUtil.noise1(0.5) == mr.MRenderUtil.noise1(0.5), 0.0 <= mr.MRenderUtil.noise1(0.25) <= 1.0)
-path = "/tmp/opencode/c2_tex.ma"
+path = tempfile.gettempdir().replace("\\", "/") + "/c2_tex.ma"
 open(path, "w").write("x")
 print(mr.MRenderUtil.exactFileTextureName(path) == path)
 out = []
-print(mr.MRenderUtil.exactFileTextureName(path, False, "", out), out == [path])
+print(mr.MRenderUtil.exactFileTextureName(path, False, "", out) == path, out == [path])
 os.remove(path)
 print(mr.MRenderUtil.mainBeautyPassName(), mr.MRenderUtil.mainBeautyPassCustomTokenString())
 try:
@@ -800,7 +801,7 @@ except RuntimeError:
             "0.817897 0.671984 0.553704 0.575156",
             "True True",
             "True",
-            "/tmp/opencode/c2_tex.ma True",
+            "True True",
             "beauty %mainBeautyPass",
             "no raytrace",
             "None None None",
