@@ -435,10 +435,18 @@ fn match_transformation_procedures() {
     ok(&mut c, "spaceLocator -n mover; spaceLocator -n goal; move 1 2 3 goal; rotate 0 45 0 goal; scale 2 2 2 goal;");
     ok(&mut c, "select -r mover goal; performMatchTranslate 0;");
     assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 2.0, 3.0]));
-    ok(&mut c, "performMatchTranslate 1; checkBoxGrp -e -v2 0 matchTranslateChecks; performMatchTranslateCallback matchTranslateOptions 0;");
+    ok(&mut c, "performMatchTranslate 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTranslateAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(false));
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchTranslateAll; checkBoxGrp -e -v1 1 -v3 1 matchTranslateChecks;");
+    ok(&mut c, "performMatchTranslateCallback matchTranslateOptions 0;");
     assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -positionX -positionZ"));
+    ok(&mut c, "move 0 0 0 mover; select -r mover goal; performMatchTranslateCallback matchTranslateOptions 1;");
+    assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 0.0, 3.0]));
     ok(&mut c, "performMatchTranslateSetup matchTranslateOptions 1;");
-    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTranslateAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(false));
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -position"));
 
     ok(&mut c, "select -r mover goal; performMatchRotate 0;");
     let ry = ok(&mut c, "getAttr mover.ry;").as_f64().unwrap();

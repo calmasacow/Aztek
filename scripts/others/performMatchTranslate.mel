@@ -30,16 +30,22 @@ global proc performMatchTranslateSetup(string $parent, int $forceFactorySettings
 {
     performMatchTranslate_options($forceFactorySettings);
     setParent $parent;
-    checkBoxGrp -edit -value1 `optionVar -query matchTranslateX` -value2 `optionVar -query matchTranslateY` -value3 `optionVar -query matchTranslateZ` matchTranslateChecks;
+    int $x = `optionVar -query matchTranslateX`;
+    int $y = `optionVar -query matchTranslateY`;
+    int $z = `optionVar -query matchTranslateZ`;
+    int $all = $x && $y && $z;
+    checkBoxGrp -edit -value1 $all matchTranslateAll;
+    checkBoxGrp -edit -value1 (!$all && $x) -value2 (!$all && $y) -value3 (!$all && $z) matchTranslateChecks;
 }
 
 // Keeps what the option box under $parent shows, and matches when $doIt.
 global proc performMatchTranslateCallback(string $parent, int $doIt)
 {
     setParent $parent;
-    optionVar -intValue matchTranslateX `checkBoxGrp -query -value1 matchTranslateChecks`;
-    optionVar -intValue matchTranslateY `checkBoxGrp -query -value2 matchTranslateChecks`;
-    optionVar -intValue matchTranslateZ `checkBoxGrp -query -value3 matchTranslateChecks`;
+    int $all = `checkBoxGrp -query -value1 matchTranslateAll`;
+    optionVar -intValue matchTranslateX ($all || `checkBoxGrp -query -value1 matchTranslateChecks`)
+        -intValue matchTranslateY ($all || `checkBoxGrp -query -value2 matchTranslateChecks`)
+        -intValue matchTranslateZ ($all || `checkBoxGrp -query -value3 matchTranslateChecks`);
     if ($doIt) {
         performMatchTranslate 0;
         addToRecentCommandQueue "performMatchTranslate 0" "Match Translation";
@@ -55,7 +61,12 @@ proc performMatchTranslate_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true matchTranslateOptions`;
-    checkBoxGrp -numberOfCheckBoxes 3 -label "Translation axes:" -labelArray3 "X" "Y" "Z" matchTranslateChecks;
+    checkBoxGrp -label "Translation axes:" -label1 "All"
+        -onCommand ("checkBoxGrp -edit -value1 0 -value2 0 -value3 0 " + $parent + "|matchTranslateChecks")
+        matchTranslateAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
+        -onCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|matchTranslateAll")
+        matchTranslateChecks;
 
     if ($template)
         setUITemplate -popTemplate;
