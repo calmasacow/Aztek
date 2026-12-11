@@ -220,9 +220,15 @@ fn bind_and_unbind_skin_procedures() {
     // Unbind, keeping the history: the skin cluster stays in the history but no longer moves the points.
     ok(&mut c, "select -r bsGeo; performDetachSkin 1; radioButtonGrp -e -sl 2 detachSkinHistory; detachSkinCallback detachSkinOptionsLayout 0;");
     assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"2\",\"1\" }"));
-    ok(&mut c, "detachSkinSetup detachSkinOptionsLayout 1;");
+    let skin = skins[0].as_str().expect("bound skin cluster");
+    assert_eq!(ok(&mut c, &format!("getAttr {skin}.envelope;")), json!(1.0));
+    ok(&mut c, "detachSkinCallback detachSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, &format!("getAttr {skin}.envelope;")), json!(0.0));
+
+    ok(&mut c, "checkBoxGrp -e -v1 0 detachSkinRemoveColors; detachSkinSetup detachSkinOptionsLayout 1;");
     assert_eq!(ok(&mut c, "radioButtonGrp -q -sl detachSkinHistory;"), json!(1));
-    ok(&mut c, "select -r bsGeo; performDetachSkin 0;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 detachSkinRemoveColors;"), json!(true));
+    ok(&mut c, "detachSkinCallback detachSkinOptionsLayout 1;");
     assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(0));
     ok(&mut c, "select -cl;");
     assert_eq!(ok(&mut c, "doDetachSkin 2 {\"1\", \"0\"};"), json!(0));

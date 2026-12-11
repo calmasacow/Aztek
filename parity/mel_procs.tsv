@@ -6732,9 +6732,9 @@ detachCurveValues		string $toolName	detachCurveToolScript.mel	done	scripts/other
 detachHStoFD		string $furDescription, string $hairSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 detachHistoryTable		string $object, int $future, string $futureString, string $all	detachHistoryTable.mel	missing	
 detachSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-detachSkinCallback		string $parent, int $doIt	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
-detachSkinOptions			performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
-detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
+detachSkinCallback		string $parent, int $doIt	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+detachSkinOptions			performDetachSkin.mel	done	scripts/others/performDetachSkin.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 detachSkinValuesChangedCallback			performDetachSkin.mel	missing	
 detachSurfaceCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachSurfaceProperties			detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
