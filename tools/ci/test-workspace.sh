@@ -14,8 +14,9 @@ cargo test --workspace --doc
 
 for dir in crates/*/; do
   [ -d "$dir/tests" ] || continue
-  # The package name, from the [package] table (aztek_app also names a binary).
-  pkg=$(sed -n '/^\[package\]/,/^\[/{s/^name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p}' "$dir/Cargo.toml" | head -n 1)
+  # The package name, from the [package] table (aztek_app also names a binary). awk, not sed: BSD sed on macOS
+  # rejects the closing } straight after the substitute's p, which is what GNU sed accepts.
+  pkg=$(awk -F'"' '/^\[package\]/{seen=1; next} seen && /^\[/{exit} seen && /^name[[:space:]]*=/{print $2; exit}' "$dir/Cargo.toml")
   [ -n "$pkg" ] || continue
   names=()
   for f in "$dir"tests/*.rs; do
@@ -38,13 +39,14 @@ for dir in crates/*/; do
     echo "::endgroup::"
     # The binaries are no longer needed; the next batch relinks only its own. Cargo keeps them in debug/deps or, with
     # its newer build-dir layout, in debug/build/<package>/<hash>/out, so look for them anywhere under debug. One
-    # scan for the whole batch, not one per test: this is the slow part on Windows.
-    pattern=""
+    # scan for the whole batch, not one per test: this is the slow part on Windows, which is also why the match is by
+    # name (test-<16 hex>, plus .d and .dSYM sidecars) with ? rather than a regex: BSD find on macOS has no -regex.
+    expr=()
     for n in "${chunk[@]}"; do
-      [ -n "$pattern" ] && pattern+="|"
-      pattern+="$n-[0-9a-f]{16}(\\..*)?"
+      [ "${#expr[@]}" -gt 0 ] && expr+=(-o)
+      expr+=(-name "$n-????????????????" -o -name "$n-????????????????.*")
     done
-    find "$target/debug" -type f -regextype posix-extended -regex ".*/(${pattern})$" -delete 2>/dev/null || true
+    find "$target/debug" -type f \( "${expr[@]}" \) -delete 2>/dev/null || true
     df -h "$target" 2>/dev/null | tail -n 1 || true
   done
 done
