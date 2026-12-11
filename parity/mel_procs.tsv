@@ -10475,8 +10475,8 @@ nurbsToSubdivCallback		string $parent, int $doIt	nurbsToSubdivCallback.mel	n/a	o
 nurbsToSubdivSetup		string $parent, int $forceFactorySettings	nurbsToSubdivSetup.mel	done	scripts/others/nurbsToSubdivSetup.mel
 nurbsToSubdivVisibility		string $parent	nurbsToSubdivVisibility.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 nurbsToggleEditUVMode			nurbsToggleEditUVMode.mel	missing	
-nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
-nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
+nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsViewDirectionVector	float[]	int $onlyOrtho	nurbsViewDirectionVector.mel	missing	
 objExportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	objExportOptions.mel	missing	
 objFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	objFileOptions.mel	missing	

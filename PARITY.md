@@ -5506,6 +5506,8 @@ scenes: the same picture but for line edges.
   on makes and enters a script tool that runs it on what is picked. performDetachCurve, performDetachSurface,
   performInsertKnotCrv and performInsertKnotSrf hand on to the shared procedures. What each tool lets be picked is
   Aztek's own choice; unchecked against the reference.
+- 11/12/2026: checked the NURBS Torus option box under Xvfb. The start, end and minor sweep fields accept
+  0 to 360 degrees. Apply uses the chosen sweeps and Reset restores a full torus.
 - 03/12/2026: curveCVToolScript, curveEPToolScript, curveAddPtToolScript, curveEditorToolScript, artSelectToolScript,
   artSetPaintToolScript and artUserPaintToolScript: each makes its tool's context the first time and enters it, 3 also
   opening the tool settings.
