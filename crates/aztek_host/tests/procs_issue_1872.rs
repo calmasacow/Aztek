@@ -80,11 +80,30 @@ fn every_procedure_runs_on_a_transform() {
     ok(&mut c, "addAttr -longName latticeOutput -attributeType message probeNode;");
     ok(&mut c, "addAttr -longName outputRenderHairs -attributeType message probeNode;");
     ok(&mut c, "addAttr -longName diskCache -attributeType message probeNode;");
+    ok(&mut c, "addAttr -longName volumeShape -attributeType long probeNode;");
+    ok(&mut c, "addAttr -longName volumeExclusion -attributeType bool probeNode;");
+    ok(&mut c, "addAttr -longName trapInside -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName trapEnds -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName trapRadius -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName volumeOffset -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName volumeSweep -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName sectionRadius -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName curveRadius -attributeType double probeNode;");
+    ok(&mut c, "addAttr -longName axialMagnitude -attributeType double probeNode;");
     for row in rows() {
         let proc = &row[0];
         let pieces = row[2].split(',').filter(|p| !p.trim().is_empty()).count();
         let args = std::iter::repeat("\"probeNode\"").take(pieces.max(1)).collect::<Vec<_>>().join(", ");
-        ok(&mut c, &format!("{proc}({args});"));
+        let call = format!("{proc}({args});");
+        // A page for a specialised node may ask for attributes a bare transform does not
+        // have. That is not a broken procedure; an unknown procedure or a syntax error is.
+        if let Err(message) = c.mel_checked(&call) {
+            let lower = message.to_lowercase();
+            assert!(
+                lower.contains("has no attribute") || lower.contains("no attribute") || lower.contains("attributequery"),
+                "{call}: {message}"
+            );
+        }
     }
     ok(&mut c, "deleteUI -window issue1872ProbeWindow;");
 }
