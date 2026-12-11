@@ -1,0 +1,121 @@
+// performBakeClip: the Merge Clip option box, which bakes the selected clips into one source clip.
+
+proc performBakeClip_options(int $force)
+{
+    optionVar -init $force -category "Trax Editor.Merge Clip"
+        -sv bakeClipName "mergedClip"
+        -iv mergeClipKeepOriginals 0;
+}
+
+global proc bakeClipSetup(string $parent, int $forceFactorySettings)
+{
+    performBakeClip_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    textFieldGrp -edit -text `optionVar -query bakeClipName` bakeClipNameGrp;
+
+    if (`optionVar -query mergeClipKeepOriginals` == 1)
+        radioButtonGrp -edit -select 1 mergeKeepMethod;
+    else
+        radioButtonGrp -edit -select 1 mergeNoKeepMethod;
+}
+
+global proc bakeClipCallback(string $parent, int $doIt, string $clipEd)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    string $name = `textFieldGrp -query -text bakeClipNameGrp`;
+    optionVar -stringValue bakeClipName $name;
+
+    int $keep = 0;
+    if (`radioButtonGrp -query -select mergeKeepMethod` == 1)
+        $keep = 1;
+    optionVar -intValue mergeClipKeepOriginals $keep;
+
+    if ($doIt)
+        performBakeClip 0 $clipEd;
+}
+
+proc bakeClipWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $tabForm = `columnLayout -adjustableColumn true`;
+
+    textFieldGrp -label ("Name")
+        -text ("Merged Clip Text") bakeClipNameGrp;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Merged Clip")
+        -label1 ("Add to Trax") mergeNoKeepMethod;
+    radioButtonGrp -numberOfRadioButtons 1 -label ""
+        -label1 ("Add to Visor")
+        -shareCollection mergeNoKeepMethod mergeKeepMethod;
+
+    return $tabForm;
+}
+
+global proc bakeClipOptions(string $clipEd)
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("bakeClip");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable 1 -tabsVisible 0;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+    bakeClipWidgets($parent);
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Merge Clip")
+        -command ("bakeClipCallback " + $parent + " 1 \"" + $clipEd + "\"") (getOptionBoxApplyBtn());
+    button -edit -command ("bakeClipCallback " + $parent + " 0 \"" + $clipEd + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("bakeClipSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Merge Clip Options");
+    setOptionBoxHelpTag("MergeClip");
+
+    eval("bakeClipSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// The doMergeClipArgList call the settings make.
+proc string performBakeClip_command(string $clipEd)
+{
+    performBakeClip_options(0);
+    string $name = `optionVar -query bakeClipName`;
+    int $keep = `optionVar -query mergeClipKeepOriginals`;
+    return "doMergeClipArgList 1 { "
+        + "\"" + $name + "\""
+        + ",\"" + $clipEd + "\""
+        + ",\"" + $keep + "\""
+        + " };";
+}
+
+// 0 bakes, 1 opens the option box, 2 only returns the command.
+global proc string performBakeClip(int $action, string $clipEd)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performBakeClip_command($clipEd)`;
+            if ($cmd != "")
+                evalEcho($cmd);
+            break;
+        case 1:
+            bakeClipOptions($clipEd);
+            break;
+        case 2:
+            $cmd = `performBakeClip_command($clipEd)`;
+            break;
+    }
+    return $cmd;
+}
