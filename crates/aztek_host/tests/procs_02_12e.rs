@@ -453,6 +453,30 @@ fn match_transformation_procedures() {
 }
 
 #[test]
+fn match_pivots_options_apply_save_and_reset() {
+    let mut c = Core::new();
+    clear(&mut c, "matchPivots", &["Rotate", "Scale"]);
+    ok(&mut c, "spaceLocator -n pivotMover; spaceLocator -n pivotGoal;");
+    ok(&mut c, "xform -rotatePivot 1 2 3 -scalePivot 4 5 6 pivotGoal;");
+    ok(&mut c, "select -r pivotMover pivotGoal; performMatchPivots 1;");
+    ok(&mut c, "checkBoxGrp -e -v2 0 matchPivotsChecks; performMatchPivotsCallback matchPivotsOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -rotatePivot"));
+    assert_eq!(ok(&mut c, "xform -q -rotatePivot pivotMover;"), json!([0.0, 0.0, 0.0]));
+
+    ok(&mut c, "performMatchPivotsCallback matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "xform -q -rotatePivot pivotMover;"), json!([1.0, 2.0, 3.0]));
+    assert_eq!(ok(&mut c, "xform -q -scalePivot pivotMover;"), json!([0.0, 0.0, 0.0]));
+
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchPivotsChecks; performMatchPivotsCallback matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!(""));
+    ok(&mut c, "performMatchPivotsSetup matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchPivotsChecks;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchPivotsChecks;"), json!(true));
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -pivots"));
+    clear(&mut c, "matchPivots", &["Rotate", "Scale"]);
+}
+
+#[test]
 fn go_to_bind_pose_procedure() {
     let mut c = Core::new();
     assert_eq!(ok(&mut c, "performGotoBindPose 2;"), json!("doGotoBindPoseArgList 1 { }"));

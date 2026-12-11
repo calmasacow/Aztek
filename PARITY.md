@@ -5167,8 +5167,8 @@ scenes: the same picture but for line edges.
   checked in a running window; deleteChannelsWidgetsEnable and deleteStaticChannelsWidgetsEnable are not there.
 - 02/12/2026: performMatchTranslate, performMatchRotate, performMatchScale, performMatchPivots and
   performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
-  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. The option boxes are not
-  checked in a running window.
+  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. 11/12/2026: checked the
+  Match Pivots option box under Xvfb. It shows both labels in full and applying with both pivots off does nothing.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
 - 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,

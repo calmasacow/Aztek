@@ -11072,8 +11072,8 @@ performMakeCurvesDynamicSetup		string $parent, int $forceFactorySettings	perform
 performMakePressureCurve	string	int $action	performMakePressureCurve.mel	missing	
 performMatchClip		int $action	performMatchClip.mel	missing	
 performMatchPivots	string	int $action	performMatchPivots.mel	done	scripts/others/performMatchPivots.mel
-performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
-performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
+performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	done	scripts/others/performMatchPivots.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	done	scripts/others/performMatchPivots.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 performMatchRotate	string	int $action	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel
 performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
 performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
