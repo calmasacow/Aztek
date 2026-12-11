@@ -1,0 +1,77 @@
+// AEavgNurbsSurfacePointsTemplate: the average NURBS surface points page with one row of weight,
+// parameter and index controls per surface point.
+
+proc avgSurfacePointRow(string $nodeName, string $surfacePoint)
+{
+    string $parts[];
+    tokenize($surfacePoint, "[]", $parts);
+    string $index = (size($parts) > 1) ? $parts[1] : "";
+    string $name = "surfacePoint" + $index;
+    string $plug = $nodeName + "." + $surfacePoint;
+    string $input = "";
+    string $connections[] = `listConnections -destination false -shapes true ($plug + ".inputSurface")`;
+    if (size($connections) > 0)
+        $input = $connections[0];
+
+    columnLayout -adjustableColumn true;
+    text -label ("Surface point " + $index) ($name + "Label");
+    textField -editable false -text $input ($name + "Input");
+    floatSliderGrp -field true -min 0 -max 1 -label "Weight" ($name + "Weight");
+    floatFieldGrp -numberOfFields 2 -label "Parameters UV" ($name + "Floats");
+    intFieldGrp -numberOfFields 2 -label "Index IJ" ($name + "Ints");
+    setParent ..;
+
+    connectControl ($name + "Weight") ($plug + ".weight");
+    connectControl ($name + "Floats") -index 2 ($plug + ".parameterU");
+    connectControl ($name + "Floats") -index 3 ($plug + ".parameterV");
+    connectControl ($name + "Ints") -index 2 ($plug + ".cvIthIndex");
+    connectControl ($name + "Ints") -index 3 ($plug + ".cvJthIndex");
+}
+
+global proc AEsurfacePointNew(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".", $parts);
+    string $nodeName = $parts[0];
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`columnLayout -exists AEsurfacePointLayout`)
+        columnLayout AEsurfacePointLayout;
+    for ($attr in `listAttr -multi $plug`) {
+        string $names[];
+        if (tokenize($attr, ".", $names) == 1)
+            avgSurfacePointRow($nodeName, $attr);
+    }
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEsurfacePointReplace(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".", $parts);
+    string $nodeName = $parts[0];
+    if (`columnLayout -exists AEsurfacePointLayout`) {
+        for ($child in `columnLayout -query -childArray AEsurfacePointLayout`)
+            if ($child != "")
+                catchQuiet(`deleteUI $child`);
+        setParent AEsurfacePointLayout;
+        for ($attr in `listAttr -multi $plug`) {
+            string $names[];
+            if (tokenize($attr, "[]", $names) > 1)
+                avgSurfacePointRow($nodeName, $attr);
+        }
+    }
+}
+
+global proc AEavgNurbsSurfacePointsTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout("Average NURBS Surface Points") -collapse 0;
+    editorTemplate -callCustom "AEsurfacePointNew" "AEsurfacePointReplace" "surfacePoint";
+    editorTemplate -endLayout;
+    editorTemplate -suppress "inputSurface";
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

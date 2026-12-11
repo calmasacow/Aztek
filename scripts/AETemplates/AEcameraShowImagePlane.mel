@@ -1,0 +1,50 @@
+// AEcameraShowImagePlane: the camera page's image plane list and jump button.
+
+global proc AEcameraDisplayImagePlane()
+{
+    string $current = "";
+    catchQuiet($current = `optionMenu -query -value AEshowMenu`);
+    if ($current != "")
+        showEditor $current;
+}
+
+global proc AEcameraShowImagePlane(string $list)
+{
+    string $connections[] = `listConnections $list`;
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`rowLayout -exists AEshowLayout`)
+        rowLayout -numberOfColumns 3 AEshowLayout;
+    text -label "Current image planes";
+    if (!`optionMenu -exists AEshowMenu`)
+        optionMenu -label "" AEshowMenu;
+    if (size($connections) == 0) {
+        if (!`menuItem -exists AEshowNone`)
+            menuItem -label "No image planes" AEshowNone;
+        if (!`symbolButton -exists AEshowButtonAE`)
+            symbolButton -image "inArrow.png" -enable false AEshowButtonAE;
+    } else {
+        for ($i = 0; $i < size($connections); $i++)
+            if (!`menuItem -exists ("AEshowAE" + $i)`)
+                menuItem -label $connections[$i] ("AEshowAE" + $i);
+        if (!`symbolButton -exists AEshowButtonAE`)
+            symbolButton -image "inArrow.png" -command "AEcameraDisplayImagePlane" AEshowButtonAE;
+    }
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEcameraReshowImagePlane(string $list)
+{
+    if (`rowLayout -exists AEshowLayout`)
+        catchQuiet(`deleteUI AEshowLayout`);
+    if (`optionMenu -exists AEshowMenu`)
+        catchQuiet(`deleteUI AEshowMenu`);
+    if (`symbolButton -exists AEshowButtonAE`)
+        catchQuiet(`deleteUI AEshowButtonAE`);
+    for ($i = 0; $i < 100; $i++) {
+        if (!`menuItem -exists ("AEshowAE" + $i)`)
+            break;
+        catchQuiet(`deleteUI ("AEshowAE" + $i)`);
+    }
+    AEcameraShowImagePlane($list);
+}

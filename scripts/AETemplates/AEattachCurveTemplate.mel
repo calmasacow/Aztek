@@ -1,0 +1,52 @@
+// AEattachCurveTemplate: the attachCurve page with its two inputs and the method-dependent
+// blend controls.
+
+global proc attachCurveBlendKnotInsertionControls(string $nodeName)
+{
+    if (!`objExists $nodeName`)
+        return;
+    int $blend = 0;
+    catchQuiet($blend = `getAttr ($nodeName + ".blendKnotInsertion")`);
+    editorTemplate -dimControl $nodeName "parameter" ($blend == 0);
+}
+
+global proc attachCurveMethodControls(string $nodeName)
+{
+    if (!`objExists $nodeName`)
+        return;
+    int $method = 0;
+    catchQuiet($method = `getAttr ($nodeName + ".method")`);
+    if ($method == 0) {
+        editorTemplate -dimControl $nodeName "keepMultipleKnots" false;
+        editorTemplate -dimControl $nodeName "blendBias" true;
+        editorTemplate -dimControl $nodeName "blendKnotInsertion" true;
+        editorTemplate -dimControl $nodeName "parameter" true;
+    } else {
+        editorTemplate -dimControl $nodeName "keepMultipleKnots" true;
+        editorTemplate -dimControl $nodeName "blendBias" false;
+        editorTemplate -dimControl $nodeName "blendKnotInsertion" false;
+        attachCurveBlendKnotInsertionControls($nodeName);
+    }
+}
+
+global proc AEattachCurveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout("Attach Curve History") -collapse 0;
+    if (`exists AEinputNew`) {
+        editorTemplate -callCustom "AEinputNew \"Input Curve 1\"" "AEinputReplace \"Input Curve 1\"" "inputCurve1";
+        editorTemplate -callCustom "AEinputNew \"Input Curve 2\"" "AEinputReplace \"Input Curve 2\"" "inputCurve2";
+    }
+    editorTemplate -addControl "reverse1";
+    editorTemplate -addControl "reverse2";
+    editorTemplate -addControl "method" "attachCurveMethodControls";
+    editorTemplate -addControl "keepMultipleKnots";
+    editorTemplate -addControl "blendBias";
+    editorTemplate -addControl "blendKnotInsertion" "attachCurveBlendKnotInsertionControls";
+    editorTemplate -addControl "parameter";
+    editorTemplate -endLayout;
+    if (`exists AEabstractBaseCreateTemplate`)
+        AEabstractBaseCreateTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
