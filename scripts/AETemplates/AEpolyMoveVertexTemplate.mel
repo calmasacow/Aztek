@@ -1,0 +1,27 @@
+// AEpolyMoveVertexTemplate: the Attribute Editor page for the polyMoveVertex node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyMoveVertexTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "pivot";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Poly Move Vertex History") -collapse 0;
+	editorTemplate -addControl "localTranslate";
+	editorTemplate -addControl "localDirection";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "random";
+	if (`exists AEpolyModifierCommon`)
+		AEpolyModifierCommon($nodeName);
+	editorTemplate -endLayout;
+	editorTemplate -suppress "gain";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

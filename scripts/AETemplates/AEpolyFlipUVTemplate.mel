@@ -1,0 +1,16 @@
+// AEpolyFlipUVTemplate: the Attribute Editor page for the polyFlipUV node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyFlipUVTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Flip UV") -collapse 0;
+	editorTemplate -addControl "flipType";
+	editorTemplate -addControl "local";
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

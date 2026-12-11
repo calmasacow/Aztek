@@ -1,0 +1,13 @@
+// AEpowerTemplate: the Attribute Editor page for the power utility node. The page shows the two
+// inputs of the node; the editor reads their connections itself.
+
+global proc AEpowerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Power" -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -addControl "exponent";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

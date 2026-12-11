@@ -1,0 +1,18 @@
+// AEpolyMergeVertTemplate: the Attribute Editor page for the polyMergeVert node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyMergeVertTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Merge Vertex History") -collapse 0;
+	editorTemplate -addControl "distance";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -suppress "texture";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "mergeToComponents";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

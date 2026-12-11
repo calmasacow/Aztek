@@ -1,0 +1,15 @@
+// AEpolyUVRectangleTemplate: the Attribute Editor page for the polyUVRectangle node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyUVRectangleTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly UVRectangle History") -collapse 0;
+	editorTemplate -endLayout;
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

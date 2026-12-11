@@ -1,0 +1,16 @@
+// AEpolyAverageVertexTemplate: the Attribute Editor page for the polyAverageVertex node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyAverageVertexTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Average Vertex") -collapse 0;
+	editorTemplate -addControl "iterations";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "alpha";
+	editorTemplate -suppress "beta";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,23 @@
+// AEpolyCutTemplate: the Attribute Editor page for the polyCut node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyCutTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Polygon Cut Faces Attributes") -collapse 0;
+	editorTemplate -addControl "cutPlaneCenter";
+	editorTemplate -addControl "cutPlaneRotate";
+	editorTemplate -addControl "cutPlaneSize";
+	editorTemplate -addControl "deleteFaces";
+	editorTemplate -addControl "extractFaces";
+	editorTemplate -addControl "extractOffset";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "onObject";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

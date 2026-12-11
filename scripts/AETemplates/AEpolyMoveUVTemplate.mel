@@ -1,0 +1,22 @@
+// AEpolyMoveUVTemplate: the Attribute Editor page for the polyMoveUV node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyMoveUVTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "rotationAngle";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "pivot";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Poly Move UVHistory") -collapse 0;
+	editorTemplate -addControl "random";
+	editorTemplate -suppress "axisLen";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

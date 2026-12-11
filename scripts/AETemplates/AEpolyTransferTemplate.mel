@@ -1,0 +1,17 @@
+// AEpolyTransferTemplate: the Attribute Editor page for the polyTransfer node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyTransferTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transfer") -collapse 0;
+	editorTemplate -addControl "vertices";
+	editorTemplate -addControl "uvSets";
+	editorTemplate -addControl "vertexColor";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "otherPoly";
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

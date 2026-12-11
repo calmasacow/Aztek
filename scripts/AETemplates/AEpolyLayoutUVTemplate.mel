@@ -1,0 +1,28 @@
+// AEpolyLayoutUVTemplate: the Attribute Editor page for the polyLayoutUV node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyLayoutUVTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Polygon Layout UVAttr") -collapse 0;
+	editorTemplate -addControl "separate";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "flipReversed";
+	editorTemplate -addControl "rotateForBestFit";
+	editorTemplate -addControl "layoutMethod";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addControl "layout";
+	editorTemplate -addControl "gridU";
+	editorTemplate -addControl "gridV";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "percentageSpace";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "denseLayout";
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,30 @@
+// AEpolyAutoProjTemplate: the Attribute Editor page for the polyAutoProj node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyAutoProjTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "pivot";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Polygon Automatic Projection") -collapse 0;
+	editorTemplate -addControl "planes";
+	editorTemplate -addControl "optimize";
+	editorTemplate -addControl "layout";
+	editorTemplate -addControl "layoutMethod";
+	editorTemplate -addControl "scaleMode";
+	editorTemplate -addControl "projectBothDirections";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "skipIntersect";
+	editorTemplate -suppress "percentageSpace";
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

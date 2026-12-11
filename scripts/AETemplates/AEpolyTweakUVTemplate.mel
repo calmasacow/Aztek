@@ -1,0 +1,14 @@
+// AEpolyTweakUVTemplate: the Attribute Editor page for the polyTweakUV node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyTweakUVTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "uvTweak";
+	editorTemplate -suppress "newUV";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

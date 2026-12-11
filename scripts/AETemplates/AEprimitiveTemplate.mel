@@ -1,0 +1,13 @@
+// AEprimitiveTemplate: the Attribute Editor page for the primitive node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEprimitiveTemplate(string $nodeName)
+{
+	editorTemplate -beginLayout ("Location Attributes");
+	editorTemplate -addControl "pivot";
+	editorTemplate -addControl "axis";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+}

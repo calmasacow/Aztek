@@ -1,0 +1,19 @@
+// AEpolyWedgeFaceTemplate: the Attribute Editor page for the polyWedgeFace node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyWedgeFaceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Polygon Wedge Faces Attributes") -collapse 0;
+	editorTemplate -addControl "wedgeAngle";
+	editorTemplate -addControl "divisions";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "edge";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

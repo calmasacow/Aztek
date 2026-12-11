@@ -1,0 +1,11 @@
+// AEpolySpinEdgeTemplate: the Attribute Editor page for the polySpinEdge node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolySpinEdgeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "offset";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

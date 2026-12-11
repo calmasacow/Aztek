@@ -1,0 +1,10 @@
+// AEpythonDefinedTemplate: asks for the Attribute Editor page a Python module defines. This build
+// has no Python template bridge, so the request is remembered and reported as not built; the
+// caller falls back to its own page. The limitation is in docs/SCRIPT_GAPS.md.
+
+global proc int AEpythonDefinedTemplate(string $nodeType, string $nodeName)
+{
+	optionVar -stringValue AEpythonDefinedTemplateType $nodeType;
+	optionVar -stringValue AEpythonDefinedTemplateNode $nodeName;
+	return 0;
+}

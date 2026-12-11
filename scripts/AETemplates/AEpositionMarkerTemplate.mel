@@ -1,0 +1,16 @@
+// AEpositionMarkerTemplate: the Attribute Editor page for the positionMarker node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpositionMarkerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Position Marker Attributes") -collapse 0;
+	if (`exists AEpositionMarkerCommon`)
+		AEpositionMarkerCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEpositionMarkerInclude`)
+		AEpositionMarkerInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

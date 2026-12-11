@@ -1,0 +1,13 @@
+// AEpolyNormalPerVertexTemplate: the Attribute Editor page for the polyNormalPerVertex node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyNormalPerVertexTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEpolyModifierTemplate`)
+		AEpolyModifierTemplate($nodeName);
+	editorTemplate -suppress "normalPerVertex";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

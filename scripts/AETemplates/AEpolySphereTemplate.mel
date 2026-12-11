@@ -1,0 +1,23 @@
+// AEpolySphereTemplate: the Attribute Editor page for the polySphere node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolySphereTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Sphere History") -collapse 0;
+	editorTemplate -addControl "radius";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "heightBaseline";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "subdivisionsAxis";
+	editorTemplate -addControl "subdivisionsHeight";
+	editorTemplate -addSeparator;
+	editorTemplate -label ("Create UVs") -addControl "createUVs";
+	editorTemplate -suppress "texture";
+	editorTemplate -endLayout;
+	if (`exists AEpolyPrimitiveTemplate`)
+		AEpolyPrimitiveTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

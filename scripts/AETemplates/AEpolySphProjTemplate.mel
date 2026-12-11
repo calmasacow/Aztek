@@ -1,0 +1,29 @@
+// AEpolySphProjTemplate: the Attribute Editor page for the polySphProj node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolySphProjTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Spherical Projection History") -collapse 0;
+	editorTemplate -beginLayout ("Projection Attributes") -collapse 0;
+	editorTemplate -addControl "projectionCenter";
+	editorTemplate -addControl "rotate";
+	editorTemplate -suppress "projectionScale";
+	editorTemplate -label ("Horizontal Sweep") -addControl "projectionHorizontalSweep";
+	editorTemplate -label ("Vertical Sweep") -addControl "projectionVerticalSweep";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Image Attributes") -collapse 0;
+	editorTemplate -addControl "imageCenter";
+	editorTemplate -addControl "rotationAngle";
+	editorTemplate -addControl "imageScale";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "radius";
+	editorTemplate -suppress "seamCorrect";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

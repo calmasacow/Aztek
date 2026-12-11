@@ -1,0 +1,16 @@
+// AEpolyNormalizeUVTemplate: the Attribute Editor page for the polyNormalizeUV node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyNormalizeUVTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Normalize UV") -collapse 0;
+	editorTemplate -addControl "normalizeType";
+	editorTemplate -addControl "preserveAspectRatio";
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

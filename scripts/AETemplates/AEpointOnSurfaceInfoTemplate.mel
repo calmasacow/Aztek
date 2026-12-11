@@ -1,0 +1,27 @@
+// AEpointOnSurfaceInfoTemplate: the Attribute Editor page for the pointOnSurfaceInfo node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpointOnSurfaceInfoTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	string $inputSurface = ("Input Surface");
+	editorTemplate -beginLayout ("Point On Surface Info Attr") -collapse false;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+	} else {
+		editorTemplate -addControl "inputSurface";
+	}
+	editorTemplate -addControl "parameterU";
+	editorTemplate -addControl "parameterV";
+	editorTemplate -addControl "turnOnPercentage";
+	editorTemplate -addControl "position";
+	editorTemplate -addControl "normal";
+	editorTemplate -addControl "tangentU";
+	editorTemplate -addControl "tangentV";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

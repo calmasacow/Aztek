@@ -1,0 +1,19 @@
+// AEpolyExtrudeVertexTemplate: the Attribute Editor page for the polyExtrudeVertex node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyExtrudeVertexTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Extrude Vertex History") -collapse 0;
+	editorTemplate -addControl "length";
+	editorTemplate -addControl "width";
+	editorTemplate -addControl "divisions";
+	if (`exists AEpolyModifierCommon`)
+		AEpolyModifierCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

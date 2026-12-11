@@ -1,0 +1,23 @@
+// AEpolyQuadTemplate: the Attribute Editor page for the polyQuad node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyQuadTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Quad History") -collapse 0;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "keepGroupBorder";
+	editorTemplate -addControl "keepHardEdges";
+	editorTemplate -addControl "keepTextureBorders";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "angle";
+	if (`exists AEpolyModifierCommon`)
+		AEpolyModifierCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

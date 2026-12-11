@@ -1,0 +1,21 @@
+// AEpolyRemeshTemplate: the Attribute Editor page for the polyRemesh node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyRemeshTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Remesh History") -collapse 0;
+	editorTemplate -addControl "maxEdgeLength";
+	editorTemplate -addControl "collapseThreshold";
+	editorTemplate -addControl "smoothStrength";
+	editorTemplate -addControl "interpolationType";
+	editorTemplate -addControl "tessellateBorders";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "maxTriangleCount";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
