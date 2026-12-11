@@ -353,6 +353,29 @@ fn skin_weight_procedures() {
 }
 
 #[test]
+fn copy_skin_weights_options_apply_to_the_destination() {
+    let mut c = Core::new();
+    clear(&mut c, "", SKIN_VARS);
+    ok(&mut c, "select -cl; joint -n copyA -p -2 0 0; select -cl; joint -n copyB -p 2 0 0;");
+    ok(&mut c, "polyPlane -n copySource; skinCluster -n copySourceSkin -mi 2 copyA copyB copySource;");
+    ok(&mut c, "polyPlane -n copyDest; skinCluster -n copyDestSkin -mi 2 copyA copyB copyDest;");
+    ok(&mut c, "skinPercent -tv copyA 0.75 -tv copyB 0.25 copySourceSkin copySource.vtx[*];");
+    ok(&mut c, "skinPercent -tv copyA 0 -tv copyB 1 copyDestSkin copyDest.vtx[*];");
+    ok(&mut c, "select -r copySource copyDest; performCopySkinWeights 1;");
+    ok(&mut c, "checkBoxGrp -e -v1 1 copySkinWeightsNormalize;");
+    ok(&mut c, "optionMenuGrp -e -sl 3 copySkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 copySkinWeightsInfluenceAssociation1;");
+    ok(&mut c, "copySkinWeightsSetOptionVarsFromUI copySkinWeightsOptionsLayout;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copyDestSkin copyDest.vtx[0];"), json!(0.0));
+
+    ok(&mut c, "copySkinWeightsCallback copySkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copyDestSkin copyDest.vtx[0];"), json!(0.75));
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copySourceSkin copySource.vtx[0];"), json!(0.75));
+    ok(&mut c, "copySkinWeightsSetup copySkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 copySkinWeightsNormalize;"), json!(false));
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
 fn delete_channels_procedures() {
     let mut c = Core::new();
     let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];

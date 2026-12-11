@@ -5758,10 +5758,10 @@ copyKeyWidgetsEnable		string $selectionConnection	performCopyKeyArgList.mel	done
 copyOverScalarValues		string $sourceNode, string $destinationNode	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 copyShots			SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 copyShotsAvailable	int		SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-copySkinWeightsCallback		string $parent, int $doIt	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
-copySkinWeightsOptions			performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
-copySkinWeightsSetOptionVarsFromUI		string $parent	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
-copySkinWeightsSetup		string $parent, int $forceFactorySettings	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
+copySkinWeightsCallback		string $parent, int $doIt	performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+copySkinWeightsOptions			performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+copySkinWeightsSetOptionVarsFromUI		string $parent	performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+copySkinWeightsSetup		string $parent, int $forceFactorySettings	performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 copyTemplateBrushToSelected	string		copyTemplateBrushToSelected.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyTextToClipboard		string $text	missingReferenceDialog.mel	missing	
 copyUVsToUVSetsPopupMenu		string $menuItem, string $prefix	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
