@@ -168,7 +168,8 @@ cmds.select(cl=True)
 j1 = cmds.joint(p=(0, 0, 0)); j2 = cmds.joint(p=(0, 2, 0))
 h = cmds.ikHandle(sj=j1, ee=j2, solver="pyAimSolver")[0]
 cmds.move(2, 0, 0, h)
-print([round(x, 3) for x in cmds.xform(j2, q=True, ws=True, t=True)])
+# + 0.0 folds a -0.0 from rounding (Windows gives one) into 0.0.
+print([round(x, 3) + 0.0 for x in cmds.xform(j2, q=True, ws=True, t=True)])
 import maya.OpenMayaMPx as mpx
 import maya.OpenMaya as om1
 print(mpx.MFnPlugin is om1.MFnPlugin, mpx.MFnPlugin.registerIkSolver is om1.MFnPlugin.registerIkSolver)
