@@ -1,0 +1,27 @@
+// AEpolyProjTemplate: the Attribute Editor page for the polyProj node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyProjTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Projection History") -collapse 0;
+	editorTemplate -addControl "projType";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "projectionCenter";
+	editorTemplate -addControl "projectionScale";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "imageCenter";
+	editorTemplate -addControl "imageScale";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "radius";
+	editorTemplate -addControl "rotationAngle";
+	if (`exists AEpolyModifierCommon`)
+		AEpolyModifierCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

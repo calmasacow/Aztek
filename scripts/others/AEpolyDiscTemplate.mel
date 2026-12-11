@@ -1,0 +1,19 @@
+// AEpolyDiscTemplate: the Attribute Editor page for the polyDisc node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyDiscTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Poly Disc History" -collapse 0;
+	editorTemplate -addControl "sides";
+	editorTemplate -addControl "subdivisionMode";
+	editorTemplate -addControl "subdivisions";
+	editorTemplate -addControl "radius";
+	editorTemplate -addControl "heightBaseline";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

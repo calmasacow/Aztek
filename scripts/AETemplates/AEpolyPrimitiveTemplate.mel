@@ -1,0 +1,17 @@
+// AEpolyPrimitiveTemplate: the Attribute Editor page for the polyPrimitive node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyPrimitiveTemplate(string $nodeName)
+{
+	editorTemplate -beginLayout ("Axis") -collapse 0;
+	editorTemplate -addControl "axis";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Component Tags") -collapse 0;
+	editorTemplate -addControl "componentTagCreate";
+	editorTemplate -addControl "componentTagPrefix";
+	editorTemplate -addControl "componentTagSuffix";
+	editorTemplate -endLayout;
+	if (`exists AEpolyCreatorTemplate`)
+		AEpolyCreatorTemplate($nodeName);
+}

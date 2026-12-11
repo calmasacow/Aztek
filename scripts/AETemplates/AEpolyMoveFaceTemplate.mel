@@ -1,0 +1,35 @@
+// AEpolyMoveFaceTemplate: the Attribute Editor page for the polyMoveFace node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyMoveFaceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "pivot";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Poly Move Face History") -collapse 0;
+	editorTemplate -addControl "offset";
+	editorTemplate -addControl "localTranslate";
+	editorTemplate -addControl "localRotate";
+	editorTemplate -addControl "localScale";
+	editorTemplate -addControl "localCenter";
+	editorTemplate -addControl "localDirection";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "random";
+	if (`exists AEpolyModifierCommon`)
+		AEpolyModifierCommon($nodeName);
+	editorTemplate -endLayout;
+	editorTemplate -suppress "weight";
+	editorTemplate -suppress "gravity";
+	editorTemplate -suppress "attraction";
+	editorTemplate -suppress "magnet";
+	editorTemplate -suppress "gain";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

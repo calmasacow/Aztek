@@ -1,0 +1,19 @@
+// AEpolyCreaseTemplate: the Attribute Editor page for the polyCrease node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyCreaseTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Polygon Crease Attributes") -collapse 0;
+	editorTemplate -label ("Edge Crease Label") -addControl "crease";
+	editorTemplate -label ("Vertex Crease Label") -addControl "creaseVertex";
+	editorTemplate -addControl "operation";
+	editorTemplate -addControl "worldSpace";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

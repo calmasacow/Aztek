@@ -1,0 +1,15 @@
+// AEpolyTweakTemplate: the Attribute Editor page for the polyTweak node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyTweakTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Tweak History") -collapse 0;
+	editorTemplate -suppress "tweak";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

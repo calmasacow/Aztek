@@ -1,0 +1,53 @@
+// AEpolyBevelTemplate: the Attribute Editor page for the polyBevel node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc checkPolyBevelAutoFit(string $nodeName)
+{
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".autoFit")`);
+	editorTemplate -dimControl $nodeName "roundness" ($on == 0);
+}
+
+global proc checkPolyBevelOffsetAsFraction(string $nodeName)
+{
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".offsetAsFraction")`);
+	editorTemplate -dimControl $nodeName "offset" ($on != 0);
+	editorTemplate -dimControl $nodeName "fraction" ($on == 0);
+}
+
+global proc checkPolyBevelMergeVertices(string $nodeName)
+{
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".mergeVertices")`);
+	editorTemplate -dimControl $nodeName "mergeVertexTolerance" ($on == 0);
+}
+
+global proc AEpolyBevelTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Bevel History") -collapse 0;
+	editorTemplate -addControl "offsetAsFraction" "checkPolyBevelOffsetAsFraction";
+	editorTemplate -addControl "worldSpace";
+	editorTemplate -addControl "offset";
+	editorTemplate -addControl "fraction";
+	editorTemplate -addControl "segments";
+	editorTemplate -addControl "smoothingAngle";
+	editorTemplate -addControl "autoFit" "checkPolyBevelAutoFit";
+	editorTemplate -addControl "roundness";
+	editorTemplate -label ("UVAssignment") -addControl "uvAssignment";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Cleanup") -collapse 1;
+	editorTemplate -label ("Subdivide Ngons") -addControl "fillNgons";
+	editorTemplate -addControl "miteringAngle";
+	editorTemplate -addControl "angleTolerance";
+	editorTemplate -addControl "mergeVertices" "checkPolyBevelMergeVertices";
+	editorTemplate -label ("Merge Tolerance") -addControl "mergeVertexTolerance";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "maya2015";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

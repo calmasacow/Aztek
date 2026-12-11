@@ -1,0 +1,22 @@
+// AEpolyOptUvsTemplate: the Attribute Editor page for the polyOptUvs node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyOptUvsTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Optimize UV") -collapse 0;
+	editorTemplate -addControl "iterations";
+	editorTemplate -addControl "stoppingThreshold";
+	editorTemplate -addControl "areaWeight";
+	editorTemplate -addControl "useScale";
+	editorTemplate -addControl "scale";
+	editorTemplate -label ("Solver Weighting") -addControl "globalBlend";
+	editorTemplate -addControl "globalMethodBlend";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

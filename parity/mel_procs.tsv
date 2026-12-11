@@ -1721,17 +1721,17 @@ AEpointLightTemplate		string $nodeName	AEpointLightTemplate.mel	missing
 AEpointOnCurveInfoTemplate		string $nodeName	AEpointOnCurveInfoTemplate.mel	missing	
 AEpointOnPolyConstraintTemplate		string $nodeName	AEpointOnPolyConstraintTemplate.mel	missing	
 AEpointOnPolyEnableRestPointCallback		string $nodeName	AEpointOnPolyConstraintTemplate.mel	missing	
-AEpointOnSurfaceInfoTemplate		string $nodeName	AEpointOnSurfaceInfoTemplate.mel	missing	
-AEpoleVectorConstraintTemplate		string $nodeName	AEpoleVectorConstraintTemplate.mel	missing	
-AEpolyAppendTemplate		string $nodeName	AEpolyAppendTemplate.mel	missing	
-AEpolyAutoProjTemplate		string $nodeName	AEpolyAutoProjTemplate.mel	missing	
-AEpolyAverageVertexTemplate		string $nodeName	AEpolyAverageVertexTemplate.mel	missing	
+AEpointOnSurfaceInfoTemplate		string $nodeName	AEpointOnSurfaceInfoTemplate.mel	done	scripts/AETemplates/AEpointOnSurfaceInfoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpoleVectorConstraintTemplate		string $nodeName	AEpoleVectorConstraintTemplate.mel	done	scripts/AETemplates/AEpoleVectorConstraintTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyAppendTemplate		string $nodeName	AEpolyAppendTemplate.mel	done	scripts/AETemplates/AEpolyAppendTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyAutoProjTemplate		string $nodeName	AEpolyAutoProjTemplate.mel	done	scripts/AETemplates/AEpolyAutoProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyAverageVertexTemplate		string $nodeName	AEpolyAverageVertexTemplate.mel	done	scripts/AETemplates/AEpolyAverageVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyAxisEnableType		string $nodeName	AEpolyAxisTemplate.mel	missing	
 AEpolyAxisTemplate		string $nodeName	AEpolyAxisTemplate.mel	missing	
-AEpolyBaseTemplate		string $nodeName	AEpolyBaseTemplate.mel	missing	
+AEpolyBaseTemplate		string $nodeName	AEpolyBaseTemplate.mel	done	scripts/AETemplates/AEpolyBaseTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyBevel2Template		string $nodeName	AEpolyBevel2Template.mel	missing	
 AEpolyBevel3Template		string $nodeName	AEpolyBevel3Template.mel	missing	
-AEpolyBevelTemplate		string $nodeName	AEpolyBevelTemplate.mel	missing	
+AEpolyBevelTemplate		string $nodeName	AEpolyBevelTemplate.mel	done	scripts/AETemplates/AEpolyBevelTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyBlindDataTemplate		string $nodeName	AEpolyBlindDataTemplate.mel	missing	
 AEpolyBoolOpTemplate		string $nodeName	AEpolyBoolOpTemplate.mel	missing	
 AEpolyBridgeEdgeCurveTypeChanged		string $nodeName	AEpolyBridgeEdgeTemplate.mel	missing	
@@ -1740,31 +1740,31 @@ AEpolyBridgeEdgeRampEnable		string $nodeName, int $val	AEpolyBridgeEdgeTemplate.
 AEpolyBridgeEdgeReplace		string $attrName	AEpolyBridgeEdgeTemplate.mel	missing	
 AEpolyBridgeEdgeTemplate		string $nodeName	AEpolyBridgeEdgeTemplate.mel	missing	
 AEpolyCBoolOpTemplate		string $nodeName	AEpolyCBoolOpTemplate.mel	missing	
-AEpolyChipOffTemplate		string $nodeName	AEpolyChipOffTemplate.mel	missing	
+AEpolyChipOffTemplate		string $nodeName	AEpolyChipOffTemplate.mel	done	scripts/AETemplates/AEpolyChipOffTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyCircularizeTemplate		string $nodeName	AEpolyCircularizeTemplate.mel	missing	
-AEpolyCleanTemplate		string $nodeName	AEpolyCleanTemplate.mel	missing	
-AEpolyCloseBorderTemplate		string $nodeName	AEpolyCloseBorderTemplate.mel	missing	
-AEpolyCollapseEdgeTemplate		string $nodeName	AEpolyCollapseEdgeTemplate.mel	missing	
+AEpolyCleanTemplate		string $nodeName	AEpolyCleanTemplate.mel	done	scripts/AETemplates/AEpolyCleanTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCloseBorderTemplate		string $nodeName	AEpolyCloseBorderTemplate.mel	done	scripts/AETemplates/AEpolyCloseBorderTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCollapseEdgeTemplate		string $nodeName	AEpolyCollapseEdgeTemplate.mel	done	scripts/AETemplates/AEpolyCollapseEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyCollapseFTemplate		string $nodeName	AEpolyCollapseFTemplate.mel	missing	
-AEpolyColorDelTemplate		string $nodeName	AEpolyColorDelTemplate.mel	missing	
-AEpolyColorModTemplate		string $nodeName	AEpolyColorModTemplate.mel	missing	
-AEpolyColorPerVertexTemplate		string $nodeName	AEpolyColorPerVertexTemplate.mel	missing	
-AEpolyConeTemplate		string $nodeName	AEpolyConeTemplate.mel	missing	
+AEpolyColorDelTemplate		string $nodeName	AEpolyColorDelTemplate.mel	done	scripts/AETemplates/AEpolyColorDelTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyColorModTemplate		string $nodeName	AEpolyColorModTemplate.mel	done	scripts/AETemplates/AEpolyColorModTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyColorPerVertexTemplate		string $nodeName	AEpolyColorPerVertexTemplate.mel	done	scripts/AETemplates/AEpolyColorPerVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyConeTemplate		string $nodeName	AEpolyConeTemplate.mel	done	scripts/AETemplates/AEpolyConeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyConnectComponentsTemplate		string $nodeName	AEpolyConnectComponentsTemplate.mel	missing	
-AEpolyContourProjTemplate		string $nodeName	AEpolyContourProjTemplate.mel	missing	
-AEpolyCreaseEdgeTemplate		string $nodeName	AEpolyCreaseEdgeTemplate.mel	missing	
-AEpolyCreaseTemplate		string $nodeName	AEpolyCreaseTemplate.mel	missing	
-AEpolyCreateFaceTemplate		string $nodeName	AEpolyCreateFaceTemplate.mel	missing	
-AEpolyCreatorTemplate		string $nodeName	AEpolyCreatorTemplate.mel	missing	
-AEpolyCubeTemplate		string $nodeName	AEpolyCubeTemplate.mel	missing	
-AEpolyCutTemplate		string $nodeName	AEpolyCutTemplate.mel	missing	
-AEpolyCylProjTemplate		string $nodeName	AEpolyCylProjTemplate.mel	missing	
+AEpolyContourProjTemplate		string $nodeName	AEpolyContourProjTemplate.mel	done	scripts/AETemplates/AEpolyContourProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCreaseEdgeTemplate		string $nodeName	AEpolyCreaseEdgeTemplate.mel	done	scripts/AETemplates/AEpolyCreaseEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCreaseTemplate		string $nodeName	AEpolyCreaseTemplate.mel	done	scripts/AETemplates/AEpolyCreaseTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCreateFaceTemplate		string $nodeName	AEpolyCreateFaceTemplate.mel	done	scripts/AETemplates/AEpolyCreateFaceTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCreatorTemplate		string $nodeName	AEpolyCreatorTemplate.mel	done	scripts/AETemplates/AEpolyCreatorTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCubeTemplate		string $nodeName	AEpolyCubeTemplate.mel	done	scripts/AETemplates/AEpolyCubeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCutTemplate		string $nodeName	AEpolyCutTemplate.mel	done	scripts/AETemplates/AEpolyCutTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyCylProjTemplate		string $nodeName	AEpolyCylProjTemplate.mel	done	scripts/AETemplates/AEpolyCylProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyCylinderEnableRoundCap		string $nodeName	AEpolyCylinderTemplate.mel	missing	
 AEpolyCylinderTemplate		string $nodeName	AEpolyCylinderTemplate.mel	missing	
-AEpolyDelEdgeTemplate		string $nodeName	AEpolyDelEdgeTemplate.mel	missing	
-AEpolyDelFacetTemplate		string $nodeName	AEpolyDelFacetTemplate.mel	missing	
-AEpolyDelVertexTemplate		string $nodeName	AEpolyDelVertexTemplate.mel	missing	
-AEpolyDiscTemplate		string $nodeName	AEpolyDiscTemplate.mel	missing	
+AEpolyDelEdgeTemplate		string $nodeName	AEpolyDelEdgeTemplate.mel	done	scripts/AETemplates/AEpolyDelEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyDelFacetTemplate		string $nodeName	AEpolyDelFacetTemplate.mel	done	scripts/AETemplates/AEpolyDelFacetTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyDelVertexTemplate		string $nodeName	AEpolyDelVertexTemplate.mel	done	scripts/AETemplates/AEpolyDelVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyDiscTemplate		string $nodeName	AEpolyDiscTemplate.mel	done	scripts/others/AEpolyDiscTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyDuplicateEdgeTemplate		string $nodeName	AEpolyDuplicateEdgeTemplate.mel	missing	
 AEpolyEdgeToCurveConformToSMP		string $nodeName	AEpolyEdgeToCurveTemplate.mel	missing	
 AEpolyEdgeToCurveTemplate		string $nodeName	AEpolyEdgeToCurveTemplate.mel	missing	
@@ -1779,52 +1779,52 @@ AEpolyExtrudeFaceRampEnable		string $nodeName, int $val	AEpolyExtrudeFaceTemplat
 AEpolyExtrudeFaceReplace		string $attrName	AEpolyExtrudeFaceTemplate.mel	missing	
 AEpolyExtrudeFaceTemplate		string $nodeName	AEpolyExtrudeFaceTemplate.mel	missing	
 AEpolyExtrudeFaceUpdateEnable		string $nodeName	AEpolyExtrudeFaceTemplate.mel	missing	
-AEpolyExtrudeVertexTemplate		string $nodeName	AEpolyExtrudeVertexTemplate.mel	missing	
-AEpolyFlipEdgeTemplate		string $nodeName	AEpolyFlipEdgeTemplate.mel	missing	
-AEpolyFlipUVTemplate		string $nodeName	AEpolyFlipUVTemplate.mel	missing	
+AEpolyExtrudeVertexTemplate		string $nodeName	AEpolyExtrudeVertexTemplate.mel	done	scripts/AETemplates/AEpolyExtrudeVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyFlipEdgeTemplate		string $nodeName	AEpolyFlipEdgeTemplate.mel	done	scripts/AETemplates/AEpolyFlipEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyFlipUVTemplate		string $nodeName	AEpolyFlipUVTemplate.mel	done	scripts/AETemplates/AEpolyFlipUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyGearHoleRadius		string $attr	AEpolyGearTemplate.mel	missing	
 AEpolyGearHoleRadiusEdit		string $attr	AEpolyGearTemplate.mel	missing	
 AEpolyGearRadiusChange		string $nodeName	AEpolyGearTemplate.mel	missing	
 AEpolyGearTemplate		string $nodeName	AEpolyGearTemplate.mel	missing	
-AEpolyHelixTemplate		string $nodeName	AEpolyHelixTemplate.mel	missing	
-AEpolyHoleFaceTemplate		string $nodeName	AEpolyHoleFaceTemplate.mel	missing	
-AEpolyLayoutUVTemplate		string $nodeName	AEpolyLayoutUVTemplate.mel	missing	
-AEpolyMapCutTemplate		string $nodeName	AEpolyMapCutTemplate.mel	missing	
-AEpolyMapDelTemplate		string $nodeName	AEpolyMapDelTemplate.mel	missing	
-AEpolyMapSewMoveTemplate		string $nodeName	AEpolyMapSewMoveTemplate.mel	missing	
-AEpolyMapSewTemplate		string $nodeName	AEpolyMapSewTemplate.mel	missing	
-AEpolyMergeEdgeTemplate		string $nodeName	AEpolyMergeEdgeTemplate.mel	missing	
-AEpolyMergeFaceTemplate		string $nodeName	AEpolyMergeFaceTemplate.mel	missing	
-AEpolyMergeUVTemplate		string $nodeName	AEpolyMergeUVTemplate.mel	missing	
-AEpolyMergeVertTemplate		string $nodeName	AEpolyMergeVertTemplate.mel	missing	
-AEpolyMeshTemplate		string $nodeName	AEpolyMeshTemplate.mel	missing	
+AEpolyHelixTemplate		string $nodeName	AEpolyHelixTemplate.mel	done	scripts/AETemplates/AEpolyHelixTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyHoleFaceTemplate		string $nodeName	AEpolyHoleFaceTemplate.mel	done	scripts/AETemplates/AEpolyHoleFaceTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyLayoutUVTemplate		string $nodeName	AEpolyLayoutUVTemplate.mel	done	scripts/AETemplates/AEpolyLayoutUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMapCutTemplate		string $nodeName	AEpolyMapCutTemplate.mel	done	scripts/AETemplates/AEpolyMapCutTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMapDelTemplate		string $nodeName	AEpolyMapDelTemplate.mel	done	scripts/AETemplates/AEpolyMapDelTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMapSewMoveTemplate		string $nodeName	AEpolyMapSewMoveTemplate.mel	done	scripts/AETemplates/AEpolyMapSewMoveTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMapSewTemplate		string $nodeName	AEpolyMapSewTemplate.mel	done	scripts/AETemplates/AEpolyMapSewTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMergeEdgeTemplate		string $nodeName	AEpolyMergeEdgeTemplate.mel	done	scripts/AETemplates/AEpolyMergeEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMergeFaceTemplate		string $nodeName	AEpolyMergeFaceTemplate.mel	done	scripts/AETemplates/AEpolyMergeFaceTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMergeUVTemplate		string $nodeName	AEpolyMergeUVTemplate.mel	done	scripts/AETemplates/AEpolyMergeUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMergeVertTemplate		string $nodeName	AEpolyMergeVertTemplate.mel	done	scripts/AETemplates/AEpolyMergeVertTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMeshTemplate		string $nodeName	AEpolyMeshTemplate.mel	done	scripts/AETemplates/AEpolyMeshTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyMirrorTemplate		string $nodeName	AEpolyMirrorTemplate.mel	missing	
-AEpolyModifierCommon		string $nodeName	AEpolyModifierCommon.mel	missing	
-AEpolyModifierInclude		string $nodeName	AEpolyModifierInclude.mel	missing	
-AEpolyModifierTemplate		string $nodeName	AEpolyModifierTemplate.mel	missing	
-AEpolyMoveEdgeTemplate		string $nodeName	AEpolyMoveEdgeTemplate.mel	missing	
-AEpolyMoveFaceTemplate		string $nodeName	AEpolyMoveFaceTemplate.mel	missing	
-AEpolyMoveFacetUVTemplate		string $nodeName	AEpolyMoveFacetUVTemplate.mel	missing	
-AEpolyMoveUVTemplate		string $nodeName	AEpolyMoveUVTemplate.mel	missing	
-AEpolyMoveVertexTemplate		string $nodeName	AEpolyMoveVertexTemplate.mel	missing	
-AEpolyNormalPerVertexTemplate		string $nodeName	AEpolyNormalPerVertexTemplate.mel	missing	
-AEpolyNormalTemplate		string $nodeName	AEpolyNormalTemplate.mel	missing	
-AEpolyNormalizeUVTemplate		string $nodeName	AEpolyNormalizeUVTemplate.mel	missing	
-AEpolyOptUvsTemplate		string $nodeName	AEpolyOptUvsTemplate.mel	missing	
+AEpolyModifierCommon		string $nodeName	AEpolyModifierCommon.mel	done	scripts/AETemplates/AEpolyModifierCommon.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyModifierInclude		string $nodeName	AEpolyModifierInclude.mel	done	scripts/AETemplates/AEpolyModifierInclude.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyModifierTemplate		string $nodeName	AEpolyModifierTemplate.mel	done	scripts/AETemplates/AEpolyModifierTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMoveEdgeTemplate		string $nodeName	AEpolyMoveEdgeTemplate.mel	done	scripts/AETemplates/AEpolyMoveEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMoveFaceTemplate		string $nodeName	AEpolyMoveFaceTemplate.mel	done	scripts/AETemplates/AEpolyMoveFaceTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMoveFacetUVTemplate		string $nodeName	AEpolyMoveFacetUVTemplate.mel	done	scripts/AETemplates/AEpolyMoveFacetUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMoveUVTemplate		string $nodeName	AEpolyMoveUVTemplate.mel	done	scripts/AETemplates/AEpolyMoveUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyMoveVertexTemplate		string $nodeName	AEpolyMoveVertexTemplate.mel	done	scripts/AETemplates/AEpolyMoveVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyNormalPerVertexTemplate		string $nodeName	AEpolyNormalPerVertexTemplate.mel	done	scripts/AETemplates/AEpolyNormalPerVertexTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyNormalTemplate		string $nodeName	AEpolyNormalTemplate.mel	done	scripts/AETemplates/AEpolyNormalTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyNormalizeUVTemplate		string $nodeName	AEpolyNormalizeUVTemplate.mel	done	scripts/AETemplates/AEpolyNormalizeUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyOptUvsTemplate		string $nodeName	AEpolyOptUvsTemplate.mel	done	scripts/AETemplates/AEpolyOptUvsTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyPipeEnableRoundCap		string $nodeName	AEpolyPipeTemplate.mel	missing	
 AEpolyPipeTemplate		string $nodeName	AEpolyPipeTemplate.mel	missing	
-AEpolyPlanarProjTemplate		string $nodeName	AEpolyPlanarProjTemplate.mel	missing	
-AEpolyPlaneTemplate		string $nodeName	AEpolyPlaneTemplate.mel	missing	
-AEpolyPlatonicSolidTemplate		string $nodeName	AEpolyPlatonicSolidTemplate.mel	missing	
-AEpolyPlatonicTemplate		string $nodeName	AEpolyPlatonicTemplate.mel	missing	
-AEpolyPokeTemplate		string $nodeName	AEpolyPokeTemplate.mel	missing	
-AEpolyPrimitiveMiscTemplate		string $nodeName	AEpolyPrimitiveMiscTemplate.mel	missing	
-AEpolyPrimitiveTemplate		string $nodeName	AEpolyPrimitiveTemplate.mel	missing	
-AEpolyPrismTemplate		string $nodeName	AEpolyPrismTemplate.mel	missing	
-AEpolyProjTemplate		string $nodeName	AEpolyProjTemplate.mel	missing	
-AEpolyProjectCurveTemplate		string $nodeName	AEpolyProjectCurveTemplate.mel	missing	
-AEpolyPyramidTemplate		string $nodeName	AEpolyPyramidTemplate.mel	missing	
-AEpolyQuadTemplate		string $nodeName	AEpolyQuadTemplate.mel	missing	
+AEpolyPlanarProjTemplate		string $nodeName	AEpolyPlanarProjTemplate.mel	done	scripts/AETemplates/AEpolyPlanarProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPlaneTemplate		string $nodeName	AEpolyPlaneTemplate.mel	done	scripts/AETemplates/AEpolyPlaneTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPlatonicSolidTemplate		string $nodeName	AEpolyPlatonicSolidTemplate.mel	done	scripts/AETemplates/AEpolyPlatonicSolidTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPlatonicTemplate		string $nodeName	AEpolyPlatonicTemplate.mel	done	scripts/others/AEpolyPlatonicTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPokeTemplate		string $nodeName	AEpolyPokeTemplate.mel	done	scripts/AETemplates/AEpolyPokeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPrimitiveMiscTemplate		string $nodeName	AEpolyPrimitiveMiscTemplate.mel	done	scripts/AETemplates/AEpolyPrimitiveMiscTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPrimitiveTemplate		string $nodeName	AEpolyPrimitiveTemplate.mel	done	scripts/AETemplates/AEpolyPrimitiveTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPrismTemplate		string $nodeName	AEpolyPrismTemplate.mel	done	scripts/AETemplates/AEpolyPrismTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyProjTemplate		string $nodeName	AEpolyProjTemplate.mel	done	scripts/AETemplates/AEpolyProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyProjectCurveTemplate		string $nodeName	AEpolyProjectCurveTemplate.mel	done	scripts/AETemplates/AEpolyProjectCurveTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyPyramidTemplate		string $nodeName	AEpolyPyramidTemplate.mel	done	scripts/AETemplates/AEpolyPyramidTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyQuadTemplate		string $nodeName	AEpolyQuadTemplate.mel	done	scripts/AETemplates/AEpolyQuadTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyReduceCheckBoxSliderEnable		string $parentPath	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
 AEpolyReduceHistoryNew		string $versionPlug, string $terminationPlug, string $percentagePlug, string $vertexCountPlug, string $triangleCountPlug, string $keepQuadsPlug, string $compactnessPlug, string $triangulatePlug, string $cachingReducePlug, string $uvWeightsPlug, string $colorWeightsPlug, string $vertexWeightCoefficientPlug, string $invertVertexWeightPlug, string $sharpnessPlug, string $useVirtualSymmetryPlug, string $symmetryTolerancePlug, string $symmetryPlanePlug, string $keepBorderPlug, string $keepBorderWeightPlug, string $keepMapBorderPlug, string $keepMapBorderWeightPlug, string $keepColorBorderPlug, string $keepColorBorderWeightPlug, string $keepFaceGroupBorderPlug, string $keepFaceGroupBorderWeightPlug, string $keepHardEdgePlug, string $keepHardEdgeWeightPlug, string $keepCreaseEdgePlug, string $keepCreaseEdgeWeightPlug, string $keepOriginalVerticesPlug, string $vertexMapNamePlug, string $legacyBorderPlug, string $legacyLinePlug, string $legacyDetailPlug	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
 AEpolyReduceHistoryReplace		string $versionPlug, string $terminationPlug, string $percentagePlug, string $vertexCountPlug, string $triangleCountPlug, string $keepQuadsPlug, string $compactnessPlug, string $triangulatePlug, string $cachingReducePlug, string $uvWeightsPlug, string $colorWeightsPlug, string $vertexWeightCoefficientPlug, string $invertVertexWeightPlug, string $sharpnessPlug, string $useVirtualSymmetryPlug, string $symmetryTolerancePlug, string $symmetryPlanePlug, string $keepBorderPlug, string $keepBorderWeightPlug, string $keepMapBorderPlug, string $keepMapBorderWeightPlug, string $keepColorBorderPlug, string $keepColorBorderWeightPlug, string $keepFaceGroupBorderPlug, string $keepFaceGroupBorderWeightPlug, string $keepHardEdgePlug, string $keepHardEdgeWeightPlug, string $keepCreaseEdgePlug, string $keepCreaseEdgeWeightPlug, string $keepOriginalVerticesPlug, string $vertexMapNamePlug, string $legacyBorderPlug, string $legacyLinePlug, string $legacyDetailPlug	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
@@ -1837,7 +1837,7 @@ AEpolyReduceTerminationChanged		string $parentLayout, string $terminationPlug, i
 AEpolyReduceTriangulateChanged		string $parentLayout	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
 AEpolyReduceUpdateSymmetry		string $parentLayout	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
 AEpolyReduceVersionChanged		string $parentLayout	AEpolyReduceTemplate.mel	done	scripts/AETemplates/AEpolyReduceTemplate.mel; crates/aztek_host/tests/procs_poly_reduce_template.mel; crates/aztek_host/tests/batch/poly_reduce_template.mel
-AEpolyRemeshTemplate		string $nodeName	AEpolyRemeshTemplate.mel	missing	
+AEpolyRemeshTemplate		string $nodeName	AEpolyRemeshTemplate.mel	done	scripts/AETemplates/AEpolyRemeshTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyRetopoTargetFaceCountChanged		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEpolyRetopoTemplate		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEpolyRetopoTemplate_New		string $node	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
@@ -1848,50 +1848,50 @@ AEpolyRetopo_FeatureTagsChanged		string $nodeName	AEpolyRetopoTemplate.mel	done	
 AEpolyRetopo_ToggleEdgesByAngle		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEpolyRetopo_ToggleSymmetry		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEpolyRetopo_ToggleUseTags		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
-AEpolySeparateTemplate		string $nodeName	AEpolySeparateTemplate.mel	missing	
-AEpolySewEdgeTemplate		string $nodeName	AEpolySewEdgeTemplate.mel	missing	
-AEpolySmartBevelTemplate		string $nodeName	AEpolySmartBevelTemplate.mel	missing	
-AEpolySmartExtrudeTemplate		string $nodeName	AEpolySmartExtrudeTemplate.mel	missing	
+AEpolySeparateTemplate		string $nodeName	AEpolySeparateTemplate.mel	done	scripts/AETemplates/AEpolySeparateTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySewEdgeTemplate		string $nodeName	AEpolySewEdgeTemplate.mel	done	scripts/AETemplates/AEpolySewEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySmartBevelTemplate		string $nodeName	AEpolySmartBevelTemplate.mel	done	scripts/AETemplates/AEpolySmartBevelTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySmartExtrudeTemplate		string $nodeName	AEpolySmartExtrudeTemplate.mel	done	scripts/AETemplates/AEpolySmartExtrudeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolySmoothFaceTemplate		string $nodeName	AEpolySmoothFaceTemplate.mel	missing	
 AEpolySmoothProxyTemplate		string $nodeName	AEpolySmoothProxyTemplate.mel	missing	
-AEpolySmoothTemplate		string $nodeName	AEpolySmoothTemplate.mel	missing	
-AEpolySoftEdgeTemplate		string $nodeName	AEpolySoftEdgeTemplate.mel	missing	
-AEpolySphProjTemplate		string $nodeName	AEpolySphProjTemplate.mel	missing	
-AEpolySphereTemplate		string $nodeName	AEpolySphereTemplate.mel	missing	
-AEpolySpinEdgeTemplate		string $nodeName	AEpolySpinEdgeTemplate.mel	missing	
+AEpolySmoothTemplate		string $nodeName	AEpolySmoothTemplate.mel	done	scripts/AETemplates/AEpolySmoothTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySoftEdgeTemplate		string $nodeName	AEpolySoftEdgeTemplate.mel	done	scripts/AETemplates/AEpolySoftEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySphProjTemplate		string $nodeName	AEpolySphProjTemplate.mel	done	scripts/AETemplates/AEpolySphProjTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySphereTemplate		string $nodeName	AEpolySphereTemplate.mel	done	scripts/AETemplates/AEpolySphereTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySpinEdgeTemplate		string $nodeName	AEpolySpinEdgeTemplate.mel	done	scripts/AETemplates/AEpolySpinEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolySplitRingTemplate		string $nodeName	AEpolySplitRingTemplate.mel	missing	
 AEpolySplitTemplate		string $nodeName	AEpolySplitTemplate.mel	missing	
-AEpolyStraightenUVBorderTemplate		string $nodeName	AEpolyStraightenUVBorderTemplate.mel	missing	
-AEpolySubdEdgeTemplate		string $nodeName	AEpolySubdEdgeTemplate.mel	missing	
+AEpolyStraightenUVBorderTemplate		string $nodeName	AEpolyStraightenUVBorderTemplate.mel	done	scripts/AETemplates/AEpolyStraightenUVBorderTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolySubdEdgeTemplate		string $nodeName	AEpolySubdEdgeTemplate.mel	done	scripts/AETemplates/AEpolySubdEdgeTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolySubdFaceTemplate		string $nodeName	AEpolySubdFaceTemplate.mel	missing	
 AEpolySuperShapeTemplate		string $nodeName	AEpolySuperShapeTemplate.mel	missing	
-AEpolyToSubdivTemplate		string $nodeName	AEpolyToSubdivTemplate.mel	missing	
-AEpolyTorusTemplate		string $nodeName	AEpolyTorusTemplate.mel	missing	
-AEpolyTransferTemplate		string $nodeName	AEpolyTransferTemplate.mel	missing	
-AEpolyTriangulateTemplate		string $nodeName	AEpolyTriangulateTemplate.mel	missing	
-AEpolyTweakTemplate		string $nodeName	AEpolyTweakTemplate.mel	missing	
-AEpolyTweakUVTemplate		string $nodeName	AEpolyTweakUVTemplate.mel	missing	
-AEpolyUVRectangleTemplate		string $nodeName	AEpolyUVRectangleTemplate.mel	missing	
+AEpolyToSubdivTemplate		string $nodeName	AEpolyToSubdivTemplate.mel	done	scripts/AETemplates/AEpolyToSubdivTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyTorusTemplate		string $nodeName	AEpolyTorusTemplate.mel	done	scripts/AETemplates/AEpolyTorusTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyTransferTemplate		string $nodeName	AEpolyTransferTemplate.mel	done	scripts/AETemplates/AEpolyTransferTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyTriangulateTemplate		string $nodeName	AEpolyTriangulateTemplate.mel	done	scripts/AETemplates/AEpolyTriangulateTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyTweakTemplate		string $nodeName	AEpolyTweakTemplate.mel	done	scripts/AETemplates/AEpolyTweakTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyTweakUVTemplate		string $nodeName	AEpolyTweakUVTemplate.mel	done	scripts/AETemplates/AEpolyTweakUVTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyUVRectangleTemplate		string $nodeName	AEpolyUVRectangleTemplate.mel	done	scripts/AETemplates/AEpolyUVRectangleTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpolyUniteTemplate		string $nodeName	AEpolyUniteTemplate.mel	missing	
 AEpolyUniteTemplateNew		string $attr	AEpolyUniteTemplate.mel	missing	
 AEpolyUniteTemplateReplace		string $attr	AEpolyUniteTemplate.mel	missing	
-AEpolyUnsmoothTemplate		string $nodeName	AEpolyUnsmoothTemplate.mel	missing	
-AEpolyWedgeFaceTemplate		string $nodeName	AEpolyWedgeFaceTemplate.mel	missing	
-AEposeInterpolatorTemplate		string $nodeName	AEposeInterpolatorTemplate.mel	missing	
-AEpositionMarkerCommon		string $nodeName	AEpositionMarkerCommon.mel	missing	
-AEpositionMarkerInclude		string $nodeName	AEpositionMarkerInclude.mel	missing	
-AEpositionMarkerTemplate		string $nodeName	AEpositionMarkerTemplate.mel	missing	
-AEpostProcessListTemplate		string $nodeName	AEpostProcessListTemplate.mel	missing	
-AEpowerDLTemplate		string $nodeName	AEpowerDLTemplate.mel	missing	
-AEpowerTemplate		string $nodeName	AEpowerTemplate.mel	missing	
-AEpremultiplyTemplate		string $node	AEpremultiplyTemplate.mel	missing	
+AEpolyUnsmoothTemplate		string $nodeName	AEpolyUnsmoothTemplate.mel	done	scripts/AETemplates/AEpolyUnsmoothTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpolyWedgeFaceTemplate		string $nodeName	AEpolyWedgeFaceTemplate.mel	done	scripts/AETemplates/AEpolyWedgeFaceTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEposeInterpolatorTemplate		string $nodeName	AEposeInterpolatorTemplate.mel	done	scripts/AETemplates/AEposeInterpolatorTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpositionMarkerCommon		string $nodeName	AEpositionMarkerCommon.mel	done	scripts/AETemplates/AEpositionMarkerCommon.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpositionMarkerInclude		string $nodeName	AEpositionMarkerInclude.mel	done	scripts/AETemplates/AEpositionMarkerInclude.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpositionMarkerTemplate		string $nodeName	AEpositionMarkerTemplate.mel	done	scripts/AETemplates/AEpositionMarkerTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpostProcessListTemplate		string $nodeName	AEpostProcessListTemplate.mel	done	scripts/AETemplates/AEpostProcessListTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpowerDLTemplate		string $nodeName	AEpowerDLTemplate.mel	done	scripts/AETemplates/AEpowerDLTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpowerTemplate		string $nodeName	AEpowerTemplate.mel	done	scripts/AETemplates/AEpowerTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEpremultiplyTemplate		string $node	AEpremultiplyTemplate.mel	done	scripts/AETemplates/AEpremultiplyTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpresetMenuForDir	int	int $numPresetsInMenu[], // arrays pass by reference string $ppath, string $node, int $callWithFullPath	showEditor.mel	done	scripts/others/showEditor.mel
-AEprimerMaterialTemplate		string $nodeName	AEprimerMaterialTemplate.mel	missing	
-AEprimitiveTemplate		string $nodeName	AEprimitiveTemplate.mel	missing	
+AEprimerMaterialTemplate		string $nodeName	AEprimerMaterialTemplate.mel	done	scripts/AETemplates/AEprimerMaterialTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEprimitiveTemplate		string $nodeName	AEprimitiveTemplate.mel	done	scripts/AETemplates/AEprimitiveTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEprojectCurveTemplate		string $nodeName	AEprojectCurveTemplate.mel	missing	
 AEprojectTangentTemplate		string $nodeName	AEprojectTangentTemplate.mel	missing	
 AEprojectionTemplate		string $nodeName	AEprojectionTemplate.mel	done	scripts/AETemplates/AEprojectionTemplate.mel; crates/aztek_host/tests/procs_ae_projection_template.rs
-AEpropagateMenuCB		string $type, string $menu, string $node	AEpropagateMenuCB.mel	missing	
+AEpropagateMenuCB		string $type, string $menu, string $node	AEpropagateMenuCB.mel	done	scripts/AETemplates/AEpropagateMenuCB.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpsdAddTreeViewItem	string	string $tree, string $item, int $layerId, string $itemParent	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
@@ -1913,8 +1913,8 @@ AEpsdFileTextureReloadReplace		string $ftn	AEpsdFileTexTemplate.mel	done	scripts
 AEpsdFileTextureViewCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpsdLinkLayerSetToTexture		string $layerSetAttr, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpsdTreeViewDblClick		string $label	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
-AEpythonDefinedTemplate	int	string $nodeType, string $nodeName	AEpythonDefinedTemplate.mel	missing	
-AEquadShadingSwitchTemplate		string $nodeName	AEquadShadingSwitchTemplate.mel	missing	
+AEpythonDefinedTemplate	int	string $nodeType, string $nodeName	AEpythonDefinedTemplate.mel	done	scripts/others/AEpythonDefinedTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
+AEquadShadingSwitchTemplate		string $nodeName	AEquadShadingSwitchTemplate.mel	done	scripts/AETemplates/AEquadShadingSwitchTemplate.mel; crates/aztek_host/tests/procs_ae_poly_templates.rs
 AEquadSwitchTemplate		string $nodeName	AEquadSwitchTemplate.mel	missing	
 AEquatAddTemplate		string $nodeName	AEquatAddTemplate.mel	missing	
 AEquatConjugateTemplate		string $nodeName	AEquatConjugateTemplate.mel	missing	

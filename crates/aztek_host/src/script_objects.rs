@@ -849,7 +849,17 @@ fn editor_template(a: &Args) -> CmdResult {
         m.insert("attrs".to_string(), json!(parts.get(2..).map(<[String]>::to_vec).unwrap_or_default()));
         push(m);
     } else if let Some(v) = a.get("dimControl") {
-        let parts = strings(Some(v));
+        // -dimControl takes the node, the attribute and the state, as the reference documents. The
+        // flag may carry one of them and the rest may be positional, so both are read.
+        let mut parts = strings(Some(v));
+        if parts.len() < 3 {
+            for p in &a.positional {
+                match p {
+                    Value::Array(x) => parts.extend(x.iter().map(text)),
+                    o => parts.push(text(o)),
+                }
+            }
+        }
         let mut m = item("dim");
         m.insert("node".to_string(), json!(parts.first().cloned().unwrap_or_default()));
         m.insert("attr".to_string(), json!(parts.get(1).cloned().unwrap_or_default()));

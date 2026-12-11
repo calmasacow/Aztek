@@ -1,0 +1,20 @@
+// AEpolyPlatonicTemplate: the Attribute Editor page for the polyPlatonic node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyPlatonicTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Poly Platonic History" -collapse 0;
+	editorTemplate -addControl "primitive";
+	editorTemplate -addControl "subdivisionMode";
+	editorTemplate -addControl "subdivisions";
+	editorTemplate -addControl "radius";
+	editorTemplate -addControl "heightBaseline";
+	editorTemplate -addControl "sphericalInflation";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

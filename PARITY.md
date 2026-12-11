@@ -6734,6 +6734,16 @@ scenes: the same picture but for line edges.
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ae_vr_override_flags.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_vr_override_flags.mel`. Unchecked against the reference.
 
+- 11/12/2026: the single-procedure Attribute Editor template batch (100 procedures): the polygon histories,
+  primitives, projections, UV and colour edits, the point-on-surface information, pole-vector constraint, position
+  marker, pose interpolator, post-process list, power, premultiply, primer material, primitive and quad shading-switch
+  pages. Every page lays out its sections and controls in the reference order, the bevel and smart-bevel change
+  callbacks dim their dependent rows, the connection menu lists the node's input or output pairs, and the Python page
+  request is remembered. The host bundles no base-page or custom-control helpers, so a missing include is skipped and a
+  custom control falls back to a plain control; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_poly_templates.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_poly_templates.mel`. Unchecked against the reference.
+
 ## Evaluation Manager HUD
 
 07/12/2026. The evaluation shelf callbacks set evaluation mode, evaluator and manipulation settings. The HUD toggles save visibility preferences and update existing script-created blocks. Aztek does not create the reference's evaluation or cache HUD blocks at startup. The deformer evaluator uses Aztek's existing evaluation path.

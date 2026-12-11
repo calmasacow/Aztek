@@ -1,0 +1,32 @@
+// AEpolyToSubdivTemplate: the Attribute Editor page for the polyToSubdiv node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyToSubdivTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	string $inputPolymesh = ("Input Polymesh");
+	editorTemplate -beginLayout ("Poly To Subdiv History") -collapse false;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \""+$inputPolymesh+"\"") ("AEinputReplace \""+$inputPolymesh+"\"") "inMesh";
+	} else {
+		editorTemplate -addControl "inMesh";
+	}
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("UVs");
+	editorTemplate -label ("UVTreatment") -addControl "uvTreatment";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Options");
+	editorTemplate -label ("Max Base Mesh Faces") -addControl "maxPolyCount";
+	editorTemplate -addControl "maxEdgesPerVert";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -suppress "outSubdiv";
+	editorTemplate -suppress "applyMatrixToResult";
+	editorTemplate -suppress "absolutePosition";
+	editorTemplate -suppress "maxPolyCount";
+	editorTemplate -suppress "maxEdgesPerVert";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,45 @@
+// AEpropagateMenuCB: fills the input or output connection menu for a node. $type is "-backward"
+// (inputs) or "-forward" (outputs); $menu is the popup menu to fill, or empty to jump straight to
+// the only connected node; $node is the node. showEditorExact is absent here, so the jump records
+// the node in an option variable instead (docs/SCRIPT_GAPS.md).
+
+global proc AEpropagateMenuCB(string $type, string $menu, string $node)
+{
+	int $upstream = ($type == "-backward");
+	string $pairs[];
+	if ($upstream)
+		$pairs = `listConnections -source true -destination false -connections true -plugs true $node`;
+	else
+		$pairs = `listConnections -source false -destination true -connections true -plugs true $node`;
+
+	if ($menu == "") {
+		if (size($pairs) >= 2) {
+			string $parts[];
+			tokenize $pairs[1] "." $parts;
+			if (`exists showEditorExact`)
+				showEditorExact $parts[0];
+			else
+				optionVar -stringValue AEpropagateMenuNode $parts[0];
+		}
+		return;
+	}
+
+	setParent -menu $menu;
+	catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+	for ($i = 0; $i + 1 < size($pairs); $i += 2) {
+		string $mine[], $theirs[];
+		tokenize $pairs[$i] "." $mine;
+		tokenize $pairs[$i + 1] "." $theirs;
+		string $label = "";
+		if ($upstream)
+			$label = $mine[1] + " -> " + $pairs[$i + 1];
+		else
+			$label = $pairs[$i + 1] + " -> " + $mine[1];
+		string $command = "";
+		if (`exists showEditorExact`)
+			$command = "showEditorExact " + $theirs[0];
+		else
+			$command = "optionVar -stringValue AEpropagateMenuNode \"" + $theirs[0] + "\"";
+		menuItem -label $label -command $command;
+	}
+}

@@ -1,0 +1,13 @@
+// AEpowerDLTemplate: the Attribute Editor page for the double-precision power utility node. It
+// shows the node's two inputs, like the single-precision page.
+
+global proc AEpowerDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Power" -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -addControl "exponent";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

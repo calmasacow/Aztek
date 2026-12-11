@@ -1,0 +1,15 @@
+// AEpolyNormalTemplate: the Attribute Editor page for the polyNormal node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyNormalTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "normalMode";
+	editorTemplate -label ("Reverse User Normals") -addControl "userNormalMode";
+	editorTemplate -suppress "inputComponents";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,19 @@
+// AEpolySmartExtrudeTemplate: the Attribute Editor page for the polySmartExtrude node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolySmartExtrudeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Attributes") -collapse 0;
+	editorTemplate -addControl "translate";
+	editorTemplate -addControl "pivot";
+	editorTemplate -addControl "pivotOrientation";
+	editorTemplate -addControl "interactiveUpdate";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

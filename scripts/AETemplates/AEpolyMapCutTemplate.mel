@@ -1,0 +1,16 @@
+// AEpolyMapCutTemplate: the Attribute Editor page for the polyMapCut node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyMapCutTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Map Cut History") -collapse 0;
+	editorTemplate -label ("Poly Map Cut Open Ratio") -addControl "moveRatio";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "worldSpace";
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

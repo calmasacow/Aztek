@@ -1,0 +1,50 @@
+// AEpolySmartBevelTemplate: the Attribute Editor page for the polySmartBevel node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc aeBevelFilterByAngleChanged(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".filterEdgesByAngle")`);
+	editorTemplate -dimControl $nodeName "filterAngle" ($on == 0);
+}
+
+global proc AEpolySmartBevelTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Smart Bevel History") -collapse 0;
+	editorTemplate -addControl "width";
+	editorTemplate -addControl "segments";
+	editorTemplate -addControl "depth";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Poly Smart Bevel Filter") -collapse 0 -beginNoOptimize;
+	editorTemplate -label ("Filter By Selection Label") -addControl "filterEdgesBySelection";
+	editorTemplate -label ("Filter Hard Edges Label") -addControl "filterHardEdges";
+	editorTemplate -label ("Filter By Angle Label") -addControl "filterEdgesByAngle" "aeBevelFilterByAngleChanged";
+	editorTemplate -label ("Filter Angle Label") -addControl "filterAngle";
+	editorTemplate -endLayout -endNoOptimize;
+	editorTemplate -beginLayout ("Poly Smart Bevel Smoothing") -collapse 0 -beginNoOptimize;
+	editorTemplate -label ("Along Edge Sequece Smoothing Label") -addControl "alongEdgeSequenceSmoothing";
+	editorTemplate -label ("Poly Smart Bevel Edge Hard Label") -addControl "setPerimeterHard";
+	editorTemplate -label ("Poly Smart Bevel Threshold Label") -addControl "smoothingThreshold";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "filterFromSmoothing";
+	editorTemplate -suppress "filterEdgesByMaxAngle";
+	editorTemplate -suppress "filterMaxAngle";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -suppress "limitWidth";
+	editorTemplate -suppress "maxSafeWidth";
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "sequenceSmoothingIterationLimit";
+	editorTemplate -suppress "normalSmoothingIterationLimit";
+	editorTemplate -suppress "safeWidthLimitBoundingBox";
+	editorTemplate -suppress "safeWidthLimitMeshBoundary";
+	editorTemplate -suppress "safeWidthLimitConvex";
+	editorTemplate -suppress "safeWidthLimitHardIslands";
+	editorTemplate -suppress "safeWidthLimitBinarySearch";
+	editorTemplate -endScrollLayout;
+}

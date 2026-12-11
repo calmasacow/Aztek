@@ -1,0 +1,30 @@
+// AEpolyContourProjTemplate: the Attribute Editor page for the polyContourProj node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyContourProjTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Contour Stretch Projection Attributes") -collapse 0;
+	editorTemplate -addControl "method";
+	editorTemplate -addControl "userDefinedCorners";
+	editorTemplate -suppress "cornerVertices";
+	editorTemplate -beginLayout ("Curve Attributes") -collapse 1;
+	editorTemplate -addControl "smoothness0";
+	editorTemplate -addControl "smoothness1";
+	editorTemplate -addControl "smoothness2";
+	editorTemplate -addControl "smoothness3";
+	editorTemplate -addControl "offset0";
+	editorTemplate -addControl "offset1";
+	editorTemplate -addControl "offset2";
+	editorTemplate -addControl "offset3";
+	editorTemplate -addControl "flipRails";
+	editorTemplate -addControl "reduceShear";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,13 @@
+// AEpolyModifierInclude: an Attribute Editor page helper. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyModifierInclude(string $nodeName)
+{
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "inputComponentsConnection";
+	editorTemplate -suppress "useInputComp";
+	editorTemplate -suppress "uvSetName";
+	if (`exists AEpolyBaseTemplate`)
+		AEpolyBaseTemplate($nodeName);
+}

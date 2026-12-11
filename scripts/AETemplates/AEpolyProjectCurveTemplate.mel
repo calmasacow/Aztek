@@ -1,0 +1,33 @@
+// AEpolyProjectCurveTemplate: the Attribute Editor page for the polyProjectCurve node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyProjectCurveTemplate(string $nodeName)
+{
+	string $inputCurve = ("Input Curve");
+	string $inputMesh = ("Input Mesh");
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Project Curve History") -collapse 0;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+	} else {
+		editorTemplate -addControl "inputCurve";
+	}
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \""+$inputMesh+"\"") ("AEinputReplace \""+$inputMesh+"\"") "inputMesh";
+	} else {
+		editorTemplate -addControl "inputMesh";
+	}
+	editorTemplate -addControl "direction";
+	editorTemplate -addControl "pointsOnEdges";
+	editorTemplate -addControl "automatic";
+	editorTemplate -addControl "curveSamples";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "tolerance";
+	editorTemplate -suppress "inputMatrix";
+	editorTemplate -suppress "curvePoints";
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

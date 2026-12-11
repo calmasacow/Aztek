@@ -1,0 +1,29 @@
+// AEpolyColorModTemplate: the Attribute Editor page for the polyColorMod node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyColorModTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Color Modifier Node") -collapse 0;
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -addControl "baseColorName";
+	editorTemplate -label (("H")) -addControl "huev";
+	editorTemplate -label (("S")) -addControl "satv";
+	editorTemplate -label (("V")) -addControl "value";
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName+".intensityScale");
+	editorTemplate -beginLayout ("Color Channel Modifiers") -collapse 1;
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName+".redScale");
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName+".greenScale");
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName+".blueScale");
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName+".alphaScale");
+	editorTemplate -endLayout;
+	editorTemplate -endScrollLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

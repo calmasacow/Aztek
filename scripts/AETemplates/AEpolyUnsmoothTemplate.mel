@@ -1,0 +1,18 @@
+// AEpolyUnsmoothTemplate: the Attribute Editor page for the polyUnsmooth node. The sections and controls are the node interface; a base page
+// or custom control this build lacks is skipped or shown as a plain control, and the gap is
+// recorded in docs/SCRIPT_GAPS.md.
+
+global proc AEpolyUnsmoothTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Unsmooth History") -collapse 0;
+	editorTemplate -addControl "keepOriginal";
+	editorTemplate -label ("Unsmooth Division Levels") -ann ("Unsmooth Division Levels Annotation") -addControl "divisionLevels";
+	editorTemplate -endLayout;
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+	editorTemplate -suppress "maxTriangleCount";
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
