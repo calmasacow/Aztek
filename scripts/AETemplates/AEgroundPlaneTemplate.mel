@@ -1,0 +1,7 @@
+// AEgroundPlaneTemplate: a ground plane is shown through the sketch plane page.
+
+global proc AEgroundPlaneTemplate(string $nodeName)
+{
+	if (`exists AEsketchPlaneTemplate`)
+		AEsketchPlaneTemplate($nodeName);
+}

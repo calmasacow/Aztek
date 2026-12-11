@@ -1,0 +1,7 @@
+// AEgoToConnected: selects the node a connection menu entry names.
+
+global proc AEgoToConnected(string $connected)
+{
+	select $connected;
+	editSelected;
+}

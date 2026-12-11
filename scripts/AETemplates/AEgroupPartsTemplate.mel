@@ -1,0 +1,16 @@
+// AEgroupPartsTemplate: the three component inputs of groupParts and its group id.
+
+global proc AEgroupPartsTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Group Parts Attributes") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Geometry\"" "AEinputReplace \"Input Geometry\"" "inputGeometry";
+	editorTemplate -callCustom "AEinputNew \"Input Components\"" "AEinputReplace \"Input Components\"" "inputComponents";
+	editorTemplate -callCustom "AEinputNew \"Remove Components\"" "AEinputReplace \"Remove Components\"" "inputRemoveComponent";
+	editorTemplate -addControl "groupId";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

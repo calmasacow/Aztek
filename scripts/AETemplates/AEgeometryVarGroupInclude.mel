@@ -1,0 +1,7 @@
+// AEgeometryVarGroupInclude: the base geometry var group page.
+
+global proc AEgeometryVarGroupInclude(string $nodeName)
+{
+	if (`exists AEbaseGeometryVarGroupTemplate`)
+		AEbaseGeometryVarGroupTemplate($nodeName);
+}

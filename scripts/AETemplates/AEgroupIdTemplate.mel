@@ -1,0 +1,10 @@
+// AEgroupIdTemplate: the groupId page, which only has the depend-node rows.
+
+global proc AEgroupIdTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

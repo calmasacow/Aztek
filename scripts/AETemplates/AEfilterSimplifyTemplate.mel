@@ -1,0 +1,18 @@
+// AEfilterSimplifyTemplate: the page for filterSimplify, with its five
+// tolerance and duplicate controls.
+
+global proc AEfilterSimplifyTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Simplify Filter") -collapse 0;
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "timeTolerance";
+	editorTemplate -addControl "minTimeStep";
+	editorTemplate -addControl "maxTimeStep";
+	editorTemplate -addControl "allowDuplicates";
+	AEfilterCommon($nodeName);
+	editorTemplate -endLayout;
+	AEfilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

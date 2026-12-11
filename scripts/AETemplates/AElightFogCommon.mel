@@ -1,0 +1,10 @@
+// AElightFogCommon: the colour, density and drop-off rows of light fog.
+
+global proc AElightFogCommon(string $nodeName)
+{
+	editorTemplate -addControl "color";
+	editorTemplate -addControl "density";
+	editorTemplate -addControl "colorBasedTransparency";
+	editorTemplate -interruptOptimize;
+	editorTemplate -addControl "fastDropOff";
+}

@@ -1,0 +1,17 @@
+// AEinsertKnotCurveTemplate: the knot insertion history of a curve.
+
+global proc AEinsertKnotCurveTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Insert Knot Curve History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Curve\"" "AEinputReplace \"Input Curve\"" "inputCurve";
+	editorTemplate -addControl "insertBetween";
+	editorTemplate -addControl "addKnots";
+	editorTemplate -addControl "parameter";
+	editorTemplate -addControl "numberOfKnots";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

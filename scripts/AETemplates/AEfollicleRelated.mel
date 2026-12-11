@@ -1,0 +1,21 @@
+// AEfollicleRelated: the start and rest curves feeding a follicle and the hair
+// system its output reaches. The follicle is repeated at the end so the editor
+// opens its own tab.
+
+global proc string[] AEfollicleRelated(string $node)
+{
+	string $related[];
+	string $start = sourceNodeNameFromConnection($node + ".startPosition");
+	if ($start != "" && `getAttr ($start + ".intermediateObject")` == 0)
+		$related[size($related)] = $start;
+	string $rest = sourceNodeNameFromConnection($node + ".restPosition");
+	if ($rest != "" && `getAttr ($rest + ".intermediateObject")` == 0)
+		$related[size($related)] = $rest;
+	string $hair = destinationNodeNameFromConnection($node + ".outHair");
+	if ($hair != "")
+		$related[size($related)] = $hair;
+	int $n = size($related);
+	$related[$n] = $node;
+	$related[$n + 1] = $node;
+	return $related;
+}

@@ -1,0 +1,10 @@
+// AEikSCsolverTemplate: the SC IK solver page.
+
+global proc AEikSCsolverTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	AEikSolverCommon($nodeName);
+	AEikSolverInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

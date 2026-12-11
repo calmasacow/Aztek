@@ -1,0 +1,14 @@
+// AEhardenPointTemplate: the input curve and multiplicity of hardenPoint.
+
+global proc AEhardenPointTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Harden Point History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Curve\"" "AEinputReplace \"Input Curve\"" "inputCurve";
+	editorTemplate -addControl "multiplicity";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

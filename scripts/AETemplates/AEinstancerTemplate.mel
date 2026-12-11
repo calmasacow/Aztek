@@ -1,0 +1,25 @@
+// AEinstancerTemplate: the instancing mode, cycles and input points of a particle
+// instancer.
+
+global proc AEinstancerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Instancer") -collapse 0;
+	editorTemplate -addControl "rotationAngleUnits";
+	editorTemplate -addControl "rotationOrder";
+	editorTemplate -addControl "levelOfDetail";
+	editorTemplate -addControl "cycle";
+	editorTemplate -addControl "cycleStepUnit";
+	editorTemplate -addControl "cycleStep";
+	editorTemplate -addControl "displayPercentage";
+	editorTemplate -callCustom "AEinstancerNew" "AEinstancerReplace" "inputPoints";
+	editorTemplate -endLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "inputHierarchy";
+	editorTemplate -suppress "nodeVisibility";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

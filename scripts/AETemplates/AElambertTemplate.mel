@@ -1,0 +1,23 @@
+// AElambertTemplate: the lambert material page.
+
+global proc AElambertTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	if (`exists AElambertCommon`)
+		AElambertCommon($nodeName);
+	AElambertCommon2($nodeName);
+	editorTemplate -beginLayout("Raytrace Options");
+	AElambertCommonRaytraceOptions($nodeName);
+	editorTemplate -endLayout;
+	AElambertCommonInclude($nodeName);
+	if (`exists isLegacyViewportEnabled` && isLegacyViewportEnabled()) {
+		editorTemplate -beginLayout("Hardware Texturing") -collapse 1;
+		if (`exists AEhardwareTextureTemplate`)
+			AEhardwareTextureTemplate($nodeName, "color transparency ambientColor incandescence normalCamera diffuse translucence");
+		editorTemplate -endLayout;
+	}
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

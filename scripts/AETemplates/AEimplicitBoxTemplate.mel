@@ -1,0 +1,12 @@
+// AEimplicitBoxTemplate: the implicit box page.
+
+global proc AEimplicitBoxTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Implicit Box Attributes") -collapse 0;
+	AEimplicitBoxCommon($nodeName);
+	editorTemplate -endLayout;
+	AEimplicitBoxInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
