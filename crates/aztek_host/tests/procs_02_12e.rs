@@ -453,6 +453,31 @@ fn match_transformation_procedures() {
 }
 
 #[test]
+fn match_rotation_options_save_and_apply_only_requested_axes() {
+    let mut c = Core::new();
+    ok(&mut c, "performMatchRotate 1; performMatchRotateSetup matchRotateOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchRotateAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchRotateChecks;"), json!(false));
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchRotateAll; checkBoxGrp -e -v2 1 matchRotateChecks;");
+    ok(&mut c, "spaceLocator -n mover; spaceLocator -n goal; rotate 15 25 35 goal; select -r mover goal;");
+    ok(&mut c, "performMatchRotateCallback matchRotateOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchRotate 2;"), json!("matchTransform -rotationY"));
+    assert_eq!(ok(&mut c, "getAttr mover.r;"), json!([0.0, 0.0, 0.0]));
+    ok(&mut c, "performMatchRotateCallback matchRotateOptions 1;");
+    let rotation = ok(&mut c, "getAttr mover.r;");
+    for (actual, expected) in rotation.as_array().unwrap().iter().zip([0.0, 25.0, 0.0]) {
+        assert!((actual.as_f64().unwrap() - expected).abs() < 1e-5, "{rotation}");
+    }
+    ok(&mut c, "checkBoxGrp -e -v2 0 matchRotateChecks; performMatchRotateCallback matchRotateOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchRotate 2;"), json!(""));
+    assert_eq!(ok(&mut c, "getAttr mover.r;"), rotation);
+    ok(&mut c, "performMatchRotateSetup matchRotateOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchRotateAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchRotateChecks;"), json!(false));
+    assert_eq!(ok(&mut c, "performMatchRotate 2;"), json!("matchTransform -rotation"));
+}
+
+#[test]
 fn go_to_bind_pose_procedure() {
     let mut c = Core::new();
     assert_eq!(ok(&mut c, "performGotoBindPose 2;"), json!("doGotoBindPoseArgList 1 { }"));
