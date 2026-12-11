@@ -36,7 +36,7 @@ fn type_name(proc_name: &str) -> Option<String> {
 #[test]
 fn every_ledger_procedure_is_defined_and_loads() {
     let rows = rows();
-    assert!(rows.len() >= 88, "the batch ledger rows: {}", rows.len());
+    assert!(rows.len() >= 89, "the batch ledger rows: {}", rows.len());
     let mut c = Core::new();
     ok(&mut c, "source uiRes; source azMenuHelpers;");
     for row in &rows {
@@ -155,6 +155,11 @@ fn unused_shading_groups_and_materials_are_deleted() {
     assert!(deleted >= 1, "deleted {deleted}");
     assert_eq!(ok(&mut c, "objExists emptySG;").as_bool(), Some(false));
     assert_eq!(ok(&mut c, "objExists looseBlinn;").as_bool(), Some(false));
+}
+
+fn strs(c: &mut Core, src: &str) -> Vec<String> {
+    ok(c, src).as_array().unwrap_or_else(|| panic!("{src} is not an array"))
+        .iter().map(|v| v.as_str().unwrap_or("").to_string()).filter(|s| !s.is_empty()).collect()
 }
 
 fn menu_labels(c: &mut Core, menu: &str) -> Vec<String> {
@@ -315,4 +320,15 @@ fn the_eps_writer_options_round_trip() {
     ok(&mut c, "EPSFileOptions(\"epsCol\", \"query\", \"\", \"epsResult\");");
     assert_eq!(text(&mut c, "global string $gEpsResult; $gEpsResult;"), "sc=1.5;group=0");
     assert_eq!(int(&mut c, "EPSFileOptions(\"epsCol\", \"unknown\", \"\", \"epsResult\");"), 0);
+}
+
+#[test]
+fn the_primitive_menu_builds_from_the_create_menu() {
+    let mut c = Core::new();
+    ok(&mut c, "source azMenuHelpers; source ModCreateMenu; source ModPrimitivesMenu;");
+    ok(&mut c, "window primWin; menu -parent primWin primMenu; ModPrimitivesMenu(\"primMenu\");");
+    let labels = menu_labels(&mut c, "primMenu");
+    for wanted in ["Polygon Primitives", "NURBS Primitives", "Lights", "Cameras", "Curve Tools"] {
+        assert!(labels.iter().any(|l| l == wanted), "{wanted}: {labels:?}");
+    }
 }

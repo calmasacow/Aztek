@@ -2989,7 +2989,7 @@ ModCurvesMenu		string $parent	ModCurvesMenu.mel	done	scripts/startup/ModCurvesMe
 ModEditCurvesMenu		string $parent	ModEditCurvesMenu.mel	done	scripts/startup/ModEditCurvesMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModEditSurfacesMenu		string $parent	ModEditSurfacesMenu.mel	done	scripts/startup/ModEditSurfacesMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModObjectsMenu		string $parent	ModObjectsMenu.mel	done	scripts/startup/ModObjectsMenu.mel; crates/aztek_host/tests/procs_mod_objects_menu.rs
-ModPrimitivesMenu		string $parent	ModPrimitivesMenu.mel	missing	
+ModPrimitivesMenu		string $parent	ModPrimitivesMenu.mel	done	scripts/startup/ModPrimitivesMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModSceneAssemblySubMenuItems		string $parent	ModCreateMenu.mel	missing	
 ModelEdMenu		string $panelName	ModelEdMenu.mel	done	scripts/others/ModelEdMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModelingCurvesMenu		string $parent	ModelingCurvesMenu.mel	done	scripts/startup/ModelingCurvesMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
