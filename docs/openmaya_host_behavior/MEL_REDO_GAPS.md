@@ -11,48 +11,43 @@ procedure is ticked in `parity/mel_procs.tsv`: blocked rows stay `missing`, out-
 `n/a` with the folder or plug-in named in the evidence.
 
 Of 1435 ledger rows across the 18 issues,
-829 are done, 567 are missing on a host feature below and 39 are n/a.
+1013 are done, 375 are missing on a host feature below and 47 are n/a.
 
-Two issues are complete: **1872** (100/100) and **1905** (64/64). Issue #1874 was already merged
-from the earlier work. The rest keep their blocked rows open.
+Five issues are complete: **1872** (100/100), **1876** (92 done, 9 n/a), **1905** (64/64),
+**1910** (64/64) and **1914** (47 done, 4 n/a). Issue #1874 was already merged from the earlier work. The rest keep their
+blocked rows open.
 
 ## Issue states
 
 | Issue | Rows | Done | Missing | n/a | State |
 | --- | ---: | ---: | ---: | ---: | --- |
 | #1872 | 100 | 100 | 0 | 0 | complete |
-| #1876 | 101 | 90 | 3 | 8 | partial, host-blocked |
-| #1880 | 99 | 0 | 99 | 0 | untouched |
+| #1876 | 101 | 92 | 0 | 9 | complete |
+| #1880 | 99 | 70 | 26 | 3 | partial, host-blocked |
 | #1882 | 100 | 76 | 24 | 0 | partial, host-blocked |
 | #1883 | 99 | 77 | 22 | 0 | partial, host-blocked |
-| #1885 | 100 | 58 | 37 | 5 | partial, host-blocked |
+| #1885 | 100 | 64 | 31 | 5 | partial, host-blocked |
 | #1889 | 99 | 59 | 19 | 21 | partial, host-blocked |
-| #1895 | 116 | 46 | 70 | 0 | partial, host-blocked |
-| #1896 | 110 | 49 | 61 | 0 | partial, host-blocked |
+| #1895 | 116 | 53 | 63 | 0 | partial, host-blocked |
+| #1896 | 110 | 70 | 40 | 0 | partial, host-blocked |
 | #1901 | 80 | 65 | 10 | 5 | partial, host-blocked |
 | #1905 | 64 | 64 | 0 | 0 | complete |
-| #1908 | 60 | 12 | 48 | 0 | partial, host-blocked |
-| #1910 | 64 | 8 | 56 | 0 | partial, host-blocked |
-| #1911 | 64 | 8 | 56 | 0 | partial, host-blocked |
-| #1913 | 64 | 32 | 32 | 0 | partial, host-blocked |
-| #1914 | 51 | 49 | 2 | 0 | partial, host-blocked |
+| #1908 | 60 | 16 | 44 | 0 | partial, host-blocked |
+| #1910 | 64 | 64 | 0 | 0 | complete |
+| #1911 | 64 | 0 | 64 | 0 | untouched |
+| #1913 | 64 | 60 | 4 | 0 | partial, host-blocked |
+| #1914 | 51 | 47 | 0 | 4 | complete |
 | #1933 | 32 | 14 | 18 | 0 | partial, host-blocked |
 | #1937 | 32 | 22 | 10 | 0 | partial, host-blocked |
 
 ## Host features landed by the redo
 
-- `collision`: a native command making a collider with resilience, friction and offset; the
-  Dynamics execute procedures use it.
-- The shared option-box flow (`getOptionBox`, `setOptionBoxTitle`, `setOptionBoxCommandName`,
-  `setOptionBoxHelpTag`, `showOptionBox`, `hideOptionBox`) used by the ported `perform*` scripts.
-- `nBase` (cloth, particles, rigid, collider, constraint) and `dynBase` (field, emitter, collider)
-  type families in `ls -type`/`nodeType`; `ls -selection -type` also returns the shapes of
-  selected transforms.
-- `cameraSet`: a node with the `cameraLayer` multi (camera, sceneData, active, order, clearDepth).
-- `lodGroup`: a transform node with distance, threshold and percentageThreshold arrays and
-  `useScreenHeightPercentage`/`displayLevelOfDetail`.
-- `loadPluginLanguageResources`: sources a plug-in `.pres.mel` when present and succeeds when the
-  install ships none.
+- `collision`: a native command making a collider with resilience, friction and offset.
+- The shared option-box flow used by the ported `perform*` scripts.
+- `nBase` and `dynBase` type families; `ls -selection -type` also returns selected transforms' shapes.
+- `cameraSet` with the `cameraLayer` multi; `lodGroup` with its threshold arrays.
+- `loadPluginLanguageResources`, `setObjectPickMask`, the channel-box unlock/break commands, the MayaStar
+  runtime wrappers, `doPasteClipArgList` and the selection-conversion commands.
 
 ## Host features still missing
 
@@ -66,7 +61,7 @@ nucleus/nCloth/nComponent/nConstraint attributes, `nBase` data, `filterNucleusNo
 
 ### Goals, soft bodies and springs
 
-the `goal` command and solver attraction, the `spring` node and command (`restLengthPS`, `stiffnessPS`, `dampingPS`), soft-body creation.
+the `goal` command and solver attraction, the `spring` node and command, soft-body creation.
 
 ### HumanIK (HIK)
 
@@ -86,7 +81,7 @@ clip editor, colour set editor, component editor, Visor, Hypergraph windows, min
 
 ### Paint data and paint contexts
 
-`makePaintable`, `getNMeshToPaint`, painted-component selection, `texMultiStitch`, Artisan stamp/profile helpers, paint attribute maps.
+`makePaintable`, `getNMeshToPaint`, painted-component selection, `texMultiStitch`, Artisan stamp/profile helpers, the 3D Paint tool and context.
 
 ### MASH plug-in
 
@@ -98,18 +93,18 @@ clip editor, colour set editor, component editor, Visor, Hypergraph windows, min
 
 ### Other host data
 
-wire `.ws` curve-matrix connections, ramp child `attributeQuery`, mesh `uvSet[].uvSetName` arrays, proxy references, `shadingNetworkCompare` queries, tool-settings location, `updateIKFKState` goal/collision variants.
+wire `.ws` connections, ramp child `attributeQuery`, `uvSet[].uvSetName` arrays, proxy references, `shadingNetworkCompare` queries, tool-settings location.
 
 ## Per-issue blocked rows (as recorded by the redo)
 
-Some notes say only "missing dependency": those need dependency triage before they are treated as host
-gaps. The rest name the missing command, node or engine feature.
+Only rows still `missing` on the issue branch are listed.
 
-### #1876
+### #1880
 
-- `others/MASHexecuteProc.mel` (MASHexecuteProc): **MASH plug-in** — The procedure only dispatches a MASH command after loading the MASH plug-in, which this build does not ship.
-- `others/NClothPaintCallback.mel` (NClothPaintCallback): **artAttrPaintInstSelectAllDN** — The callback activates a paint attribute and then selects every painted component through this missing command.
-- `others/NComponentPaintCallback.mel` (NComponentPaintCallback): **artAttrPaintInstSelectAllDN** — The callback activates a paint attribute and then selects every painted component through this missing command.
+- `others/createNurbsCylinderValues.mel` (createNurbsCylinderValues): **createNurbsCylinderCtx tool context** — the NURBS primitive context and its live options are not implemented
+### #1882
+
+- `others/dynConnectToTime.mel` (dynConnectToTime): **particle/nParticle currentTime attribute** — the dynamics shapes have no currentTime plug for time1.outTime to drive
 ### #1883
 
 - `others/getGeometriesToCache.mel` (getGeometriesToCache): **findExistingCaches / cacheFile** — The procedure collects cache geometry from cache nodes, and neither command exists here.
@@ -136,15 +131,11 @@ gaps. The rest name the missing command, node or engine feature.
 - `others/hairUpdateUVSets.mel` (hairUpdateUVSets): **uvSet[].uvSetName on shapes** — Mesh shapes here do not expose the uvSetName array attributes the update writes.
 ### #1885
 
-- `others/manipPivotReset.mel` (manipPivotReset): **manipPivot -query -resetMode** — the reset-centre versus zero-pivot choice cannot be read
 - `others/nurbsPrimitiveCap.mel` (nurbsPrimitiveCap): **makeNurbCylinder .bcc/.tcc curves** — the host's cylinder maker exposes no boundary curves to revolve into caps
 - `others/mayaRenderDiagnostics.mel` (mayaRenderDiagnostics): **ScriptEditor command** — the reference opens the Script Editor before running the diagnostics procedure
 - `others/manipMoveOptionsPopup.mel` (manipMoveOptionsPopup): **missing dependency** — the reference procedure needs a command or helper this host does not have
-- `others/manipMoveValues.mel` (manipMoveValues): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/manipRotateOptionsPopup.mel` (manipRotateOptionsPopup): **missing dependency** — the reference procedure needs a command or helper this host does not have
-- `others/manipRotateValues.mel` (manipRotateValues): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/manipScaleOptionsPopup.mel` (manipScaleOptionsPopup): **missing dependency** — the reference procedure needs a command or helper this host does not have
-- `others/manipScaleValues.mel` (manipScaleValues): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/mayaBatchRender.mel` (mayaBatchRender): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/mayaBatchRenderProcedure.mel` (mayaBatchRenderProcedure): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/mayaClockDemo.mel` (mayaClockDemo): **missing dependency** — the reference procedure needs a command or helper this host does not have
@@ -157,7 +148,6 @@ gaps. The rest name the missing command, node or engine feature.
 - `others/meshHeight.mel` (meshHeight): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/modelingToolkitValues.mel` (modelingToolkitValues): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/moveCacheToInput.mel` (moveCacheToInput): **missing dependency** — the reference procedure needs a command or helper this host does not have
-- `others/moveKeyProperties.mel` (moveKeyProperties): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/mtk_initToolOptions.mel` (mtk_initToolOptions): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/mtk_saveToolOptions.mel` (mtk_saveToolOptions): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/nClothConvertOutput.mel` (nClothConvertOutput): **missing dependency** — the reference procedure needs a command or helper this host does not have
@@ -167,18 +157,17 @@ gaps. The rest name the missing command, node or engine feature.
 - `others/normalizeCurve.mel` (normalizeCurve): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/normalizeCurves.mel` (normalizeCurves): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/numericalInput.mel` (numericalInput): **missing dependency** — the reference procedure needs a command or helper this host does not have
-- `others/nurbsToggleEditUVMode.mel` (nurbsToggleEditUVMode): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `others/objectColorPalette.mel` (objectColorPalette): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `startup/menuItemToShelf.mel` (menuItemToShelf): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `startup/openEvaluationToolkit.mel` (openEvaluationToolkit): **missing dependency** — the reference procedure needs a command or helper this host does not have
 - `startup/openQuickRigUI.mel` (openQuickRigUI): **missing dependency** — the reference procedure needs a command or helper this host does not have
+- `others/modelingToolkitPluginInitStrings.mel` (modelingToolkitPluginInitStrings): **registerPluginResource** — the toolkit resource registrations need registerPluginResource, which is still missing
 ### #1895
 
 - `AETemplates/AEspringEditComponent.mel` (AEspringEditComponent): **spring command** — the host has no spring node, so the component editor cannot read or set restLengthPS/stiffnessPS/dampingPS
 - `startup/PolygonsColorMenu.mel` (PolygonsColorMenu): **createBakeSet, assignBakeSet, bakeSetTypesSuitableFor** — the bake set node types and their commands are missing
-- `others/artAttrColorPerVertexCallback.mel` (artAttrColorPerVertexCallback): **artisanCallback.mel, artAttrCallback.mel, artAttrSelectedColorChannel** — the paint context and its option sources are not bundled
 - `others/artisanProperties.mel` (artisanCreateAttrMapFrame): **toolPropertyWindow -query -location** — the headless tool settings has no location to parent the sheet to
-- `others/artisanValues.mel` (artisanBrushValues): **artisanToolConfigurations.mel, artUpdateStampProfile** — tool settings sheet and update helpers are missing
+- `others/artisanValues.mel` (artisanBrushValues): **toolPropertyWindow -query -location** — the headless tool settings has no location to parent the sheet to
 - `others/batchRenderWindow.mel` (batchRenderWindow): **batchRender, currentRenderer, createBatchRenderOptionsLayout** — the batch renderer and its options layout are missing
 - `others/clipEditorPanel.mel` (clipEditorPanel): **clipEditorPanel command** — the host has no clip editor panel
 - `others/colorSetEditor.mel` (colorSetEditor): **colorSetEditor command** — the host has no colour set editor command
@@ -186,13 +175,10 @@ gaps. The rest name the missing command, node or engine feature.
 - `others/createPolyPlatonicSolidValues.mel` (createPolyPlatonicSolidValues): **toolPropertyWindow -query -location** — the headless tool settings has no location to parent the sheet to
 ### #1896
 
-- `others/deformerOptionsTemplate.mel` (deformerOptionsTemplate): **deformer-specific option procedures** — Every entry point evaluates a deformer's own SetOptionVars/Setup/Callback/TabUI, and none of those deformer modules are in the plan.
 - `others/hikCallbackOperations.mel` (hikCallbackOperations): **HumanIK characterization tool callbacks** — The file drives the mayaCharacterization tool UI and HumanIK scene-read callbacks this build does not implement.
 - `others/hikDefinitionUtils.mel` (hikDefinitionUtils): **GetHIKNodeName / hikGetControlRig / hikReadStancePoseTRSOffsetsForNode** — The HumanIK character definition nodes and their node-id lookup helpers are absent.
 - `others/hikSkeletonUI.mel` (hikSkeletonUI): **HumanIK skeleton generator UI** — Builds the HumanIK skeleton generator window from commands this build does not have.
-- `others/lodUtils.mel` (lodUtils): **lodGroup node** — There is no lodGroup node type or threshold attributes to build and drive.
 - `others/motionMakerEditorPanel.mel` (motionMakerEditorPanel): **motionMaker python plug-in** — Every procedure loads the motionMaker plug-in and runs its Python panel callbacks.
-- `others/performCreateIllustratorCurves.mel` (performCreateIllustratorCurves): **makeIllustratorCurves / styleCurve / fileBrowser** — The Illustrator bevel network and file browser are not implemented.
 - `others/performExportToPrecompFile.mel` (performExportToPrecompFile): **render layers/passes option box** — The precomp export tree needs the render layer and pass option box infrastructure.
 ### #1908
 
@@ -201,29 +187,12 @@ gaps. The rest name the missing command, node or engine feature.
 - `others/createFlexorWin.mel` (createFlexorWin): **missing dependency** — flexor command and the flexor settings dialogs are missing
 - `others/cutAttachCurvesToolScript.mel` (cutAttachCurvesProperties): **missing dependency** — the cut/attach curve contexts are missing
 - `others/cutCurveToolScript.mel` (cutCurveProperties): **missing dependency** — the cut curve context and its options are missing
-- `others/detachHistoryTable.mel` (buildHistoryContextHelpItems): **missing dependency** — historyPopupFill and the history window commands are missing
 - `others/extendCosCurveToolScript.mel` (extendCosCurveProperties): **missing dependency** — the extend curve context is missing
 - `others/fireworks.mel` (fireworks): **missing dependency** — the fireworks dynamic nodes and their attributes are missing
 - `others/fixRenderLayerOutAdjustmentErrors.mel` (cleanDuplicateAdjustments): **missing dependency** — render layer adjustment nodes are missing
 - `others/fltLightPointColorEditor.mel` (fltColorJobCleanup): **missing dependency** — the OpenFlight light point colour editor commands are missing
 - `others/fltLightPointNormalEditor.mel` (fltLPChangeNormal): **missing dependency** — the OpenFlight light point normal editor commands are missing
 - `startup/generateChannelShowMenu.mel` (channelBoxAttrCategories): **missing dependency** — filterUICreateMenuSub and filterUISetRelatedAttrFiltersProcedure are missing
-### #1910
-
-- `others/performAppendDiskCache.mel` (performAppendDiskCache): **cacheFile cache nodes** — The append disk cache option box needs cache file nodes and their commands.
-- `others/performAppendGeometryCache.mel` (performAppendGeometryCache): **cacheFile cache nodes** — Appends geometry cache files, which this build does not model.
-- `others/performAppendHairCache.mel` (performAppendHairCache): **cacheFile cache nodes** — Appends hair cache files, which this build does not model.
-- `others/performAppendNclothCache.mel` (performAppendNclothCache): **cacheFile cache nodes** — Appends nCloth cache files, which this build does not model.
-- `others/performBakeClip.mel` (performBakeClip): **bakeClip command** — The bake clip command is not implemented.
-- `others/performBlend.mel` (performBlend): **blendShape target option box** — The blend shape tool's option box needs the blend shape target infrastructure.
-- `others/performBlendClip.mel` (performBlendClip): **blend clip command** — The blend clip command is not implemented.
-- `others/performChangeAnimCurveColor.mel` (performChangeAnimCurveColor): **findActiveAnimCurves** — The graph editor's active curve query is missing.
-- `others/performCreateClip.mel` (performCreateClip): **createClip option helpers** — The clip creation path needs clip library and scheduler option helpers not in this build.
-- `others/performCreateClipTimeWarp.mel` (performCreateClipTimeWarp): **clip time warp commands** — Creates a time warp on a clip, which this build does not implement.
-- `others/performCreateComponentNConstraint.mel` (performCreateComponentNConstraint): **nConstraint nodes** — nComponent constraints are not modelled.
-- `others/performCreateConstraintClip.mel` (performCreateConstraintClip): **constraint clip command** — The constraint clip command is not implemented.
-- `others/performCreateExpClip.mel` (performCreateExpClip): **expression clip command** — The expression clip command is not implemented.
-- `others/performCutCurve.mel` (performCutCurve): **cutCurvePreset** — The curve cut preset command is missing.
 ### #1911
 
 - `others/performDeleteGeometryCacheFrames.mel` (deleteGeometryCacheFramesCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing

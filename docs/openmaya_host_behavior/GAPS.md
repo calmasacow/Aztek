@@ -103,7 +103,7 @@ surface.
 ## MEL script parity: host states after the redo (2026-12-11)
 
 The 18 MEL procedure batches rejected from PR #1980 were redone against the reference. Their
-per-issue state, the 567 rows still `missing`, and the exact missing command or node are recorded
+per-issue state, the 375 rows still `missing`, and the exact missing command or node are recorded
 in `docs/openmaya_host_behavior/MEL_REDO_GAPS.md`.
 
 The host pieces those scripts still need, in order of the rows they unblock:

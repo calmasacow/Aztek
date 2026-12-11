@@ -135,7 +135,7 @@ They are subclass responsibilities, not host gaps.
 ## MEL script redo host work (2026-12-11)
 
 Companion detail: `docs/openmaya_host_behavior/MEL_REDO_GAPS.md`. The 18 rejected MEL batches
-have 829 of 1,435 rows done and 567 rows waiting on the host. The work packages, in dependency
+have 1013 of 1,435 rows done and 375 rows waiting on the host. The work packages, in dependency
 order:
 
 | Package | Host work | Unblocks |
