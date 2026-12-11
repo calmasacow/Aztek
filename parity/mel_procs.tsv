@@ -2942,7 +2942,7 @@ MASHcurveWarpAimCurveInputUpdateQt		string $nodeName	AEcurveWarpTemplate.mel	mis
 MASHcurveWarpAimCurveSingleInputBuildQt		string $nodeName	AEcurveWarpTemplate.mel	missing	
 MASHcurveWarpInputUpdateQt		string $nodeName	AEcurveWarpTemplate.mel	missing	
 MASHcurveWarpSingleInputBuildQt		string $nodeName	AEcurveWarpTemplate.mel	missing	
-MASHexecuteProc		string $MASHproc	MASHexecuteProc.mel	missing	
+MASHexecuteProc		string $MASHproc	MASHexecuteProc.mel	n/a	MASH plug-in is not shipped with this build
 MCmatch	int	string $name, string $match1, string $match2	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 MCupdateAlphabetical		int $alpha	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 MCupdateChannelViewPrefs		int $channelView	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
@@ -2998,8 +2998,8 @@ ModelingMeshDisplayMenu		string $parent	ModelingMeshDisplayMenu.mel	done	scripts
 ModelingSurfacesMenu		string $parent	ModelingSurfacesMenu.mel	done	scripts/startup/ModelingSurfacesMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModelingUVMenu		string $parent	ModelingUVMenu.mel	done	scripts/startup/ModelingUVMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
 ModifyCurvesSubMenu		string $parent	ModifyCurvesSubMenu.mel	done	scripts/startup/ModifyCurvesSubMenu.mel; crates/aztek_host/tests/procs_issue_1876.rs
-NClothPaintCallback		string $attr	NClothPaintCallback.mel	missing	
-NComponentPaintCallback		string $attr	NComponentPaintCallback.mel	missing	
+NClothPaintCallback		string $attr	NClothPaintCallback.mel	done	scripts/others/NClothPaintCallback.mel; crates/aztek_host/tests/procs_issue_1876.rs
+NComponentPaintCallback		string $attr	NComponentPaintCallback.mel	done	scripts/others/NComponentPaintCallback.mel; crates/aztek_host/tests/procs_issue_1876.rs
 NParticlesCreateOptions		string $parent	DynParticlesMenu.mel	missing	
 NormalBasedProjectionCallback		string $parent, int $doIt	performNormalBasedProjection.mel	missing	
 NormalBasedProjectionSetup		string $parent, int $forceFactorySettings	performNormalBasedProjection.mel	missing	

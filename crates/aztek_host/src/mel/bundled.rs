@@ -1240,6 +1240,13 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/NucleusConstraintMenu.mel", include_str!("../../../../scripts/startup/NucleusConstraintMenu.mel")),
     ("startup/ModCreateMenu.mel", include_str!("../../../../scripts/startup/ModCreateMenu.mel")),
     ("others/AbcImportInitStrings.mel", include_str!("../../../../scripts/others/AbcImportInitStrings.mel")),
+    ("others/artAttrPaintInstSelectAllDN.mel", include_str!("../../../../scripts/others/artAttrPaintInstSelectAllDN.mel")),
+    ("others/getNMeshToPaint.mel", include_str!("../../../../scripts/others/getNMeshToPaint.mel")),
+    ("others/itemComponentInfo.mel", include_str!("../../../../scripts/others/itemComponentInfo.mel")),
+    ("others/getNComponentToEdit.mel", include_str!("../../../../scripts/others/getNComponentToEdit.mel")),
+    ("others/getNConstraintToEdit.mel", include_str!("../../../../scripts/others/getNConstraintToEdit.mel")),
+    ("others/NClothPaintCallback.mel", include_str!("../../../../scripts/others/NClothPaintCallback.mel")),
+    ("others/NComponentPaintCallback.mel", include_str!("../../../../scripts/others/NComponentPaintCallback.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

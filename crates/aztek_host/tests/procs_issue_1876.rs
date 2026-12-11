@@ -339,3 +339,15 @@ fn the_alembic_import_strings_register() {
     ok(&mut c, "source AbcImportInitStrings;");
     ok(&mut c, "AbcImportInitStrings();");
 }
+
+#[test]
+fn the_cloth_and_component_paint_callbacks_select_their_attribute() {
+    let mut c = Core::new();
+    ok(&mut c, "source findTypeInHistory; source itemComponentInfo; source getNMeshToPaint; source getNConstraintToEdit; source getNComponentToEdit; source artAttrPaintInstSelectAllDN; source NClothPaintCallback; source NComponentPaintCallback;");
+    ok(&mut c, "polyCube -n paintSource; createNode transform -n paintMesh; createNode mesh -n paintShape -p paintMesh; createNode cloth -n paintCloth; connectAttr paintSourceShape.outMesh paintCloth.inputPolymesh; connectAttr paintCloth.output paintShape.inMesh; select -r paintMesh;");
+    ok(&mut c, "NClothPaintCallback(\"\");");
+    let attr = text(&mut c, "artAttrCtx -q -asl `currentCtx`;");
+    assert!(attr.contains("thicknessPerVertex"), "{attr}");
+    ok(&mut c, "polyCube -n compMesh; select -r compMesh; NComponentPaintCallback(\"\");");
+    ok(&mut c, "global string $gArtAttrNComponentCurrentAttr = \"strength\"; NComponentPaintCallback(\"\");");
+}
