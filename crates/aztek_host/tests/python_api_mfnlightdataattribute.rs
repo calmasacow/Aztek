@@ -89,7 +89,7 @@ print("COUNT", len([n for n in dir(om.MFnLightDataAttribute) if not n.startswith
             "True False True",
             "no child",
             "True",
-            "COUNT 52",
+            "COUNT 54",
         ],
     );
 }

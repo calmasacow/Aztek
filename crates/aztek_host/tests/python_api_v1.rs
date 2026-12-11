@@ -690,7 +690,7 @@ print(cmds.pluginInfo("helloV1", q=True, loaded=True))
 #[test]
 fn python_api_v1() {
     aztek_init();
-    expect("import maya.OpenMaya as a, maya.api.OpenMaya as b\nprint(issubclass(a.MDagPath, b.MDagPath), a.MDagPath is b.MDagPath)", &["True False"]);
+    expect("import maya.OpenMaya as a, maya.api.OpenMaya as b\nprint(issubclass(a.MDagPath, b.MDagPath), a.MDagPath is b.MDagPath)", &["False False"]);
     paths_and_selection();
     transforms_and_values();
     meshes();

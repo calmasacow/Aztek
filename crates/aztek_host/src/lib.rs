@@ -205,6 +205,15 @@ fn in_host_callback() -> bool {
     }
 }
 
+/// The host a compute's Python asks read-only questions of: the graph is mid-evaluation, so the session is lent the
+/// same way a callback's is, but the write path (`usable`) stays shut.
+#[cfg(feature = "python")]
+pub(crate) fn with_compute_host<R>(f: impl FnOnce(&mut Host) -> R) -> R {
+    let host = LIVE.with(std::cell::Cell::get);
+    assert!(!host.is_null(), "a compute asked the host before it was entered");
+    lend_session(unsafe { &mut *host }, f)
+}
+
 #[cfg(feature = "python")]
 fn lend_session<R>(host: &mut Host, f: impl FnOnce(&mut Host) -> R) -> R {
     let hp: *mut Host = host;

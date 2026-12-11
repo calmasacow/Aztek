@@ -55,7 +55,7 @@ print("COUNT", len([n for n in dir(ompx.MPxTransformationMatrixPreRotation) if n
             "True",
             "True",
             "True",
-            "COUNT 79",
+            "COUNT 80",
         ],
     );
 }

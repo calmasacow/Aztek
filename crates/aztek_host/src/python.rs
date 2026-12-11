@@ -701,6 +701,11 @@ fn names(py: Python<'_>) -> PyResult<String> {
 #[pyfunction]
 fn api(py: Python<'_>, op: &str, args: &str) -> PyResult<String> {
     let args: Value = serde_json::from_str(args).unwrap_or(Value::Null);
+    if IN_COMPUTE.with(Cell::get) && crate::python_api::compute_read(op) {
+        // A solve or compute may ask the DAG about the nodes around it; only the reads that do not re-evaluate.
+        let out = py.detach(|| crate::with_compute_host(|h| crate::python_api::compute_query(&mut h.core, op, &args)));
+        return out.map(|v| v.to_string()).map_err(PyRuntimeError::new_err);
+    }
     host(py, |c| crate::python_api::query(c, op, &args))?.map(|v| v.to_string()).map_err(PyRuntimeError::new_err)
 }
 
@@ -808,9 +813,20 @@ fn source(name: &str) -> Option<&'static str> {
         "om2_ui" => include_str!("../python/om2_ui.py"),
         "om2_render" => include_str!("../python/om2_render.py"),
         "om_anim" => include_str!("../python/om_anim.py"),
+        "om1_values" => include_str!("../python/om1_values.py"),
         "om1_core" => include_str!("../python/om1_core.py"),
         "om1_msg" => include_str!("../python/om1_msg.py"),
         "om1" => include_str!("../python/om1.py"),
+        "om1_core_ext" => include_str!("../python/om1_core_ext.py"),
+        "om1_fn_ext" => include_str!("../python/om1_fn_ext.py"),
+        "om1_iter_ext" => include_str!("../python/om1_iter_ext.py"),
+        "om1_msg_ext" => include_str!("../python/om1_msg_ext.py"),
+        "om1_ui_ext" => include_str!("../python/om1_ui_ext.py"),
+        "om1_render_ext" => include_str!("../python/om1_render_ext.py"),
+        "om1_render2_ext" => include_str!("../python/om1_render2_ext.py"),
+        "om1_fx_ext" => include_str!("../python/om1_fx_ext.py"),
+        "om1_anim_ext" => include_str!("../python/om1_anim_ext.py"),
+        "om1_ui2_ext" => include_str!("../python/om1_ui2_ext.py"),
         "om1_anim" => include_str!("../python/om1_anim.py"),
         "om1_mpx" => include_str!("../python/om1_mpx.py"),
         "pxr_shim" => include_str!("../python/pxr_shim.py"),

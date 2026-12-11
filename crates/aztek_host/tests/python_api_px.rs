@@ -170,10 +170,8 @@ h = cmds.ikHandle(sj=j1, ee=j2, solver="pyAimSolver")[0]
 cmds.move(2, 0, 0, h)
 print([round(x, 3) for x in cmds.xform(j2, q=True, ws=True, t=True)])
 import maya.OpenMayaMPx as mpx
-try:
-    mpx.MFnPlugin.registerIkSolver(None, "x", None)
-except RuntimeError as e:
-    print("obsolete" in str(e))
+import maya.OpenMaya as om1
+print(mpx.MFnPlugin is om1.MFnPlugin, mpx.MFnPlugin.registerIkSolver is om1.MFnPlugin.registerIkSolver)
 "#,
         &[
             "['pxPy1']",
@@ -182,7 +180,7 @@ except RuntimeError as e:
             "c_pyAvgConstraint1 ['c'] [(1.0, 2.0, 0.0)]",
             "[(0.5, 3.0, 0.0)]",
             "[2.0, 0.0, 0.0]",
-            "True",
+            "True True",
         ],
     );
 }

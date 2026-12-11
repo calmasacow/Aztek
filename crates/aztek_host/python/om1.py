@@ -846,7 +846,7 @@ class MAttributeSpecArray(list):
 
 def _put_time(dst, value):
     """Fills an MTime given as an out argument."""
-    if isinstance(dst, _om2.MTime):
+    if isinstance(dst, MTime):
         dst.value = float(value)
     elif isinstance(dst, list):
         dst[:] = [float(value)]
@@ -1536,11 +1536,11 @@ class MScriptUtil:
 
     @staticmethod
     def createMatrixFromList(values, matrix):
-        _copy(matrix, _om2.MMatrix([float(x) for x in values][:16]))
+        _copy(matrix, MMatrix([float(x) for x in values][:16]))
 
     @staticmethod
     def createFloatMatrixFromList(values, matrix):
-        _copy(matrix, _om2.MFloatMatrix([float(x) for x in values][:16]))
+        _copy(matrix, MFloatMatrix([float(x) for x in values][:16]))
 
     @staticmethod
     def createIntArrayFromList(values, array):
@@ -1972,7 +1972,6 @@ def _fill_rotation(out, rot):
 # Values
 
 
-MSpace = _om2.MSpace
 MFn = _om2.MFn
 
 
@@ -2005,20 +2004,6 @@ def _array_body():
 
     return {"length": length, "set": set, "get": get, "clear": lambda self: list.clear(self)}
 
-
-class _ArrayCursor:
-    """The walk an array's begin/end pair hands out: a Python iterator over the array's own values."""
-
-    __slots__ = ("_walk",)
-
-    def __init__(self, array, done=False):
-        self._walk = iter(()) if done else iter(array)
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        return next(self._walk)
 
 
 def _array_iter_body():
@@ -2074,42 +2059,8 @@ MStringArray = _v1(
 )
 MUintArray = _v1(_om2.MIntArray, dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end), "MUintArray")
 _V1[_om2.MIntArray] = MIntArray
-MVector = _v1(_om2.MVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})
-MFloatVector = _v1(_om2.MFloatVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})
-MPoint = _v1(_om2.MPoint, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z, self.w)})
-MFloatPoint = _v1(_om2.MFloatPoint, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z, self.w)})
-MColor = _v1(_om2.MColor, {"get": lambda self, ptr: _put(ptr, self.r, self.g, self.b, self.a)})
 
 
-def _matrix_get(self, ptr):
-    _put(ptr, *[self.getElement(r, c) for r in range(4) for c in range(4)])
-
-
-class _Row:
-    """m[r][c] and MScriptUtil.getDoubleArrayItem(m[r], c), as 1.0 indexes a matrix by row."""
-
-    def __init__(self, m, r):
-        self.m, self.r = m, r
-
-    def __getitem__(self, c):
-        return self.m.getElement(self.r, c)
-
-    def __setitem__(self, c, v):
-        self.m.setElement(self.r, c, v)
-
-
-def _matrix_body():
-    def call(self, r, c):
-        return self.getElement(r, c)
-
-    def getitem(self, i):
-        return _Row(self, i)
-
-    return {"__call__": call, "__getitem__": getitem, "get": _matrix_get}
-
-
-MMatrix = _v1(_om2.MMatrix, _matrix_body())
-MFloatMatrix = _v1(_om2.MFloatMatrix, _matrix_body())
 _row_get = MScriptUtil.getDoubleArrayItem
 
 
@@ -2122,62 +2073,12 @@ def _array_item(ptr, i):
 MScriptUtil.getDoubleArrayItem = staticmethod(_array_item)
 MScriptUtil.getFloatArrayItem = staticmethod(_array_item)
 
-MPointArray = _v1(_om2.MPointArray, dict(_array_body(), _item=staticmethod(lambda x: MPoint(x)), _blank=staticmethod(MPoint)))
-MFloatPointArray = _v1(_om2.MFloatPointArray, dict(_array_body(), _item=staticmethod(lambda x: MFloatPoint(x)), _blank=staticmethod(MFloatPoint)))
-MVectorArray = _v1(_om2.MVectorArray, dict(_array_body(), _item=staticmethod(lambda x: MVector(x)), _blank=staticmethod(MVector)))
-MFloatVectorArray = _v1(
-    _om2.MFloatVectorArray,
-    dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MFloatVector(x)), _blank=staticmethod(MFloatVector)),
-)
-MMatrixArray = _v1(
-    _om2.MMatrixArray,
-    dict(_array_body(), begin=_array_begin, cbegin=_array_begin, end=_array_end, cend=_array_end, _item=staticmethod(lambda x: MMatrix(x)), _blank=staticmethod(MMatrix)),
-)
-MColorArray = _v1(_om2.MColorArray, dict(_array_body(), _item=staticmethod(lambda x: MColor(x)), _blank=staticmethod(MColor)))
-MAngle = _v1(_om2.MAngle)
 MURI = _v1(_om2.MURI)
 MFnGeometryData = _v1(_om2.MFnGeometryData)
 MFnStandardSurfaceShader = _v1(_om2.MFnStandardSurfaceShader)
 MFnAssembly = _v1(_om2.MFnAssembly)
-def _dist_unit(self):
-    return self._unit
-
-
-def _dist_value(self):
-    return self._value
-
-
-def _dist_set_unit(self, unit):
-    if int(unit) not in _om2.MDistance._to_cm:
-        _om2._fail(message="Invalid linear unit")
-    self._unit = int(unit)
-    return None
-
-
-def _dist_set_value(self, value):
-    self._value = float(value)
-    return None
-
-
-MDistance = _v1(
-    _om2.MDistance,
-    {
-        "unit": _dist_unit,
-        "value": _dist_value,
-        "setUnit": _dist_set_unit,
-        "setValue": _dist_set_value,
-        "as": lambda self, unit: self.asUnits(unit),
-        "className": staticmethod(lambda: "MDistance"),
-    },
-)
 MFnSubdNames = _v1(_om2.MFnSubdNames)
 MNamespace = _v1(_om2.MNamespace)
-MTime = _v1(_om2.MTime)
-# 1.0 spells these value() and unit(), 2.0 spells them value and unit. Keep the property so both spellings read the
-# same field, and so assigning to it still sets it.
-MTime.value = property(_om2.MTime.value.fget, _om2.MTime.value.fset)
-MTime.unit = property(_om2.MTime.unit.fget, _om2.MTime.unit.fset)
-MTimeArray = _v1(_om2.MTimeArray, dict(_array_body(), _item=staticmethod(lambda x: MTime(x)), _blank=staticmethod(MTime), **_array_iter_body()))
 def _bb_corner(which):
     def call(self):
         p = getattr(self, which)
@@ -2390,11 +2291,11 @@ def _plug_get_value(self, out):
         _put(out, out.cast(self.asDouble() if out.cast is float else self.asInt() if out.cast is int else self.asBool()))
     elif isinstance(out, _om2.MObject):
         _copy(out, self.asMObject())
-    elif isinstance(out, _om2.MAngle):
+    elif isinstance(out, MAngle):
         _copy(out, self.asMAngle())
-    elif isinstance(out, _om2.MDistance):
+    elif isinstance(out, MDistance):
         _copy(out, self.asMDistance())
-    elif isinstance(out, _om2.MTime):
+    elif isinstance(out, MTime):
         _copy(out, self.asMTime())
 
 
@@ -2409,11 +2310,11 @@ def _plug_set_value(self, v):
         self.setString(v)
     elif isinstance(v, _om2.MObject):
         self.setMObject(v)
-    elif isinstance(v, _om2.MAngle):
+    elif isinstance(v, MAngle):
         self.setMAngle(v)
-    elif isinstance(v, _om2.MDistance):
+    elif isinstance(v, MDistance):
         self.setMDistance(v)
-    elif isinstance(v, _om2.MTime):
+    elif isinstance(v, MTime):
         self.setMTime(v)
 
 
@@ -3351,14 +3252,14 @@ class MFnAnisotropyShader(MFnDependencyNode):
 
     def tangentUCamera(self, status=None):
         _put(status, 0)
-        return _to1(_om2.MColor(*self._get("tangentUCamera", [0.0, 0.0, 0.0])))
+        return _to1(MColor(*self._get("tangentUCamera", [0.0, 0.0, 0.0])))
 
     def setTangentUCamera(self, value):
         self._set("tangentUCamera", value.r, value.g, value.b)
 
     def tangentVCamera(self, status=None):
         _put(status, 0)
-        return _to1(_om2.MColor(*self._get("tangentVCamera", [0.0, 0.0, 0.0])))
+        return _to1(MColor(*self._get("tangentVCamera", [0.0, 0.0, 0.0])))
 
     def setTangentVCamera(self, value):
         self._set("tangentVCamera", value.r, value.g, value.b)
@@ -3816,7 +3717,7 @@ class MFnSubd(MFnDagNode):
             p = [float(point.x), float(point.y), float(point.z)]
         if space == MSpace.kWorld:
             a = _subd_matrix(self._sid())
-            m = _om2.MMatrix(a).inverse()
+            m = MMatrix(a).inverse()
             return [p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12], p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13], p[0] * m[2] + p[1] * m[6] + p[2] * m[10] + m[14]]
         return p
 
@@ -3958,7 +3859,7 @@ class MFnSubd(MFnDagNode):
             if level == 0:
                 st["levels"][0]["verts"][index] = _subd_add(st["levels"][0]["verts"][index], off)
         st["edits"].clear()
-        self._mesh().setPoints([_om2.MPoint(p[0], p[1], p[2]) for p in st["levels"][0]["verts"]])
+        self._mesh().setPoints([MPoint(p[0], p[1], p[2]) for p in st["levels"][0]["verts"]])
 
     def levelMaxCurrent(self, ret=None):
         return self._state()["max_level"]
@@ -4034,7 +3935,7 @@ class MFnSubd(MFnDagNode):
                 st["edits"][gid] = off
             if level == 0:
                 _write = self._mesh()
-                _write.setPoint(index, _om2.MPoint(p[0], p[1], p[2]), MSpace.kObject)
+                _write.setPoint(index, MPoint(p[0], p[1], p[2]), MSpace.kObject)
                 st["edits"].pop(gid, None)
                 st["levels"][0]["verts"][index] = p
         else:
@@ -4042,7 +3943,7 @@ class MFnSubd(MFnDagNode):
                 _fail(message="Only base vertices have a base position")
             st["edits"].pop(gid, None)
             st["levels"][0]["verts"][index] = p
-            self._mesh().setPoint(index, _om2.MPoint(p[0], p[1], p[2]), MSpace.kObject)
+            self._mesh().setPoint(index, MPoint(p[0], p[1], p[2]), MSpace.kObject)
         return MStatus.kSuccess
 
     def vertexEditSet(self, vertId, edit, updateEdits, space=MSpace.kObject):
@@ -4064,7 +3965,7 @@ class MFnSubd(MFnDagNode):
         verts = [self._from_space(p, space) for p in positions]
         if len(verts) != len(st["levels"][0]["verts"]):
             _fail(message="The base mesh has %d vertices" % len(st["levels"][0]["verts"]))
-        self._mesh().setPoints([_om2.MPoint(p[0], p[1], p[2]) for p in verts])
+        self._mesh().setPoints([MPoint(p[0], p[1], p[2]) for p in verts])
         st["levels"][0]["verts"] = verts
         return MStatus.kSuccess
 
@@ -4822,7 +4723,7 @@ def _m_get_points(self, arr=None, space=MSpace.kObject):
     given = arr is not None
     if not given:
         arr = MPointArray()
-    pts = _om2.MFnMesh._point_list(self, space, MFloatPoint if isinstance(arr, _om2.MFloatPointArray) else MPoint)
+    pts = _om2.MFnMesh._point_list(self, space, MFloatPoint if isinstance(arr, MFloatPointArray) else MPoint)
     list.clear(arr)
     list.extend(arr, pts)
     return None if given else arr
@@ -4879,7 +4780,7 @@ def _m_vertex_normal(self, vid, *args):
     rest = list(args)
     if rest and isinstance(rest[0], bool):
         weighted = rest.pop(0)
-    if rest and isinstance(rest[0], _om2.MVector) or (rest and isinstance(rest[0], _om2.MFloatVector)):
+    if rest and isinstance(rest[0], MVector) or (rest and isinstance(rest[0], MFloatVector)):
         out = rest.pop(0)
     if rest:
         space = rest.pop(0)
@@ -5652,19 +5553,19 @@ def _ua_out_value(self, value, out):
     if isinstance(out, _Ptr):
         _put(out, value)
         return
-    if isinstance(out, _om2.MAngle):
+    if isinstance(out, MAngle):
         if kind != _om2.MFnUnitAttribute.kAngle:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         out._value = float(value)
-        out._unit = _om2.MAngle._internal
+        out._unit = MAngle._internal
         return
-    if isinstance(out, _om2.MDistance):
+    if isinstance(out, MDistance):
         if kind != _om2.MFnUnitAttribute.kDistance:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         out._value = float(value)
-        out._unit = _om2.MDistance.internalUnit()
+        out._unit = MDistance.internalUnit()
         return
-    if isinstance(out, _om2.MTime):
+    if isinstance(out, MTime):
         if kind != _om2.MFnUnitAttribute.kTime:
             _om2._fail(status="kInvalidParameter", message="Unknown type")
         _put_time(out, value)
@@ -5703,7 +5604,7 @@ def _ma_default(self, out=None, ret=None):
     m = _om2.MFnMatrixAttribute.default.fget(self)
     if out is None:
         return _to1(m)
-    _copy(out, _om2.MFloatMatrix(m) if isinstance(out, _om2.MFloatMatrix) else m)
+    _copy(out, MFloatMatrix(m) if isinstance(out, MFloatMatrix) else m)
     return MStatus(MStatus.kSuccess)
 
 
@@ -6142,7 +6043,7 @@ class MFnArrayAttrsData(MFnData):
             MIntArray: MFnArrayAttrsData.kIntArray,
             MStringArray: MFnArrayAttrsData.kStringArray,
         }.get(type(arr), 0)
-        for base, value in ((_om2.MVectorArray, 1), (_om2.MDoubleArray, 2), (_om2.MIntArray, 3), (_om2.MStringArray, 4)):
+        for base, value in ((MVectorArray, 1), (_om2.MDoubleArray, 2), (_om2.MIntArray, 3), (_om2.MStringArray, 4)):
             if isinstance(arr, base):
                 kind = value
         if isinstance(arrayType, _Ptr):
@@ -6378,7 +6279,7 @@ def _ip_connected_to_vertex(self, index):
 
 
 def _ip_color(self, *args):
-    if args and isinstance(args[0], _om2.MColor):
+    if args and isinstance(args[0], MColor):
         _copy(args[0], _om2.MItMeshPolygon.getColor(self, *args[1:]))
         return None
     return _to1(_om2.MItMeshPolygon.getColor(self, *args))

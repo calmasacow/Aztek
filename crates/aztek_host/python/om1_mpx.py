@@ -1947,7 +1947,13 @@ class _IkScene(object):
             n = self.named(node)
             if n is None:
                 raise RuntimeError("(kInvalidParameter): only the handle's and chain's channels answer while a solver solves")
-            return self._value(n, attr)
+            v = self._value(n, attr)
+            # The commands give rotations in degrees; the scene keeps them in radians.
+            if n.type == "joint" and attr in ("rotate", "r", "rotateX", "rx", "rotateY", "ry", "rotateZ", "rz"):
+                if isinstance(v, list):
+                    return [tuple(_math.degrees(a) for a in v[0])]
+                return _math.degrees(v)
+            return v
         if name == "setAttr":
             node, _, attr = str(args[0]).partition(".")
             n = self.named(node)
@@ -1956,9 +1962,9 @@ class _IkScene(object):
             if n is None or n.type != "joint" or (attr not in ("rotate", "r") and comp < 0) or not v:
                 raise RuntimeError("(kInvalidParameter): a solver sets only its joints' rotations")
             if comp >= 0:
-                n.r[comp] = v[0]
+                n.r[comp] = _math.radians(v[0])
             else:
-                n.r = list(v[:3])
+                n.r = [_math.radians(x) for x in v[:3]]
             return None
         if name == "ls" and args and not kwargs.get("selection", kwargs.get("sl")):
             n = self.named(str(args[0]))

@@ -75,7 +75,8 @@ def _compute_answer(ctx, op, kw):
         return ctx["id"]
     if op == "plug.info" and kw["name"].split(".", 1)[0] == ctx["name"]:
         return _compute_plug_info(ctx, kw["name"].split(".", 1)[1])
-    raise RuntimeError("(kFailure): Commands cannot run inside compute")
+    # Anything else the compute asks goes to the host, which answers the reads a solve may make and refuses writes.
+    return _json.loads(_az.api(op, _json.dumps(kw)))
 
 
 def _compute_plug_info(ctx, attr):

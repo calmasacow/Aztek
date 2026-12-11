@@ -41,7 +41,7 @@ print(type(top).__name__, top.length())
 print(isinstance(top, om.MObjectArray), len(top))
 "#,
         &[
-            "True 1082",
+            "True 1076",
             "MFnAssembly MFnAssembly",
             "MObjectArray 0",
             "True 0",

@@ -79,7 +79,7 @@ print("COUNT", len([n for n in dir(mpx.MPxSurfaceShape) if not n.startswith("_")
             "True True",
             "True",
             "True",
-            "COUNT 137",
+            "COUNT 138",
         ],
     );
 }

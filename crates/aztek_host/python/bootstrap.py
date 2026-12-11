@@ -99,8 +99,19 @@ def _unplain(v):
     return v
 
 
+def _compute_command(name):
+    """The answer a compute or a solve has to give for a command: only the API's own compute context can answer."""
+    api = sys.modules.get("aztek.api.OpenAztek")
+    local = getattr(api, "_compute_local", None) if api is not None else None
+    ctx = getattr(local, "ctx", None) if local is not None else None
+    return ctx.get("command") if ctx is not None else None
+
+
 def _command(name):
     def run(*args, **kwargs):
+        answered = _compute_command(name)
+        if answered is not None:
+            return answered(name, args, kwargs)
         flat = []
         for a in args:
             # The reference takes lists of names wherever it takes names.
@@ -286,11 +297,12 @@ class _ApiImporter:
         "aztek.api.OpenAztekAnim": ["om_anim"],
         "aztek.api.OpenAztekUI": ["om_thin", "om2_ui"],
         "aztek.api.OpenAztekRender": ["om_thin", "om2_render"],
-        "aztek.OpenAztek": ["om1_core", "om1_msg", "om1"],
-        "aztek.OpenAztekAnim": ["om1_anim"],
+        "aztek.OpenAztek": ["om1_values", "om1_core", "om1_msg", "om1", "om1_core_ext", "om1_fn_ext", "om1_iter_ext", "om1_ui_ext", "om1_msg_ext"],
+        "aztek.OpenAztekAnim": ["om1_anim", "om1_anim_ext"],
         "aztek.OpenAztekMPx": ["om1_mpx"],
-        "aztek.OpenAztekUI": ["omui"],
-        "aztek.OpenAztekRender": ["om_thin", "om1_render"],
+        "aztek.OpenAztekUI": ["omui", "om1_ui2_ext"],
+        "aztek.OpenAztekRender": ["om_thin", "om1_render", "om1_render_ext", "om1_render2_ext"],
+        "aztek.OpenAztekFX": ["om1_fx_ext"],
     }
 
     # Other names for the same modules: the reference's, and Aztek's earlier ones.
@@ -305,6 +317,7 @@ class _ApiImporter:
         "maya.OpenMayaAnim": "aztek.OpenAztekAnim",
         "maya.OpenMayaMPx": "aztek.OpenAztekMPx",
         "maya.OpenMayaUI": "aztek.OpenAztekUI",
+        "maya.OpenMayaFX": "aztek.OpenAztekFX",
         "maya.OpenMayaRender": "aztek.OpenAztekRender",
     }
 

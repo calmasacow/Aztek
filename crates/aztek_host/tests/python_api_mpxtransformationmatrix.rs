@@ -94,7 +94,7 @@ print("COUNT", len([n for n in dir(mpx.MPxTransformationMatrix) if not n.startsw
             "1",
             "5",
             "True",
-            "COUNT 78",
+            "COUNT 79",
         ],
     );
 }
