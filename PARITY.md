@@ -5152,7 +5152,9 @@ scenes: the same picture but for line edges.
 - 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
   performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
   degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
-  view axes, tolerance, cylinder and cone caps, and interactive creation. Not checked in a running window.
+  view axes, tolerance, cylinder and cone caps, and interactive creation. 11/12/2026: checked the NURBS Sphere
+  option box under Xvfb. The sweep fields accept 0 to 360 degrees, Apply uses the chosen sweep, and Reset restores
+  the full sweep.
 - 02/12/2026: performPruneWeights, performSmoothSkinWeights, performRemoveUnusedInfluences, performCopySkinWeights
   and performMirrorSkinWeights with their option boxes, and doPruneSkinClusterWeightsArgList,
   doSmoothSkinWeightsArgList and doRemoveUnusedInfluencesArgList, whose argument lists are Aztek's own (written in

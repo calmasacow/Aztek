@@ -14039,9 +14039,9 @@ sp_setLocalWorkspaceCallback	int	string $path	setProject.mel	missing
 sp_setLocalWorkspaceWithoutPopupDialog	int	string $path	setProject.mel	missing	
 specifyBlendShapeCallback		int $val	specifyBlendShapeCallback.mel	missing	
 sphereArrayPaint		string $context	sphereArrayPaint.mel	missing	
-sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
+sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 spherePaint		string $context	spherePaint.mel	missing	
-sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
+sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 sphereUVCallBack			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 spiral	string	float $ht, float $radius, float $numRounds	spiral.mel	done	scripts/others/spiral.mel
 spiralSurface	string	float $ht, float $radius, float $numRounds, float $tubeRadius	spiralSurface.mel	missing	
