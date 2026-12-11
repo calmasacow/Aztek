@@ -70,6 +70,7 @@ fn every_row_is_done_and_its_procedure_exists() {
 fn every_procedure_runs_on_a_transform() {
     let mut c = Core::new();
     ok(&mut c, "source uiRes;");
+    ok(&mut c, "window -widthHeight 400 300 issue1872ProbeWindow; columnLayout issue1872ProbeColumn;");
     ok(&mut c, "createNode transform -n probeNode;");
     ok(&mut c, "addAttr -longName startPosition -attributeType message probeNode;");
     ok(&mut c, "addAttr -longName restPosition -attributeType message probeNode;");
@@ -85,6 +86,7 @@ fn every_procedure_runs_on_a_transform() {
         let args = std::iter::repeat("\"probeNode\"").take(pieces.max(1)).collect::<Vec<_>>().join(", ");
         ok(&mut c, &format!("{proc}({args});"));
     }
+    ok(&mut c, "deleteUI -window issue1872ProbeWindow;");
 }
 
 #[test]
