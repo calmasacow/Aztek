@@ -443,6 +443,9 @@ fn match_transformation_procedures() {
     assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -positionX -positionZ"));
     ok(&mut c, "move 0 0 0 mover; select -r mover goal; performMatchTranslateCallback matchTranslateOptions 1;");
     assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 0.0, 3.0]));
+    ok(&mut c, "checkBoxGrp -e -v1 0 -v3 0 matchTranslateChecks; performMatchTranslateCallback matchTranslateOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!(""));
+    assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 0.0, 3.0]));
     ok(&mut c, "performMatchTranslateSetup matchTranslateOptions 1;");
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTranslateAll;"), json!(true));
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(false));
