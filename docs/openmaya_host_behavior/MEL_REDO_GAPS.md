@@ -5,17 +5,11 @@ Companion: `docs/openmaya_host_behavior/GAPS.md`, `docs/openmaya_host_behavior/S
 
 ## What this records
 
-The 18 MEL procedure batches rejected from PR #1980 were redone from `origin/main` with real
-implementations and behaviour tests. This file records what the host still lacks, so no blocked
-procedure is ticked in `parity/mel_procs.tsv`: blocked rows stay `missing`, out-of-scope rows are
-`n/a` with the folder or plug-in named in the evidence.
+The 18 MEL procedure batches rejected from PR #1980 were redone from `origin/main` with real implementations and behaviour tests. This file records what the host still lacks, so no blocked procedure is ticked in `parity/mel_procs.tsv`: blocked rows stay `missing`, out-of-scope rows are `n/a` with the folder or plug-in named in the evidence.
 
-Of 1435 ledger rows across the 18 issues,
-1013 are done, 375 are missing on a host feature below and 47 are n/a.
+Of 1435 ledger rows across the 18 issues, 1072 are done, 316 are missing on a host feature below and 47 are n/a.
 
-Five issues are complete: **1872** (100/100), **1876** (92 done, 9 n/a), **1905** (64/64),
-**1910** (64/64) and **1914** (47 done, 4 n/a). Issue #1874 was already merged from the earlier work. The rest keep their
-blocked rows open.
+Five issues are complete: **1872** (100/100), **1876** (92 done, 9 n/a), **1905** (64/64), **1910** (64/64) and **1914** (47 done, 4 n/a). Issue #1874 was already merged from the earlier work. The rest keep their blocked rows open.
 
 ## Issue states
 
@@ -34,7 +28,7 @@ blocked rows open.
 | #1905 | 64 | 64 | 0 | 0 | complete |
 | #1908 | 60 | 16 | 44 | 0 | partial, host-blocked |
 | #1910 | 64 | 64 | 0 | 0 | complete |
-| #1911 | 64 | 0 | 64 | 0 | untouched |
+| #1911 | 64 | 59 | 5 | 0 | partial, host-blocked |
 | #1913 | 64 | 60 | 4 | 0 | partial, host-blocked |
 | #1914 | 51 | 47 | 0 | 4 | complete |
 | #1933 | 32 | 14 | 18 | 0 | partial, host-blocked |
@@ -46,8 +40,7 @@ blocked rows open.
 - The shared option-box flow used by the ported `perform*` scripts.
 - `nBase` and `dynBase` type families; `ls -selection -type` also returns selected transforms' shapes.
 - `cameraSet` with the `cameraLayer` multi; `lodGroup` with its threshold arrays.
-- `loadPluginLanguageResources`, `setObjectPickMask`, the channel-box unlock/break commands, the MayaStar
-  runtime wrappers, `doPasteClipArgList` and the selection-conversion commands.
+- `loadPluginLanguageResources`, `setObjectPickMask`, the channel-box unlock/break commands, the MayaStar runtime wrappers, `doPasteClipArgList` and the selection-conversion commands.
 
 ## Host features still missing
 
@@ -195,20 +188,11 @@ Only rows still `missing` on the issue branch are listed.
 - `startup/generateChannelShowMenu.mel` (channelBoxAttrCategories): **missing dependency** — filterUICreateMenuSub and filterUISetRelatedAttrFiltersProcedure are missing
 ### #1911
 
-- `others/performDeleteGeometryCacheFrames.mel` (deleteGeometryCacheFramesCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performDeleteNclothCacheFrames.mel` (deleteNclothCacheFramesCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performExportCharacterMap.mel` (characterMapCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performExportSelectedToMudbox.mel` (doPerformExportSelectedToMudbox): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performExtendCosCurve.mel` (extendCosCurveCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performFileAction.mel` (areAllSelectedNodesReferenced): **missing dependency** — maya.OpenMaya MURI and retainWorkingDirectory are missing; the reference also drives global file-operation state
-- `others/performImportClipToChar.mel` (ImportClipToCharCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performImportSkinMap.mel` (importSkinMapCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performInterpolatorAdd.mel` (assembleInterpolatorAddCmd): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performInterpolatorCreateGroup.mel` (performInterpolatorCreateGroup): **missing dependency** — the poseInterpolatorManager node and createPoseInterpolatorNode/getPoseEditorTreeviewSelection are missing
-- `others/performLayer.mel` (createLayerTabUI): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performLightPoints.mel` (fltLightPointsCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performPasteClip.mel` (pasteClipCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
-- `others/performPolyDistributeUVs.mel` (DistributeUVsCallback): **missing dependency** — the standard option box helpers (getOptionBox, setOptionBoxTitle, showOptionBox, hideOptionBox) are missing
+- `others/performFileAction.mel` (performFileAction): **file-options state and translator registry** — The reference resolves the file translator and acts on the global open/save/export/reference state (gOperationMode, gFileOptionsString) with retainWorkingDirectory, saveImage and addRecentFile; this build's file command exposes none of that state, so only the three lookups are ported.
+- `others/performInterpolatorCreateGroup.mel` (performInterpolatorCreateGroup): **poseInterpolatorManager node** — The procedure edits poseInterpolatorManager.poseInterpolatorDirectory[i] (childIndices, parentIndex, directoryName); this build has no poseInterpolatorManager node.
+- `others/performInterpolatorCreateGroup.mel` (setPoseInterpolatorDirectoryChildren): **poseInterpolatorManager node** — Writes poseInterpolatorManager.poseInterpolatorDirectory[i].childIndices, which this build has no node for.
+- `others/performInterpolatorCreateGroup.mel` (unusedPoseInterpolatorDirectoryIndex): **poseInterpolatorManager node** — Reads the multi-indices of poseInterpolatorManager.poseInterpolatorDirectory, which this build has no node for.
+- `others/performInterpolatorCreateGroup.mel` (unusedPoseInterpolatorDirectoryName): **poseInterpolatorManager node** — Reads the group names under poseInterpolatorManager.poseInterpolatorDirectory, which this build has no node for.
 
 ## Reproducing the state
 
