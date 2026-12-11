@@ -115,6 +115,25 @@ impl NodeType {
             }
             t = ty.base.as_deref();
         }
+        // The families the reference's scripts ask `ls -type` and `nodeType -inherited` for.
+        let derives = |base: &str| {
+            let mut t = Some(self);
+            while let Some(ty) = t {
+                if ty.name == base {
+                    return true;
+                }
+                t = ty.base.as_deref();
+            }
+            false
+        };
+        let family = match type_name {
+            "nBase" => ["cloth", "particles", "rigid", "collider", "constraint"].iter().any(|b| derives(b)),
+            "dynBase" => ["field", "emitter", "collider"].iter().any(|b| derives(b)),
+            _ => false,
+        };
+        if family {
+            return true;
+        }
         // The reference's name for one of these types (pointEmitter, nParticle, nucleus...) answers as it does (#96).
         match types::alias_of(type_name) {
             Some(real) if real != type_name => self.is_a(&real),

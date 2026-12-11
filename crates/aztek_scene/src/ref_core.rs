@@ -300,6 +300,21 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
         Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
         _ => Vec::new(),
     };
+    // A type filter also answers with the shapes of the selected transforms, as the reference's does: selecting a
+    // field and asking for dynBase names its shape.
+    if a.bool("selection") && (!types.is_empty() || a.get("exactType").is_some()) {
+        let mut extra = Vec::new();
+        for &id in &ids {
+            if g.node(id).is_some_and(|n| n.ty().is_a("transform")) {
+                extra.extend(crate::dag::shapes(g, id, true));
+            }
+        }
+        for x in extra {
+            if !ids.contains(&x) {
+                ids.push(x);
+            }
+        }
+    }
     let exact: Vec<String> = match a.get("exactType") {
         Some(Value::String(t)) => vec![t.clone()],
         Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
