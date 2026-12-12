@@ -12226,9 +12226,9 @@ proxySwitch		string $newRefNode	proxySwitch.mel	missing
 proxyTags	string[]	int $excludeUsedTags	proxyTags.mel	done	scripts/others/proxyTags.mel
 proxyUsedTags	string[]	string $refNode	proxyTags.mel	done	scripts/others/proxyTags.mel
 pruneSearch	string[]	string $obj, int $doFuture, string $pruneTypes[]	pruneSearch.mel	missing	
-pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
-pruneWeightOptions			performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
-pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
+pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+pruneWeightOptions			performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 psWinSavePreset			saveAttrPresetWin.mel	missing	
 psdApplyCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdChangeXResolutionChCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
