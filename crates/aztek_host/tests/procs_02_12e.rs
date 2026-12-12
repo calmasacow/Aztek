@@ -342,8 +342,15 @@ fn skin_weight_procedures() {
     );
     ok(&mut c, "copySkinWeightsSetup copySkinWeightsOptionsLayout 1;");
     assert_eq!(ok(&mut c, "optionMenuGrp -q -sl copySkinWeightsSurfaceAssociation;"), json!(1));
+    ok(&mut c, "skinPercent -tv swA 0.95 -tv swB 0.05 swSkin swGeo.vtx[0:1]; select -r swGeo.vtx[0];");
     ok(&mut c, "performPruneWeights 1; floatSliderGrp -e -v 0.1 pruneWeightsBelow; pruneWeightCallback pruneWeightOptionsLayout 0;");
     assert_eq!(ok(&mut c, "performPruneWeights 2;"), json!("doPruneSkinClusterWeightsArgList 1 { \"0.1\" }"));
+    assert_eq!(ok(&mut c, "skinPercent -t swB -q swSkin swGeo.vtx[0];"), json!(0.05));
+    ok(&mut c, "pruneWeightCallback pruneWeightOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -t swB -q swSkin swGeo.vtx[0];"), json!(0.0));
+    assert_eq!(ok(&mut c, "skinPercent -t swB -q swSkin swGeo.vtx[1];"), json!(0.05));
+    ok(&mut c, "pruneWeightSetup pruneWeightOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v pruneWeightsBelow;"), json!(0.01));
     ok(&mut c, "performSmoothSkinWeights 1; intSliderGrp -e -v 3 smoothSkinWeightsMaxIterations; smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 0;");
     assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"3\",\"1\" }"));
 
