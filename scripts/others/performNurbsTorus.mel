@@ -80,9 +80,9 @@ proc performNurbsTorus_optionBox()
 
     string $parent = `columnLayout -adjustableColumn true nurbsTorusOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsTorusAxis;
-    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusStartSweep;
-    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusEndSweep;
-    floatSliderGrp -label "Minor sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusMinorSweep;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsTorusStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsTorusEndSweep;
+    floatSliderGrp -label "Minor sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsTorusMinorSweep;
     floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusRadius;
     floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusHeightRatio;
     radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsTorusDegree;
