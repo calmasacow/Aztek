@@ -1,0 +1,17 @@
+// AEuniformFieldTemplate: the uniform field page.
+
+global proc AEuniformFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Uniform Field Attributes") -collapse 0;
+	editorTemplate -addControl "direction";
+	editorTemplate -endLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	if (`exists AEfieldNoScroll`)
+		AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

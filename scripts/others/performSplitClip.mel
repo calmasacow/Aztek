@@ -1,0 +1,109 @@
+// performSplitClip: the Split Clip option box. Its settings choose where the clip splits and what happens to the
+// original source, and the box builds a doSplitClipArgList call.
+
+proc performSplitClip_options(int $force)
+{
+    optionVar -init $force -category "Trax Editor.Split Clip"
+        -fv splitClipTime 0
+        -iv splitClipTimeMethod 1
+        -iv splitClipSourceMethod 2;
+}
+
+global proc splitClipSetup(string $parent, int $forceFactorySettings)
+{
+    performSplitClip_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query splitClipTimeMethod` splitClipTimeMethod;
+    floatFieldGrp -edit -value1 `optionVar -query splitClipTime` splitClipTime;
+    floatFieldGrp -edit -enable (`optionVar -query splitClipTimeMethod` == 2) splitClipTime;
+    radioButtonGrp -edit -select (`optionVar -query splitClipSourceMethod`) splitClipSourceMethod;
+}
+
+global proc splitClipCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $timeMethod = `radioButtonGrp -query -select splitClipTimeMethod`;
+    optionVar -intValue splitClipTimeMethod $timeMethod;
+    optionVar -floatValue splitClipTime `floatFieldGrp -query -value1 splitClipTime`;
+    optionVar -intValue splitClipSourceMethod `radioButtonGrp -query -select splitClipSourceMethod`;
+    if ($doIt) {
+        global string $clipSplitClipEditor;
+        performSplitClip 0 $clipSplitClipEditor;
+    }
+}
+
+proc splitClipWidgets(string $parent)
+{
+    setParent $parent;
+    string $tab = `columnLayout -adjustableColumn true`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Split at" -labelArray2 "Current time" "Specified time"
+        -changeCommand "splitClipTimeChanged" splitClipTimeMethod;
+    floatFieldGrp -numberOfFields 1 -label "Time" splitClipTime;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Source" -labelArray2 "Delete original source" "Keep original source"
+        splitClipSourceMethod;
+    return $tab;
+}
+
+global proc splitClipTimeChanged()
+{
+    floatFieldGrp -edit -enable (`radioButtonGrp -query -select splitClipTimeMethod` == 2) splitClipTime;
+}
+
+global proc splitClipOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("splitClip");
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable 1 -tabsVisible 0;
+    string $parent = `columnLayout -adjustableColumn 1`;
+    splitClipWidgets($parent);
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Split" -command ("splitClipCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("splitClipCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("splitClipSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Split Clip Options");
+    setOptionBoxHelpTag("SplitClip");
+    eval("splitClipSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performSplitClip_command()
+{
+    performSplitClip_options(0);
+    string $source = "keepSourceMethod";
+    if (`optionVar -query splitClipSourceMethod` == 1)
+        $source = "deleteSourceMethod";
+    string $split = "currTimeMethod";
+    if (`optionVar -query splitClipTimeMethod` == 2)
+        $split = "specifyMethod";
+    global string $clipSplitClipEditor;
+    return "doSplitClipArgList 2 { \"" + $split + "\",\"" + `optionVar -query splitClipTime`
+        + "\",\"" + $clipSplitClipEditor + "\",\"" + $source + "\" };";
+}
+
+// 0 splits, 1 opens the option box, 2 only returns the command.
+global proc string performSplitClip(int $action, string $editor)
+{
+    global string $clipSplitClipEditor;
+    $clipSplitClipEditor = $editor;
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performSplitClip_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            splitClipOptions();
+            break;
+        case 2:
+            $cmd = `performSplitClip_command`;
+            break;
+    }
+    return $cmd;
+}

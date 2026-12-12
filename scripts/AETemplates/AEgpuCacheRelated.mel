@@ -1,0 +1,32 @@
+// AEgpuCacheRelated: the navigation neighbours of a GPU cache node, the shading
+// group and shaders reachable from it, and the node the editor should open.
+
+global proc string[] AEgpuCacheRelated(string $node)
+{
+	string $related[0] = {$node};
+	string $tabNodes[] = `defaultNavigation -ren -d $node`;
+	string $preferred = `defaultNavigation -dwn -d $node`;
+	for ($tab in $tabNodes)
+		$related[size($related)] = $tab;
+	string $plugs[] = `listConnections -source false -shapes true -destination true $node`;
+	for ($plug in $plugs) {
+		if (`nodeType $plug` != "shadingEngine")
+			continue;
+		string $builtin[] = `listConnections ($plug + ".surfaceShader")`;
+		string $custom[];
+		string $hook[] = `callbacks -executeCallbacks -hook "allConnectedShaders" $plug`;
+		for ($entry in $hook) {
+			string $parts[];
+			tokenize($entry, ":", $parts);
+			appendStringArray($custom, $parts, size($parts));
+		}
+		if (size($builtin) == 0 && size($custom) == 0)
+			$related[size($related)] = $plug;
+		else {
+			appendStringArray($related, $builtin, size($builtin));
+			appendStringArray($related, $custom, size($custom));
+		}
+	}
+	$related[size($related)] = ($preferred == "" ? $node : $preferred);
+	return $related;
+}

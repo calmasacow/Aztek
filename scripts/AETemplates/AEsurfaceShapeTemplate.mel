@@ -1,0 +1,10 @@
+// AEsurfaceShapeTemplate: the surfaceShape page, based on the control point page.
+
+global proc AEsurfaceShapeTemplate(string $nodeName)
+{
+	editorTemplate -suppress "doubleSided";
+	editorTemplate -suppress "opposite";
+	editorTemplate -suppress "smoothShading";
+	if (`exists AEcontrolPointTemplate`)
+		AEcontrolPointTemplate($nodeName);
+}

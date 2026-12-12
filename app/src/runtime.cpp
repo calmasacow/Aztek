@@ -228,7 +228,16 @@ void MainWindow::build_runtime() {
     r("ToggleToolSettings", "Windows", "Show or hide the Tool Settings", [this] { tool_dock_->setVisible(!tool_dock_->isVisible()); });
     r("ToggleOutliner", "Windows", "Show or hide the Outliner", [this] { outliner_dock_->setVisible(!outliner_dock_->isVisible()); if (outliner_dock_->isVisible()) outliner_dock_->raise(); });
     r("ToggleModelingToolkit", "Windows", "Show or hide the Modeling Toolkit", [this] { if (mtk_dock_ && mtk_dock_->isVisible()) mtk_dock_->hide(); else show_modeling_toolkit(); });
-    r("PreferencesWindow", "Windows", "Preferences", [this] { show_preferences(); });
+    r("SavePreferencesWindow", "Windows", "Preferences", [this] { save_preferences(); });
+    r("PreferencesWindow", "Windows", "Preferences", [this] {
+        // preferencesWnd names the category it wants in this optionVar; open the native window on it.
+        QString category;
+        // optionVar -exists answers a JSON boolean; toInt() would read true as 0 and skip the category.
+        if (mel("optionVar -exists preferencesRequestedCategory;").toBool())
+            category = mel("optionVar -q preferencesRequestedCategory;").toString();
+        mel("optionVar -remove preferencesRequestedCategory;");
+        show_preferences_at(category);
+    });
     r("HotkeyPreferencesWindow", "Windows", "Hotkey Editor", [this] { show_hotkey_editor(); });
     r("PluginManager", "Windows", "Plug-in Manager", [this] { show_plugin_manager(); });
     r("AttributeEditor", "Windows", "Attribute Editor", [this] { show_attribute_editor(); });

@@ -1,0 +1,28 @@
+// AEfourByFourMatrixTemplate: all sixteen inputs of a four-by-four matrix node.
+
+global proc AEfourByFourMatrixTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Four By Four Matrix") -collapse 0;
+	editorTemplate -addControl "in00";
+	editorTemplate -addControl "in01";
+	editorTemplate -addControl "in02";
+	editorTemplate -addControl "in03";
+	editorTemplate -addControl "in10";
+	editorTemplate -addControl "in11";
+	editorTemplate -addControl "in12";
+	editorTemplate -addControl "in13";
+	editorTemplate -addControl "in20";
+	editorTemplate -addControl "in21";
+	editorTemplate -addControl "in22";
+	editorTemplate -addControl "in23";
+	editorTemplate -addControl "in30";
+	editorTemplate -addControl "in31";
+	editorTemplate -addControl "in32";
+	editorTemplate -addControl "in33";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

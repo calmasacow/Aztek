@@ -1,0 +1,143 @@
+// performApplyColor: the Apply Color option box. It paints a colour on selected vertices or removes it.
+
+proc performApplyColor_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Display.Apply Color"
+        -fv polyApplyColorRedValue 0.5 -fv polyApplyColorGreenValue 0.5 -fv polyApplyColorBlueValue 0.5
+        -fv polyApplyColorAlphaValue 1.0 -iv polyAutoColorPerVertex 1
+        -iv polyApplyColorOperation 1 -iv polyApplyColorIndivChannels 0;
+}
+
+global proc toggleColorWidgets()
+{
+    int $remove = (`radioButtonGrp -query -select polyApplyColorOperation` == 4);
+    string $controls[] = {"polyApplyColorRedValue", "polyApplyColorGreenValue", "polyApplyColorBlueValue",
+        "polyApplyColorAlphaValue1"};
+    for ($control in $controls)
+        if (`floatSliderGrp -exists $control`)
+            floatSliderGrp -edit -enable (!$remove) $control;
+}
+
+global proc updatePolyColorSwatch(int $fromColorSlider)
+{
+    if (!`colorSliderGrp -exists polyApplyColorSwatch`)
+        return;
+    float $rgb[] = `colorSliderGrp -query -rgb polyApplyColorSwatch`;
+    optionVar -floatValue polyApplyColorRedValue $rgb[0];
+    optionVar -floatValue polyApplyColorGreenValue $rgb[1];
+    optionVar -floatValue polyApplyColorBlueValue $rgb[2];
+}
+
+global proc performApplyColorSetup(string $parent, int $forceFactorySettings)
+{
+    performApplyColor_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists polyApplyColorOperation`)
+        radioButtonGrp -edit -select `optionVar -query polyApplyColorOperation` polyApplyColorOperation;
+    if (`colorSliderGrp -exists polyApplyColorSwatch`)
+        colorSliderGrp -edit -rgb `optionVar -query polyApplyColorRedValue`
+            `optionVar -query polyApplyColorGreenValue` `optionVar -query polyApplyColorBlueValue`
+            polyApplyColorSwatch;
+    toggleColorWidgets();
+}
+
+global proc performApplyColorCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists polyApplyColorOperation`)
+        optionVar -intValue polyApplyColorOperation `radioButtonGrp -query -select polyApplyColorOperation`;
+    if (`colorSliderGrp -exists polyApplyColorSwatch`) {
+        float $rgb[] = `colorSliderGrp -query -rgb polyApplyColorSwatch`;
+        optionVar -floatValue polyApplyColorRedValue $rgb[0];
+        optionVar -floatValue polyApplyColorGreenValue $rgb[1];
+        optionVar -floatValue polyApplyColorBlueValue $rgb[2];
+    }
+    if ($doIt)
+        performApplyColor 0;
+}
+
+global proc polyApplyColorMatchAlphaValues(int $which)
+{
+    optionVar -intValue polyApplyColorMatchAlpha $which;
+}
+
+global proc grabAColor()
+{
+    float $rgb[] = {0.5, 0.5, 0.5};
+    if (`colorSliderGrp -exists polyApplyColorSwatch`)
+        $rgb = `colorSliderGrp -query -rgb polyApplyColorSwatch`;
+    optionVar -floatValue polyApplyColorRedValue $rgb[0];
+    optionVar -floatValue polyApplyColorGreenValue $rgb[1];
+    optionVar -floatValue polyApplyColorBlueValue $rgb[2];
+}
+
+global proc grabSelectedColor()
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) > 0) {
+        float $rgb[] = {0.5, 0.5, 0.5};
+        catchQuiet($rgb = `polyColorPerVertex -query -color $selected[0]`);
+        optionVar -floatValue polyApplyColorRedValue $rgb[0];
+        optionVar -floatValue polyApplyColorGreenValue $rgb[1];
+        optionVar -floatValue polyApplyColorBlueValue $rgb[2];
+    }
+}
+
+proc performApplyColor_command()
+{
+    performApplyColor_options(0);
+    int $operation = `optionVar -query polyApplyColorOperation`;
+    if ($operation == 4)
+        return "polyColorPerVertex -rem;";
+    return "polyColorPerVertex"
+        + " -r " + `optionVar -query polyApplyColorRedValue`
+        + " -g " + `optionVar -query polyApplyColorGreenValue`
+        + " -b " + `optionVar -query polyApplyColorBlueValue`
+        + " -a " + `optionVar -query polyApplyColorAlphaValue` + ";";
+}
+
+proc performApplyColor_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("polyColorPerVertex");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyApplyColorOptions`;
+    radioButtonGrp -numberOfRadioButtons 4 -label "Operation" -labelArray4 "Replace" "Add" "Subtract" "Remove"
+        -changeCommand "toggleColorWidgets" polyApplyColorOperation;
+    colorSliderGrp -label "Color" -changeCommand "updatePolyColorSwatch 1" polyApplyColorSwatch;
+    floatSliderGrp -label "Alpha" -field true -min 0 -max 1 polyApplyColorAlphaValue1;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Color per vertex" polyAutoColorPerVertex;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply Color" -command ("performApplyColorCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performApplyColorCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performApplyColorSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Apply Color Options");
+    setOptionBoxHelpTag("ApplyColor");
+    eval("performApplyColorSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performApplyColor(int $option)
+{
+    string $cmd = "";
+    switch ($option) {
+        case 0:
+            $cmd = `performApplyColor_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performApplyColor_UI();
+            break;
+        default:
+            $cmd = `performApplyColor_command`;
+            break;
+    }
+    return $cmd;
+}

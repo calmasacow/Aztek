@@ -843,7 +843,10 @@ fn editor_template(a: &Args) -> CmdResult {
         push(m);
     } else if let Some(v) = a.get("callCustom") {
         let mut m = item("custom");
-        let parts = strings(Some(v));
+        // -callCustom takes the new procedure, the replacement procedure and the attributes it
+        // covers. MEL passes the first with the flag and the rest positionally.
+        let mut parts = strings(Some(v));
+        parts.extend(a.named());
         m.insert("newProc".to_string(), json!(parts.first().cloned().unwrap_or_default()));
         m.insert("replaceProc".to_string(), json!(parts.get(1).cloned().unwrap_or_default()));
         m.insert("attrs".to_string(), json!(parts.get(2..).map(<[String]>::to_vec).unwrap_or_default()));

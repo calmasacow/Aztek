@@ -1,0 +1,6 @@
+// AElightFogDistance: the fast drop-off row of light fog.
+
+global proc AElightFogDistance(string $nodeName)
+{
+	editorTemplate -addControl "fastDropOff";
+}

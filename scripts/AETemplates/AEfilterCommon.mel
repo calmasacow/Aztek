@@ -1,0 +1,8 @@
+// AEfilterCommon: the shared filter row, kept on its own line in the page.
+
+global proc AEfilterCommon(string $nodeName)
+{
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "deviceEditorActive";
+	editorTemplate -endNoOptimize;
+}

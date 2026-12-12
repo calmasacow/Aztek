@@ -1,0 +1,126 @@
+// poseEditorNewConnectionWindow: the Pose Editor's New Connection window. It connects a source pose-interpolator
+// attribute to a chosen blend shape target attribute.
+
+global proc poseEditorNewConnection_command()
+{
+    string $src = "";
+    string $dest = "";
+    if (`optionVar -exists PENCsrcAttr`)
+        $src = `optionVar -query PENCsrcAttr`;
+    if (`optionVar -exists PENCdest`)
+        $dest = `optionVar -query PENCdest`;
+    if ($src == "" || $dest == "")
+        return "";
+    return "connectAttr " + $src + " " + $dest;
+}
+
+global proc PoseEditorNewConnectionCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $bsd = "";
+    if (`optionMenuGrp -exists pencBlendShapeDeformerMenuGrp`
+        && `optionMenuGrp -query -numberOfItems pencBlendShapeDeformerMenuGrp` > 0)
+        $bsd = `optionMenuGrp -query -value pencBlendShapeDeformerMenuGrp`;
+    string $tgt = "";
+    if (`optionMenuGrp -exists pencTargetMenuGrp`
+        && `optionMenuGrp -query -numberOfItems pencTargetMenuGrp` > 0)
+        $tgt = `optionMenuGrp -query -value pencTargetMenuGrp`;
+    optionVar -stringValue PENCbsd $bsd;
+    optionVar -stringValue PENCtgt $tgt;
+    if (`textFieldGrp -exists pencConnDestFieldGrp`)
+        optionVar -stringValue PENCdest `textFieldGrp -query -text pencConnDestFieldGrp`;
+    if ($doIt) {
+        string $cmd = `poseEditorNewConnection_command`;
+        if ($cmd != "")
+            eval($cmd);
+    }
+}
+
+global proc PoseEditorNewConnectionSetup(string $parent, int $forceFactorySettings)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -init $forceFactorySettings -category "Pose Editor.Add Connection"
+        -sv PENCbsd "" -sv PENCtgt "" -sv PENCdest "";
+    if (`optionMenuGrp -exists pencBlendShapeDeformerMenuGrp`) {
+        string $shapes[] = `ls -type blendShape`;
+        if (size($shapes) > 0)
+            optionMenuGrp -edit -select 1 pencBlendShapeDeformerMenuGrp;
+    }
+    pencBsdChanged(1);
+}
+
+global proc pencBsdChanged(int $init)
+{
+    if (!`optionMenuGrp -exists pencBlendShapeDeformerMenuGrp`)
+        return;
+    string $bsd = `optionMenuGrp -query -value pencBlendShapeDeformerMenuGrp`;
+    if (!`optionMenuGrp -exists pencTargetMenuGrp`)
+        return;
+    optionMenuGrp -edit -deleteAllItems pencTargetMenuGrp;
+    if ($bsd == "") {
+        pencTgtChanged();
+        return;
+    }
+    string $targets[] = `listAttr -multi ($bsd + ".weight")`;
+    $targets = `sort $targets`;
+    setParent pencTargetMenuGrp;
+    for ($target in $targets)
+        menuItem -label $target;
+    if ($init && size($targets) > 0) {
+        string $saved = `optionVar -query PENCtgt`;
+        int $found = 0;
+        for ($i = 0; $i < size($targets); $i++)
+            if ($targets[$i] == $saved) { optionMenuGrp -edit -select ($i + 1) pencTargetMenuGrp; $found = 1; }
+        if (!$found)
+            optionMenuGrp -edit -select 1 pencTargetMenuGrp;
+    }
+    pencTgtChanged();
+}
+
+global proc pencTgtChanged()
+{
+    if (!`textFieldGrp -exists pencConnDestFieldGrp`)
+        return;
+    textFieldGrp -edit -text "" pencConnDestFieldGrp;
+    if (!`optionMenuGrp -exists pencBlendShapeDeformerMenuGrp` || !`optionMenuGrp -exists pencTargetMenuGrp`)
+        return;
+    string $bsd = `optionMenuGrp -query -value pencBlendShapeDeformerMenuGrp`;
+    string $tgt = `optionMenuGrp -query -value pencTargetMenuGrp`;
+    if ($bsd == "" || $tgt == "")
+        return;
+    textFieldGrp -edit -text ($bsd + "." + $tgt) pencConnDestFieldGrp;
+}
+
+proc poseEditorNewConnectionOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("PoseEditorNewConnection");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pencOptions`;
+    optionMenuGrp -label "Blend shape" -changeCommand "pencBsdChanged 0" pencBlendShapeDeformerMenuGrp;
+    string $shapes[] = `ls -type blendShape`;
+    for ($shape in $shapes)
+        menuItem -label $shape;
+    optionMenuGrp -label "Target" -changeCommand "pencTgtChanged" pencTargetMenuGrp;
+    textFieldGrp -label "Destination" pencConnDestFieldGrp;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Connect" -command ("PoseEditorNewConnectionCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("PoseEditorNewConnectionCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("PoseEditorNewConnectionSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Pose Shape Connection");
+    setOptionBoxHelpTag("PoseEditorNewConnection");
+    eval("PoseEditorNewConnectionSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+global proc poseEditorNewConnectionWindow(string $sourceAttr)
+{
+    optionVar -stringValue PENCsrcAttr $sourceAttr;
+    poseEditorNewConnectionOptions;
+}

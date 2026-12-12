@@ -1,0 +1,34 @@
+// AEvolumeAxisFieldTemplate: the volume axis field page.
+
+global proc AEvolumeAxisFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Volume Axis Field Attributes") -collapse 0;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Volume Speed Attributes") -collapse 0;
+	editorTemplate -addControl "invertAttenuation";
+	editorTemplate -addControl "awayFromCenter";
+	editorTemplate -addControl "awayFromAxis";
+	editorTemplate -addControl "alongAxis";
+	editorTemplate -addControl "aroundAxis";
+	editorTemplate -addControl "directionalSpeed";
+	editorTemplate -addControl "direction";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "turbulence";
+	editorTemplate -addControl "turbulenceSpeed";
+	editorTemplate -label ("turbulenceFrequency") -addControl "turbulenceFrequency";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "turbulenceOffset";
+	editorTemplate -addControl "detailTurbulence";
+	editorTemplate -addControl "displaySpeed";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "applyPerVertex";
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	if (`exists AEfieldNoScroll`)
+		AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,66 @@
+// AEhikFloorContactMarkerTemplate: the feet, hands, toes and fingers floor contacts.
+
+global proc AEhandsFloorEnable(string $nodeName)
+{
+	int $enable = `getAttr ($nodeName + ".handsContact")`;
+	for ($attr in {"drawHandContact", "handsFloorPivot", "handsContactType", "handsContactStiffness",
+		"handHeight", "handBack", "handMiddle", "handFront", "handInSide", "handOutSide"})
+		editorTemplate -dimControl $nodeName $attr ($enable == 0);
+}
+
+global proc AEfeetFloorEnable(string $nodeName)
+{
+	int $enable = `getAttr ($nodeName + ".feetContact")`;
+	for ($attr in {"drawFeetContact", "feetFloorPivot", "feetContactType", "feetContactStiffness",
+		"footHeight", "footBack", "footMiddle", "footFront", "footInSide", "footOutSide"})
+		editorTemplate -dimControl $nodeName $attr ($enable == 0);
+}
+
+global proc AEtoesFloorEnable(string $nodeName)
+{
+	int $enable = `getAttr ($nodeName + ".toesContact")`;
+	editorTemplate -dimControl $nodeName "toesContactType" ($enable == 0);
+	editorTemplate -dimControl $nodeName "toesContactRollStiffness" ($enable == 0);
+}
+
+global proc AEfingersFloorEnable(string $nodeName)
+{
+	int $enable = `getAttr ($nodeName + ".fingersContact")`;
+	editorTemplate -dimControl $nodeName "fingersContactType" ($enable == 0);
+	editorTemplate -dimControl $nodeName "fingersContactRollStiffness" ($enable == 0);
+}
+
+global proc AEhikFloorContactMarkerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+		editorTemplate -beginLayout("Floor Contact Marker Attributes") -collapse 0;
+			editorTemplate -addControl "markerSize";
+			editorTemplate -beginLayout("Feet To Floor Contact Attributes") -collapse 0;
+				editorTemplate -addControl "feetContact" "AEfeetFloorEnable";
+				for ($attr in {"drawFeetContact", "feetFloorPivot", "feetContactType", "feetContactStiffness",
+					"footHeight", "footBack", "footMiddle", "footFront", "footInSide", "footOutSide"})
+					editorTemplate -addControl $attr;
+			editorTemplate -endLayout;
+			editorTemplate -beginLayout("Hands To Floor Contact Attributes") -collapse 1;
+				editorTemplate -addControl "handsContact" "AEhandsFloorEnable";
+				for ($attr in {"drawHandContact", "handsFloorPivot", "handsContactType", "handsContactStiffness",
+					"handHeight", "handBack", "handMiddle", "handFront", "handInSide", "handOutSide"})
+					editorTemplate -addControl $attr;
+			editorTemplate -endLayout;
+			editorTemplate -beginLayout("Fingers/Toes To Floor Contact") -collapse 1;
+				editorTemplate -addControl "fingersContact" "AEfingersFloorEnable";
+				editorTemplate -addControl "fingersContactType";
+				editorTemplate -addControl "fingersContactRollStiffness";
+				editorTemplate -addControl "toesContact" "AEtoesFloorEnable";
+				editorTemplate -addControl "toesContactType";
+				editorTemplate -addControl "toesContactRollStiffness";
+			editorTemplate -endLayout;
+		editorTemplate -endLayout;
+		if (`exists AEtransformMain`) AEtransformMain($nodeName);
+		if (`exists AEtransformNoScroll`) AEtransformNoScroll($nodeName);
+		for ($attr in {"floorContacts", "feetContactPosition", "contactsPosition", "handsFloorContactSetup",
+			"feetFloorContactSetup", "toesFloorContactSetup", "fingersFloorContactSetup", "mentalRayControls"})
+			editorTemplate -suppress $attr;
+		editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

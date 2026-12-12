@@ -1,0 +1,89 @@
+// performTextureViewDimImageOptions: the Dim Image option box. The dimming amount is kept in optionVars and pushed to
+// the UV editor's image base colour.
+
+proc performTextureViewDimImageOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Dim Image" -fv tvImageDimming 0.5;
+}
+
+proc string performTextureViewDimImageOptions_panel()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "")
+        $panel = "texturePanel1";
+    return $panel;
+}
+
+global proc tvImageDimmingSetup(string $parent, int $forceFactorySettings)
+{
+    performTextureViewDimImageOptions_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`floatSliderGrp -exists tvImageDimmingSlider`)
+        floatSliderGrp -edit -value `optionVar -query tvImageDimming` tvImageDimmingSlider;
+}
+
+global proc tvImageDimmingCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -floatValue tvImageDimming `floatSliderGrp -query -value tvImageDimmingSlider`;
+    if ($doIt)
+        performTextureViewDimImageOptions 0;
+}
+
+proc string performTextureViewDimImageOptions_command()
+{
+    float $brightness = 1.0 - `optionVar -query tvImageDimming`;
+    return "textureWindow -edit -ibc " + $brightness + " " + $brightness + " " + $brightness
+        + " " + `performTextureViewDimImageOptions_panel`;
+}
+
+proc performTextureViewDimImageOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("textureWindow");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tvImageDimmingOptions`;
+    floatSliderGrp -label "Dim image" -field true -minValue 0 -maxValue 1 tvImageDimmingSlider;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("tvImageDimmingCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvImageDimmingCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvImageDimmingSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Dim Image Options");
+    setOptionBoxHelpTag("DimImage");
+    eval("tvImageDimmingSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performTextureViewDimImageOptions(int $action)
+{
+    performTextureViewDimImageOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureViewDimImageOptions_command`;
+            optionVar -stringValue tvImageDimmingLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureViewDimImageOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureViewDimImageOptions_command`;
+            break;
+    }
+    return $cmd;
+}
+
+// The image base colour callback in the reference; the dimming slider is the only control it refreshes.
+global proc callbackTexWindowEditorImageBaseColorChanged()
+{
+    if (`floatSliderGrp -exists tvImageDimmingSlider`)
+        floatSliderGrp -edit -value `optionVar -query tvImageDimming` tvImageDimmingSlider;
+}

@@ -1,0 +1,33 @@
+// AEfloatLogicTemplate: compares two floats with the chosen operation.
+
+global proc AEfloatLogicOperationNew(string $attr)
+{
+	columnLayout;
+	attrEnumOptionMenuGrp -label "Operation" -enumeratedItem 0 "==" -enumeratedItem 1 "!="
+		-enumeratedItem 2 "<" -enumeratedItem 3 ">" -enumeratedItem 4 "<=" -enumeratedItem 5 ">=" operation;
+	setParent ..;
+	AEfloatLogicOperationReplace($attr);
+}
+
+global proc AEfloatLogicOperationReplace(string $attr)
+{
+	attrEnumOptionMenuGrp -e -at $attr operation;
+}
+
+global proc AEfloatLogicTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Inputs") -collapse 0;
+	editorTemplate -label "Float A" -addControl "floatA";
+	editorTemplate -label "Float B" -addControl "floatB";
+	editorTemplate -addSeparator;
+	editorTemplate -callCustom "AEfloatLogicOperationNew" "AEfloatLogicOperationReplace" "operation";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,47 @@
+// AEtransferAttributesTemplate: what transferAttributes copies and how it samples.
+
+global proc checkTransferAttributesSampleSpace(string $nodeName)
+{
+	int $space = `getAttr ($nodeName + ".sampleSpace")`;
+	editorTemplate -dimControl $nodeName "searchMethod" ($space == 3 || $space == 4);
+	editorTemplate -dimControl $nodeName "sourceUVSpace" ($space != 3);
+	editorTemplate -dimControl $nodeName "targetUVSpace" ($space != 3);
+	editorTemplate -dimControl $nodeName "searchScale" ($space != 3);
+	editorTemplate -dimControl $nodeName "matchChoice" ($space != 5);
+}
+
+global proc checkTransferAttributesUVSampling(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".transferUVs")`;
+	editorTemplate -dimControl $nodeName "sourceUVSet" ($on != 1);
+	editorTemplate -dimControl $nodeName "targetUVSet" ($on != 1);
+	editorTemplate -dimControl $nodeName "flipUVs" ($on == 0);
+}
+
+global proc checkTransferAttributesColorSampling(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".transferColors")`;
+	editorTemplate -dimControl $nodeName "sourceColorSet" ($on != 1);
+	editorTemplate -dimControl $nodeName "targetColorSet" ($on != 1);
+	editorTemplate -dimControl $nodeName "colorBorders" ($on == 0);
+}
+
+global proc AEtransferAttributesTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Attributes To Transfer") -collapse 0;
+	for ($attr in {"transferPositions", "transferNormals"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "transferUVs" "checkTransferAttributesUVSampling";
+	for ($attr in {"sourceUVSet", "targetUVSet"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "transferColors" "checkTransferAttributesColorSampling";
+	for ($attr in {"sourceColorSet", "targetColorSet"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Sampling Options") -collapse 0;
+	editorTemplate -addControl "sampleSpace" "checkTransferAttributesSampleSpace";
+	for ($attr in {"matchChoice", "sourceUVSpace", "targetUVSpace", "searchScale", "flipUVs", "colorBorders", "searchMethod"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	for ($attr in {"input", "inputMatrix", "inputComponents", "source", "sourceMatrix"}) editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

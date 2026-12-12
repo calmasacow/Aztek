@@ -1,0 +1,93 @@
+// AEstitchSrfTemplate: the stitch inputs, tolerances and point constraints.
+
+global proc toggleToleranceControls(int $value, string $name)
+{
+	floatSliderGrp -e -enable ($value != 0) ($name + "Tolerance");
+	intFieldGrp -e -enable ($value == 0) ($name + "StepCount");
+}
+
+proc AEconnectTolToggleControls(string $plug, string $tolToggle)
+{
+	string $number[];
+	tokenize($tolToggle, "[]", $number);
+	string $name = $number[0] + $number[1];
+	string $index = $number[1];
+	string $parts[];
+	tokenize($plug, ".", $parts);
+	connectControl ($name + "CheckBox") -index 2 ($parts[0] + ".toggleTolerance[" + $index + "]");
+	connectControl ($name + "Tolerance") ($parts[0] + ".tolerance[" + $index + "]");
+	connectControl ($name + "StepCount") -index 2 ($parts[0] + ".stepCount[" + $index + "]");
+	int $isOn = `getAttr ($parts[0] + "." + $tolToggle)`;
+	toggleToleranceControls($isOn, $name);
+}
+
+proc AEcreateNewTolToggleControls(string $nodeName, string $tolToggle)
+{
+	string $number[];
+	tokenize($tolToggle, "[]", $number);
+	string $name = $number[0] + $number[1];
+	int $index = ($number[1] == "") ? 0 : int($number[1]);
+	$index++;
+	columnLayout -adj true;
+	if ($index > 1) separator ($name + "Sep");
+	checkBoxGrp -ncb 1 -label "" -label1 ("Tolerance " + $index)
+		-on1 ("toggleToleranceControls 1 " + $name) -of1 ("toggleToleranceControls 0 " + $name) ($name + "CheckBox");
+	floatSliderGrp -f 1 -label ("Tolerance " + $index) -min 0.00001 -max 1.0 ($name + "Tolerance");
+	intFieldGrp -nf 1 -label ("Step Count " + $index) ($name + "StepCount");
+	setParent ..;
+	AEconnectTolToggleControls($nodeName, $tolToggle);
+}
+
+global proc AEtoggleToleranceNew(string $plug)
+{
+	string $parts[];
+	tokenize($plug, ".", $parts);
+	string $toggles[] = `listAttr -m $plug`;
+	columnLayout AEtoggleToleranceLayout;
+	for ($tool in $toggles) AEcreateNewTolToggleControls($parts[0], $tool);
+	setParent ..;
+}
+
+global proc AEtoggleToleranceReplace(string $plug)
+{
+	string $parts[];
+	tokenize($plug, ".", $parts);
+	string $toggles[] = `listAttr -m $plug`;
+	string $layouts[] = `columnLayout -q -ca AEtoggleToleranceLayout`;
+	setParent AEtoggleToleranceLayout;
+	for (int $i = 0; $i < size($toggles) && $i < size($layouts); $i++) {
+		setParent $layouts[$i];
+		AEconnectTolToggleControls($parts[0], $toggles[$i]);
+	}
+	for (int $i = size($layouts); $i < size($toggles); $i++)
+		AEcreateNewTolToggleControls($parts[0], $toggles[$i]);
+}
+
+global proc AEstitchSrfTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Stitch Surface History") -collapse 0;
+	editorTemplate -callCustom "AEmultiInputNew \"Input Surface\"" "AEmultiInputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -callCustom "AEmultiInputNew \"Input Curve\"" "AEmultiInputReplace \"Input Curve\"" "inputCurve";
+	editorTemplate -callCustom "AEmultiInputNew \"Input Match Curve\"" "AEmultiInputReplace \"Input Match Curve\"" "inputMatchCurve";
+	editorTemplate -callCustom "AEmultiInputNew \"Input Reference COS\"" "AEmultiInputReplace \"Input Reference COS\"" "inputReferenceCOS";
+	for ($attr in {"fixBoundary", "bias", "positionalContinuity", "tangentialContinuity"}) editorTemplate -addControl $attr;
+	editorTemplate -beginLayout("Tolerance Controls");
+	editorTemplate -callCustom "AEtoggleToleranceNew" "AEtoggleToleranceReplace" "toggleTolerance";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Point Constraints");
+	for ($attr in {"parameterU", "parameterV", "position", "normal"}) editorTemplate -addControl $attr;
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"togglePointNormals", "togglePointPosition"}) editorTemplate -addControl $attr;
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Override CV Position");
+	for ($attr in {"cvIthIndex", "cvJthIndex", "cvPosition"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "tolerance";
+	editorTemplate -suppress "stepCount";
+}

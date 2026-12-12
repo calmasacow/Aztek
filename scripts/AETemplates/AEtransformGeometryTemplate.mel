@@ -1,0 +1,17 @@
+// AEtransformGeometryTemplate: the transformGeometry page.
+
+global proc AEtransformGeometryTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transform Geometry Attributes") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Geometry\"" "AEinputReplace \"Input Geometry\"" "inputGeometry";
+	editorTemplate -addControl "invertTransform";
+	editorTemplate -callCustom "freezeNormals";
+	editorTemplate -addControl "transform";
+	editorTemplate -suppress "reverseNormals";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,10 @@
+// AEtexture3dTemplate: the 3D texture page.
+
+global proc AEtexture3dTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtexture3dCommon`)
+		AEtexture3dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

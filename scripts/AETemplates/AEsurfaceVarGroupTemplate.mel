@@ -1,0 +1,11 @@
+// AEsurfaceVarGroupTemplate: the surfaceVarGroup page.
+
+global proc AEsurfaceVarGroupTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "create";
+	if (`exists AEgeometryVarGroupInclude`)
+		AEgeometryVarGroupInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -7,22 +7,33 @@ proc performMatchScale_options(int $force)
     optionVar -init $force -category "Modify.Match Transformations.Scaling"
         -iv matchScaleX 1
         -iv matchScaleY 1
-        -iv matchScaleZ 1;
+        -iv matchScaleZ 1
+        -iv matchScaleBox 0;
 }
 
 proc string performMatchScale_command()
 {
     performMatchScale_options(0);
-    if (`optionVar -query matchScaleX` && `optionVar -query matchScaleY` && `optionVar -query matchScaleZ`)
-        return "matchTransform -scale";
-    string $flags;
-    if (`optionVar -query matchScaleX`)
-        $flags += " -scaleX";
-    if (`optionVar -query matchScaleY`)
-        $flags += " -scaleY";
-    if (`optionVar -query matchScaleZ`)
-        $flags += " -scaleZ";
-    return "matchTransform" + $flags;
+    int $x = `optionVar -query matchScaleX`;
+    int $y = `optionVar -query matchScaleY`;
+    int $z = `optionVar -query matchScaleZ`;
+    if (!($x || $y || $z))
+        return "";
+
+    string $cmd = "matchTransform";
+    if ($x && $y && $z)
+        $cmd += " -scale";
+    else {
+        if ($x)
+            $cmd += " -scaleX";
+        if ($y)
+            $cmd += " -scaleY";
+        if ($z)
+            $cmd += " -scaleZ";
+    }
+    if (`optionVar -query matchScaleBox`)
+        $cmd += " -scaleBox";
+    return $cmd;
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
@@ -30,16 +41,24 @@ global proc performMatchScaleSetup(string $parent, int $forceFactorySettings)
 {
     performMatchScale_options($forceFactorySettings);
     setParent $parent;
-    checkBoxGrp -edit -value1 `optionVar -query matchScaleX` -value2 `optionVar -query matchScaleY` -value3 `optionVar -query matchScaleZ` matchScaleChecks;
+    int $x = `optionVar -query matchScaleX`;
+    int $y = `optionVar -query matchScaleY`;
+    int $z = `optionVar -query matchScaleZ`;
+    int $all = $x && $y && $z;
+    checkBoxGrp -edit -value1 $all matchScaleAll;
+    checkBoxGrp -edit -value1 (!$all && $x) -value2 (!$all && $y) -value3 (!$all && $z) matchScaleChecks;
+    checkBoxGrp -edit -value1 `optionVar -query matchScaleBox` matchScaleBoundingBoxes;
 }
 
 // Keeps what the option box under $parent shows, and matches when $doIt.
 global proc performMatchScaleCallback(string $parent, int $doIt)
 {
     setParent $parent;
-    optionVar -intValue matchScaleX `checkBoxGrp -query -value1 matchScaleChecks`;
-    optionVar -intValue matchScaleY `checkBoxGrp -query -value2 matchScaleChecks`;
-    optionVar -intValue matchScaleZ `checkBoxGrp -query -value3 matchScaleChecks`;
+    int $all = `checkBoxGrp -query -value1 matchScaleAll`;
+    optionVar -intValue matchScaleX ($all || `checkBoxGrp -query -value1 matchScaleChecks`)
+        -intValue matchScaleY ($all || `checkBoxGrp -query -value2 matchScaleChecks`)
+        -intValue matchScaleZ ($all || `checkBoxGrp -query -value3 matchScaleChecks`)
+        -intValue matchScaleBox `checkBoxGrp -query -value1 matchScaleBoundingBoxes`;
     if ($doIt) {
         performMatchScale 0;
         addToRecentCommandQueue "performMatchScale 0" "Match Scaling";
@@ -55,7 +74,14 @@ proc performMatchScale_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true matchScaleOptions`;
-    checkBoxGrp -numberOfCheckBoxes 3 -label "Scale axes:" -labelArray3 "X" "Y" "Z" matchScaleChecks;
+    checkBoxGrp -label "Scale axes:" -label1 "All"
+        -onCommand ("checkBoxGrp -edit -value1 0 -value2 0 -value3 0 " + $parent + "|matchScaleChecks")
+        matchScaleAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
+        -onCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|matchScaleAll")
+        matchScaleChecks;
+    separator;
+    checkBoxGrp -label "Scale by:" -label1 "Bounds" matchScaleBoundingBoxes;
 
     if ($template)
         setUITemplate -popTemplate;
@@ -79,11 +105,11 @@ global proc string performMatchScale(int $action)
         return "";
     }
     string $cmd = performMatchScale_command();
-    if ($action == 0) {
+    if ($action == 0 && $cmd != "") {
         string $sel[] = `ls -selection -transforms`;
         if (size($sel) < 2)
             warning "Select the objects to move, then the one to match.";
-        else if ($cmd != "matchTransform")
+        else
             evalEcho $cmd;
     }
     return $cmd;

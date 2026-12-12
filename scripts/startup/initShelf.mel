@@ -1,0 +1,75 @@
+// initShelf: the shelf's initial size, its visibility state and the default shelf files.
+
+global proc int getShelfInitialWidth()
+{
+    if (`optionVar -exists shelfInitialWidth`)
+        return `optionVar -query shelfInitialWidth`;
+    return 36;
+}
+
+global proc int getShelfInitialHeight()
+{
+    if (`optionVar -exists shelfInitialHeight`)
+        return `optionVar -query shelfInitialHeight`;
+    return 32;
+}
+
+global proc updateShelfInitialSize(string $shelfWorkspaceControl)
+{
+    int $width = `getShelfInitialWidth`;
+    int $height = `getShelfInitialHeight`;
+    if ($shelfWorkspaceControl != "")
+        catchQuiet(`workspaceControl -edit -initialWidth $width -initialHeight $height $shelfWorkspaceControl`);
+    optionVar -intValue shelfInitialWidth $width;
+    optionVar -intValue shelfInitialHeight $height;
+}
+
+global proc updateShelfInitialWidth(string $shelfWorkspaceControl)
+{
+    int $width = `getShelfInitialWidth`;
+    if ($shelfWorkspaceControl != "")
+        catchQuiet(`workspaceControl -edit -initialWidth $width $shelfWorkspaceControl`);
+    optionVar -intValue shelfInitialWidth $width;
+}
+
+global proc updateShelfInitialHeight(string $shelfWorkspaceControl)
+{
+    int $height = `getShelfInitialHeight`;
+    if ($shelfWorkspaceControl != "")
+        catchQuiet(`workspaceControl -edit -initialHeight $height $shelfWorkspaceControl`);
+    optionVar -intValue shelfInitialHeight $height;
+}
+
+global proc shelfInitCallback(string $shelfWorkspaceControl)
+{
+    updateShelfInitialSize($shelfWorkspaceControl);
+    optionVar -stringValue shelfLastControl $shelfWorkspaceControl;
+}
+
+global proc int shelfVisibilityStateChange(int $visible)
+{
+    if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+        int $now = `isUIComponentVisible "Shelf"`;
+        if (($visible && !$now) || (!$visible && $now))
+            catchQuiet(`toggleUIComponentVisibility "Shelf"`);
+    }
+    optionVar -intValue shelfVisible $visible;
+    return $visible;
+}
+
+global proc createDefaultShelves()
+{
+    string $names[] = {"Shelf1", "Shelf2"};
+    string $files[] = {"shelf_Custom", "shelf_General"};
+    int $count = `optionVar -exists numShelves` ? `optionVar -query numShelves` : 0;
+    if ($count == 0) {
+        optionVar -intValue numShelves size($names);
+        for ($i = 0; $i < size($names); $i++) {
+            int $n = $i + 1;
+            optionVar -stringValue ("shelfName" + $n) $names[$i];
+            optionVar -stringValue ("shelfFile" + $n) $files[$i];
+            optionVar -stringValue ("shelfAlign" + $n) "left";
+        }
+    }
+    optionVar -intValue shelvesCreated 1;
+}

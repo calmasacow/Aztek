@@ -1,0 +1,86 @@
+// AEloftTemplate: the loft's input curves, degree and reverse-input rows.
+
+global proc autoReverseControls(string $nodeName)
+{
+	int $auto = `getAttr ($nodeName + ".autoReverse")`;
+	string $curves[] = `listConnections -d false -sh true ($nodeName + ".inputCurve")`;
+	int $box = 0;
+	for (int $i = 0; $i < size($curves); $i += 2, $box++)
+		checkBoxGrp -e -enable ($auto == 0) ("reverse" + $box);
+}
+
+global proc AEloftReverseInputNew(string $uiName, string $inputCurves, string $inputReverse)
+{
+	string $parts[];
+	tokenize($inputCurves, ".", $parts);
+	string $inputAttr = $parts[1];
+	tokenize($inputReverse, ".", $parts);
+	string $reverseAttr = $parts[1];
+	string $curves[] = `listConnections -d false -sh true $inputCurves`;
+	int $count = size($curves);
+	columnLayout ($inputAttr + "Column");
+	int $box = 0;
+	for (int $i = 0; $i < $count; $i += 2, $box++) {
+		string $first = $uiName + " " + ($i + 1);
+		if ($i + 2 > $count) {
+			checkBoxGrp -label "" -ncb 1 -label1 $first ($reverseAttr + $box);
+			connectControl -index 2 ($reverseAttr + $box) ($inputReverse + "[" + $i + "]");
+		} else {
+			string $second = $uiName + " " + ($i + 2);
+			checkBoxGrp -label "" -ncb 2 -label1 $first -label2 $second ($reverseAttr + $box);
+			connectControl -index 2 ($reverseAttr + $box) ($inputReverse + "[" + $i + "]");
+			connectControl -index 3 ($reverseAttr + $box) ($inputReverse + "[" + ($i + 1) + "]");
+		}
+	}
+	setParent ..;
+}
+
+global proc AEloftReverseInputReplace(string $uiName, string $inputCurves, string $inputReverse)
+{
+	string $parts[];
+	tokenize($inputCurves, ".", $parts);
+	string $inputAttr = $parts[1];
+	tokenize($inputReverse, ".", $parts);
+	string $reverseAttr = $parts[1];
+	setParent ($inputAttr + "Column");
+	for (int $box = 0; ; $box++) {
+		if (!`checkBoxGrp -exists ($reverseAttr + $box)`)
+			break;
+		deleteUI ($reverseAttr + $box);
+	}
+	string $curves[] = `listConnections -d false -sh true $inputCurves`;
+	int $count = size($curves);
+	int $box = 0;
+	for (int $i = 0; $i < $count; $i += 2, $box++) {
+		string $first = $uiName + " " + ($i + 1);
+		if ($i + 2 > $count) {
+			checkBoxGrp -label "" -ncb 1 -label1 $first ($reverseAttr + $box);
+			connectControl -index 2 ($reverseAttr + $box) ($inputReverse + "[" + $i + "]");
+		} else {
+			string $second = $uiName + " " + ($i + 2);
+			checkBoxGrp -label "" -ncb 2 -label1 $first -label2 $second ($reverseAttr + $box);
+			connectControl -index 2 ($reverseAttr + $box) ($inputReverse + "[" + $i + "]");
+			connectControl -index 3 ($reverseAttr + $box) ($inputReverse + "[" + ($i + 1) + "]");
+		}
+	}
+	setParent ..;
+}
+
+global proc AEloftTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Loft History") -collapse 0;
+	editorTemplate -callCustom "AEmultiInputNew \"Input Curve\"" "AEmultiInputReplace \"Input Curve\"" "inputCurve";
+	editorTemplate -addControl "degree";
+	editorTemplate -addControl "uniform";
+	editorTemplate -addControl "close";
+	editorTemplate -addControl "autoReverse" "autoReverseControls";
+	editorTemplate -callCustom "AEloftReverseInputNew" "AEloftReverseInputReplace" "Reverse Curve" "inputCurve" "reverse";
+	editorTemplate -addControl "sectionSpans";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "createCusp";
+}

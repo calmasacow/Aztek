@@ -1,0 +1,131 @@
+// performPolyOptimizeUV: the Optimize UVs option box. It chooses the Untangle or Unfold3D solver and its settings and
+// builds the matching command.
+
+proc performPolyOptimizeUV_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Optimize"
+        -iv polyRelaxAlgorithm 1 -iv polyRelaxPinBoundary 1 -iv polyRelaxPinSelected 0 -iv polyRelaxPinUnselected 0
+        -iv polyRelaxUseMaxIterations 0 -iv polyRelaxMaxIterations 5 -iv polyRelaxPinUVs 0
+        -iv OptimizeAlgorithm 1 -iv Unfold3DOptimizeIterations 1 -fv Unfold3DOptimizeSurfaceAngle 1.0
+        -iv Unfold3DOptimizePower 100 -iv Unfold3DBorderOptimizeIntersect 1 -iv Unfold3DOptimizeTriFlip 1
+        -iv Unfold3DOptimizeMapSize 3 -iv Unfold3DOptimizeRoomSpace 0
+        -iv Unfold3DFixNonManifoldBeforeOptimize 0 -iv Unfold3DAskToFixNonManifoldBeforeOptimize 1;
+}
+
+global proc optimizeAgorithmChange()
+{
+    int $useUnfold = (`radioButtonGrp -query -select optimizeAlgorithmRadio` == 2);
+    if (`floatFieldGrp -exists optimizeRelaxIterationsField`)
+        floatFieldGrp -edit -enable (!$useUnfold) optimizeRelaxIterationsField;
+    if (`intFieldGrp -exists optimizeUnfoldIterationsField`)
+        intFieldGrp -edit -enable $useUnfold optimizeUnfoldIterationsField;
+}
+
+global proc optimizeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyOptimizeUV_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query OptimizeAlgorithm` optimizeAlgorithmRadio;
+    radioButtonGrp -edit -select `optionVar -query polyRelaxAlgorithm` optimizeRelaxAlgorithmRadio;
+    intFieldGrp -edit -value1 `optionVar -query polyRelaxMaxIterations` optimizeRelaxIterationsField;
+    intFieldGrp -edit -value1 `optionVar -query Unfold3DOptimizeIterations` optimizeUnfoldIterationsField;
+    floatFieldGrp -edit -value1 `optionVar -query Unfold3DOptimizeSurfaceAngle` optimizeSurfaceAngleField;
+    optimizeAgorithmChange();
+}
+
+global proc optimizeCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue OptimizeAlgorithm `radioButtonGrp -query -select optimizeAlgorithmRadio`;
+    optionVar -intValue polyRelaxAlgorithm `radioButtonGrp -query -select optimizeRelaxAlgorithmRadio`;
+    optionVar -intValue polyRelaxMaxIterations `intFieldGrp -query -value1 optimizeRelaxIterationsField`;
+    optionVar -intValue Unfold3DOptimizeIterations `intFieldGrp -query -value1 optimizeUnfoldIterationsField`;
+    optionVar -floatValue Unfold3DOptimizeSurfaceAngle `floatFieldGrp -query -value1 optimizeSurfaceAngleField`;
+    if ($doIt) {
+        performPolyOptimizeUV 0;
+        addToRecentCommandQueue "performPolyOptimizeUV 0" "OptimizeUVs";
+    }
+}
+
+global proc Unfold3DFixNonManifoldBeforeOptimizeDialog()
+{
+    optionVar -intValue Unfold3DFixNonManifoldBeforeOptimize 1;
+    optionVar -intValue Unfold3DAskToFixNonManifoldBeforeOptimize 0;
+}
+
+proc string performPolyOptimizeUV_command()
+{
+    performPolyOptimizeUV_options(0);
+    int $alg = 1;
+    if (`exists pluginInfo`)
+        $alg = `optionVar -query OptimizeAlgorithm`;
+    if ($alg < 1 || $alg > 2)
+        $alg = 1;
+    if ($alg == 2) {
+        return "u3dOptimize"
+            + " -ite " + `optionVar -query Unfold3DOptimizeIterations`
+            + " -pow " + (`optionVar -query Unfold3DOptimizePower` / 100.0)
+            + " -sa " + `optionVar -query Unfold3DOptimizeSurfaceAngle`
+            + " -bi " + `optionVar -query Unfold3DBorderOptimizeIntersect`
+            + " -tf " + `optionVar -query Unfold3DOptimizeTriFlip`
+            + " -ms " + `optionVar -query Unfold3DOptimizeMapSize`
+            + " -rs " + `optionVar -query Unfold3DOptimizeRoomSpace` + ";";
+    }
+    string $ras[] = {"uniform", "harmonic"};
+    int $ra = `optionVar -query polyRelaxAlgorithm`;
+    if ($ra < 1 || $ra > 2)
+        $ra = 1;
+    return "untangleUV -r " + $ras[$ra - 1]
+        + " -pb " + `optionVar -query polyRelaxPinBoundary`
+        + " -ps " + `optionVar -query polyRelaxPinSelected`
+        + " -pu " + `optionVar -query polyRelaxPinUnselected`
+        + " -rt 0.0 -mri " + `optionVar -query polyRelaxMaxIterations`;
+}
+
+proc performPolyOptimizeUV_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("polyOptimizeUV");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true optimizeUVOptions`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Solver" -labelArray2 "Untangle" "Unfold3D"
+        -changeCommand "optimizeAgorithmChange" optimizeAlgorithmRadio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Relax method" -labelArray2 "Uniform" "Harmonic"
+        optimizeRelaxAlgorithmRadio;
+    intFieldGrp -numberOfFields 1 -label "Relax iterations" optimizeRelaxIterationsField;
+    intFieldGrp -numberOfFields 1 -label "Unfold iterations" optimizeUnfoldIterationsField;
+    floatFieldGrp -numberOfFields 1 -label "Surface angle" optimizeSurfaceAngleField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Optimize" -command ("optimizeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("optimizeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("optimizeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Optimize UVs Options");
+    setOptionBoxHelpTag("OptimizeUVs");
+    eval("optimizeSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 optimizes, 1 opens the option box, 2 only returns the command.
+global proc string performPolyOptimizeUV(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performPolyOptimizeUV_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performPolyOptimizeUV_UI();
+            break;
+        case 2:
+            $cmd = `performPolyOptimizeUV_command`;
+            break;
+    }
+    return $cmd;
+}
