@@ -49,7 +49,11 @@ impl Tracer<'_> {
 
     /// Radiance arriving back along `ray`, for a path already `depth` deep, weighted by `throughput` on the way.
     #[allow(clippy::too_many_arguments)]
-    pub fn li(&self, mut ray: Ray, mut depth: Depth, mut prev: Prev, mut throughput: Vec3, mut medium: Option<Medium>, mut mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
+    pub fn li(&self, ray: Ray, depth: Depth, prev: Prev, throughput: Vec3, medium: Option<Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
+        self.li_cached(&[], ray, depth, prev, throughput, medium, mask_vis, sampler, groups)
+    }
+
+    pub(crate) fn li_cached(&self, constants: &crate::shade::Constants, mut ray: Ray, mut depth: Depth, mut prev: Prev, mut throughput: Vec3, mut medium: Option<Medium>, mut mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
         let mut sum = Vec3::ZERO;
         let s = self.s;
         let o = &s.options;
@@ -102,15 +106,13 @@ impl Tracer<'_> {
             let wo = -ray.d;
             let inst = &s.geo.instances[h.inst as usize];
             let footprint = 0.0;
-            let ctx = shade::ctx_of(s, &sp, wo, footprint, ray.time);
-            let (mat, mw) = shade::resolve(s, sp.shader, &ctx, sampler.rng());
+            let (ctx, mat, mw, opacity) = shade::surface(s, constants, &sp, wo, footprint, ray.time, sampler.rng());
             throughput *= mw;
             // Matte objects block and show nothing.
             if inst.matte {
                 break;
             }
             // Transparency: pass straight through by chance.
-            let opacity = shade::opacity(s, &mat, &ctx);
             if opacity.min_element() < 1.0 {
                 let q = 1.0 - (opacity.x + opacity.y + opacity.z) / 3.0;
                 if sampler.rng().next_f32() < q {
@@ -139,7 +141,7 @@ impl Tracer<'_> {
                 }
                 Resolved::Standard(st) => {
                     caustics |= st.caustics;
-                    match self.bsdf_at(&sp, &mat, &ctx, ao) {
+                    match self.bsdf_at_cached(constants, &sp, &mat, &ctx, ao) {
                         Some(x) => x,
                         None => break,
                     }

@@ -225,13 +225,7 @@ pub fn albedo_ggx(mu: f32, rough: f32) -> f32 {
 
 /// Mean reflectance of a dielectric GGX interface from outside.
 pub fn albedo_dielectric(mu: f32, rough: f32, ior: f32) -> f32 {
-    let t = tables();
-    let ior = ior.clamp(1.0, 3.0);
-    let j = IORS.iter().position(|&x| x >= ior).unwrap_or(IORS.len() - 1).max(1);
-    let f = (ior - IORS[j - 1]) / (IORS[j] - IORS[j - 1]);
-    let a = lookup2(&t.diel[(j - 1) * TN * TN..j * TN * TN], mu, rough);
-    let b = lookup2(&t.diel[j * TN * TN..(j + 1) * TN * TN], mu, rough);
-    a + (b - a) * f
+    DielectricLookup::new(rough, ior).eval(mu)
 }
 
 pub fn albedo_sheen(mu: f32, rough: f32) -> f32 {
@@ -343,6 +337,93 @@ fn alphas(rough: f32, aniso: f32) -> (f32, f32) {
     (ax.max(MIN_ALPHA), (ax * (1.0 - aniso)).max(MIN_ALPHA))
 }
 
+/// Roughness and IOR select rows before tracing. Interpolate in the same order as
+/// lookup2 so the cached path preserves the last bits of the sample.
+struct DielectricLookup {
+    offset: usize,
+    row: usize,
+    fy: f32,
+    mix: f32,
+}
+
+impl DielectricLookup {
+    fn new(rough: f32, ior: f32) -> Self {
+        let ior = ior.clamp(1.0, 3.0);
+        let j = IORS.iter().position(|&x| x >= ior).unwrap_or(IORS.len() - 1).max(1);
+        let mix = (ior - IORS[j - 1]) / (IORS[j] - IORS[j - 1]);
+        let y = (rough.clamp(0.0, 1.0) * TN as f32 - 0.5).clamp(0.0, (TN - 1) as f32);
+        let row = y.floor() as usize;
+        Self { offset: (j - 1) * TN * TN, row, fy: y - row as f32, mix }
+    }
+
+    fn eval(&self, mu: f32) -> f32 {
+        let data = &tables().diel;
+        let x = (mu.clamp(0.0, 1.0) * TN as f32 - 0.5).clamp(0.0, (TN - 1) as f32);
+        let x0 = x.floor() as usize;
+        let x1 = (x0 + 1).min(TN - 1);
+        let fx = x - x0 as f32;
+        let sample = |off: usize| {
+            let line = |row: usize| {
+                let start = off + row * TN;
+                let a = data[start + x0];
+                a + (data[start + x1] - a) * fx
+            };
+            let a = line(self.row);
+            a + (line((self.row + 1).min(TN - 1)) - a) * self.fy
+        };
+        let a = sample(self.offset);
+        a + (sample(self.offset + TN * TN) - a) * self.mix
+    }
+}
+
+/// Material terms shared by all viewing angles. Keep Fresnel and the layer weights per hit.
+pub(crate) struct StaticLobes {
+    lookup: DielectricLookup,
+    spec: (f32, f32),
+    transmission: (f32, f32),
+    coat: (f32, f32),
+    eta: [f32; 2],
+    film: Option<(f32, f32)>,
+    base_color: Vec3,
+    rough: f32,
+    diffuse: Vec3,
+}
+
+fn coated_base(p: &Params, coat: f32) -> (f32, Vec3) {
+    let mut rough = p.specular_roughness;
+    let mut base_color = p.base_color;
+    // The coat deepens the base colour and roughens the layer below it.
+    if coat > 0.0 {
+        if p.coat_affect_color > 0.0 {
+            let g = 1.0 + p.coat_affect_color * coat;
+            base_color = Vec3::new(base_color.x.powf(g), base_color.y.powf(g), base_color.z.powf(g));
+        }
+        if p.coat_affect_roughness > 0.0 {
+            rough = rough + (1.0 - rough) * (coat * p.coat_affect_roughness * p.coat_roughness);
+        }
+    }
+    (rough, base_color)
+}
+
+impl StaticLobes {
+    pub(crate) fn new(p: &Params) -> Self {
+        let coat = p.coat.clamp(0.0, 1.0);
+        let (rough, base_color) = coated_base(p, coat);
+        let ior = p.specular_ior.max(1.0001);
+        Self {
+            lookup: DielectricLookup::new(rough, ior),
+            spec: alphas(rough, p.specular_anisotropy),
+            transmission: alphas((rough + p.transmission_extra_roughness).clamp(0.0, 1.0), p.specular_anisotropy),
+            coat: alphas(p.coat_roughness, p.coat_anisotropy),
+            eta: [1.0 / ior, ior],
+            film: (p.thin_film_thickness > 0.0).then_some((p.thin_film_thickness, p.thin_film_ior)),
+            base_color,
+            rough,
+            diffuse: base_color * p.base,
+        }
+    }
+}
+
 impl Bsdf {
     fn push(&mut self, l: Lobe) {
         if self.count < 8 && l.pick > 0.0 && l.weight.max_element() > 0.0 {
@@ -352,14 +433,20 @@ impl Bsdf {
     }
 
     /// The standard surface at a point. `wo` towards the viewer; `entering` says the ray came from outside.
+    #[inline]
     pub fn standard(p: &Params, wo: Vec3, ng: Vec3, entering: bool) -> Bsdf {
+        Self::prepared(p, wo, ng, entering, None)
+    }
+
+    #[inline(always)]
+    pub(crate) fn prepared(p: &Params, wo: Vec3, ng: Vec3, entering: bool, terms: Option<&StaticLobes>) -> Bsdf {
         let n = p.n;
         let mut frame = Frame::from_nt(n, p.tangent);
         if p.specular_rotation != 0.0 {
             let (s, c) = (p.specular_rotation * 2.0 * PI).sin_cos();
             frame = Frame::from_nt(n, frame.t * c + frame.b * s);
         }
-        let coat_frame = Frame::from_nt(p.coat_n, p.tangent);
+        let coat_frame = if p.specular_rotation == 0.0 && p.coat_n == n { frame } else { Frame::from_nt(p.coat_n, p.tangent) };
         let mut b = Bsdf { frame, coat_frame, ng, lobes: [None; 8], count: 0, emission: Vec3::ZERO, entering, thin_walled: p.thin_walled, albedo: Vec3::ZERO, hair_extra: 0 };
         let mu = wo.dot(n).abs().max(1e-4);
         let mu_c = wo.dot(p.coat_n).abs().max(1e-4);
@@ -367,22 +454,13 @@ impl Bsdf {
         // Coat on top: what it reflects on average leaves the layers below, tinted by its colour.
         let mut under = Vec3::ONE;
         let coat = p.coat.clamp(0.0, 1.0);
-        let mut spec_rough = p.specular_roughness;
-        let mut base_color = p.base_color;
+        let (spec_rough, base_color) = terms.map_or_else(|| coated_base(p, coat), |t| (t.rough, t.base_color));
         if coat > 0.0 {
-            let (ax, ay) = alphas(p.coat_roughness, p.coat_anisotropy);
+            let (ax, ay) = terms.map_or_else(|| alphas(p.coat_roughness, p.coat_anisotropy), |t| t.coat);
             let eta = if entering || p.thin_walled { p.coat_ior.max(1.0001) } else { 1.0 / p.coat_ior.max(1.0001) };
             let e = albedo_dielectric(mu_c, p.coat_roughness, p.coat_ior);
             b.push(Lobe { kind: LobeKind::Dielectric { tint: Vec3::ONE, ax, ay, eta, film: None }, weight: Vec3::splat(coat), pick: coat * e.max(0.04), cat: Category::Coat, coat_frame: true });
             under = Vec3::ONE.lerp(p.coat_color * (1.0 - e), coat);
-            // The coat deepens colours beneath it and roughens what's under by its own roughness.
-            if p.coat_affect_color > 0.0 {
-                let g = 1.0 + p.coat_affect_color * coat;
-                base_color = Vec3::new(base_color.x.powf(g), base_color.y.powf(g), base_color.z.powf(g));
-            }
-            if p.coat_affect_roughness > 0.0 {
-                spec_rough = spec_rough + (1.0 - spec_rough) * (coat * p.coat_affect_roughness * p.coat_roughness);
-            }
         }
         b.emission = p.emission * under + p.ambient;
 
@@ -395,10 +473,10 @@ impl Bsdf {
         }
 
         let metal = p.metalness.clamp(0.0, 1.0);
-        let (ax, ay) = alphas(spec_rough, p.specular_anisotropy);
-        let film = (p.thin_film_thickness > 0.0).then_some((p.thin_film_thickness, p.thin_film_ior));
+        let (ax, ay) = terms.map_or_else(|| alphas(spec_rough, p.specular_anisotropy), |t| t.spec);
+        let film = terms.map_or_else(|| (p.thin_film_thickness > 0.0).then_some((p.thin_film_thickness, p.thin_film_ior)), |t| t.film);
         if metal > 0.0 {
-            let f0 = (base_color * p.base).clamp(Vec3::ZERO, Vec3::ONE);
+            let f0 = terms.map_or_else(|| base_color * p.base, |t| t.diffuse).clamp(Vec3::ZERO, Vec3::ONE);
             let tint = p.specular_color * p.specular;
             // Multiple scattering lost by single scattering GGX comes back in the Fresnel's colour (Turquin 2019).
             let e = albedo_ggx(mu, spec_rough).max(0.05);
@@ -407,17 +485,18 @@ impl Bsdf {
         }
         let dielectric = 1.0 - metal;
         if dielectric > 0.0 {
+            let outside = entering || p.thin_walled;
             let ior = p.specular_ior.max(1.0001);
-            let eta = if entering || p.thin_walled { ior } else { 1.0 / ior };
+            let eta = terms.map_or_else(|| if outside { ior } else { 1.0 / ior }, |t| t.eta[outside as usize]);
             let spec = p.specular.clamp(0.0, 1.0);
             let w = under * dielectric;
-            let e_spec = if entering || p.thin_walled { albedo_dielectric(mu, spec_rough, ior) } else { 0.0 };
+            let e_spec = if spec > 0.0 && outside { terms.map_or_else(|| albedo_dielectric(mu, spec_rough, ior), |t| t.lookup.eval(mu)) } else { 0.0 };
             if spec > 0.0 {
                 b.push(Lobe { kind: LobeKind::Dielectric { tint: p.specular_color, ax, ay, eta, film }, weight: w * spec, pick: w.max_element() * spec * (e_spec.max(0.06) + if p.transmission > 0.0 { 0.2 } else { 0.0 }), cat: Category::Specular, coat_frame: false });
             }
             let trans = p.transmission.clamp(0.0, 1.0);
             if trans > 0.0 {
-                let (tax, tay) = alphas((spec_rough + p.transmission_extra_roughness).clamp(0.0, 1.0), p.specular_anisotropy);
+                let (tax, tay) = terms.map_or_else(|| alphas((spec_rough + p.transmission_extra_roughness).clamp(0.0, 1.0), p.specular_anisotropy), |t| t.transmission);
                 // With depth, colour comes from absorption in the volume, not at the surface.
                 let tint = if p.transmission_depth > 0.0 && !p.thin_walled { Vec3::ONE } else { p.transmission_color };
                 b.push(Lobe { kind: LobeKind::Refract { tint, ax: tax, ay: tay, eta, thin: p.thin_walled }, weight: w * trans * Vec3::splat(1.0).lerp(Vec3::splat(1.0), spec), pick: w.max_element() * trans, cat: Category::Transmission, coat_frame: false });
@@ -433,7 +512,7 @@ impl Bsdf {
                 }
             }
             let diff = rest * (1.0 - sss);
-            let dc = base_color * p.base;
+            let dc = terms.map_or_else(|| base_color * p.base, |t| t.diffuse);
             if dc.max_element() > 0.0 {
                 b.push(Lobe { kind: LobeKind::Diffuse { color: dc, sigma: p.diffuse_roughness }, weight: diff, pick: (diff * dc).max_element(), cat: Category::Diffuse, coat_frame: false });
             }
@@ -747,6 +826,30 @@ mod tests {
 
     fn params() -> Params {
         Params { base: 1.0, base_color: Vec3::ONE, specular: 1.0, specular_color: Vec3::ONE, specular_ior: 1.5, specular_roughness: 0.3, opacity: Vec3::ONE, n: Vec3::Z, coat_n: Vec3::Z, tangent: Vec3::X, coat_color: Vec3::ONE, coat_ior: 1.5, sheen_color: Vec3::ONE, transmission_color: Vec3::ONE, subsurface_color: Vec3::ONE, subsurface_radius: Vec3::ONE, subsurface_scale: 1.0, thin_film_ior: 1.5, ..Default::default() }
+    }
+
+    #[test]
+    fn prepared_lobes_match_both_sides_of_a_layered_surface() {
+        let p = Params {
+            coat: 0.4, coat_affect_color: 0.5, coat_affect_roughness: 0.6, coat_roughness: 0.3,
+            base_color: Vec3::new(0.8, 0.6, 0.3), metalness: 0.25, transmission: 0.35,
+            specular_ior: 1.42, specular_anisotropy: 0.4, thin_film_thickness: 320.0,
+            ..params()
+        };
+        let terms = StaticLobes::new(&p);
+        for entering in [true, false] {
+            for wo in [Vec3::Z, Vec3::new(0.9, 0.2, 0.1).normalize()] {
+                let a = Bsdf::standard(&p, wo, Vec3::Z, entering);
+                let b = Bsdf::prepared(&p, wo, Vec3::Z, entering, Some(&terms));
+                assert_eq!(a.albedo, b.albedo);
+                for wi in [Vec3::Z, -Vec3::Z, Vec3::new(0.3, 0.6, 0.4).normalize()] {
+                    let (x, y) = (a.eval(wo, wi, ALL), b.eval(wo, wi, ALL));
+                    assert_eq!(x.f, y.f);
+                    assert_eq!(x.pdf, y.pdf);
+                    assert_eq!(x.pdf_cat, y.pdf_cat);
+                }
+            }
+        }
     }
 
     /// Estimates the directional albedo by sampling, and the same by uniform integration of eval: they must agree.
