@@ -72,8 +72,8 @@ proc performNurbsSphere_optionBox()
 
     string $parent = `columnLayout -adjustableColumn true sphereOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" sphereAxis;
-    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 sphereStartSweep;
-    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 sphereEndSweep;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 sphereStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 sphereEndSweep;
     floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 sphereRadius;
     radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" sphereDegree;
     intSliderGrp -label "Number of sections:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 sphereSections;

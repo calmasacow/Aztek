@@ -10443,8 +10443,8 @@ nurbsBooleanSubtractValues		string $toolName	nurbsBooleanSubtractValues.mel	done
 nurbsBooleanToolScript	string	int $setToTool, int $whichOne	nurbsBooleanToolScript.mel	done	scripts/others/nurbsBooleanToolScript.mel
 nurbsBooleanUnionProperties			nurbsBooleanUnionProperties.mel	done	scripts/others/nurbsBooleanUnionProperties.mel
 nurbsBooleanUnionValues		string $toolName	nurbsBooleanUnionValues.mel	done	scripts/others/nurbsBooleanUnionValues.mel
-nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
-nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
+nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	done	scripts/others/performNurbsCircle.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	done	scripts/others/performNurbsCircle.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	done	scripts/others/performNurbsCone.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	done	scripts/others/performNurbsCone.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsConvertMM		string $parent	nurbsConvertMM.mel	missing	
@@ -10475,8 +10475,8 @@ nurbsToSubdivCallback		string $parent, int $doIt	nurbsToSubdivCallback.mel	n/a	o
 nurbsToSubdivSetup		string $parent, int $forceFactorySettings	nurbsToSubdivSetup.mel	done	scripts/others/nurbsToSubdivSetup.mel
 nurbsToSubdivVisibility		string $parent	nurbsToSubdivVisibility.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 nurbsToggleEditUVMode			nurbsToggleEditUVMode.mel	missing	
-nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
-nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
+nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 nurbsViewDirectionVector	float[]	int $onlyOrtho	nurbsViewDirectionVector.mel	missing	
 objExportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	objExportOptions.mel	missing	
 objFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	objFileOptions.mel	missing	
@@ -11075,17 +11075,17 @@ performMatchPivots	string	int $action	performMatchPivots.mel	done	scripts/others
 performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
 performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
 performMatchRotate	string	int $action	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel
-performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
-performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
+performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchScale	string	int $action	performMatchScale.mel	done	scripts/others/performMatchScale.mel
-performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
-performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
+performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchTransform	string	int $action	performMatchTransform.mel	done	scripts/others/performMatchTransform.mel
-performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
-performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
+performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	done	scripts/others/performMatchTransform.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	done	scripts/others/performMatchTransform.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchTranslate	string	int $action	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel
-performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
-performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
+performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMaxInfluences	string	int $action	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
@@ -12000,7 +12000,7 @@ prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	done	scripts/startup/c
 prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefUILanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-prefWnd		string $whichTab	prefWnd.mel	partial	scripts/others/prefWnd.mel: opens Preferences; the tab asked for is not picked
+prefWnd		string $whichTab	prefWnd.mel	done	scripts/others/prefWnd.mel; crates/aztek_host/tests/procs_02_12d.rs
 prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefWndHelpLanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefWndHelpLocationBrowser			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -12226,9 +12226,9 @@ proxySwitch		string $newRefNode	proxySwitch.mel	missing
 proxyTags	string[]	int $excludeUsedTags	proxyTags.mel	done	scripts/others/proxyTags.mel
 proxyUsedTags	string[]	string $refNode	proxyTags.mel	done	scripts/others/proxyTags.mel
 pruneSearch	string[]	string $obj, int $doFuture, string $pruneTypes[]	pruneSearch.mel	missing	
-pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
-pruneWeightOptions			performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
-pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
+pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+pruneWeightOptions			performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
+pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 psWinSavePreset			saveAttrPresetWin.mel	missing	
 psdApplyCmd			photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdChangeXResolutionChCmd		int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
@@ -14039,9 +14039,9 @@ sp_setLocalWorkspaceCallback	int	string $path	setProject.mel	missing
 sp_setLocalWorkspaceWithoutPopupDialog	int	string $path	setProject.mel	missing	
 specifyBlendShapeCallback		int $val	specifyBlendShapeCallback.mel	missing	
 sphereArrayPaint		string $context	sphereArrayPaint.mel	missing	
-sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
+sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 spherePaint		string $context	spherePaint.mel	missing	
-sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
+sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel; crates/aztek_host/tests/procs_02_12e.rs; option box checked under Xvfb
 sphereUVCallBack			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 spiral	string	float $ht, float $radius, float $numRounds	spiral.mel	done	scripts/others/spiral.mel
 spiralSurface	string	float $ht, float $radius, float $numRounds, float $tubeRadius	spiralSurface.mel	missing	
