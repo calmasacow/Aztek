@@ -11078,8 +11078,8 @@ performMatchRotate	string	int $action	performMatchRotate.mel	done	scripts/others
 performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
 performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
 performMatchScale	string	int $action	performMatchScale.mel	done	scripts/others/performMatchScale.mel
-performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
-performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
+performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchTransform	string	int $action	performMatchTransform.mel	done	scripts/others/performMatchTransform.mel
 performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
 performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window

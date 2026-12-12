@@ -5175,6 +5175,9 @@ scenes: the same picture but for line edges.
   controls were checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 10/12/2026: Match Scaling options support All or individual axes and can match the target's bounding box. Saving
+  keeps the axes and bounds setting without scaling. Reset selects All and turns off bounds matching. The controls
+  were checked in a running window.
 - 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
   skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
   and setting their radius. The skeleton generator node, state and pair blend procedures remain.
