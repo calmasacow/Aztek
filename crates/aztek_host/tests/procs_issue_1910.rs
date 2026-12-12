@@ -175,6 +175,22 @@ fn change_anim_curve_color() {
 }
 
 #[test]
+fn change_anim_curve_color_reaches_the_curve_listing() {
+    let mut c = core();
+    ok(&mut c, "polyCube -n colorBox; setKeyframe -t 1 -v 0 colorBox.tx; setKeyframe -t 10 -v 10 colorBox.tx;");
+    ok(&mut c, "string $cv[] = `listConnections -type animCurve colorBox.tx`;");
+    assert_eq!(ok(&mut c, "size($cv);"), serde_json::json!(1));
+    ok(&mut c, "setAttr ($cv[0] + \".curveColor\") 0 1 0; setAttr ($cv[0] + \".useCurveColor\") 1; select -r colorBox;");
+    let listing = aztek_host::query::anim_curves(&c, "1:10:1");
+    let curve = &listing["objects"][0]["curves"][0];
+    assert_eq!(curve["rgb"], serde_json::json!([0.0, 1.0, 0.0]), "the graph editor draws the curve's own colour: {listing}");
+    // Off, the curve keeps the editor's channel colour.
+    ok(&mut c, "setAttr ($cv[0] + \".useCurveColor\") 0;");
+    let listing = aztek_host::query::anim_curves(&c, "1:10:1");
+    assert!(listing["objects"][0]["curves"][0].get("rgb").is_none(), "no own colour when useCurveColor is off: {listing}");
+}
+
+#[test]
 fn create_clip() {
     let mut c = core();
     ok(&mut c, "source performCreateClip;");
