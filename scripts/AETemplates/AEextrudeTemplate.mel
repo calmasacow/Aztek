@@ -1,0 +1,67 @@
+// AEextrudeTemplate: the profile, path and type-dependent rows of extrude.
+
+global proc useProfileNormalControls(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".extrudeType")`;
+	int $normal = 1;
+	if ($type == 0)
+		$normal = `getAttr ($nodeName + ".useProfileNormal")`;
+	editorTemplate -dimControl $nodeName "direction" ($normal != 0);
+}
+
+global proc useComponentPivotControls(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".useComponentPivot")`;
+	editorTemplate -dimControl $nodeName "pivot" ($on != 1);
+}
+
+global proc extrudeTypeControls(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".extrudeType")`;
+	if ($type == 0) {
+		editorTemplate -dimControl $nodeName "useProfileNormal" false;
+		editorTemplate -dimControl $nodeName "fixedPath" true;
+		editorTemplate -dimControl $nodeName "length" false;
+		editorTemplate -dimControl $nodeName "degreeAlongLength" false;
+		useProfileNormalControls($nodeName);
+	} else if ($type == 1) {
+		editorTemplate -dimControl $nodeName "useProfileNormal" true;
+		editorTemplate -dimControl $nodeName "fixedPath" false;
+		editorTemplate -dimControl $nodeName "direction" true;
+		editorTemplate -dimControl $nodeName "length" true;
+		editorTemplate -dimControl $nodeName "degreeAlongLength" true;
+	} else {
+		editorTemplate -dimControl $nodeName "useProfileNormal" false;
+		editorTemplate -dimControl $nodeName "fixedPath" false;
+		editorTemplate -dimControl $nodeName "direction" true;
+		editorTemplate -dimControl $nodeName "length" true;
+		editorTemplate -dimControl $nodeName "degreeAlongLength" true;
+		useProfileNormalControls($nodeName);
+	}
+	useComponentPivotControls($nodeName);
+}
+
+global proc AEextrudeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Extrude History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Profile Curve\"" "AEinputReplace \"Profile Curve\"" "profile";
+	editorTemplate -callCustom "AEinputNew \"Path Curve\"" "AEinputReplace \"Path Curve\"" "path";
+	editorTemplate -addControl "extrudeType" "extrudeTypeControls";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "useComponentPivot" "useComponentPivotControls";
+	editorTemplate -addControl "useProfileNormal" "useProfileNormalControls";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addControl "fixedPath";
+	editorTemplate -addControl "direction";
+	editorTemplate -addControl "length";
+	editorTemplate -addControl "pivot";
+	editorTemplate -addControl "rotation";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "degreeAlongLength";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

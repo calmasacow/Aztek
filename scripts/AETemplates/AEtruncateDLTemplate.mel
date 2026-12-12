@@ -1,0 +1,11 @@
+// AEtruncateDLTemplate: the truncatedl math node page.
+
+global proc AEtruncateDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Truncate DL Attributes") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

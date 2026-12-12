@@ -1,0 +1,16 @@
+// artAttrPaintInstSelectAllDN: sets the paint tool's node type and attribute, or clears it.
+
+global proc artAttrPaintInstSelectAllDN(string $nodeType, string $plug)
+{
+	string $tool = `currentCtx`;
+	string $current = `artAttrCtx -q -asl $tool`;
+	if ($current == $plug)
+		return;
+	if ($plug == "") {
+		artAttrCtx -e -asl "" $tool;
+	} else if (`match "." $plug` != "") {
+		artAttrCtx -e -asl $plug $tool;
+	} else {
+		artAttrCtx -e -asl ($nodeType + "." + $plug) $tool;
+	}
+}

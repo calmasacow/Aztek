@@ -1,0 +1,21 @@
+// itemComponentInfo: the mesh and component kind behind an item name.
+
+global proc int itemComponentInfo(string $item, string $info[])
+{
+	string $parts[];
+	int $count = `tokenize $item ".[]" $parts`;
+	$info[0] = $parts[0];
+	if ($count == 1)
+		return 6;
+	if ($count != 3) {
+		warning "The component name " + $item + " is not understood.";
+		return 0;
+	}
+	$info[1] = $parts[2];
+	string $kind = $parts[1];
+	if ($kind == "vtx") return 2;
+	if ($kind == "e") return 3;
+	if ($kind == "f") return 4;
+	if ($kind == "pt") return 7;
+	return 0;
+}

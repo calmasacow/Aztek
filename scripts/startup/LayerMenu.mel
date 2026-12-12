@@ -1,0 +1,9 @@
+// LayerMenu: the old layer menu. It has been retired; the current layer controls live in the channel box.
+
+global proc LayerMenu(string $parent)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("LayerMenu", "LayerMenu.mel");
+	else
+		warning "LayerMenu has been retired; use the channel box layer editor.";
+}

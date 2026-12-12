@@ -1,0 +1,51 @@
+// ModelingSurfacesMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc ModelingSurfacesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true;
+	azMenuCommandItem("Loft", "ModelingSurfacesMenuItem1");
+	azMenuCommandItem("Planar", "ModelingSurfacesMenuItem2");
+	azMenuCommandItem("Revolve", "ModelingSurfacesMenuItem3");
+	azMenuCommandItem("Birail1", "ModelingSurfacesMenuItem4");
+	azMenuCommandItem("Birail2", "ModelingSurfacesMenuItem5");
+	azMenuCommandItem("Birail3", "ModelingSurfacesMenuItem6");
+	azMenuCommandItem("Extrude", "ModelingSurfacesMenuItem7");
+	azMenuCommandItem("Boundary", "ModelingSurfacesMenuItem8");
+	azMenuCommandItem("SquareSurface", "ModelingSurfacesMenuItem9");
+	azMenuCommandItem("Bevel", "ModelingSurfacesMenuItem10");
+	azMenuCommandItem("BevelPlus", "ModelingSurfacesMenuItem11");
+	menuItem -divider true;
+	azMenuCommandItem("DuplicateNURBSPatches", "ModelingSurfacesMenuItem12");
+	azMenuCommandItem("AlignSurfaces", "ModelingSurfacesMenuItem13");
+	azMenuCommandItem("AttachSurfaces", "ModelingSurfacesMenuItem14");
+	azMenuCommandItem("AttachSurfaceWithoutMoving", "ModelingSurfacesMenuItem15");
+	azMenuCommandItem("DetachSurfaces", "ModelingSurfacesMenuItem16");
+	azMenuCommandItem("MoveSurfaceSeam", "ModelingSurfacesMenuItem17");
+	azMenuCommandItem("OpenCloseSurfaces", "ModelingSurfacesMenuItem18");
+	azMenuCommandItem("IntersectSurfaces", "ModelingSurfacesMenuItem19");
+	azMenuCommandItem("ProjectCurveOnSurface", "ModelingSurfacesMenuItem20");
+	azMenuCommandItem("TrimTool", "ModelingSurfacesMenuItem21");
+	azMenuCommandItem("UntrimSurfaces", "ModelingSurfacesMenuItem22");
+	azMenuCommandItem("ExtendSurfaces", "ModelingSurfacesMenuItem23");
+	azMenuCommandItem("InsertIsoparms", "ModelingSurfacesMenuItem24");
+	azMenuCommandItem("OffsetSurfaces", "ModelingSurfacesMenuItem25");
+	azMenuCommandItem("RoundTool", "ModelingSurfacesMenuItem26");
+	azMenuCommandItem("StitchSurfacePoints", "ModelingSurfacesMenuItem27");
+	azMenuCommandItem("StitchEdgesTool", "ModelingSurfacesMenuItem28");
+	azMenuCommandItem("GlobalStitch", "ModelingSurfacesMenuItem29");
+	azMenuCommandItem("CircularFillet", "ModelingSurfacesMenuItem30");
+	azMenuCommandItem("FreeformFillet", "ModelingSurfacesMenuItem31");
+	azMenuCommandItem("FilletBlendTool", "ModelingSurfacesMenuItem32");
+	azMenuCommandItem("SculptGeometryTool", "ModelingSurfacesMenuItem33");
+	azMenuCommandItem("SurfaceEditingTool", "ModelingSurfacesMenuItem34");
+	azMenuCommandItem("BreakTangent", "ModelingSurfacesMenuItem35");
+	azMenuCommandItem("SmoothTangent", "ModelingSurfacesMenuItem36");
+	azMenuCommandItem("SurfaceBooleanUnionTool", "ModelingSurfacesMenuItem37");
+	azMenuCommandItem("SurfaceBooleanSubtractTool", "ModelingSurfacesMenuItem38");
+	azMenuCommandItem("SurfaceBooleanIntersectTool", "ModelingSurfacesMenuItem39");
+	azMenuCommandItem("RebuildSurfaces", "ModelingSurfacesMenuItem40");
+	azMenuCommandItem("ReverseSurfaceDirection", "ModelingSurfacesMenuItem41");
+}

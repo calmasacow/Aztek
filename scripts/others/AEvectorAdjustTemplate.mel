@@ -1,0 +1,15 @@
+// AEvectorAdjustTemplate: the vector adjust page, with the deformer internals hidden.
+
+global proc AEvectorAdjustTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "frozen";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -suppress "input";
+	editorTemplate -suppress "weightList";
+	editorTemplate -suppress "envelope";
+	editorTemplate -suppress "map64BitIndices";
+	editorTemplate -endScrollLayout;
+}

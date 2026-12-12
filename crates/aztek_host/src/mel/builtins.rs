@@ -9,7 +9,7 @@ use crate::core::LineKind;
 
 /// Every name `call` answers.
 pub const NAMES: &[&str] = &[
-    "getApplicationVersionAsFloat", "getProcArguments", "print", "eval", "evalEcho", "evalDeferred", "source", "error", "warning", "python", "whatIs", "exists", "env", "getenv", "putenv", "size", "sizeBytes",
+    "getApplicationVersionAsFloat", "getProcArguments", "print", "eval", "evalEcho", "evalDeferred", "source", "loadPluginLanguageResources", "error", "warning", "python", "whatIs", "exists", "env", "getenv", "putenv", "size", "sizeBytes",
     "substring", "tokenize", "tokenizeList", "match", "gmatch", "substitute", "substituteAllString", "strip", "toupper", "tolower", "startsWith", "endsWith", "strcmp", "stringArrayToString",
     "stringToStringArray", "stringArrayContains", "stringArrayRemove", "stringArrayRemoveExact", "stringArrayRemoveDuplicates", "stringArrayCount", "stringArrayFind", "stringArrayCatenate",
     "stringArrayInsertAtIndex", "stringArrayReverse", "startString", "endString", "capitalizeString", "shortNameOf", "rootOf", "longNameOf", "basename", "dirname", "fromNativePath",
@@ -315,6 +315,17 @@ fn run(it: &mut Interp, name: &str, a: &mut Vec<Value>) -> R<Value> {
         "evalDeferred" => {
             let src = a.iter().filter(|v| !matches!(v, Value::Str(t) if t.starts_with('-') && t.len() > 1 && !t.contains(' '))).map(s).collect::<Vec<_>>().join(" ");
             it.defer(src);
+            Ok(Value::Void)
+        }
+        "loadPluginLanguageResources" => {
+            // A plug-in's display strings: a .pres.mel beside it is sourced when this install has one.
+            need(2)?;
+            let file = s(&a[1]);
+            if let Some(path) = resolve_source(&file) {
+                let text = std::fs::read_to_string(&path).map_err(|e| Flow::Error(format!("{file}: {e}")))?;
+                dup_warnings(it, &text, &path.to_string_lossy());
+                it.run_quiet(&text, Some(&path.to_string_lossy()))?;
+            }
             Ok(Value::Void)
         }
         "source" => {

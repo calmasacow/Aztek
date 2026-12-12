@@ -1,0 +1,17 @@
+// AEfloatConstantTemplate: the single-input float constant page.
+
+global proc AEfloatConstantTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Inputs") -collapse 0;
+	editorTemplate -label "Float" -addControl "inFloat";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

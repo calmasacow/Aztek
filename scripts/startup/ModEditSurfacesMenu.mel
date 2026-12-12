@@ -1,0 +1,64 @@
+// ModEditSurfacesMenu: the menu entries for this part of the interface.
+
+global proc ModEditSurfacesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("DuplicateNURBSPatches", "ModEditSurfacesMenuItem1");
+	azMenuCommandItem("DuplicateNURBSPatchesOptions", "ModEditSurfacesMenuItem2");
+	azMenuCommandItem("ProjectCurveOnSurface", "ModEditSurfacesMenuItem3");
+	azMenuCommandItem("ProjectCurveOnSurfaceOptions", "ModEditSurfacesMenuItem4");
+	azMenuCommandItem("IntersectSurfaces", "ModEditSurfacesMenuItem5");
+	azMenuCommandItem("IntersectSurfacesOptions", "ModEditSurfacesMenuItem6");
+	azMenuCommandItem("TrimTool", "ModEditSurfacesMenuItem7");
+	azMenuCommandItem("TrimToolOptions", "ModEditSurfacesMenuItem8");
+	azMenuCommandItem("UntrimSurfaces", "ModEditSurfacesMenuItem9");
+	azMenuCommandItem("UntrimSurfacesOptions", "ModEditSurfacesMenuItem10");
+	azMenuCommandItem("SurfaceBooleanUnionTool", "ModEditSurfacesMenuItem11");
+	azMenuCommandItem("SurfaceBooleanUnionToolOptions", "ModEditSurfacesMenuItem12");
+	azMenuCommandItem("SurfaceBooleanSubtractTool", "ModEditSurfacesMenuItem13");
+	azMenuCommandItem("SurfaceBooleanSubtractToolOptions", "ModEditSurfacesMenuItem14");
+	azMenuCommandItem("SurfaceBooleanIntersectTool", "ModEditSurfacesMenuItem15");
+	azMenuCommandItem("SurfaceBooleanIntersectToolOptions", "ModEditSurfacesMenuItem16");
+	azMenuCommandItem("AttachSurfaces", "ModEditSurfacesMenuItem17");
+	azMenuCommandItem("AttachSurfacesOptions", "ModEditSurfacesMenuItem18");
+	azMenuCommandItem("attachWithoutMoving", "ModEditSurfacesMenuItem19");
+	azMenuCommandItem("DetachSurfaces", "ModEditSurfacesMenuItem20");
+	azMenuCommandItem("DetachSurfacesOptions", "ModEditSurfacesMenuItem21");
+	azMenuCommandItem("AlignSurfaces", "ModEditSurfacesMenuItem22");
+	azMenuCommandItem("AlignSurfacesOptions", "ModEditSurfacesMenuItem23");
+	azMenuCommandItem("OpenCloseSurfaces", "ModEditSurfacesMenuItem24");
+	azMenuCommandItem("OpenCloseSurfacesOptions", "ModEditSurfacesMenuItem25");
+	azMenuCommandItem("moveNurbsSurfaceSeam", "ModEditSurfacesMenuItem26");
+	azMenuCommandItem("InsertIsoparms", "ModEditSurfacesMenuItem27");
+	azMenuCommandItem("InsertIsoparmsOptions", "ModEditSurfacesMenuItem28");
+	azMenuCommandItem("ExtendSurfaces", "ModEditSurfacesMenuItem29");
+	azMenuCommandItem("ExtendSurfacesOptions", "ModEditSurfacesMenuItem30");
+	azMenuCommandItem("OffsetSurfaces", "ModEditSurfacesMenuItem31");
+	azMenuCommandItem("OffsetSurfacesOptions", "ModEditSurfacesMenuItem32");
+	azMenuCommandItem("ReverseSurfaceDirection", "ModEditSurfacesMenuItem33");
+	azMenuCommandItem("ReverseSurfaceDirectionOptions", "ModEditSurfacesMenuItem34");
+	azMenuCommandItem("RebuildSurfaces", "ModEditSurfacesMenuItem35");
+	azMenuCommandItem("RebuildSurfacesOptions", "ModEditSurfacesMenuItem36");
+	azMenuCommandItem("RoundTool", "ModEditSurfacesMenuItem37");
+	azMenuCommandItem("RoundToolOptions", "ModEditSurfacesMenuItem38");
+	azMenuCommandItem("CircularFillet", "ModEditSurfacesMenuItem39");
+	azMenuCommandItem("CircularFilletOptions", "ModEditSurfacesMenuItem40");
+	azMenuCommandItem("FreeformFillet", "ModEditSurfacesMenuItem41");
+	azMenuCommandItem("FreeformFilletOptions", "ModEditSurfacesMenuItem42");
+	azMenuCommandItem("FilletBlendTool", "ModEditSurfacesMenuItem43");
+	azMenuCommandItem("FilletBlendToolOptions", "ModEditSurfacesMenuItem44");
+	azMenuCommandItem("StitchSurfacePoints", "ModEditSurfacesMenuItem45");
+	azMenuCommandItem("StitchSurfacePointsOptions", "ModEditSurfacesMenuItem46");
+	azMenuCommandItem("StitchEdgesTool", "ModEditSurfacesMenuItem47");
+	azMenuCommandItem("StitchEdgesToolOptions", "ModEditSurfacesMenuItem48");
+	azMenuCommandItem("GlobalStitch", "ModEditSurfacesMenuItem49");
+	azMenuCommandItem("GlobalStitchOptions", "ModEditSurfacesMenuItem50");
+	azMenuCommandItem("SculptGeometryTool", "ModEditSurfacesMenuItem51");
+	azMenuCommandItem("SculptGeometryToolOptions", "ModEditSurfacesMenuItem52");
+	azMenuCommandItem("SurfaceEditingTool", "ModEditSurfacesMenuItem53");
+	azMenuCommandItem("SurfaceEditingToolOptions", "ModEditSurfacesMenuItem54");
+	azMenuCommandItem("BreakTangent", "ModEditSurfacesMenuItem55");
+	azMenuCommandItem("SmoothTangent", "ModEditSurfacesMenuItem56");
+}

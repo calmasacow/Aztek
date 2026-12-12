@@ -1,0 +1,17 @@
+// AEgravityFieldTemplate: a gravity field adds its direction row to the shared
+// field sections.
+
+global proc AEgravityFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Gravity Field Attributes") -collapse 0;
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	editorTemplate -addControl "direction";
+	editorTemplate -endLayout;
+	AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

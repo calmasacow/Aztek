@@ -1,0 +1,6 @@
+// ModPrimitivesMenu: the old primitive creation menu, now part of the table of create entries.
+
+global proc ModPrimitivesMenu(string $parent)
+{
+	ModCreateMenu($parent);
+}

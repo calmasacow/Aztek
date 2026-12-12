@@ -1,0 +1,15 @@
+// AEintersectSurfaceTemplate: the two input surfaces and tolerance.
+
+global proc AEintersectSurfaceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Intersect Surface History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface One\"" "AEinputReplace \"Input Surface One\"" "inputSurface1";
+	editorTemplate -callCustom "AEinputNew \"Input Surface Two\"" "AEinputReplace \"Input Surface Two\"" "inputSurface2";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

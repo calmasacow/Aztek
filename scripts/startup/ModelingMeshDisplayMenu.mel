@@ -1,0 +1,53 @@
+// ModelingMeshDisplayMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc ModelingMeshDisplayMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true;
+	azMenuCommandItem("AveragePolygonNormals", "ModelingMeshDisplayMenuItem1");
+	azMenuCommandItem("ConformPolygonNormals", "ModelingMeshDisplayMenuItem2");
+	azMenuCommandItem("ReversePolygonNormals", "ModelingMeshDisplayMenuItem3");
+	azMenuCommandItem("SetToFaceNormals", "ModelingMeshDisplayMenuItem4");
+	azMenuCommandItem("SetVertexNormal", "ModelingMeshDisplayMenuItem5");
+	azMenuCommandItem("PolygonHardenEdge", "ModelingMeshDisplayMenuItem6");
+	azMenuCommandItem("PolygonSoftenEdge", "ModelingMeshDisplayMenuItem7");
+	azMenuCommandItem("PolygonSoftenHarden", "ModelingMeshDisplayMenuItem8");
+	azMenuCommandItem("LockNormals", "ModelingMeshDisplayMenuItem9");
+	azMenuCommandItem("UnlockNormals", "ModelingMeshDisplayMenuItem10");
+	azMenuCommandItem("PolygonNormalEditTool", "ModelingMeshDisplayMenuItem11");
+	menuItem -divider true;
+	azMenuCommandItem("PolygonApplyColor", "ModelingMeshDisplayMenuItem12");
+	azMenuCommandItem("PaintVertexColorTool", "ModelingMeshDisplayMenuItem13");
+	menuItem -divider true;
+	azMenuCommandItem("CreateEmptySet", "ModelingMeshDisplayMenuItem14");
+	azMenuCommandItem("CreateEmptySetOptions", "ModelingMeshDisplayMenuItem15");
+	azMenuCommandItem("DeleteCurrentSet", "ModelingMeshDisplayMenuItem16");
+	azMenuCommandItem("RenameCurrentSet", "ModelingMeshDisplayMenuItem17");
+	azMenuCommandItem("ModifyCurrentSet", "ModelingMeshDisplayMenuItem18");
+	azMenuCommandItem("SetKeyframeForVertexColor", "ModelingMeshDisplayMenuItem19");
+	azMenuCommandItem("OpenColorSetEditor", "ModelingMeshDisplayMenuItem20");
+	menuItem -divider true;
+	azMenuCommandItem("PreflightPolygon", "ModelingMeshDisplayMenuItem21");
+	azMenuCommandItem("PreflightPolygonOptions", "ModelingMeshDisplayMenuItem22");
+	azMenuCommandItem("AssignNewSet", "ModelingMeshDisplayMenuItem23");
+	azMenuCommandItem("EditAssignedSet", "ModelingMeshDisplayMenuItem24");
+	menuItem -divider true;
+	azMenuCommandItem("ToggleDisplayColorsAttr", "ModelingMeshDisplayMenuItem25");
+	azMenuCommandItem("SetCMCNone", "ModelingMeshDisplayMenuItem26");
+	azMenuCommandItem("SetCMCAmbient", "ModelingMeshDisplayMenuItem27");
+	azMenuCommandItem("SetCMCAmbientDiffuse", "ModelingMeshDisplayMenuItem28");
+	azMenuCommandItem("SetCMCDiffuse", "ModelingMeshDisplayMenuItem29");
+	azMenuCommandItem("SetCMCSpecular", "ModelingMeshDisplayMenuItem30");
+	azMenuCommandItem("SetCMCEmission", "ModelingMeshDisplayMenuItem31");
+	azMenuCommandItem("SetMBSOverwrite", "ModelingMeshDisplayMenuItem32");
+	azMenuCommandItem("SetMBSAdd", "ModelingMeshDisplayMenuItem33");
+	azMenuCommandItem("SetMBSSubtract", "ModelingMeshDisplayMenuItem34");
+	azMenuCommandItem("SetMBSMultiply", "ModelingMeshDisplayMenuItem35");
+	azMenuCommandItem("SetMBSDivide", "ModelingMeshDisplayMenuItem36");
+	azMenuCommandItem("SetMBSAverage", "ModelingMeshDisplayMenuItem37");
+	azMenuCommandItem("SetMBSModulate2", "ModelingMeshDisplayMenuItem38");
+	azMenuCommandItem("SelectSharedColorInstances", "ModelingMeshDisplayMenuItem39");
+	azMenuCommandItem("ShareColorInstances", "ModelingMeshDisplayMenuItem40");
+}

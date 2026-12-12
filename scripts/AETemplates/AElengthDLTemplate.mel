@@ -1,0 +1,13 @@
+// AElengthDLTemplate: the Length double-precision utility page.
+
+global proc AElengthDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Length") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

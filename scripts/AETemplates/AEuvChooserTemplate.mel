@@ -1,0 +1,15 @@
+// AEuvChooserTemplate: the uvChooser page, with its raw UV arrays hidden.
+
+global proc AEuvChooserTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "uvSets";
+	editorTemplate -suppress "stCoord";
+	editorTemplate -suppress "vertexStOne";
+	editorTemplate -suppress "vertexStTwo";
+	editorTemplate -suppress "vertexStThree";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

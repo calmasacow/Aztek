@@ -1,0 +1,20 @@
+// ModifyCurvesSubMenu: the curve deformation commands: lock length, straighten, smooth, curl, bend and scale curvature.
+
+global proc ModifyCurvesSubMenu(string $parent)
+{
+	setParent -menu $parent;
+	azMenuCommandItem("LockCurveLength", "lockLengthItem");
+	azMenuCommandItem("UnlockCurveLength", "unlockLengthItem");
+	menuItem -divider true;
+	azMenuCommandItem("StraightenCurves", "straightenItem");
+	azMenuCommandItem("StraightenCurvesOptions", "straightenOptItem");
+	azMenuCommandItem("SmoothHairCurves", "smoothItem");
+	azMenuCommandItem("SmoothHairCurvesOptions", "smoothOptItem");
+	azMenuCommandItem("CurlCurves", "curlItem");
+	azMenuCommandItem("CurlCurvesOptions", "curlOptItem");
+	azMenuCommandItem("BendCurves", "bendItem");
+	azMenuCommandItem("BendCurvesOptions", "bendOptItem");
+	azMenuCommandItem("ScaleCurvature", "scaleCurvatureItem");
+	azMenuCommandItem("ScaleCurvatureOptions", "scaleCurvatureOptItem");
+	setParent -menu ..;
+}

@@ -1,0 +1,7 @@
+// AEfilterInclude: adds the depend-node part of a filter page.
+
+global proc AEfilterInclude(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

@@ -1,0 +1,15 @@
+// AEinverseMatrixTemplate: matrix utility nodes show their input and output
+// matrices in two sections.
+
+global proc AEinverseMatrixTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Input Properties") -collapse 0;
+	editorTemplate -addControl "inputMatrix";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Output Properties") -collapse 0;
+	editorTemplate -addControl "outputMatrix";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

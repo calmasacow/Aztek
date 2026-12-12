@@ -1,0 +1,17 @@
+// AEtweakTemplate: the tweak page.
+
+global proc AEtweakTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Tweak Attributes") -collapse 0;
+	editorTemplate -addControl "relativeTweak";
+	editorTemplate -suppress "plist";
+	editorTemplate -suppress "vlist";
+	editorTemplate -endLayout;
+	if (`exists AEgeometryFilterCommon`)
+		AEgeometryFilterCommon($nodeName);
+	if (`exists AEgeometryFilterInclude`)
+		AEgeometryFilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,43 @@
+// AEchannelsTemplate: the channels node page: the input colour and alpha and the four channel
+// selectors.
+
+global proc AEcolorChannelEnumNew(string $attr)
+{
+    columnLayout;
+    string $parts[];
+    int $count = tokenize($attr, ".channel", $parts);
+    string $suffix = ($count > 0) ? $parts[$count - 1] : $attr;
+    attrEnumOptionMenuGrp -label ("Channel " + $suffix)
+        -enumeratedItem 0 "R" -enumeratedItem 1 "G"
+        -enumeratedItem 2 "B" -enumeratedItem 3 "A" channel;
+    setParent ..;
+    AEcolorChannelEnumReplace($attr);
+}
+
+global proc AEcolorChannelEnumReplace(string $attr)
+{
+    if (`attrEnumOptionMenuGrp -exists channel`)
+        attrEnumOptionMenuGrp -edit -attribute $attr channel;
+}
+
+global proc AEchannelsTemplate(string $node)
+{
+    if (`exists AEswatchDisplay`)
+        AEswatchDisplay($node);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginNoOptimize;
+    editorTemplate -beginLayout("Inputs") -collapse 0;
+    editorTemplate -label("Color") -addControl "inColor";
+    editorTemplate -label("Alpha") -addControl "inAlpha";
+    editorTemplate -addSeparator;
+    for ($channel in {"channelR", "channelG", "channelB", "channelA"})
+        editorTemplate -callCustom "AEcolorChannelEnumNew" "AEcolorChannelEnumReplace" $channel;
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    for ($channel in {"channelR", "channelG", "channelB", "channelA"})
+        editorTemplate -suppress $channel;
+    editorTemplate -suppress "caching";
+    editorTemplate -suppress "nodeState";
+    editorTemplate -endNoOptimize;
+    editorTemplate -endScrollLayout;
+}

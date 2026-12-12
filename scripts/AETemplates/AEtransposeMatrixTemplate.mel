@@ -1,0 +1,14 @@
+// AEtransposeMatrixTemplate: the transposeMatrix page.
+
+global proc AEtransposeMatrixTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Transpose Matrix Attributes") -collapse 0;
+	editorTemplate -addControl "inputMatrix";
+	editorTemplate -addControl "outputMatrix";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

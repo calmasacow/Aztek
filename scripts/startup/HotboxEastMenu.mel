@@ -1,0 +1,22 @@
+// HotboxEastMenu: the visibility switches for the interface components.
+
+global proc HotboxEastMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		menu -e -deleteAllItems $parent;
+	menuItem -rp "N" -label "Help Line" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Help Line\";";
+	menuItem -rp "NE" -label "Status Line" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Status Line\";";
+	string $attrs = azMenuSub("Attributes", "hotboxAttributesMenu");
+	setParent -menu $attrs;
+	menuItem -label "Channel Box" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Channel Box\";";
+	menuItem -label "Layer Editor" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Layer Editor\";";
+	menuItem -label "Attribute Editor" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Attribute Editor\";";
+	menuItem -label "Tool Settings" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Tool Settings\";";
+	setParent -m $parent;
+	menuItem -rp "SE" -label "Tool Box" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Tool Box\";";
+	menuItem -rp "S" -label "Time Slider" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Time Slider\";";
+	menuItem -rp "SW" -label "Range Slider" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Range Slider\";";
+	menuItem -rp "W" -label "Shelf" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Shelf\";";
+	menuItem -rp "NW" -label "Command Line" -command "if (`exists toggleUIComponentVisibility`) toggleUIComponentVisibility \"Command Line\";";
+}

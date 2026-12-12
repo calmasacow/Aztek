@@ -1,0 +1,7 @@
+// AEikSolverInclude: the depend-node tail of an IK solver page.
+
+global proc AEikSolverInclude(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

@@ -1,0 +1,23 @@
+// AniVisualizeMenu: the motion trail, turntable, ghosting and snapshot tools.
+
+global proc AniVisualizeMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Time Editors";
+	azMenuCommandItem("OpenMotionTrailEditor", "motionTrailItem");
+	azMenuCommandItem("AnimationTurntable", "animTurntableItem");
+	azMenuCommandItem("AnimationTurntableOptions", "animTurntableDialogItem");
+	azMenuCommandItem("OpenBluePencil", "bluePencilItem");
+	menuItem -divider true -dividerLabel "Time Snapshot";
+	azMenuCommandItem("AnimationSnapshot", "snapshotItem");
+	azMenuCommandItem("AnimationSnapshotOptions", "snapshotDialogItem");
+	azMenuCommandItem("UpdateSnapshot", "updateMotionTrailItem");
+	azMenuCommandItem("AnimationSweep", "animsweepItem");
+	azMenuCommandItem("AnimationSweepOptions", "animsweepDialogItem");
+	menuItem -divider true;
+	azMenuCommandItem("GhostSelected", "ghostSelectedItem");
+	azMenuCommandItem("GhostUnselected", "ghostUnselectedItem");
+	azMenuCommandItem("UnghostAll", "unghostAllItem");
+}

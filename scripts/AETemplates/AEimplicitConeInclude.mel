@@ -1,0 +1,7 @@
+// AEimplicitConeInclude: the implicit shape tail of a cone page.
+
+global proc AEimplicitConeInclude(string $nodeName)
+{
+	if (`exists AEimplicitShapeTemplate`)
+		AEimplicitShapeTemplate($nodeName);
+}

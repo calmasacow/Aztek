@@ -1,0 +1,13 @@
+// AEunknownTransformTemplate: the unknown transform node page.
+
+global proc AEunknownTransformTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -addControl "className";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

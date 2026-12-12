@@ -131,3 +131,26 @@ The pure-virtual base methods stay as they are:
 - `MPxAnimCurveInterpolator.evaluate` where the subclass supplies the value
 
 They are subclass responsibilities, not host gaps.
+
+## MEL script redo host work (2026-12-11)
+
+Companion detail: `docs/openmaya_host_behavior/MEL_REDO_GAPS.md`. The 18 rejected MEL batches
+have 1072 of 1,435 rows done and 316 rows waiting on the host. The work packages, in dependency
+order:
+
+| Package | Host work | Unblocks |
+| --- | --- | --- |
+| 1. Cache files | `cacheFile`, `cacheFileCombine`, `diskCache`, `findExistingCaches`, geometry/nCloth/hair cache nodes and their append/delete/replace flows | cache appends, geometry and nCloth cache menus, cache conversion |
+| 2. Nucleus data | nCloth/nucleus/nComponent/nConstraint attributes, `nBase` data, `filterNucleusNodes`, nCloth paint conversion | nCloth paint, relationships, component queries |
+| 3. Goals and springs | `goal` command and solver attraction; `spring` node and command; soft-body creation | goal forms, soft bodies, spring component editor |
+| 4. HumanIK | characterization callbacks, definition nodes, skeleton generator, effector creation | HIK callbacks, definition and skeleton UI |
+| 5. Clips and bake | clip create/time-warp/ghost/constraint clips, bake/blend/constraint clips, curve cut presets | clip and bake option boxes, clip editor |
+| 6. Panels | clip/colour/component editor panels, Visor, Hypergraph, pose interpolator | panel and editor scripts |
+| 7. Render pipeline | `batchRender`, render passes/partitions, render-layer adjustments, `prepareRender`, `getRenderTasks`, PSD conversion | render and batch scripts |
+| 8. Paint data | `makePaintable`, painted-component selection, `texMultiStitch`, Artisan profiles | paint callbacks, UV stitch |
+| 9. Python plug-ins | type tool, motionMaker, Mudbox, OpenFlight modules | the plug-in-backed scripts |
+| 10. Data details | wire `.ws`, ramp child `attributeQuery`, `uvSet[].uvSetName`, proxies, tool-settings location | the remaining data queries |
+
+Each package follows the definition of done above: host primitive with a Rust test, the MEL
+script ported against it, a behaviour test in `crates/aztek_host/tests`, and the ledger row moved
+from `missing` to `done` or `partial` with the gap named.

@@ -1,0 +1,169 @@
+// textureToGeomApplyColor: assign a texture to geometry made by a texture-to-geometry converter,
+// or make one shader for each segment and give it the segment's colour.
+
+global proc string[] TGgroupNodes(string $cnv)
+{
+    string $nodes[];
+    int $segments = 0;
+    catchQuiet($segments = `getAttr ($cnv + ".segmentCount")`);
+    for ($i = 0; $i < $segments; $i++) {
+        string $connections[] = `listConnections ($cnv + ".segGroupIds[" + $i + "]")`;
+        $nodes[$i] = (size($connections) == 1) ? $connections[0] : "";
+    }
+    return $nodes;
+}
+
+global proc int[] TGgroupMappings(string $cnv, string $mesh)
+{
+    int $indices[];
+    int $segments = 0;
+    catchQuiet($segments = `getAttr ($cnv + ".segmentCount")`);
+    for ($i = 0; $i < $segments; $i++) {
+        string $connections[] = `listConnections ($cnv + ".segGroupIds[" + $i + "]")`;
+        if (size($connections) != 1) {
+            warning ("Segment " + $i + " has no group id.\\n");
+            $indices[$i] = -1;
+            continue;
+        }
+        int $index = -1;
+        for ($plug in `listConnections -plugs true ($connections[0] + ".groupId")`) {
+            if (!`startString $mesh $plug`)
+                continue;
+            string $found = `match "objectGroups\\\\[[0-9]+\\\\].objectGroupId" $plug`;
+            if ($found != "") {
+                string $number = `match "[0-9]+" $found`;
+                if ($number != "")
+                    $index = $number;
+            }
+        }
+        $indices[$i] = $index;
+    }
+    return $indices;
+}
+
+proc int textureToGeomIsShader(string $shader)
+{
+    if (!`objExists $shader`)
+        return 0;
+    string $type = `nodeType $shader`;
+    int $ok = 0;
+    catchQuiet($ok = `getClassification -satisfies "shader/surface" $type`);
+    return $ok;
+}
+
+proc string textureToGeomCreateShader(string $cnv, string $mesh, string $group, int $map)
+{
+    string $template = "";
+    if (`attributeExists "shaderTemplate" $cnv`)
+        catchQuiet($template = `getAttr ($cnv + ".shaderTemplate")`);
+    string $shader = "";
+    if ($template != "" && $template != "lambert1" && textureToGeomIsShader($template)) {
+        string $copy[] = `duplicate $template`;
+        catchQuiet($shader = `rename $copy[0] ($cnv + "Shader" + $map)`);
+    }
+    if ($shader == "")
+        catchQuiet($shader = `shadingNode -asShader "lambert" -name ($cnv + "Shader" + $map)`);
+    if ($shader == "")
+        return "";
+
+    string $set = `sets -empty -renderable true -name ($cnv + "SG" + $map)`;
+    string $instance = $mesh + ".instObjGroups[0].objectGroups[" + $map + "]";
+    catchQuiet(`connectAttr ($set + ".memberWireframeColor") ($instance + ".objectGrpColor")`);
+    catchQuiet(`connectAttr -nextAvailable $instance ($set + ".dagSetMembers")`);
+    catchQuiet(`connectAttr -nextAvailable ($group + ".message") ($set + ".groupNodes")`);
+    catchQuiet(`connectAttr -force ($shader + ".outColor") ($set + ".surfaceShader")`);
+    return $shader;
+}
+
+proc textureToGeomAssignShader(string $cnv, string $shader, int $index)
+{
+    if (`nodeType $shader` == "shadingEngine") {
+        string $linked[] = `listConnections ($shader + ".surfaceShader")`;
+        if (size($linked) != 1)
+            return;
+        $shader = $linked[0];
+    }
+    string $type = `nodeType $shader`;
+    int $isShader = 0;
+    catchQuiet($isShader = `getClassification -satisfies "shader/surface" $type`);
+    if (!$isShader)
+        return;
+    string $colorPlug = $cnv + ".outColorData[" + $index + "].outColor";
+    string $alphaPlug = $cnv + ".outColorData[" + $index + "].outAlpha";
+    float $color[] = `getAttr $colorPlug`;
+    float $alpha = `getAttr $alphaPlug`;
+    catchQuiet(`setAttr ($shader + ".color") $color[0] $color[1] $color[2]`);
+    catchQuiet(`setAttr ($shader + ".transparency") $alpha $alpha $alpha`);
+}
+
+proc string[] textureToGeomMeshes(string $node)
+{
+    string $meshes[];
+    catch($meshes = `listConnections ($node + ".output")`);
+    return $meshes;
+}
+
+proc textureToGeomAddTexture(string $node, string $file)
+{
+    string $meshes[] = textureToGeomMeshes($node);
+    if (size($meshes) == 0)
+        warning "The converter has no output meshes.\n";
+    string $shader = "";
+    catchQuiet($shader = `shadingNode -asShader lambert -name ($node + "Shader")`);
+    if ($shader == "")
+        return;
+    for ($mesh in $meshes)
+        catchQuiet(`assignSG $shader $mesh`);
+
+    string $texture = "";
+    string $place = "";
+    catchQuiet($texture = `shadingNode -asUtility file`);
+    catchQuiet($place = `shadingNode -asUtility place2dTexture`);
+    if ($texture == "" || $place == "")
+        return;
+    for ($attr in {"coverage", "translateFrame", "rotateFrame", "mirrorU", "mirrorV",
+            "stagger", "wrapU", "wrapV", "repeatUV", "offset", "rotateUV", "noiseUV",
+            "vertexUvOne", "vertexUvTwo", "vertexUvThree", "vertexCameraOne"})
+        catchQuiet(`connectAttr -force ($place + "." + $attr) ($texture + "." + $attr)`);
+    catchQuiet(`connectAttr ($place + ".outUV") ($texture + ".uv")`);
+    catchQuiet(`connectAttr ($place + ".outUvFilterSize") ($texture + ".uvFilterSize")`);
+    catchQuiet(`connectAttr -force ($texture + ".outColor") ($shader + ".color")`);
+    catchQuiet(`connectAttr ($node + ".imageFile") ($texture + ".fileTextureName")`);
+}
+
+proc textureToGeomAddShaders(string $converter, string $mesh)
+{
+    int $mappings[] = TGgroupMappings($converter, $mesh);
+    string $groups[] = TGgroupNodes($converter);
+    for ($i = 0; $i < size($mappings); $i++) {
+        if ($mappings[$i] == -1)
+            continue;
+        string $instance = $mesh + ".instObjGroups[0].objectGroups[" + $mappings[$i] + "]";
+        string $existing[] = `listConnections -type "shadingEngine" $instance`;
+        string $shader = (size($existing) > 0) ? $existing[0]
+            : textureToGeomCreateShader($converter, $mesh, $groups[$i], $mappings[$i]);
+        if ($shader != "")
+            textureToGeomAssignShader($converter, $shader, $i);
+    }
+}
+
+global proc string[] selectTextureToGeomFaces(string $textureToGeom, int $index)
+{
+    string $meshes[] = textureToGeomMeshes($textureToGeom);
+    if (size($meshes) == 0)
+        return $meshes;
+    int $faces[];
+    catchQuiet($faces = `getAttr ($textureToGeom + ".outSegFace[" + $index + "]")`);
+    for ($face in $faces)
+        for ($mesh in $meshes)
+            catchQuiet(`select -add ($mesh + ".f[" + $face + "]")`);
+    return $meshes;
+}
+
+global proc textureToGeomApplyColor(string $textureToGeom, string $file, string $mesh, string $type)
+{
+    if ($type == "texture")
+        textureToGeomAddTexture($textureToGeom, $file);
+    else if ($type == "shaders")
+        textureToGeomAddShaders($textureToGeom, $mesh);
+}

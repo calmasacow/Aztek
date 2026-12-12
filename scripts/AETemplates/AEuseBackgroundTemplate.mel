@@ -1,0 +1,26 @@
+// AEuseBackgroundTemplate: the useBackground surface page.
+
+global proc AEuseBackgroundTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Use Background Attributes") -collapse 0;
+	editorTemplate -addControl "specularColor";
+	editorTemplate -addControl "reflectivity";
+	editorTemplate -addControl "reflectionLimit";
+	editorTemplate -addControl "shadowMask";
+	editorTemplate -endLayout;
+	editorTemplate -callCustom "AEshaderTypeNew" "AEshaderTypeReplace" "message";
+	editorTemplate -suppress "objectId";
+	editorTemplate -suppress "raySampler";
+	editorTemplate -suppress "rayDepth";
+	editorTemplate -suppress "rayDirection";
+	editorTemplate -suppress "pointCamera";
+	editorTemplate -suppress "normalCamera";
+	editorTemplate -suppress "lightDataArray";
+	if (`exists AEblackHoleControl`)
+		AEblackHoleControl($nodeName);
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,13 @@
+// AEuntrimTemplate: the untrim history page.
+
+global proc AEuntrimTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Untrim History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface\"" "AEinputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

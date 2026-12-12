@@ -1,0 +1,114 @@
+// performCreateComponentNConstraint: the Create Component nConstraint option box. Its settings choose the component
+// links and the constraint type, and the box turns them into a doCreateComponentNConstraint call.
+
+proc performCreateComponentNConstraint_options(int $force)
+{
+    optionVar -init $force -category "Dynamics.nConstraint.Component"
+        -iv createComponentNConstraintSingleEdge 0
+        -iv createComponentNConstraintComponent 1
+        -iv createComponentNConstraintType 1;
+}
+
+global proc performCreateComponentNConstraintSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateComponentNConstraint_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    intSliderGrp -edit -value `optionVar -query createComponentNConstraintSingleEdge` createComponentNConstraintSingleEdge;
+    optionMenuGrp -edit -select `optionVar -query createComponentNConstraintComponent` createComponentNConstraintComponent;
+    optionMenuGrp -edit -select `optionVar -query createComponentNConstraintType` createComponentNConstraintType;
+
+    createComponentNConstraintTypeDim();
+}
+
+global proc performCreateComponentNConstraintCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    optionVar -intValue createComponentNConstraintSingleEdge `intSliderGrp -query -value createComponentNConstraintSingleEdge`;
+    optionVar -intValue createComponentNConstraintComponent `optionMenuGrp -query -select createComponentNConstraintComponent`;
+    optionVar -intValue createComponentNConstraintType `optionMenuGrp -query -select createComponentNConstraintType`;
+
+    if ($doIt)
+        performCreateComponentNConstraint 0;
+}
+
+// Only a stretch constraint asks which components are linked.
+global proc createComponentNConstraintTypeDim()
+{
+    int $enable = (`optionMenuGrp -query -select createComponentNConstraintType` == 1);
+    optionMenuGrp -edit -enable $enable createComponentNConstraintComponent;
+}
+
+proc createComponentNConstraintOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    optionMenuGrp -label ("Constraint Type")
+        -changeCommand "createComponentNConstraintTypeDim" createComponentNConstraintType;
+    menuItem -label ("Stretch");
+    menuItem -label ("Bend");
+
+    optionMenuGrp -label ("Component")
+        createComponentNConstraintComponent;
+    menuItem -label ("Edges");
+    menuItem -label ("Crosslinks");
+    menuItem -label ("Edges and Crosslinks");
+
+    intSliderGrp -label ("Single Edge")
+        -field 1 -min 0 -max 4 -fieldMinValue 0 -fieldMaxValue 100 createComponentNConstraintSingleEdge;
+
+    button -edit -label ("Create Constraint")
+        -command ("performCreateComponentNConstraintCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performCreateComponentNConstraintCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performCreateComponentNConstraintSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Create Component nConstraint Options");
+    setOptionBoxCommandName("performCreateComponentNConstraint");
+    setOptionBoxHelpTag("CreateComponentNConstraint");
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    eval("performCreateComponentNConstraintSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performCreateComponentNConstraint_command()
+{
+    performCreateComponentNConstraint_options(0);
+
+    int $component = `optionVar -query createComponentNConstraintComponent`;
+    int $type = `optionVar -query createComponentNConstraintType`;
+    return "doCreateComponentNConstraint " + ($component != 2) + " " + ($component != 1) + " "
+        + `optionVar -query createComponentNConstraintSingleEdge` + " " + ($type == 2);
+}
+
+// 0 creates the constraint, 1 opens the option box, 2 only returns the command.
+global proc string performCreateComponentNConstraint(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performCreateComponentNConstraint_command`;
+            eval($cmd);
+            break;
+        case 1:
+            createComponentNConstraintOptions();
+            break;
+        case 2:
+            $cmd = `performCreateComponentNConstraint_command`;
+            break;
+    }
+    return $cmd;
+}

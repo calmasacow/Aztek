@@ -144,6 +144,35 @@ pub fn register_types() {
             create: Some(Arc::new(|| Box::<Inert>::default())),
             ..Default::default()
         });
+        // A level-of-detail group: a transform whose children are the levels and whose thresholds say when each shows.
+        if let Some(tt) = types::find("transform") {
+            let arr = |name: &str, short: &str, fl: u32, doc: &str| AttrDef {
+                name: name.into(),
+                short_name: short.into(),
+                ty: PlugType::Float,
+                default_value: PlugValue::Float(0.0),
+                flags: fl,
+                doc: doc.into(),
+                ..Default::default()
+            };
+            reg(NodeType {
+                name: "lodGroup".into(),
+                base: Some(tt.clone()),
+                dag: true,
+                icon: "layers".into(),
+                doc: "A level-of-detail group: its children are the levels, and the screen height or camera distance thresholds say which shows.".into(),
+                own_attrs: vec![
+                    crate::attr_defs::float_attr_short("distance", "d", 100.0, "The camera distance the levels are measured from.", Some(0.0), None),
+                    arr("threshold", "th", flags::INPUT | flags::STORABLE | flags::ARRAY, "Each level's camera distance."),
+                    arr("percentageThreshold", "pth", flags::INPUT | flags::STORABLE | flags::ARRAY, "Each level's screen height percentage."),
+                    AttrDef { name: "useScreenHeightPercentage".into(), short_name: "ushp".into(), ty: PlugType::Bool, default_value: PlugValue::Bool(false), flags: flags::INPUT | flags::STORABLE, doc: "Thresholds are screen heights, not distances.".into(), ..Default::default() },
+                    int("displayLevelOfDetail", "dlod", -1, flags::INPUT | flags::OUTPUT | flags::STORABLE, "The level shown, or -1 for the thresholds' own choice."),
+                    AttrDef { name: "lodVisibility".into(), short_name: "lv".into(), ty: PlugType::Bool, default_value: PlugValue::Bool(true), flags: flags::OUTPUT | flags::HIDDEN, doc: "Whether the group is visible.".into(), ..Default::default() },
+                ],
+                create: tt.create.clone(),
+                ..Default::default()
+            });
+        }
         reg(NodeType {
             name: "groupId".into(),
             icon: "hash".into(),

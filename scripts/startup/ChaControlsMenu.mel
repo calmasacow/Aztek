@@ -1,0 +1,22 @@
+// ChaControlsMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc ChaControlsMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true;
+	azMenuCommandItem("TagAsController", "ChaControlsMenuItem1");
+	azMenuCommandItem("TagAsControllerParent", "ChaControlsMenuItem2");
+	menuItem -divider true;
+	azMenuCommandItem("CreateControlRig", "ChaControlsMenuItem3");
+	menuItem -divider true;
+	azMenuCommandItem("CreateCharacter", "ChaControlsMenuItem4");
+	azMenuCommandItem("CreateSubCharacter", "ChaControlsMenuItem5");
+	azMenuCommandItem("CharacterMapper", "ChaControlsMenuItem6");
+	azMenuCommandItem("EditCharacterAttributes", "ChaControlsMenuItem7");
+	azMenuCommandItem("AddToCharacterSet", "ChaControlsMenuItem8");
+	azMenuCommandItem("RemoveFromCharacterSet", "ChaControlsMenuItem9");
+	azMenuCommandItem("MergeCharacterSet", "ChaControlsMenuItem10");
+	azMenuCommandItem("AddAnimationOffset", "ChaControlsMenuItem11");
+}

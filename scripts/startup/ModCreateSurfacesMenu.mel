@@ -1,0 +1,30 @@
+// ModCreateSurfacesMenu: the menu entries for this part of the interface.
+
+global proc ModCreateSurfacesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("Revolve", "ModCreateSurfacesMenuItem1");
+	azMenuCommandItem("RevolveOptions", "ModCreateSurfacesMenuItem2");
+	azMenuCommandItem("Loft", "ModCreateSurfacesMenuItem3");
+	azMenuCommandItem("LoftOptions", "ModCreateSurfacesMenuItem4");
+	azMenuCommandItem("Planar", "ModCreateSurfacesMenuItem5");
+	azMenuCommandItem("PlanarOptions", "ModCreateSurfacesMenuItem6");
+	azMenuCommandItem("Extrude", "ModCreateSurfacesMenuItem7");
+	azMenuCommandItem("ExtrudeOptions", "ModCreateSurfacesMenuItem8");
+	azMenuCommandItem("Birail1", "ModCreateSurfacesMenuItem9");
+	azMenuCommandItem("Birail1Options", "ModCreateSurfacesMenuItem10");
+	azMenuCommandItem("Birail2", "ModCreateSurfacesMenuItem11");
+	azMenuCommandItem("Birail2Options", "ModCreateSurfacesMenuItem12");
+	azMenuCommandItem("Birail3", "ModCreateSurfacesMenuItem13");
+	azMenuCommandItem("Birail3Options", "ModCreateSurfacesMenuItem14");
+	azMenuCommandItem("Boundary", "ModCreateSurfacesMenuItem15");
+	azMenuCommandItem("BoundaryOptions", "ModCreateSurfacesMenuItem16");
+	azMenuCommandItem("SquareSurface", "ModCreateSurfacesMenuItem17");
+	azMenuCommandItem("SquareSurfaceOptions", "ModCreateSurfacesMenuItem18");
+	azMenuCommandItem("Bevel", "ModCreateSurfacesMenuItem19");
+	azMenuCommandItem("BevelOptions", "ModCreateSurfacesMenuItem20");
+	azMenuCommandItem("BevelPlus", "ModCreateSurfacesMenuItem21");
+	azMenuCommandItem("BevelPlusOptions", "ModCreateSurfacesMenuItem22");
+}

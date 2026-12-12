@@ -1,0 +1,7 @@
+// AEgeometryFilterInclude: the depend-node tail of a geometry filter page.
+
+global proc AEgeometryFilterInclude(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

@@ -1,0 +1,17 @@
+// AEhsvToRgbTemplate: the HSV input and RGB output rows.
+
+global proc AEhsvToRgbTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("HSV to RGB") -collapse 0;
+	editorTemplate -addControl "inHsv";
+	editorTemplate -addControl "outRgb";
+	editorTemplate -addControl "renderPassMode";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
