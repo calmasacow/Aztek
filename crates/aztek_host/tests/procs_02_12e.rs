@@ -289,6 +289,35 @@ fn nurbs_primitive_procedures() {
     clear(&mut c, "nurbsCircle", &["Radius", "Sweep", "Degree", "Sections", "Axis"]);
 }
 
+#[test]
+fn nurbs_sphere_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "Radius", "Degree", "Sections", "Spans"];
+    clear(&mut c, "sphere", vars);
+
+    ok(&mut c, "performNurbsSphere 1;");
+    for field in ["sphereStartSweep", "sphereEndSweep"] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fieldMinValue {field};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fieldMaxValue {field};")).as_f64(), Some(360.0));
+    }
+    ok(&mut c, "floatSliderGrp -e -v 15 sphereStartSweep; floatSliderGrp -e -v 180 sphereEndSweep;");
+    ok(&mut c, "sphereCallback sphereOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+
+    ok(&mut c, "sphereCallback sphereOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let sphere = made[0].as_str().expect("selected sphere");
+    for (flag, angle) in [("startSweep", 15.0), ("endSweep", 180.0)] {
+        let actual = ok(&mut c, &format!("sphere -q -{flag} {sphere};")).as_f64().unwrap();
+        assert!((actual - angle).abs() < 1e-6, "{flag}: {actual}");
+    }
+
+    ok(&mut c, "sphereSetup sphereOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v sphereStartSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v sphereEndSweep;").as_f64(), Some(360.0));
+    clear(&mut c, "sphere", vars);
+}
+
 const SKIN_VARS: &[&str] = &[
     "pruneWeightsBelow", "smoothSkinWeightsDistance", "smoothSkinWeightsMaxIterations", "smoothSkinWeightsObeyMaxInfluences",
     "copySkinWeightsSurfaceAssociation", "copySkinWeightsInfluenceAssociation1", "copySkinWeightsInfluenceAssociation2",
