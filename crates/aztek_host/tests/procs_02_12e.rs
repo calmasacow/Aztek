@@ -362,6 +362,7 @@ fn copy_skin_weights_options_apply_to_the_destination() {
     ok(&mut c, "skinPercent -tv copyA 0.75 -tv copyB 0.25 copySourceSkin copySource.vtx[*];");
     ok(&mut c, "skinPercent -tv copyA 0 -tv copyB 1 copyDestSkin copyDest.vtx[*];");
     ok(&mut c, "select -r copySource copyDest; performCopySkinWeights 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth copySkinWeightsNormalize;"), json!([2, 110]));
     ok(&mut c, "checkBoxGrp -e -v1 1 copySkinWeightsNormalize;");
     ok(&mut c, "optionMenuGrp -e -sl 3 copySkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 copySkinWeightsInfluenceAssociation1;");
     ok(&mut c, "copySkinWeightsSetOptionVarsFromUI copySkinWeightsOptionsLayout;");
