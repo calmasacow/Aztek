@@ -1,0 +1,71 @@
+// scriptSetRuntime: the runtime commands the script set calls that are small wrappers around Aztek's own
+// viewport, selection, rigging and skinning commands. Each keeps the reference command's name and
+// does the same step with this build's command.
+
+// Show the focused model panel shaded with textures and the default lights.
+global proc DisplayShadedAndTextured()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "")
+        return;
+    if (`getPanel -typeOf $panel` == "modelPanel")
+        catchQuiet(`modelEditor -edit -displayAppearance "smoothShaded" -displayTextures true -displayLights "default" $panel`);
+}
+
+// Hide the move, rotate and scale manipulators, keeping their contexts current.
+global proc HideManipulators()
+{
+    for ($context in { "manipMoveContext", "manipRotateContext", "manipScaleContext" }) {
+        if (`exists $context`)
+            catchQuiet(`eval($context + " -edit -manipVisible false " + $context)`);
+    }
+}
+
+// Switch the selection to polygon vertices, clearing the other polygon component masks.
+global proc SelectVertexMask()
+{
+    if (`exists setSelectMode`)
+        setSelectMode components Components;
+    selectType -smp false -sme false -smf false -smu false -pv true -pe false -pf false -puv false;
+    HideManipulators;
+}
+
+// Go to the bind pose of the selected skin.
+global proc GoToBindPose()
+{
+    if (`exists performGotoBindPose`)
+        performGotoBindPose 0;
+}
+
+// The volume skin binding tool; this build's context is skinBindCtx.
+global proc VolumeSkinBinding()
+{
+    if (`exists skinBindCtx` && `exists setToolTo`)
+        setToolTo skinBindCtx;
+}
+
+// Bake the modelling history before and after the deformers, as Edit > Delete by Type > Non-Deformer History does.
+global proc BakeNonDefHistory()
+{
+    if (size(`ls -sl`) && `exists bakePartialHistory`)
+        bakePartialHistory -prePostDeformers;
+}
+
+// Hammer the selected skin weights: each point takes the average of its neighbours.
+global proc WeightHammer()
+{
+    if (size(`ls -sl`) && `exists weightHammerVerts`)
+        weightHammerVerts;
+}
+
+// Refresh the Attribute Editor for the node it is showing.
+global proc refreshAE()
+{
+    global string $gAEFocusNode;
+    global string $gAECurrentNode;
+    string $node = $gAEFocusNode;
+    if ($node == "")
+        $node = $gAECurrentNode;
+    if ($node != "" && `objExists $node` && `exists AEbuildAllTabs`)
+        catchQuiet(`AEbuildAllTabs($node)`);
+}

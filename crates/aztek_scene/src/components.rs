@@ -1324,6 +1324,23 @@ pub fn register(c: &mut Commands<Session>) {
         .positional("to"),
     );
 
+    c.register(
+        Cmd::new(
+            "ConvertSelectionToVertices",
+            "The runtime command's Vertex mask: convert the selection to vertices and switch to vertex mode.",
+            |s, _a| s.run("convertSelection", json!({"args": ["vertex"]})),
+        )
+        .undoable(false),
+    );
+    c.register(
+        Cmd::new(
+            "ConvertSelectionToUVs",
+            "The runtime command's UV mask: convert the selection to UVs and switch to UV mode.",
+            |s, _a| s.run("convertSelection", json!({"args": ["uv"]})),
+        )
+        .undoable(false),
+    );
+
     c.register(Cmd::new(
         "growSelection",
         "Grow the component selection by one ring of neighbours: points to the points of their faces, edges and faces to \

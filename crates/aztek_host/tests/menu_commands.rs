@@ -168,5 +168,5 @@ fn all_non_deformer_history_takes_the_edits_after_the_deformers() {
     for (p, q) in before.as_array().unwrap().iter().zip(after.as_array().unwrap()) {
         assert!((q[0].as_f64().unwrap() - p[0].as_f64().unwrap() - 3.0).abs() < 1e-6, "{p} {q}");
     }
-    assert_eq!(c.mel("whatIs doBakeNonDefHistory;").as_str().unwrap().split(':').next(), Some("Mel procedure found in"));
+    assert_eq!(c.mel("whatIs doBakeNonDefHistory;").as_str().unwrap().split(':').next(), Some("Procedure found in"));
 }

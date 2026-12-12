@@ -1,0 +1,115 @@
+// doPasteClipArgList: paste the copied clips onto one or more characters, the way the Clipboard's
+// Paste item does. The version says how many arguments follow, as the reference's versions 1 to 6 do;
+// this build supports the paste methods and times the reference names, mapping the two methods this
+// build's clip command does not have to their nearest equivalent.
+
+global proc doPasteClipArgList(string $version, string $args[])
+{
+    int $v = (int)$version;
+    if (size($args) == 0) {
+        error "doPasteClipArgList: give the paste method.";
+        return;
+    }
+
+    string $method = $args[0];
+    if ($method != "byAttrName" && $method != "byAttrOrder" && $method != "byCharacterMap"
+        && $method != "byMapOrAttrName" && $method != "byMapOrNodeName" && $method != "byNodeName") {
+        error ("doPasteClipArgList: " + $method + " is not a paste method.");
+        return;
+    }
+    // The clip command matches by attribute order, attribute name or node name; the two older map
+    // methods mean the node-name match here.
+    string $mapMethod = $method;
+    if ($method == "byMapOrNodeName" || $method == "byMapOrAttrName" || $method == "byCharacterMap")
+        $mapMethod = "byNodeName";
+
+    string $timeMethod = "clipboard";
+    if ($v >= 2) {
+        $timeMethod = $args[1];
+        if ($timeMethod != "clipboard" && $timeMethod != "currentTime" && $timeMethod != "specify" && $timeMethod != "timeline") {
+            error ("doPasteClipArgList: " + $timeMethod + " is not a paste time.");
+            return;
+        }
+    }
+
+    string $characters[];
+    if ($v >= 3 && $args[2] != "") {
+        $characters[0] = $args[2];
+    } else {
+        string $selected[] = `ls -sl`;
+        for ($object in $selected) {
+            string $char[] = `ls -type character $object`;
+            for ($one in $char)
+                if (!stringArrayContains($one, $characters))
+                    $characters[size($characters)] = $one;
+        }
+        if (size($characters) == 0) {
+            error "doPasteClipArgList: select a character, or name one.";
+            return;
+        }
+    }
+
+    int $toTrack = -1;
+    string $toGroup = "";
+    if ($v >= 5) {
+        $toTrack = (int)$args[5];
+        $toGroup = $args[6];
+    }
+    if ($toGroup != "") {
+        error "doPasteClipArgList: clip groups are not supported by this build's clipSchedule.";
+        return;
+    }
+    string $absolute = "";
+    if ($v >= 6 && `match "*defaultAbsolute*" $args[7]` != "")
+        $absolute = " -absolute";
+
+    string $start = "";
+    if ($timeMethod == "currentTime") {
+        $start = " -startTime " + `currentTime -query`;
+    } else if ($timeMethod == "timeline") {
+        $start = " -startTime " + `playbackOptions -query -min`;
+    } else if ($timeMethod == "specify") {
+        $start = " -startTime " + $args[4];
+    }
+
+    int $failed = 0;
+    for ($character in $characters) {
+        if (!`objExists $character`) {
+            $failed++;
+            continue;
+        }
+        string $command = "clip -pasteInstance" + $start + " -mapMethod \"" + $mapMethod + "\""
+            + $absolute + " " + $character;
+        string $clips[];
+        if (catch($clips = `evalEcho $command`)) {
+            $failed++;
+            continue;
+        }
+        // Put each pasted clip on the requested track. clipSchedule -query writes a clip as
+        // name,index,start,... so the index is the second comma-separated field, and -name makes the
+        // lookup exact instead of matching a name that merely starts with the same characters.
+        for ($clip in $clips) {
+            if ($toTrack < 0)
+                continue;
+            string $scheduler = `character -query -scheduler $character`;
+            string $rows[] = `clipSchedule -query $scheduler`;
+            int $index = -1;
+            for ($line in $rows) {
+                string $fields[];
+                tokenize $line "," $fields;
+                if (size($fields) >= 2 && $fields[0] == $clip) {
+                    $index = (int)$fields[1];
+                    break;
+                }
+            }
+            if ($index < 0)
+                continue;
+            clipSchedule -edit -clipIndex $index -track $toTrack $scheduler;
+        }
+    }
+
+    if ($failed == size($characters))
+        error "doPasteClipArgList: no character took the paste.";
+    else if ($failed > 0)
+        warning ("doPasteClipArgList: " + (size($characters) - $failed) + " of " + size($characters) + " characters took the paste.");
+}
