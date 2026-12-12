@@ -439,6 +439,9 @@ Also here are `pairBlend`, `matchTransform`, `inheritTransform`, `container`, `c
 `paramDimension` (drawn with labels), `findDeformers`, `copyDeformerWeights` (closest point). `jointCluster` holds settings and
 softens nothing; `dropoffLocator` marks the place and doesn't change the wire. Not here: `flexor`, `combinationShape`,
 `skeletonEmbed`, `weightsColor`.
+10/12/2026: Match Transformation options can match bounds when Scale is selected. Turning Scale off disables the
+Bounds control and keeps its saved value. Factory reset turns bounds matching off. The control was checked in a
+running window.
 Animation (`anim_misc.rs`, `characters.rs`): `timeWarp` (linear between its frames), `setKeyPath`, `selectKeyframe`,
 `tickDrawSpecial`, `recordAttr` (kept for scripts; no `record`), `bakeClip`, `clipMatching`, `bakeSimulation`, `animDisplay`,
 `keyingGroup`, `characterMap`. Not here: `characterize`.
@@ -5080,10 +5083,11 @@ scenes: the same picture but for line edges.
   removeFromCharacter and selectNodesInCharacter. Not checked against the reference: which flags newSkinCluster's
   callers pass beyond -toSelectedBones, -mi and -dr.
 - Procedures that open windows Aztek has as its own: namespaceEditor, componentEditorWindow, SpreadSheetWindow,
-  shelfEditorDialog, hyperGraphWindow (DAG or DG), displayRenderGlobalsWindow, prefWnd, and the Attribute Editor's
+  shelfEditorDialog, hyperGraphWindow (DAG or DG), displayRenderGlobalsWindow, and the Attribute Editor's
   raiseAttributeEditor, isAttributeEditorRaised and showAttributeEditor (each in a file of its own, so a call finds it).
-  prefWnd is partial: the Preferences window opens on the page it last showed, not the one asked for.
   hyperGraphWindow's panel argument is not used. Not checked in a running window.
+- 10/12/2026: prefWnd accepts its legacy tab argument and warns that the procedure is obsolete, matching the current
+  reference. PreferencesWindow opens Preferences.
 - The Outliner's and Reference Editor's reference procedures: getRelatedReference, loadRelatedReference,
   unloadRelatedReference, loadRelatedReferences and unloadRelatedReferences. Not checked against the reference: what
   the plural ones return (here, how many references changed).
@@ -5152,12 +5156,15 @@ scenes: the same picture but for line edges.
 - 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
   performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
   degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
-  view axes, tolerance, cylinder and cone caps, and interactive creation. Not checked in a running window.
+  view axes, tolerance, cylinder and cone caps, and interactive creation. 11/12/2026: checked the NURBS Sphere
+  option box under Xvfb. The sweep fields accept 0 to 360 degrees, Apply uses the chosen sweep, and Reset restores
+  the full sweep.
 - 02/12/2026: performPruneWeights, performSmoothSkinWeights, performRemoveUnusedInfluences, performCopySkinWeights
   and performMirrorSkinWeights with their option boxes, and doPruneSkinClusterWeightsArgList,
   doSmoothSkinWeightsArgList and doRemoveUnusedInfluencesArgList, whose argument lists are Aztek's own (written in
-  each file). Copy and Mirror leave out UV space. Not checked in a running window.
-- 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
+  each file). Copy and Mirror leave out UV space. 11/12/2026: checked the Prune Small Weights option box under Xvfb.
+  Apply prunes only the selected points when the selection is a set of components.
+- 02/12/2026: the other option box procedures described above (Setup, Callback, Options, Enabling) are ledgered
   partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
 - 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
   those selected in the channel box, driven keys, control points, shapes; optionVars of Aztek's own names), and
@@ -5165,12 +5172,19 @@ scenes: the same picture but for line edges.
   -timeAnimationCurves and -unitlessAnimationCurves as limits on -channels and -staticChannels, as the reference
   does, and -shape with those takes in the shapes' inputs rather than deleting the shapes. The option boxes are not
   checked in a running window; deleteChannelsWidgetsEnable and deleteStaticChannelsWidgetsEnable are not there.
+- 10/12/2026: Match Rotation options switch between All and individual axes. Saving keeps the selected axes, applying
+  changes only those axes, and factory reset selects All. The controls were checked in a running window.
 - 02/12/2026: performMatchTranslate, performMatchRotate, performMatchScale, performMatchPivots and
   performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
-  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. The option boxes are not
-  checked in a running window.
+  axes, the pivots, or translation, rotation and scale, in optionVars.
+- 10/12/2026: the Match Translation option box switches between All and individual axes. Saving keeps the axes for
+  the next match, applying moves the selected objects on those axes, and resetting selects All. The All and axis
+  controls were checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 10/12/2026: Match Scaling options support All or individual axes and can match the target's bounding box. Saving
+  keeps the axes and bounds setting without scaling. Reset selects All and turns off bounds matching. The controls
+  were checked in a running window.
 - 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
   skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
   and setting their radius. The skeleton generator node, state and pair blend procedures remain.
@@ -5511,6 +5525,8 @@ scenes: the same picture but for line edges.
 - 03/12/2026: curveCVToolScript, curveEPToolScript, curveAddPtToolScript, curveEditorToolScript, artSelectToolScript,
   artSetPaintToolScript and artUserPaintToolScript: each makes its tool's context the first time and enters it, 3 also
   opening the tool settings.
+- 11/12/2026: checked the NURBS Circle option box under Xvfb. The sweep field accepts 0 to 360 degrees and Reset
+  restores a full sweep.
 - 03/12/2026: performSearchReplaceNames (Modify > Search and Replace Names: search, replace, hierarchy, selected or
   all, onto searchReplaceNames) and performSubstituteGeometry (Skin > Substitute Geometry: new geometry then the
   skinned one, onto substituteGeometry), each with its option box. Their optionVar names and defaults are Aztek's
