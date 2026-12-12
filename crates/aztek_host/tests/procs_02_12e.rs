@@ -418,6 +418,30 @@ fn bake_simulation_procedure() {
 }
 
 #[test]
+fn match_transformation_options_keep_bounds_when_scale_is_disabled() {
+    let mut c = Core::new();
+    ok(&mut c, "performMatchTransform 1; performMatchTransformSetup matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTransformBounds;"), json!(false));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -en1 matchTransformBounds;"), json!(true));
+    ok(&mut c, "checkBoxGrp -e -v1 1 matchTransformBounds; checkBoxGrp -e -v1 0 -v2 0 matchTransformChecks;");
+    ok(&mut c, "polyCube -n mover; polyCube -w 2 -n goal; scale 3 2 2 goal; select -r mover goal;");
+    ok(&mut c, "performMatchTransformCallback matchTransformOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchTransform 2;"), json!("matchTransform -scale -scaleBox"));
+    assert_eq!(ok(&mut c, "getAttr mover.sx;"), json!(1.0));
+    ok(&mut c, "performMatchTransformCallback matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "getAttr mover.sx;"), json!(6.0));
+    ok(&mut c, "checkBoxGrp -e -v3 0 matchTransformChecks; performMatchTransformCallback matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchTransform 2;"), json!(""));
+    assert_eq!(ok(&mut c, "getAttr mover.sx;"), json!(6.0));
+    ok(&mut c, "performMatchTransformSetup matchTransformOptions 0;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -en1 matchTransformBounds;"), json!(false));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTransformBounds;"), json!(true));
+    ok(&mut c, "performMatchTransformSetup matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -en1 matchTransformBounds;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchTransformBounds;"), json!(false));
+}
+
+#[test]
 fn match_transformation_procedures() {
     let mut c = Core::new();
     let vars: &[(&str, &[&str])] = &[

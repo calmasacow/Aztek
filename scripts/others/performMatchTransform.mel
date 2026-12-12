@@ -7,21 +7,25 @@ proc performMatchTransform_options(int $force)
     optionVar -init $force -category "Modify.Match Transformations.Transformation"
         -iv matchTransformTranslate 1
         -iv matchTransformRotate 1
-        -iv matchTransformScale 1;
+        -iv matchTransformScale 1
+        -iv matchTransformScaleBox 0;
 }
 
 proc string performMatchTransform_command()
 {
     performMatchTransform_options(0);
-    if (`optionVar -query matchTransformTranslate` && `optionVar -query matchTransformRotate` && `optionVar -query matchTransformScale`)
-        return "matchTransform -position -rotation -scale";
     string $flags;
     if (`optionVar -query matchTransformTranslate`)
         $flags += " -position";
     if (`optionVar -query matchTransformRotate`)
         $flags += " -rotation";
-    if (`optionVar -query matchTransformScale`)
+    if (`optionVar -query matchTransformScale`) {
         $flags += " -scale";
+        if (`optionVar -query matchTransformScaleBox`)
+            $flags += " -scaleBox";
+    }
+    if ($flags == "")
+        return "";
     return "matchTransform" + $flags;
 }
 
@@ -30,7 +34,9 @@ global proc performMatchTransformSetup(string $parent, int $forceFactorySettings
 {
     performMatchTransform_options($forceFactorySettings);
     setParent $parent;
-    checkBoxGrp -edit -value1 `optionVar -query matchTransformTranslate` -value2 `optionVar -query matchTransformRotate` -value3 `optionVar -query matchTransformScale` matchTransformChecks;
+    int $scale = `optionVar -query matchTransformScale`;
+    checkBoxGrp -edit -value1 `optionVar -query matchTransformTranslate` -value2 `optionVar -query matchTransformRotate` -value3 $scale matchTransformChecks;
+    checkBoxGrp -edit -enable1 $scale -value1 `optionVar -query matchTransformScaleBox` matchTransformBounds;
 }
 
 // Keeps what the option box under $parent shows, and matches when $doIt.
@@ -40,6 +46,7 @@ global proc performMatchTransformCallback(string $parent, int $doIt)
     optionVar -intValue matchTransformTranslate `checkBoxGrp -query -value1 matchTransformChecks`;
     optionVar -intValue matchTransformRotate `checkBoxGrp -query -value2 matchTransformChecks`;
     optionVar -intValue matchTransformScale `checkBoxGrp -query -value3 matchTransformChecks`;
+    optionVar -intValue matchTransformScaleBox `checkBoxGrp -query -value1 matchTransformBounds`;
     if ($doIt) {
         performMatchTransform 0;
         addToRecentCommandQueue "performMatchTransform 0" "Match Transformation";
@@ -55,7 +62,12 @@ proc performMatchTransform_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true matchTransformOptions`;
-    checkBoxGrp -numberOfCheckBoxes 3 -label "Match:" -labelArray3 "Translation" "Rotation" "Scale" matchTransformChecks;
+    checkBoxGrp -numberOfCheckBoxes 3 -label "Match:" -labelArray3 "Translation" "Rotation" "Scale"
+        -onCommand3 ("checkBoxGrp -edit -enable1 1 " + $parent + "|matchTransformBounds")
+        -offCommand3 ("checkBoxGrp -edit -enable1 0 " + $parent + "|matchTransformBounds")
+        matchTransformChecks;
+    separator;
+    checkBoxGrp -label "Scale by:" -label1 "Bounds" matchTransformBounds;
 
     if ($template)
         setUITemplate -popTemplate;
@@ -79,11 +91,11 @@ global proc string performMatchTransform(int $action)
         return "";
     }
     string $cmd = performMatchTransform_command();
-    if ($action == 0) {
+    if ($action == 0 && $cmd != "") {
         string $sel[] = `ls -selection -transforms`;
         if (size($sel) < 2)
             warning "Select the objects to move, then the one to match.";
-        else if ($cmd != "matchTransform")
+        else
             evalEcho $cmd;
     }
     return $cmd;
