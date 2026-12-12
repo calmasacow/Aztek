@@ -12000,7 +12000,7 @@ prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	done	scripts/startup/c
 prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefUILanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-prefWnd		string $whichTab	prefWnd.mel	partial	scripts/others/prefWnd.mel: opens Preferences; the tab asked for is not picked
+prefWnd		string $whichTab	prefWnd.mel	done	scripts/others/prefWnd.mel; crates/aztek_host/tests/procs_02_12d.rs
 prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefWndHelpLanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefWndHelpLocationBrowser			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
