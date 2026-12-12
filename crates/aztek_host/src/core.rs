@@ -1002,6 +1002,7 @@ pub const UI_COMMANDS: &[(&str, &str)] = &[
     ("UVSetEditor", "Open the UV Set Editor."),
     ("UVEditor", "Open the UV Editor."),
     ("PreferencesWindow", "Open the Preferences."),
+    ("SavePreferencesWindow", "Save the Preferences window and close it."),
     ("ToggleChannelsLayers", "Show or hide the Channel Box / Layer Editor."),
     ("FrameSelected", "Frame the selection in the active view."),
     ("FrameAll", "Frame everything in the active view."),

@@ -148,12 +148,14 @@ fn script_dirs() -> Vec<PathBuf> {
     out
 }
 
-/// `name.mel` on the script path. Only plain names: anything else isn't a procedure's file.
+/// `name.mel` on the script path. The name may already carry the extension, as `whatIs` is often
+/// given `script.mel`; only plain names: anything else isn't a script file on the path.
 pub fn find_script(name: &str) -> Option<PathBuf> {
-    if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+    let stem = name.strip_suffix(".mel").unwrap_or(name);
+    if stem.is_empty() || !stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
         return None;
     }
-    script_dirs().into_iter().map(|d| d.join(format!("{name}.mel"))).find(|p| p.is_file())
+    script_dirs().into_iter().map(|d| d.join(format!("{stem}.mel"))).find(|p| p.is_file())
 }
 
 fn resolve_source(file: &str) -> Option<PathBuf> {
@@ -371,14 +373,25 @@ fn run(it: &mut Interp, name: &str, a: &mut Vec<Value>) -> R<Value> {
                     None => "Unknown".into(),
                 }));
             }
+            // A script file named with its extension, as the reference's scripts pass it to whatIs:
+            // `whatIs Activate_Tool.mel` gives the path the script's own loader needs.
+            if w.ends_with(".mel") {
+                if let Some(path) = find_script(&w) {
+                    return Ok(Value::Str(format!("Script found in: {}", path.display())));
+                }
+                if let Some((file, _)) = super::bundled::script(w.strip_suffix(".mel").unwrap_or(&w)) {
+                    return Ok(Value::Str(format!("Script found in: {file}")));
+                }
+                return Ok(Value::Str("Unknown".into()));
+            }
             // The reference sources its startup scripts as it starts: theirs are procedures already (#171).
             if it.proc_file(&w).is_none() && find_script(&w).is_none() && super::bundled::at_startup(&w) {
                 it.auto_source(&w)?;
             }
             if let Some(file) = it.proc_file(&w) {
                 return Ok(Value::Str(match file {
-                    Some(f) => format!("Mel procedure found in: {f}"),
-                    None => "Mel procedure entered interactively.".into(),
+                    Some(f) => format!("Procedure found in: {f}"),
+                    None => "Procedure entered interactively.".into(),
                 }));
             }
             if crate::core::UI_COMMANDS.iter().any(|(n, _)| *n == w) {
@@ -651,7 +664,11 @@ fn run(it: &mut Interp, name: &str, a: &mut Vec<Value>) -> R<Value> {
         }
         "dirname" => {
             need(1)?;
+            // The reference's scripts build paths from whatIs' answer with `substitute "Script found
+            // in:" ...`, which leaves a space before the path; a directory made from it must not keep
+            // that space, or the file command cannot open the result.
             let t = s(&a[0]);
+            let t = t.trim();
             Ok(Value::Str(match t.rfind(['/', '\\']) {
                 Some(p) => t[..p].to_string(),
                 None => String::new(),

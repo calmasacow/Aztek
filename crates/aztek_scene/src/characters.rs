@@ -1891,7 +1891,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("cycle", "c", ArgType::Float, "How many times it plays."))
         .flag(f("preCycle", "prc", ArgType::Float, "How many times it plays before its start."))
         .flag(f("weight", "w", ArgType::Float, "Its weight."))
-        .flag(f("track", "t", ArgType::Int, "Its track."))
+        .flag(f("track", "t", ArgType::Any, "Its track; in query mode it is a switch that reads the clip's track."))
         .flag(f("shift", "sh", ArgType::Int, "Move it this many tracks."))
         .flag(f("hold", "h", ArgType::Float, "Frames held at the end."))
         .flag(f("postHold", "ph", ArgType::Float, "Frames held after."))

@@ -233,6 +233,8 @@ private:
     void show_preferences();
     // Preferences, open at a category.
     void show_preferences_at(const QString& category);
+    // Press the native Preferences dialog's Save button, as savePrefsChanges asks.
+    void save_preferences();
     void show_tool_settings();
     void show_dope_sheet();
     void show_node_editor();

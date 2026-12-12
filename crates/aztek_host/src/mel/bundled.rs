@@ -11,6 +11,11 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEaddDynRampClothCollision.mel", include_str!("../../../../scripts/AETemplates/AEaddDynRampClothCollision.mel")),
     ("AETemplates/AEaddDynRampControl.mel", include_str!("../../../../scripts/AETemplates/AEaddDynRampControl.mel")),
     ("AETemplates/AEaddDynRampStaticEPControl.mel", include_str!("../../../../scripts/AETemplates/AEaddDynRampStaticEPControl.mel")),
+    ("others/doPasteClipArgList.mel", include_str!("../../../../scripts/others/doPasteClipArgList.mel")),
+    ("startup/scriptSetRuntime.mel", include_str!("../../../../scripts/startup/scriptSetRuntime.mel")),
+    ("others/mayaHIKsetRigInput.mel", include_str!("../../../../scripts/others/mayaHIKsetRigInput.mel")),
+    ("others/setObjectPickMask.mel", include_str!("../../../../scripts/others/setObjectPickMask.mel")),
+    ("AETemplates/AEcameraTemplateCommon.mel", include_str!("../../../../scripts/AETemplates/AEcameraTemplateCommon.mel")),
     ("AETemplates/AEaddRampControl.mel", include_str!("../../../../scripts/AETemplates/AEaddRampControl.mel")),
     ("AETemplates/AEalignCommon.mel", include_str!("../../../../scripts/AETemplates/AEalignCommon.mel")),
     ("AETemplates/AEanisotropicTemplate.mel", include_str!("../../../../scripts/AETemplates/AEanisotropicTemplate.mel")),
@@ -26,7 +31,6 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEcameraImagePlaneNew.mel", include_str!("../../../../scripts/AETemplates/AEcameraImagePlaneNew.mel")),
     ("AETemplates/AEcameraSetTemplate.mel", include_str!("../../../../scripts/AETemplates/AEcameraSetTemplate.mel")),
     ("AETemplates/AEcameraShowImagePlane.mel", include_str!("../../../../scripts/AETemplates/AEcameraShowImagePlane.mel")),
-    ("AETemplates/AEcameraTemplateCommon.mel", include_str!("../../../../scripts/AETemplates/AEcameraTemplateCommon.mel")),
     ("AETemplates/AEcameraViewTemplate.mel", include_str!("../../../../scripts/AETemplates/AEcameraViewTemplate.mel")),
     ("AETemplates/AEchannelsTemplate.mel", include_str!("../../../../scripts/AETemplates/AEchannelsTemplate.mel")),
     ("AETemplates/AEcharacterTemplate.mel", include_str!("../../../../scripts/AETemplates/AEcharacterTemplate.mel")),
@@ -1411,7 +1415,7 @@ fn shown_root() -> PathBuf {
 /// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
 /// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, the views source createModelPanelMenu and the
 /// Channel Box layerEditor.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel"];
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel", "others/channelBoxCommand.mel", "others/art3dPaintCallback.mel", "others/hyperShadePanel.mel", "others/hikInputSourceUtils.mel", "others/showEditor.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

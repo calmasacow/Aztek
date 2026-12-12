@@ -231,7 +231,6 @@ fn window_procedures_open_aztek_windows() {
         ("componentEditorWindow;", "ComponentEditor"),
         ("SpreadSheetWindow;", "SpreadSheetEditor"),
         ("shelfEditorDialog;", "ShelfEditor"),
-        ("prefWnd \"display\";", "PreferencesWindow"),
         ("hyperGraphWindow \"\" \"DG\";", "HypergraphDGWindow"),
         ("hyperGraphWindow \"\" \"DAG\";", "HypergraphHierarchyWindow"),
         ("displayRenderGlobalsWindow;", "RenderGlobalsWindow"),
@@ -241,6 +240,14 @@ fn window_procedures_open_aztek_windows() {
         let asked = aztek_host::take_ui_requests_for_tests();
         assert!(asked.as_array().unwrap().contains(&json!(want)), "{call}: {asked}");
     }
+    c.take_log();
+    ok(&mut c, "prefWnd \"display\";");
+    let asked = aztek_host::take_ui_requests_for_tests();
+    assert!(asked.as_array().unwrap().is_empty(), "{asked}");
+    let log = c.take_log();
+    assert!(log.as_array().unwrap().iter().any(|entry| {
+        entry["kind"] == 4 && entry["text"].as_str().is_some_and(|text| text.contains("prefWnd is obsolete"))
+    }), "{log}");
     ok(&mut c, "showAttributeEditor 0;");
     assert_eq!(ok(&mut c, "isAttributeEditorRaised;"), json!(0));
     ok(&mut c, "showAttributeEditor 1;");

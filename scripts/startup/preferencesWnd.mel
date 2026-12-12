@@ -1,6 +1,286 @@
-// preferencesWnd: opens the Preferences window, as Windows > Settings/Preferences > Preferences does. The category is
-// accepted for scripts that name one; the window opens where it was last left.
-global proc preferencesWnd(string $category)
+// preferencesWnd: the Preferences window's lifecycle, its category list and the helpers scripts use to
+// switch pages. The window itself is Aztek's native PreferencesWindow command; the page builders in
+// createPrefWndUI.mel fill a category when it is shown. A build without that command still gets a
+// script window, so a script can open, save, cancel and revert the preferences either way.
+
+// Colour management can refuse a save when its policy and the scene disagree.
+source "colorManagementUtilities.mel";
+source "updatePrefWndUI.mel";
+
+// Put the controls back to the values they were opened with: the optionVars are the stored state,
+// so loading them into the controls discards what was typed but not saved.
+global proc revertToSavedPrefs()
 {
-    PreferencesWindow;
+    syncPreferencesOptVars("load");
+    prefsUpdate();
+}
+
+// Put the preference optionVars back to the shipped defaults. Aztek keeps those defaults in the
+// preference-options script when one is bundled; otherwise the current stored values are reloaded.
+global proc revertToFactoryPrefs()
+{
+    if (`exists createPreferencesOptVars`)
+        eval("createPreferencesOptVars");
+    else if (`exists createGlobalOptVars`)
+        eval("createGlobalOptVars");
+    syncPreferencesOptVars("load");
+    if (`exists prefsUpdate`)
+        prefsUpdate();
+}
+
+// Whether the window may close with its changes applied. Colour management is the only module that
+// can say no today; another module can add its test here and return 0 first.
+global proc int canSavePrefsChanges()
+{
+    if (`exists colorManagementPolicyLocked` && `exists policyMismatch` && `exists colorManagementPolicyMismatchAction`) {
+        if (!colorManagementPolicyLocked() && policyMismatch() != 0)
+            return colorManagementPolicyMismatchAction();
+    }
+    return 1;
+}
+
+// The window the page builders use: the caller's, or a script window made for a headless build.
+proc closePrefsWindow()
+{
+    global string $gPreferenceWindow;
+    if (size($gPreferenceWindow) && `window -exists $gPreferenceWindow`) {
+        global int $gPrefWndScriptJob;
+        if ($gPrefWndScriptJob && `exists scriptJob`)
+            catchQuiet(`scriptJob -force -kill $gPrefWndScriptJob`);
+        window -edit -visible false $gPreferenceWindow;
+        deleteUI -window $gPreferenceWindow;
+    }
+}
+
+global proc savePrefsChanges()
+{
+    if (!canSavePrefsChanges())
+        return;
+    syncPreferencesOptVars("save");
+    if (`exists savePrefs`)
+        catchQuiet(`savePrefs`);
+    // The native dialog has its own Save button; press it so its settings and close match the button.
+    if (`exists SavePreferencesWindow`)
+        catchQuiet(`SavePreferencesWindow`);
+    closePrefsWindow();
+}
+
+global proc cancelPrefsChanges()
+{
+    syncPreferencesOptVars("load");
+    if (`exists prefsUpdate`)
+        prefsUpdate();
+    closePrefsWindow();
+}
+
+proc prefsSetTabLayout(int $index, string $label)
+{
+    if (`control -exists prefTabs`)
+        tabLayout -edit -selectTabIndex $index prefTabs;
+    if (`control -exists prefTitleFrame`)
+        frameLayout -edit -label $label prefTitleFrame;
+}
+
+// The category list and the tab layout have to stay in the same order. A category that is turned
+// off is removed from the list and hidden in the tabs, so the scroll index no longer matches the
+// tab index; this global record puts the two back in step.
+global int $gDisabledTabs[];
+
+global proc disableTab(int $whichTab)
+{
+    global int $gDisabledTabs[];
+    if (!intArrayContains($whichTab, $gDisabledTabs)) {
+        $gDisabledTabs[size($gDisabledTabs)] = $whichTab;
+        $gDisabledTabs = sort($gDisabledTabs);
+    }
+}
+
+global proc enableTab(int $whichTab)
+{
+    global int $gDisabledTabs[];
+    int $gone[] = { $whichTab };
+    $gDisabledTabs = intArrayRemove($gone, $gDisabledTabs);
+}
+
+proc int mapScrollIndexToTabIndex(int $scrollIndex)
+{
+    global int $gDisabledTabs[];
+    int $index = $scrollIndex;
+    for ($i = 0; $i < size($gDisabledTabs); $i++) {
+        if ($gDisabledTabs[$i] <= $scrollIndex)
+            $index++;
+    }
+    return $index;
+}
+
+// The page builder and window title for a category's unique tag, and whether it has one at all.
+proc string[] prefPageForTag(string $tag)
+{
+    string $builder = "";
+    string $label = "";
+    switch ($tag) {
+        case "interface":        $builder = "prefsCreateAppearance"; $label = "Interface"; break;
+        case "uielements":       $builder = "prefsCreateElements"; $label = "UI Elements"; break;
+        case "viewcube":         $builder = "prefsCreateViewCube"; $label = "ViewCube"; break;
+        case "dynamics":         $builder = "prefsCreateDyn"; $label = "Dynamics"; break;
+        case "filereferences":   $builder = "prefsCreateFileReferences"; $label = "File References"; break;
+        case "rendering":        $builder = "prefsCreateRendering"; $label = "Rendering"; break;
+        case "modules":          $builder = "prefsCreateModules"; $label = "Modules"; break;
+        case "openmaya":         $builder = "prefsCreateOpenMaya"; $label = "OpenMaya"; break;
+        case "assets":           $builder = "prefsCreateAssets"; $label = "Assets and Containers"; break;
+        case "steeringwheel":    $builder = "prefsCreateSteeringWheel"; $label = "Steering Wheel"; break;
+        case "help":             $builder = "prefsCreateWindows"; $label = "Help"; break;
+        case "display":          $builder = "prefsCreateDisplay"; $label = "Display"; break;
+        case "kinematics":       $builder = "prefsCreateKin"; $label = "Kinematics"; break;
+        case "manipulators":     $builder = "prefsCreateManips"; $label = "Manipulators"; break;
+        case "nurbs":            $builder = "prefsCreateNURBS"; $label = "NURBS"; break;
+        case "polygons":         $builder = "prefsCreatePolys"; $label = "Polygons"; break;
+        case "subdivs":          $builder = "prefsCreateSubdivs"; $label = "Subdivs"; break;
+        case "font":             $builder = "prefsCreateFonts"; $label = "Fonts"; break;
+        case "bluepencil":       $builder = "prefsCreateBluePencil"; $label = "Blue Pencil"; break;
+        case "settings":         $builder = "prefsCreateSettings"; $label = "Settings"; break;
+        case "animation":        $builder = "prefsCreateKeys"; $label = "Animation"; break;
+        case "cameras":          $builder = "prefsCreateCamera"; $label = "Cameras"; break;
+        case "colormanagement":  $builder = "prefsCreateColorManagement"; $label = "Color Management"; break;
+        case "filesprojects":    $builder = "prefsCreateFileIO"; $label = "Files/Projects"; break;
+        case "hypershade":       $builder = "prefsCreateHypershade"; $label = "Hypershade"; break;
+        case "modeling":         $builder = "prefsCreateModeling"; $label = "Modeling"; break;
+        case "nodeeditor":       $builder = "prefsCreateNodeEditor"; $label = "Node Editor"; break;
+        case "search":           $builder = "prefsCreateSearch"; $label = "Search"; break;
+        case "selection":        $builder = "prefsCreateSelect"; $label = "Selection"; break;
+        case "snapping":         $builder = "prefsCreateSnap"; $label = "Snapping"; break;
+        case "sound":            $builder = "prefsCreateSound"; $label = "Sound"; break;
+        case "timeslider":       $builder = "prefsCreateAnim"; $label = "Time Slider"; break;
+        case "undo":             $builder = "prefsCreateAdvanced"; $label = "Undo"; break;
+        case "saveactions":      $builder = "prefsCreateSaveActions"; $label = "Save Actions"; break;
+        case "sfmdsecurity":     $builder = "prefsCreateTrustCenter"; $label = "Security"; break;
+        case "sfmdmel":          $builder = "prefsCreateSafeModeMELSecPrefs"; $label = "MEL Security"; break;
+        case "sfmdpython":       $builder = "prefsCreateSafeModePythonSecPrefs"; $label = "Python Security"; break;
+        case "sfmdplugins":      $builder = "prefsCreateSafeModePlugSecPrefs"; $label = "Plug-in Security"; break;
+        case "applications":     $builder = "prefsExternalApplications"; $label = "Applications"; break;
+        default:                 return 0;
+    }
+    if (!`exists $builder`)
+        return {};
+    return { $builder, $label };
+}
+
+// Show a category. With 0 the category is the one selected in the list; above 0 it is that list
+// position. The list item's unique tag names the page, so the list and the builders cannot drift.
+global proc switchPrefTabs(int $whichTab)
+{
+    global string $gPreferenceWindow;
+    if (size($gPreferenceWindow) && `window -exists $gPreferenceWindow`)
+        setParent $gPreferenceWindow;
+
+    int $index = $whichTab;
+    if (!`control -exists prefIndex`)
+        return;
+    if ($whichTab == 0) {
+        int $selected[] = `textScrollList -query -selectIndexedItem prefIndex`;
+        if (size($selected) == 0)
+            return;
+        $index = $selected[0];
+    } else {
+        textScrollList -edit -selectIndexedItem $index prefIndex;
+    }
+
+    string $tags[] = `textScrollList -query -selectUniqueTagItem prefIndex`;
+    if (size($tags) == 0)
+        return;
+    string $tag = tolower($tags[0]);
+    int $tabIndex = mapScrollIndexToTabIndex($index);
+
+    string $page[] = prefPageForTag($tag);
+    if (size($page) == 2) {
+        eval($page[0]);
+        prefsSetTabLayout($tabIndex, $page[1]);
+    } else if (`match "customtab" $tag` != "") {
+        // Tabs added by addCustomPrefsTab: the tag carries their creation order.
+        int $custom = (int)`substitute "customtab" $tag ""`;
+        global string $gPrefsCustomTabCreate[];
+        global string $gPrefsCustomTabTitles[];
+        if ($custom < size($gPrefsCustomTabCreate)) {
+            eval($gPrefsCustomTabCreate[$custom]);
+            prefsSetTabLayout($tabIndex, $gPrefsCustomTabTitles[$custom]);
+        }
+    }
+}
+
+// Select a category by its unique tag and show it. An unknown tag falls back to Interface.
+global proc switchPrefTabsString(string $whichTab)
+{
+    if (!`control -exists prefIndex`)
+        return;
+    if (catch(`textScrollList -edit -selectUniqueTagItem $whichTab prefIndex`))
+        textScrollList -edit -selectUniqueTagItem "Interface" prefIndex;
+    switchPrefTabs 0;
+}
+
+// The frame and column every page starts with, under the page's parent when it has one.
+proc prefCreateCategory(string $parentTab, string $tabName)
+{
+    frameLayout -labelVisible false -borderVisible false -marginWidth 10 -marginHeight 10;
+    columnLayout -adjustableColumn true $tabName;
+    if ($parentTab != "")
+        setParent $parentTab;
+}
+
+// The category list of a build without the native window: label, unique tag, page builder.
+proc prefAddCategory(string $label, string $tag)
+{
+    textScrollList -edit -append $label -uniqueTag $tag prefIndex;
+}
+
+// Open the Preferences window. Aztek's native command is the window; a build without it gets a
+// script window whose list drives the same page builders.
+global proc preferencesWnd(string $whichTab)
+{
+    global string $gPreferenceWindow;
+
+    if ($whichTab != "")
+        optionVar -stringValue preferencesRequestedCategory $whichTab;
+
+    if (`exists PreferencesWindow`) {
+        eval("PreferencesWindow");
+        if ($whichTab != "" && `control -exists prefIndex`)
+            switchPrefTabsString($whichTab);
+        return;
+    }
+
+    if (size($gPreferenceWindow) == 0 || !`window -exists $gPreferenceWindow`) {
+        $gPreferenceWindow = `window -title "Preferences" -widthHeight 560 620 prefsParityWindow`;
+        formLayout prefsForm;
+        textScrollList -numberOfRows 18 -selectCommand "switchPrefTabs 0" prefIndex;
+        tabLayout -innerMarginWidth 8 -innerMarginHeight 8 prefTabs;
+        frameLayout -label "Preferences" -collapse false prefTitleFrame;
+        formLayout -edit
+            -attachForm prefIndex "top" 0 -attachForm prefIndex "left" 0 -attachForm prefIndex "bottom" 0
+            -attachControl prefTabs "left" 8 prefIndex
+            -attachForm prefTabs "top" 0 -attachForm prefTabs "right" 0 -attachForm prefTabs "bottom" 0
+            prefsForm;
+        string $labels[] = { "Interface", "UI Elements", "ViewCube", "Dynamics", "File References",
+            "Rendering", "Modules", "OpenMaya", "Assets and Containers", "Steering Wheel", "Help",
+            "Display", "Kinematics", "Manipulators", "NURBS", "Polygons", "Subdivs", "Fonts",
+            "Blue Pencil", "Settings", "Animation", "Cameras", "Color Management", "Files/Projects",
+            "Hypershade", "Modeling", "Node Editor", "Search", "Selection", "Snapping", "Sound",
+            "Time Slider", "Undo", "Save Actions", "Security", "MEL Security", "Python Security",
+            "Plug-in Security", "Applications" };
+        string $tags[] = { "Interface", "uielements", "viewcube", "dynamics", "filereferences",
+            "rendering", "modules", "openmaya", "assets", "steeringwheel", "help", "display",
+            "kinematics", "manipulators", "nurbs", "polygons", "subdivs", "font", "bluepencil",
+            "settings", "animation", "cameras", "colormanagement", "filesprojects", "hypershade",
+            "modeling", "nodeeditor", "search", "selection", "snapping", "sound", "timeslider",
+            "undo", "saveactions", "sfmdsecurity", "sfmdmel", "sfmdpython", "sfmdplugins",
+            "applications" };
+        for ($i = 0; $i < size($labels); $i++)
+            prefAddCategory($labels[$i], $tags[$i]);
+    }
+    showWindow $gPreferenceWindow;
+    if ($whichTab != "") {
+        string $tag = tolower($whichTab);
+        string $allTags[] = `textScrollList -query -allItemsUniqueTags prefIndex`;
+        if (size($allTags))
+            switchPrefTabsString($tag);
+    }
 }
