@@ -342,6 +342,8 @@ fn mirror_skin_weights_options_use_the_selected_direction() {
     ok(&mut c, "skinPercent -tv mirrorA 1 -tv mirrorB 0 mirrorSkin mirrorGeo.vtx[0];");
     ok(&mut c, "skinPercent -tv mirrorA 0 -tv mirrorB 1 mirrorSkin mirrorGeo.vtx[4];");
     ok(&mut c, "select -r mirrorGeo; performMirrorSkinWeights 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth mirrorSkinWeightsPositiveToNegative;"), json!([2, 150]));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth mirrorSkinWeightsNormalize;"), json!([2, 150]));
     ok(&mut c, "checkBoxGrp -e -v1 0 mirrorSkinWeightsPositiveToNegative;");
     ok(&mut c, "optionMenuGrp -e -sl 3 mirrorSkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 mirrorSkinWeightsInfluenceAssociation1;");
     ok(&mut c, "mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 0;");
