@@ -566,6 +566,35 @@ fn go_to_bind_pose_procedure() {
 }
 
 #[test]
+fn nurbs_torus_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "MinorSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsTorus", vars);
+    ok(&mut c, "performNurbsTorus 1;");
+
+    let sweeps = [("StartSweep", "startSweep", 30.0, 0.0), ("EndSweep", "endSweep", 210.0, 360.0),
+        ("MinorSweep", "minorSweep", 270.0, 360.0)];
+    for (control, _, chosen, _) in sweeps {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn nurbsTorus{control};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx nurbsTorus{control};")).as_f64(), Some(360.0));
+        ok(&mut c, &format!("floatSliderGrp -e -v {chosen} nurbsTorus{control};"));
+    }
+    ok(&mut c, "nurbsTorusCallback nurbsTorusOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsTorusCallback nurbsTorusOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let torus = made[0].as_str().expect("selected torus");
+
+    ok(&mut c, "nurbsTorusSetup nurbsTorusOptions 1;");
+    for (control, flag, chosen, default) in sweeps {
+        let actual = ok(&mut c, &format!("torus -q -{flag} {torus};")).as_f64().unwrap();
+        assert!((actual - chosen).abs() < 1e-6, "{flag}: {actual}");
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -v nurbsTorus{control};")).as_f64(), Some(default));
+    }
+    clear(&mut c, "nurbsTorus", vars);
+}
+
+#[test]
 fn match_scaling_options_apply_bounding_box_scale_on_selected_axes() {
     let mut c = Core::new();
     ok(&mut c, "performMatchScale 1; performMatchScaleSetup matchScaleOptions 1;");
