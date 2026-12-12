@@ -13970,9 +13970,9 @@ smoothCurveToolSetup		int $forceFactorySettings, string $goToTool	smoothCurveToo
 smoothCurveValues		string $toolName	smoothCurveToolScript.mel	done	scripts/others/smoothCurveToolScript.mel
 smoothParamSurface		int $ch, int $samplesPerSpan	smoothParamSurface.mel	missing	
 smoothSkinWeightValues		string $shape	smoothSkinWeightValues.mel	missing	
-smoothSkinWeightsCallback		string $parent, int $doIt	performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
-smoothSkinWeightsOptions			performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
-smoothSkinWeightsSetup		string $parent, int $forceFactorySettings	performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
+smoothSkinWeightsCallback		string $parent, int $doIt	performSmoothSkinWeights.mel	done	scripts/others/performSmoothSkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; checked under Xvfb; docs/SCRIPT_GAPS.md records host limits
+smoothSkinWeightsOptions			performSmoothSkinWeights.mel	done	scripts/others/performSmoothSkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; checked under Xvfb; docs/SCRIPT_GAPS.md records host limits
+smoothSkinWeightsSetup		string $parent, int $forceFactorySettings	performSmoothSkinWeights.mel	done	scripts/others/performSmoothSkinWeights.mel; crates/aztek_host/tests/procs_02_12e.rs; checked under Xvfb; docs/SCRIPT_GAPS.md records host limits
 smoothTangent			smoothTangent.mel	missing	
 smoothTangentToolScript	string	int $setToTool	smoothTangentToolScript.mel	missing	
 smoothingDisplayToggle		int $toggle	smoothingDisplayToggle.mel	done	scripts/others/smoothingDisplayToggle.mel

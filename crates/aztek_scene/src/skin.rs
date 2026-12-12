@@ -1664,7 +1664,8 @@ fn skin_cluster_edit(s: &mut Session, a: &Args, names: &[String]) -> CmdResult {
             g.set_value(plug(sk, at), PlugValue::Int(a.int(flag, 0)))?;
         }
     }
-    if a.has("obeyMaxInfluences") {
+    let smooth_weights = a.has("smoothWeights");
+    if a.has("obeyMaxInfluences") && !smooth_weights {
         g.set_value(plug(sk, SK_MAINTAIN), PlugValue::Bool(a.bool("obeyMaxInfluences")))?;
         changed = true;
     }
@@ -1754,7 +1755,7 @@ fn skin_cluster_edit(s: &mut Session, a: &Args, names: &[String]) -> CmdResult {
         }
         changed = true;
     }
-    if a.has("smoothWeights") {
+    if smooth_weights {
         let Some(mesh) = skin_geometry(g, sk) else { fail!("skinCluster: no geometry") };
         let Some(m) = crate::modifiers::cage(g, mesh) else { fail!("skinCluster: no geometry") };
         let amount = a.float("smoothWeights", 0.5).clamp(0.0, 1.0);
@@ -1769,7 +1770,17 @@ fn skin_cluster_edit(s: &mut Session, a: &Args, names: &[String]) -> CmdResult {
                 }
             }
         }
-        changed = true;
+        // The smoothing option caps only the selected points and does not change the cluster's setting.
+        if let Some(node) = g.node(sk) {
+            if a.bool("obeyMaxInfluences") || node.data().bool(SK_MAINTAIN) {
+                let max = node.data().int(SK_MAX_INF).max(1) as usize;
+                for p in ids {
+                    if let Some(w) = b.weights.get_mut(p as usize) {
+                        hold_max(w, max, &locks);
+                    }
+                }
+            }
+        }
     }
     if a.bool("recacheBindMatrices") {
         for (i, j) in influences(g, sk) {
@@ -1779,6 +1790,8 @@ fn skin_cluster_edit(s: &mut Session, a: &Args, names: &[String]) -> CmdResult {
     }
     if changed {
         hold_all(g, sk, &mut b);
+    }
+    if changed || smooth_weights {
         set_bind(g, sk, b)?;
     }
     Ok(Value::Null)

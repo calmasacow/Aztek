@@ -302,7 +302,7 @@ fn skin_weight_procedures() {
     let mut c = Core::new();
     clear(&mut c, "", SKIN_VARS);
     assert_eq!(ok(&mut c, "performPruneWeights 2;"), json!("doPruneSkinClusterWeightsArgList 1 { \"0.01\" }"));
-    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"2\",\"0\" }"));
+    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"5\",\"1\" }"));
     assert_eq!(ok(&mut c, "performRemoveUnusedInfluences 2;"), json!("doRemoveUnusedInfluencesArgList 1 { }"));
     assert_eq!(
         ok(&mut c, "performCopySkinWeights 2;"),
@@ -344,11 +344,34 @@ fn skin_weight_procedures() {
     assert_eq!(ok(&mut c, "optionMenuGrp -q -sl copySkinWeightsSurfaceAssociation;"), json!(1));
     ok(&mut c, "performPruneWeights 1; floatSliderGrp -e -v 0.1 pruneWeightsBelow; pruneWeightCallback pruneWeightOptionsLayout 0;");
     assert_eq!(ok(&mut c, "performPruneWeights 2;"), json!("doPruneSkinClusterWeightsArgList 1 { \"0.1\" }"));
-    ok(&mut c, "performSmoothSkinWeights 1; intSliderGrp -e -v 5 smoothSkinWeightsMaxIterations; smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 0;");
-    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"5\",\"0\" }"));
+    ok(&mut c, "performSmoothSkinWeights 1; intSliderGrp -e -v 3 smoothSkinWeightsMaxIterations; smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"3\",\"1\" }"));
 
     // Copying the weights onto a second skinned plane.
     ok(&mut c, "polyPlane -n swGeo2 -w 4 -h 1 -sx 4 -sy 1; skinCluster -n swSkin2 swA swB swGeo2; select -r swGeo swGeo2; performCopySkinWeights 0;");
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
+fn smooth_skin_options_limit_only_the_selected_points() {
+    let mut c = Core::new();
+    ok(&mut c, "select -cl; joint -n smA -p -2 0 0; joint -n smB -p 2 0 0;");
+    ok(&mut c, "polyPlane -n smGeo -w 4 -h 1 -sx 2 -sy 1; skinCluster -n smSkin -mi 1 smA smB smGeo;");
+    ok(&mut c, "skinPercent -tv smA 0.6 -tv smB 0.4 smSkin smGeo.vtx[*]; select -r smGeo.vtx[0];");
+    ok(&mut c, "performSmoothSkinWeights 1; smoothSkinWeightsSetup smoothSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "intSliderGrp -q -v smoothSkinWeightsMaxIterations;"), json!(5));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 smoothSkinWeightsObeyMaxInfluences;"), json!(true));
+    ok(&mut c, "smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -t smB -q smSkin smGeo.vtx[0];"), json!(0.0));
+    assert_eq!(ok(&mut c, "skinPercent -t smB -q smSkin smGeo.vtx[1];"), json!(0.4));
+    assert_eq!(ok(&mut c, "getAttr smSkin.maintainMaxInfluences;"), json!(false));
+
+    ok(&mut c, "checkBoxGrp -e -v1 0 smoothSkinWeightsObeyMaxInfluences; smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 1;");
+    let smoothed = ok(&mut c, "skinPercent -t smB -q smSkin smGeo.vtx[0];").as_f64().unwrap();
+    assert!(smoothed > 0.0);
+    assert_eq!(ok(&mut c, "skinPercent -t smB -q smSkin smGeo.vtx[1];"), json!(0.4));
+    ok(&mut c, "smoothSkinWeightsSetup smoothSkinWeightsOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 smoothSkinWeightsObeyMaxInfluences;"), json!(false));
     clear(&mut c, "", SKIN_VARS);
 }
 
