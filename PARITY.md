@@ -5176,7 +5176,8 @@ scenes: the same picture but for line edges.
   changes only those axes, and factory reset selects All. The controls were checked in a running window.
 - 02/12/2026: performMatchTranslate, performMatchRotate, performMatchScale, performMatchPivots and
   performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
-  axes, the pivots, or translation, rotation and scale, in optionVars.
+  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. 11/12/2026: checked the
+  Match Pivots option box under Xvfb. It shows both labels in full and applying with both pivots off does nothing.
 - 10/12/2026: the Match Translation option box switches between All and individual axes. Saving keeps the axes for
   the next match, applying moves the selected objects on those axes, and resetting selects All. The All and axis
   controls were checked in a running window.
