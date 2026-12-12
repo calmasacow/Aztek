@@ -11084,8 +11084,8 @@ performMatchTransform	string	int $action	performMatchTransform.mel	done	scripts/
 performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
 performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
 performMatchTranslate	string	int $action	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel
-performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
-performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
+performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMaxInfluences	string	int $action	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
