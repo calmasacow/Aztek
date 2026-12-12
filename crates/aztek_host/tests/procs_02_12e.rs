@@ -282,9 +282,16 @@ fn nurbs_primitive_procedures() {
         clear(&mut c, pre, vars);
         ok(&mut c, &format!("optionVar -remove {pre}Axis;"));
     }
-    // A wider circle from the option box.
-    ok(&mut c, "performNurbsCircle 1; floatSliderGrp -e -v 3 nurbsCircleRadius; intSliderGrp -e -v 12 nurbsCircleSections; nurbsCircleCallback nurbsCircleOptions 1;");
+    // A wider partial circle from the option box.
+    ok(&mut c, "performNurbsCircle 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -fmn nurbsCircleSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -fmx nurbsCircleSweep;").as_f64(), Some(360.0));
+    ok(&mut c, "floatSliderGrp -e -v 3 nurbsCircleRadius; intSliderGrp -e -v 12 nurbsCircleSections;");
+    ok(&mut c, "floatSliderGrp -e -v 180 nurbsCircleSweep; nurbsCircleCallback nurbsCircleOptions 1;");
     let made = ok(&mut c, "ls -sl;")[0].as_str().unwrap().to_string();
+    assert_eq!(ok(&mut c, &format!("circle -q -sweep {made};")).as_f64(), Some(180.0));
+    ok(&mut c, "nurbsCircleSetup nurbsCircleOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsCircleSweep;").as_f64(), Some(360.0));
     assert_eq!(ok(&mut c, &format!("string $cs[] = `listRelatives -s {made}`; getAttr ($cs[0] + \".spans\");")), json!(12));
     clear(&mut c, "nurbsCircle", &["Radius", "Sweep", "Degree", "Sections", "Axis"]);
 }

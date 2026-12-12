@@ -65,7 +65,7 @@ proc performNurbsCircle_optionBox()
     string $parent = `columnLayout -adjustableColumn true nurbsCircleOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Normal axis:" -labelArray3 "X" "Y" "Z" nurbsCircleAxis;
     floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCircleRadius;
-    floatSliderGrp -label "Sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCircleSweep;
+    floatSliderGrp -label "Sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue 0 -fieldMaxValue 360 nurbsCircleSweep;
     radioButtonGrp -numberOfRadioButtons 2 -label "Degree:" -labelArray2 "Linear" "Cubic" nurbsCircleDegree;
     intSliderGrp -label "Number of sections:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCircleSections;
 
