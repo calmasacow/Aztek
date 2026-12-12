@@ -590,6 +590,21 @@ fn go_to_bind_pose_procedure() {
 }
 
 #[test]
+fn nurbs_square_option_box_window() {
+    let mut c = Core::new();
+    ok(&mut c, "source performNurbsSquare;");
+    ok(&mut c, "performNurbsSquare 1;");
+    assert_eq!(ok(&mut c, "window -query -exists OptionBoxWindow;"), json!(true));
+    assert_eq!(ok(&mut c, "window -query -title OptionBoxWindow;"), json!("NURBS Square Options"));
+    ok(&mut c, "radioButtonGrp -edit -select 3 nurbsSquareAxis; floatSliderGrp -edit -value 2.5 nurbsSquareSideLength1; nurbsSquareCallback nurbsSquareOptions 0;");
+    assert_eq!(ok(&mut c, "optionVar -query nurbsSquareAxis;"), json!(3));
+    assert_eq!(ok(&mut c, "optionVar -query nurbsSquareSideLength1;"), json!(2.5));
+    ok(&mut c, "nurbsSquareSetup nurbsSquareOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -query -select nurbsSquareAxis;"), json!(2));
+    ok(&mut c, "hideOptionBox;");
+}
+
+#[test]
 fn nurbs_torus_sweep_options() {
     let mut c = Core::new();
     let vars = &["Axis", "StartSweep", "EndSweep", "MinorSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];

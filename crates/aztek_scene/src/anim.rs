@@ -608,7 +608,7 @@ pub const ROT_ORDER: usize = 10;
 /// The attrs every animCurve has; driven curves add theirs after these.
 /// From a timeWarp: the frames it moves.
 pub const TIME_WARP: usize = 11;
-pub const BASE_ATTRS: usize = 12;
+pub const BASE_ATTRS: usize = 14;
 
 pub const ROT_INTERP_NAMES: &[&str] = &["none", "euler", "quaternionSlerp", "quaternionSquad", "quaternion"];
 

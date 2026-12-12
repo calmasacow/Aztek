@@ -1,0 +1,65 @@
+// initDefaultFilters: the Outliner's built-in object filters and the set filters they use.
+
+proc int hasNodeType(string $name, string $types[])
+{
+    if (!`objExists $name`)
+        return 0;
+    string $type = `nodeType $name`;
+    for ($wanted in $types)
+        if ($type == $wanted)
+            return 1;
+    return 0;
+}
+
+global proc initDefaultFilters()
+{
+    if (`itemFilter -exists DefaultGeometryFilter`)
+        return;
+    catchQuiet(`itemFilter -byType nurbsSurface -byType nurbsCurve -byType mesh -byType subdiv
+        -text "Geometry" -category "Modeling" -classification "builtIn" DefaultGeometryFilter`);
+    catchQuiet(`itemFilter -byType mesh -text "Polygon Objects" -category "Modeling"
+        -classification "builtIn" DefaultPolygonObjectsFilter`);
+    catchQuiet(`itemFilter -byType nurbsSurface -byType nurbsCurve -text "NURBS Objects"
+        -category "Modeling" -classification "builtIn" DefaultNURBSObjectsFilter`);
+    catchQuiet(`itemFilter -byType light -text "Lights" -category "Rendering"
+        -classification "builtIn" DefaultLightFilter`);
+    catchQuiet(`itemFilter -byType camera -text "Cameras" -category "Rendering"
+        -classification "builtIn" DefaultCameraFilter`);
+    optionVar -intValue defaultFiltersCreated 1;
+}
+
+global proc int clusterSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"cluster", "clusterHandle", "skinCluster"});
+}
+
+global proc int jointClusterSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"jointCluster", "jointFfd"});
+}
+
+global proc int skinClusterSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"skinCluster"});
+}
+
+global proc int latticeSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"lattice", "baseLattice", "ffd"});
+}
+
+global proc int nonLinearSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"nonLinear", "bend", "twist", "sine", "squash", "flare", "wave"});
+}
+
+global proc int otherDeformerSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"blendShape", "wrap", "wire", "sculpt", "deltaMush", "textureDeformer"});
+}
+
+global proc int deformerSetsFilterScript(string $name)
+{
+    return hasNodeType($name, {"weightedMesh", "tweak", "softMod", "jiggle", "nonLinear", "lattice",
+        "cluster", "skinCluster", "blendShape", "wrap", "wire"});
+}

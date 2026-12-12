@@ -1,0 +1,57 @@
+// replaceNode: swap a node for another, keeping the values and connections whose attribute names match.
+
+proc int arrayMatch(string $array[], string $match)
+{
+	for ($item in $array) if ($item == $match) return 1;
+	return 0;
+}
+
+global proc replaceNode(string $originalNode, string $replacementNode)
+{
+	string $originalAttrs[] = `listAttr -scalar -read -visible $originalNode`;
+	string $replaceAttrs[] = `listAttr -scalar -write -visible $replacementNode`;
+	for ($attr in $originalAttrs) {
+		if (arrayMatch($replaceAttrs, $attr)) {
+			float $value = 0;
+			if (catchQuiet($value = `getAttr ($originalNode + "." + $attr)`)) continue;
+			string $nodeAttr = $replacementNode + "." + $attr;
+			int $isDest = 0;
+			int $isLocked = 0;
+			catchQuiet($isDest = `connectionInfo -isDestination $nodeAttr`);
+			catchQuiet($isLocked = `connectionInfo -isLocked $nodeAttr`);
+			if (!$isDest && !$isLocked) catch(`setAttr $nodeAttr $value`);
+		}
+	}
+	if (`attributeQuery -exists -n $originalNode "binMembership"` && `attributeQuery -exists -n $replacementNode "binMembership"`) {
+		string $membership = `getAttr ($originalNode + ".binMembership")`;
+		catch(`setAttr -type "string" ($replacementNode + ".binMembership") $membership`);
+	}
+
+	string $connections[] = `listConnections -source true -destination false -connections true -plugs true $originalNode`;
+	for (int $i = 0; $i < size($connections); $i += 2) {
+		string $originalPlug = $connections[$i];
+		string $srcPlug = $connections[$i + 1];
+		string $replacePlug = substitute($originalNode, $originalPlug, $replacementNode);
+		string $parts[];
+		tokenize($srcPlug, ".", $parts);
+		string $type = "";
+		catchQuiet($type = `nodeType $parts[0]`);
+		if ($type != "lightItem") catch(`connectAttr $srcPlug $replacePlug`);
+	}
+
+	clear $connections;
+	$connections = `listConnections -source false -destination true -connections true -plugs true $originalNode`;
+	for (int $i = 0; $i < size($connections); $i += 2) {
+		string $originalPlug = $connections[$i];
+		string $dstPlug = $connections[$i + 1];
+		string $parts[];
+		tokenize($dstPlug, ".", $parts);
+		string $type = "";
+		catchQuiet($type = `nodeType $parts[0]`);
+		if ($type != "lightItem") {
+			string $replacePlug = substitute($originalNode, $originalPlug, $replacementNode);
+			catch(`disconnectAttr $originalPlug $dstPlug`);
+			catch(`connectAttr $replacePlug $dstPlug`);
+		}
+	}
+}

@@ -1,0 +1,30 @@
+// AEcolorRemapNew: the colour remap button on a texture page.
+
+global proc AEcolorRemapPointer(string $outColor)
+{
+	string $rgb[] = `listConnections $outColor`;
+	if (size($rgb) == 0)
+		return;
+	if (`attributeQuery -exists -node $rgb[0] outHsvH`) {
+		string $ramp[] = `listConnections ($rgb[0] + ".outHsvH")`;
+		if (size($ramp) > 0) {
+			select $ramp[0];
+			editSelected;
+		}
+	}
+}
+
+global proc AEcolorRemapNew(string $outColor)
+{
+	rowLayout -nc 3;
+	text -label "Color Remap";
+	button -label "Insert" -c ("AEcolorRemap " + $outColor) colorRemapControl;
+	symbolButton -i "inArrow.png" -c ("AEcolorRemapPointer " + $outColor) colorRemapPointer;
+	setParent ..;
+}
+
+global proc AEcolorRemapReplace(string $outColor)
+{
+	button -e -c ("AEcolorRemap " + $outColor) colorRemapControl;
+	symbolButton -e -c ("AEcolorRemapPointer " + $outColor) colorRemapPointer;
+}

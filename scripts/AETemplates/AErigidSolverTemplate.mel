@@ -1,0 +1,57 @@
+// AErigidSolverTemplate: the rigid solver step, state and display rows.
+
+global proc AErigidSolverDeleteCacheNew(string $isDataCached)
+{
+	string $parts[];
+	tokenize($isDataCached, ".", $parts);
+	rowLayout -nc 2 rigidSolverDeleteCacheRow;
+	text -label "Delete Cache";
+	button -label "Delete" rigidSolverDeleteChacheButton;
+	setParent ..;
+	AErigidSolverDeleteCacheReplace($isDataCached);
+}
+
+global proc AErigidSolverDeleteCacheReplace(string $isDataCached)
+{
+	string $parts[];
+	tokenize($isDataCached, ".", $parts);
+	button -e -c ("rigidSolver -e -deleteCache " + $parts[0]) rigidSolverDeleteChacheButton;
+}
+
+global proc checkRigidSolverIsDataCached(string $nodeName)
+{
+	int $cached = `getAttr ($nodeName + ".cacheData")`;
+	if (`rowLayout -exists rigidSolverDeleteCacheRow`)
+		rowLayout -e -en $cached rigidSolverDeleteCacheRow;
+}
+
+global proc AErigidSolverTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Rigid Solver Attributes") -collapse 0;
+	for ($attr in {"stepSize", "collisionTolerance", "scaleVelocity", "startTime", "currentTime"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Rigid Solver Methods") -collapse 0;
+	editorTemplate -addControl "solverMethod";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Rigid Solver States") -collapse 1;
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"state", "friction", "bounciness"}) editorTemplate -addControl $attr;
+	editorTemplate -label "Contact Motion" -addControl "dynamics";
+	for ($attr in {"contactData", "allowDisconnection"}) editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "cacheData" "checkRigidSolverIsDataCached";
+	editorTemplate -callCustom "AErigidSolverDeleteCacheNew" "AErigidSolverDeleteCacheReplace" "cacheData";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Rigid Solver Display Options") -collapse 1;
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"displayConstraint", "displayCenterOfMass", "displayVelocity", "displayLabel"}) editorTemplate -addControl $attr;
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -suppress "interpenetrate";
+	editorTemplate -suppress "autoSolverTolerances";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

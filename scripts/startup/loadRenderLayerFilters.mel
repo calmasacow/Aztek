@@ -1,0 +1,84 @@
+// loadRenderLayerFilters: the Outliner item filters that pick nodes in, or not in, render layers.
+
+global string $gDefaultNotInRenderLayersFilter = "DefaultNotInRenderLayersFilter";
+global string $gDefaultInRenderLayersFilter = "DefaultInRenderLayersFilter";
+global string $gDefaultNotInSelectedRenderLayersFilter = "DefaultNotInSelectedRenderLayersFilter";
+global string $gDefaultInSelectedRenderLayersFilter = "DefaultInSelectedRenderLayersFilter";
+global string $gRenderLayersCategory = "RenderLayers";
+global string $gRenderSetupPluginName = "renderSetup";
+
+global proc int returnsTrue()
+{
+    return 1;
+}
+
+proc string[] renderLayersForFilter(int $selected)
+{
+    string $layers[];
+    if ($selected && `exists renderSetupSelect`)
+        catchQuiet($layers = `renderSetupSelect -query -renderLayers`);
+    else if ($selected)
+        catchQuiet($layers = `ls -type renderLayer`);
+    else if (`exists renderSetup`)
+        catchQuiet($layers = `renderSetup -query -renderLayers`);
+    else
+        catchQuiet($layers = `ls -type renderLayer`);
+    return $layers;
+}
+
+global proc string[] notInRenderLayers(string $objects[])
+{
+    string $layers[] = renderLayersForFilter(0);
+    if (size($layers) == 0 || !`exists renderLayerMembers`)
+        return $objects;
+    return eval("renderLayerMembers " + stringArrayToString($objects, " ") + " -notIn true -renderLayers "
+        + stringArrayToString($layers, " "));
+}
+
+global proc string[] inRenderLayers(string $objects[])
+{
+    string $layers[] = renderLayersForFilter(0);
+    if (size($layers) == 0 || !`exists renderLayerMembers`)
+        return {};
+    return eval("renderLayerMembers " + stringArrayToString($objects, " ") + " -renderLayers "
+        + stringArrayToString($layers, " "));
+}
+
+global proc string[] notInSelectedRenderLayers(string $objects[])
+{
+    string $layers[] = renderLayersForFilter(1);
+    if (size($layers) == 0 || !`exists renderLayerMembers`)
+        return $objects;
+    return eval("renderLayerMembers " + stringArrayToString($objects, " ") + " -notIn true -renderLayers "
+        + stringArrayToString($layers, " "));
+}
+
+global proc string[] inSelectedRenderLayers(string $objects[])
+{
+    string $layers[] = renderLayersForFilter(1);
+    if (size($layers) == 0 || !`exists renderLayerMembers`)
+        return {};
+    return eval("renderLayerMembers " + stringArrayToString($objects, " ") + " -renderLayers "
+        + stringArrayToString($layers, " "));
+}
+
+global proc loadRenderLayerFilters()
+{
+    global string $gDefaultNotInRenderLayersFilter;
+    global string $gDefaultInRenderLayersFilter;
+    global string $gDefaultNotInSelectedRenderLayersFilter;
+    global string $gDefaultInSelectedRenderLayersFilter;
+    global string $gRenderLayersCategory;
+    if (`about -batch`)
+        return;
+    if (!`exists addCustomOutlinerFilterWithScript`)
+        return;
+    catchQuiet(eval("addCustomOutlinerFilterWithScript \"" + $gDefaultNotInRenderLayersFilter
+        + "\" \"Not in render layers\" \"" + $gRenderLayersCategory + "\" \"returnsTrue\" \"notInRenderLayers\" \"\""));
+    catchQuiet(eval("addCustomOutlinerFilterWithScript \"" + $gDefaultInRenderLayersFilter
+        + "\" \"In render layers\" \"" + $gRenderLayersCategory + "\" \"returnsTrue\" \"inRenderLayers\" \"\""));
+    catchQuiet(eval("addCustomOutlinerFilterWithScript \"" + $gDefaultNotInSelectedRenderLayersFilter
+        + "\" \"Not in selected render layers\" \"" + $gRenderLayersCategory + "\" \"returnsTrue\" \"notInSelectedRenderLayers\" \"\""));
+    catchQuiet(eval("addCustomOutlinerFilterWithScript \"" + $gDefaultInSelectedRenderLayersFilter
+        + "\" \"In selected render layers\" \"" + $gRenderLayersCategory + "\" \"returnsTrue\" \"inSelectedRenderLayers\" \"\""));
+}

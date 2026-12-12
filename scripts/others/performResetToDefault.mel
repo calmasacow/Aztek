@@ -1,0 +1,80 @@
+// performResetToDefault: the Reset Weights option box. It shares the skin-cluster list with the other weight boxes and
+// builds a doResetToDefaultArgList call.
+
+proc performResetToDefault_options(int $force)
+{
+    if (`exists setSkinClusterOptionVars`)
+        eval("setSkinClusterOptionVars \"reset\" " + $force);
+}
+
+global proc resetDefaultWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performResetToDefault_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`exists skinClusterListRefresh`)
+        eval("skinClusterListRefresh \"reset\" " + $forceFactorySettings);
+}
+
+global proc resetDefaultWeightsCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists skinClusterListUpdateOptionVars`)
+        eval("skinClusterListUpdateOptionVars \"reset\"");
+    if ($doIt) {
+        performResetToDefault 0;
+        addToRecentCommandQueue "performResetToDefault 0" "ResetDefaultWeights";
+    }
+}
+
+global proc resetDefaultWeightsOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+    string $parent = `columnLayout -adjustableColumn 1 -rowSpacing 3`;
+    if (`exists skinClusterList`)
+        eval("skinClusterList \"reset\"");
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Reset" -command ("resetDefaultWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("resetDefaultWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("resetDefaultWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Reset To Default");
+    setOptionBoxHelpTag("MultipleSkinClusterOptions");
+    eval("resetDefaultWeightsSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performResetToDefault_command()
+{
+    performResetToDefault_options(0);
+    if (`exists assembleArgListCmd`) {
+        string $args[] = {"1"};
+        return assembleArgListCmd("doResetToDefaultArgList", 1, $args);
+    }
+    return "doResetToDefaultArgList 1 { \"1\" };";
+}
+
+// 0 resets, 1 opens the option box, 2 only returns the command.
+global proc string performResetToDefault(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performResetToDefault_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            resetDefaultWeightsOptions();
+            break;
+        case 2:
+            $cmd = `performResetToDefault_command`;
+            break;
+    }
+    return $cmd;
+}

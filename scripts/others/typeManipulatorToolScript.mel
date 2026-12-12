@@ -1,0 +1,95 @@
+// typeManipulatorToolScript: the Type node's TRS manipulator tool sheet.
+
+global proc string typeTRSTool_GetFirstSelectedTypeNode()
+{
+	string $selection[] = `ls -sl`;
+	if (size($selection) == 0 || !`objExists $selection[0]`) return "";
+	string $connections[] = `listConnections ($selection[0] + ".message")`;
+	for ($node in $connections)
+		if (`nodeType $node` == "type") return $node;
+	return "";
+}
+
+global proc typeTRSTool_ResetCurrent()
+{
+	string $typeNode = typeTRSTool_GetFirstSelectedTypeNode();
+	if ($typeNode == "") return;
+	setAttr ($typeNode + ".positionAdjust") -type "double3" 0 0 0;
+	setAttr ($typeNode + ".scaleAdjust") -type "double3" 0 0 0;
+}
+
+global proc typeTRSTool_ResetAllCurrent()
+{
+	string $typeNode = typeTRSTool_GetFirstSelectedTypeNode();
+	if ($typeNode == "") return;
+	if (`exists python`) python(("import maya.app.type.typeUtilityScripts; maya.app.type.typeUtilityScripts.resetAllManipulations('" + $typeNode + "')"));
+	else typeTRSTool_ResetCurrent();
+}
+
+global proc typeTRSToolProperties()
+{
+	string $typeNode = typeTRSTool_GetFirstSelectedTypeNode();
+	if ($typeNode == "") return;
+	string $parent = `toolPropertyWindow -q -location`;
+	setParent $parent;
+	setUITemplate -pushTemplate OptionsTemplate;
+	columnLayout typeTRSTool;
+		frameLayout -collapsable true -collapse false -label "Type Manipulator" typeMoveToolFrame;
+			columnLayout typeMoveToolOptions;
+				separator -style "none";
+				attrEnumOptionMenuGrp -label "Manipulator Mode" -attribute ($typeNode + ".manipulatorMode") typeTRSToolManipMode;
+				attrFieldGrp -label "Translate" -attribute ($typeNode + ".positionAdjust") typeMoveToolFieldXYZ;
+				attrFieldGrp -label "Scale" -attribute ($typeNode + ".scaleAdjust") typeTRSToolScaleFieldXYZ;
+				rowLayout -numberOfColumns 3 -columnWidth3 132 93 93;
+					text -label "Reset Manipulations" -align right typeMoveToolResetLabel;
+					iconTextButton -style "iconAndTextHorizontal" -image "TypeResetMode.png" -label "Current"
+						-annotation "Reset the current manipulation" -flat 0 -width 93 -height 23 typeMoveToolResetCurrentButton;
+					iconTextButton -style "iconAndTextHorizontal" -image "TypeResetAll.png" -label "All"
+						-annotation "Reset all manipulations" -flat 0 -width 93 -height 23 typeMoveToolResetAllButton;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	setUITemplate -popTemplate;
+}
+
+global proc typeTRSToolValues(string $toolName)
+{
+	string $typeNode = typeTRSTool_GetFirstSelectedTypeNode();
+	if ($typeNode == "") return;
+	string $parent = `toolPropertyWindow -q -location`;
+	if ($parent == "") return;
+	$parent += "|typeTRSTool";
+	if (catchQuiet(`setParent $parent`)) return;
+	if (`attrEnumOptionMenuGrp -exists typeTRSToolManipMode`) attrEnumOptionMenuGrp -e -attribute ($typeNode + ".manipulatorMode") typeTRSToolManipMode;
+	if (`attrFieldGrp -exists typeMoveToolFieldXYZ`) attrFieldGrp -e -attribute ($typeNode + ".positionAdjust") -enable 1 typeMoveToolFieldXYZ;
+	if (`attrFieldGrp -exists typeTRSToolScaleFieldXYZ`) attrFieldGrp -e -attribute ($typeNode + ".scaleAdjust") -enable 1 typeTRSToolScaleFieldXYZ;
+	if (`iconTextButton -exists typeMoveToolResetCurrentButton`) iconTextButton -e -c "typeTRSTool_ResetCurrent;" typeMoveToolResetCurrentButton;
+	if (`iconTextButton -exists typeMoveToolResetAllButton`) iconTextButton -e -c "typeTRSTool_ResetAllCurrent;" typeMoveToolResetAllButton;
+	if (`exists toolPropertySetCommon`) toolPropertySetCommon $toolName "moveEP.xpm" "TypeManipulator";
+	if (`exists toolPropertySelect`) toolPropertySelect "typeTRSTool";
+}
+
+global proc ChangedTypeManipMode(string $toolName)
+{
+	if (!`attributeExists "manipulatorPositionsPP" $toolName` || !`attributeExists "manipulatorMode" $toolName`) return;
+	vector $chars[] = `getAttr ($toolName + ".manipulatorPositionsPP")`;
+	vector $words[] = `getAttr ($toolName + ".manipulatorWordPositionsPP")`;
+	vector $lines[] = `getAttr ($toolName + ".manipulatorLinePositionsPP")`;
+	vector $charScales[] = `getAttr ($toolName + ".manipulatorScalesPP")`;
+	vector $wordScales[] = `getAttr ($toolName + ".manipulatorWordScalesPP")`;
+	vector $lineScales[] = `getAttr ($toolName + ".manipulatorLineScalesPP")`;
+	int $char = `getAttr ($toolName + ".manipulateId")`;
+	int $mode = `getAttr ($toolName + ".manipulatorMode")`;
+	vector $position;
+	vector $scale;
+	if ($mode == 0) { $position = $chars[$char]; $scale = $charScales[$char]; }
+	else if ($mode == 1) { $position = $words[$char]; $scale = $wordScales[$char]; }
+	else { $position = $lines[$char]; $scale = $lineScales[$char]; }
+	setAttr ($toolName + ".positionAdjust0") ($position.x);
+	setAttr ($toolName + ".positionAdjust1") ($position.y);
+	setAttr ($toolName + ".positionAdjust2") ($position.z);
+	setAttr ($toolName + ".scaleAdjust0") ($scale.x);
+	setAttr ($toolName + ".scaleAdjust1") ($scale.y);
+	setAttr ($toolName + ".scaleAdjust2") ($scale.z);
+}

@@ -1,0 +1,117 @@
+// performSelectionToGpuCache: the Create GPU Cache option box. The cache range and sampling are kept in optionVars, and
+// the box builds a gpuCache command. Aztek has no gpuCache command yet, so applying keeps the command for the caller.
+
+proc string selectionToGPUCache_optionVar(string $input)
+{
+    return "selectionToGPUCache" + $input + "Option";
+}
+
+proc string selectionToGPUCache_uiItem(string $input)
+{
+    return "selectionToGPUCache" + $input + "UI";
+}
+
+proc selectionToGPUCache_resetOptions(int $force)
+{
+    optionVar -init $force -category "Cache.GPU Cache"
+        -iv selectionToGPUCachesaveEveryOption 1
+        -fv selectionToGPUCacheStartTimeOption 1.0
+        -fv selectionToGPUCacheEndTimeOption 10.0
+        -fv selectionToGPUCacheSimulationRateOption 1.0
+        -iv selectionToGPUCacheConvertOption 0;
+}
+
+proc selectionToGPUCache_saveOptions()
+{
+    optionVar -intValue (selectionToGPUCache_optionVar("saveEvery"))
+        `intFieldGrp -query -value1 (selectionToGPUCache_uiItem("saveEvery"))`;
+    optionVar -floatValue (selectionToGPUCache_optionVar("StartTime"))
+        `floatFieldGrp -query -value1 (selectionToGPUCache_uiItem("startTime"))`;
+    optionVar -floatValue (selectionToGPUCache_optionVar("EndTime"))
+        `floatFieldGrp -query -value1 (selectionToGPUCache_uiItem("endTime"))`;
+    optionVar -floatValue (selectionToGPUCache_optionVar("SimulationRate"))
+        `floatFieldGrp -query -value1 (selectionToGPUCache_uiItem("simulationRate"))`;
+}
+
+proc selectionToGPUCache_loadOptions()
+{
+    intFieldGrp -edit -value1 `optionVar -query (selectionToGPUCache_optionVar("saveEvery"))`
+        (selectionToGPUCache_uiItem("saveEvery"));
+    floatFieldGrp -edit -value1 `optionVar -query (selectionToGPUCache_optionVar("StartTime"))`
+        (selectionToGPUCache_uiItem("startTime"));
+    floatFieldGrp -edit -value1 `optionVar -query (selectionToGPUCache_optionVar("EndTime"))`
+        (selectionToGPUCache_uiItem("endTime"));
+    floatFieldGrp -edit -value1 `optionVar -query (selectionToGPUCache_optionVar("SimulationRate"))`
+        (selectionToGPUCache_uiItem("simulationRate"));
+}
+
+proc selectionToGPUCache_displayOptions()
+{
+    setParent (getOptionBox());
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+    string $parent = `columnLayout -adjustableColumn 1`;
+    floatFieldGrp -numberOfFields 1 -label "Start time" (selectionToGPUCache_uiItem("startTime"));
+    floatFieldGrp -numberOfFields 1 -label "End time" (selectionToGPUCache_uiItem("endTime"));
+    floatFieldGrp -numberOfFields 1 -label "Simulation rate" (selectionToGPUCache_uiItem("simulationRate"));
+    intFieldGrp -numberOfFields 1 -label "Save every" -extraLabel "evaluation(s)"
+        (selectionToGPUCache_uiItem("saveEvery"));
+    if ($template)
+        setUITemplate -popTemplate;
+    setOptionBoxTitle("Create GPU Cache Options");
+    setOptionBoxCommandName("gpuCache");
+    button -edit -label "Create" -command "selectionToGPUCacheCreate; hideOptionBox" (getOptionBoxApplyAndCloseBtn());
+    button -edit -command "selectionToGPUCacheCreate" (getOptionBoxApplyBtn());
+    button -edit -command "selectionToGPUCacheSave" (getOptionBoxSaveBtn());
+    button -edit -command "selectionToGPUCacheReset" (getOptionBoxResetBtn());
+    selectionToGPUCache_loadOptions();
+    showOptionBox();
+}
+
+proc string selectionToGPUCache_assembleCommand()
+{
+    return "gpuCache -createCache"
+        + " -startTime " + `optionVar -query (selectionToGPUCache_optionVar("StartTime"))`
+        + " -endTime " + `optionVar -query (selectionToGPUCache_optionVar("EndTime"))`
+        + " -simulationRate " + `optionVar -query (selectionToGPUCache_optionVar("SimulationRate"))`
+        + " -sampleMultiplier " + `optionVar -query (selectionToGPUCache_optionVar("saveEvery"))`;
+}
+
+global proc selectionToGPUCacheCreate()
+{
+    selectionToGPUCache_saveOptions();
+    string $cmd = `selectionToGPUCache_assembleCommand`;
+    optionVar -stringValue selectionToGPUCachePendingCommand $cmd;
+    if (`exists gpuCache`)
+        eval($cmd);
+    else
+        warning "Creating a GPU cache needs the gpuCache command, which is not in this build.";
+}
+
+global proc selectionToGPUCacheSave()
+{
+    selectionToGPUCache_saveOptions();
+}
+
+global proc selectionToGPUCacheReset()
+{
+    selectionToGPUCache_resetOptions(1);
+    selectionToGPUCache_loadOptions();
+}
+
+global proc string performSelectionToGPUCache(string $message)
+{
+    selectionToGPUCache_resetOptions(0);
+    string $command = "";
+    if ($message == "executeCommand") {
+        $command = `selectionToGPUCache_assembleCommand`;
+        selectionToGPUCacheCreate();
+    } else if ($message == "displayOptions") {
+        selectionToGPUCache_displayOptions();
+    } else if ($message == "assembleCommand") {
+        $command = `selectionToGPUCache_assembleCommand`;
+    }
+    return $command;
+}

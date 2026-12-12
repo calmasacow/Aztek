@@ -1,0 +1,111 @@
+// art3dPaintProperties: the 3D Paint tool's brush, colour, flood, operation, texture and stroke options.
+
+global proc art3dPressureMappings()
+{
+    optionVar -init false -category "Paint Effects.3D Paint"
+        -iv art3dPressureValue 1 -fv art3dPressureMin 0.0 -fv art3dPressureMax 1.0;
+    if (`window -exists art3dPressureMapWin`)
+        return;
+    window -title "Pressure Mappings" -widthHeight 320 140 art3dPressureMapWin;
+    columnLayout -adjustableColumn true;
+        radioButtonGrp -numberOfRadioButtons 3 -label "Pressure affects"
+            -labelArray3 "Opacity" "Radius" "Both" art3dPressureRadio;
+        floatSliderGrp -label "Minimum" -field true -min 0 -max 1 art3dPressureMinSlider;
+        floatSliderGrp -label "Maximum" -field true -min 0 -max 1 art3dPressureMaxSlider;
+    setParent ..;
+    if (`window -exists art3dPressureMapWin`)
+        showWindow art3dPressureMapWin;
+}
+
+global proc art3dPaintProperties()
+{
+    optionVar -init false -category "Paint Effects.3D Paint"
+        -fv art3dUppRadius 1.0 -fv art3dLowRadius 0.2 -sv art3dAlphaBlend "Default"
+        -iv art3dPressureValue 1 -sv art3dAttributeToPaint "color";
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    if (!`window -exists art3dPaint`)
+        window -title "3D Paint" -widthHeight 420 620 art3dPaint;
+    string $parent = `columnLayout -adjustableColumn true art3dPaintOptions`;
+    frameLayout -label "Brush" -collapsable true -collapse false;
+        columnLayout -adjustableColumn true;
+        floatSliderGrp -label "Radius U" -field true -min 0 -max 50 -step 0.05 art3dUppRadiusSlider;
+        floatSliderGrp -label "Radius L" -field true -min 0 -max 50 -step 0.05 art3dLowRadiusSlider;
+        setParent ..;
+    setParent ..;
+    frameLayout -label "Color Options" -collapsable true -collapse false;
+        columnLayout -adjustableColumn true;
+        optionMenuGrp -label "Alpha blend" art3dAlphaBlendMenu;
+        menuItem -label "Default"; menuItem -label "Lighten"; menuItem -label "Darken";
+        menuItem -label "Multiply"; menuItem -label "Screen"; menuItem -label "Overlay"; menuItem -label "Constant";
+        setParent ..;
+    setParent ..;
+    frameLayout -label "Flood Options" -collapsable true -collapse false;
+        columnLayout -adjustableColumn true;
+        floatSliderGrp -label "Flood opacity" -field true -min 0 -max 1 art3dFloodOpacitySlider;
+        setParent ..;
+    setParent ..;
+    frameLayout -label "Paint Operations" -collapsable true -collapse false;
+        columnLayout -adjustableColumn true;
+        optionMenuGrp -label "Paint" art3dAttributeMenu;
+        menuItem -label "Color"; menuItem -label "Transparency"; menuItem -label "Incandescence";
+        menuItem -label "Diffuse"; menuItem -label "Specular"; menuItem -label "Bump";
+        setParent ..;
+    setParent ..;
+    frameLayout -label "File Textures" -collapsable true -collapse false;
+        columnLayout -adjustableColumn true;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Update on stroke" art3dUpdateOnStrokeBox;
+        setParent ..;
+    setParent ..;
+    frameLayout -label "Stroke" -collapsable true -collapse true;
+        columnLayout -adjustableColumn true;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Screen space stroke" art3dScreenSpaceStrokeBox;
+        setParent ..;
+    setParent ..;
+    if ($template)
+        setUITemplate -popTemplate;
+    showWindow art3dPaint;
+}
+
+global proc string alphaBlend_melToUI(string $mel)
+{
+    string $known[] = {"Default", "Lighten", "Darken", "Multiply", "Screen", "Overlay", "Constant"};
+    if (`stringArrayContains $mel $known`)
+        return $mel;
+    return "Default";
+}
+
+global proc string alphaBlend_uiToMel(string $ui)
+{
+    return alphaBlend_melToUI($ui);
+}
+
+global proc string attributeToPaint_uiToMel(string $ui)
+{
+    return `tolower $ui`;
+}
+
+global proc string attributeToPaint_melToUI(string $mel)
+{
+    if ($mel == "")
+        return "";
+    string $first = `substring $mel 1 1`;
+    $first = `toupper $first`;
+    return ($first + `substring $mel 2 (size($mel))`);
+}
+
+global proc string artisanPressureValue_uiToMel(string $ui)
+{
+    if ($ui == "Opacity" || $ui == "Radius" || $ui == "Both")
+        return $ui;
+    return "Both";
+}
+
+global proc string artisanPressure_melToUI(string $mel)
+{
+    if ($mel == "Opacity" || $mel == "Radius" || $mel == "Both")
+        return $mel;
+    return "Both";
+}

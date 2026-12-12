@@ -1,0 +1,73 @@
+// contextXGenSelectToolMM: the XGen select tool's marking menu and its toggles.
+
+proc int xgmSelectToggle(string $name, string $flag)
+{
+    int $value = 0;
+    if (`optionVar -exists $name`)
+        $value = `optionVar -query $name`;
+    $value = !$value;
+    optionVar -intValue $name $value;
+    if (`exists xgmSelectBrushContext`)
+        catchQuiet(eval("xgmSelectBrushContext -edit -" + $flag + " " + $value + " xgmSelectBrushTool"));
+    return $value;
+}
+
+global proc xgmToggleSelectDeselect()
+{
+    xgmSelectToggle("xgmSelectDeselect", "invert");
+}
+
+global proc xgmToggleSelectSelectionHighlight()
+{
+    xgmSelectToggle("xgmSelectSelectionHighlight", "selectionHighlight");
+}
+
+global proc xgmToggleSelectPreselectionHighlight()
+{
+    xgmSelectToggle("xgmSelectPreselectionHighlight", "ps");
+}
+
+global proc xgmToggleSelectShowFrozen()
+{
+    xgmSelectToggle("xgmSelectShowFrozen", "sf");
+}
+
+global proc xgmSwitchSelectSelectionType(string $selectionType)
+{
+    optionVar -stringValue xgmSelectSelectionType $selectionType;
+    if (`exists xgmSelectBrushContext`)
+        catchQuiet(eval("xgmSelectBrushContext -edit -brushFalloffType \"" + $selectionType + "\" xgmSelectBrushTool"));
+}
+
+global proc xgmSelectShowSelectedOnly()
+{
+    optionVar -intValue xgmSelectHideUnselected 1;
+    if (`exists xgmSelectBrushContext`)
+        catchQuiet(`xgmSelectBrushContext -edit -hideUnselected xgmSelectBrushTool`);
+}
+
+global proc xgmToggleSelectFilterBackfaces()
+{
+    xgmSelectToggle("xgmSelectFilterBackfaces", "fb");
+}
+
+global proc contextXGenSelectToolMM()
+{
+    menuItem -label "Deselect" -command "xgmToggleSelectDeselect"
+        -checkBox (`optionVar -exists xgmSelectDeselect` ? `optionVar -query xgmSelectDeselect` : 0)
+        -radialPosition "N" -enableCommandRepeat 1;
+    menuItem -label "Selection Highlight" -command "xgmToggleSelectSelectionHighlight"
+        -checkBox (`optionVar -exists xgmSelectSelectionHighlight` ? `optionVar -query xgmSelectSelectionHighlight` : 0)
+        -radialPosition "NE" -enableCommandRepeat 1;
+    menuItem -label "Preselection Highlight" -command "xgmToggleSelectPreselectionHighlight"
+        -checkBox (`optionVar -exists xgmSelectPreselectionHighlight` ? `optionVar -query xgmSelectPreselectionHighlight` : 0)
+        -radialPosition "E" -enableCommandRepeat 1;
+    menuItem -label "Show Frozen" -command "xgmToggleSelectShowFrozen"
+        -checkBox (`optionVar -exists xgmSelectShowFrozen` ? `optionVar -query xgmSelectShowFrozen` : 0)
+        -radialPosition "SE" -enableCommandRepeat 1;
+    menuItem -label "Show All" -command "optionVar -iv xgmSelectHideUnselected 0" -radialPosition "S";
+    menuItem -label "Hide Selected" -command "optionVar -iv xgmSelectHideUnselected 1" -radialPosition "SW";
+    menuItem -label "Show Selected Only" -command "xgmSelectShowSelectedOnly" -radialPosition "W";
+    menuItem -label "Filter Backfaces" -command "xgmToggleSelectFilterBackfaces"
+        -radialPosition "NW";
+}

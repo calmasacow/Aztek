@@ -1,0 +1,128 @@
+// AEswitchControlTemplate: the Attribute Editor's switch-table control for a shading switch node.
+
+global proc string switchPlug(string $switchNode, string $inputAttr, string $inputIndex, string $compoundAttr)
+{
+    return $switchNode + "." + $inputAttr + "[" + $inputIndex + "]." + $compoundAttr;
+}
+
+global proc addLast(string $itemArray[], string $item)
+{
+    $itemArray[size($itemArray)] = $item;
+}
+
+global proc string switchPlugAttribute(string $plug)
+{
+    string $parts[];
+    tokenize $plug "." $parts;
+    if (size($parts) > 0)
+        return $parts[size($parts) - 1];
+    return "";
+}
+
+global proc downStreamNetwork(string $node, string $result[], string $traversed[])
+{
+    for ($item in $traversed)
+        if ($item == $node)
+            return;
+    addLast($traversed, $node);
+    if (`objectType $node` == "shadingEngine") {
+        addLast($result, $node);
+        return;
+    }
+    string $connections[] = `listConnections -connections true -source false -destination true $node`;
+    for ($i = 0; $i + 1 < size($connections); $i += 2)
+        if (switchPlugAttribute($connections[$i]) != "message")
+            downStreamNetwork($connections[$i + 1], $result, $traversed);
+}
+
+global proc AEswitchRemoveCB(string $shapePlug, string $shadePlug)
+{
+    string $cons[] = `listConnections -plugs true $shapePlug`;
+    for ($item in $cons)
+        catchQuiet(`disconnectAttr $item $shapePlug`);
+    $cons = `listConnections -plugs true $shadePlug`;
+    for ($item in $cons)
+        catchQuiet(`disconnectAttr $item $shadePlug`);
+}
+
+global proc AEswitchMenuCB(string $parent, string $menuName, string $inputAttr, string $shapeAttr, string $shadeAttr)
+{
+    setParent $parent;
+    setParent -menu $menuName;
+    popupMenu -edit -deleteAllItems $menuName;
+    string $switchNode = "";
+    catchQuiet($switchNode = `switchTable -query -switchNode switchTable`);
+    int $row = -1;
+    catchQuiet($row = `switchTable -query -underPointerRow switchTable`);
+    if ($switchNode == "" || $row < 0)
+        return;
+    menuItem -label "Connect Shape" -command ("AEswitchAddButtonCB \"" + $switchNode + "\" " + $row
+        + " \"" + $inputAttr + "\" \"" + $shapeAttr + "\" \"" + $shadeAttr + "\" 0");
+    menuItem -label "Connect Shading Group" -command ("AEswitchAddButtonCB \"" + $switchNode + "\" " + $row
+        + " \"" + $inputAttr + "\" \"" + $shapeAttr + "\" \"" + $shadeAttr + "\" 1");
+    menuItem -label "Remove" -command ("AEswitchRemoveButtonCB \"" + $switchNode + "\" " + $row);
+}
+
+global proc AEswitchAddButtonCB(string $switchNode, int $row, string $inputAttr, string $shapeAttr,
+        string $shadeAttr, int $shade)
+{
+    if ($shade) {
+        string $target = `switchPlug $switchNode $inputAttr $row $shadeAttr`;
+        string $picked[] = `ls -selection`;
+        if (size($picked) > 0)
+            catchQuiet(`connectAttr -force $picked[0] $target`);
+    } else {
+        string $target = `switchPlug $switchNode $inputAttr $row $shapeAttr`;
+        string $picked[] = `ls -selection`;
+        if (size($picked) > 0)
+            catchQuiet(`connectAttr -force $picked[0] $target`);
+    }
+    optionVar -intValue switchLastRow $row;
+}
+
+global proc AEswitchRemoveButtonCB(string $switchNode, int $row)
+{
+    string $attrs[] = {"input", "shape", "shadingGroup"};
+    for ($attr in $attrs) {
+        string $plug = `switchPlug $switchNode input $row $attr`;
+        string $cons[] = `listConnections -plugs true $plug`;
+        for ($item in $cons)
+            catchQuiet(`disconnectAttr $item $plug`);
+    }
+    optionVar -intValue switchLastRemovedRow $row;
+}
+
+global proc AEswitchMapButtonCB(string $switchNode)
+{
+    string $table = "";
+    catchQuiet($table = `switchTable -query -switchNode $switchNode`);
+    optionVar -stringValue switchMappedNode $switchNode;
+}
+
+global proc AEswitchControlNew(string $inputAttr, string $shapeAttr, string $shadeAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    columnLayout -adjustableColumn true;
+        switchTable -inputAttr $inputAttr -shapeAttr $shapeAttr -shadeAttr $shadeAttr switchTable;
+    setParent ..;
+    setUITemplate -popTemplate;
+}
+
+global proc AEswitchControlReplace(string $inputAttr, string $shapeAttr, string $shadeAttr)
+{
+    if (`switchTable -exists switchTable`)
+        catchQuiet(`switchTable -edit -inputAttr $inputAttr -shapeAttr $shapeAttr -shadeAttr $shadeAttr switchTable`);
+}
+
+global proc AEswitchControlTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Switch" -collapse 0;
+            editorTemplate -callCustom "AEswitchControlNew \"input\" \"shape\" \"shade\""
+                "AEswitchControlReplace \"input\" \"shape\" \"shade\"" "switchTable";
+            editorTemplate -addExtraControls;
+        editorTemplate -endLayout;
+        if (`exists AEdependNodeTemplate`)
+            catchQuiet(`AEdependNodeTemplate $nodeName`);
+    editorTemplate -endScrollLayout;
+}

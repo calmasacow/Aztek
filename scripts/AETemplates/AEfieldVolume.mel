@@ -2,9 +2,12 @@
 
 global proc dimTrapInside(string $nodeName)
 {
-	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
-	int $shape = `getAttr ($nodeName + ".volumeShape")`;
-	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	int $excluded = 0;
+	if (`attributeExists "volumeExclusion" $nodeName`) $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	int $shape = 0;
+	if (`attributeExists "volumeShape" $nodeName`) $shape = `getAttr ($nodeName + ".volumeShape")`;
+	float $inside = 0;
+	if (`attributeExists "trapInside" $nodeName`) $inside = `getAttr ($nodeName + ".trapInside")`;
 	int $hasEnds = ($shape == 3 || $shape == 4 || $shape == 7);
 	editorTemplate -dimControl $nodeName "trapEnds" ($excluded || $inside == 0 || $shape == 0 || !$hasEnds);
 	editorTemplate -dimControl $nodeName "trapRadius" ($excluded || $inside == 0 || $shape == 0);
@@ -12,9 +15,12 @@ global proc dimTrapInside(string $nodeName)
 
 global proc dimVolumeExclusion(string $nodeName)
 {
-	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
-	int $shape = `getAttr ($nodeName + ".volumeShape")`;
-	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	int $excluded = 0;
+	if (`attributeExists "volumeExclusion" $nodeName`) $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	int $shape = 0;
+	if (`attributeExists "volumeShape" $nodeName`) $shape = `getAttr ($nodeName + ".volumeShape")`;
+	float $inside = 0;
+	if (`attributeExists "trapInside" $nodeName`) $inside = `getAttr ($nodeName + ".trapInside")`;
 	int $hasEnds = ($shape == 3 || $shape == 4 || $shape == 7);
 	editorTemplate -dimControl $nodeName "trapInside" ($excluded || $shape == 0);
 	editorTemplate -dimControl $nodeName "trapEnds" ($excluded || $inside == 0 || $shape == 0 || !$hasEnds);
@@ -23,7 +29,8 @@ global proc dimVolumeExclusion(string $nodeName)
 
 global proc dimVolumeAttributes(string $nodeName)
 {
-	int $shape = `getAttr ($nodeName + ".volumeShape")`;
+	int $shape = 0;
+	if (`attributeExists "volumeShape" $nodeName`) $shape = `getAttr ($nodeName + ".volumeShape")`;
 	int $isAxis = (`nodeType $nodeName` == "volumeAxisField");
 	if ($shape == 0) {
 		for ($attr in {"volumeExclusion", "trapInside", "trapRadius", "trapEnds", "volumeOffset", "volumeSweep", "sectionRadius", "curveRadius", "axialMagnitude"})
@@ -33,8 +40,10 @@ global proc dimVolumeAttributes(string $nodeName)
 				editorTemplate -dimControl $nodeName $attr true;
 		return;
 	}
-	int $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
-	float $inside = `getAttr ($nodeName + ".trapInside")`;
+	int $excluded = 0;
+	if (`attributeExists "volumeExclusion" $nodeName`) $excluded = `getAttr ($nodeName + ".volumeExclusion")`;
+	float $inside = 0;
+	if (`attributeExists "trapInside" $nodeName`) $inside = `getAttr ($nodeName + ".trapInside")`;
 	if ($isAxis) {
 		editorTemplate -dimControl $nodeName "awayFromCenter" true;
 		for ($attr in {"awayFromAxis", "aroundAxis", "alongAxis", "directionalSpeed", "direction", "displaySpeed"})

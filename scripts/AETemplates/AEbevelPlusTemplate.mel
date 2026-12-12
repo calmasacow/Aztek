@@ -1,0 +1,72 @@
+// AEbevelPlusTemplate: the bevel plus history and polygon output controls.
+
+global proc AEbpFormatControls(string $nodeName)
+{
+	string $links[] = `listConnections ($nodeName + ".outputPoly")`;
+	int $poly = size($links) > 0;
+	editorTemplate -dimControl $nodeName "polyOutMethod" (!$poly);
+	editorTemplate -dimControl $nodeName "polyOutCount" (!$poly);
+	int $method = $poly ? `getAttr ($nodeName + ".polyOutMethod")` : 0;
+	editorTemplate -dimControl $nodeName "polyOutCount" (!$poly || $method != 0);
+	for ($attr in {"polyOutExtrusionType", "polyOutExtrusionSamples", "polyOutCurveType", "polyOutCurveSamples"})
+		editorTemplate -dimControl $nodeName $attr (!$poly || $method == 0);
+}
+
+global proc AEbpSideCheckBoxChange(string $group, string $attr)
+{
+	int $start = `checkBoxGrp -q -value1 $group`;
+	int $end = `checkBoxGrp -q -value2 $group`;
+	setAttr $attr (($start ? 2 : 0) + ($end ? 2 : 1) - ($start && $end ? 1 : 0));
+}
+
+global proc AEbpSideNew(string $uiName, string $attr)
+{
+	checkBoxGrp -numberOfCheckBoxes 2 -label $uiName -labelArray2 "At Start" "At End"
+		-changeCommand ("AEbpSideCheckBoxChange AEbpCheckBoxGrpBevel " + $attr) AEbpCheckBoxGrpBevel;
+	AEbpSideReplace($uiName, $attr);
+}
+
+global proc AEbpSideReplace(string $uiName, string $attr)
+{
+	int $side = `getAttr $attr`;
+	checkBoxGrp -e -valueArray2 (($side == 2 || $side == 4)) (($side == 3 || $side == 4)) AEbpCheckBoxGrpBevel;
+}
+
+global proc AEbpCapSideNew(string $uiName, string $attr)
+{
+	checkBoxGrp -numberOfCheckBoxes 2 -label $uiName -labelArray2 "At Start" "At End"
+		-changeCommand ("AEbpSideCheckBoxChange AEbpCheckBoxGrpCap " + $attr) AEbpCheckBoxGrpCap;
+	AEbpCapSideReplace($uiName, $attr);
+}
+
+global proc AEbpCapSideReplace(string $uiName, string $attr)
+{
+	int $side = `getAttr $attr`;
+	checkBoxGrp -e -valueArray2 (($side == 2 || $side == 4)) (($side == 3 || $side == 4)) AEbpCheckBoxGrpCap;
+}
+
+global proc AEbevelPlusTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Bevel Plus History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Curves\"" "AEinputReplace \"Input Curves\"" "inputCurves";
+	editorTemplate -callCustom "AEbpSideNew \"Bevel\"" "AEbpSideReplace \"Bevel\"" "numberOfSides";
+	for ($attr in {"width", "depth", "extrudeDepth"}) editorTemplate -addControl $attr;
+	editorTemplate -callCustom "AEbpCapSideNew \"Cap\"" "AEbpCapSideReplace \"Cap\"" "capSides";
+	editorTemplate -addControl "bevelInside";
+	for ($curve in {"outerStyleCurve", "innerStyleCurve"})
+		editorTemplate -callCustom ("AEinputNew \"" + $curve + "\"") ("AEinputReplace \"" + $curve + "\"") $curve;
+	editorTemplate -addControl "tolerance";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Polygon Output Options") -collapse 1;
+	editorTemplate -addControl "polyOutMethod" "AEbpFormatControls";
+	for ($attr in {"polyOutExtrusionType", "polyOutExtrusionSamples", "polyOutCurveType", "polyOutCurveSamples", "polyOutCount"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -endScrollLayout;
+	for ($attr in {"polygonType", "polyOutUseChordHeight", "polyOutUseChordHeightRatio", "polyOutChordHeight", "polyOutChordHeightRatio"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

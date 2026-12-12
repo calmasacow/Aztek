@@ -1,0 +1,192 @@
+// performReplaceNclothCacheFrames: the Replace nCloth Cache Frames option box. It keeps the range, interpolation and
+// sampling choices and builds a doReplaceNclothCacheFrames call.
+
+proc performReplaceNclothCacheFrames_options(int $force)
+{
+    optionVar -remove replaceNclothCacheFramesInTangent;
+    optionVar -remove replaceNclothCacheFramesOutTangent;
+    optionVar -init $force -category "Dynamics.nCache.Replace Cloth Frames"
+        -iv replaceNclothCacheFramesTimeRange 1
+        -fv replaceNclothCacheFramesStartTime 1.0
+        -fv replaceNclothCacheFramesEndTime 10.0
+        -iv replaceNclothCacheFramesInterpType 1
+        -fv replaceNclothCacheFramesInterpStartTime 1.0
+        -fv replaceNclothCacheFramesInterpEndTime 10.0
+        -sv replaceNclothCacheFramesInterpRename "backup"
+        -iv repNclothCacheFramesInTan 1
+        -iv repNclothCacheFramesOutTan 1
+        -fv replaceNclothCacheFramesSimulationRate 1
+        -iv replaceNclothCacheFramesSampleMultiplier 1
+        -iv replaceNclothCacheFramesNoBackups 0
+        -iv replaceNclothCacheFramesWithSimulation 0;
+}
+
+global proc replaceNclothCacheFramesEnabling()
+{
+    int $range = (`radioButtonGrp -query -select replaceNclothCacheFramesTimeRange2` == 1);
+    floatFieldGrp -edit -enable $range replaceNclothCacheFramesStartTime;
+    floatFieldGrp -edit -enable $range replaceNclothCacheFramesEndTime;
+    int $interp = (`radioButtonGrp -query -select replaceNclothCacheFramesInterpType2` == 1)
+        || (`radioButtonGrp -query -select replaceNclothCacheFramesInterpType3` == 1);
+    floatFieldGrp -edit -enable $interp replaceNclothCacheFramesInterpStartTime;
+    floatFieldGrp -edit -enable $interp replaceNclothCacheFramesInterpEndTime;
+    textFieldGrp -edit -enable (`radioButtonGrp -query -select replaceNclothCacheFramesInterpType3` == 1)
+        replaceNclothCacheFramesInterpRename;
+}
+
+global proc replaceNclothCacheFramesSetup(string $parent, int $forceFactorySettings)
+{
+    performReplaceNclothCacheFrames_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    int $range = `optionVar -query replaceNclothCacheFramesTimeRange`;
+    eval("radioButtonGrp -edit -select 1 replaceNclothCacheFramesTimeRange" + $range);
+    floatFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesStartTime` replaceNclothCacheFramesStartTime;
+    floatFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesEndTime` replaceNclothCacheFramesEndTime;
+    int $interp = `optionVar -query replaceNclothCacheFramesInterpType`;
+    eval("radioButtonGrp -edit -select 1 replaceNclothCacheFramesInterpType" + $interp);
+    floatFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesInterpStartTime` replaceNclothCacheFramesInterpStartTime;
+    floatFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesInterpEndTime` replaceNclothCacheFramesInterpEndTime;
+    textFieldGrp -edit -text `optionVar -query replaceNclothCacheFramesInterpRename` replaceNclothCacheFramesInterpRename;
+    optionMenuGrp -edit -select `optionVar -query repNclothCacheFramesInTan` replaceNclothCacheFramesInTangentMenu;
+    optionMenuGrp -edit -select `optionVar -query repNclothCacheFramesOutTan` replaceNclothCacheFramesOutTangentMenu;
+    floatFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesSimulationRate` replaceNclothCacheFramesSimulationRate;
+    intFieldGrp -edit -value1 `optionVar -query replaceNclothCacheFramesSampleMultiplier` replaceNclothCacheFramesSampleMultiplier;
+    checkBoxGrp -edit -value1 `optionVar -query replaceNclothCacheFramesNoBackups` replaceNclothCacheFramesNoBackups;
+    checkBoxGrp -edit -value1 `optionVar -query replaceNclothCacheFramesWithSimulation` replaceNclothCacheFramesWithSimulation;
+    replaceNclothCacheFramesEnabling();
+}
+
+global proc replaceNclothCacheFramesCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $range = 1;
+    if (`radioButtonGrp -query -select replaceNclothCacheFramesTimeRange2`)
+        $range = 2;
+    optionVar -intValue replaceNclothCacheFramesTimeRange $range;
+    optionVar -floatValue replaceNclothCacheFramesStartTime `floatFieldGrp -query -value1 replaceNclothCacheFramesStartTime`;
+    optionVar -floatValue replaceNclothCacheFramesEndTime `floatFieldGrp -query -value1 replaceNclothCacheFramesEndTime`;
+    int $interp = 1;
+    if (`radioButtonGrp -query -select replaceNclothCacheFramesInterpType2`)
+        $interp = 2;
+    else if (`radioButtonGrp -query -select replaceNclothCacheFramesInterpType3`)
+        $interp = 3;
+    optionVar -intValue replaceNclothCacheFramesInterpType $interp;
+    optionVar -floatValue replaceNclothCacheFramesInterpStartTime `floatFieldGrp -query -value1 replaceNclothCacheFramesInterpStartTime`;
+    optionVar -floatValue replaceNclothCacheFramesInterpEndTime `floatFieldGrp -query -value1 replaceNclothCacheFramesInterpEndTime`;
+    string $rename = `textFieldGrp -query -text replaceNclothCacheFramesInterpRename`;
+    if (size($rename) == 0)
+        $rename = "backup";
+    optionVar -stringValue replaceNclothCacheFramesInterpRename $rename;
+    optionVar -intValue repNclothCacheFramesInTan `optionMenuGrp -query -select replaceNclothCacheFramesInTangentMenu`;
+    optionVar -intValue repNclothCacheFramesOutTan `optionMenuGrp -query -select replaceNclothCacheFramesOutTangentMenu`;
+    optionVar -floatValue replaceNclothCacheFramesSimulationRate `floatFieldGrp -query -value1 replaceNclothCacheFramesSimulationRate`;
+    optionVar -intValue replaceNclothCacheFramesSampleMultiplier `intFieldGrp -query -value1 replaceNclothCacheFramesSampleMultiplier`;
+    optionVar -intValue replaceNclothCacheFramesNoBackups `checkBoxGrp -query -value1 replaceNclothCacheFramesNoBackups`;
+    optionVar -intValue replaceNclothCacheFramesWithSimulation `checkBoxGrp -query -value1 replaceNclothCacheFramesWithSimulation`;
+    if ($doIt)
+        performReplaceNclothCacheFrames 0;
+}
+
+proc string performReplaceNclothCacheFrames_command()
+{
+    performReplaceNclothCacheFrames_options(0);
+    int $interp = `optionVar -query replaceNclothCacheFramesInterpType`;
+    float $interpStart = 0;
+    float $interpEnd = 0;
+    string $inTan = "linear";
+    string $outTan = "linear";
+    string $rename = "";
+    if ($interp != 1) {
+        $interpStart = `optionVar -query replaceNclothCacheFramesInterpStartTime`;
+        $interpEnd = `optionVar -query replaceNclothCacheFramesInterpEndTime`;
+        if (`optionVar -query repNclothCacheFramesInTan` == 2)
+            $inTan = "smooth";
+        else if (`optionVar -query repNclothCacheFramesInTan` == 3)
+            $inTan = "step";
+        if (`optionVar -query repNclothCacheFramesOutTan` == 2)
+            $outTan = "smooth";
+        else if (`optionVar -query repNclothCacheFramesOutTan` == 3)
+            $outTan = "step";
+        if ($interp == 3) {
+            $rename = `optionVar -query replaceNclothCacheFramesInterpRename`;
+            if (size($rename) == 0)
+                $rename = "backup";
+        }
+    }
+    return "doReplaceNclothCacheFrames "
+        + `optionVar -query replaceNclothCacheFramesTimeRange` + " "
+        + `optionVar -query replaceNclothCacheFramesStartTime` + " "
+        + `optionVar -query replaceNclothCacheFramesEndTime` + " "
+        + `optionVar -query replaceNclothCacheFramesWithSimulation` + " "
+        + $interp + " " + $interpStart + " " + $interpEnd + " \""
+        + $inTan + "\" \"" + $outTan + "\" \"" + $rename + "\" "
+        + `optionVar -query replaceNclothCacheFramesSimulationRate` + " "
+        + `optionVar -query replaceNclothCacheFramesSampleMultiplier` + " "
+        + `optionVar -query replaceNclothCacheFramesNoBackups`;
+}
+
+proc performReplaceNclothCacheFrames_optionsUI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("replaceNclothCacheFrames");
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+    string $parent = `columnLayout -adjustableColumn 1`;
+    radioButtonGrp -label "Replace time range" -label1 "Current time"
+        -changeCommand "replaceNclothCacheFramesEnabling" replaceNclothCacheFramesTimeRange1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceNclothCacheFramesTimeRange1 -label ""
+        -label1 "Start/End" -changeCommand "replaceNclothCacheFramesEnabling" replaceNclothCacheFramesTimeRange2;
+    floatFieldGrp -numberOfFields 1 -label "Start" replaceNclothCacheFramesStartTime;
+    floatFieldGrp -numberOfFields 1 -label "End" replaceNclothCacheFramesEndTime;
+    separator -height 5 -style "none";
+    radioButtonGrp -label "Interpolation" -label1 "None"
+        -changeCommand "replaceNclothCacheFramesEnabling" replaceNclothCacheFramesInterpType1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceNclothCacheFramesInterpType1 -label ""
+        -label1 "Linear" replaceNclothCacheFramesInterpType2;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceNclothCacheFramesInterpType1 -label ""
+        -label1 "Rename" replaceNclothCacheFramesInterpType3;
+    floatFieldGrp -numberOfFields 1 -label "Interp start" replaceNclothCacheFramesInterpStartTime;
+    floatFieldGrp -numberOfFields 1 -label "Interp end" replaceNclothCacheFramesInterpEndTime;
+    textFieldGrp -label "Rename" replaceNclothCacheFramesInterpRename;
+    optionMenuGrp -label "In tangent" replaceNclothCacheFramesInTangentMenu;
+    menuItem -label "Linear"; menuItem -label "Smooth"; menuItem -label "Step";
+    optionMenuGrp -label "Out tangent" replaceNclothCacheFramesOutTangentMenu;
+    menuItem -label "Linear"; menuItem -label "Smooth"; menuItem -label "Step";
+    floatFieldGrp -numberOfFields 1 -label "Simulation rate" replaceNclothCacheFramesSimulationRate;
+    intFieldGrp -numberOfFields 1 -label "Sample multiplier" replaceNclothCacheFramesSampleMultiplier;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Delete backups" replaceNclothCacheFramesNoBackups;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Replace with simulation" replaceNclothCacheFramesWithSimulation;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Replace" -command ("replaceNclothCacheFramesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("replaceNclothCacheFramesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("replaceNclothCacheFramesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Replace Options");
+    setOptionBoxHelpTag("ReplaceNclothCacheFrames");
+    eval("replaceNclothCacheFramesSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 replaces, 1 opens the option box, 2 only returns the command.
+global proc string performReplaceNclothCacheFrames(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performReplaceNclothCacheFrames_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performReplaceNclothCacheFrames_optionsUI();
+            break;
+        case 2:
+            $cmd = `performReplaceNclothCacheFrames_command`;
+            break;
+    }
+    return $cmd;
+}
