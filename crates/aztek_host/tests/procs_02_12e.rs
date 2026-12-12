@@ -219,6 +219,8 @@ fn bind_and_unbind_skin_procedures() {
 
     // Unbind, keeping the history: the skin cluster stays in the history but no longer moves the points.
     ok(&mut c, "select -r bsGeo; performDetachSkin 1; radioButtonGrp -e -sl 2 detachSkinHistory; detachSkinCallback detachSkinOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -columnWidth detachSkinHistory;"), json!([2, 100, 3, 100, 4, 100]));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth detachSkinRemoveColors;"), json!([2, 150]));
     assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"2\",\"1\" }"));
     let skin = skins[0].as_str().expect("bound skin cluster");
     assert_eq!(ok(&mut c, &format!("getAttr {skin}.envelope;")), json!(1.0));
