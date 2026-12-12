@@ -11075,8 +11075,8 @@ performMatchPivots	string	int $action	performMatchPivots.mel	done	scripts/others
 performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
 performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
 performMatchRotate	string	int $action	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel
-performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
-performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
+performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel; crates/aztek_host/tests/procs_02_12e.rs
+performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchScale	string	int $action	performMatchScale.mel	done	scripts/others/performMatchScale.mel
 performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
 performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	done	scripts/others/performMatchScale.mel; crates/aztek_host/tests/procs_02_12e.rs
