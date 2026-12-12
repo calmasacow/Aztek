@@ -10448,8 +10448,8 @@ nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.m
 nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
 nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
 nurbsConvertMM		string $parent	nurbsConvertMM.mel	missing	
-nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
-nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
+nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	done	scripts/others/performNurbsCube.mel; crates/aztek_host/tests/procs_02_12e.rs; NURBS Cube options checked under Xvfb
+nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	done	scripts/others/performNurbsCube.mel; crates/aztek_host/tests/procs_02_12e.rs; NURBS Cube options checked under Xvfb
 nurbsCurveInformation			nurbsCurveInformation.mel	missing	
 nurbsCurveKnots	float[]		nurbsCurveKnots.mel	done	scripts/others/nurbsCurveKnots.mel; crates/aztek_host/tests/procs_04_12_knots_bevel.rs
 nurbsCurveTightBox		int $samplesPerSpan	nurbsCurveTightBox.mel	missing	

@@ -37,9 +37,11 @@ global proc nurbsCubeSetup(string $parent, int $forceFactorySettings)
     performNurbsCube_options($forceFactorySettings);
     setParent $parent;
     radioButtonGrp -edit -select `optionVar -query nurbsCubeAxis` nurbsCubeAxis;
-    floatSliderGrp -edit -value `optionVar -query nurbsCubeWidth` nurbsCubeWidth;
-    floatSliderGrp -edit -value `optionVar -query nurbsCubeLengthRatio` nurbsCubeLengthRatio;
-    floatSliderGrp -edit -value `optionVar -query nurbsCubeHeightRatio` nurbsCubeHeightRatio;
+    // The command and saved preferences use ratios. The option box shows dimensions.
+    float $width = `optionVar -query nurbsCubeWidth`;
+    floatSliderGrp -edit -value $width nurbsCubeWidth;
+    floatSliderGrp -edit -value ($width * `optionVar -query nurbsCubeLengthRatio`) nurbsCubeLengthRatio;
+    floatSliderGrp -edit -value ($width * `optionVar -query nurbsCubeHeightRatio`) nurbsCubeHeightRatio;
     radioButtonGrp -edit -select `optionVar -query nurbsCubeDegree` nurbsCubeDegree;
     intSliderGrp -edit -value `optionVar -query nurbsCubePatchesU` nurbsCubePatchesU;
     intSliderGrp -edit -value `optionVar -query nurbsCubePatchesV` nurbsCubePatchesV;
@@ -49,10 +51,13 @@ global proc nurbsCubeSetup(string $parent, int $forceFactorySettings)
 global proc nurbsCubeCallback(string $parent, int $doIt)
 {
     setParent $parent;
+    float $width = `floatSliderGrp -query -value nurbsCubeWidth`;
+    if ($width <= 0)
+        error "NURBS Cube width must be greater than zero.";
     optionVar -intValue nurbsCubeAxis `radioButtonGrp -query -select nurbsCubeAxis`;
-    optionVar -floatValue nurbsCubeWidth `floatSliderGrp -query -value nurbsCubeWidth`;
-    optionVar -floatValue nurbsCubeLengthRatio `floatSliderGrp -query -value nurbsCubeLengthRatio`;
-    optionVar -floatValue nurbsCubeHeightRatio `floatSliderGrp -query -value nurbsCubeHeightRatio`;
+    optionVar -floatValue nurbsCubeWidth $width;
+    optionVar -floatValue nurbsCubeLengthRatio (`floatSliderGrp -query -value nurbsCubeLengthRatio` / $width);
+    optionVar -floatValue nurbsCubeHeightRatio (`floatSliderGrp -query -value nurbsCubeHeightRatio` / $width);
     optionVar -intValue nurbsCubeDegree `radioButtonGrp -query -select nurbsCubeDegree`;
     optionVar -intValue nurbsCubePatchesU `intSliderGrp -query -value nurbsCubePatchesU`;
     optionVar -intValue nurbsCubePatchesV `intSliderGrp -query -value nurbsCubePatchesV`;
@@ -72,9 +77,9 @@ proc performNurbsCube_optionBox()
 
     string $parent = `columnLayout -adjustableColumn true nurbsCubeOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsCubeAxis;
-    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeWidth;
-    floatSliderGrp -label "Length ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeLengthRatio;
-    floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeHeightRatio;
+    floatSliderGrp -label "Width:" -field true -minValue 0.0001 -maxValue 10 -fieldMinValue 0.0001 -fieldMaxValue 100000 nurbsCubeWidth;
+    floatSliderGrp -label "Length:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeLengthRatio;
+    floatSliderGrp -label "Height:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeHeightRatio;
     radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsCubeDegree;
     intSliderGrp -label "U patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesU;
     intSliderGrp -label "V patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesV;

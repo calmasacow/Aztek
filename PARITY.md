@@ -5152,12 +5152,13 @@ scenes: the same picture but for line edges.
 - 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
   performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
   degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
-  view axes, tolerance, cylinder and cone caps, and interactive creation. Not checked in a running window.
+  view axes, tolerance, cylinder and cone caps, and interactive creation. 11/12/2026: checked NURBS Cube under
+  Xvfb. The option box shows width, length and height, and converts length and height to command ratios.
 - 02/12/2026: performPruneWeights, performSmoothSkinWeights, performRemoveUnusedInfluences, performCopySkinWeights
   and performMirrorSkinWeights with their option boxes, and doPruneSkinClusterWeightsArgList,
   doSmoothSkinWeightsArgList and doRemoveUnusedInfluencesArgList, whose argument lists are Aztek's own (written in
   each file). Copy and Mirror leave out UV space. Not checked in a running window.
-- 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
+- 02/12/2026: the other option box procedures described above (Setup, Callback, Options, Enabling) are ledgered
   partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
 - 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
   those selected in the channel box, driven keys, control points, shapes; optionVars of Aztek's own names), and
