@@ -1,0 +1,50 @@
+// defineMayaClock: connects the clock as an input device, and mayaClockRemove takes the device away again. The clock
+// is driven by its own data server, so the device only exists while that server can be reached.
+
+global proc mayaClockRemove()
+{
+	if (`exists defineDataServer`)
+		catchQuiet(`defineDataServer -undefine -device "clock"`);
+	optionVar -intValue mayaClockDefined 0;
+	optionVar -stringValue mayaClockDevice "";
+}
+
+global proc string defineMayaClock()
+{
+	string $device = "clock";
+	string $server = "mayaClockServer";
+
+	// A clock left over from an earlier call is replaced, not stacked.
+	mayaClockRemove();
+
+	if (`exists listInputDevices`) {
+		string $devices[] = {};
+		catchQuiet($devices = `listInputDevices`);
+		for ($existing in $devices) {
+			if ($existing == $device) {
+				catchQuiet(`defineDataServer -undefine -device $device`);
+				break;
+			}
+		}
+	}
+
+	if (`exists initDataServer`) {
+		int $connected = 0;
+		catchQuiet($connected = initDataServer($device, $server, "localhost", "", "", 2));
+		if ($connected != 0) {
+			optionVar -intValue mayaClockDefined 0;
+			error("defineMayaClock: the clock could not reach its server " + $server + ".");
+		}
+	} else {
+		// No input-device server: the request is kept as a preference instead of a live device.
+		warning "There is no input device server in this build; the clock is kept as a preference only.";
+	}
+	optionVar -intValue mayaClockDefined 1;
+	optionVar -stringValue mayaClockDevice $device;
+	optionVar -stringValue mayaClockServer $server;
+
+	if (!`objExists "deMangle"` && `exists filter`)
+		catchQuiet(`filter -type filterEuler -name deMangle`);
+
+	return $device;
+}

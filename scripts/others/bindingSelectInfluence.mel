@@ -1,0 +1,116 @@
+// bindingSelectInfluence: fill the Skin Bind tool's influence tree with the joints of the selected mesh's skin
+// cluster and restore the tree's selection.
+
+proc float[] bindInflButtonColor(int $index)
+{
+	// The 32-colour user palette, close enough to the index swatches the tree buttons show.
+	float $red[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+		0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+		1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+		0.35, 0.55, 0.75, 0.9, 0.9, 0.6, 0.45, 0.25};
+	float $green[] = {0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0,
+		0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0,
+		0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0,
+		0.35, 0.75, 0.55, 0.9, 0.45, 0.6, 0.25, 0.55};
+	float $blue[] = {0.0, 0.25, 0.5, 0.75, 1.0, 0.75, 0.5, 0.25,
+		0.0, 0.25, 0.5, 0.75, 1.0, 0.75, 0.5, 0.25,
+		0.0, 0.25, 0.5, 0.75, 1.0, 0.75, 0.5, 0.25,
+		0.9, 0.75, 0.45, 0.55, 0.6, 0.25, 0.2, 0.5};
+	int $at = $index % 32;
+	if ($at < 0)
+		$at += 32;
+	float $rgb[] = {$red[$at], $green[$at], $blue[$at]};
+	return $rgb;
+}
+
+global proc bindSkinInflPopulate(string $skinCluster, string $currentTreeView)
+{
+	if (!`treeView -exists $currentTreeView`)
+		return;
+
+	string $keepSelected[];
+	catchQuiet($keepSelected = `treeView -query -selectItem $currentTreeView`);
+	treeView -edit -removeAll $currentTreeView;
+
+	if ($skinCluster == " " || $skinCluster == "")
+		return;
+
+	if (!`exists skinClusterInflFindInfluenceNodes`)
+		source skinClusterInflMenu;
+
+	string $influences[];
+	string $shortNames[];
+	int $parents[];
+	int $kinds[];
+	int $sort = 2;
+	catchQuiet($sort = `optionVar -query sortBindingList`);
+	string $clusters[];
+	$clusters[0] = $skinCluster;
+	catchQuiet(`skinClusterInflFindInfluenceNodes $clusters $influences $shortNames $parents $kinds $sort`);
+
+	int $at;
+	for ($at = 0; $at < size($influences); $at++) {
+		string $parent = "";
+		if ($parents[$at] >= 0 && $parents[$at] < size($influences))
+			$parent = $influences[$parents[$at]];
+		treeView -edit -addItem $influences[$at] $parent $currentTreeView;
+		if ($shortNames[$at] != "")
+			treeView -edit -displayLabel $influences[$at] $shortNames[$at] $currentTreeView;
+	}
+
+	catchQuiet(`filterUIRefreshView $currentTreeView`);
+
+	for ($item in $keepSelected) {
+		if (`treeView -query -itemExists $item $currentTreeView`)
+			treeView -edit -selectItem $item true $currentTreeView;
+	}
+
+	for ($at = 0; $at < size($influences); $at++) {
+		if ($kinds[$at] != 0) {
+			treeView -edit -enableButton $influences[$at] 1 0 $currentTreeView;
+			treeView -edit -buttonVisible $influences[$at] 1 0 $currentTreeView;
+			continue;
+		}
+		int $colorIndex = 0;
+		catchQuiet($colorIndex = `getAttr ($influences[$at] + ".objectColor")`);
+		float $rgb[] = bindInflButtonColor($colorIndex);
+		treeView -edit -buttonTextIcon $influences[$at] 1 " " $currentTreeView;
+		treeView -edit -buttonTransparencyColor $influences[$at] 1 $rgb[0] $rgb[1] $rgb[2] $currentTreeView;
+	}
+}
+
+global proc bindingSelectInfluence()
+{
+	string $selected[] = `ls -sl`;
+	if (size($selected) == 0)
+		return;
+
+	source skinBindValues;
+
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	global string $gSkinBindInfluencesList;
+	string $clusters[];
+	for ($object in $selected) {
+		if (size($clusters) > 0)
+			break;
+		catchQuiet($clusters = `listConnections -type skinCluster $object`);
+		if (size($clusters) == 0)
+			catchQuiet($clusters = `listConnections -type skinCluster ($object + ".inMesh")`);
+		if (size($clusters) == 0) {
+			string $shapes[];
+			catchQuiet($shapes = `listRelatives -shapes $object`);
+			for ($shape in $shapes) {
+				catchQuiet($clusters = `listConnections -type skinCluster $shape`);
+				if (size($clusters) > 0)
+					break;
+			}
+		}
+	}
+
+	if (size($clusters) > 0) {
+		bindSkinInflPopulate($clusters[0], $gSkinBindInfluencesList);
+		if (`exists skinBindSelectionSetup`)
+			catchQuiet(`skinBindSelectionSetup $currContext`);
+	}
+}
