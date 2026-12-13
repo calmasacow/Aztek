@@ -7573,3 +7573,14 @@ with their update. Each procedure takes the reference's name, arguments and defa
 they exist; the volume node types, input-device server, object-group plugs, cache file type and clip blend-node query the
 host lacks keep their state in option variables or the selected character's clips, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 50 (#1941)
+
+13/12/2026. The sixteen files of #1941 are bundled: the texture window shelf menu and text bar, the Type plug-in
+initialisation, SVG file registration and move tool, the AE filter and shell animation keys, bin membership after a
+shading connection, the sound menu and slider display, the full-screen and zoom-in window modes, the retired typed
+layer bar, the trim, shadow-map, UV create, clip validation, Visor disk-folder, wrinkle and transform-manipulator
+procedures. Each procedure takes the reference's name, arguments and defaults and runs the host's commands where they
+exist. The Type plug-in, its contexts and node attributes, the Visor, the trim and wrinkle contexts, the Tool Settings
+location in batch mode and the per-clip relative query are guarded or kept in option variables, as docs/SCRIPT_GAPS.md
+records. Tests are `crates/aztek_host/tests/procs_issue_1941.rs`. Unchecked against the reference.

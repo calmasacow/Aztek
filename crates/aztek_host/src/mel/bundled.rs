@@ -3861,6 +3861,22 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/doImportClipArgList.mel", include_str!("../../../../scripts/others/doImportClipArgList.mel")),
     ("startup/createPreferencesOptVars.mel", include_str!("../../../../scripts/startup/createPreferencesOptVars.mel")),
     ("startup/doHelpMenuItems.mel", include_str!("../../../../scripts/startup/doHelpMenuItems.mel")),
+    ("others/textureWindowShelfButtonPMO.mel", include_str!("../../../../scripts/others/textureWindowShelfButtonPMO.mel")),
+    ("others/trimProperties.mel", include_str!("../../../../scripts/others/trimProperties.mel")),
+    ("others/typeInitPlugin.mel", include_str!("../../../../scripts/others/typeInitPlugin.mel")),
+    ("others/typeMoveTool.mel", include_str!("../../../../scripts/others/typeMoveTool.mel")),
+    ("others/typeUtilityScriptsMEL.mel", include_str!("../../../../scripts/others/typeUtilityScriptsMEL.mel")),
+    ("others/updateBinMembershipAfterConnection.mel", include_str!("../../../../scripts/others/updateBinMembershipAfterConnection.mel")),
+    ("others/updateShadowMaps.mel", include_str!("../../../../scripts/others/updateShadowMaps.mel")),
+    ("others/updateSoundMenu.mel", include_str!("../../../../scripts/others/updateSoundMenu.mel")),
+    ("others/uvTkBuildCreateOptions.mel", include_str!("../../../../scripts/others/uvTkBuildCreateOptions.mel")),
+    ("others/verifyClipsAreValid.mel", include_str!("../../../../scripts/others/verifyClipsAreValid.mel")),
+    ("others/visorAddNewDiskFolder.mel", include_str!("../../../../scripts/others/visorAddNewDiskFolder.mel")),
+    ("others/wrinkleProperties.mel", include_str!("../../../../scripts/others/wrinkleProperties.mel")),
+    ("others/xformManipulatorProperties.mel", include_str!("../../../../scripts/others/xformManipulatorProperties.mel")),
+    ("startup/toggleMainWindowFullScreenMode.mel", include_str!("../../../../scripts/startup/toggleMainWindowFullScreenMode.mel")),
+    ("startup/toggleMainWindowZoomInMode.mel", include_str!("../../../../scripts/startup/toggleMainWindowZoomInMode.mel")),
+    ("startup/typedLayerBar.mel", include_str!("../../../../scripts/startup/typedLayerBar.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

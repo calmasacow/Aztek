@@ -1,0 +1,66 @@
+// xformManipulatorProperties: the transform manipulator's space and pivot settings in the Tool Settings window.
+
+global proc xformManipulatorValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent == "") {
+		return;
+	}
+	setParent $parent;
+
+	int $space = 0;
+	catchQuiet($space = `optionVar -q xformManipWorldSpace`);
+	int $pivot = 0;
+	catchQuiet($pivot = `optionVar -q xformManipUseRotatePivot`);
+
+	if (`control -exists xformManipSpaceRadio`) {
+		radioButtonGrp -edit -numberOfRadioButtons 2
+			-onCommand1 "optionVar -iv xformManipWorldSpace 0; if(`exists setXformManip`) setXformManip -worldSpace 0"
+			-onCommand2 "optionVar -iv xformManipWorldSpace 1; if(`exists setXformManip`) setXformManip -worldSpace 1"
+			-select ($space + 1) xformManipSpaceRadio;
+	}
+	if (`control -exists xformManipPivotRadio`) {
+		radioButtonGrp -edit -numberOfRadioButtons 2
+			-onCommand1 "optionVar -iv xformManipUseRotatePivot 0; if(`exists setXformManip`) setXformManip -useRotatePivot 0"
+			-onCommand2 "optionVar -iv xformManipUseRotatePivot 1; if(`exists setXformManip`) setXformManip -useRotatePivot 1"
+			-select ($pivot + 1) xformManipPivotRadio;
+	}
+
+	if (`exists toolPropertySetCommon`) {
+		catchQuiet(eval("toolPropertySetCommon \"" + $toolName + "\" \"globalManip.png\" \"xformManip\""));
+	}
+	string $reset = "";
+	catchQuiet($reset = `toolPropertyWindow -query -resetButton`);
+	if ($reset != "" && `control -exists $reset`) {
+		button -edit -command "optionVar -iv xformManipWorldSpace 0; if(`exists setXformManip`) setXformManip -worldSpace 0; optionVar -iv xformManipUseRotatePivot 0; if(`exists setXformManip`) setXformManip -useRotatePivot 0" $reset;
+	}
+	if (`exists toolPropertySelect`) {
+		catchQuiet(eval("toolPropertySelect \"xformManipulator\""));
+	}
+}
+
+global proc xformManipulatorProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent == "") {
+		return;
+	}
+
+	setUITemplate -pushTemplate OptionsTemplate;
+	setParent $parent;
+
+	columnLayout xformManipulator;
+		frameLayout -collapsable true -collapse false -label "Manipulator Settings" xformManipFrame;
+			columnLayout;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Transform Space"
+					-label1 "Local" -label2 "World" xformManipSpaceRadio;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Rotate Around"
+					-label1 "Center" -label2 "Pivot" xformManipPivotRadio;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+
+	setUITemplate -popTemplate;
+}

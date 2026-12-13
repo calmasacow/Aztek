@@ -1,0 +1,77 @@
+// uvTkBuildCreateOptions: the UV editor's projection buttons, with planar right-click directions.
+
+global proc string uvTkBuildCreateOptions(string $parentForm)
+{
+	global int $gUVTkTwinBtnWth;
+	global int $gUVTkTwinBtnHgt;
+	if (!`exists $gUVTkTwinBtnWth` || $gUVTkTwinBtnWth <= 0) {
+		$gUVTkTwinBtnWth = 120;
+	}
+	if (!`exists $gUVTkTwinBtnHgt` || $gUVTkTwinBtnHgt <= 0) {
+		$gUVTkTwinBtnHgt = 20;
+	}
+
+	string $layout = `frameLayout -parent $parentForm -collapsable true -collapse true -labelVisible false`;
+	string $form = `formLayout`;
+	string $extra = "Right-click for extra options.";
+
+	string $labels[] = {"Automatic", "Normal Based",
+		"Cylindrical", "Planar",
+		"Spherical", "Best Plane",
+		"Camera Based", "Contour Stretch"};
+	string $commands[] = {"UVAutomaticProjection", "UVNormalBasedProjection", "UVCylindricProjection",
+		"UVPlanarProjection", "UVSphericalProjection", "BestPlaneTexturingTool",
+		"UVCameraBasedProjection", "UVContourStretchProjection"};
+	string $options[] = {"UVAutomaticProjectionOptions", "UVNormalBasedProjectionOptions",
+		"UVCylindricProjectionOptions", "UVPlanarProjectionOptions", "UVSphericalProjectionOptions",
+		"", "UVCameraBasedProjectionOptions", "UVContourStretchProjectionOptions"};
+	string $images[] = {"polyAutoProj.png", "polyNormalProj.png", "polyCylProj.png", "polyPlanProj.png",
+		"polySphereProj.png", "polyBestPlanProj.png", "polyCameraProj.png", "polyContourProj.png"};
+
+	string $made[];
+	for ($i = 0; $i < size($labels); $i++) {
+		string $run = $commands[$i];
+		if ($options[$i] != "") {
+			$run = "if(`getModifiers`%2){" + $options[$i] + ";}else{evalDeferred\"" + $commands[$i] + "\";}";
+		}
+		string $tip = $extra;
+		catchQuiet($tip = `getRunTimeCommandAnnotation $commands[$i]`);
+		if ($i == 3) {
+			$tip = "Planar projection." + "\n" + "Left button: automatic fit."
+				+ "\n" + "Middle button: horizontal." + "\n" + "Right button: vertical."
+				+ "\n" + $extra;
+		}
+		$made[$i] = `iconTextButton -parent $form -flat false -style "iconAndTextHorizontal"
+			-width $gUVTkTwinBtnWth -height $gUVTkTwinBtnHgt -image1 $images[$i]
+			-label $labels[$i] -command $run -annotation $tip`;
+	}
+
+	popupMenu -button 2 -parent $made[3] -postMenuCommand "uvTkDoPlanarProjection 2";
+	popupMenu -button 3 -parent $made[3] -postMenuCommand "uvTkDoPlanarProjection 3";
+
+	formLayout -edit -attachForm $made[0] "top" 5 -attachForm $made[0] "left" 5
+		-attachForm $made[1] "top" 5 -attachControl $made[1] "left" 1 $made[0]
+		-attachControl $made[2] "top" 1 $made[0] -attachForm $made[2] "left" 5
+		-attachControl $made[3] "top" 1 $made[1] -attachControl $made[3] "left" 1 $made[2]
+		-attachControl $made[4] "top" 1 $made[2] -attachForm $made[4] "left" 5
+		-attachControl $made[5] "top" 1 $made[3] -attachControl $made[5] "left" 1 $made[4]
+		-attachControl $made[6] "top" 1 $made[4] -attachForm $made[6] "left" 5
+		-attachForm $made[6] "bottom" 5
+		-attachControl $made[7] "top" 1 $made[5] -attachControl $made[7] "left" 1 $made[6]
+		-attachForm $made[7] "bottom" 5 $form;
+
+	setParent ..;
+	setParent ..;
+	return $layout;
+}
+
+global proc uvTkDoPlanarProjection(int $direction)
+{
+	int $old = 1;
+	if (`optionVar -exists polyProjectionMappingDirectionPlanar`) {
+		$old = `optionVar -q polyProjectionMappingDirectionPlanar`;
+	}
+	optionVar -intValue polyProjectionMappingDirectionPlanar $direction;
+	catchQuiet(`UVPlanarProjection`);
+	optionVar -intValue polyProjectionMappingDirectionPlanar $old;
+}

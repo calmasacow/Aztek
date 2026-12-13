@@ -1,0 +1,54 @@
+// toggleMainWindowFullScreenMode: hide or restore the main window's controls, deferred so the menu closes first.
+
+global int $gToggleMainWindowFullScreenModeDefer = 0;
+
+global proc toggleMainWindowFullScreenMode()
+{
+	int $full = `optionVar -q workspacesInFullScreenUIMode`;
+	int $zoom = `optionVar -q workspacesInZoomInUIMode`;
+
+	if ($zoom) {
+		inViewMessage -amg ("Zoom In mode is active.") -fade -position topCenter;
+		return;
+	}
+
+	string $panel = `getPanel -withFocus`;
+	string $control = "";
+	catchQuiet($control = `workspaceLayoutManager -parentWorkspaceControl $panel`);
+
+	int $floating = 0;
+	if ($control != "") {
+		catchQuiet($floating = `workspaceControl -query -floating $control`);
+	}
+	if ($floating) {
+		return;
+	}
+
+	global int $gToggleMainWindowFullScreenModeDefer;
+	if (!$gToggleMainWindowFullScreenModeDefer) {
+		$gToggleMainWindowFullScreenModeDefer = 1;
+		evalDeferred("toggleMainWindowFullScreenModeDefer " + $full + " \"" + $control + "\"");
+	}
+}
+
+global proc toggleMainWindowFullScreenModeDefer(int $full, string $control)
+{
+	if ($full) {
+		catchQuiet(`workspaceLayoutManager -restoreMainWindowControls`);
+	} else {
+		catchQuiet(`workspaceLayoutManager -collapseMainWindowControls $control true`);
+	}
+	optionVar -iv workspacesInFullScreenUIMode (!$full);
+
+	if (!$full) {
+		inViewMessage -amg ("Full Screen mode is on.") -fade -position topCenter;
+	}
+
+	if (`about -macOS`) {
+		global string $gMainWindow;
+		catchQuiet(`showWindow $gMainWindow`);
+	}
+
+	global int $gToggleMainWindowFullScreenModeDefer;
+	$gToggleMainWindowFullScreenModeDefer = 0;
+}

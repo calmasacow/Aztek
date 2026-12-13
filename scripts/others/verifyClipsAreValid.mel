@@ -1,0 +1,123 @@
+// verifyClipsAreValid: make the clips absolute and key the offset object where a clip has no keys.
+
+proc int _vcSum(int $values[])
+{
+	int $total = 0;
+	for ($value in $values) {
+		$total += $value;
+	}
+	return $total;
+}
+
+proc int[] _vcHasKeys(string $channel, string $attributes[])
+{
+	int $found[];
+	for ($attribute in $attributes) {
+		int $has = 1;
+		string $plug = $channel + $attribute;
+		if (`objExists $plug`) {
+			$has = 0;
+			string $sources[] = `listConnections $plug`;
+			for ($source in $sources) {
+				if (`isAnimCurve $source` && `keyframe -query -keyframeCount $source` > 0) {
+					$has = 1;
+					break;
+				}
+			}
+		}
+		$found[size($found)] = $has;
+	}
+	return $found;
+}
+
+proc string _vcNamespace(string $node)
+{
+	if (size($node) == 0) {
+		return "";
+	}
+	string $parts[];
+	int $count = tokenize($node, ":", $parts);
+	if ($count > 0) {
+		$parts[$count - 1] = "";
+		return stringArrayToString($parts, ":");
+	}
+	return "";
+}
+
+global proc keyClip(string $character, string $offset, string $clip)
+{
+	string $sched = "";
+	catchQuiet($sched = `character -query -scheduler $character`);
+	if ($sched == "") {
+		return;
+	}
+	int $index = getClipIndex($clip, $sched);
+	if ($index < 0) {
+		return;
+	}
+	int $start = 1;
+	catchQuiet($start = `clipSchedule $sched -clipIndex $index -query -sourceStart`);
+	currentTime $start;
+
+	int $translate[] = _vcHasKeys($offset + ".", {"translateX", "translateY", "translateZ"});
+	if (_vcSum($translate) != 3) {
+		catchQuiet(`setKeyframe -time $start -breakdown 0 -hierarchy none -controlPoints 0 -shape 0 ($offset + ".translate")`);
+	}
+	int $rotate[] = _vcHasKeys($offset + ".", {"rotateX", "rotateY", "rotateZ"});
+	if (_vcSum($rotate) != 3) {
+		catchQuiet(`setKeyframe -time $start -breakdown 0 -hierarchy none -controlPoints 0 -shape 0 ($offset + ".rotate")`);
+	}
+}
+
+global proc int verifyClipsAreValid(string $character, string $offset)
+{
+	string $sched = "";
+	catchQuiet($sched = `character -query -scheduler $character`);
+	if ($sched == "") {
+		return 1;
+	}
+
+	string $entries[] = `clipSchedule $sched -query`;
+	string $clips[];
+	for ($entry in $entries) {
+		string $fields[];
+		tokenize($entry, ",", $fields);
+		if (size($fields) > 0) {
+			$clips[size($clips)] = $fields[0];
+		}
+	}
+	if (size($clips) == 0) {
+		return 1;
+	}
+
+	string $characterSpace = _vcNamespace($character);
+	string $offsetSpace = _vcNamespace($offset);
+	if ($characterSpace != $offsetSpace) {
+		warning "The character and the offset object are in different namespaces.";
+		return 0;
+	}
+	// Keep the qualified offset: keyClip queries and keys the object by the name it is given, so stripping the
+	// namespace would target a root-level object of the same name instead.
+
+	int $relative[];
+	for ($clip in $clips) {
+		if (getClipAbsState($clip) != 1) {
+			$relative[size($relative)] = getClipIndex($clip, $sched);
+		}
+	}
+	if (size($relative) > 0) {
+		string $answer = `confirmDialog -title "Convert Clips" -message "Some clips are relative. Convert them to absolute?" -button "Yes" -button "No" -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
+		if ($answer == "No") {
+			return 0;
+		}
+		clipSchedule -edit -allAbsolute $sched;
+		for ($index in $relative) {
+			catchQuiet(`clipSchedule -edit -clipIndex $index -allAbsolute $sched`);
+		}
+	}
+
+	for ($clip in $clips) {
+		catchQuiet(eval("keyClip \"" + $character + "\" \"" + $offset + "\" \"" + $clip + "\""));
+	}
+	return 1;
+}
