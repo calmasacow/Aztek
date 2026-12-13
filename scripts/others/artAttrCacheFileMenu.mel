@@ -1,0 +1,118 @@
+// artAttrCacheFileMenu: lists the cacheFile nodes the cache weights paint context offers and selects one of them,
+// connecting its per-point weights to the blend node the cache input already reaches. The context is optional: without
+// one the list is filled from the selected shapes' cache files.
+proc string artCacheGeomIndex(string $blend)
+{
+	string $geoms[] = {};
+	catchQuiet($geoms = `getGeometriesToCache`);
+	if (size($geoms) == 0)
+		return "0";
+	int $index = 0;
+	catchQuiet($index = `cacheFileCombine -object $geoms[0] -query -oi $blend`);
+	return (string)$index;
+}
+
+proc string artCacheWeightPlug(string $plug)
+{
+	string $open[];
+	if (tokenize($plug, "[", $open) < 2)
+		return "";
+	string $closed[];
+	tokenize($open[1], "]", $closed);
+	string $index = $closed[0];
+	string $parts[];
+	tokenize($plug, ".", $parts);
+	int $geom = artCacheGeomIndex($parts[0]);
+	return ($parts[0] + ".inCache[" + $geom + "].perPtWeights[" + $index + "]");
+}
+
+global proc artCacheFileSelectNode(string $artCommand, string $node)
+{
+	source "artAttrCallback.mel";
+	global string $artCacheFileCurrentNode;
+	if (`textScrollList -exists cacheFileList`) {
+		if ($node == "") {
+			string $sel[] = `textScrollList -query -selectItem cacheFileList`;
+			if (size($sel) > 0)
+				$node = $sel[0];
+		} else {
+			textScrollList -edit -selectItem $node cacheFileList;
+			int $index[] = `textScrollList -query -selectIndexedItem cacheFileList`;
+			if (size($index) > 0)
+				textScrollList -edit -showIndexedItem $index[0] cacheFileList;
+		}
+	}
+	$artCacheFileCurrentNode = $node;
+	if ($node == "")
+		return;
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -plugs true -type cacheBlend ($node + ".inRange")`);
+	for ($connection in $connections) {
+		string $weight = artCacheWeightPlug($connection);
+		string $parts[];
+		tokenize($connection, ".", $parts);
+		int $geom = artCacheGeomIndex($parts[0]);
+		string $perPoint = $node + ".perPtWeights[" + $geom + "]";
+		if ($weight == "")
+			continue;
+		int $connected = 0;
+		catchQuiet($connected = `isConnected $perPoint $weight`);
+		if (!$connected)
+			catchQuiet(`connectAttr $perPoint $weight`);
+	}
+	if (`exists artAttrSelected`)
+		catchQuiet(`artAttrSelected($artCommand, ("cacheFile." + $node + ".perPtWeights"))`);
+}
+
+global proc artAttrCacheFileMenu(string $artCommand)
+{
+	global string $artCacheFileCurrentNode;
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		if (`textScrollList -exists cacheFileList`)
+			textScrollList -edit -removeAll cacheFileList;
+		warning "Select an object with a playable cache before choosing a cache file.";
+		return;
+	}
+	if (!`textScrollList -exists cacheFileList`)
+		return;
+	textScrollList -edit -removeAll cacheFileList;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $paintable = "";
+	if ($context != "")
+		catchQuiet($paintable = `artAttrCtx -query -paintableAttrs $context`);
+	string $allNodes[];
+	tokenize $paintable $allNodes;
+	string $nodes[];
+	for ($item in $allNodes) {
+		string $kind = "";
+		catchQuiet($kind = `nodeType $item`);
+		if ($kind == "cacheFile")
+			$nodes[size($nodes)] = $item;
+	}
+	for ($node in $nodes)
+		textScrollList -edit -append $node cacheFileList;
+	if (`textScrollList -exists cacheFileList`)
+		textScrollList -edit -selectCommand ("artCacheFileSelectNode " + $artCommand + " \"\"") cacheFileList;
+	for ($node in $nodes) {
+		if ($node == $artCacheFileCurrentNode) {
+			artCacheFileSelectNode($artCommand, $node);
+			return;
+		}
+	}
+	string $selected = "";
+	if ($context != "")
+		catchQuiet($selected = `artAttrCtx -query -attrSelected $context`);
+	string $parts[];
+	if (tokenize($selected, ".", $parts) == 3) {
+		for ($node in $nodes) {
+			if ($node == $parts[1]) {
+				artCacheFileSelectNode($artCommand, $node);
+				return;
+			}
+		}
+	}
+	if (size($nodes) > 0)
+		artCacheFileSelectNode($artCommand, $nodes[0]);
+}

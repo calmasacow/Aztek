@@ -1,0 +1,55 @@
+// animPerf: measures playback frames per second over the scene's playback range. Both shade the view; animPerf also
+// switches it to viewport 2.0 first when the host has those commands.
+proc float animPerfMeasure()
+{
+	float $savedStart = `playbackOptions -query -animationStartTime`;
+	float $savedEnd = `playbackOptions -query -animationEndTime`;
+	float $savedMin = `playbackOptions -query -minTime`;
+	float $savedMax = `playbackOptions -query -maxTime`;
+	float $savedSpeed = `playbackOptions -query -playbackSpeed`;
+	float $savedMaxSpeed = `playbackOptions -query -maxPlaybackSpeed`;
+	string $savedLoop = `playbackOptions -query -loop`;
+	float $savedTime = 0.0;
+	catchQuiet($savedTime = `currentTime -query`);
+
+	float $startFrame = $savedStart;
+	float $endFrame = $savedEnd;
+	if ($endFrame <= $startFrame)
+		$endFrame = $startFrame + 1;
+	currentTime $startFrame;
+	playbackOptions -animationStartTime $startFrame -animationEndTime $endFrame -loop "once"
+		-minTime $startFrame -maxTime $endFrame -playbackSpeed 0 -maxPlaybackSpeed 0;
+	float $began = `timerX`;
+	int $failed = catchQuiet(`play -wait`);
+	float $spent = `timerX -startTime $began`;
+	playbackOptions -animationStartTime $savedStart -animationEndTime $savedEnd
+		-minTime $savedMin -maxTime $savedMax -playbackSpeed $savedSpeed
+		-maxPlaybackSpeed $savedMaxSpeed -loop $savedLoop;
+	catchQuiet(`currentTime $savedTime`);
+	if ($failed)
+		return 0.0;
+	if ($spent <= 0.0)
+		return 0.0;
+	float $fps = ($endFrame - $startFrame) / $spent;
+	print ("Total time: " + $spent + "\n");
+	print ("Frame Rate: " + $fps + "\n");
+	return $fps;
+}
+
+global proc float animPerf()
+{
+	print "Displaying in shaded mode\n";
+	if (`exists DisplayShaded`)
+		catchQuiet(`DisplayShaded`);
+	if (`exists ActivateViewport20`)
+		catchQuiet(`ActivateViewport20`);
+	return animPerfMeasure();
+}
+
+global proc float animPerfcv()
+{
+	print "Displaying in the current viewport in shaded mode\n";
+	if (`exists DisplayShaded`)
+		catchQuiet(`DisplayShaded`);
+	return animPerfMeasure();
+}
