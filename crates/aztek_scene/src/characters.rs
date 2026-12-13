@@ -2277,6 +2277,19 @@ fn split_dest(dest: &str) -> Option<(String, String)> {
     Some((leaf.to_string(), attr.to_string()))
 }
 
+/// The character a curve file names in its `fileInfo "clipCharacter"`, when it does.
+fn curve_file_character(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("fileInfo")?;
+        let mut quoted = rest.split('"');
+        let _ = quoted.next()?;
+        let key = quoted.next()?;
+        let _ = quoted.next()?;
+        let value = quoted.next()?;
+        (key == "clipCharacter" && !value.is_empty()).then(|| value.to_string())
+    })
+}
+
 /// Samples the picked clips' result over their span, frame by frame, for each member of the character.
 fn sample_selection(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize], lo: f64, hi: f64) -> CmdResult<Vec<(i32, String, String, Keys)>> {
     let members: Vec<(i32, PlugRef)> = member_list(&s.graph, c).into_iter().filter_map(|m| member_plug(&s.graph, c, &m).map(|p| (m.0, p))).collect();
@@ -2461,7 +2474,7 @@ fn clip_export(s: &mut Session, a: &Args) -> CmdResult {
             let dest = format!("{node}.{attr}");
             out.push(crate::ma_file::CurveOut { ty, name: cname, keys: keys.clone(), dest });
         }
-        crate::ma_file::write_curve_file(s, &path, format, &out).map_err(aztek_ops::CommandError::new)?;
+        crate::ma_file::write_curve_file(s, &path, format, &name, &out).map_err(aztek_ops::CommandError::new)?;
         return Ok(json!(path));
     }
     // The picked clips as they are, with their sources and all their attributes.
@@ -2593,9 +2606,21 @@ fn clip_import(s: &mut Session, a: &Args) -> CmdResult {
         }
         let targets: Vec<NodeId> = if to_characters {
             let mut out: Vec<NodeId> = Vec::new();
-            for name in files.iter().map(|(n, _, _)| n) {
-                if let Some(t) = s.graph.find(name).ok().flatten().filter(|&n| is_character(&s.graph, n)) {
+            // The character the file names, or the characters whose members the curves' nodes are.
+            if let Some(name) = curve_file_character(&text) {
+                if let Some(t) = s.graph.find(&name).ok().flatten().filter(|&n| is_character(&s.graph, n)) {
                     out.push(t);
+                }
+            }
+            if out.is_empty() {
+                let nodes: Vec<String> = curves.iter().map(|(node, _, _)| node.clone()).collect();
+                for c in s.graph.nodes() {
+                    if !is_character(&s.graph, c) {
+                        continue;
+                    }
+                    if channel_names(&s.graph, c).iter().any(|h| nodes.contains(&h.1)) {
+                        out.push(c);
+                    }
                 }
             }
             out

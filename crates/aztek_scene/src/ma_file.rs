@@ -6412,7 +6412,7 @@ pub(crate) struct CurveOut {
 
 /// Writes curves and what they drive, without a scene: the Trax Editor's baked clip export. The file names each
 /// driven plug (`node.attr`), so an import connects the curves to the nodes of those names.
-pub(crate) fn write_curve_file(_s: &Session, path: &str, format: Format, curves: &[CurveOut]) -> Result<(), String> {
+pub(crate) fn write_curve_file(_s: &Session, path: &str, format: Format, character: &str, curves: &[CurveOut]) -> Result<(), String> {
     let body = || {
         let mut text = String::new();
         for c in curves {
@@ -6426,6 +6426,7 @@ pub(crate) fn write_curve_file(_s: &Session, path: &str, format: Format, curves:
         out.push_str("//Maya ASCII 2024 scene\n");
         out.push_str("requires maya \"2024\";\n");
         let _ = writeln!(out, "currentUnit -l {} -a {} -t {};", units::linear_full_name(), units::angle_full_name(), time_unit_name(anim::fps()));
+        let _ = writeln!(out, "fileInfo \"clipCharacter\" {};", quoted(character));
         out.push_str(body);
         let _ = writeln!(out, "// End of {path}.");
         out

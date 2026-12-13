@@ -948,6 +948,10 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
 
     // The blend links are drawn over the tracks after the clips, so their arrowheads are visible.
 
+    // Clips and their links draw only on the canvas: the character and track controls on the left stay on top.
+    p.save();
+    p.setClipRect(QRectF(left_w_, 0, width() - left_w_, height()));
+
     // Clips.
     for (int ci = 0; ci < chars_.size(); ++ci) {
         if (collapsed(ci)) continue;
@@ -989,7 +993,7 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
             p.setPen(selected ? QColor(245, 245, 245) : QColor(45, 75, 105));
             p.drawRect(r);
             p.save();
-            p.setClipRect(r.adjusted(1, 0, -1, 0));
+            p.setClipRect(r.adjusted(1, 0, -1, 0), Qt::IntersectClip);
             p.setPen(inactive ? QColor(90, 90, 90) : Qt::black);
             p.drawText(QRectF(r.left() + 2, r.top(), r.width() / 2 - 2, 9), Qt::AlignLeft | Qt::AlignTop, QString::number(qRound(k.sourceStart)));
             p.drawText(QRectF(r.left() + r.width() / 2, r.top(), r.width() / 2 - 2, 9), Qt::AlignRight | Qt::AlignTop, QString::number(qRound(k.sourceEnd)));
@@ -1009,19 +1013,21 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
         for (const TraxClip& x : chars_[ci].clips) any_solo |= x.solo;
         for (int ki = 0; ki < chars_[ci].clips.size(); ++ki) {
             const TraxClip& a = chars_[ci].clips[ki];
+            if (!a.groupName.isEmpty() && group_collapsed(ci, a.groupName)) continue;
             for (const QJsonValue& bv : a.blends) {
                 QString other = bv.toObject()["clip"].toString();
                 for (int kj = 0; kj < chars_[ci].clips.size(); ++kj) {
                     if (chars_[ci].clips[kj].name != other) continue;
                     const TraxClip& b = chars_[ci].clips[kj];
+                    if (!b.groupName.isEmpty() && group_collapsed(ci, b.groupName)) continue;
                     if (qMin(a.end, b.end) > qMax(a.start, b.start)) continue;
                     bool a_solo = false, a_mute = false, b_solo = false, b_mute = false;
                     for (const TraxClip& x : chars_[ci].clips) {
-                        if (x.track == a.track) {
+                        if (x.track == a.track && x.groupName == a.groupName) {
                             a_solo |= x.solo;
                             a_mute |= x.mute;
                         }
-                        if (x.track == b.track) {
+                        if (x.track == b.track && x.groupName == b.groupName) {
                             b_solo |= x.solo;
                             b_mute |= x.mute;
                         }
@@ -1072,6 +1078,8 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
         p.drawPolygon(right);
         p.drawEllipse(c, 6, 6);
     }
+
+    p.restore();
 
     // The playhead.
     double px = x_of(time_);

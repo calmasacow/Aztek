@@ -363,3 +363,17 @@ fn groups_survive_a_scene_file() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn baked_curves_name_their_character_for_import_to_characters() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let dir = clip_dir("clip_baked_map");
+    let path = dir.join("walk.ma").display().to_string();
+    run(&mut s, "clipExport", json!({"args": [path.clone()], "character": "hero", "clip": "walk", "baked": true}));
+    assert!(std::fs::read_to_string(&path).unwrap().contains("clipCharacter"), "the file names the character");
+    run(&mut s, "clip", json!({"args": ["hero"], "name": "walk", "remove": true}));
+    run(&mut s, "clipImport", json!({"args": [path], "toCharacters": true}));
+    near(at(&mut s, "pCube1.tx", 6.0), 5.0, "the baked curves found their character");
+    let _ = std::fs::remove_dir_all(&dir);
+}
