@@ -6613,8 +6613,8 @@ deleteAttachmentCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/20
 deleteByTypeSubMenu		string $version	deleteByTypeSubMenu.mel	done	scripts/others/deleteByTypeSubMenu.mel; crates/aztek_host/tests/mel_batch_1880.rs
 deleteCacheFile		int $version, string $args[]	deleteCacheFile.mel	missing	
 deleteCacheFileOnObj	int	string $obj, int $deleteFiles	deleteCacheFile.mel	missing	
-deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
-deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
+deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
+deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
 deleteChannelsWidgetsEnable			performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteCharacter		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	done	scripts/others/clipEditorPanel.mel; crates/aztek_host/tests/mel_batch_1895.rs
@@ -6690,8 +6690,8 @@ deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	done	scr
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	done	scripts/others/deleteShelfTab.mel; crates/aztek_host/tests/mel_batch_1880.rs
 deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
-deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
-deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
+deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
+deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_02_12e.rs
 deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	done	scripts/others/deleteSurfaceFlow.mel; crates/aztek_host/tests/mel_batch_1880.rs
 deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs

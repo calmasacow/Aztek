@@ -396,6 +396,37 @@ fn skin_weight_procedures() {
 }
 
 #[test]
+fn delete_channels_requires_explicit_channel_box_picks() {
+    let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
+    for (command, prefix, later_key) in [
+        ("performDeleteStaticChannels", "deleteStaticChannels", 2),
+        ("performDeleteChannels", "deleteChannels", 5),
+    ] {
+        let mut c = Core::new();
+        aztek_host::channel_box::shell_picks(r#"{"attrs":[],"plugs":[]}"#);
+        clear(&mut c, prefix, &vars);
+        ok(&mut c, &format!("polyCube -n dc; setKeyframe -t 1 -v 2 dc.tx; setKeyframe -t 10 -v {later_key} dc.tx; setKeyframe -t 1 -v 2 dc.ty; setKeyframe -t 10 -v {later_key} dc.ty;"));
+        ok(&mut c, &format!("select -r dc; {command} 1; radioButtonGrp -e -sl 2 {prefix}Channels;"));
+        ok(&mut c, &format!("{prefix}WidgetsEnable; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("checkBoxGrp -q -enable {prefix}Shapes;")), json!(false));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+        ok(&mut c, &format!("window channelSelectionTest; columnLayout; channelBox mainChannelBox; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+        ok(&mut c, &format!("channelBox -e -select dc.ty mainChannelBox; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(0));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        ok(&mut c, &format!("{prefix}Setup {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("radioButtonGrp -q -sl {prefix}Channels;")), json!(1));
+        assert_eq!(ok(&mut c, &format!("checkBoxGrp -q -enable {prefix}Shapes;")), json!(true));
+        ok(&mut c, "deleteUI -window channelSelectionTest; deleteUI -window OptionBoxWindow;");
+        aztek_host::channel_box::shell_picks(r#"{"attrs":[],"plugs":[]}"#);
+        clear(&mut c, prefix, &vars);
+    }
+}
+
+#[test]
 fn delete_channels_procedures() {
     let mut c = Core::new();
     let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];

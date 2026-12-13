@@ -162,6 +162,8 @@ the script uses it.
 - supportRenderers: onscreenPlayblastSupported: needs getVP2RendererDevice (taken as supported)
 - performDuplicateClip: performDuplicateClip: needs doDuplicateClipArgList (the command is built and returned; running it warns that clip duplication isn't available)
 - doSetKeyframeArgList: doSetKeyframeArgList: needs setKeyframe -preserveCurveShape (keys set without it, with a warning when asked for)
+- performDeleteChannels, performDeleteStaticChannels: Channel Box mode reads the selected main attributes. Shape,
+  input and output picks are not covered by this path.
 - doSetKeyframeArgList: doSetKeyframeArgList: needs selectedChannelBoxObjects/selectedChannelBoxAttributes (channel box taken as empty, so its mode is off), keySetOptionBoxCommon
 - doSetKeyframeArgList: doSetKeyframeArgList: tokenizeList splits on whitespace only, so the typed times are split on spaces and commas with tokenize
 - fileDialogFilterTypes: buildWritableImageFileFilterList: needs an image format registry (the reference asks one through Python); Aztek's list is PNG, JPEG and TIFF
