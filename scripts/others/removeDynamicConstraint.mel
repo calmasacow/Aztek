@@ -1,0 +1,32 @@
+// removeDynamicConstraint: removes the selected dynamic constraints, or every one in the scene.
+
+global proc removeDynamicConstraint(string $scope)
+{
+	string $constraints[];
+	if ($scope == "all")
+		$constraints = `ls -type dynamicConstraint`;
+	else {
+		string $selection[] = `ls -selection`;
+		catchQuiet($constraints = `listRelatives -noIntermediate -shapes -type dynamicConstraint $selection`);
+	}
+	if (size($constraints) == 0) {
+		warning "There is no dynamic constraint to remove.";
+		return;
+	}
+	$constraints = stringArrayRemoveDuplicates($constraints);
+	for ($constraint in $constraints) {
+		string $parents[] = `listRelatives -allParents -parent $constraint`;
+		delete $constraint;
+		if (size($parents) > 0) {
+			string $children[] = `listRelatives $parents[0]`;
+			if (size($children) == 0)
+				careful_delete($parents[0]);
+		}
+	}
+}
+
+proc careful_delete(string $node)
+{
+	if (`objExists $node`)
+		delete $node;
+}

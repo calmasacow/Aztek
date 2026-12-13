@@ -1,0 +1,73 @@
+// selectUVOverlappingComponents: selects the UV components that overlap, or those that do not.
+
+global proc selectUVOverlappingComponents(int $overlapping, int $perObject)
+{
+	string $hilites[] = {};
+	catchQuiet($hilites = `ls -hilite -dag -shapes -noIntermediate`);
+	string $objects[] = {};
+	for ($shape in $hilites)
+		if (`nodeType $shape` == "mesh")
+			$objects[size($objects)] = $shape;
+	if (size($objects) == 0)
+		return;
+	string $mask = "";
+	if (`exists getComponentMask`)
+		catchQuiet($mask = getComponentMask());
+	int $index = 0;
+	string $suffix = "";
+	if ($mask == "polymeshUV") {
+		$index = 35;
+		$suffix = ".map[*]";
+	} else if ($mask == "vertex") {
+		$index = 31;
+		$suffix = ".vtx[*]";
+	} else if ($mask == "edge") {
+		$index = 32;
+		$suffix = ".e[*]";
+	} else if ($mask == "facet" || $mask == "meshUVShell") {
+		$index = 34;
+		$suffix = ".f[*]";
+	} else {
+		return;
+	}
+	string $chosen[] = {};
+	if ($perObject) {
+		select -clear;
+		for ($object in $objects) {
+			string $components[] = {};
+			catchQuiet($components = `filterExpand -expand false -selectionMask $index ($object + $suffix)`);
+			string $result[] = {};
+			if ($overlapping || $mask == "meshUVShell")
+				catchQuiet($result = `polyUVOverlap -overlapping $components`);
+			else
+				catchQuiet($result = `polyUVOverlap -nonOverlapping $components`);
+			$chosen = stringArrayCatenate($chosen, $result);
+		}
+	} else {
+		string $components[] = {};
+		for ($object in $objects)
+			catchQuiet($components = stringArrayCatenate($components,
+				`filterExpand -expand false -selectionMask $index ($object + $suffix)`));
+		if ($overlapping || $mask == "meshUVShell")
+			catchQuiet($chosen = `polyUVOverlap -overlapping $components`);
+		else
+			catchQuiet($chosen = `polyUVOverlap -nonOverlapping $components`);
+	}
+	if ($mask == "meshUVShell") {
+		string $shells[] = {};
+		string $faces[] = {};
+		catchQuiet($shells = `polyListComponentConversion -toUV -uvShell $chosen`);
+		catchQuiet($faces = `polyListComponentConversion -toFace $shells`);
+		if ($overlapping)
+			select -replace $faces;
+		else {
+			string $all = "";
+			for ($object in $objects)
+				$all += "\"" + $object + ".f[*]\" ";
+			catchQuiet(`eval("select -replace " + $all)`);
+			catchQuiet(`select -toggle $faces`);
+		}
+	} else {
+		select -replace $chosen;
+	}
+}

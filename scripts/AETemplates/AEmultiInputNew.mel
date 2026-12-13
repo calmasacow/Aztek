@@ -1,43 +1,82 @@
-// AEmultiInputNew: the custom control that lists every node feeding a multi-input attribute, one row each. The new
-// callback builds the rows and the replace callback rebuilds them when the connections change.
+// AEmultiInputNew: every connected input as its own row, with a row per connection and the extra rows
+// removed when the node has fewer inputs.
 
-global proc AEmultiInputReplace(string $attributeUIName, string $input)
+// AEmultiInputPopup: the row's arrow popup, naming the node the row shows and opening it. Both the row's first
+// build and every later replace go through it, so a row that changes node names the node it has now.
+global proc AEmultiInputPopup(string $node)
 {
-	string $connections[] = `listConnections -destination false -shapes true $input`;
-	string $parts[];
-	tokenize($input, ".", $parts);
-	string $attribute = $input;
-	if (size($parts) > 1)
-		$attribute = $parts[1];
-	if (`exists columnLayout` && `columnLayout -exists ($attribute + "Column")`)
-		catchQuiet(eval("deleteUI " + $attribute + "Column"));
-	AEmultiInputNew($attributeUIName, $input);
+	string $row = `setParent -query`;
+	if (`popupMenu -exists ($row + "|goToConnectedMenu")`)
+		deleteUI ($row + "|goToConnectedMenu");
+	if ($node == "")
+		return;
+	popupMenu -button 3 goToConnectedMenu;
+	menuItem -label $node -command ("showEditor " + $node) goToConnectedMenuItem;
+	setParent -menu ..;
 }
 
 global proc AEmultiInputNew(string $attributeUIName, string $input)
 {
-	string $connections[] = `listConnections -destination false -shapes true $input`;
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
 	string $parts[];
-	tokenize($input, ".", $parts);
-	string $attribute = $input;
-	if (size($parts) > 1)
-		$attribute = $parts[1];
-	if (`exists columnLayout`)
-		columnLayout ($attribute + "Column");
-	int $i = 0;
-	while ($i < size($connections)) {
-		if (`exists rowLayout`)
-			rowLayout -nc 3;
-		if (`exists text`)
-			text -label ($attributeUIName + " " + ($i + 1)) inputName;
-		if (`exists textField`)
-			textField -editable 0 -text $connections[$i];
-		if (`exists symbolButton`)
-			symbolButton -enable 1 goToConnectedInput;
-		if (`exists setParent`)
-			setParent ..;
-		$i++;
-	}
-	if (`exists setParent`)
+	tokenize $input "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $input;
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	int $count = size($connections);
+
+	columnLayout ($att + "Column");
+	for ($i = 0; $i < $count; $i++) {
+		rowLayout -numberOfColumns 3 ("row" + $i);
+		text -label ($attributeUIName + " " + ($i + 1)) inputName;
+		textField -editable 0 -text $connections[$i] ($att + $i);
+		if ($connections[$i] == "") {
+			symbolButton -image "inArrow.png" -enable 0 goToConnectedInput;
+		} else {
+			symbolButton -image "inArrow.png" -command ("showEditor " + $connections[$i]) goToConnectedInput;
+		}
+		AEmultiInputPopup($connections[$i]);
 		setParent ..;
+	}
+	setParent ..;
+
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEmultiInputReplace(string $attributeUIName, string $input)
+{
+	string $parts[];
+	tokenize $input "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $input;
+	if (!`columnLayout -exists ($att + "Column")`)
+		return;
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	int $count = size($connections);
+	int $old = `columnLayout -query -numberOfChildren ($att + "Column")`;
+
+	setParent ($att + "Column");
+	for ($i = 0; $i < $count; $i++) {
+		if (!`rowLayout -exists ("row" + $i)`) {
+			rowLayout -numberOfColumns 3 ("row" + $i);
+			text -label ($attributeUIName + " " + ($i + 1)) inputName;
+			textField -editable 0 -text $connections[$i] ($att + $i);
+			symbolButton -image "inArrow.png" goToConnectedInput;
+			setParent ..;
+		}
+		text -edit -label ($attributeUIName + " " + ($i + 1)) inputName;
+		textField -edit -text $connections[$i] ($att + $i);
+		if ($connections[$i] == "") {
+			symbolButton -edit -enable 0 goToConnectedInput;
+		} else {
+			symbolButton -edit -enable 1 -command ("showEditor " + $connections[$i]) goToConnectedInput;
+		}
+		setParent ("row" + $i);
+		AEmultiInputPopup($connections[$i]);
+		setParent ..;
+	}
+
+	// Rows the node no longer fills go away.
+	for ($i = $count; $i < $old; $i++)
+		if (`rowLayout -exists ("row" + $i)`)
+			deleteUI ("row" + $i);
+	setParent ..;
 }

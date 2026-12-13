@@ -1,0 +1,7 @@
+// rotateHelperInitStrings: registers the rotate helper plug-in's localized strings.
+
+global proc rotateHelperInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("rotateHelper", "rotateHelper.pres.mel")`);
+}

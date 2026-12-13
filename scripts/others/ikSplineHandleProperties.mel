@@ -1,0 +1,27 @@
+// ikSplineHandleProperties: the IK spline handle tool property sheet.
+
+global proc ikSplineHandlePropCallback(string $parent, string $whichCallback)
+{
+	if ($whichCallback == "rootOnCurve" && `checkBoxGrp -exists ikSplineRootOnCurve`)
+		catchQuiet(`checkBoxGrp -edit -value1 true ikSplineRootOnCurve`);
+}
+
+global proc ikSplineHandleSetCallbacks(string $parent)
+{
+	if (`checkBoxGrp -exists ikSplineRootOnCurve`)
+		catchQuiet(`checkBoxGrp -edit -changeCommand1 ("ikSplineHandlePropCallback \"" + $parent + "\" \"rootOnCurve\"") ikSplineRootOnCurve`);
+}
+
+global proc ikSplineHandleProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true ikSplineHandle;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Auto Create Root Axis" ikSplineRootOnCurve;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Auto Parent Curve" ikSplineAutoParent;
+		intSliderGrp -label "Number of Spans" -min 1 -max 100 ikSplineSpans;
+	setParent ..;
+	ikSplineHandleSetCallbacks($parent);
+}

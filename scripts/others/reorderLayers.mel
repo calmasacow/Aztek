@@ -1,0 +1,27 @@
+// reorderLayers: sorts the display or render layers in the layer editor alphabetically or by their stack
+// order.
+
+global proc reorderLayers(int $alphaOrder)
+{
+	string $type = "Render";
+	if (`tabLayout -exists DisplayLayerUITabLayout` && `tabLayout -query -selectTab DisplayLayerUITabLayout` == "DisplayLayerTab")
+		$type = "Display";
+	string $grid = "LayerEditor" + $type + "LayerLayout";
+	if (!`gridLayout -exists $grid`)
+		return;
+	string $order[] = `gridLayout -query -gridOrder $grid`;
+	if ($alphaOrder) {
+		string $sorted[];
+		for ($item in $order)
+			$sorted[size($sorted)] = $item;
+		$sorted = `sort $sorted`;
+		$order = $sorted;
+	} else {
+		string $reversed[];
+		for ($i = size($order) - 1; $i >= 0; $i--)
+			$reversed[size($reversed)] = $order[$i];
+		$order = $reversed;
+	}
+	for ($i = 0; $i < size($order); $i++)
+		catchQuiet(`gridLayout -edit -position $order[$i] ($i + 1) $grid`);
+}

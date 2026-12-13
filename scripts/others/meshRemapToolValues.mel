@@ -1,0 +1,13 @@
+// meshRemapToolValues: the Mesh Remap tool's property values: its icon and common property page.
+
+global proc meshRemapToolValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|meshRemapTool";
+	catchQuiet(`setParent $parent`);
+	string $icon = "";
+	catchQuiet($icon = `contextInfo -query -image1 $toolName`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "meshRemapTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("meshRemapTool");
+}

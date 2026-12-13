@@ -1,0 +1,61 @@
+// roundCRProperties: the Round tool property sheet: the radius and the tolerance preference or override.
+
+proc roundContextOptions(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	floatSliderGrp -field true -step 0.1 -min 0.0001 -max 5.0 -fieldMinValue 0.00001
+		-fieldMaxValue 100.0 -label "Radius" radiusSlider;
+	floatSliderGrp -edit -changeCommand "roundCRCtx -edit -radiusToUse #1 `currentCtx`" radiusSlider;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+proc roundToleranceProperties(string $parent, string $node)
+{
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	radioButtonGrp -numberOfRadioButtons 2 -label "Tolerance"
+		-label1 "Use Preferences" -label2 "Override" -select 1 commonToleranceOptions;
+	floatSliderGrp -label "Positional" -min 0.0001 -max 1.0 -fieldMinValue 0.00001
+		-fieldMaxValue 1000.0 commonPositionalTolerance;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc roundCRProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $node = "";
+	catchQuiet($node = `roundCRCtx -query -toolNode $context`);
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true roundCR;
+		frameLayout -label "Round Settings" -borderVisible true -collapse false;
+			columnLayout -adjustableColumn true;
+				separator -style "none";
+				string $inner = `setParent -query`;
+				roundContextOptions($inner);
+				roundToleranceProperties($inner, $node);
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	if (`radioButtonGrp -exists commonToleranceOptions`) {
+		radioButtonGrp -edit
+			-on1 "floatSliderGrp -edit -enable false commonPositionalTolerance; roundCRCtx -edit -ugt on `currentCtx`"
+			-on2 "floatSliderGrp -edit -enable true commonPositionalTolerance; roundCRCtx -edit -ugt off `currentCtx`"
+			commonToleranceOptions;
+		int $local = 2;
+		if ($context != "")
+			catchQuiet($local = (`roundCRCtx -query -ugt $context` == 1) ? 1 : 2);
+		radioButtonGrp -edit -select $local commonToleranceOptions;
+		floatSliderGrp -edit -enable ($local == 2) commonPositionalTolerance;
+	}
+	if (`floatSliderGrp -exists commonPositionalTolerance`)
+		floatSliderGrp -edit -changeCommand ("roundCRCtx -edit -tol #1 " + $context + ";") commonPositionalTolerance;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

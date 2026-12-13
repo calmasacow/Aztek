@@ -1,0 +1,10 @@
+// getPluginResource: a plug-in's registered string resource, or an error naming the missing key.
+
+global proc string getPluginResource(string $pluginId, string $stringId)
+{
+	string $fullId = "p_" + $pluginId + "." + $stringId;
+	if (`displayString -exists $fullId`)
+		return `displayString -query -value $fullId`;
+	error ("The plug-in " + $pluginId + " has no resource named " + $stringId + ".");
+	return "";
+}

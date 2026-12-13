@@ -1,0 +1,37 @@
+// createPolyPrismValues: fills the Create Polygon Prism tool property sheet from its context.
+
+global proc createPolyPrismValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyPrismCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyPrismCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyPrismCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyPrismCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyPrismAxis`)
+		optionMenuGrp -edit -select $axis polyPrismAxis;
+	if (`optionMenuGrp -exists polyPrismUVSet`)
+		optionMenuGrp -edit -select $createUVs polyPrismUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changePrismAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyPrismAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyPrismAxis`);
+	catchQuiet(`createPolyPrismCtx -edit -axis $axis $toolName`);
+}
+
+global proc changePrismUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyPrismUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyPrismUVSet`);
+	catchQuiet(`createPolyPrismCtx -edit -createUVs $uv $toolName`);
+}

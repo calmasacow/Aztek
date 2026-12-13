@@ -1,0 +1,23 @@
+// selectToolProperties: the Select tool property sheet: its common, soft selection and reflection settings.
+
+global proc selectToolProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout selectTool;
+		if (`exists commonSelectProperties`)
+			commonSelectProperties(false, false);
+		if (`exists softSelectProperties`)
+			softSelectProperties(true, false);
+		if (`exists reflectionProperties`)
+			reflectionProperties(true, false);
+		if (!`exists commonSelectProperties`) {
+			separator -style "none";
+			text -label "The selection settings are in the tool options." -align "left";
+		}
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

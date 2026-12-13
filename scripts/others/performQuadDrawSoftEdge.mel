@@ -1,0 +1,52 @@
+// performQuadDrawSoftEdge: the Quad Draw Soft Edge option box, its callbacks and its action.
+
+proc quadDrawSoftEdgeSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Quad Draw Soft Edge" -intValue quadDrawSoftEdgeAllSelected 1;
+}
+
+proc string quadDrawSoftEdgeOptions()
+{
+	return " -allSelected " + (`optionVar -query quadDrawSoftEdgeAllSelected`);
+}
+
+proc string quadDrawSoftEdgeHelp()
+{
+	return "Quad Draw Soft Edge";
+}
+
+proc string quadDrawSoftEdgeAssembleCmd()
+{
+	return "quadDrawSoftEdge" + quadDrawSoftEdgeOptions();
+}
+
+global proc performQuadDrawSoftEdgeSetup(string $parent, int $forceFactorySettings)
+{
+	quadDrawSoftEdgeSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true quadDrawSoftEdgeLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query quadDrawSoftEdgeAllSelected` quadDrawSoftEdgeAllCB;
+	setParent ..;
+}
+
+global proc performQuadDrawSoftEdgeCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists quadDrawSoftEdgeAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 quadDrawSoftEdgeAllCB`);
+		optionVar -intValue quadDrawSoftEdgeAllSelected $all;
+	}
+}
+
+global proc string performQuadDrawSoftEdge(int $action)
+{
+	quadDrawSoftEdgeSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = quadDrawSoftEdgeAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return quadDrawSoftEdgeOptions();
+}

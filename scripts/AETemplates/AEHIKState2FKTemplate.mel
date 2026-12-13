@@ -1,0 +1,34 @@
+// AEHIKState2FKTemplate: one body part's FK state row with its world matrix.
+
+global proc HIKState2FKAddControl(string $attrName)
+{
+	string $label = $attrName;
+	if (`exists hikNiceLabel`)
+		$label = hikNiceLabel($attrName);
+	if (`exists isOldRollBone` && isOldRollBone($attrName)) {
+		editorTemplate -suppress $attrName;
+		editorTemplate -suppress ($attrName + "GX");
+		return;
+	}
+	editorTemplate -beginLayout $label -collapse 1;
+	if ($label == $attrName)
+		editorTemplate -addControl $attrName;
+	else
+		editorTemplate -label $label -addControl $attrName;
+	editorTemplate -addControl ($attrName + "GX");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKState2FKTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericHIKLayout`)
+		genericHIKLayout("HIKState2FKAddControl");
+	for ($attr in {"InputCharacterState", "InputCharacterDefinition", "LeftShoulderExtraGX",
+		"RightShoulderExtraGX", "HipsTranslationGX"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

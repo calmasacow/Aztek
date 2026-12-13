@@ -1,0 +1,52 @@
+// performCreateNCloth: the Create nCloth option box, its callbacks and its action.
+
+proc performCreateNClothSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Create nCloth" -intValue createNClothAllSelected 1;
+}
+
+proc string createNClothOptions()
+{
+	return " -allSelected " + (`optionVar -query createNClothAllSelected`);
+}
+
+proc string createNClothHelp()
+{
+	return "Create nCloth";
+}
+
+proc string createNClothAssembleCmd()
+{
+	return "createNCloth" + createNClothOptions();
+}
+
+global proc performCreateNClothSetup(string $parent, int $forceFactorySettings)
+{
+	performCreateNClothSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true createNClothLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query createNClothAllSelected` createNClothAllCB;
+	setParent ..;
+}
+
+global proc performCreateNClothCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists createNClothAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 createNClothAllCB`);
+		optionVar -intValue createNClothAllSelected $all;
+	}
+}
+
+global proc string performCreateNCloth(int $action)
+{
+	performCreateNClothSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = createNClothAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return createNClothOptions();
+}

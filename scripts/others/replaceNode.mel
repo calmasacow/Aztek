@@ -1,57 +1,67 @@
-// replaceNode: swap a node for another, keeping the values and connections whose attribute names match.
+// replaceNode: copies the visible scalar values and destination connections of one node onto another of the
+// same kind.
 
-proc int arrayMatch(string $array[], string $match)
+proc int arrayMatch(string $array[], string $item)
 {
-	for ($item in $array) if ($item == $match) return 1;
-	return 0;
+	return `stringArrayContains $item $array`;
 }
 
-global proc replaceNode(string $originalNode, string $replacementNode)
+// The attribute of a plug, with array indices and everything else after the first dot. listConnections
+// reports short plugs even for a node queried through its full DAG path, so the node's name cannot be
+// used to cut the suffix.
+proc string replaceNodePlugSuffix(string $plug)
 {
-	string $originalAttrs[] = `listAttr -scalar -read -visible $originalNode`;
-	string $replaceAttrs[] = `listAttr -scalar -write -visible $replacementNode`;
+	string $parts[];
+	int $count = `tokenize $plug "." $parts`;
+	if ($count < 2)
+		return "";
+	string $suffix = $parts[1];
+	for ($i = 2; $i < $count; $i++)
+		$suffix += ("." + $parts[$i]);
+	return $suffix;
+}
+
+global proc replaceNode(string $original, string $replacement)
+{
+	if (!`objExists $original` || !`objExists $replacement`)
+		return;
+	string $originalAttrs[] = `listAttr -scalar -read -visible $original`;
+	string $replacementAttrs[] = `listAttr -scalar -write -visible $replacement`;
 	for ($attr in $originalAttrs) {
-		if (arrayMatch($replaceAttrs, $attr)) {
-			float $value = 0;
-			if (catchQuiet($value = `getAttr ($originalNode + "." + $attr)`)) continue;
-			string $nodeAttr = $replacementNode + "." + $attr;
-			int $isDest = 0;
-			int $isLocked = 0;
-			catchQuiet($isDest = `connectionInfo -isDestination $nodeAttr`);
-			catchQuiet($isLocked = `connectionInfo -isLocked $nodeAttr`);
-			if (!$isDest && !$isLocked) catch(`setAttr $nodeAttr $value`);
-		}
+		if (!arrayMatch($replacementAttrs, $attr))
+			continue;
+		string $destination = $replacement + "." + $attr;
+		if (`connectionInfo -isDestination $destination` || `connectionInfo -isLocked $destination`)
+			continue;
+		float $value = 0;
+		if (catchQuiet($value = `getAttr ($original + "." + $attr)`))
+			continue;
+		catchQuiet(`setAttr $destination $value`);
 	}
-	if (`attributeQuery -exists -n $originalNode "binMembership"` && `attributeQuery -exists -n $replacementNode "binMembership"`) {
-		string $membership = `getAttr ($originalNode + ".binMembership")`;
-		catch(`setAttr -type "string" ($replacementNode + ".binMembership") $membership`);
-	}
+	if (`objExists ($original + ".binMembership")` && `objExists ($replacement + ".binMembership")`)
+		catchQuiet(`setAttr -type "string" ($replacement + ".binMembership") (`getAttr ($original + ".binMembership")`)`);
 
-	string $connections[] = `listConnections -source true -destination false -connections true -plugs true $originalNode`;
-	for (int $i = 0; $i < size($connections); $i += 2) {
-		string $originalPlug = $connections[$i];
-		string $srcPlug = $connections[$i + 1];
-		string $replacePlug = substitute($originalNode, $originalPlug, $replacementNode);
-		string $parts[];
-		tokenize($srcPlug, ".", $parts);
-		string $type = "";
-		catchQuiet($type = `nodeType $parts[0]`);
-		if ($type != "lightItem") catch(`connectAttr $srcPlug $replacePlug`);
+	string $incoming[] = `listConnections -source true -destination false -connections true -plugs true $original`;
+	for ($i = 0; $i + 1 < size($incoming); $i += 2) {
+		// listConnections gives the queried plug first: (original.tx, driver.tx). The driver feeds the replacement.
+		string $originalPlug = $incoming[$i];
+		string $driverPlug = $incoming[$i + 1];
+		string $attr = replaceNodePlugSuffix($originalPlug);
+		if ($attr == "" || !`objExists ($replacement + "." + $attr)`)
+			continue;
+		// -force only breaks what feeds the replacement; the original's old input is cut explicitly afterwards.
+		int $connected = catchQuiet(`connectAttr -force $driverPlug ($replacement + "." + $attr)`);
+		if ($connected == 0)
+			catchQuiet(`disconnectAttr $driverPlug $originalPlug`);
 	}
-
-	clear $connections;
-	$connections = `listConnections -source false -destination true -connections true -plugs true $originalNode`;
-	for (int $i = 0; $i < size($connections); $i += 2) {
-		string $originalPlug = $connections[$i];
-		string $dstPlug = $connections[$i + 1];
-		string $parts[];
-		tokenize($dstPlug, ".", $parts);
-		string $type = "";
-		catchQuiet($type = `nodeType $parts[0]`);
-		if ($type != "lightItem") {
-			string $replacePlug = substitute($originalNode, $originalPlug, $replacementNode);
-			catch(`disconnectAttr $originalPlug $dstPlug`);
-			catch(`connectAttr $replacePlug $dstPlug`);
-		}
+	string $outgoing[] = `listConnections -source false -destination true -connections true -plugs true $original`;
+	for ($i = 0; $i + 1 < size($outgoing); $i += 2) {
+		// The same order: (original.tx, sink.tx). What the original drove moves onto the replacement.
+		string $originalPlug = $outgoing[$i];
+		string $sinkPlug = $outgoing[$i + 1];
+		string $attr = replaceNodePlugSuffix($originalPlug);
+		if ($attr == "" || !`objExists ($replacement + "." + $attr)`)
+			continue;
+		catchQuiet(`connectAttr -force ($replacement + "." + $attr) $sinkPlug`);
 	}
 }

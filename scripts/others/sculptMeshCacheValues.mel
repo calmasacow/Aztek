@@ -1,0 +1,34 @@
+// sculptMeshCacheValues: the mesh sculpt cache tool values.
+
+global proc setSculptMeshCacheWireframeColor()
+{
+	int $red = 255;
+	int $green = 255;
+	int $blue = 255;
+	catchQuiet($red = `optionVar -query sculptMeshCacheWireframeR`);
+	catchQuiet($green = `optionVar -query sculptMeshCacheWireframeG`);
+	catchQuiet($blue = `optionVar -query sculptMeshCacheWireframeB`);
+	string $selection[] = `ls -selection`;
+	for ($object in $selection)
+		catchQuiet(`setAttr ($object + ".overrideColor") 0`);
+}
+
+global proc meshSculptBrushInfo(string $mode, string $brushInfo[])
+{
+	string $brush = "";
+	catchQuiet($brush = `optionVar -query ("meshSculptBrush_" + $mode)`);
+	$brushInfo[0] = $brush;
+}
+
+global proc sculptMeshCacheValues(string $toolName)
+{
+	if (`floatSliderGrp -exists meshSculptSize`)
+		floatSliderGrp -edit -value (`optionVar -query meshSculptSize`) meshSculptSize;
+	if (`floatSliderGrp -exists meshSculptStrength`)
+		floatSliderGrp -edit -value (`optionVar -query meshSculptStrength`) meshSculptStrength;
+	int $mirror = 0;
+	catchQuiet($mirror = `optionVar -query sculptMeshCacheMirrorTopology`);
+	if (`checkBoxGrp -exists sculptMirrorCB`)
+		checkBoxGrp -edit -value1 $mirror sculptMirrorCB;
+	setSculptMeshCacheWireframeColor();
+}

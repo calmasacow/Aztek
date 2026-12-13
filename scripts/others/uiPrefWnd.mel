@@ -1,0 +1,6 @@
+// uiPrefWnd: retired; the preferences window replaces the old UI preferences dialog.
+
+global proc uiPrefWnd()
+{
+	warning "The old UI preferences window is obsolete.";
+}

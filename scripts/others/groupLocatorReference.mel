@@ -1,0 +1,21 @@
+// groupLocatorReference: groups a loaded reference under a transform with a locator naming it, and links
+// both nodes to the reference's associated-node slots.
+
+global proc string groupLocatorReference(string $refNode, string $grpName)
+{
+	string $base = $grpName != "" ? $grpName : $refNode;
+	string $groupName = $grpName != "" ? $grpName : $refNode + "group";
+	string $locatorName = $base + "locatorShape";
+
+	string $group = `createNode transform -name $groupName`;
+	string $locator = `createNode locator -name $locatorName`;
+	string $parents[] = `listRelatives -parent $locator`;
+	if (size($parents) > 0)
+		parent $group $parents[0];
+	if (`objExists ($refNode + ".associatedNode[0]")`) {
+		connectAttr ($group + ".message") ($refNode + ".associatedNode[0]");
+		connectAttr ($parents[0] + ".message") ($refNode + ".associatedNode[1]");
+	}
+	select -replace $parents[0];
+	return $locator;
+}

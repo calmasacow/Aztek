@@ -1,0 +1,29 @@
+// objectMoveCommand: places a newly created primitive at the origin or the view centre, according to the
+// primitive placement preference.
+
+global proc objectMoveCommand()
+{
+	optionVar -init false -category "Create.Primitives" -stringValue primitivePlacementRule "AtOrigin";
+	string $rule = `optionVar -query primitivePlacementRule`;
+
+	int $soft = 0;
+	int $symmetric = 0;
+	catchQuiet($soft = `softSelect -query -softSelectEnabled`);
+	catchQuiet($symmetric = `symmetricModelling -query -symmetry`);
+	if ($soft)
+		catchQuiet(`softSelect -edit -softSelectEnabled 0`);
+	if ($symmetric)
+		catchQuiet(`symmetricModelling -edit -symmetry 0`);
+
+	if ($rule == "ViewCenter" && `exists autoPlace`) {
+		float $position[] = `autoPlace`;
+		move $position[0] $position[1] $position[2];
+	} else {
+		move 0 0 0;
+	}
+
+	if ($soft)
+		catchQuiet(`softSelect -edit -softSelectEnabled 1`);
+	if ($symmetric)
+		catchQuiet(`symmetricModelling -edit -symmetry 1`);
+}

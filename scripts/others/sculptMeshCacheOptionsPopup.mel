@@ -1,0 +1,22 @@
+// sculptMeshCacheOptionsPopup: the mesh sculpt cache marking menu.
+
+global proc sculptMeshCacheRestoreTool(string $toolName)
+{
+	if (`exists setToolTo`)
+		catchQuiet(`setToolTo $toolName`);
+}
+
+global proc sculptMeshCacheMirrorTopoPopup()
+{
+	int $mirror = 0;
+	catchQuiet($mirror = `optionVar -query sculptMeshCacheMirrorTopology`);
+	optionVar -intValue sculptMeshCacheMirrorTopology (!$mirror);
+}
+
+global proc sculptMeshCacheOptionsPopup()
+{
+	int $mirror = 0;
+	catchQuiet($mirror = `optionVar -query sculptMeshCacheMirrorTopology`);
+	menuItem -label "Mirror Topology" -checkBox $mirror -command "sculptMeshCacheMirrorTopoPopup" sculptMirrorItem;
+	menuItem -label "Restore Sculpt Tool" -command "sculptMeshCacheRestoreTool \"sculptMeshCacheCtx\"" sculptRestoreItem;
+}

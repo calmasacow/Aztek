@@ -1,0 +1,9 @@
+// proxySwitch: makes a proxy reference the active one, loading it and unloading the old one.
+
+global proc proxySwitch(string $newReference)
+{
+	if (`exists proxyActivate`)
+		proxyActivate($newReference, 1);
+	else
+		warning "Proxy switching is not available in this build.";
+}

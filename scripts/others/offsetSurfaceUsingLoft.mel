@@ -1,0 +1,89 @@
+// offsetSurfaceUsingLoft: offsets each selected NURBS surface by sampling points along its V isoparms,
+// fitting a spline through them and lofting the splines into a new surface.
+
+proc int surfaceOffsetByLoft(string $surface, float $distance, int $samples)
+{
+	int $spansU = `getAttr ($surface + ".spansU")`;
+	int $spansV = `getAttr ($surface + ".spansV")`;
+	int $degreeU = `getAttr ($surface + ".degreeU")`;
+	int $degreeV = `getAttr ($surface + ".degreeV")`;
+	int $formU = `getAttr ($surface + ".formU")`;
+
+	string $info = "";
+	if (catch($info = `createNode surfaceInfo`))
+		return 1;
+	connectAttr ($surface + ".local") ($info + ".is");
+	float $uKnots[];
+	float $vKnots[];
+	catchQuiet($uKnots = `getAttr ($info + ".knotsU")`);
+	catchQuiet($vKnots = `getAttr ($info + ".knotsV")`);
+	delete $info;
+
+	int $firstU = $degreeU - 1;
+	int $lastU = $spansU + $firstU;
+	int $firstV = $degreeV - 1;
+	int $lastV = $spansV + $firstV;
+	string $curves = "";
+	for ($ui = $firstU; $ui < $lastU; $ui++) {
+		int $uLast = ($formU == 2 || $ui < $lastU - 1) ? $samples - 1 : $samples;
+		float $uInterval = $uKnots[$ui + 1] - $uKnots[$ui];
+		for ($us = 0; $us <= $uLast; $us++) {
+			float $u = $uKnots[$ui] + $us * $uInterval / $samples;
+			if ($ui == ($formU == 2 ? $lastU - 1 : $lastU - 1) && $us == $uLast)
+				$u = $uKnots[$lastU];
+			string $command = "curve -degree 1";
+			for ($vi = $firstV; $vi < $lastV; $vi++) {
+				int $vLast = $vi < $lastV - 1 ? $samples - 1 : $samples;
+				float $vInterval = $vKnots[$vi + 1] - $vKnots[$vi];
+				for ($vs = 0; $vs <= $vLast; $vs++) {
+					float $v = $vKnots[$vi] + $vs * $vInterval / $samples;
+					if ($vi == $lastV - 1 && $vs == $vLast)
+						$v = $vKnots[$lastV];
+					float $point[] = `pointOnSurface -u $u -v $v -top false -position $surface`;
+					float $normal[] = `pointOnSurface -u $u -v $v -top false -normal $surface`;
+					float $length = sqrt($normal[0] * $normal[0] + $normal[1] * $normal[1]
+						+ $normal[2] * $normal[2]);
+					float $scale = $length > 0.000001 ? $distance / $length : 0.0;
+					$command += " -position " + ($point[0] + $scale * $normal[0])
+						+ " " + ($point[1] + $scale * $normal[1]) + " " + ($point[2] + $scale * $normal[2]);
+				}
+			}
+			string $line = "";
+			catchQuiet($line = `eval($command)`);
+			if ($line == "")
+				continue;
+			string $fitted[];
+			if (catch($fitted = `fitBspline -constructionHistory 0 -tolerance 0.0001 $line`))
+				$curves += " " + $line;
+			else {
+				$curves += " " + $fitted[0];
+				delete $line;
+			}
+		}
+	}
+	string $loft = "loft -constructionHistory 0 -degree 3" + ($formU == 2 ? " -closed true" : "") + $curves;
+	string $result[];
+	if (catch($result = `eval($loft)`)) {
+		print "The offset surface could not be lofted.\n";
+		return 1;
+	}
+	if (size($result) > 0)
+		print ("Created offset surface " + $result[0] + ".\n");
+	catchQuiet(`eval("delete " + $curves)`);
+	return 0;
+}
+
+global proc offsetSurfaceUsingLoft(float $distance, int $samplesPerSpan)
+{
+	string $surfaces[] = `filterExpand -expand true -selectionMask 34`;
+	if (size($surfaces) == 0) {
+		print "No NURBS surfaces selected.\n";
+		return;
+	}
+	int $samples = $samplesPerSpan < 1 ? 1 : $samplesPerSpan;
+	for ($surface in $surfaces)
+		if (surfaceOffsetByLoft($surface, $distance, $samples)) {
+			print ("Failed to offset " + $surface + ".\n");
+			break;
+		}
+}

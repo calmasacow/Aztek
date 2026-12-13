@@ -1,0 +1,12 @@
+// getSortedRenderPassTypeList: the render pass types a renderer offers, alphabetically. Aztek has no
+// render pass registry, so the list is empty.
+
+global proc string[] getSortedRenderPassTypeList(string $renderer)
+{
+	if (!`exists renderPassRegistry`)
+		return {};
+	if ($renderer == "")
+		$renderer = currentRenderer();
+	string $types[] = `renderPassRegistry -renderer $renderer -supportedRenderPassNames`;
+	return sort($types);
+}

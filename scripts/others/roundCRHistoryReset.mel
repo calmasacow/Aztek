@@ -1,0 +1,15 @@
+// roundCRHistoryReset: the Round tool's history block, its attributes and link, inside the named column.
+
+global proc string roundCRHistoryReset(string $parent, string $node, string $widget)
+{
+	if ($parent != "")
+		setParent $parent;
+	string $column = `columnLayout $widget`;
+	string $current = `setParent -query`;
+	if (`exists roundCRHistoryAttributes`)
+		roundCRHistoryAttributes($current, $node);
+	if (`exists roundCRHistoryLink`)
+		roundCRHistoryLink($current, $node);
+	setParent ..;
+	return $column;
+}

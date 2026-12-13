@@ -1,0 +1,8 @@
+// hypergraphMelFolderMenu: the right-click menu on the MEL folder in the Visor.
+
+global proc hypergraphMelFolderMenu(string $editor, string $menu, string $node)
+{
+	setParent -menu $menu;
+	menuItem -label "Add new disk folder" MelAddNewDiskFolderItem;
+	menuItem -edit -command ("visorAddNewDiskFolder " + $editor) MelAddNewDiskFolderItem;
+}

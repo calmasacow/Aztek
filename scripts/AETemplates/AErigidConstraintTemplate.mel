@@ -1,0 +1,92 @@
+// AErigidConstraintTemplate: the rigid constraint page. The constraint type decides which spring and
+// initial-state rows are live, and the relative-to choice enables its user-defined position.
+
+global proc relativeToControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	editorTemplate -dimControl $nodeName "userDefinedPosition" (`getAttr ($nodeName + ".relativeTo")` != 3);
+}
+
+// The rows each constraint type disables.
+proc string rigidConstraintDimmedRows(int $type)
+{
+	switch ($type) {
+	case 1:
+		return "springStiffness springDamping springRestLength initialOrientation";
+	case 2:
+	case 5:
+		return $type == 5
+			? "interpenetrate springStiffness springDamping springRestLength"
+			: "interpenetrate springStiffness springDamping springRestLength initialOrientation";
+	case 3:
+	case 4:
+		return "springStiffness springDamping springRestLength";
+	case 6:
+	case 7:
+		return "initialPosition initialOrientation";
+	default:
+		return "";
+	}
+}
+
+global proc constraintTypeControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $type = `getAttr ($nodeName + ".constraintType")`;
+	string $dimmed[] = stringToStringArray(rigidConstraintDimmedRows($type), " ");
+	for ($attr in {"interpenetrate", "springStiffness", "springDamping", "springRestLength", "initialPosition", "initialOrientation"})
+		editorTemplate -dimControl $nodeName $attr (`stringArrayContains $attr $dimmed` == 1);
+}
+
+global proc AErigidConstraintTemplate(string $nodeName)
+{
+	editorTemplate -suppress "rigidBody1";
+	editorTemplate -suppress "rigidBody2";
+	editorTemplate -suppress "worldVector";
+
+	editorTemplate -beginScrollLayout;
+
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+
+	editorTemplate -beginLayout ("Rigid Constraint Attributes") -collapse 0;
+	editorTemplate -addControl "constraintType" "constraintTypeControls";
+	editorTemplate -addControl "interpenetrate";
+	editorTemplate -addControl "initialPosition";
+	editorTemplate -addControl "initialOrientation";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "force";
+	editorTemplate -addControl "solverId";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout ("Spring Attributes");
+	editorTemplate -addControl "springStiffness";
+	editorTemplate -addControl "springDamping";
+	editorTemplate -addControl "springRestLength";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout ("Constraint Control");
+	editorTemplate -addControl "constrain";
+	editorTemplate -addControl "relativeTo" "relativeToControls";
+	editorTemplate -addControl "userDefinedPosition";
+	editorTemplate -endLayout;
+
+	for ($attr in {"translate", "rotate", "scale", "shear", "rotateOrder", "rotateAxis", "rotatePivot",
+		"rotatePivotTranslate", "scalePivot", "scalePivotTranslate", "minTransLimit", "maxTransLimit",
+		"minRotLimit", "maxRotLimit", "minScaleLimit", "maxScaleLimit", "geometry", "selectHandle",
+		"displayHandle", "displayRotatePivot", "displayScalePivot", "displayLocalAxis", "dynamics",
+		"showManipDefault"})
+		editorTemplate -suppress $attr;
+
+	if (`exists AEdynBaseTemplate`)
+		AEdynBaseTemplate($nodeName);
+	if (`exists AEdynObjectCommon`)
+		AEdynObjectCommon($nodeName);
+	if (`exists AEdynObjectInclude`)
+		AEdynObjectInclude($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

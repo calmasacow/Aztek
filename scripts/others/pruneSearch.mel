@@ -1,0 +1,29 @@
+// pruneSearch: the history (or future) of an object with the nodes beyond a prune type left out.
+
+global proc string[] pruneSearch(string $object, int $doFuture, string $pruneTypes[])
+{
+	string $batch[];
+	string $candidates[];
+	if ($object != "" && `objExists $object`) {
+		$batch = `listHistory -future $doFuture -levels 1 $object`;
+		$candidates = `listHistory -future $doFuture $object`;
+	}
+	string $next[];
+	string $all[];
+	while (size($batch) > 0) {
+		for ($node in $batch) {
+			if (!`stringArrayContains $node $candidates` || `stringArrayContains $node $all`)
+				continue;
+			$all[size($all)] = $node;
+			if (`stringArrayContains (`nodeType $node`) $pruneTypes`)
+				continue;
+			string $more[] = `listHistory -future $doFuture -levels 1 $node`;
+			for ($newNode in $more)
+				if (!`stringArrayContains $newNode $next` && !`stringArrayContains $newNode $all`)
+					$next[size($next)] = $newNode;
+		}
+		$batch = $next;
+		$next = {};
+	}
+	return $all;
+}

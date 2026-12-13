@@ -1,0 +1,69 @@
+// artAttrProperties: the Attribute Paint tool property sheet and its common controls.
+
+global proc artAttrCreateCommonProperties()
+{
+	radioButtonGrp -numberOfRadioButtons 2 -columnWidth 3 77 -label "Paint Operation"
+		-label1 "Replace" -label2 "Add" artAttrOperRadioButton0;
+	radioButtonGrp -shareCollection artAttrOperRadioButton0 -numberOfRadioButtons 2 -columnWidth 3 77
+		-label "" -label1 "Scale" -label2 "Smooth" artAttrOperRadioButton1;
+	separator -height 10 -style "none";
+	rowColumnLayout -numberOfColumns 2 -columnWidth 1 320 -columnWidth 2 20;
+		floatSliderGrp -field true -label "Value" -columnWidth 3 100 -precision 4 -min 0.0 -max 1.0
+			-value 1.0 -step 0.05 artAttrValueSlider;
+		symbolButton -image "eyeDropper.png" artAttrValuePick;
+	setParent ..;
+	floatFieldGrp -label "Min/Max Value" -numberOfFields 2 -precision 4 -value1 0.0 -value2 1.0
+		artAttrMinMaxValue;
+	separator -height 5 -style "none";
+	checkBoxGrp -numberOfCheckBoxes 2 -label "Clamp" -columnWidth3 131 68 68
+		-labelArray2 "Lower" "Upper" artAttrClampChkBox;
+	floatFieldGrp -label "Clamp Values" -numberOfFields 2 -precision 4 -value1 0.0 -value2 1.0
+		artAttrClampField;
+	separator -height 15 -style "none";
+	rowColumnLayout -numberOfColumns 1 -columnSpacing 1 100 -columnWidth 1 200;
+		button -label "Flood" artAttrFloodButton;
+	setParent ..;
+}
+
+global proc artAttrCreateOperFrame(string $parent, string $currentTool)
+{
+	if ($parent != "")
+		setParent $parent;
+	columnLayout;
+		separator -height 5 -style "none";
+		rowColumnLayout -numberOfColumns 1 -columnSpacing 1 100 -columnWidth 1 200;
+			button -label "No Attribute" artAttrListButton;
+			popupMenu -button 1 artAttrListPopupMenu;
+		setParent ..;
+		separator -height 10 -style "none";
+		artAttrCreateCommonProperties();
+		separator -height 10 -style "none";
+		optionMenuGrp -label "Vector Index" artAttrVectorIdxOptionMenu;
+			menuItem -label "X R" artAttrIdxMenuItem0;
+			menuItem -label "Y G" artAttrIdxMenuItem1;
+			menuItem -label "Z B" artAttrIdxMenuItem2;
+		setParent -menu ..;
+	setParent ..;
+}
+
+global proc artAttrProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true artAttr;
+		frameLayout -label "Brush" -collapsable true -collapse false artAttrBrushFrame;
+			separator -style "none";
+		setParent ..;
+		frameLayout -label "Paint Attributes" -collapsable true -collapse false artAttrOperationFrame;
+			artAttrCreateOperFrame("artAttrOperationFrame", "");
+		setParent ..;
+		frameLayout -label "Stroke" -collapsable true -collapse true artAttrStrokeFrame;
+			separator -style "none";
+		setParent ..;
+		frameLayout -label "Display" -collapsable true -collapse true artAttrDisplayFrame;
+			separator -style "none";
+		setParent ..;
+	setParent ..;
+}

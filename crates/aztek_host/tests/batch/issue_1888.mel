@@ -1,0 +1,159 @@
+// The #1888 batch through the bundled scripts: the R-S utility procedures, from the reset and restore helpers
+// and the tool sheets and menus to the selection helpers, the resource registrars and the set commands.
+
+string $files[] = {
+     "resetFontFieldText", "resetGridToDefault", "resetModelEditor", "resetWire",
+     "resolutionFormats", "resolveInterpenetration", "restoreLastContext",
+     "restoreLastPanelWithFocus", "restoreMainWindowComponents", "retargeterNodesInitStrings",
+     "retimeKeyProperties", "retimeKeyValues", "rigidBodyInterpenetrate", "rollProperties",
+     "rollValues", "rotateFilterScript", "rotateHelperInitStrings", "rotateMarkingMenuImpl",
+     "roundCRHistoryAttributes", "roundCRHistoryLink", "roundCRHistoryReset", "roundCRProperties",
+     "roundCRValues", "roundToolScript", "runupTessellation", "saveAEFilterPreset",
+     "saveComponentMaskToShelf", "saveCurrentPanelLayout", "saveEvalString",
+     "saveInitialStateForSelected", "saveObjectMaskToShelf", "scaleFilterScript",
+     "scaleKeyProperties", "scaleKeyValues", "scaleMarkingMenuImpl", "sceneTimeWarp",
+     "scriptToolProperties", "scriptToolValues", "sculptKeyProperties", "sculptMeshCacheConvertMM",
+     "selPriority", "selPriorityUI", "selectAllInputOutput", "selectAllLayer",
+     "selectKeyRegionProperties", "selectKeyRegionValues", "selectMarkingMenuImpl",
+     "selectReferenceObject", "selectToolOptionsPopup", "selectToolProperties", "selectToolValues",
+     "selectUVBorderComponents", "selectUVFaceOrientationComponents",
+     "selectUVOverlappingComponents", "selectUnmappedFaces", "selectVisibleIsoparms",
+     "selectVisibleSurfaceIsoparms", "selectedChannels", "selectedHairSystemIndices",
+     "selectedSurfaceFlows", "selectedSurfaceFlowsAndSurfaces", "selectiveCvsDisplay",
+     "setActiveLister", "setActiveTabLabel", "setAllMainWindowComponentsVisible",
+     "setAttrEnumResource", "setAttrNiceNameResource", "setCacheEnable", "setCommandLineVisible",
+     "setComponentMask", "setComponentPickMask", "setCurveLengthLock", "setCurveNormalization",
+     "setCustomAttrEnumResource", "setCustomAttrNiceNameResource", "setCutViewVisible",
+     "setDefaultManip", "setDisplaySmoothness", "setExrLayerOverride", "setFalloffSphere",
+     "setFeedbackLineVisible", "setFilterScript", "setHelpLineVisible", "setImageSizePercent",
+     "setKeyProperties", "setKeyValues", "setLineModifierFillObject", "setMainMenubarVisible",
+     "setNClothMapType", "setNClothRestShape", "setNClothStartFromMesh", "setNComponentMapType",
+     "setNewBoneFlexorJoint", "setNodeDefaultsForOldPresets", "setNodeNiceNameResource",
+     "setObjectPickMask", "setPlaybackRangeVisible", "setPluginResource", "setPolyColorKeyframe",
+     "setPresetTmpIcon"
+};
+for ($file in $files)
+    source $file;
+
+window batch1888Win;
+columnLayout batch1888Col;
+menu batch1888Menu;
+tabLayout batch1888Tabs;
+
+optionVar -floatValue gridSpacing 1;
+resetGridToDefault();
+resetModelEditor("persp", "noSuchEditor");
+if ((`resolutionFormats_melToUI("cm")`) != "Centimeters")
+    error "resolutionFormats_melToUI lost the centimetre name";
+circle -n batchWireBase;
+circle -n batchWire;
+delete -constructionHistory batchWireBase;
+delete -constructionHistory batchWire;
+move -r 1 0 0 batchWire;
+select -r batchWire batchWireBase;
+resetWire();
+resolveInterpenetration(0, 0.1, 0.1, 0.1, 0);
+restoreLastContext("noSuchContext");
+restoreLastPanelWithFocus();
+restoreMainWindowComponents();
+
+retimeKeyProperties();
+retimeKeyValues("retimeCtx");
+rollProperties();
+rollValues("rollCtx");
+roundCRProperties();
+roundCRValues("roundCtx");
+if ((`roundToolScript(3)`) != "roundContext")
+    error "roundToolScript lost its tool name";
+scaleKeyProperties();
+scaleKeyValues("scaleCtx");
+scriptToolProperties();
+scriptToolValues("scriptCtx");
+sculptKeyProperties();
+
+setParent -menu batch1888Menu;
+rotateMarkingMenuImpl();
+if ((`popupMenu -query -numberOfItems batch1888Menu`) < 5)
+    error "rotateMarkingMenuImpl filled no menu";
+popupMenu -edit -deleteAllItems batch1888Menu;
+scaleMarkingMenuImpl();
+if ((`popupMenu -query -numberOfItems batch1888Menu`) < 5)
+    error "scaleMarkingMenuImpl filled no menu";
+
+selPriority("rendering");
+if ((`selectPriority -query -light`) != 10)
+    error "selPriority did not weight lights";
+setComponentMask("facet");
+if (!(`selectType -query -objectComponent -facet`))
+    error "setComponentMask lost the facet mask";
+setComponentPickMask("Facet", 0);
+if (`selectType -query -objectComponent -facet`)
+    error "setComponentPickMask left the facet mask on";
+setObjectPickMask("Joint", 0);
+if ((`selectType -query -joint`) != 0)
+    error "setObjectPickMask left the joint mask on";
+
+setAttrEnumResource("batchNode", "md", 1, "Enabled");
+setAttrNiceNameResource("batchNode", "spos", "Start Position");
+setNodeNiceNameResource("batchNode", "Batch Node");
+registerPluginResource("batch1888Plugin", "key", "old");
+setPluginResource("batch1888Plugin", "key", "new");
+if ((`getPluginResource("batch1888Plugin", "key")`) != "new")
+    error "setPluginResource did not replace the value";
+
+polyCube -n batchCube1888;
+select -r batchCube1888;
+setDefaultManip(2);
+if ((`setDisplaySmoothness(2)`) != 1)
+    error "setDisplaySmoothness answered nothing";
+setImageSizePercent(50);
+circle -n batchLockCurve;
+select -r batchLockCurve;
+setCurveLengthLock(1);
+if ((`getAttr batchLockCurve.lockLength`) != 1)
+    error "setCurveLengthLock did not lock the curve";
+
+polyPlane -n batchUVPlane1888 -w 2 -h 2;
+select -r batchUVPlane1888.f[0];
+selectUVBorderComponents({"batchUVPlane1888"}, "facet", 1);
+selectUVFaceOrientationComponents({"batchUVPlane1888"}, 1, 1, 1);
+
+nurbsPlane -n batchIsoSurface1888;
+string $surfaces[] = {"batchIsoSurface1888"};
+string $isoparms[] = {};
+selectVisibleIsoparms($surfaces, $isoparms, 0, 2, 1);
+if (size($isoparms) == 0)
+    error "selectVisibleIsoparms found no isoparms";
+
+string $systems[] = {};
+int $indices[] = selectedHairSystemIndices($systems);
+if (size($indices) != 0)
+    error "selectedHairSystemIndices answered without hair";
+if (size(`selectedSurfaceFlows()`) != 0)
+    error "selectedSurfaceFlows answered without a flow";
+if ((`selectedChannels()`) != 0)
+    error "selectedChannels answered without a Channel Box selection";
+
+sets -n batchPlainSet -empty;
+if ((`setFilterScript("batchPlainSet")`) != 1)
+    error "setFilterScript left out a plain set";
+createNode shadingEngine -n batchFilterSG;
+if ((`setFilterScript("batchFilterSG")`) != 0)
+    error "setFilterScript let a shading group through";
+
+saveEvalString("polyCube");
+global string $gSavedEvalString;
+if ($gSavedEvalString != "polyCube")
+    error "saveEvalString lost the string";
+
+if ((`sceneTimeWarp("select")`) != "")
+    error "sceneTimeWarp found a warp in an empty scene";
+setFeedbackLineVisible(0);
+setCommandLineVisible(0);
+setCutViewVisible(0);
+setHelpLineVisible(0);
+setPlaybackRangeVisible(0);
+setExrLayerOverride("beauty");
+setCacheEnable(1, 1, {"batchCube1888"});
+
+polyCube -n batchConfirmed1888;

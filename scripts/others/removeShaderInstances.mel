@@ -1,0 +1,65 @@
+// removeShaderInstances: gives each object that instances a shader its own copy, so the shader is no longer
+// shared between objects.
+
+global proc removeShaderInstances(string $shader)
+{
+	string $members[] = `sets -query $shader`;
+	if (size($members) == 0)
+		return;
+	string $objects[];
+	string $groups[];
+	for ($member in $members) {
+		string $parts[];
+		tokenize $member "." $parts;
+		int $index = -1;
+		for ($i = 0; $i < size($objects); $i++)
+			if ($objects[$i] == $parts[0]) {
+				$index = $i;
+				break;
+			}
+		if ($index < 0) {
+			$objects[size($objects)] = $parts[0];
+			$groups[size($groups)] = $member;
+		} else {
+			$groups[$index] += " " + $member;
+		}
+	}
+	string $type = "";
+	if (`exists defaultShaderType`)
+		catchQuiet($type = defaultShaderType());
+	if ($type == "")
+		$type = "lambert";
+	int $start = 1;
+	if ($shader == "initialShadingGroup") {
+		warning ("The default shading group cannot be duplicated; new " + $type + " shaders stand in.");
+		$start = 0;
+	}
+	for ($i = $start; $i < size($objects); $i++) {
+		string $newName = $shader + "_" + $i;
+		string $engine = "";
+		catchQuiet($engine = `sets -renderable true -noSurfaceShader true -empty -name $newName`);
+		if ($engine == "")
+			catchQuiet($engine = `createNode shadingEngine -name $newName`);
+		string $shaders[] = {};
+		catchQuiet($shaders = `listConnections -source true -destination false ($shader + ".surfaceShader")`);
+		if ($engine != "" && size($shaders) > 0) {
+			string $copy = "";
+			string $shaderType = `nodeType $shaders[0]`;
+			catchQuiet($copy = `shadingNode -asShader $shaderType -name ($newName + "Shader")`);
+			if ($copy != "") {
+				string $attrs[] = `listAttr -scalar -visible $shaders[0]`;
+				for ($attr in $attrs) {
+					if (!`objExists ($copy + "." + $attr)`)
+						continue;
+					float $value = 0;
+					if (catchQuiet($value = `getAttr ($shaders[0] + "." + $attr)`))
+						continue;
+					catchQuiet(`setAttr ($copy + "." + $attr) $value`);
+				}
+				catchQuiet(`connectAttr -force ($copy + ".outColor") ($engine + ".surfaceShader")`);
+			}
+		}
+		if ($engine != "")
+			catchQuiet(`evalEcho ("sets -forceElement " + $engine + " " + $groups[$i])`);
+	}
+}

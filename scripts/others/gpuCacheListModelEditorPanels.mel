@@ -1,0 +1,18 @@
+// gpuCacheListModelEditorPanels: the model editors with a live view, which a GPU cache preview can draw in.
+
+global proc string[] gpuCacheListModelEditorPanels()
+{
+	string $editors[] = `lsUI -editors -long`;
+	string $result[];
+	for ($editor in $editors) {
+		if (!`objectTypeUI -isType "modelEditor" $editor`)
+			continue;
+		if (!`modelEditor -query -exists $editor`)
+			continue;
+		string $control = `modelEditor -query -control $editor`;
+		if ($control == "" || $control == "NONE" || !`control -query -exists $control`)
+			continue;
+		$result[size($result)] = $editor;
+	}
+	return $result;
+}

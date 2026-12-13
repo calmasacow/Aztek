@@ -1,0 +1,8 @@
+// setTRSResetPivotMode: sets what the transform tools reset their pivots to.
+
+global proc setTRSResetPivotMode(int $mode)
+{
+	optionVar -intValue trsManipsResetPivotMode $mode;
+	if (`exists manipPivot`)
+		catchQuiet(`manipPivot -resetMode $mode`);
+}

@@ -1,0 +1,36 @@
+// useBookmark: connects or disconnects a bookmark set to an editor's main list connection.
+
+global proc useBookmark(string $editor, string $bookmark, int $use)
+{
+	if (!`editor -exists $editor`) {
+		error "The editor " + $editor + " was not found.";
+		return;
+	}
+	int $isSet = 0;
+	catchQuiet($isSet = `sets -query -text $bookmark` != "");
+	if (!$isSet) {
+		error "The bookmark " + $bookmark + " was not found.";
+		return;
+	}
+	string $mainList = "";
+	catchQuiet($mainList = `editor -query -mainListConnection $editor`);
+	// The connection the editor followed before a bookmark took over, kept per editor.
+	string $saved = "useBookmarkMainListConnection_" + $editor;
+	if ($use) {
+		// Only entering bookmark mode saves the editor's own connection: switching from one bookmark to
+		// another must keep the connection the editor had before the first bookmark took over.
+		if (!`optionVar -exists $saved`)
+			optionVar -stringValue $saved $mainList;
+		string $connection = "";
+		catchQuiet($connection = `selectionConnection -object $bookmark -parent $editor`);
+		if ($connection != "")
+			catchQuiet(`editor -edit -mainListConnection $connection $editor`);
+	} else {
+		string $previous = "";
+		if (`optionVar -exists $saved`) {
+			catchQuiet($previous = `optionVar -query $saved`);
+			optionVar -remove $saved;
+		}
+		catchQuiet(`editor -edit -mainListConnection $previous $editor`);
+	}
+}

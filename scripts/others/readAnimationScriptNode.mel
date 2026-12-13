@@ -1,0 +1,9 @@
+// readAnimationScriptNode: retired; the playback range is part of the scene now.
+
+global proc readAnimationScriptNode()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("readAnimationScriptNode", "readAnimationScriptNode.mel");
+	else
+		warning "readAnimationScriptNode is obsolete.";
+}

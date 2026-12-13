@@ -1,0 +1,124 @@
+// The #1891 batch through the bundled scripts: the T-X utility procedures, from the clip and visibility
+// toggles and the tool sheets to the update helpers, the attribute presets, the walk, wire and wrinkle
+// sheets and the transform manipulator and XYZ rotation helpers.
+
+string $files[] = {
+     "toggleClipOffset", "toggleHikFKskeleton", "toggleMainWindowComponents",
+     "toggleMaterialMapping", "toggleMenuBarsInAllPanels", "toggleModelEditorBarsInAllPanels",
+     "toggleVisibilityAndKeepSelection", "trackProperties", "trackValues", "transferToLayer",
+     "translateFilterScript", "translateMarkingMenuImpl", "transplantHair", "trimHistoryAttributes",
+     "trimHistoryReset", "trimToolScript", "trimValues", "tumbleProperties", "tumbleValues",
+     "turnOnAllRayTracing", "turnTextureIntoLayeredTexture", "twoPointArcProperties",
+     "twoPointArcValues", "typeCreateText", "typeTRSToolOptionsPopup", "typeToolInitStrings",
+     "typeUninitPlugin", "ufeMenuProc", "uiPrefWnd", "unLocalizedUIComponentLabel", "unconvert",
+     "unfold3DPluginInitStrings", "uniqueCacheName", "unloadRenderLayerFilters",
+     "unlocalizedFactoryWorkspaceLabel", "unlocalizedPanelLabel", "untrimPreset",
+     "untrimSetOptionVars", "unusedClips", "unusedPoseInterpolatorId", "unusedPoses",
+     "updateAEshowAllButton", "updateBlendShapeEditHUD", "updateCacheSegmentAtCurrentTime",
+     "updateCutViewVisibility", "updateDefaultOutlinerState", "updateFileNodeSwatch",
+     "updateFileTextures", "updateHyperShadeBinList", "updateIKFKState", "updateLayerManagerPopup",
+     "updateLayerStates", "updateLayerUI", "updateMotionTrail", "updateOptionsState",
+     "updatePanelLayoutFromCurrent", "updatePartitionNameWidget", "updatePrefsMenu",
+     "updateRenderOverride", "updateWorldViewEditors", "useBookmark",
+     "useTextureAlphasForTransparency", "uvSetMakeSelectCmd", "validAttrForCurrentPreset",
+     "validNodeTypeAttrForCurrentPreset", "validateShelfName", "verifyWorkspaceFileRule",
+     "visorRemoveDiskFolder", "walkProperties", "walkValues", "warnIfOutputCurvesSelected",
+     "webTutorialNotify", "wireProperties", "wireValues", "wrinkleValues",
+     "writeAnimationScriptNode", "writeIntoSegmentedCache", "xformManipulatorOptionsPopup",
+     "xyzRotation"
+};
+for ($file in $files)
+    source $file;
+
+window batch1891Win;
+columnLayout batch1891Col;
+menu batch1891Menu;
+tabLayout batch1891Tabs;
+
+polyCube -n batchCube1891;
+select -r batchCube1891;
+toggleMainWindowComponents();
+if ((`optionVar -q InExpertUIMode`) != 1)
+    error "toggleMainWindowComponents did not enter expert mode";
+toggleMainWindowComponents();
+if ((`optionVar -q InExpertUIMode`) != 0)
+    error "toggleMainWindowComponents did not leave expert mode";
+toggleMaterialMapping(1);
+toggleMaterialMapping(0);
+toggleMenuBarsInAllPanels(0);
+toggleMenuBarsInAllPanels(1);
+toggleModelEditorBarsInAllPanels(0);
+if ((`optionVar -q collapseIconBarsInPanels`) != 0)
+    error "toggleModelEditorBarsInAllPanels lost the state";
+
+trackProperties();
+trackValues("trackCtx");
+if (!(`floatSliderGrp -exists trackScale`))
+    error "trackProperties made no scale control";
+tumbleProperties();
+tumbleValues("tumbleCtx");
+if (!(`floatSliderGrp -exists tumbleScale`))
+    error "tumbleProperties made no scale control";
+
+setParent -menu batch1891Menu;
+translateMarkingMenuImpl();
+if ((`popupMenu -query -numberOfItems batch1891Menu`) < 5)
+    error "translateMarkingMenuImpl filled no menu";
+popupMenu -edit -deleteAllItems batch1891Menu;
+
+polyCube -n batchRayCube1891;
+turnOnAllRayTracing(1);
+string $rayShapes[] = `listRelatives -shapes batchRayCube1891`;
+if (!(`getAttr ($rayShapes[0] + ".visibleInReflections")`))
+    error "turnOnAllRayTracing did not turn reflections on";
+turnOnAllRayTracing(0);
+
+if ((`translateFilterScript("node", "translateY")`) != 1)
+    error "translateFilterScript missed a translate attribute";
+if ((`translateFilterScript("node", "scaleY")`) != 0)
+    error "translateFilterScript accepted a scale attribute";
+
+typeToolInitStrings();
+if ((`getPluginResource("Type", "kTransformLbl")`) != "Transform")
+    error "typeToolInitStrings lost a string";
+if ((`validateShelfName("GoodShelf")`) != 1)
+    error "validateShelfName rejected a good name";
+if ((`validateShelfName("1Bad")`) != 0)
+    error "validateShelfName accepted a numeral first";
+untrimSetOptionVars(1);
+if ((`optionVar -q untrimHistory`) != 1)
+    error "untrimSetOptionVars did not set the history";
+
+polyCube -n batchUvCube1891;
+select -r batchUvCube1891;
+if (size(`uvSetMakeSelectCmd()`) != 1)
+    error "uvSetMakeSelectCmd lost the selection";
+
+window batchViewWin1891;
+columnLayout batchViewCol1891;
+walkProperties();
+walkValues("walkCtx");
+if (!(`floatSliderGrp -exists walkSpeed`))
+    error "walkProperties made no speed control";
+wireProperties();
+wireValues("wireContext");
+if (!(`floatSliderGrp -exists envelopeSlider`))
+    error "wireProperties made no envelope control";
+
+float $rotation[] = {};
+xyzRotation(0.5, {0, 1, 0}, $rotation);
+if (size($rotation) != 3)
+    error "xyzRotation did not answer three angles";
+
+unloadRenderLayerFilters();
+uiPrefWnd();
+updateAEshowAllButton();
+updateBlendShapeEditHUD();
+updateCutViewVisibility();
+updateDefaultOutlinerState();
+updateHyperShadeBinList();
+updatePartitionNameWidget();
+updatePrefsMenu();
+updateRenderOverride();
+
+polyCube -n batchConfirmed1891;

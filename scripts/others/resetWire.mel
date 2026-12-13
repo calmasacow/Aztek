@@ -1,0 +1,66 @@
+// resetWire: copies a base wire's control vertices and transform back onto the selected wire.
+
+global proc resetWire()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) != 2)
+		return;
+	string $history[] = `listHistory $selection[0]`;
+	if (size($history) > 1) {
+		if (size($history) == 2 && `nodeType $history[0]` == `nodeType $history[1]`) {
+			catchQuiet(`delete -constructionHistory $selection[0]`);
+		} else {
+			string $internal[] = `listHistory -pruneDagObjects true -interestLevel 1`;
+			print "// The wire has construction history: ";
+			for ($node in $internal)
+				print ($node + " ");
+			print "\n";
+			select -replace $selection[0];
+			error "The wire has construction history that cannot be reset.";
+			return;
+		}
+	}
+	int $spans = 0;
+	int $degree = 0;
+	catchQuiet($spans = `getAttr ($selection[1] + ".spans")`);
+	catchQuiet($degree = `getAttr ($selection[1] + ".degree")`);
+	int $count = $spans + $degree;
+	for ($i = 0; $i < $count; $i++) {
+		float $point[] = {};
+		catchQuiet($point = `xform -query -translation ($selection[1] + ".cv[" + $i + "]")`);
+		if (size($point) < 3)
+			continue;
+		string $attribute = $selection[0] + ".cp[" + $i + "].";
+		catchQuiet(`setAttr ($attribute + "xv") $point[0]`);
+		catchQuiet(`setAttr ($attribute + "yv") $point[1]`);
+		catchQuiet(`setAttr ($attribute + "zv") $point[2]`);
+	}
+	string $wireParent[] = `listRelatives -parent $selection[0]`;
+	string $baseParent[] = `listRelatives -parent $selection[1]`;
+	int $same = (size($wireParent) == 0 && size($baseParent) == 0)
+		|| (size($wireParent) == 1 && size($baseParent) == 1 && $wireParent[0] == $baseParent[0]);
+	if (!$same) {
+		if (size($baseParent) == 1)
+			catchQuiet(`parent $selection[0] $baseParent[0]`);
+		else
+			catchQuiet(`parent -world $selection[0]`);
+	}
+	float $translate[] = {};
+	float $rotate[] = {};
+	float $scale[] = {};
+	catchQuiet($translate = `getAttr ($selection[1] + ".translate")`);
+	catchQuiet($rotate = `getAttr ($selection[1] + ".rotate")`);
+	catchQuiet($scale = `getAttr ($selection[1] + ".scale")`);
+	if (size($translate) == 3)
+		catchQuiet(`setAttr ($selection[0] + ".translate") -type "float3" $translate[0] $translate[1] $translate[2]`);
+	if (size($rotate) == 3)
+		catchQuiet(`setAttr ($selection[0] + ".rotate") -type "float3" $rotate[0] $rotate[1] $rotate[2]`);
+	if (size($scale) == 3)
+		catchQuiet(`setAttr ($selection[0] + ".scale") -type "float3" $scale[0] $scale[1] $scale[2]`);
+	if (!$same) {
+		if (size($wireParent) == 1)
+			catchQuiet(`parent $selection[0] $wireParent[0]`);
+		else
+			catchQuiet(`parent -world $selection[0]`);
+	}
+}

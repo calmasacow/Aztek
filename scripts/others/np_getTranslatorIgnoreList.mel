@@ -1,0 +1,10 @@
+// np_getTranslatorIgnoreList: the built-in translators that have their own file rules and so are left out of
+// the translator data list.
+
+global proc string[] np_getTranslatorIgnoreList()
+{
+	return {
+		"mentalRay", "fluidCache", "image", "directory", "plug-in", "editMA", "editMB",
+		"mayaAscii", "mayaBinary", "mel", "OBJ", "Adobe(R) Illustrator(R)", "audio", "move", "EPS"
+	};
+}

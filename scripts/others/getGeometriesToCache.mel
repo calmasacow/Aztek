@@ -1,0 +1,46 @@
+// getGeometriesToCache: the shapes the cache tools may write: the selected shapes, or the shapes under the
+// selected transforms, with hidden shapes left out.
+
+proc int objIsDrawn(string $shape)
+{
+	if (!`objExists ($shape + ".visibility")`)
+		return 1;
+	if (`getAttr ($shape + ".visibility")` == 0)
+		return 0;
+	if (`exists objectLayer`) {
+		string $layer = objectLayer($shape);
+		if ($layer != "" && `objExists $layer` && `getAttr ($layer + ".visibility")` == 0
+			&& `getAttr ($layer + ".enabled")`)
+			return 0;
+	}
+	return 1;
+}
+
+global proc string[] getGeometriesToCache()
+{
+	string $shapes[] = `ls -selection -type shape`;
+	if (size($shapes) == 0) {
+		string $transforms[] = `ls -selection -type transform`;
+		for ($transform in $transforms) {
+			string $children[] = `listRelatives -parent -noIntermediate -shapes $transform`;
+			for ($child in $children) {
+				if (objIsDrawn($child))
+					$shapes[size($shapes)] = $child;
+			}
+		}
+	}
+	// A shape with a cache file brings the rest of that cache's geometry with it.
+	int $fixed = size($shapes);
+	for ($i = 0; $i < $fixed; $i++) {
+		if (!`exists findExistingCaches`)
+			continue;
+		string $caches[] = findExistingCaches($shapes[$i]);
+		for ($cache in $caches) {
+			string $geometries[] = `cacheFile -query -geometry $cache`;
+			for ($geometry in $geometries)
+				if (!`stringArrayContains $geometry $shapes`)
+					$shapes[size($shapes)] = $geometry;
+		}
+	}
+	return $shapes;
+}

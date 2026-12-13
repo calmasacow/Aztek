@@ -310,6 +310,10 @@ fn create_tools_and_option_variables() {
     assert_eq!(int(&mut c, "optionVar -query createMotionFieldExpressionRequest;"), 1);
     run(&mut c, "createNSystem();");
     run(&mut c, "createNewLayer();");
+    let layer = text(&mut c, "optionVar -query createNewLayerLast;");
+    assert!(!layer.is_empty(), "the created layer is recorded");
+    assert!(truthy(&mut c, &format!("objExists \"{layer}\";")));
+    assert_eq!(text(&mut c, &format!("nodeType {layer};")), "displayLayer");
     assert_eq!(int(&mut c, "createNewOverride(\"testCube.tx\", 0);"), 1);
     assert_eq!(int(&mut c, "createNewShelf();"), 0);
     run(&mut c, "createNurbsCircleProperties(); createNurbsCircleValues(\"tool\");");

@@ -1,0 +1,7 @@
+// meshReorderInitStrings: registers the mesh reorder plug-in's localized strings.
+
+global proc meshReorderInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("meshReorder", "meshReorder.pres.mel")`);
+}

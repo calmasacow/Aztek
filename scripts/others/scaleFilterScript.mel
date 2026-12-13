@@ -1,0 +1,8 @@
+// scaleFilterScript: an item filter: whether the attribute is a scale attribute.
+
+global proc int scaleFilterScript(string $nodeName, string $attribute)
+{
+	if ($attribute == "scale" || $attribute == "scaleX" || $attribute == "scaleY" || $attribute == "scaleZ")
+		return 1;
+	return 0;
+}

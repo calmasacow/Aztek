@@ -1,0 +1,44 @@
+// presetSetPressure: sets a stroke pressure slot, blending it with the current brush when brush pressure
+// presets are blended.
+
+proc int isShadingPressureMap(int $mapIndex)
+{
+	return ($mapIndex >= 2 && $mapIndex <= 5) || $mapIndex == 8 || $mapIndex == 9;
+}
+
+global proc presetSetPressure(int $pindex, int $mapping, float $min, float $max)
+{
+	global float $gPresetBrushShadeBlend;
+	global float $gPresetBrushShapeBlend;
+	global int $gPresetBlending;
+	global string $gCreatorWireCtx;
+
+	if ($gPresetBlending && ($gPresetBrushShadeBlend < 0.999 || $gPresetBrushShapeBlend < 0.999)) {
+		string $tool = $gCreatorWireCtx;
+		int $currentMap = 0;
+		float $currentMin = 0.0;
+		float $currentMax = 0.0;
+		if ($pindex >= 1 && $pindex <= 3) {
+			catchQuiet($currentMap = eval("dynWireCtx -query -pressureMap" + $pindex + " " + $tool));
+			catchQuiet($currentMin = eval("dynWireCtx -query -pressureMin" + $pindex + " " + $tool));
+			catchQuiet($currentMax = eval("dynWireCtx -query -pressureMax" + $pindex + " " + $tool));
+		}
+		int $shading = isShadingPressureMap($currentMap);
+		if ($currentMap != $mapping) {
+			if (($shading && $gPresetBrushShadeBlend < 0.5) || (!$shading && $gPresetBrushShapeBlend < 0.5))
+				return;
+			$mapping = $currentMap;
+		} else {
+			float $blend = $shading ? $gPresetBrushShadeBlend : $gPresetBrushShapeBlend;
+			$min = $min * $blend + $currentMin * (1 - $blend);
+			$max = $max * $blend + $currentMax * (1 - $blend);
+		}
+	}
+	if (`exists setStrokePressure`) {
+		catchQuiet(`setStrokePressure $pindex $mapping $min $max`);
+	} else {
+		optionVar -intValue ("strokePressureMap" + $pindex) $mapping;
+		optionVar -floatValue ("strokePressureMin" + $pindex) $min;
+		optionVar -floatValue ("strokePressureMax" + $pindex) $max;
+	}
+}

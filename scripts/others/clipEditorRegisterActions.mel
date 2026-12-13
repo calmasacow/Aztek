@@ -1,0 +1,35 @@
+// clipEditorRegisterActions: registers the clip editor's delete and drop actions.
+
+global proc clipEditorDeleteCmd(string $editor)
+{
+	if (`exists doRemoveClipArgList`)
+		catchQuiet(`doRemoveClipArgList 1 { $editor, "0" }`);
+}
+
+global proc clipDropCmd(string $editor, string $clip, string $character, string $track,
+	string $group, string $startTime)
+{
+	if (`exists getClipScheduler`) {
+		string $scheduler = "";
+		catchQuiet($scheduler = getClipScheduler($clip));
+		if ($scheduler != "") {
+			int $index = 0;
+			catchQuiet($index = getClipIndex($clip, $scheduler));
+			if ($index >= 0) {
+				catchQuiet(`evalEcho("clipSchedule -clipIndex " + $index + " " + $scheduler)`);
+				return;
+			}
+		}
+	}
+	string $command = "clip -copy " + $clip + "; doPasteClipArgList 6 {\"byMapOrNodeName\", \"specify\", \""
+		+ $character + "\", \"0\", \"" + $startTime + "\", \"" + $track + "\", \"" + $group + "\", \"\"}";
+	catchQuiet(`evalEcho($command)`);
+}
+
+global proc clipEditorRegisterActions(string $editor)
+{
+	if (`exists clipEditor` && `clipEditor -exists $editor`) {
+		catchQuiet(`clipEditor -edit -deleteCommand clipEditorDeleteCmd $editor`);
+		catchQuiet(`clipEditor -edit -clipDropCommand clipDropCmd $editor`);
+	}
+}

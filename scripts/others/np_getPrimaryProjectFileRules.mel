@@ -1,0 +1,25 @@
+// np_getPrimaryProjectFileRules: the primary project folders, as label, rule name and value triples.
+
+global proc string[] np_getPrimaryProjectFileRules(int $bUseDefaults)
+{
+	string $rules[] = {
+		"Scenes", "scene", "scenes",
+		"Templates", "templates", "assets",
+		"Images", "images", "images",
+		"Source Images", "sourceImages", "sourceimages",
+		"Render Data", "renderData", "renderData",
+		"Clips", "clips", "clips",
+		"Sound", "sound", "sound",
+		"Scripts", "scripts", "scripts",
+		"Disk Cache", "diskCache", "data",
+		"Movies", "movie", "movies",
+		"Translator Data", "translatorData", "data",
+		"Time Editor", "timeEditor", "Time Editor",
+		"Auto Save", "autoSave", "autosave",
+		"Scene Assembly", "sceneAssembly", "sceneAssembly"
+	};
+	if (!$bUseDefaults)
+		for ($i = 0; $i + 2 < size($rules); $i += 3)
+			catchQuiet($rules[$i + 2] = `workspace -query -fileRuleEntry $rules[$i + 1]`);
+	return $rules;
+}

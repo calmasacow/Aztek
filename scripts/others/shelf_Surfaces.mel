@@ -1,0 +1,37 @@
+// shelf_Surfaces: fills the Surfaces shelf tab with its tool buttons.
+
+global proc shelf_Surfaces()
+{
+    string $commands[] = {
+        "CreateNURBSSphere",
+        "CreateNURBSCube",
+        "CreateNURBSCylinder",
+        "CreateNURBSCone",
+        "CreateNURBSPlane",
+        "CreateNURBSTorus",
+        "Revolve",
+        "Loft",
+        "Planar",
+        "Extrude",
+        "Birail1",
+        "BevelPlus",
+        "ProjectCurveOnSurface",
+        "IntersectSurfaces",
+        "TrimTool",
+        "UntrimSurfaces",
+        "AttachSurfaces",
+        "DetachSurfaces",
+        "OpenCloseSurfaces",
+        "InsertIsoparms",
+        "ExtendSurfaces",
+        "RebuildSurfaces",
+        "SculptGeometryTool",
+        "SurfaceEditingTool"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

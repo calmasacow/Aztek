@@ -1,0 +1,33 @@
+// reparameterizeNurbsCurve: moves a selected NURBS curve's knot range to [start, end]. Aztek's curve nodes do
+// not expose an editable knot range, so the range attributes are written when they exist.
+
+global proc int reparameterizeNurbsCurve(float $startParm, float $endParm)
+{
+	if ($startParm >= $endParm) {
+		error "The start parameter must be smaller than the end parameter.";
+		return 0;
+	}
+	string $selected[] = `ls -selection`;
+	string $curves[] = `filterExpand -expand true -selectionMask 9 $selected`;
+	if (size($curves) == 0) {
+		error "Select a NURBS curve to reparameterize.";
+		return 0;
+	}
+	for ($curve in $curves) {
+		int $done = 0;
+		if (`objExists ($curve + ".minValue")` && `objExists ($curve + ".maxValue")`) {
+			int $failed = 0;
+			if (catch(`setAttr ($curve + ".minValue") $startParm`))
+				$failed = 1;
+			if (!$failed && catch(`setAttr ($curve + ".maxValue") $endParm`))
+				$failed = 1;
+			if (!$failed)
+				$done = 1;
+		}
+		if (!$done) {
+			warning ("The curve " + $curve + " has no editable parameter range.");
+			return 0;
+		}
+	}
+	return 1;
+}

@@ -1,0 +1,82 @@
+// nurbsSurfaceTightBox: prints the tight bounding box of each selected NURBS surface, sampled across U and V.
+
+proc float[] surfaceKnotsOf(string $surface, int $direction)
+{
+	float $knots[];
+	string $info = "";
+	if (catch($info = `createNode surfaceInfo`))
+		return $knots;
+	connectAttr ($surface + ".local") ($info + ".is");
+	catchQuiet($knots = `getAttr ($info + "." + ($direction == 0 ? "knotsU" : "knotsV"))`);
+	delete $info;
+	return $knots;
+}
+
+proc int surfaceTightBox(string $surface, int $samples, float $x[], float $y[], float $z[])
+{
+	float $corner[] = `pointOnSurface -u 0 -v 0 -top true -position $surface`;
+	$x = { $corner[0], $corner[0] };
+	$y = { $corner[1], $corner[1] };
+	$z = { $corner[2], $corner[2] };
+	int $spansU = `getAttr ($surface + ".spansU")`;
+	int $spansV = `getAttr ($surface + ".spansV")`;
+	int $degreeU = `getAttr ($surface + ".degreeU")`;
+	int $degreeV = `getAttr ($surface + ".degreeV")`;
+	float $uKnots[] = surfaceKnotsOf($surface, 0);
+	float $vKnots[] = surfaceKnotsOf($surface, 1);
+	if (size($uKnots) == 0 || size($vKnots) == 0)
+		return 1;
+	int $firstU = $degreeU - 1;
+	int $lastU = $spansU + $firstU;
+	int $firstV = $degreeV - 1;
+	int $lastV = $spansV + $firstV;
+	for ($ui = $firstU; $ui < $lastU; $ui++) {
+		float $uInterval = $uKnots[$ui + 1] - $uKnots[$ui];
+		int $uLast = $ui < $lastU - 1 ? $samples - 1 : $samples;
+		for ($us = 0; $us <= $uLast; $us++) {
+			float $u = $uKnots[$ui] + $us * $uInterval / $samples;
+			if ($ui == $lastU - 1 && $us == $uLast)
+				$u = $uKnots[$lastU];
+			for ($vi = $firstV; $vi < $lastV; $vi++) {
+				float $vInterval = $vKnots[$vi + 1] - $vKnots[$vi];
+				int $vLast = $vi < $lastV - 1 ? $samples - 1 : $samples;
+				for ($vs = 0; $vs <= $vLast; $vs++) {
+					float $v = $vKnots[$vi] + $vs * $vInterval / $samples;
+					if ($vi == $lastV - 1 && $vs == $vLast)
+						$v = $vKnots[$lastV];
+					float $point[] = `pointOnSurface -u $u -v $v -top false -position $surface`;
+					$x[0] = min($x[0], $point[0]);
+					$x[1] = max($x[1], $point[0]);
+					$y[0] = min($y[0], $point[1]);
+					$y[1] = max($y[1], $point[1]);
+					$z[0] = min($z[0], $point[2]);
+					$z[1] = max($z[1], $point[2]);
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+global proc nurbsSurfaceTightBox(int $samplesPerSpan)
+{
+	string $selection[] = `ls -selection`;
+	string $surfaces[] = `filterExpand -expand true -selectionMask 34`;
+	if (size($surfaces) == 0) {
+		print "No NURBS surfaces selected.\n";
+		return;
+	}
+	int $samples = $samplesPerSpan < 1 ? 1 : $samplesPerSpan;
+	for ($surface in $surfaces) {
+		float $x[], $y[], $z[];
+		if (surfaceTightBox($surface, $samples, $x, $y, $z)) {
+			print ("Failed to compute the box for surface " + $surface + "\n");
+			break;
+		}
+		print ("Box for surface " + $surface + ":\n");
+		print ("  X: " + $x[0] + " " + $x[1] + "\n");
+		print ("  Y: " + $y[0] + " " + $y[1] + "\n");
+		print ("  Z: " + $z[0] + " " + $z[1] + "\n");
+	}
+	select -replace $selection;
+}

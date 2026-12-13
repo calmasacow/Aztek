@@ -1,0 +1,21 @@
+// stitchSrfToolScript: makes the Stitch Surface context if missing and enters it; 3 also opens its sheet.
+
+proc createStitchSrfContext(string $tool)
+{
+	if (`exists stitchSurfaceCtx` && !`stitchSurfaceCtx -exists $tool`) {
+		if (`exists rememberCtxSettings`)
+			catchQuiet(`rememberCtxSettings `stitchSurfaceCtx -ch true -cascade true -wt0 1.0 -wt1 0.0 -rpo true -ac true -i1 "stitchSrf.png" $tool``);
+	}
+}
+
+global proc string stitchSrfToolScript(int $setToTool)
+{
+	string $tool = "stitchSrfContext";
+	createStitchSrfContext($tool);
+	catchQuiet(`setToolTo $tool`);
+	if ($setToTool == 3)
+		catchQuiet(`toolPropertyWindow`);
+	else if ($setToTool != 4)
+		warning "The Stitch Surface tool takes 3 or 4.";
+	return $tool;
+}

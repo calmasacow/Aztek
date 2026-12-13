@@ -1,0 +1,23 @@
+// setKeyValues: fills the Set Key sheet from its context.
+
+global proc setKeyValues(string $context)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	int $breakdown = 0;
+	int $preserve = 0;
+	catchQuiet($breakdown = `setKeyCtx -query -breakdown $context`);
+	catchQuiet($preserve = `setKeyCtx -query -preserveTangent $context`);
+	if (`checkBoxGrp -exists setKeyBreakdown`)
+		checkBoxGrp -edit -changeCommand1 ("setKeyCtx -edit -breakdown #1 " + $context)
+			-value1 $breakdown setKeyBreakdown;
+	if (`checkBoxGrp -exists setKeyPreserveTangent`)
+		checkBoxGrp -edit -changeCommand1 ("setKeyCtx -edit -preserveTangent #1 " + $context)
+			-value1 $preserve setKeyPreserveTangent;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($context, "setKeySmall.png", "AddKeys");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("setKey");
+}

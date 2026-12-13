@@ -1,0 +1,17 @@
+// AEHIKState2EffectorTemplate: one effector's state row, its world matrix only.
+
+global proc HIKState2EffectorAddControl(string $nodeName)
+{
+	editorTemplate -beginLayout $nodeName -collapse 1;
+	editorTemplate -label "World Matrix" -addControl ($nodeName + "GX");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKState2EffectorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericEffectorLayout`)
+		genericEffectorLayout("HIKState2EffectorAddControl");
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

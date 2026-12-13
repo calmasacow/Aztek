@@ -1,0 +1,45 @@
+// setStampDensity: changes the stamp density of the selected paint effects brushes, keeping the painted
+// opacity the same by adjusting their transparency.
+
+global proc setStampDensity(float $stampDensity)
+{
+	string $brushes[] = {};
+	if (`exists getSelectedBrushes`)
+		catchQuiet($brushes = getSelectedBrushes());
+	if (size($brushes) == 0) {
+		warning "No paint effects brushes are selected.";
+		return;
+	}
+	for ($brush in $brushes) {
+		float $old = 0.0;
+		float $t1r = 0.0;
+		float $t1g = 0.0;
+		float $t1b = 0.0;
+		float $t2r = 0.0;
+		float $t2g = 0.0;
+		float $t2b = 0.0;
+		catchQuiet($old = `getAttr ($brush + ".stampDensity")`);
+		catchQuiet($t1r = `getAttr ($brush + ".transparency1R")`);
+		catchQuiet($t1g = `getAttr ($brush + ".transparency1G")`);
+		catchQuiet($t1b = `getAttr ($brush + ".transparency1B")`);
+		catchQuiet($t2r = `getAttr ($brush + ".transparency2R")`);
+		catchQuiet($t2g = `getAttr ($brush + ".transparency2G")`);
+		catchQuiet($t2b = `getAttr ($brush + ".transparency2B")`);
+		if ($old > 0 && $stampDensity > 0) {
+			float $ratio = $old / $stampDensity;
+			string $channels[] = { "1R", "1G", "1B", "2R", "2G", "2B" };
+			float $values[] = { $t1r, $t1g, $t1b, $t2r, $t2g, $t2b };
+			for ($i = 0; $i < size($channels); $i++) {
+				float $oldT = $values[$i];
+				float $newT = pow($oldT, $ratio);
+				if ($oldT != 1) {
+					float $incandescence = 0.0;
+					catchQuiet($incandescence = `getAttr ($brush + ".incandescence" + $channels[$i])`);
+					catchQuiet(`setAttr ($brush + ".incandescence" + $channels[$i]) ($incandescence * (1 - $newT) / (1 - $oldT))`);
+				}
+				catchQuiet(`setAttr ($brush + ".transparency" + $channels[$i]) $newT`);
+			}
+		}
+		catchQuiet(`setAttr ($brush + ".stampDensity") $stampDensity`);
+	}
+}

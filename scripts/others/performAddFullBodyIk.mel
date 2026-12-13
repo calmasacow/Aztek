@@ -1,0 +1,51 @@
+// performAddFullBodyIk: the Add Full Body IK option box, its callbacks and its action.
+
+proc performAddFullBodyIkSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Add Full Body IK" -intValue performAddFullBodyIkAllSelected 1;
+}
+
+proc string performAddFullBodyIkOptions()
+{
+	return " -allSelected " + (`optionVar -query performAddFullBodyIkAllSelected`);
+}
+
+proc string performAddFullBodyIkHelp()
+{
+	return "Add Full Body IK";
+}
+
+proc string performAddFullBodyIkAssembleCmd()
+{
+	return "hikFullBodyIk" + performAddFullBodyIkOptions();
+}
+
+global proc addFullBodyIkSetup(string $parent, int $forceFactorySettings)
+{
+	performAddFullBodyIkSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true performAddFullBodyIkLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected" -value1 `optionVar -query performAddFullBodyIkAllSelected` performAddFullBodyIkAllCB;
+	setParent ..;
+}
+
+global proc addFullBodyIkCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists performAddFullBodyIkAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 performAddFullBodyIkAllCB`);
+		optionVar -intValue performAddFullBodyIkAllSelected $all;
+	}
+}
+
+global proc string performAddFullBodyIk(int $action)
+{
+	performAddFullBodyIkSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = performAddFullBodyIkAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return performAddFullBodyIkOptions();
+}

@@ -1,0 +1,7 @@
+// showSoftSelectEnabledMsg: tells the user that soft selection is on.
+
+global proc showSoftSelectEnabledMsg()
+{
+	if (`exists inViewMessage`)
+		catchQuiet(`inViewMessage -message "Soft selection is enabled." -position "topCenter" -dragKill -fade`);
+}

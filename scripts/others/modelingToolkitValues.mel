@@ -1,0 +1,69 @@
+// modelingToolkitValues: fills the Modeling Toolkit's property sheet for the active tool.
+
+proc mtkUpdateLiveValues(string $tool)
+{
+	if (!`exists nexOpt`)
+		return;
+	string $widgets[] = {"_OverlayAppend_CBG", "_OverlayAppendColor_CSG", "_MeshColorOverride_CBG",
+		"_MeshColorOverride_CSG", "_MeshAlpha_CBG", "_MeshAlpha_FSG", "_MeshOffset_CBG",
+		"_MeshOffset_FSG", "_SnapToBackfaces_CBG"};
+	for ($widget in $widgets)
+		if (!`control -exists ($tool + $widget)`)
+			return;
+	int $overlay = `nexOpt -query overlayAppendMesh`;
+	float $colour[] = `nexOpt -query appendMeshColor`;
+	int $override = `nexOpt -query useMeshColorOverride`;
+	float $overrideColour[] = `nexOpt -query meshColorOverride`;
+	int $useAlpha = `nexOpt -query useMeshAlpha`;
+	float $alpha = `nexOpt -query meshAlpha`;
+	int $useOffset = `nexOpt -query useMeshOffset`;
+	float $offset = `nexOpt -query meshOffset`;
+	int $snapBack = `nexOpt -query snapToBackfaces`;
+	checkBoxGrp -edit -value1 $overlay ($tool + "_OverlayAppend_CBG");
+	colorSliderGrp -edit -rgbValue $colour[0] $colour[1] $colour[2] ($tool + "_OverlayAppendColor_CSG");
+	checkBoxGrp -edit -value1 $override ($tool + "_MeshColorOverride_CBG");
+	colorSliderGrp -edit -rgbValue $overrideColour[0] $overrideColour[1] $overrideColour[2] ($tool + "_MeshColorOverride_CSG");
+	checkBoxGrp -edit -value1 $useAlpha ($tool + "_MeshAlpha_CBG");
+	floatSliderGrp -edit -value $alpha -enable $useAlpha ($tool + "_MeshAlpha_FSG");
+	checkBoxGrp -edit -value1 $useOffset ($tool + "_MeshOffset_CBG");
+	floatSliderGrp -edit -value $offset -enable $useOffset ($tool + "_MeshOffset_FSG");
+	checkBoxGrp -edit -value1 $snapBack ($tool + "_SnapToBackfaces_CBG");
+}
+
+global proc modelingToolkitValues(string $toolName)
+{
+	string $name = "modelingToolkit";
+	string $parent = `toolPropertyWindow -query -location` + "|" + $name;
+	catchQuiet(`setParent $parent`);
+
+	string $tool = "";
+	if (`exists nexCtx`)
+		catchQuiet($tool = `nexCtx -query -sm`);
+	if (`tabLayout -exists MTKToolPropertiesTabs`) {
+		int $tab = 0;
+		if ($tool == "cut") $tab = 1;
+		else if ($tool == "quadraw") $tab = 2;
+		else if ($tool == "connect") $tab = 3;
+		else $tab = 4;
+		tabLayout -edit -selectTabIndex $tab MTKToolPropertiesTabs;
+	}
+	if (`exists nexOpt`) {
+		if ($tool == "cut" || $tool == "quadraw" || $tool == "all")
+			mtkUpdateLiveValues($tool == "cut" ? "MultiCut" : "QuadDraw");
+	}
+
+	string $helpTag = $tool == "" ? "ModelingToolkit" : "ModelingToolkit_" + $tool;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect($name);
+	if (`exists toolPropertySetCommon`) {
+		string $icon = "";
+		catchQuiet($icon = `contextInfo -query -image1 $toolName`);
+		toolPropertySetCommon($toolName, $icon, $helpTag);
+	}
+	string $reset = "";
+	catchQuiet($reset = `toolPropertyWindow -query -resetButton`);
+	if ($reset != "" && `button -exists $reset`)
+		button -edit -command ("mtk_initToolOptions(1, \"" + $tool + "\");") $reset;
+	if (`exists dR_updateCommandPanel`)
+		catchQuiet(`dR_updateCommandPanel`);
+}

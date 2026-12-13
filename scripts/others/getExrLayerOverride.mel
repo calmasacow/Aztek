@@ -1,0 +1,9 @@
+// getExrLayerOverride: the EXR layer override set last.
+
+global string $gExrLayerOverride = "";
+
+global proc string getExrLayerOverride()
+{
+	global string $gExrLayerOverride;
+	return $gExrLayerOverride;
+}

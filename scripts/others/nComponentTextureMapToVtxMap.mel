@@ -1,0 +1,10 @@
+// nComponentTextureMapToVtxMap: turns a cloth component's painted texture map into a vertex map.
+
+global proc nComponentTextureMapToVtxMap(string $attr)
+{
+	string $component = getNComponentToEdit(0);
+	if ($component == "")
+		error "Select a cloth component to convert the painted map of.";
+	if (`exists nBase`)
+		catchQuiet(`nBase -edit -textureToVertex $attr $component`);
+}

@@ -1,0 +1,14 @@
+// getUnLocalizedWsComponentLabel: the English name behind a localized workspace component label. The
+// reverse tables are not bundled, so the label answers as it came.
+
+global proc string getUnLocalizedWsComponentLabel(string $localizedLabel)
+{
+	if (`exists unlocalizedPanelLabel`) {
+		string $panel = unlocalizedPanelLabel($localizedLabel);
+		if ($panel != $localizedLabel)
+			return $panel;
+	}
+	if (`exists unLocalizedUIComponentLabel`)
+		return unLocalizedUIComponentLabel($localizedLabel);
+	return $localizedLabel;
+}

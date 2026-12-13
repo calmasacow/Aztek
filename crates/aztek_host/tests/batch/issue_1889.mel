@@ -1,0 +1,132 @@
+// The #1889 batch through the bundled scripts: the S utility procedures, from the project and render setters
+// and the shading relationship sheets to the shelves, the show helpers, the smoothing and snapping tools, the
+// stereo camera, stitch, STL and sub-surface helpers.
+
+string $files[] = {
+     "setProjectFromFileDialog", "setRampAttributeFromOptionVar",
+     "setRenderLayerSystemInModalPanel", "setRenderingEngineInModelPanel", "setRigidKeyframe",
+     "setSculptTargetIndex", "setSelectedHairCurves", "setShelfStyle", "setShelfVisible",
+     "setSmoothSkinInfluence", "setStampDensity", "setState", "setStatusLineVisible",
+     "setTRSOrientJoint", "setTRSResetPivotMode", "setTimeSliderVisible", "setToolboxVisible",
+     "settingsSnapshot", "setupAnimatedDisplacement", "shaderPaintTool",
+     "shadingGeometryRelProperties", "shadingGeometryRelValues", "shadingLightRelProperties",
+     "shadingLightRelValues", "shelfButtonPMO", "shelfStyle", "shelf_Animation", "shelf_Curves",
+     "shelf_Dynamics", "shelf_FX", "shelf_FXCaching", "shelf_General", "shelf_Hair",
+     "shelf_MotionGraphics", "shelf_NCloth", "shelf_Polygons", "shelf_Rigging", "shelf_Sculpting",
+     "shelf_Shelf1", "shelf_Shelf2", "shelf_Surfaces", "shelf_UVEditing",
+     "shouldAppearInNodeCreateUI", "shouldHiliteAfterCompute", "showBatchRender", "showDAGLevel",
+     "showDGLevel", "showHelpURL", "showLayerEditor", "showManip", "showManipOptionsPopup",
+     "showManipProperties", "showManipValues", "showMinorNodes", "showPanelCameraEditor",
+     "showPreloadReferenceEditor", "showSoftSelectEnabledMsg", "shuffleManipHandleIndex",
+     "skinBindProperties", "skinClusterFilterList", "smartDupProperties", "smartDupReset",
+     "smoothParamSurface", "smoothSkinWeightValues", "smoothTangent", "smoothTangentToolScript",
+     "smoothingDisplayToggle", "snapCvsToCvs", "snapTogetherToolProperties",
+     "snapTogetherToolValues", "snappingEditorUpdate", "snappingEditorWin", "softModProperties",
+     "spBirailHistoryAttributes", "spBirailHistoryLink", "spBirailHistoryReset",
+     "spBirailProperties", "spBirailValues", "specifyBlendShapeCallback", "spiralSurface",
+     "stereoCameraCBwrapper", "stereoCameraInitStrings", "stereoCameraMenuScript",
+     "stereoCameraSimpleRig", "stitchAndExplodeShell", "stitchSrfHistoryAttributes",
+     "stitchSrfHistoryLink", "stitchSrfHistoryReset", "stitchSrfProperties", "stitchSrfToolScript",
+     "stitchSrfValues", "stitchSurfacePointsSetOptionVars", "stlExportOptions",
+     "stlImportInitStrings", "stlImportOptions", "stopIprRendering", "storeCaddyAttribPreset",
+     "storeLastAction", "studioTransOptions", "subSurface"
+};
+for ($file in $files)
+    source $file;
+
+optionVar -intValue renderSetupEnable 1;
+setRenderLayerSystemInModalPanel(0);
+if ((`optionVar -q renderSetupEnable`) != 0)
+    error "setRenderLayerSystemInModalPanel lost the option";
+setRenderingEngineInModelPanel("ogs");
+if ((`optionVar -q vp2RenderingEngine`) != "ogs")
+    error "setRenderingEngineInModelPanel lost the engine";
+
+setState("expression", 0);
+setState("all", 1);
+setTRSResetPivotMode(1);
+if ((`optionVar -q trsManipsResetPivotMode`) != 1)
+    error "setTRSResetPivotMode lost the mode";
+
+window batch1889Win;
+columnLayout batch1889Col;
+tabLayout batch1889Tabs;
+global string $gShelfTopLevel = "batch1889Tabs";
+setShelfStyle("iconOnly", "Small");
+
+shelfLayout batch1889Shelf;
+shelf_Animation();
+shelf_Curves();
+shelf_Polygons();
+shelf_Surfaces();
+shelf_UVEditing();
+if ((`shelfLayout -query -numberOfChildren batch1889Shelf`) < 1)
+    error "the shelves made no buttons";
+
+shadingGeometryRelProperties();
+shadingGeometryRelValues("shadingGeometryRelCtx");
+if (!(`radioButtonGrp -exists shadingGeometryMode`))
+    error "shadingGeometryRelProperties made no mode control";
+shadingLightRelProperties();
+shadingLightRelValues("shadingLightRelCtx");
+
+window batchSnapWin;
+columnLayout batchSnapCol;
+snapTogetherToolProperties();
+snapTogetherToolValues("snapTogetherCtx");
+if (!(`checkBoxGrp -exists snapTogetherToolSnapPolygonFace`))
+    error "snapTogetherToolProperties made no face control";
+snappingEditorWin();
+
+smartDupProperties(0);
+smartDupReset();
+if ((`manipOptions -query -enableSmartExtrude`) != 1)
+    error "smartDupReset did not restore Smart Extrude";
+if ((`manipOptions -query -enableSmartDuplicate`) != 1)
+    error "smartDupReset did not restore Smart Duplicate";
+
+storeLastAction("polyCube");
+global string $gLastAction;
+if ($gLastAction != "polyCube")
+    error "storeLastAction lost the action";
+
+string $rig[] = stereoCameraSimpleRig();
+if (size($rig) != 3)
+    error "stereoCameraSimpleRig did not answer three names";
+
+if ((`shouldAppearInNodeCreateUI("mesh")`) != 1)
+    error "shouldAppearInNodeCreateUI hid a mesh";
+if ((`shouldAppearInNodeCreateUI("materialFacade")`) != 0)
+    error "shouldAppearInNodeCreateUI showed a facade";
+
+polyCube -n batchSmart1889;
+select -r batchSmart1889;
+setDefaultManip(2);
+setDisplaySmoothness(2);
+setShelfVisible(0);
+setStatusLineVisible(0);
+setTimeSliderVisible(0);
+setToolboxVisible(0);
+
+nurbsPlane -n batchSmooth1889;
+select -r batchSmooth1889;
+smoothParamSurface(0, 1);
+smoothTangentToolScript(4);
+
+polyCube -n batchSmoothSkin1889;
+smoothSkinWeightValues("batchSmoothSkin1889");
+
+window batchStlWin;
+scrollLayout batchStlScroll;
+if ((`stlExportOptions("batchStlScroll", "post", "Binary=1;linearUnits=0", "saveEvalString")`) != 1)
+    error "stlExportOptions did not post";
+if ((`stlExportOptions("batchStlScroll", "query", "", "saveEvalString")`) != 1)
+    error "stlExportOptions did not query";
+if ((`stlImportOptions("batchStlScroll", "post", "", "saveEvalString")`) != 1)
+    error "stlImportOptions did not post";
+if ((`studioTransOptions("batchStlScroll", "post", "", "saveEvalString")`) != 1)
+    error "studioTransOptions did not post";
+
+stopIprRendering("");
+
+polyCube -n batchConfirmed1889;

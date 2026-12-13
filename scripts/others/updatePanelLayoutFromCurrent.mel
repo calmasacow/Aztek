@@ -1,0 +1,40 @@
+// updatePanelLayoutFromCurrent: copies the current main pane arrangement into a named panel configuration.
+
+global proc updatePanelLayoutFromCurrent(string $whichNamedLayout)
+{
+	global string $gMainPane;
+	string $config = "";
+	if (`exists getPanel`)
+		catchQuiet($config = `getPanel -createWindowLayout $whichNamedLayout`);
+	if ($config == "") {
+		warning ("The panel arrangement " + $whichNamedLayout + " was not found.");
+		return;
+	}
+	if ($gMainPane == "" || !`paneLayout -exists $gMainPane`)
+		return;
+	string $command = "global string $gMainPane; paneLayout -edit -configurationName \"" + $whichNamedLayout + "\" ";
+	int $positions[] = {};
+	catchQuiet($positions = `paneLayout -query -paneSizes $gMainPane`);
+	int $count = size($positions) / 2;
+	for ($i = 0; $i < $count; $i++)
+		$command += "-paneSize " + ($i + 1) + " " + $positions[2 * $i] + " " + $positions[2 * $i + 1] + " ";
+	$command += "$gMainPane;";
+	catchQuiet(`panelConfiguration -edit -configurationScript $command $config`);
+	int $panels = 0;
+	catchQuiet($panels = `paneLayout -query -numberOfPanes $gMainPane`);
+	for ($i = 0; $i < $panels; $i++) {
+		string $control = "";
+		catchQuiet($control = `paneLayout -query -pane1 $gMainPane`);
+		if ($control == "")
+			break;
+		string $panel = "";
+		catchQuiet($panel = `getPanel -containing $control`);
+		if ($panel != "") {
+			string $label = "";
+			string $type = "";
+			catchQuiet($label = `panel -query -label $panel`);
+			catchQuiet($type = `getPanel -typeOf $panel`);
+			catchQuiet(`panelConfiguration -edit -replacePanel ($i + 1) false $label $type "" "" $config`);
+		}
+	}
+}

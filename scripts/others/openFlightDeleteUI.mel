@@ -1,0 +1,10 @@
+// openFlightDeleteUI: removes the Open Flight menu, when one was built.
+
+global string $gMainOpenFlightMenu = "mainOpenFlightMenu";
+
+global proc openFlightDeleteUI()
+{
+	global string $gMainOpenFlightMenu;
+	if ($gMainOpenFlightMenu != "" && `menu -exists $gMainOpenFlightMenu`)
+		deleteUI $gMainOpenFlightMenu;
+}

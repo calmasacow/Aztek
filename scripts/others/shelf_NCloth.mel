@@ -1,0 +1,35 @@
+// shelf_NCloth: fills the NCloth shelf tab with its tool buttons.
+
+global proc shelf_NCloth()
+{
+    string $commands[] = {
+        "doCreateNCloth 0",
+        "makeCollideNCloth",
+        "removeNCloth \\",
+        "displayNClothMesh \\",
+        "InteractivePlayback",
+        "setNClothMapType(\\",
+        "doCreateNConstraint transform 0",
+        "doCreateNConstraint pointToPoint 0",
+        "doCreateNConstraint pointToSurface 0",
+        "doCreateNConstraint slideOnSurface 0",
+        "doCreateNConstraint weldBorders 0",
+        "doCreateNConstraint tearableSurface 0",
+        "doCreateNConstraint collisionExclusion 0",
+        "doCreateNConstraint disableCollision 0",
+        "removeDynamicConstraint \\",
+        "setNComponentMapType(\\",
+        "doCreateNclothCache 4 { \\",
+        "deleteNclothCache",
+        "setCacheEnable 0 0 {}",
+        "setCacheEnable 1 0 {}",
+        "doReplaceNclothCacheFrames 1 1 10 0 1 0 0 \\",
+        "PaintCacheToolOptions"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

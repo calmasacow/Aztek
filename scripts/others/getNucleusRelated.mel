@@ -13,6 +13,8 @@ proc int gNucleusTypeWanted(string $type, string $types[])
 global proc string[] getNucleusRelated(string $nNode, string $types[], string $preferred, int $optional)
 {
 	string $found[];
+	if (!`objExists $nNode`)
+		return $found;
 	$found[size($found)] = $nNode;
 	string $candidates[];
 	catchQuiet($candidates = `listHistory $nNode`);

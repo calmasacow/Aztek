@@ -1,0 +1,67 @@
+// polySelectEditValues: fills the Select/Move Edge or Insert Edge Loop property sheet from its context.
+
+proc polyDuplicateEdgeValues(string $toolName)
+{
+}
+
+proc polySplitRingValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|polySelectEdit";
+	catchQuiet(`setParent $parent`);
+	int $splitType = 0;
+	int $auto = 0;
+	int $equal = 0;
+	int $fixQuads = 0;
+	int $edgeFlow = 0;
+	int $divisions = 0;
+	catchQuiet($splitType = `polySelectEditCtx -query -splitType $toolName`);
+	catchQuiet($auto = `polySelectEditCtx -query -autoComplete $toolName`);
+	catchQuiet($equal = `polySelectEditCtx -query -useEqualMultiplier $toolName`);
+	catchQuiet($fixQuads = `polySelectEditCtx -query -fixQuads $toolName`);
+	catchQuiet($edgeFlow = `polySelectEditCtx -query -insertWithEdgeFlow $toolName`);
+	catchQuiet($divisions = `polySelectEditCtx -query -divisions $toolName`);
+
+	if (`radioButtonGrp -exists selectEditSplitTypeRadio`)
+		radioButtonGrp -edit -select ($splitType == 0 ? 2 : ($splitType == 1 ? 1 : 3)) selectEditSplitTypeRadio;
+	if (`checkBoxGrp -exists selectEditAutoCompleteCheckBox`)
+		checkBoxGrp -edit -value1 $auto selectEditAutoCompleteCheckBox;
+	if (`checkBoxGrp -exists selectEditUseEqualMultiplierCheckBox`)
+		checkBoxGrp -edit -value1 $equal -enable ($splitType == 2) selectEditUseEqualMultiplierCheckBox;
+	if (`checkBoxGrp -exists selectEditFixQuadsCheckBox`)
+		checkBoxGrp -edit -value1 $fixQuads selectEditFixQuadsCheckBox;
+	if (`intSliderGrp -exists selectEditSplitDivisionsSlider`)
+		intSliderGrp -edit -value $divisions -enable ($splitType == 2)
+			-changeCommand ("polySelectEditCtx -edit -divisions #1 " + $toolName) selectEditSplitDivisionsSlider;
+	if (`checkBoxGrp -exists selectEditInsertWithEdgeFlowCheckBox`)
+		checkBoxGrp -edit -value1 $edgeFlow -enable ($splitType != 2)
+			-changeCommand1 ("polySelectEditCtx -edit -insertWithEdgeFlow #1 " + $toolName)
+			selectEditInsertWithEdgeFlowCheckBox;
+	if (`floatSliderGrp -exists selectEditAdjustEdgeFlowSlider`) {
+		float $flow = 1.0;
+		catchQuiet($flow = `polySelectEditCtx -query -adjustEdgeFlow $toolName`);
+		floatSliderGrp -edit -value $flow -enable ($splitType != 2 && $edgeFlow)
+			-changeCommand ("polySelectEditCtx -edit -adjustEdgeFlow #1 " + $toolName)
+			selectEditAdjustEdgeFlowSlider;
+	}
+	if (`floatSliderGrp -exists selectEditSmoothAngleSlider`) {
+		float $smooth = 180.0;
+		catchQuiet($smooth = `polySelectEditCtx -query -smoothingAngle $toolName`);
+		floatSliderGrp -edit -value $smooth
+			-changeCommand ("polySelectEditCtx -edit -smoothingAngle #1 " + $toolName)
+			selectEditSmoothAngleSlider;
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "polySelectEdgeRing.png", "SelectEditPolygonTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polySelectEdit");
+}
+
+global proc polySelectEditValues(string $toolName)
+{
+	int $mode = 0;
+	catchQuiet($mode = `polySelectEditCtx -query -mode $toolName`);
+	if ($mode)
+		polySplitRingValues($toolName);
+	else
+		polyDuplicateEdgeValues($toolName);
+}

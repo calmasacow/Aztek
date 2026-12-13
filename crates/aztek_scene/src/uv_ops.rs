@@ -2235,7 +2235,8 @@ pub fn register(c: &mut Commands<Session>) {
                 })
             },
         )
-        .positional("angle, then UVs, faces or meshes"),
+        .positional("angle, then UVs, faces or meshes")
+        .flag(f("allSelected", "all", ArgType::Bool, Value::Null, "The Rotate UVs option box passes it; the selected UVs are rotated either way.")),
     );
 }
 
