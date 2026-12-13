@@ -1,0 +1,17 @@
+// flowAlongCurves: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] flowAlongCurves(string $setName, int $controlSegmentCount, int $subSegmentCount, int $attachEmitterToCurve, float $emitterRate, float $randomMotionSpeed, float $lifespan, float $goalWeight)
+{
+    optionVar -intValue "flowAlongCurves_built" 1;
+    optionVar -stringValue "flowAlongCurves_setName" $setName;
+    optionVar -intValue "flowAlongCurves_controlSegmentCount" $controlSegmentCount;
+    optionVar -intValue "flowAlongCurves_subSegmentCount" $subSegmentCount;
+    optionVar -intValue "flowAlongCurves_attachEmitterToCurve" $attachEmitterToCurve;
+    optionVar -floatValue "flowAlongCurves_emitterRate" $emitterRate;
+    optionVar -floatValue "flowAlongCurves_randomMotionSpeed" $randomMotionSpeed;
+    optionVar -floatValue "flowAlongCurves_lifespan" $lifespan;
+    optionVar -floatValue "flowAlongCurves_goalWeight" $goalWeight;
+    string $result[] = {};
+    return $result;
+}

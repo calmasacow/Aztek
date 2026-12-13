@@ -1,0 +1,17 @@
+// doCreatePoseArgList: makes a pose on the one current character.
+global proc doCreatePoseArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doCreatePoseArgList takes a pose name first.";
+        return;
+    }
+    string $name = $args[0];
+    string $characters[] = `ls -selection -type "character"`;
+    if (size($characters) == 0 && `exists currentCharacters`)
+        catchQuiet($characters = currentCharacters());
+    if (size($characters) != 1) {
+        error "Select exactly one character to make a pose on.";
+        return;
+    }
+    catchQuiet(`eval("pose -name \"" + $name + "\" " + $characters[0])`);
+}

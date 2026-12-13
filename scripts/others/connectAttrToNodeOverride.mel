@@ -1,0 +1,7 @@
+// connectAttrToNodeOverride: the drag-and-drop hook for a plug dropped on a node. Returning 1 lets the normal
+// behaviour run.
+
+global proc int connectAttrToNodeOverride(string $srcNodeAndAttr, string $dstNode)
+{
+	return 1;
+}

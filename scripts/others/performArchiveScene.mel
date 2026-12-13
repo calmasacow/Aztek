@@ -1,0 +1,51 @@
+// performArchiveScene: the Archive Scene option box, its callbacks and its action.
+
+proc performArchiveSceneSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Archive Scene" -intValue performArchiveSceneAllSelected 1;
+}
+
+proc string performArchiveSceneOptions()
+{
+	return " -allSelected " + (`optionVar -query performArchiveSceneAllSelected`);
+}
+
+proc string performArchiveSceneHelp()
+{
+	return "Archive Scene";
+}
+
+proc string performArchiveSceneAssembleCmd()
+{
+	return "archiveScene" + performArchiveSceneOptions();
+}
+
+global proc archiveSceneSetup(string $parent, int $forceFactorySettings)
+{
+	performArchiveSceneSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true performArchiveSceneLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected" -value1 `optionVar -query performArchiveSceneAllSelected` performArchiveSceneAllCB;
+	setParent ..;
+}
+
+global proc archiveSceneCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists performArchiveSceneAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 performArchiveSceneAllCB`);
+		optionVar -intValue performArchiveSceneAllSelected $all;
+	}
+}
+
+global proc string performArchiveScene(int $action)
+{
+	performArchiveSceneSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = performArchiveSceneAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return performArchiveSceneOptions();
+}

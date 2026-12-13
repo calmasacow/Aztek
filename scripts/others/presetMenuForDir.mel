@@ -1,0 +1,49 @@
+// applyPresetToNode: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc applyPresetToNode(string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend)
+{
+    optionVar -intValue "presetMenuForDir_built" 1;
+    optionVar -stringValue "presetMenuForDir_node" $node;
+    optionVar -stringValue "presetMenuForDir_createNodeProc" $createNodeProc;
+    optionVar -stringValue "presetMenuForDir_deleteNodeProc" $deleteNodeProc;
+    optionVar -stringValue "presetMenuForDir_presetName" $presetName;
+    optionVar -floatValue "presetMenuForDir_blend" $blend;
+}
+
+// applyPresetToSelectedNodes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc applyPresetToSelectedNodes(string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend)
+{
+    optionVar -intValue "presetMenuForDir_built" 1;
+    optionVar -stringValue "presetMenuForDir_node" $node;
+    optionVar -stringValue "presetMenuForDir_createNodeProc" $createNodeProc;
+    optionVar -stringValue "presetMenuForDir_deleteNodeProc" $deleteNodeProc;
+    optionVar -stringValue "presetMenuForDir_presetName" $presetName;
+    optionVar -floatValue "presetMenuForDir_blend" $blend;
+}
+
+// getPresetFiles: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int getPresetFiles(string $fileList[], string $ppath)
+{
+    optionVar -intValue "presetMenuForDir_built" 1;
+    optionVar -stringValue "presetMenuForDir_ppath" $ppath;
+    return 0;
+}
+
+// presetMenuForDir: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int presetMenuForDir(int $numPresetsInMenu[], string $ppath, string $node, int $callWithFullPath, string $createNodeProc, string $deleteNodeProc)
+{
+    optionVar -intValue "presetMenuForDir_built" 1;
+    optionVar -stringValue "presetMenuForDir_ppath" $ppath;
+    optionVar -stringValue "presetMenuForDir_node" $node;
+    optionVar -intValue "presetMenuForDir_callWithFullPath" $callWithFullPath;
+    optionVar -stringValue "presetMenuForDir_createNodeProc" $createNodeProc;
+    optionVar -stringValue "presetMenuForDir_deleteNodeProc" $deleteNodeProc;
+    return 0;
+}

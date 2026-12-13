@@ -1,0 +1,97 @@
+// ArrayMapperWnd: the array mapper dialog: map a particle array attribute from a ramp.
+
+global string $gArrayMapperObject = "";
+global string $gArrayMapperAttr = "";
+global string $attrLongNameList[];
+global string $attrNiceNameList[];
+
+proc string niceNameToLongName(string $niceName)
+{
+	global string $attrLongNameList[];
+	global string $attrNiceNameList[];
+	for ($i = 0; $i < size($attrNiceNameList); $i++)
+		if ($attrNiceNameList[$i] == $niceName)
+			return $attrLongNameList[$i];
+	return $niceName;
+}
+
+proc storeAttrName(string $longName, string $niceName)
+{
+	global string $attrLongNameList[];
+	global string $attrNiceNameList[];
+	for ($i = 0; $i < size($attrLongNameList); $i++)
+		if ($attrLongNameList[$i] == $longName) {
+			$attrNiceNameList[$i] = $niceName;
+			return;
+		}
+	$attrLongNameList[size($attrLongNameList)] = $longName;
+	$attrNiceNameList[size($attrNiceNameList)] = $niceName;
+}
+
+proc string getAttrNiceName(string $node, string $longName)
+{
+	string $name = $longName;
+	catchQuiet($name = `attributeName -nice ($node + "." + $longName)`);
+	return $name;
+}
+
+global proc makeMonochromRampAMW(string $node, string $attribute)
+{
+	string $doubleArrays[] = {};
+	catchQuiet($doubleArrays = `particle -query -ppd $node`);
+	int $isDouble = `stringArrayContains $attribute $doubleArrays`;
+	if (!$isDouble)
+		return;
+	string $sources[] = {};
+	catchQuiet($sources = `listConnections -source true -destination false ($node + "." + $attribute)`);
+	if (size($sources) == 0)
+		return;
+	string $compute[] = {};
+	catchQuiet($compute = `listConnections -source true -destination false ($sources[0] + ".computeNode")`);
+	if (size($compute) == 0)
+		return;
+	string $ramp = $compute[0];
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[0].color") -type double3 1 1 1`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[1].color") -type double3 0.5 0.5 0.5`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[2].color") -type double3 0 0 0`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[1].position") 0.5`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[2].position") 1.0`);
+}
+
+global proc okayAMW(string $window, string $rowLayout)
+{
+	global string $gArrayMapperObject;
+	global string $gArrayMapperAttr;
+	string $command = "";
+	if (`exists arrayMapper`)
+		$command = "arrayMapper -target " + $gArrayMapperObject + " -destAttr " + $gArrayMapperAttr;
+	if ($command != "")
+		catchQuiet(`evalEcho($command)`);
+	catchQuiet(`window -edit -visible false $window`);
+}
+
+global proc ArrayMapperWnd(string $node, string $attribute, string $rowLayout)
+{
+	global string $gArrayMapperObject;
+	global string $gArrayMapperAttr;
+	string $window = "ArrayMapperWnd";
+	if (!`window -exists $window`) {
+		window -title "Create Ramp Options" -widthHeight 400 400 -retain $window;
+		formLayout workLyt;
+		text -label ("Destination: " + $attribute) headerTxt;
+		optionMenu -label "Input U" uSourceOM;
+			menuItem -label "None";
+		optionMenu -label "Input V" vSourceOM;
+			menuItem -label "None";
+			optionMenu -edit -select 2 vSourceOM;
+		optionMenu -label "Map To" mapOM;
+			menuItem -label "None";
+			menuItem -label "New Ramp";
+			optionMenu -edit -select 2 mapOM;
+		button -label "OK" -width 100 -height 26 -command ("okayAMW " + $window + " " + $rowLayout) okBtn;
+		button -label "Cancel" -width 100 -height 26 -command ("window -edit -visible false " + $window) cancelBtn;
+	}
+	$gArrayMapperObject = $node;
+	$gArrayMapperAttr = $attribute;
+	showWindow $window;
+}

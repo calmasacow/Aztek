@@ -1,0 +1,129 @@
+// artAttrBlendShapeCallback: the Blend Shape paint tool's settings. It switches the painted target, keys the target
+// weights and refreshes the other Artisan sections.
+
+global string $artBlendShapeCurrentTarget = "";
+
+proc int blendShapeTargetIndexes(string $target)
+{
+    int $result[] = {0, -1};
+    if ($target == "" || !`objExists $target`)
+        return $result;
+    string $shape = $target;
+    string $parents[] = `listRelatives -parent $target`;
+    if (!size($parents))
+        return $result;
+    string $base = $parents[0];
+    string $targets[] = `listConnections -destination false -source true ($base + ".weight")`;
+    int $position = 0;
+    for ($candidate in $targets) {
+        if ($candidate == $target)
+            break;
+        $position++;
+    }
+    $result[0] = 1;
+    $result[1] = $position;
+    return $result;
+}
+
+global proc artBlendShapeSelectTarget(string $artCommand, string $target)
+{
+    global string $artBlendShapeCurrentTarget;
+
+    if (`textScrollList -exists blendShapeTargetList`) {
+        if ($target == "") {
+            string $picked[] = `textScrollList -query -selectItem blendShapeTargetList`;
+            if (size($picked))
+                $target = $picked[0];
+        } else {
+            textScrollList -edit -selectItem $target blendShapeTargetList;
+            int $index[] = `textScrollList -query -selectIndexedItem blendShapeTargetList`;
+            if (size($index))
+                textScrollList -edit -showIndexedItem $index[0] blendShapeTargetList;
+        }
+    }
+    $artBlendShapeCurrentTarget = $target;
+
+    string $attr = "";
+    catchQuiet($attr = `eval($artCommand + " -q -asl `currentCtx`")`);
+    string $tokens[];
+    if (`tokenize $attr "." $tokens` == 3) {
+        string $nodeType = $tokens[0];
+        string $nodeName = $tokens[1];
+        int $parallel = 0;
+        catchQuiet($parallel = `getAttr ($nodeName + ".parallelBlender")`);
+        if ($parallel) {
+            $attr = $nodeType + "." + $nodeName + "." + (`endsWith $target "weights"` ? "weights" : "paintTargetWeights");
+        } else {
+            $attr = $nodeType + "." + $nodeName + "." + (($nodeName == $target) ? "weights" : "paintTargetWeights");
+        }
+    }
+    catchQuiet(`eval($artCommand + " -e -pas \"" + $attr + "\" `currentCtx`")`);
+}
+
+global proc artKeyFrameTargetWtsAttr(string $artCommand)
+{
+    string $picked[] = `ls -selection`;
+    if (!size($picked)) {
+        warning "Select the shapes whose blend shape weights to key.";
+        return;
+    }
+
+    string $attr = "";
+    catchQuiet($attr = `eval($artCommand + " -q -attrSelected `currentCtx`")`);
+    string $tokens[];
+    if (`tokenize $attr "." $tokens` < 2)
+        return;
+    string $blendShape = $tokens[1];
+    if (!`objExists $blendShape`)
+        return;
+
+    int $group = 0;
+    string $destinations[] = `listConnections -source false -destination true -connections true $blendShape`;
+    for ($plug in $destinations) {
+        string $parts[];
+        tokenize $plug ".[]" $parts;
+        for (int $i = 0; $i < size($parts); $i++) {
+            if ($parts[$i] != "outputGeometry")
+                continue;
+            string $inputs[] = `listConnections $plug`;
+            if (size($inputs) && $inputs[0] == $picked[0] && $i + 1 < size($parts))
+                $group = $parts[$i + 1];
+        }
+    }
+
+    int $where[] = `blendShapeTargetIndexes $artBlendShapeCurrentTarget`;
+    string $key = "inputTarget[" + $group + "]";
+    if ($where[0] == 1)
+        $key += ".weights";
+    else if ($where[1] >= 0)
+        $key += ".inputTargetGroup[" + $where[1] + "].targetWeights";
+    else
+        $key += ".normalizationGroup[" + (-$where[1]) + "].normalizationWeights";
+    catchQuiet(`setKeyframe -attribute $key $blendShape`);
+}
+
+global proc artisanKeyFrameCallback(string $artCommand, string $target)
+{
+    if (`button -exists artKeyFrameTargetWtsButton`)
+        button -edit -command ("artKeyFrameTargetWtsAttr \"" + $artCommand + "\"") artKeyFrameTargetWtsButton;
+}
+
+global proc artAttrBlendShapeCallback(string $artCommand)
+{
+    string $context = `currentCtx`;
+    string $tool = `contextInfo -class $context`;
+
+    if (`exists artisanBrushCallback`)
+        catchQuiet(`artisanBrushCallback $artCommand $tool`);
+    if (`exists artAttrCommonCallback`)
+        catchQuiet(`artAttrCommonCallback $artCommand $tool`);
+    artisanKeyFrameCallback($artCommand, $tool);
+    if (`exists artisanStrokeCallback`)
+        catchQuiet(`artisanStrokeCallback $artCommand $tool`);
+    if (`exists artisanPressureCallback`)
+        catchQuiet(`artisanPressureCallback $artCommand $tool`);
+    if (`exists artisanAttrMapCallback`)
+        catchQuiet(`artisanAttrMapCallback $artCommand $tool`);
+    if (`exists artisanDisplayCallback`)
+        catchQuiet(`artisanDisplayCallback $artCommand $tool`);
+}

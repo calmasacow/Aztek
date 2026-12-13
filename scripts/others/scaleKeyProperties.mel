@@ -1,0 +1,22 @@
+// scaleKeyProperties: the Scale Keys tool property sheet: the type and whether the selected keys scale.
+
+global proc scaleKeyProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout scaleKey;
+		frameLayout -collapsable true -collapse false -label "Scale Key Settings" scaleKeyFrame;
+			columnLayout scaleKeyOptions;
+				separator -style "none";
+				radioButtonGrp -numberOfRadioButtons 2 -label "Type"
+					-label1 "Manipulator" -label2 "Gestural" scaleKeyOption;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Scale Selected Keys"
+					scaleKeyScaleSelectedKeysGrp;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

@@ -794,14 +794,17 @@ fn register_scene(c: &mut Commands<Session>) {
             crate::anim_time::set_time_unit(&crate::anim_time::default_time_unit());
             s.graph.clear();
             // Display preferences belong to the app, not the scene.
-            // Display preferences, optionVars' defaults and the project belong to the app, not the scene.
+            // Display preferences, optionVars' defaults and the project belong to the app, not the scene. So does what
+            // makePaintable registered: a plug-in registers its maps once, when it loads.
             let display = std::mem::take(&mut s.extras.display_pref);
             let meta = std::mem::take(&mut s.extras.option_var_meta);
             let workspace = std::mem::take(&mut s.extras.workspace);
+            let paintable = std::mem::take(&mut s.extras.more.paintable);
             s.extras = Default::default();
             s.extras.display_pref = display;
             s.extras.option_var_meta = meta;
             s.extras.workspace = workspace;
+            s.extras.more.paintable = paintable;
             crate::anim::set_frame(&mut s.graph, crate::anim::range().min);
             s.mark_saved();
             Ok(Value::Null)

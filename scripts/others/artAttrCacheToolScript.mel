@@ -1,0 +1,23 @@
+// artAttrCacheToolScript: the cache weights paint tool. It makes the cacheFile per-point weights paintable, makes the
+// tool's context when it is not there, and puts the tool up. It answers the context name.
+global proc string artAttrCacheToolScript(int $setToTool)
+{
+    string $tool = "artAttrCacheContext";
+    makePaintable -activateAll false;
+    makePaintable -activate true "cacheFile" "perPtWeights";
+    int $there = 0;
+    catchQuiet($there = `artAttrCtx -exists $tool`);
+    if (!$there) {
+        string $current = "";
+        catchQuiet($current = `currentCtx`);
+        if ($current != "")
+            catchQuiet(`rememberCtxSettings $current`);
+        catchQuiet(`artAttrCtx -image1 "attrPaint.png" -whichTool "cacheFileWeights" $tool`);
+    }
+    catchQuiet(`setToolTo $tool`);
+    if ($setToTool == 3)
+        catchQuiet(`toolPropertyWindow`);
+    else if ($setToTool != 4)
+        warning "artAttrCacheToolScript: the argument must be 3 (show the property window) or 4 (just select the tool).";
+    return $tool;
+}

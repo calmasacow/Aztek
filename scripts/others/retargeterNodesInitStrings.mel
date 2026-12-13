@@ -1,0 +1,7 @@
+// retargeterNodesInitStrings: registers the retargeter nodes plug-in's localized strings.
+
+global proc retargeterNodesInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("retargeterNodes", "retargeterNodes.pres.mel")`);
+}

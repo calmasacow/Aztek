@@ -1,0 +1,217 @@
+// performTextureViewCheckerMapOptions: the UV editor checker-map settings.
+source getOptionBox;
+
+proc string textureWindowPanelName()
+{
+	string $panels[] = `getPanel -sty polyTexturePlacementPanel`;
+	if (size($panels) > 0) return $panels[0];
+	return "";
+}
+
+proc setCheckerOptionVars(int $force)
+{
+	optionVar -init $force -category "UV Editor.Checker Map"
+		-iv tvCheckerColorModeOptVar 0
+		-fv tvCheckerColor1rOptVar 1 -fv tvCheckerColor1gOptVar 1 -fv tvCheckerColor1bOptVar 1
+		-fv tvCheckerColor2rOptVar 0 -fv tvCheckerColor2gOptVar 0 -fv tvCheckerColor2bOptVar 0
+		-iv tvCheckerGradientOverlayOptVar 1
+		-fv tvCheckerGradient1rOptVar 1 -fv tvCheckerGradient1gOptVar 1 -fv tvCheckerGradient1bOptVar 1
+		-fv tvCheckerGradient2rOptVar 0 -fv tvCheckerGradient2gOptVar 0 -fv tvCheckerGradient2bOptVar 0
+		-iv tvCheckerResOptVar 6 -iv tvCheckerResCustomOptVar 64 -iv tvCheckerTileLabelOptVar 1
+		-fv tvCheckerTileLabelColorrOptVar 1 -fv tvCheckerTileLabelColorgOptVar 1 -fv tvCheckerTileLabelColorbOptVar 1;
+}
+
+global proc tvCheckerSetup(string $parent, int $forceFactorySettings)
+{
+	setParent $parent;
+	setCheckerOptionVars($forceFactorySettings);
+	if (`radioButtonGrp -exists tvCheckerColorModeCustom`)
+		radioButtonGrp -e -select 1 tvCheckerColorModeCustom;
+	if (`colorSliderGrp -exists tvCheckerColor1`)
+		colorSliderGrp -e -rgb `optionVar -q tvCheckerColor1rOptVar` `optionVar -q tvCheckerColor1gOptVar` `optionVar -q tvCheckerColor1bOptVar` tvCheckerColor1;
+	if (`colorSliderGrp -exists tvCheckerColor2`)
+		colorSliderGrp -e -rgb `optionVar -q tvCheckerColor2rOptVar` `optionVar -q tvCheckerColor2gOptVar` `optionVar -q tvCheckerColor2bOptVar` tvCheckerColor2;
+	if (`checkBoxGrp -exists tvCheckerGradientOverlay`)
+		checkBoxGrp -e -value1 `optionVar -q tvCheckerGradientOverlayOptVar` tvCheckerGradientOverlay;
+	if (`colorSliderGrp -exists tvCheckerGradient1`)
+		colorSliderGrp -e -rgb `optionVar -q tvCheckerGradient1rOptVar` `optionVar -q tvCheckerGradient1gOptVar` `optionVar -q tvCheckerGradient1bOptVar` tvCheckerGradient1;
+	if (`colorSliderGrp -exists tvCheckerGradient2`)
+		colorSliderGrp -e -rgb `optionVar -q tvCheckerGradient2rOptVar` `optionVar -q tvCheckerGradient2gOptVar` `optionVar -q tvCheckerGradient2bOptVar` tvCheckerGradient2;
+	if (`optionMenuGrp -exists tvCheckerRes`)
+		optionMenuGrp -e -select `optionVar -q tvCheckerResOptVar` tvCheckerRes;
+	if (`intSliderGrp -exists tvCheckerResCustom`)
+		intSliderGrp -e -value `optionVar -q tvCheckerResCustomOptVar` tvCheckerResCustom;
+	if (`checkBoxGrp -exists tvCheckerTileLabel`)
+		checkBoxGrp -e -value1 `optionVar -q tvCheckerTileLabelOptVar` tvCheckerTileLabel;
+	if (`colorSliderGrp -exists tvCheckerTileLabelColor`)
+		colorSliderGrp -e -rgb `optionVar -q tvCheckerTileLabelColorrOptVar` `optionVar -q tvCheckerTileLabelColorgOptVar` `optionVar -q tvCheckerTileLabelColorbOptVar` tvCheckerTileLabelColor;
+}
+
+global proc tvCheckerCallback(string $parent, int $doIt)
+{
+	setParent $parent;
+	if (`radioButtonGrp -exists tvCheckerColorModeCustom`)
+		optionVar -iv tvCheckerColorModeOptVar ((`radioButtonGrp -q -select tvCheckerColorModeCustom` > 0) ? 0 : 1);
+	if (`colorSliderGrp -exists tvCheckerColor1`) {
+		float $c[] = `colorSliderGrp -q -rgb tvCheckerColor1`;
+		optionVar -fv tvCheckerColor1rOptVar $c[0]; optionVar -fv tvCheckerColor1gOptVar $c[1]; optionVar -fv tvCheckerColor1bOptVar $c[2];
+	}
+	if (`colorSliderGrp -exists tvCheckerColor2`) {
+		float $c[] = `colorSliderGrp -q -rgb tvCheckerColor2`;
+		optionVar -fv tvCheckerColor2rOptVar $c[0]; optionVar -fv tvCheckerColor2gOptVar $c[1]; optionVar -fv tvCheckerColor2bOptVar $c[2];
+	}
+	if (`checkBoxGrp -exists tvCheckerGradientOverlay`)
+		optionVar -iv tvCheckerGradientOverlayOptVar `checkBoxGrp -q -value1 tvCheckerGradientOverlay`;
+	if (`colorSliderGrp -exists tvCheckerGradient1`) {
+		float $c[] = `colorSliderGrp -q -rgb tvCheckerGradient1`;
+		optionVar -fv tvCheckerGradient1rOptVar $c[0]; optionVar -fv tvCheckerGradient1gOptVar $c[1]; optionVar -fv tvCheckerGradient1bOptVar $c[2];
+	}
+	if (`colorSliderGrp -exists tvCheckerGradient2`) {
+		float $c[] = `colorSliderGrp -q -rgb tvCheckerGradient2`;
+		optionVar -fv tvCheckerGradient2rOptVar $c[0]; optionVar -fv tvCheckerGradient2gOptVar $c[1]; optionVar -fv tvCheckerGradient2bOptVar $c[2];
+	}
+	if (`optionMenuGrp -exists tvCheckerRes`) optionVar -iv tvCheckerResOptVar `optionMenuGrp -q -select tvCheckerRes`;
+	if (`intSliderGrp -exists tvCheckerResCustom`) optionVar -iv tvCheckerResCustomOptVar `intSliderGrp -q -value tvCheckerResCustom`;
+	if (`checkBoxGrp -exists tvCheckerTileLabel`) optionVar -iv tvCheckerTileLabelOptVar `checkBoxGrp -q -value1 tvCheckerTileLabel`;
+	if (`colorSliderGrp -exists tvCheckerTileLabelColor`) {
+		float $c[] = `colorSliderGrp -q -rgb tvCheckerTileLabelColor`;
+		optionVar -fv tvCheckerTileLabelColorrOptVar $c[0]; optionVar -fv tvCheckerTileLabelColorgOptVar $c[1]; optionVar -fv tvCheckerTileLabelColorbOptVar $c[2];
+	}
+	if ($doIt) {
+		performTextureViewCheckerMapOptions 0;
+		if (`exists addToRecentCommandQueue`) addToRecentCommandQueue "performTextureViewCheckerMapOptions 0" "TextureViewCheckerMap";
+	}
+}
+
+global proc onCheckerColorModeChanged()
+{
+	if (!`radioButtonGrp -exists tvCheckerColorModeCustom`) return;
+	int $on = `radioButtonGrp -q -select tvCheckerColorModeCustom` > 0;
+	for ($ctrl in {"tvCheckerColor1", "tvCheckerColor2", "tvCheckerGradient1", "tvCheckerGradient2"})
+		if (`colorSliderGrp -exists $ctrl`) colorSliderGrp -e -enable $on $ctrl;
+}
+
+global proc onCheckerResChanged()
+{
+	if (!`optionMenuGrp -exists tvCheckerRes` || !`intSliderGrp -exists tvCheckerResCustom`) return;
+	intSliderGrp -e -enable (`optionMenuGrp -q -select tvCheckerRes` == 11) tvCheckerResCustom;
+}
+
+proc string checkerAssembleCmd()
+{
+	setCheckerOptionVars(0);
+	int $res = `optionVar -q tvCheckerResOptVar`;
+	int $density = 1;
+	if ($res <= 10) $density = pow(2, $res);
+	else if ($res == 11) $density = `optionVar -q tvCheckerResCustomOptVar`;
+	string $cmd = "textureWindow -edit"
+		+ " -checkerColorMode " + `optionVar -q tvCheckerColorModeOptVar`
+		+ " -checkerColor1 " + `optionVar -q tvCheckerColor1rOptVar` + " " + `optionVar -q tvCheckerColor1gOptVar` + " " + `optionVar -q tvCheckerColor1bOptVar`
+		+ " -checkerColor2 " + `optionVar -q tvCheckerColor2rOptVar` + " " + `optionVar -q tvCheckerColor2gOptVar` + " " + `optionVar -q tvCheckerColor2bOptVar`
+		+ " -cgo " + `optionVar -q tvCheckerGradientOverlayOptVar`
+		+ " -checkerGradient1 " + `optionVar -q tvCheckerGradient1rOptVar` + " " + `optionVar -q tvCheckerGradient1gOptVar` + " " + `optionVar -q tvCheckerGradient1bOptVar`
+		+ " -checkerGradient2 " + `optionVar -q tvCheckerGradient2rOptVar` + " " + `optionVar -q tvCheckerGradient2gOptVar` + " " + `optionVar -q tvCheckerGradient2bOptVar`
+		+ " -checkerDensity " + $density
+		+ " -checkerDrawTileLabels " + `optionVar -q tvCheckerTileLabelOptVar`
+		+ " -checkerTileLabelColor " + `optionVar -q tvCheckerTileLabelColorrOptVar` + " " + `optionVar -q tvCheckerTileLabelColorgOptVar` + " " + `optionVar -q tvCheckerTileLabelColorbOptVar`;
+	string $panel = textureWindowPanelName();
+	if ($panel != "") $cmd += " " + $panel;
+	return $cmd;
+}
+
+global proc tvCheckerMapOptions()
+{
+	if (`exists getOptionBox`) {
+		string $layout = `getOptionBox`;
+		setParent $layout;
+		setOptionBoxCommandName("tvChecker");
+		catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+		waitCursor -state 1;
+		string $parent = `formLayout`;
+		string $frame = `frameLayout -label "Settings" -cl 0 -cll 0`;
+		columnLayout;
+			radioButtonGrp -numberOfRadioButtons 1 -label "Checker Map Color Mode" -label1 "2 Color" -select 1 tvCheckerColorModeCustom;
+			columnLayout -columnAlign "right" -cat "left" 85;
+				colorSliderGrp -label "Checker 1" -enable 1 -rgb 1 1 1 tvCheckerColor1;
+				colorSliderGrp -label "Checker 2" -enable 1 -rgb 0 0 0 tvCheckerColor2;
+			setParent ..;
+			columnLayout -columnAlign "right" -cat "left" 15;
+				checkBoxGrp -label1 "Gradient Overlay" -numberOfCheckBoxes 1 -value1 1
+					-offCommand1 "colorSliderGrp -e -enable 0 tvCheckerGradient1; colorSliderGrp -e -enable 0 tvCheckerGradient2"
+					-onCommand1 "colorSliderGrp -e -enable 1 tvCheckerGradient1; colorSliderGrp -e -enable 1 tvCheckerGradient2"
+					tvCheckerGradientOverlay;
+			setParent ..;
+			columnLayout -columnAlign "right" -cat "left" 85;
+				colorSliderGrp -label "Gradient 1" -enable 1 -rgb 1 1 1 tvCheckerGradient1;
+				colorSliderGrp -label "Gradient 2" -enable 1 -rgb 0 0 0 tvCheckerGradient2;
+			setParent ..;
+			radioButtonGrp -numberOfRadioButtons 1 -shareCollection tvCheckerColorModeCustom -label "" -label1 "Multi Color" tvCheckerColorModeMulti;
+			optionMenuGrp -label "Resolution" -cc "onCheckerResChanged" tvCheckerRes;
+				for ($r in {"2","4","8","16","32","64","128","256","512","1024"}) menuItem -label $r;
+				menuItem -label "Custom";
+			intSliderGrp -label "" -enable 0 -minValue 1 -maxValue 1024 -fieldMinValue 1 -fieldMaxValue 99999999 -value 32 tvCheckerResCustom;
+			checkBoxGrp -label "Tile Label" -numberOfCheckBoxes 1 tvCheckerTileLabel;
+			colorSliderGrp -label "Tile Label Color" -enable 1 -rgb 1 1 1 tvCheckerTileLabelColor;
+		setParent ..;
+		setParent ..;
+		formLayout -e -af $frame "top" 5 -af $frame "left" 5 -af $frame "right" 5 -an $frame "bottom" $parent;
+		scriptJob -parent tvCheckerRes -event "texWindowEditorCheckerDensityChanged" "callbackTexWindowEditorCheckerDensityChanged";
+		waitCursor -state 0;
+		catchQuiet(`setUITemplate -popTemplate`);
+		if (`exists getOptionBoxApplyBtn`) button -e -visible 1 -command ("tvCheckerCallback " + $parent + " 1") `getOptionBoxApplyBtn`;
+		if (`exists getOptionBoxSaveBtn`) button -e -visible 0 -command ("tvCheckerCallback " + $parent + " 0") `getOptionBoxSaveBtn`;
+		if (`exists getOptionBoxResetBtn`) button -e -visible 0 -command ("tvCheckerSetup " + $parent + " 1") `getOptionBoxResetBtn`;
+		setOptionBoxTitle "Checker Map Options";
+		setOptionBoxHelpTag "UVTextureEditorCheckerMap";
+		tvCheckerSetup($parent, 0);
+		showOptionBox();
+		return;
+	}
+	// No option box in the host: a small standalone window keeps the same controls.
+	if (`window -exists tvCheckerWin`) deleteUI tvCheckerWin;
+	window -title "Checker Map Options" tvCheckerWin;
+	columnLayout;
+		radioButtonGrp -numberOfRadioButtons 1 -label "Color Mode" -label1 "2 Color" -select 1 tvCheckerColorModeCustom;
+		colorSliderGrp -label "Checker 1" -rgb 1 1 1 tvCheckerColor1;
+		colorSliderGrp -label "Checker 2" -rgb 0 0 0 tvCheckerColor2;
+		checkBoxGrp -label1 "Gradient Overlay" -value1 1 tvCheckerGradientOverlay;
+		colorSliderGrp -label "Gradient 1" -rgb 1 1 1 tvCheckerGradient1;
+		colorSliderGrp -label "Gradient 2" -rgb 0 0 0 tvCheckerGradient2;
+		optionMenuGrp -label "Resolution" -cc "onCheckerResChanged" tvCheckerRes;
+			for ($r in {"2","4","8","16","32","64","128","256","512","1024"}) menuItem -label $r;
+			menuItem -label "Custom";
+		intSliderGrp -label "Custom" -enable 0 -minValue 1 -maxValue 1024 -value 32 tvCheckerResCustom;
+		checkBoxGrp -label1 "Tile Label" tvCheckerTileLabel;
+		colorSliderGrp -label "Tile Label Color" -rgb 1 1 1 tvCheckerTileLabelColor;
+		button -label "Apply" -command "tvCheckerCallback(\"tvCheckerWin\", 1)";
+		setParent ..;
+	tvCheckerSetup("tvCheckerWin", 0);
+	showWindow tvCheckerWin;
+}
+
+global proc string performTextureViewCheckerMapOptions(int $action)
+{
+	string $cmd = "";
+	if ($action == 0) { $cmd = checkerAssembleCmd(); evalEcho($cmd); }
+	else if ($action == 1) tvCheckerMapOptions();
+	else if ($action == 2) $cmd = checkerAssembleCmd();
+	return $cmd;
+}
+
+global proc callbackTexWindowEditorCheckerDensityChanged()
+{
+	string $panel = textureWindowPanelName();
+	int $density = 0;
+	if ($panel != "") catchQuiet($density = `textureWindow -q -checkerDensity $panel`);
+	int $res = `optionVar -q tvCheckerResOptVar`;
+	int $known = 1;
+	for ($i = 1; $i <= 10; $i++) if ($density == pow(2, $i) && $res == $i) $known = 0;
+	if ($known) {
+		if (`optionMenuGrp -exists tvCheckerRes`) optionMenuGrp -e -select 11 tvCheckerRes;
+		optionVar -iv tvCheckerResOptVar 11;
+		if (`intSliderGrp -exists tvCheckerResCustom`) {
+			intSliderGrp -e -enable 1 -value $density tvCheckerResCustom;
+		}
+		optionVar -iv tvCheckerResCustomOptVar $density;
+	}
+}

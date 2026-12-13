@@ -1,0 +1,26 @@
+// doBlendShapeAddSelectionAsCombinationTarget: adds the selected meshes as targets and makes the last one the driven
+// target of a combination shape, with the others as its drivers.
+global proc doBlendShapeAddSelectionAsCombinationTarget(int $combineMethod, int $targetType, string $transformName)
+{
+    string $blendShape = "";
+    catchQuiet($blendShape = getBlendShapeForAddTarget());
+    if ($blendShape == "") {
+        error "Select a blend shape in the Shape Editor first.";
+        return;
+    }
+    int $newTargets[] = doBlendShapeAddSelectionAsTarget($blendShape, 1, $targetType, $transformName, 0, 1);
+    if (size($newTargets) < 2) {
+        if (size($newTargets) == 1)
+            catchQuiet(`blendShapeDeleteTargetGroup $blendShape $newTargets[0]`);
+        error "A combination shape needs at least two new targets.";
+        return;
+    }
+    int $driven = $newTargets[size($newTargets) - 1];
+    intArrayRemoveAtIndex(size($newTargets) - 1, $newTargets);
+    string $cmd = "combinationShape -bs " + $blendShape + " -cti " + $driven + " -cm " + $combineMethod;
+    for ($driver in $newTargets) {
+        if ($driver != $driven)
+            $cmd += " -dti " + $driver;
+    }
+    catchQuiet(`eval $cmd`);
+}

@@ -1,0 +1,19 @@
+// specifyBlendShapeCallback: enables the blend shape list and name field when the user picks a specific node.
+
+global proc specifyBlendShapeCallback(int $val)
+{
+	if (`optionMenuGrp -exists bsList`)
+		optionMenuGrp -edit -enable $val bsList;
+	if (`textFieldGrp -exists bsNode`)
+		textFieldGrp -edit -enable $val bsNode;
+	if ($val == 1 && `optionMenuGrp -exists bsList`) {
+		int $items = 0;
+		catchQuiet($items = `optionMenuGrp -query -numberOfItems bsList`);
+		if ($items == 1) {
+			string $name = "";
+			catchQuiet($name = `optionMenuGrp -query -value bsList`);
+			if ($name != "" && $name != "No Blend Shape Selected")
+				catchQuiet(`textFieldGrp -edit -text $name bsNode`);
+		}
+	}
+}

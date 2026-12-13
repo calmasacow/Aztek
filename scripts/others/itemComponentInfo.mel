@@ -1,0 +1,26 @@
+// Split a component string into its node and component parts.
+
+global proc int itemComponentInfo(string $item, string $info[])
+{
+    string $buffer[];
+    int $count = `tokenize $item ".[]" $buffer`;
+    $info[0] = $buffer[0];
+    if ($count == 1)
+        return 6;
+    if ($count >= 3)
+    {
+        $info[1] = $buffer[2];
+        string $kind = $buffer[1];
+        if ($kind == "vtx")
+            return 2;
+        if ($kind == "e")
+            return 3;
+        if ($kind == "f")
+            return 4;
+        if ($kind == "pt")
+            return 7;
+        if ($kind == "map")
+            return 5;
+    }
+    return 0;
+}

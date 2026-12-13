@@ -1,0 +1,86 @@
+// hikLiveConnectionUI: the HumanIK live connection window and its update helpers.
+
+global proc string cleanCharacterName(string $character)
+{
+	return substituteAllString($character, ":", "_");
+}
+
+global proc buildSendUpdateButtons(string $characters[])
+{
+	// The send-update buttons are made by the HumanIK live connection panel; the host has no textButton.
+	for ($character in $characters)
+		optionVar -stringValue ("hikLiveSend_" + $character) $character;
+}
+
+global proc buildLiveCheckBoxes(string $characters[])
+{
+	for ($character in $characters)
+		if (`exists checkBox`) {
+			int $live = 0;
+			catchQuiet($live = `optionVar -query ("hikLive_" + $character)`);
+			catchQuiet(`checkBox -label ("Live " + cleanCharacterName($character)) -value $live`);
+		}
+}
+
+global proc buildIPLabels(string $characters[])
+{
+	for ($character in $characters)
+		if (`exists text`)
+			catchQuiet(`text -label ("Address: " + cleanCharacterName($character))`);
+}
+
+global proc string getColumnChild(string $layout, int $childIndex)
+{
+	string $children[] = {};
+	catchQuiet($children = `columnLayout -query -childArray $layout`);
+	return $childIndex >= 0 && $childIndex < size($children) ? $children[$childIndex] : "";
+}
+
+global proc setUIState(string $character, int $UIline, string $sendColumn, string $activeColumn,
+	int $remotelyAvailable)
+{
+	if (`exists textButton` && `textButton -exists $sendColumn`)
+		catchQuiet(`textButton -edit -enable $remotelyAvailable $sendColumn`);
+	if (`exists text` && `text -exists $activeColumn`)
+		catchQuiet(`text -edit -label ($remotelyAvailable ? "Connected" : "Offline") $activeColumn`);
+}
+
+proc buildLiveConnectionLayout()
+{
+	columnLayout -adjustableColumn true hikLiveConnectionLayout;
+		text -label "HumanIK Live Connection" hikLiveTitle;
+		columnLayout hikLiveCharacterList;
+		setParent ..;
+	setParent ..;
+}
+
+proc buildLiveConnectionTool()
+{
+	if (`window -exists hikLiveConnectionWin`)
+		return;
+	window -title "HumanIK Live Connection" -widthHeight 360 260 hikLiveConnectionWin;
+	buildLiveConnectionLayout();
+	showWindow hikLiveConnectionWin;
+}
+
+global proc hikUpdateLiveConnectionUI()
+{
+	if (`window -exists hikLiveConnectionWin`) {
+		int $enabled = 0;
+		catchQuiet($enabled = `optionVar -query hikLiveConnectionEnabled`);
+		if (`text -exists hikLiveTitle`)
+			text -edit -label ($enabled ? "HumanIK Live Connection: On" : "HumanIK Live Connection: Off") hikLiveTitle;
+	}
+}
+
+global proc hikEnableDisableLiveConnectionButton(int $enable, string $specificCharacter)
+{
+	optionVar -intValue hikLiveConnectionEnabled $enable;
+	hikUpdateLiveConnectionUI();
+}
+
+global proc hikShowLiveConnectionTool()
+{
+	buildLiveConnectionTool();
+	hikUpdateLiveConnectionUI();
+}

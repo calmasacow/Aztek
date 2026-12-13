@@ -1,0 +1,29 @@
+// setTRSOrientJoint: applies the joint orientation page's settings to the Move tool's joint options.
+
+global proc setTRSOrientJoint(string $parent, int $what[], string $tool)
+{
+	if ($parent != "")
+		setParent $parent;
+	if (size($what) > 0) {
+		if ($what[0] == 0 && `exists manipMoveOrientJointPrefs`)
+			catchQuiet(`manipMoveOrientJointPrefs $parent`);
+		else if ($what[0] == 1 && `exists jointOrientWorldSelected`)
+			catchQuiet(`jointOrientWorldSelected $parent`);
+		else if ($what[0] == 2 && `exists jointOrientPrimarySelected`)
+			catchQuiet(`jointOrientPrimarySelected $parent`);
+		else if ($what[0] == 3 && `exists jointOrientSecondarySelected`)
+			catchQuiet(`jointOrientSecondarySelected $parent`);
+	}
+	int $state = 0;
+	catchQuiet($state = `checkBoxGrp -query -value1 orientJointCheckBox`);
+	string $axes[] = {};
+	if (`exists jointOrientGetOrientAxes`)
+		catchQuiet(`jointOrientGetOrientAxes($parent, $axes)`);
+	if (size($axes) >= 2) {
+		catchQuiet(`manipMoveContext -edit -orientJointEnabled $state $tool`);
+		catchQuiet(`manipMoveContext -edit -orientJoint $axes[0] $tool`);
+		catchQuiet(`manipMoveContext -edit -secondaryAxisOrient $axes[1] $tool`);
+		if (size($axes) > 2)
+			catchQuiet(`manipMoveContext -edit -autoOrientSecondary $axes[2] $tool`);
+	}
+}

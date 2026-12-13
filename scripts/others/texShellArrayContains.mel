@@ -1,0 +1,21 @@
+// texShellArrayContains: whether a UV belongs to the shell described by a list of UVs and ranges.
+global proc int texShellArrayContains(string $uvCoord, string $shellArray[])
+{
+    if (size($shellArray) == 0) return 0;
+    string $parts[]; tokenize($uvCoord, ".", $parts);
+    string $object = $parts[0];
+    int $id = (int)`match "[0-9]+" $parts[1]`;
+    string $first[]; tokenize($shellArray[0], ".", $first);
+    if ($object != $first[0]) return 0;
+    for ($entry in $shellArray) {
+        if (`match ":" $entry` == "") {
+            if (`strcmp $uvCoord $entry` == 0) return 1;
+        } else {
+            string $range = `match "\[[0-9:]+\]" $entry`;
+            $range = `match "[0-9:]+" $range`;
+            string $ends[]; tokenize($range, ":", $ends);
+            if ($id >= (int)$ends[0] && $id <= (int)$ends[1]) return 1;
+        }
+    }
+    return 0;
+}

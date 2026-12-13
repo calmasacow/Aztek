@@ -1,0 +1,23 @@
+// panZoomValues: drive the Pan/Zoom settings page from a context's zoom scale and mode.
+source getOptionBox;
+
+global proc panZoomValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "camPanZoom.png", "PanZoomTool")`);
+    string $parent = "";
+    if (`exists "toolPropertyWindow"`) $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "" && `columnLayout -exists panZoom`) {
+        setParent ($parent + "|panZoom");
+        float $scale = 1.0; int $zoom = 0;
+        if (`exists "panZoomCtx"`) {
+            catchQuiet($scale = `panZoomCtx -q -zoomScale $toolName`);
+            catchQuiet($zoom = `panZoomCtx -q -zoomMode $toolName`);
+        }
+        if (`floatSliderGrp -exists zoomScale`)
+            floatSliderGrp -edit -value $scale zoomScale;
+        if (`radioButtonGrp -exists panZoomMode`)
+            radioButtonGrp -edit -select ($zoom + 1) panZoomMode;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("panZoom")`);
+}

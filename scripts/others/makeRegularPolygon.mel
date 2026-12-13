@@ -1,0 +1,33 @@
+// Points of a regular polygon and the radius of its bounding circle.
+
+proc float boundingCircleRadius(int $n, float $x)
+{
+    float $angle = 360.0 / $n;
+    return $x / sqrt(2.0 * (1.0 - cos(deg_to_rad($angle))));
+}
+
+proc float[] createRegularPolygonY(int $n, float $r)
+{
+    float $points[] = {};
+    float $angle = 360.0 / $n;
+    for ($i = 0; $i < $n; $i++)
+        $points[size($points)] = $r * cos(deg_to_rad($i * $angle));
+    return $points;
+}
+
+global proc string makeRegularPolygon(int $sides, float $radius)
+{
+    if ($sides < 3)
+        return "";
+    string $points[] = {};
+    for ($i = 0; $i < $sides; $i++)
+    {
+        float $angle = 360.0 * $i / $sides;
+        $points[size($points)] = (cos(deg_to_rad($angle)) * $radius) + " "
+            + (sin(deg_to_rad($angle)) * $radius) + " 0";
+    }
+    string $result = "";
+    if (`exists curve` && !catch($result = `curve -degree 1 -ep $points`))
+        return $result;
+    return "";
+}

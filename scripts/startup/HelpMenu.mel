@@ -1,0 +1,20 @@
+// HelpMenu: the Help menu in the main window, with the documentation, learning and about entries.
+
+global proc buildHelpMenu()
+{
+	global string $gMainWindow;
+	global string $gMainHelpMenu;
+	if ($gMainWindow == "")
+		return;
+	if (!`menu -exists MainHelpMenu`) {
+		$gMainHelpMenu = `menu -parent $gMainWindow -label "Help" -tearOff true MainHelpMenu`;
+		azMenuCommandItem("HelpOnMaya", "helpOnMayaItem");
+		azMenuCommandItem("MayaDocumentation", "documentationItem");
+		azMenuCommandItem("MayaLearningPath", "learningItem");
+		azMenuCommandItem("MayaScriptingReference", "scriptingReferenceItem");
+		menuItem -divider true;
+		azMenuCommandItem("AboutMaya", "aboutItem");
+	} else {
+		azMenuCommandItem("MayaDocumentation", "documentationItem");
+	}
+}

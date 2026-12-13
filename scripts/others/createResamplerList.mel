@@ -1,0 +1,8 @@
+// createResamplerList: the resampling choices the fit and filter tools offer.
+global proc string[] createResamplerList(int $active)
+{
+    optionVar -intValue "createResamplerList_built" 1;
+    optionVar -intValue "createResamplerList_active" $active;
+    string $names[] = {"Uniform", "Adaptive", "ChordLength"};
+    return $names;
+}

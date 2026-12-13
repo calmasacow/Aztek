@@ -1,0 +1,8 @@
+// cleanUp_EndProgress: closes the main progress bar after a cleanup run.
+
+global proc cleanUp_EndProgress()
+{
+	global string $gMainProgressBar;
+	if ($gMainProgressBar != "")
+		catchQuiet(`progressBar -edit -endProgress $gMainProgressBar`);
+}

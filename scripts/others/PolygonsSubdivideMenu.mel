@@ -1,0 +1,26 @@
+// PolygonsSubdivideMenu: the polygon subdivision menu. It holds the smooth proxy and its mirror removal, the crease
+// tool, and the proxy display toggles.
+
+global proc PolygonsSubdivideMenu(string $parent)
+{
+    if (!`isTrue "PolygonsExists"`)
+        return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Smooth Proxy" -image "polySmoothProxy.png" -command "SmoothProxy"
+        -dragDoubleClickCommand "SmoothProxyOptions";
+    menuItem -optionBox true -image "polySmoothProxy.png" -command "SmoothProxyOptions";
+    menuItem -label "Remove Subdiv Proxy Mirror" -image "polyUnmirrorSmoothProxy.png"
+        -command "performUnmirrorSmoothProxy 1" -dragMenuCommand "performUnmirrorSmoothProxy 0";
+    menuItem -optionBox true -image "polyUnmirrorSmoothProxy.png" -command "UnmirrorSmoothProxyOptions";
+    menuItem -label "Crease Tool" -image "polyCrease.png" -command "polyCreaseCtx"
+        -dragDoubleClickCommand "polyCreaseCtxOptions";
+    menuItem -optionBox true -image "polyCrease.png" -command "polyCreaseCtxOptions";
+    menuItem -divider true;
+    menuItem -label "Toggle Proxy Display" -image "polyToggleProxy.png" -command "toggleSmoothProxyDisplay";
+    menuItem -label "Both Proxy and Subdiv Display" -image "polyToggleProxySubdiv.png"
+        -command "showBothSmoothProxyDisplay";
+    setParent -menu ..;
+}

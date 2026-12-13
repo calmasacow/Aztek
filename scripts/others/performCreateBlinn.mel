@@ -1,0 +1,109 @@
+// performCreateBlinn: the Blinn option box and the shading node it makes.
+
+proc blinnDefaults(int $force)
+{
+	optionVar -init $force -category "Rendering.Lighting/Shading.Blinn"
+		-fv blinnRed 0.5 -fv blinnGreen 0.5 -fv blinnBlue 0.5
+		-fv blinnTransRed 0 -fv blinnTransGreen 0 -fv blinnTransBlue 0
+		-fv blinnAmbientRed 0 -fv blinnAmbientGreen 0 -fv blinnAmbientBlue 0
+		-fv blinnIncandRed 0 -fv blinnIncandGreen 0 -fv blinnIncandBlue 0
+		-fv blinnSpecularRed 0 -fv blinnSpecularGreen 0 -fv blinnSpecularBlue 0
+		-fv blinnEccentricity 0.3 -fv blinnSpecularRollOff 0.7 -fv blinnReflectivity 0.5;
+}
+
+global proc createBlinnSetup(string $parent, int $forceFactorySettings)
+{
+	blinnDefaults($forceFactorySettings);
+	setParent $parent;
+	float $rgb[] = `optionVar -query blinnRed`;
+	float $g = `optionVar -query blinnGreen`;
+	float $b = `optionVar -query blinnBlue`;
+	colorSliderGrp -e -rgb $rgb[0] $g $b blinnRGB;
+	$rgb = `optionVar -query blinnTransRed`;
+	$g = `optionVar -query blinnTransGreen`;
+	$b = `optionVar -query blinnTransBlue`;
+	colorSliderGrp -e -rgb $rgb[0] $g $b blinnTransRGB;
+	$rgb = `optionVar -query blinnAmbientRed`;
+	$g = `optionVar -query blinnAmbientGreen`;
+	$b = `optionVar -query blinnAmbientBlue`;
+	colorSliderGrp -e -rgb $rgb[0] $g $b blinnAmbientRGB;
+	$rgb = `optionVar -query blinnIncandRed`;
+	$g = `optionVar -query blinnIncandGreen`;
+	$b = `optionVar -query blinnIncandBlue`;
+	colorSliderGrp -e -rgb $rgb[0] $g $b blinnIncandRGB;
+	$rgb = `optionVar -query blinnSpecularRed`;
+	$g = `optionVar -query blinnSpecularGreen`;
+	$b = `optionVar -query blinnSpecularBlue`;
+	colorSliderGrp -e -rgb $rgb[0] $g $b blinnSpecularRGB;
+	floatSliderGrp -e -v `optionVar -q blinnEccentricity` blinnEccentricity;
+	floatSliderGrp -e -v `optionVar -q blinnSpecularRollOff` blinnSpecularRollOff;
+	floatSliderGrp -e -v `optionVar -q blinnReflectivity` blinnReflectivity;
+}
+
+global proc createBlinnCallback(string $parent, int $doIt)
+{
+	setParent $parent;
+	float $c[] = `colorSliderGrp -q -rgb blinnRGB`;
+	optionVar -fv blinnRed $c[0]; optionVar -fv blinnGreen $c[1]; optionVar -fv blinnBlue $c[2];
+	$c = `colorSliderGrp -q -rgb blinnTransRGB`;
+	optionVar -fv blinnTransRed $c[0]; optionVar -fv blinnTransGreen $c[1]; optionVar -fv blinnTransBlue $c[2];
+	$c = `colorSliderGrp -q -rgb blinnAmbientRGB`;
+	optionVar -fv blinnAmbientRed $c[0]; optionVar -fv blinnAmbientGreen $c[1]; optionVar -fv blinnAmbientBlue $c[2];
+	$c = `colorSliderGrp -q -rgb blinnSpecularRGB`;
+	optionVar -fv blinnSpecularRed $c[0]; optionVar -fv blinnSpecularGreen $c[1]; optionVar -fv blinnSpecularBlue $c[2];
+	$c = `colorSliderGrp -q -rgb blinnIncandRGB`;
+	optionVar -fv blinnIncandRed $c[0]; optionVar -fv blinnIncandGreen $c[1]; optionVar -fv blinnIncandBlue $c[2];
+	optionVar -fv blinnEccentricity `floatSliderGrp -q -v blinnEccentricity`;
+	optionVar -fv blinnSpecularRollOff `floatSliderGrp -q -v blinnSpecularRollOff`;
+	optionVar -fv blinnReflectivity `floatSliderGrp -q -v blinnReflectivity`;
+	if ($doIt)
+		performCreateBlinn 0;
+}
+
+global proc createBlinnOptions()
+{
+	blinnDefaults(0);
+	string $layout = getOptionBox();
+	setParent $layout;
+	setOptionBoxCommandName("createBlinn");
+	setUITemplate -pushTemplate DefaultTemplate;
+	tabLayout -scrollable true -tabsVisible false;
+	string $parent = `columnLayout -adjustableColumn 1`;
+	colorSliderGrp -label "Color" -rgb 0.5 0.5 0.5 blinnRGB;
+	colorSliderGrp -label "Transparency" -rgb 0 0 0 blinnTransRGB;
+	colorSliderGrp -label "Ambient Color" -rgb 0 0 0 blinnAmbientRGB;
+	colorSliderGrp -label "Incandescence" -rgb 0 0 0 blinnIncandRGB;
+	floatSliderGrp -label "Eccentricity" -field true -value 0.3 -min 0 -max 1 -pre 4 blinnEccentricity;
+	floatSliderGrp -label "Specular Roll Off" -field true -value 0.7 -min 0 -max 1 -pre 4 blinnSpecularRollOff;
+	colorSliderGrp -label "Specular Color" -rgb 0 0 0 blinnSpecularRGB;
+	floatSliderGrp -label "Reflectivity" -field true -value 0.5 -min 0 -max 1 -pre 4 blinnReflectivity;
+	setUITemplate -popTemplate;
+	button -edit -label "Create" -command ("createBlinnCallback " + $parent + " 1") `getOptionBoxApplyBtn`;
+	button -edit -command ("createBlinnCallback " + $parent + " 0; hideOptionBox") `getOptionBoxSaveBtn`;
+	button -edit -command ("createBlinnSetup " + $parent + " 1") `getOptionBoxResetBtn`;
+	setOptionBoxTitle("Blinn Options");
+	createBlinnSetup($parent, 0);
+	showOptionBox();
+}
+
+global proc string performCreateBlinn(int $showOptionBox)
+{
+	if ($showOptionBox == 1) {
+		createBlinnOptions();
+		return "";
+	}
+	blinnDefaults(0);
+	string $shader = `shadingNode -asShader blinn`;
+	string $group = `sets -renderable true -name ($shader + "Grp") -empty`;
+	connectAttr -f ($shader + ".outColor") ($group + ".surfaceShader");
+	string $channels[] = {"colorR", "colorG", "colorB", "transparencyR", "transparencyG", "transparencyB",
+		"ambientColorR", "ambientColorG", "ambientColorB", "incandescenceR", "incandescenceG", "incandescenceB",
+		"specularColorR", "specularColorG", "specularColorB", "eccentricity", "specularRollOff", "reflectivity"};
+	string $keys[] = {"blinnRed", "blinnGreen", "blinnBlue", "blinnTransRed", "blinnTransGreen", "blinnTransBlue",
+		"blinnAmbientRed", "blinnAmbientGreen", "blinnAmbientBlue", "blinnIncandRed", "blinnIncandGreen",
+		"blinnIncandBlue", "blinnSpecularRed", "blinnSpecularGreen", "blinnSpecularBlue", "blinnEccentricity",
+		"blinnSpecularRollOff", "blinnReflectivity"};
+	for ($i = 0; $i < size($channels); $i++)
+		setAttr ($shader + "." + $channels[$i]) (`optionVar -q $keys[$i]`);
+	return ($shader + ";" + $group);
+}

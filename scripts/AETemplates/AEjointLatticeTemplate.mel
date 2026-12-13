@@ -1,0 +1,20 @@
+// AEjointLatticeTemplate: the bending and creasing rows of a joint lattice.
+
+global proc AEjointLatticeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Joint Lattice Attributes") -collapse 0;
+	editorTemplate -addControl "creasing";
+	editorTemplate -addControl "rounding";
+	editorTemplate -addControl "lengthIn";
+	editorTemplate -addControl "lengthOut";
+	editorTemplate -addControl "widthLeft";
+	editorTemplate -addControl "widthRight";
+	editorTemplate -addControl "bendVector";
+	editorTemplate -addControl "bendMagnitude";
+	editorTemplate -endLayout;
+	AEgeometryFilterCommon($nodeName);
+	AEgeometryFilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

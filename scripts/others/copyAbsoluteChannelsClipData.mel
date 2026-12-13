@@ -1,0 +1,38 @@
+// copyAbsoluteChannelsClipData: copies the absolute channel values of an old clip to a new clip of the same
+// character. The character and clip schedule commands are used when the scene has them.
+
+global proc copyAbsoluteChannelsClipData(string $newClip, string $oldClip)
+{
+	string $schedule = "";
+	catchQuiet($schedule = `getClipScheduler($oldClip)`);
+	if ($schedule == "") {
+		optionVar -stringValue copyAbsoluteChannelsRequest ($newClip + ":" + $oldClip);
+		return;
+	}
+	int $oldIndex = -1;
+	catchQuiet($oldIndex = `getClipIndex($oldClip, $schedule)`);
+	string $pairs[];
+	catchQuiet($pairs = `clipSchedule -clipIndex $oldIndex -query -listPairs $schedule`);
+	int $count = 0;
+	int $i;
+	for ($i = size($pairs) - 1; $i >= 0; $i--) {
+		string $bits[];
+		tokenize $pairs[$i] " " $bits;
+		if (size($bits) == 0)
+			continue;
+		string $charPlug = "";
+		catchQuiet($charPlug = `character -query -clipPlug $bits[0]`);
+		if ($charPlug == "")
+			continue;
+		int $member = -1;
+		catchQuiet($member = `character -query -memberIndex $charPlug`);
+		if ($member < 0)
+			continue;
+		int $value = 0;
+		catchQuiet($value = `getAttr ($oldClip + ".absoluteChannel[" + $member + "]")`);
+		catchQuiet(`setAttr ($newClip + ".absoluteChannel[" + $member + "]") $value`);
+		$count++;
+	}
+	print ("Copied " + $count + " absolute channel values.\n");
+	optionVar -intValue copyAbsoluteChannelsCount $count;
+}

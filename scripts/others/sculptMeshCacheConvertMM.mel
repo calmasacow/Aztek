@@ -1,0 +1,14 @@
+// sculptMeshCacheConvertMM: the marking menu that switches the mesh sculpt tool.
+
+global proc sculptMeshCacheConvertMM()
+{
+	string $positions[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+	string $tools[] = { "Grab", "Wax", "Flatten", "Smooth", "Sculpt", "Pinch", "Bulge", "Freeze" };
+	for ($i = 0; $i < size($positions); $i++)
+		menuItem -radialPosition $positions[$i] -label ("Set " + $tools[$i] + " Tool")
+			-command ("setMeshSculptTool(\"" + $tools[$i] + "\");");
+	string $more[] = { "Relax", "Foamy", "Spray", "Repeat", "Imprint", "Scrape", "Fill", "Knife" };
+	for ($tool in $more)
+		menuItem -label ("Set " + $tool + " Tool")
+			-command ("setMeshSculptTool(\"" + $tool + "\");");
+}

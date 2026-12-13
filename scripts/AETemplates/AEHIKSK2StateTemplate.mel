@@ -1,0 +1,33 @@
+// AEHIKSK2StateTemplate: one body part's skeleton state row.
+
+global proc HIKSK2StateAddControl(string $attrName)
+{
+	string $label = $attrName;
+	if (`exists hikNiceLabel`)
+		$label = hikNiceLabel($attrName);
+	if (`exists isOldRollBone` && isOldRollBone($attrName)) {
+		editorTemplate -suppress $attrName;
+		return;
+	}
+	editorTemplate -beginLayout $label -collapse 1;
+	if ($label == $attrName)
+		editorTemplate -addControl $attrName;
+	else
+		editorTemplate -label $label -addControl $attrName;
+	editorTemplate -label "World Matrix" -addControl ($attrName + "GX");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKSK2StateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericHIKLayout`)
+		genericHIKLayout("HIKSK2StateAddControl");
+	for ($attr in {"InputCharacterDefinition", "OutputCharacterState", "HipsTranslationGX",
+		"LeftShoulderExtraGX", "RightShoulderExtraGX"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

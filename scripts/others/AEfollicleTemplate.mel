@@ -1,0 +1,80 @@
+// AEfollicleTemplate: the follicle page with its dynamics overrides and sampling controls.
+proc folDim(string $node, string $attr, int $dim) { catchQuiet(`editorTemplate -dimControl $node $attr $dim`); }
+
+global proc AEfollicleUpdateSimulationMethod(string $nodeName)
+{
+    int $method = 0; catchQuiet($method = `getAttr ($nodeName + ".simulationMethod")`);
+    int $dynamic = ($method == 2);
+    for ($a in {"pointLock", "restPose", "overrideDynamics", "collide"}) folDim($nodeName, $a, !$dynamic);
+    AEfollicleUpdateOverrideDynamics($nodeName);
+}
+
+global proc AEfollicleUpdateOverrideDynamics(string $nodeName)
+{
+    int $method = 0; int $override = 0;
+    catchQuiet($method = `getAttr ($nodeName + ".simulationMethod")`);
+    catchQuiet($override = `getAttr ($nodeName + ".overrideDynamics")`);
+    $override = $override && ($method == 2);
+    for ($a in {"stiffness", "stiffnessScale", "lengthFlex", "damp"}) folDim($nodeName, $a, !$override);
+    AEfollicleUpdateStartAttract($nodeName);
+    AEfollicleUpdateClumpWidth($nodeName);
+}
+
+global proc AEfolliceUpdateSampling(string $nodeName)
+{
+    int $fixed = 0; catchQuiet($fixed = `getAttr ($nodeName + ".fixedSegmentLength")`);
+    folDim($nodeName, "sampleDensity", $fixed);
+    folDim($nodeName, "segmentLength", !$fixed);
+}
+
+global proc AEfollicleUpdateStartAttract(string $nodeName)
+{
+    int $method = 0; int $override = 0; float $attract = 0.0;
+    catchQuiet($method = `getAttr ($nodeName + ".simulationMethod")`);
+    catchQuiet($override = `getAttr ($nodeName + ".overrideDynamics")`);
+    catchQuiet($attract = `getAttr ($nodeName + ".startCurveAttract")`);
+    int $on = $override && ($method == 2) && ($attract > 0);
+    folDim($nodeName, "startCurveAttract", !($override && $method == 2));
+    folDim($nodeName, "attractionScale", !$on);
+    folDim($nodeName, "attractionDamp", !$on);
+}
+
+global proc AEfollicleUpdateClumpWidth(string $nodeName)
+{
+    int $method = 0; int $override = 0; float $width = 0.0;
+    catchQuiet($method = `getAttr ($nodeName + ".simulationMethod")`);
+    catchQuiet($override = `getAttr ($nodeName + ".overrideDynamics")`);
+    catchQuiet($width = `getAttr ($nodeName + ".clumpWidth")`);
+    int $on = $override && ($method == 2) && ($width > 0);
+    folDim($nodeName, "clumpWidth", !($override && $method == 2));
+    folDim($nodeName, "clumpWidthScale", !$on);
+}
+
+global proc AEfollicleTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Follicle Attributes" -collapse false;
+            for ($a in {"parameterU", "parameterV", "restPose"}) editorTemplate -addControl $a;
+            editorTemplate -addControl "simulationMethod" "AEfollicleUpdateSimulationMethod";
+            for ($a in {"startDirection", "flipDirection", "pointLock", "degree"}) editorTemplate -addControl $a;
+            editorTemplate -addControl "fixedSegmentLength" "AEfolliceUpdateSampling";
+            for ($a in {"segmentLength", "sampleDensity", "braid"}) editorTemplate -addControl $a;
+            editorTemplate -beginLayout "Per Follicle Overrides" -collapse false;
+                editorTemplate -beginLayout "Dynamics Overrides" -collapse false;
+                    editorTemplate -addControl "overrideDynamics" "AEfollicleUpdateOverrideDynamics";
+                    for ($a in {"collide", "lengthFlex", "damp", "stiffness"}) editorTemplate -addControl $a;
+                    editorTemplate -addControl "clumpWidth" "AEfollicleUpdateClumpWidth";
+                    editorTemplate -addControl "startCurveAttract" "AEfollicleUpdateStartAttract";
+                    editorTemplate -addControl "attractionDamp";
+                editorTemplate -endLayout;
+                editorTemplate -beginLayout "Render Overrides" -collapse false;
+                    for ($a in {"clumpWidthMult", "densityMult", "curlMult", "clumpTwistOffset", "colorBlend", "color"})
+                        editorTemplate -addControl $a;
+                editorTemplate -endLayout;
+            editorTemplate -endLayout;
+            for ($a in {"inputSurface", "inputWorldMatrix", "inputMesh", "startPosition", "restPosition", "currentPosition", "faceId", "triangleId"})
+                editorTemplate -suppress $a;
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

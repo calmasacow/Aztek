@@ -1,0 +1,18 @@
+// AEbump2dTemplate: the Attribute Editor page of the AEbump2dTemplate node, built from the shared page helper.
+global proc AEbump2dTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Two D Attributes", 0);
+	AEtRows({"bumpValue", "bumpDepth"});
+	AEtRow("Use As", "bumpInterp");
+	AEtPanelClose();
+	AEtPanelOpen("Effects", 1);
+	AEtRows({"bumpFilter", "bumpFilterOffset"});
+	editorTemplate -beginNoOptimize;
+	AEtRows({"adjustEdges", "provide3dInfo"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

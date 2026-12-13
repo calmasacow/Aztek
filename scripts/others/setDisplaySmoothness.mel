@@ -1,0 +1,21 @@
+// setDisplaySmoothness: changes the display smoothness of the selected or highlighted geometry.
+
+global proc int setDisplaySmoothness(int $smoothness)
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0)
+		$selection = `ls -hilite`;
+	if (size($selection) == 0)
+		return 0;
+	if ($smoothness == 1)
+		catchQuiet(`evalEcho("displaySmoothness -divisionsU 0 -divisionsV 0 -pointsWire 4 -pointsShaded 1 -polygonObject 1")`);
+	else if ($smoothness == 2)
+		catchQuiet(`evalEcho("displaySmoothness -divisionsU 1 -divisionsV 1 -pointsWire 8 -pointsShaded 2 -polygonObject 2")`);
+	else if ($smoothness == 3)
+		catchQuiet(`evalEcho("displaySmoothness -divisionsU 3 -divisionsV 3 -pointsWire 16 -pointsShaded 4 -polygonObject 3")`);
+	else if ($smoothness == 0)
+		catchQuiet(`evalEcho("displaySmoothness -polygonObject 0")`);
+	if (`exists subdivDisplaySmoothness`)
+		catchQuiet(`eval("subdivDisplaySmoothness -smoothness " + $smoothness)`);
+	return 1;
+}

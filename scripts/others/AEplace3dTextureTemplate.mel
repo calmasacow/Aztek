@@ -1,0 +1,50 @@
+// AEplace3dTextureTemplate: the 3D texture placement page with its interactive placement buttons.
+global proc AEmakePlacementActive(string $pName)
+{
+    catchQuiet(`select -r $pName`);
+}
+
+global proc PSinvokePlacement(string $pName)
+{
+    AEmakePlacementActive($pName);
+    catchQuiet(`setToolTo "shadingProjectionContext"`);
+}
+
+global proc PSfitPlacementToGroup(string $pName)
+{
+    string $ctx = "";
+    catchQuiet($ctx = `currentCtx`);
+    if ($ctx != "shadingProjectionContext") PSinvokePlacement($pName);
+    else AEmakePlacementActive($pName);
+    catchQuiet(`projectionManip -fb`);
+}
+
+global proc PSmakePlacement(string $pName)
+{
+    string $parts[]; tokenize($pName, ".", $parts);
+    rowLayout -nc 2;
+        text -label "";
+        button -label "Interactive Placement" -command ("PSinvokePlacement " + $parts[0]) placButton;
+    setParent ..;
+    rowLayout -nc 2;
+        text -label "";
+        button -label "Fit to Group Bounding Box" -command ("PSfitPlacementToGroup " + $parts[0]) fitButton;
+    setParent ..;
+}
+
+global proc PSreplacePlacement(string $pName)
+{
+    string $parts[]; tokenize($pName, ".", $parts);
+    if (`button -exists placButton`) button -e -command ("PSinvokePlacement " + $parts[0]) placButton;
+    if (`button -exists fitButton`) button -e -command ("PSfitPlacementToGroup " + $parts[0]) fitButton;
+}
+
+global proc AEplace3dTextureTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "3D Texture Placement Attributes" -collapse false;
+            editorTemplate -callCustom "PSmakePlacement" "PSreplacePlacement" "";
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

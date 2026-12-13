@@ -1,0 +1,30 @@
+// Register the display names of the custom attributes the editors show.
+
+global proc initAddAttr()
+{
+    if (!`exists setCustomAttrNiceNameResource`)
+        return;
+    string $table[] = {
+        "sculpt", "enableAdvanced", "Enable Advanced",
+        "sculpt", "texture", "Texture",
+        "sculpt", "nonUniform", "Non Uniform",
+        "sculpt", "visSphere", "Visible Sphere",
+        "dagContainer", "attributeAliasList", "Attribute Aliases",
+        "dagPose", "currentRestPose", "Current Rest Pose",
+        "dagPose", "hikPose", "HIK Pose",
+        "transform", "ikBlend", "IK Blend",
+        "joint", "ikBlend", "IK Blend",
+        "transform", "startRotX", "Start Rotation X",
+        "transform", "startRotY", "Start Rotation Y",
+        "transform", "startRotZ", "Start Rotation Z",
+        "transform", "lastX", "Last X",
+        "transform", "lastZ", "Last Z",
+        "transform", "dummy", "Dummy"
+    };
+    int $i = 0;
+    while ($i + 2 < size($table))
+    {
+        setCustomAttrNiceNameResource($table[$i], $table[$i + 1], $table[$i + 2]);
+        $i += 3;
+    }
+}

@@ -1,0 +1,65 @@
+// hikDefinitionUI: the HumanIK definition editor's buttons, menu state and bone-assignment refresh.
+
+global proc hikBuildDefinitionButtons()
+{
+    if (`button -exists hikEditDefinitionButton`)
+        return;
+    button -label "Edit Definition" -command "hikUpdateEditDefinitionMenu" hikEditDefinitionButton;
+    button -label "Lock Definition" -command "hikUpdateDefinitionButtonState" hikLockDefinitionButton;
+    button -label "Rebuild Bones" -command "hikRebuildBoneAssignments \"\"" hikRebuildDefinitionButton;
+}
+
+global proc hikBuildDefinitionUI()
+{
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    columnLayout -adjustableColumn true hikDefinitionLayout;
+        if (`exists genericHIKLayout`)
+            catchQuiet(eval("genericHIKLayout \"hikBuildDefinitionButtons\""));
+        else
+            hikBuildDefinitionButtons();
+        text -label "Define the character's joints and then lock the definition.";
+    setParent ..;
+    if ($template)
+        setUITemplate -popTemplate;
+}
+
+global proc hikInitializeDefinitionUI()
+{
+    if (!`columnLayout -exists hikDefinitionLayout`)
+        hikBuildDefinitionUI();
+    hikUpdateDefinitionButtonState();
+    optionVar -intValue hikDefinitionUIReady 1;
+}
+
+global proc hikUpdateDefinitionUI()
+{
+    hikInitializeDefinitionUI();
+}
+
+global proc hikUpdateDefinitionButtonState()
+{
+    int $locked = 0;
+    if (`optionVar -exists hikDefinitionLocked`)
+        $locked = `optionVar -query hikDefinitionLocked`;
+    if (`button -exists hikLockDefinitionButton`)
+        button -edit -label ($locked ? "Unlock Definition" : "Lock Definition") hikLockDefinitionButton;
+    if (`button -exists hikEditDefinitionButton`)
+        button -edit -enable (!$locked) hikEditDefinitionButton;
+}
+
+global proc hikUpdateEditDefinitionMenu()
+{
+    optionVar -intValue hikDefinitionLocked 0;
+    hikUpdateDefinitionButtonState();
+}
+
+global proc hikRebuildBoneAssignments(string $characterName)
+{
+    if ($characterName == "")
+        $characterName = `optionVar -query hikCurrentCharacter`;
+    optionVar -stringValue hikRebuildBonesFor $characterName;
+    if (`exists hikRebuildBoneAssignmentsInternal`)
+        catchQuiet(eval("hikRebuildBoneAssignmentsInternal \"" + $characterName + "\""));
+}

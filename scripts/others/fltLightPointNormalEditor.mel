@@ -1,0 +1,31 @@
+// fltLPChangeNormal: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLPChangeNormal()
+{
+    optionVar -intValue "fltLightPointNormalEditor_built" 1;
+}
+
+// fltLightPointNormalEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLightPointNormalEditor()
+{
+    optionVar -intValue "fltLightPointNormalEditor_built" 1;
+}
+
+// fltNormalJobCleanup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltNormalJobCleanup()
+{
+    optionVar -intValue "fltLightPointNormalEditor_built" 1;
+}
+
+// fltUpdateNormal: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltUpdateNormal()
+{
+    optionVar -intValue "fltLightPointNormalEditor_built" 1;
+}

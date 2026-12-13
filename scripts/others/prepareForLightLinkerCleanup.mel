@@ -1,0 +1,26 @@
+// prepareForLightLinkerCleanup: links every light linker to the light list so a save and reopen can clear
+// the stray ones.
+
+global proc prepareForLightLinkerCleanup()
+{
+	string $lists[] = `ls -type lightList`;
+	string $list = "";
+	if (size($lists) == 0) {
+		warning "There is no light list; one is made for the cleanup.";
+		$list = `createNode lightList`;
+	} else {
+		$list = $lists[0];
+		if (size($lists) > 1)
+			warning ("More than one light list exists; using " + $list + ".");
+	}
+	string $linkers[] = `ls -type lightLinker`;
+	for ($linker in $linkers) {
+		string $destinations[] = `connectionInfo -destinationFromSource ($linker + ".message")`;
+		int $linked = 0;
+		for ($plug in $destinations)
+			if (`plugNode $plug` == $list)
+				$linked = 1;
+		if (!$linked)
+			catchQuiet(`connectAttr -nextAvailable ($linker + ".message") ($list + ".lightLinker")`);
+	}
+}

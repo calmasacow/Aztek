@@ -1,0 +1,25 @@
+// doParticleFill: fills the selected meshes with particles, with the resolution, bounds, density, close packing and
+// double wall settings the option box collected. The host has no particle fill command, so the settings are kept.
+global proc doParticleFill(int $resolution, float $maxX, float $maxY, float $maxZ, float $minX, float $minY, float $minZ,
+                           float $density, int $closePack, int $doubleWall)
+{
+    string $meshes[] = `ls -selection -dag -type "mesh"`;
+    if (size($meshes) == 0) {
+        error "Select a mesh to fill with particles.";
+        return;
+    }
+    catchQuiet(`select -replace $meshes`);
+    optionVar -intValue particleFillResolution $resolution;
+    optionVar -floatValue particleFillDensity $density;
+    optionVar -intValue particleFillClosePack $closePack;
+    optionVar -intValue particleFillDoubleWall $doubleWall;
+    if (!`exists particleFill`) {
+        warning "Particle fill is not available; the settings are kept.";
+        return;
+    }
+    string $command = "particleFill -resolution " + $resolution + " -maxX " + $maxX + " -maxY " + $maxY + " -maxZ " + $maxZ
+        + " -minX " + $minX + " -minY " + $minY + " -minZ " + $minZ + " -pointDensity " + $density;
+    if ($closePack) $command += " -closePack";
+    if ($doubleWall) $command += " -doubleWall";
+    catchQuiet(`eval $command`);
+}

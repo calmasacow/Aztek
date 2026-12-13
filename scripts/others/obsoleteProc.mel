@@ -1,0 +1,11 @@
+// obsoleteProc: tells the user a procedure is retired in this release and stops the calling script.
+
+global proc obsoleteProc(string $procName, string $fileName)
+{
+	string $separator = "/";
+	if (`about -nt`)
+		$separator = "\\";
+	print ("The procedure " + $procName + " in " + $separator + $fileName
+		+ " is obsolete and will be removed in a future release.\n");
+	error "This procedure is obsolete in this release.";
+}

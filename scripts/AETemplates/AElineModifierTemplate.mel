@@ -1,0 +1,60 @@
+// Line-modifier page: the paint-effect stroke fields and the occupation
+// volume fields that only apply when attraction is on.
+
+global proc AElineModifierCheckModifyColor(string $node)
+{
+    int $on = 0;
+    if (`objExists $node` && `attributeQuery -exists -node $node modifyColor`)
+        $on = `getAttr ($node + ".modifyColor")`;
+    editorTemplate -dimControl $node "color" (!$on);
+}
+
+global proc AElineModifierCheckOccupy(string $node)
+{
+    float $attraction = 0.0;
+    if (`objExists $node` && `attributeQuery -exists -node $node occupyAttraction`)
+        $attraction = `getAttr ($node + ".occupyAttraction")`;
+    int $dim = $attraction == 0.0;
+    for ($attr in {"occupyGridResolution", "occupyRadiusScale", "occupyRadiusOffset",
+                   "attractRadiusScale", "occupyBranchTermination"})
+        editorTemplate -dimControl $node $attr $dim;
+}
+
+global proc AElineModifierTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Line Modifier Attributes" -collapse 0;
+        for ($attr in {"shape", "widthScale", "widthOffset"})
+            editorTemplate -addControl $attr;
+        editorTemplate -addSeparator;
+        for ($attr in {"opacityScale", "opacityOffset"})
+            editorTemplate -addControl $attr;
+        editorTemplate -addSeparator;
+        for ($attr in {"surfaceOffset", "lineExtend"})
+            editorTemplate -addControl $attr;
+        editorTemplate -addSeparator;
+        editorTemplate -addControl "modifyColor" "AElineModifierCheckModifyColor";
+        editorTemplate -addControl "color";
+        if (`exists AEaddRampControl`)
+            AEaddRampControl ($nodeName + ".dropoff");
+        for ($attr in {"dropoffNoise", "noiseFrequency"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Brush Tube Attributes" -collapse 1;
+        for ($attr in {"force", "directionalForce", "displacement",
+                       "directionalDisplacement", "tubeScale", "tubeDropout",
+                       "leafScale", "leafDropout", "flowerScale", "flowerDropout",
+                       "branchDropout", "twigDropout"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Occupation Volume" -collapse 1;
+        editorTemplate -addControl "occupyAttraction" "AElineModifierCheckOccupy";
+        for ($attr in {"attractRadiusScale", "attractRadiusOffset", "occupyRadiusScale",
+                       "occupyRadiusOffset", "occupyGridResolution", "occupyBranchTermination"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    if (`exists AElocatorInclude`)
+        AElocatorInclude $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

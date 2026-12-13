@@ -1,0 +1,78 @@
+// getEffectsAssets: the effects assets in the scene, their types, and applying one to the selection.
+
+global proc string[] getEffectsAssets()
+{
+    string $assets[];
+    string $containers[] = `ls -type container -type dagContainer`;
+    for ($container in $containers) {
+        string $type = "";
+        catchQuiet($type = `getAttr ($container + ".containerType")`);
+        if ($type == "effects")
+            $assets[size($assets)] = $container;
+    }
+    return $assets;
+}
+
+global proc string[] getUnusedEffects()
+{
+    string $unused[];
+    return $unused;
+}
+
+global proc string[] getEffectTypes()
+{
+    string $types[];
+    string $assets[] = `getEffectsAssets`;
+    for ($asset in $assets) {
+        string $type = "";
+        catchQuiet($type = `getAttr ($asset + ".effectType")`);
+        if (size($type) > 0 && !`stringArrayContains $type $types`)
+            $types[size($types)] = $type;
+    }
+    return $types;
+}
+
+global proc string[] getEffectsByType(string $type)
+{
+    string $effects[];
+    for ($asset in `getEffectsAssets`) {
+        string $assetType = "";
+        catchQuiet($assetType = `getAttr ($asset + ".effectType")`);
+        if ($assetType == $type)
+            $effects[size($effects)] = $asset;
+    }
+    return $effects;
+}
+
+global proc string getPublishedEffectNode(string $container, string $name)
+{
+    if (!`objExists $container`)
+        return "";
+    string $bound[];
+    if (`exists containerPublish`)
+        catchQuiet($bound = `containerPublish -query -boundAttributes $container`);
+    for ($i = 0; $i + 1 < size($bound); $i += 2)
+        if ($bound[$i] == $name)
+            return $bound[$i + 1];
+    return "";
+}
+
+global proc string[] applyEffect(string $effect)
+{
+    string $result[];
+    if (!`objExists $effect`) {
+        warning "No such effects asset: " + $effect;
+        return $result;
+    }
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0) {
+        warning "Select an object to apply the effect to.";
+        return $result;
+    }
+    string $children[] = `listRelatives -children $effect`;
+    if (size($children) > 0)
+        catchQuiet(`parent -relative $children[0] $selected[0]`);
+    optionVar -stringValue lastAppliedEffect $effect;
+    result[0] = $effect;
+    return $result;
+}

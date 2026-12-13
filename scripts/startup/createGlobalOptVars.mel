@@ -1,0 +1,87 @@
+// createGlobalOptVars: the defaults of the interface, script editor, shelves, symmetry, transform and file
+// preferences. optionVar -default sets a value only when the preference has none.
+
+global proc createGlobalOptVars()
+{
+	optionVar -default -category "Interface"
+		-intValue mainWindowDisable 0 -intValue isMarkingMenuOn 1 -intValue journalIsOn 1
+		-intValue InExpertUIMode 0;
+	optionVar -default -category "Outliner" -intValue searchFieldDelay 1000;
+	optionVar -default -category "UFE" -intValue mayaDisableUfeSelection 0;
+	optionVar -default -category "Script Editor"
+		-intValue stackTraceIsOn 0 -intValue showLineNumbersIsOn 1 -intValue echoAllLines 0
+		-intValue batchRenderMessagesVerbosity 1 -intValue melDuplicateVariableWarnings 1
+		-intValue commandExecuterShowLineNumbers 1 -intValue commandExecuterTabsForIndent 0
+		-intValue commandExecuterSpacesPerTab 4 -intValue commandExecuterAutoCloseBraces 1
+		-intValue commandExecuterShowTabsAndSpaces 0;
+	optionVar -default -category "Settings" -intValue uiPrecision 4 -intValue forceUIPrecision 0;
+	optionVar -default -category "Time Slider"
+		-intValue hideNoFPSFramerate 1 -intValue timeSliderCustomDrawHeight 2
+		-intValue timeSliderAnimLayerWeight 1 -intValue timeSliderShowUpstreamKeys 0;
+	optionVar -default -category "Graph Editor"
+		-intValue graphEditorAutoExpandAnimatedShapes 1 -intValue graphEditorAutoExpandAllAnimatedShapes 1;
+	optionVar -default -category "HumanIK.Set FBIK Keys" -intValue keyFullBody 1 -intValue fbikKeyOption 3;
+	optionVar -default -category "Rigging.Skin.Bind Skin" -intValue bindMethod 1 -intValue multipleBindPosesOpt 1;
+	optionVar -default -category "Layer Editor.Display.Create" -intValue displayLayerContents 1;
+	optionVar -default -category "Modeling"
+		-intValue DISABLE_WARNING_PARAMETER_LIMITS 0 -intValue bump2dUseTangentSpaceNormalsByDefault 0
+		-intValue polyUseMikkTSpaceTangents 0;
+	optionVar -default -category "Polygons"
+		-intValue polyAutoShowColorPerVertex 1 -intValue polyKeepFacetsGrouped 1;
+	optionVar -default -category "Rendering" -intValue AEpopupWhenCreatingShaders 1;
+	optionVar -default -category "Hotbox"
+		-stringValue hotBoxDisplayStyle "-dh" -intValue hotBoxTransparencyLevel 25
+		-intValue isHotBoxShowAll 1 -intValue isHotBoxRiggingRowVisible 0
+		-intValue isHotBoxModelingRowVisible 0 -intValue isHotBoxAnimationRowVisible 1
+		-intValue isHotBoxPolygonsRowVisible 0 -intValue isHotBoxSurfacesRowVisible 0
+		-intValue isHotBoxDynamicsRowVisible 0 -intValue isHotBoxRenderingRowVisible 0
+		-intValue isHotBoxClothRowVisible 0 -intValue isHotBoxLiveRowVisible 0
+		-intValue isHotBoxCommonRowVisible 1 -intValue isHotBoxPaneSpecificRowVisible 1
+		-intValue isHotBoxRmbPopupsOn 0 -intValue showCustomMenuSetsMenusInHotBox 1;
+	optionVar -default -category "Channel Box"
+		-intValue channelsLongName 1 -intValue channelsPrecision 3 -intValue channelsFieldWidth 75;
+	optionVar -default -category "Files/Projects" -intValue renderLayerMerge 0;
+	optionVar -default -category "Layer Editor"
+		-intValue currentDisplayLayerActive 0 -intValue displayLayerCurrent 0;
+	optionVar -default -category "Evaluation Manager"
+		-intValue motionTrailInteractiveUpdate 0 -intValue invisibilityMode 1;
+	optionVar -default -category "Shelves"
+		-stringValue shelfName1 "Shelf1" -stringValue shelfFile1 "shelf_Shelf1" -intValue shelfLoad1 0
+		-stringValue shelfName2 "Shelf2" -stringValue shelfFile2 "shelf_Shelf2" -intValue shelfLoad2 0
+		-stringValue shelfItemSize "Small" -stringValue shelfItemStyle "iconOnly"
+		-intValue isShelfSave 1 -intValue isShelfLoad 1 -intValue numShelves 2;
+	optionVar -default -category "Poly Tools" -intValue PolySelectEditSplitRingAbsolute 0;
+	optionVar -default -category "Polygon Primitives"
+		-intValue createPolyPrimitiveAsTool 0 -intValue polyPrimitiveAsToolExitOnComplete 1;
+	optionVar -default -category "NURBS Primitives"
+		-intValue createNurbsPrimitiveAsTool 0 -intValue nurbsPrimitiveAsToolExitOnComplete 1;
+	optionVar -default -category "Polygon Display"
+		-intValue polyDisplayLimitedToSelectedOV 1 -intValue polyDisplayDisplayBackfaceCulling 0
+		-intValue polyDisplayWireBackfaceCulling 0 -intValue polyDisplayHardEdgeBackfaceCulling 0;
+	optionVar -default -category "Symmetry"
+		-intValue symmetricModellingOption 0 -stringValue symmetricModellingAxisOption "x"
+		-floatValue symmetricModellingToleranceValue 0.1 -stringValue symmetricModellingSpaceOption "object"
+		-intValue symmetricModellingSeamOption 1 -stringValue symmetricModellingSeamFalloffCurve "0,1,2,1,0,2"
+		-floatValue symmetricModellingSeamTolerance 0.01 -intValue symmetricModellingAllowPartial 1;
+	optionVar -default -category "Transform Tools"
+		-intValue trsManipsPreserveUvs 0 -intValue trsManipsPreserveChildPosition 0
+		-intValue trsManipsBakePivotOri 0 -intValue trsManipsPinPivot 0
+		-intValue trsManipsSnapPivotOri 1 -intValue trsManipsSnapPivotPos 1
+		-intValue trsManipsResetPivotMode 0 -stringValue trsManipsXformConstraint "none"
+		-intValue trsManipsXformConstraintAlongNormal 1 -intValue trsManipsTweakMode 0;
+	optionVar -default -category "Manipulators" -intValue refreshMode 0
+		-intValue ShowExtrudeAttributeViewportSliders 1;
+	optionVar -default -category "Files/Projects"
+		-stringValue defaultFileOpenType "scene" -stringValue defaultFileReferenceType "all"
+		-stringValue defaultFileImportType "all" -stringValue defaultFileSaveType "mayaBinary"
+		-stringValue defaultFileExportAllType "mayaBinary" -stringValue defaultFileExportActiveType "mayaBinary"
+		-stringValue defaultFileExportSelectionAsReferenceType "mayaBinary"
+		-stringValue defaultFileExportEditsType "mayaBinary" -stringValue defaultFileCreateReferenceType "all"
+		-intValue fileOptionsRenameAll 1 -intValue useNamespacesDuringFileIO 1;
+	optionVar -default -category "Create.Scene Assembly"
+		-intValue assemblyDefinitionAddLocator 1 -intValue assemblyLoadRepOnCreation 1
+		-intValue assemblyDefinitionShowUsageMsg 1;
+	optionVar -default -category "Grid" -intValue enableRealWorldSize 0;
+	optionVar -default -category "Hotkey Editor"
+		-stringValue currentHotkeySet "Maya_Default" -intValue hotkeyEdAppCmdColWidth 210;
+}

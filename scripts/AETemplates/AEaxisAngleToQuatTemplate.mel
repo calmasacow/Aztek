@@ -1,0 +1,11 @@
+// AEaxisAngleToQuatTemplate: the Attribute Editor page of the AEaxisAngleToQuatTemplate node, built from the shared page helper.
+global proc AEaxisAngleToQuatTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Input Output Properties", 0);
+	AEtRows({"inputAxis", "inputAngle"});
+	editorTemplate -addSeparator;
+	AEtRows({"outputQuat"});
+	AEtPanelClose();
+	AEtEndPage();
+}

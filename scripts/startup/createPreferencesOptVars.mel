@@ -1,0 +1,337 @@
+// createPreferencesOptVars: puts every preference the Preferences window edits into its default value, so the window
+// can be restored to defaults and the start-up scripts can read the values without checking for them.
+
+// The option variable helpers: a whole group shares one category and one call a value.
+proc _cpovInts(string $category, string $names[], int $values[])
+{
+	int $count = size($names);
+	int $i;
+	for ($i = 0; $i < $count && $i < size($values); $i++)
+		optionVar -default -category $category -intValue $names[$i] $values[$i];
+}
+
+proc _cpovFloats(string $category, string $names[], float $values[])
+{
+	int $count = size($names);
+	int $i;
+	for ($i = 0; $i < $count && $i < size($values); $i++)
+		optionVar -default -category $category -floatValue $names[$i] $values[$i];
+}
+
+proc _cpovStrings(string $category, string $names[], string $values[])
+{
+	int $count = size($names);
+	int $i;
+	for ($i = 0; $i < $count && $i < size($values); $i++)
+		optionVar -default -category $category -stringValue $names[$i] $values[$i];
+}
+
+proc _cpovColour(string $category, string $name, float $red, float $green, float $blue)
+{
+	optionVar -default -category $category -floatValue3 $name $red $green $blue;
+}
+
+// The custom preference tabs keep the procedures that restore their defaults.
+proc _cpovCustomTabs()
+{
+	global string $gPrefsCustomTabSetOptVarToDefault[];
+	for ($procedure in $gPrefsCustomTabSetOptVarToDefault) {
+		if (`exists $procedure`)
+			catchQuiet(eval($procedure));
+	}
+}
+
+// The command and module lists the safe mode page edits. Entries the user added are kept; the documented ones are
+// added when they are absent.
+proc _cpovSafeModeList(string $listName, string $entries[])
+{
+	if (!`optionVar -exists $listName`) {
+		for ($entry in $entries)
+			optionVar -category "Security" -stringValueAppend $listName $entry;
+		return;
+	}
+	string $current[] = `optionVar -q $listName`;
+	for ($entry in $entries) {
+		if (stringArrayContains($entry, $current))
+			continue;
+		optionVar -stringValueAppend $listName $entry;
+	}
+}
+
+proc _cpovSafeModeLists()
+{
+	string $commands[] = {"alias", "system", "launch", "fopen", "getFileList", "exec", "fclose", "fgetline",
+		"fgetword", "fileExtension", "fprint", "fread", "freadAllLines", "freadAllText", "fwrite",
+		"fwriteAllLines", "fwriteAllText", "pclose", "popen", "putenv", "searchPathArray", "sysFile"};
+	_cpovSafeModeList("TrustCenterCommandsList", $commands);
+
+	string $builtins[] = {"breakpoint", "callable", "classmethod", "compile", "dir", "delattr", "setattr",
+		"staticmethod", "open", "eval", "exec", "print"};
+	_cpovSafeModeList("SafeModeBuiltInsSuspFunct", $builtins);
+
+	string $blocked[] = {"compile", "open", "eval", "exec"};
+	_cpovSafeModeList("SafeModeBuiltInsBlocked", $blocked);
+}
+
+global proc createPreferencesOptVars()
+{
+	// ---- Interface ----
+	_cpovStrings("Interface", {"mayaMode", "clDockWidgetArea", "cbDockWidgetArea", "leDockWidgetArea"},
+		{"Animation", "right", "right", "right"});
+	_cpovInts("Interface", {"mainWindowMenubarVis", "collapseIconBarsInPanels", "allowMenusInPanels",
+		"mainWindowTitleBarVis", "cmdWindowTitleBarVis", "commandLineHoldFocus", "fastOutlinerSelection",
+		"showIconsInMenus", "saveWindowPos", "clInMainWindow", "cbInMainWindow", "leInMainWindow",
+		"EEexprEdTextEditor", "showHomeScreenOnStartup", "showHomeMenubarIcon",
+		"displayNewFeatureHighlights", "useScrollWheel", "interfaceScalingMode"},
+		{1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0});
+	_cpovColour("Interface", "newFeatureHighlightColor", 0.082, 1.0, 0.035);
+	_cpovFloats("Interface", {"interfaceScalingValue"}, {1.0});
+
+	// ---- Interface elements ----
+	_cpovInts("UI Elements", {"statusLineVisible", "LastStateStatusLineVisibility", "isShelfVisible",
+		"LastStateShelfVisibility", "timeSliderVisible", "LastStateTimeSliderVisibility", "playbackRangeVisible",
+		"LastStatePlaybackRangeVisibility", "commandLineVisible", "LastStateCommandLineVisibility", "helpLineVisible",
+		"LastStateHelpLineVisibility", "isAttributeEditorVisible", "toolSettingsVisible", "channelsLayersSeparate",
+		"channelsLayersVisible", "LastStateChannelsLayersVisibility", "channelsVisible", "layersVisible",
+		"LastStateLayersVisibility", "toolboxVisible", "LastStateOutlinerVisibility", "LastStateToolboxVisibility",
+		"useNewScenePanelConfig", "useScenePanelConfig", "useSaveScenePanelConfig", "ResetModelViewsOnNewScene"},
+		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1});
+	_cpovStrings("UI Elements", {"newScenePanelConfiguration"}, {"Single Perspective View"});
+
+	// ---- Help ----
+	string $language = "en_US";
+	catchQuiet($language = `about -uiLanguage`);
+	_cpovInts("Help", {"inViewMessageEnable", "inViewMessageAssistEnable", "inViewMessageStatusEnable",
+		"inViewMessageFontSize", "inViewMessageOpacity", "popUpHelpMode", "helpBrowserUseWindow",
+		"helpBrowserRaiseWindow", "popUpSimpleHelpMode"},
+		{1, 1, 1, 12, 75, 1, 1, 1, 0});
+	_cpovFloats("Help", {"inViewMessageDisplayTime"}, {2.0});
+	_cpovStrings("Help", {"helpLanguage", "helpMode", "localHelpUrl", "customPathHelpUrl"},
+		{$language, "Web Site", "", ""});
+
+	// ---- Display ----
+	_cpovInts("Display", {"fastInteraction", "showGrid", "activeObjectPivots", "displayRegionOfEffect",
+		"wireframeOnShadedActive", "maxTextureResolution", "shadeTemplates", "maxImageSizeForSwatchGen",
+		"displayViewportGradient", "generateUVTilePreviewsOnSceneLoad", "vp2PauseState", "enableSwatchRendering",
+		"viewportRenderer", "materialLoadingMode"},
+		{0, 1, 0, 1, 1, 4096, 0, 2000, 0, 0, 0, 1, 2, 3});
+	_cpovFloats("Display", {"lineWidth"}, {1.0});
+	_cpovStrings("Display", {"vp2RenderingEngine"}, {"OpenGLCoreProfileCompat"});
+
+	_cpovInts("Heads Up Display", {"animationDetailsVisibility", "fbikDetailsVisibility", "objectDetailsVisibility",
+		"particleCountVisibility", "polyCountVisibility", "viewportRendererVisibility", "cameraNamesVisibility",
+		"materialLoadingDetailsVisibility", "frameRateVisibility", "currentFrameVisibility", "evaluationVisibility",
+		"sceneTimecodeVisibility", "viewAxisVisibility", "hikDetailsVisibility", "symmetryVisibility",
+		"capsLockVisibility", "blendShapeEditHUD", "toggleOriginAxis", "inViewEditorVisible"},
+		{0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1});
+
+	// ---- Kinematics and manipulators ----
+	_cpovFloats("Kinematics", {"ikHandleDisplayScale", "ikJointDisplayScale", "ikIkFkJointDisplayScale"},
+		{1.0, 1.0, 0.5});
+	_cpovStrings("Kinematics", {"ikIkFkDisplayMethod"}, {"ikfk"});
+	_cpovFloats("Manipulators", {"manipGlobalScale", "manipHandleSize", "manipLinePickSize", "manipLineSize",
+		"manipPreviousStateSize"}, {1.5, 35.0, 1.0, 1.0, 6.0});
+	_cpovInts("Manipulators", {"defaultShowManipulator", "manipMiddleMouseRepos", "manipsRememberActiveHandle",
+		"manipsRememberActiveHandleAfterToolSwitch", "manipShowPivotRotateHandle", "manipPivotRotateHandleOffset",
+		"manipShowPlaneHandles", "manipPlaneHandleOffset", "manipHideOnCtrl", "manipHideOnShift",
+		"manipHideOnShiftCtrl", "manipShowPenumbraDecayRegions", "manipSmartExtrude", "manipSmartDuplicate",
+		"manipSmartDuplicateType"},
+		{6, 0, 1, 1, 1, 50, 1, 75, 0, 0, 0, 0, 1, 1, 1});
+
+	// ---- NURBS and polygons ----
+	_cpovInts("NURBS", {"newCurveDisplayEP", "newCurveDisplayHull", "newCurveDisplayCV", "highPrecisionNurbs",
+		"newSurfaceDisplayEP", "newSurfaceDisplayHull", "newSurfaceDisplayCV", "newSurfaceDisplayOrigin",
+		"newNurbsIsoparms", "newNurbsPointsShaded", "newNurbsPointsWire"},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5});
+	_cpovInts("Polygons", {"polyCount", "newPolyVtxDisp", "newPolyVtxBackCull", "newPolyVertexNormals",
+		"newPolyEdgeDisp", "newPolyBorderEdgeHilite", "newPolyBorderMapHilite", "newPolyCreaseEdgeHilite",
+		"newPolyCreaseVertexHilite", "newPolyFacetCentreDisp", "newPolyFacetNormalDisp", "newPolyFacetTrngleDisp",
+		"newPolyFacetWarpDisp", "newPolyHoleFacesHilite", "newPolyNumVertexDisp", "newPolyNumEdgeDisp",
+		"newPolyNumFacetDisp", "newPolyNumUvDisp", "newPolyColorShaded", "newPolyColorChannel", "newPolyMaterialBlend",
+		"newPolyRedColorChannel", "newPolyGreenColorChannel", "newPolyBlueColorChannel", "newPolyColorAsGreyscale",
+		"newPolyAlphaAsGreyscale", "newPolyBackFaceCull", "polyAutoShowColorPerVertex",
+		"newPolyDefaultVertexNormalMethod", "newPolyDefaultSmoothDrawType", "globalPolyDefaultSmoothDrawType",
+		"smpSizeOfMeshForWarning", "smpSizeWarningDisabledForAllPolys"},
+		{0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 1, 1, 1, 0, 0, 0, 1, 3, 1, 1, 15000, 0});
+	_cpovFloats("Polygons", {"newPolyVertexSize", "newPolyBorderEdgeSize", "newPolyUVSize", "newPolyNormalSize"},
+		{3.0, 2.0, 4.0, 0.4});
+	_cpovInts("Subdivs", {"subdivComponentDisplayStyle"}, {0});
+
+	// ---- Fonts and units ----
+	_cpovInts("Font", {"smallFontSize", "defaultFontSize", "fontSetOpt"}, {10, 14, 0});
+	_cpovStrings("Settings", {"upAxisDirection", "workingUnitLinear", "workingUnitLinearDefault",
+		"workingUnitAngular", "workingUnitAngularDefault", "workingUnitTime", "workingUnitTimeDefault"},
+		{"y", "cm", "cm", "deg", "deg", "film", "film"});
+	_cpovFloats("Settings", {"positionalTolerance", "tangentialTolerance"}, {0.01, 0.10});
+
+	// ---- Animation ----
+	_cpovInts("Animation", {"ikFKSwitchState", "snapTimeToSelection", "roundRangesToWholeValue",
+		"keepKeysAtCurrentFrame", "timeSliderShowKeyChannels", "timeSliderShowKeysCombined", "timeSliderTickSize",
+		"timeSliderSnapping", "timeSliderStepFrameLoop", "timeSliderStepKeyLoop", "rangeControlShowPlaybackFields",
+		"graphEdSnapToAdjacentValues", "graphEdLmbMovesSelections", "graphEdConstantFalloffFallback",
+		"animEdCadenceLineType", "animEdHideTimeMarkerDuringPlayback", "graphEdValueMinLines",
+		"graphEdDisplayAssets", "scaleKeyAutoSnap", "timeEditorGranularity", "timeEditorSnapTolerance",
+		"timeEditorMinimumClipWidth", "timeEditorHUD", "timeEditorAllowConstraintsOverride",
+		"timeEditorInputAudioRate", "timeSliderTickSpan", "deformationUseComponentTags",
+		"deformationSelectionComponentTags", "deformationCreateTweak", "weightsColorUseMaxMin",
+		"weightsColorUseRamp", "animInContextShotStartTime", "keySetPreserveCurveShape", "setKeyframeWhich",
+		"channelsGraphEditorSync", "channelBoxInitialManipulator", "graphEditorAutoFit", "graphEditorAutoFitTime",
+		"graphEditorAutoKeySize", "graphEditorZoomOnCursor", "dopeSheetZoomOnCursor", "gpuOverride",
+		"prepopulateController", "evaluationMode", "reduceGraphRebuild", "emManipulation",
+		"manipulationPrevalidation", "idleAction", "autoKeyframeState", "rotationInterpolationDefault",
+		"hikRotationInterpolationDefault", "weightedTangents", "animBlendingOpt", "animBlendBrokenInputOpt",
+		"seqDoubleClickSetTimeRange"},
+		{0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0, 3, 0, 5, 0, 0, 200, 10, 8, 1, 0, 22050, 0, 1, 1, 0, 1, 1,
+		1001, 0, 4, 1, 2, 1, 0, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 0, 1, 4, 0, 1, 1, 1});
+	_cpovFloats("Animation", {"playbackMin", "playbackMax", "playbackMinRange", "playbackMaxRange",
+		"timeSliderPlaySpeed", "timeSliderMaxPlaySpeed", "timeSliderPlayBy", "stackedCurvesSpace",
+		"animEdZeroCadenceLine", "graphEdValueLineInterval", "graphEditorKeyScale",
+		"graphEditorTangentHandleScale", "graphEditorTangentLineThickness", "graphEditorKeyMinScale"},
+		{1.0, 120.0, 1.0, 200.0, 0.0, 0.0, 1.0, 0.2, 0.0, 10.0, 1.0, 1.0, 1.0, 1.0});
+	_cpovStrings("Animation", {"timeSliderShowKeys", "timeSliderAnimLayerOptions", "timeDisplayMode",
+		"timeSliderPlayView", "timeSliderPlayLoop", "graphEdTimelinePos", "graphEdValueLineDisplay",
+		"graphEdValueLineLength", "weightsColorRamp", "autoKeyCharacterState", "inTangentType", "outTangentType"},
+		{"active", "activeAndSelected", "frame", "active", "continuous", "Up", "On", "Long",
+		"1,0,0,0.5,1,1,1,0,1,1,0,0,0,0,1", "standard", "auto", "auto"});
+	_cpovColour("Animation", "weightsColorOutOfRange", 0.4, 0.4, 0.4);
+	_cpovColour("Animation", "weightsColorRampMin", 0.0, 0.0, 0.0);
+	_cpovColour("Animation", "weightsColorRampMax", 1.0, 1.0, 1.0);
+	_cpovInts("Animation", {"graphEdDisplayAssets"}, {0});
+
+	// ---- Assets, cameras and view cube ----
+	_cpovInts("Assets", {"containerRootUsesCustomIcon", "containerSelRootsInOutliner",
+		"containerChanBoxMaxNoTemplate", "containerChanBoxMaxWithTemplate", "containerFlatViewCap"},
+		{1, 1, 400, 400, 12});
+	_cpovInts("Cached Playback", {"timeSliderCustomDrawSpacing"}, {1});
+	_cpovFloats("Cameras", {"defaultCameraNearClipValue", "defaultCameraFarClipValue", "totalAnimateRollTime",
+		"defaultFitFactor"}, {0.1, 10000.0, 0.5, 0.95});
+	_cpovInts("Cameras", {"animateRoll", "animateRollFitAll", "animateRollGotoBookmark",
+		"animateRollNextLastCameraView", "fitClipPlanes"}, {0, 0, 0, 0, 0});
+	_cpovInts("ViewCube", {"animateRollViewCompass", "viewCubeShowCube", "viewCubeSnapToClosest",
+		"viewCubePreserveSceneUp", "viewCubeFitToView", "viewCubeShowCompass"}, {1, 1, 0, 1, 1, 0});
+	_cpovFloats("ViewCube", {"viewCubeInactiveOpacity", "viewCubeCompassAngle"}, {0.5, 0.0});
+	_cpovStrings("ViewCube", {"viewCubeScreenPosition", "viewCubeSize"}, {"topRight", "normal"});
+
+	// ---- Dynamics, keys and files ----
+	_cpovInts("Dynamics", {"dynPrefAutoCreate", "dynPrefRunupToCurrentTime", "dynPrefRunupFrom",
+		"dynPrefSaveRuntimeState", "dynPrefEchoCollision"}, {1, 0, 1, 1, 1});
+	_cpovInts("Hypergraph", {"heatMapMetric"}, {2});
+	_cpovInts("File References", {"refAnimCurvesEditable", "refLockEditable"}, {0, 0});
+	_cpovInts("Modeling", {"polyAutoConvertAction", "polyCreateMeshesSingleSided", "polyAutoInstallAction",
+		"polyDefaultTangentSpace", "bump2dUseTangentSpaceNormalsByDefault", "polyUseMikkTSpaceTangents"},
+		{1, 0, 0, 0, 0, 0});
+	_cpovFloats("Modeling", {"polyDefaultTangentSmoothingAngle"}, {0.0});
+
+	// ---- Node Editor and Hypershade ----
+	_cpovInts("Node Editor", {"nodeEdAddNewNodes", "nodeEdConnectedGraphingMode", "nodeEdAdditiveGraphingMode",
+		"nodeEdAutoSizeNodes", "nodeEdDefaultPinnedState", "nodeEdConnectNodeOnCreation", "nodeEdConnectOnDrop",
+		"nodeEdCopyConnectionsOnPaste", "nodeEdDefaultNodeViewMode", "nodeEdDefaultNodeSwatchMode",
+		"nodeEdExtendToShapes", "nodeEdGridSnapping", "nodeEdGridVisibility", "nodeEdHighlightConnectionsBifrost",
+		"nodeEdHighlightConnectionsRegular", "nodeEdIgnoreAssets", "nodeEdSaveGraphInfoWithPanel",
+		"nodeEdShowNamespace", "nodeEdUseAssetsAndPublishedAttributes", "nodeEdShowSGShapes", "nodeEdShowShapes",
+		"nodeEdConsistentNodeNameSize", "nodeEdShowTransforms", "nodeEdShowUnitConversions",
+		"nodeEdSyncedSelection", "nodeEdTraversalDepthLimit", "editorConnectionScanLimit", "nodeEdLODLimit"},
+		{1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, -1, 500, 1000});
+	_cpovStrings("Node Editor", {"NEGlobalView"}, {"NEDefault"});
+	_cpovInts("Hypershade", {"HypershadeGridSnap", "HypershadeGridVisibility",
+		"hypershadeDefaultNodeViewMode", "hypershadeDefaultNodeSwatchMode"}, {0, 0, 3, 0});
+	_cpovInts("Content Browser", {"CB_IgnoreConfirmDelete"}, {0});
+
+	// ---- Selection and snapping ----
+	_cpovInts("Selection", {"TrackSelectionOrder", "PreserveComponentSelections", "selectSingleMarquee",
+		"selectClickDrag", "selectAffectsActive", "ignoreSelectionPriority", "popupMenuSelection",
+		"expandPopupList", "clickBoxSize", "manipClickBoxSize", "preSelectHilite", "selectPrefUseDepth",
+		"selectPrefAutoUseDepth", "MT_preSelectSize", "MT_selectDeadSpaceRange", "MT_tweakDeadSpaceRange",
+		"selectPrefPreSelectBackfacing", "selectPrefPreSelectClosest", "disableComponentPopups",
+		"containerCentricSelection", "containerAutoSelectContainer", "outlinerAutoSelectSetMembers",
+		"selectionChildHighlightMode", "polyFaceSensitive", "ChannelBox_ClearSelectionOnObjectSelectionChange"},
+		{0, 1, 0, 0, 1, 0, 0, 0, 4, 8, 1, 0, 0, 16, 4, 120, 1, 1, 0, 0, 1, 0, 0, 1, 0});
+	_cpovStrings("Selection", {"selectPrefPriorityMode"}, {"animation"});
+	_cpovInts("Snapping", {"useSnapTolerance", "snapTolerance", "snapUVTolerance", "snapMagnet"},
+		{0, 20, 25, 0});
+	_cpovFloats("Snapping", {"snapMagnetTolerance"}, {0.1});
+
+	// ---- Sound, undo and rendering ----
+	_cpovInts("Sound", {"timeSliderRepeatOnHold"}, {0});
+	_cpovFloats("Sound", {"timeSliderRepeatChunk"}, {1.0});
+	_cpovStrings("Sound", {"timeSliderSoundDisplay"}, {"both"});
+	_cpovInts("Undo", {"undoIsEnabled", "undoIsInfinite", "undoLength", "timeChangeUndoConsolidation"},
+		{1, 1, 50, 1});
+	_cpovInts("Rendering", {"renderSetupEnable", "miCacheOptimFileTextures",
+		"miFileTextureCacheStorageMode", "miFileTextureCacheConversionScope", "miCollapseHistoryOnProxyUpdate",
+		"miEnableRayTracingForSwatch"}, {1, 0, 0, 1, 0, 1});
+	_cpovStrings("Rendering", {"miFileTextureCacheLocation"}, {""});
+	if (!`optionVar -exists preferredRendererSet`) {
+		string $renderer = "";
+		catchQuiet($renderer = `defaultMayaRenderer`);
+		if ($renderer != "" && `exists preferredRenderer`)
+			catchQuiet(`preferredRenderer $renderer -fallback $renderer`);
+		optionVar -category "Rendering" -intValue preferredRendererSet 1;
+	}
+
+	// ---- Files and projects ----
+	_cpovStrings("Files/Projects", {"fileCompressionMode", "autoSaveFolder"}, {"asCompressed", ""});
+	_cpovInts("Files/Projects", {"FileDialogStyle", "FileDialogHideExtension", "fileIgnoreVersion",
+		"MT_autoloadTextures", "canSuppressFileOpenErrorDialog", "suppressGlobalTranslatorUIPrompts",
+		"displayLayerMerge", "RecentBackupsMaxSize", "autoSaveEnable", "autoSavePrompt", "autoSaveLimitBackups",
+		"autoSaveMaxBackups", "autoSaveInterval", "autoSaveDestination", "displayCrashInfo",
+		"externalContentTableStorageEnabled", "scriptEditorEncodingUtf8", "scriptEditorAddPep263Header"},
+		{2, 1, 1, 0, 0, 0, 0, 4, 0, 0, 0, 10, 10, 0, 1, 0, 1, 0});
+	_cpovInts("RecentFiles", {"RecentProjectsMaxSize", "RecentFilesMaxSize"}, {10, 10});
+	for ($list in {"RecentFilesTypeList", "RecentFilesList", "RecentProjectsList"})
+		optionVar -default -category "RecentFiles" -prefFile "recents" -stringArray $list;
+
+	// ---- Modules, OpenMaya and save actions ----
+	_cpovInts("Modules", {"loadDynamics", "loadUrchin"}, {1, 1});
+	_cpovInts("OpenMaya", {"apiPrefLazyLoading", "apiPrefOldPluginWarning"}, {0, 1});
+	_cpovInts("Save Actions", {"saveActionsScriptEditor", "saveActionsPreferences"}, {1, 1});
+
+	// ---- Safe mode ----
+	_cpovInts("Security", {"SafeModeOption", "SafeModeDefaultCommandsAction", "TrustCenterPathOption",
+		"TrustCenterPathAction", "SafeModeExecUserSetupScript", "SafeModeUserSetupHashOption", "SafeModeGlobalPy",
+		"SafeModeBuiltInCheck", "SafeModeImportOption", "SafeModeDefaultImportAction",
+		"SafeModeDefaultBuiltinAction", "SafeModeAllowGlobalProc", "SafeModeLogging", "SafeModeLogFileFormat"},
+		{1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 1, 0});
+	_cpovStrings("Security", {"SafeModeLogDir"}, {""});
+	_cpovSafeModeLists();
+
+	// ---- Command port and applications ----
+	_cpovInts("Applications", {"commandportOpenByDefault"}, {1});
+	_cpovStrings("Applications", {"commandportDefaultName"}, {"commandportDefault"});
+	for ($name in {"ViewImageDir", "ViewImageCmdFormat", "ViewSequenceDir", "ViewSequenceCmdFormat",
+		"PhotoshopDir", "EditImageDir", "PlayblastCmdWebm", "PlayblastCmdFormatWebm", "PlayblastCmdAvi",
+		"PlayblastCmdFormatAvi", "PlayblastCmdQuicktime", "PlayblastCmdFormatQuicktime"})
+		optionVar -default -category "Applications" -stringValue $name "";
+
+	// ---- Modeling toolkit ----
+	_cpovInts("Modeling Toolkit", {"MT_useCompModeCustCmd", "MT_freeRotate", "MT_prohibitNegativeScale",
+		"MT_refreshActiveOnly", "MT_resetManipOnToolSwitch", "MT_resetManipOnSelChange", "MT_planeHandleOffset",
+		"MT_hudShowMode", "MT_hudShowCoordSpace", "MT_showDynamicHUD", "MT_quaDrawMmbWeld", "MT_qdControlModifierKeys",
+		"MT_qdControlShiftModifierKeys", "MT_qdNoModifierKeys", "MT_qdShiftModifierKeys", "MT_qdTabModifierKeys",
+		"MT_shiftSlide", "MT_shiftCtrlSlide"},
+		{0, 1, 1, 0, 0, 0, 100, 0, 0, 1, 1, 3, 4, 1, 2, 5, 0, 2});
+	_cpovStrings("Modeling Toolkit", {"MT_compModeCustCmd"}, {""});
+	_cpovFloats("Modeling Toolkit", {"MT_manipPickRange", "MT_highlightOpacity", "MT_hiliteTransparency"},
+		{4.0, 100.0, 100.0});
+	_cpovColour("Modeling Toolkit", "MT_dynamicHUDColor", 1.0, 1.0, 0.0);
+	_cpovColour("Modeling Toolkit", "MT_hiliteColorAdd", 0.0, 1.0, 0.0);
+	_cpovColour("Modeling Toolkit", "MT_hiliteColorSubtract", 1.0, 1.0, 0.0);
+	_cpovColour("Modeling Toolkit", "MT_paintColorAdd", 0.0, 1.0, 0.0);
+	_cpovColour("Modeling Toolkit", "MT_paintColorSubtract", 1.0, 1.0, 0.0);
+	_cpovColour("Modeling Toolkit", "MT_activeManipColor", 1.0, 1.0, 0.0);
+
+	_cpovCustomTabs();
+}
+
+global proc setComponentTagTestingPrefs(int $old)
+{
+	if ($old == 1) {
+		optionVar -intValue deformationUseComponentTags 0;
+		optionVar -intValue deformationCreateTweak 1;
+	} else {
+		optionVar -intValue deformationUseComponentTags 1;
+		optionVar -intValue deformationCreateTweak 0;
+	}
+}
+
+createPreferencesOptVars();

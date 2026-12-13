@@ -1,0 +1,59 @@
+// wrinkleValues: fills the Wrinkle tool sheet from its context.
+
+global proc wrinkleWiresCreatedMsg()
+{
+}
+
+global proc wrinkleValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|wrinkle")`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "wrinkle.png", "WrinkleTool");
+	int $count = 0;
+	float $random = 0.0;
+	float $thickness = 0.0;
+	float $wrinkle = 0.0;
+	int $branches = 0;
+	int $depth = 0;
+	catchQuiet($count = `wrinkleContext -query -wrinkleCount $toolName`);
+	catchQuiet($random = `wrinkleContext -query -random $toolName`);
+	catchQuiet($thickness = `wrinkleContext -query -thickness $toolName`);
+	catchQuiet($wrinkle = `wrinkleContext -query -wrinkleIntensity $toolName`);
+	catchQuiet($branches = `wrinkleContext -query -branchCount $toolName`);
+	catchQuiet($depth = `wrinkleContext -query -branchDepth $toolName`);
+	if (`intSliderGrp -exists wrcntSlider`)
+		intSliderGrp -edit -value $count wrcntSlider;
+	if (`floatSliderGrp -exists randomSlider`)
+		floatSliderGrp -edit -value $random randomSlider;
+	if (`floatSliderGrp -exists thickSlider`)
+		floatSliderGrp -edit -value $thickness thickSlider;
+	if (`floatSliderGrp -exists wrinkleSlider`)
+		floatSliderGrp -edit -value $wrinkle wrinkleSlider;
+	if (`intSliderGrp -exists branchSlider`)
+		intSliderGrp -edit -value $branches branchSlider;
+	if (`intSliderGrp -exists depthSlider`)
+		intSliderGrp -edit -value $depth depthSlider;
+	string $type = "";
+	catchQuiet($type = `wrinkleContext -query -wrinkleType $toolName`);
+	int $enabled = 1;
+	if ($type == "lines") {
+		if (`radioButtonGrp -exists wrinkleTypeRadio1`)
+			radioButtonGrp -edit -select 1 wrinkleTypeRadio1;
+		$enabled = 0;
+	} else if ($type == "custom") {
+		if (`radioButtonGrp -exists wrinkleTypeRadio1`)
+			radioButtonGrp -edit -select 3 wrinkleTypeRadio1;
+		$enabled = 0;
+	} else if (`radioButtonGrp -exists wrinkleTypeRadio1`) {
+		radioButtonGrp -edit -select 2 wrinkleTypeRadio1;
+	}
+	if (`intSliderGrp -exists branchSlider`)
+		intSliderGrp -edit -enable $enabled branchSlider;
+	if (`intSliderGrp -exists depthSlider`)
+		intSliderGrp -edit -enable $enabled depthSlider;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("wrinkle");
+}

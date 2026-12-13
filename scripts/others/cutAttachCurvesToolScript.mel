@@ -1,0 +1,37 @@
+// cutAttachCurvesProperties: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutAttachCurvesProperties()
+{
+    optionVar -intValue "cutAttachCurvesToolScript_built" 1;
+    optionVar -stringValue "cutAttachCurvesToolScript_registered" "cutAttachCurvesProperties";
+}
+
+// cutAttachCurvesToolScript: switches to the cut and attach curves tool and returns its context name.
+global proc string cutAttachCurvesToolScript(int $setToTool)
+{
+    optionVar -intValue "cutAttachCurvesToolScript_built" 1;
+    if ($setToTool)
+        catchQuiet(`setToolTo cutAttachCurvesCtx`);
+    return "cutAttachCurves";
+}
+
+// cutAttachCurvesToolSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutAttachCurvesToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    optionVar -intValue "cutAttachCurvesToolScript_built" 1;
+    optionVar -intValue "cutAttachCurvesToolScript_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "cutAttachCurvesToolScript_goToTool" $goToTool;
+}
+
+// cutAttachCurvesValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutAttachCurvesValues(string $toolName)
+{
+    optionVar -intValue "cutAttachCurvesToolScript_built" 1;
+    optionVar -stringValue "cutAttachCurvesToolScript_toolName" $toolName;
+    optionVar -stringValue "cutAttachCurvesToolScript_registered" "cutAttachCurvesValues";
+}

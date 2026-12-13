@@ -1,0 +1,6 @@
+// AEsketchPlaneTemplate: a sketch plane is a plane with its own shape page.
+
+global proc AEsketchPlaneTemplate(string $nodeName)
+{
+	AEtCall("AEplaneTemplate", $nodeName);
+}

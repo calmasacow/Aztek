@@ -1,0 +1,59 @@
+// collideMembrane: connects the selected non-membrane meshes to the collideMesh of the membrane found in their
+// history. Several meshes are united first. The membrane node type is not in this build, so with no membrane in the
+// selection the request is recorded and the scene is left alone.
+
+proc cMembraneSetup(string $membrane, string $meshes[])
+{
+	string $target = $membrane + ".collideMesh";
+	string $source = "";
+	catchQuiet($source = `connectionInfo -sourceFromDestination $target`);
+	if ($source != "") {
+		string $nodes[] = `listConnections $target`;
+		catchQuiet(`disconnectAttr $source $target`);
+		if (size($nodes) > 0 && `nodeType $nodes[0]` == "polyUnite")
+			catchQuiet(`delete $nodes[0]`);
+	}
+	if (size($meshes) == 1) {
+		catchQuiet(`connectAttr ($meshes[0] + ".worldMesh[0]") $target`);
+	} else if (size($meshes) > 1) {
+		string $unite = "";
+		catchQuiet($unite = `createNode polyUnite`);
+		if ($unite == "")
+			return;
+		int $i = 0;
+		for ($mesh in $meshes) {
+			catchQuiet(`connectAttr ($mesh + ".outMesh") ($unite + ".inputPoly[" + $i + "]")`);
+			catchQuiet(`connectAttr ($mesh + ".worldMatrix[0]") ($unite + ".inputMat[" + $i + "]")`);
+			$i++;
+		}
+		catchQuiet(`connectAttr ($unite + ".output") $target`);
+	}
+}
+
+global proc collideMembrane()
+{
+	string $meshes[] = `ls -selection -noIntermediate -dag -type mesh`;
+	string $membranes[];
+	for ($mesh in $meshes) {
+		string $membrane = "";
+		catchQuiet($membrane = `findTypeInHistory $mesh "membrane" 0 1`);
+		if ($membrane != "" && !stringArrayContains($membrane, $membranes))
+			$membranes[size($membranes)] = $membrane;
+	}
+	if (size($membranes) == 0) {
+		optionVar -intValue collideMembraneRequest 1;
+		warning "No membrane is connected to the selected meshes.";
+		return;
+	}
+	string $others[];
+	for ($mesh in $meshes) {
+		int $isMembrane = 0;
+		for ($membrane in $membranes)
+			if ($mesh == $membrane)
+				$isMembrane = 1;
+		if (!$isMembrane)
+			$others[size($others)] = $mesh;
+	}
+	for ($membrane in $membranes)
+		cMembraneSetup($membrane, $others);
+}

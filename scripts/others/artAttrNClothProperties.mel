@@ -1,0 +1,73 @@
+// artAttrNClothProperties: the Paint nCloth Attributes tool property sheet and its attribute names.
+
+proc string nClothNiceName(string $name)
+{
+	string $first = `substring $name 1 1`;
+	string $rest = `substring $name 2 (size($name))`;
+	return `toupper $first` + $rest;
+}
+
+global proc string nClothAttributeToPaint_melToUI(string $mel)
+{
+	string $names[] = { "collideStrength", "thickness", "bounce", "friction", "stickiness",
+		"fieldMagnitude", "mass", "stretch", "compression", "bend", "bendAngleDropoff",
+		"restitutionAngle", "damp", "rigidity", "deform", "inputAttract", "restLengthScale",
+		"wrinkle", "lift", "drag", "tangentialDrag" };
+	for ($name in $names)
+		if ($mel == $name)
+			return nClothNiceName($name);
+	return $mel;
+}
+
+global proc string nClothAttributeToPaint_uiToMel(string $ui)
+{
+	string $names[] = { "collideStrength", "thickness", "bounce", "friction", "stickiness",
+		"fieldMagnitude", "mass", "stretch", "compression", "bend", "bendAngleDropoff",
+		"restitutionAngle", "damp", "rigidity", "deform", "inputAttract", "restLengthScale",
+		"wrinkle", "lift", "drag", "tangentialDrag" };
+	for ($name in $names) {
+		string $shown = nClothNiceName($name);
+		if ($ui == $shown || $ui == $name)
+			return $name;
+	}
+	return $ui;
+}
+
+proc artNClothCreateOperFrame(string $parent, string $currentTool)
+{
+	if ($parent != "")
+		setParent $parent;
+	columnLayout;
+		optionMenuGrp -label "Paint Attribute" -columnWidth 1 220 NClothPaintAttrMenu;
+		optionMenuGrp -edit -changeCommand "NClothPaintCallback \"#1\"" NClothPaintAttrMenu;
+		string $names[] = { "Collide Strength", "Thickness", "Bounce", "Friction", "Stickiness",
+			"Field Magnitude", "Mass", "Stretch", "Compression", "Bend", "Bend Angle Dropoff",
+			"Restitution Angle", "Damp", "Rigidity", "Deform", "Input Attract",
+			"Rest Length Scale", "Wrinkle", "Lift", "Drag", "Tangential Drag" };
+		for ($name in $names)
+			menuItem -label $name;
+		setParent -menu ..;
+	setParent ..;
+}
+
+global proc artAttrNClothProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true artAttrNCloth;
+		frameLayout -label "nCloth" -collapsable true -collapse false artNClothOperationFrame;
+			artNClothCreateOperFrame("artNClothOperationFrame", "");
+		setParent ..;
+		frameLayout -label "Paint Attributes" -collapsable true -collapse false artCommonOperationFrame;
+			columnLayout;
+				if (`exists artAttrCreateCommonProperties`)
+					catchQuiet(`artAttrCreateCommonProperties`);
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Stroke" -collapsable true -collapse true artAttrNClothStrokeFrame;
+			separator -style "none";
+		setParent ..;
+	setParent ..;
+}

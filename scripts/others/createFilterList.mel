@@ -1,0 +1,9 @@
+// createFilterList: the filter list the Device Editor shows, as pairs of label and command. $active marks the
+// filter active when the editor starts.
+
+global proc string[] createFilterList(int $active)
+{
+	string $state = " -deviceEditorActive " + $active + ";";
+	string $filters[2] = { "Euler", ("filter -type filterEuler -name \"euler\"" + $state) };
+	return $filters;
+}

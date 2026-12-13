@@ -1,0 +1,9 @@
+// artisanUtilities: the last part of an absolute DAG path, which is the node's own name.
+global proc string getNodeNameFromAbsolutePath(string $path)
+{
+    string $parts[];
+    int $count = `tokenize $path "|" $parts`;
+    if ($count == 0)
+        return $path;
+    return $parts[$count - 1];
+}

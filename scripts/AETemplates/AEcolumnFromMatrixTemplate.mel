@@ -1,0 +1,12 @@
+// AEcolumnFromMatrixTemplate: Attribute Editor page.
+global proc AEcolumnFromMatrixTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Column From Matrix", {"input", "matrix"});
+} else {
+    editorTemplate -beginLayout "Column From Matrix" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -addControl "matrix";
+    editorTemplate -endLayout;
+}
+}

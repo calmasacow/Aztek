@@ -1,0 +1,12 @@
+// polyBoolOpOptionsPopup: choose union, difference or intersection for a boolean node.
+global proc polyBoolOpOptionsPopup(string $node)
+{
+    int $value = 1;
+    catchQuiet($value = `getAttr ($node + ".operation")`);
+    menuItem -label "Union" -checkBox ($value == 1) -radialPosition "W"
+        -command ("setAttr " + $node + ".operation 1");
+    menuItem -label "Difference" -checkBox ($value == 2) -radialPosition "N"
+        -command ("setAttr " + $node + ".operation 2");
+    menuItem -label "Intersection" -checkBox ($value == 3) -radialPosition "E"
+        -command ("setAttr " + $node + ".operation 3");
+}

@@ -1,0 +1,48 @@
+// AEhyperLayoutTemplate: the hypergraph background image and scale.
+global proc AEhyperLayoutImageNameNew(string $fileAttribute)
+{
+	columnLayout -adj true;
+	rowLayout -nc 3;
+	text -label "Image Name";
+	textField hyperLayoutImageNameField;
+	symbolButton -image "navButtonBrowse.png" browser;
+	setParent ..;
+	setParent ..;
+	AEhyperLayoutImageNameReplace($fileAttribute);
+}
+global proc AEhyperLayoutImageNameReplace(string $fileAttribute)
+{
+	connectControl -fileName hyperLayoutImageNameField $fileAttribute;
+	button -e -c ("loadHyperGraphImage " + $fileAttribute) browser;
+	textField -e -cc "loadHyperGraphImageCB \"#1\"" hyperLayoutImageNameField;
+}
+global proc AEhyperLayoutUpdateImageName(string $fileAttribute)
+{
+	textField -e -text `getAttr $fileAttribute` hyperLayoutImageNameField;
+}
+global proc int loadHyperGraphImageCallback(string $fileAttribute, string $theFile, string $theFileType)
+{
+	setAttr $fileAttribute -type "string" $theFile;
+	return 1;
+}
+global proc int loadHyperGraphImageCB(string $theFile)
+{
+	return 1;
+}
+global proc loadHyperGraphImage(string $fileAttribute)
+{
+	string $file = "";
+	if (`exists fileDialog2`) catchQuiet($file = `fileDialog2 -fileMode 1 -caption "Load Image"`);
+	if ($file != "") loadHyperGraphImageCallback($fileAttribute, $file, "");
+}
+global proc AEhyperLayoutTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("HyperLayout Attributes") -collapse 0;
+	editorTemplate -callCustom "AEhyperLayoutImageNameNew" "AEhyperLayoutImageNameReplace" "imageName";
+	editorTemplate -addControl "imageScale";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,10 @@
+// Marking menu for the select tool.
+
+global proc buildSelectMM()
+{
+    menuItem -label "Select" -command "setToolTo selectContext" -radialPosition "N";
+    menuItem -label "Select All" -command "select -all" -radialPosition "E";
+    menuItem -label "Select None" -command "select -clear" -radialPosition "S";
+    menuItem -label "Invert" -command "select -invert" -radialPosition "W";
+    menuItem -label "Tool Settings" -command "SelectToolOptions" -radialPosition "N";
+}

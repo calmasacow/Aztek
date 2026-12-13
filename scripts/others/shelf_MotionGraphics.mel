@@ -1,0 +1,32 @@
+// shelf_MotionGraphics: fills the MotionGraphics shelf tab with its tool buttons.
+
+global proc shelf_MotionGraphics()
+{
+    string $commands[] = {
+        "MASHnewNetwork(\\",
+        "MASHOutliner;",
+        "MASHconnectToType;",
+        "MASHAddShellDynamics;",
+        "CreatePolygonSphere",
+        "EPCurveTool",
+        "CreatePolygonType()",
+        "CreatePolygonSVG()",
+        "showModelingToolkit",
+        "Bend",
+        "CreateTextureDeformer",
+        "CreateBlendShape",
+        "createCurveWarp",
+        "CreateCameraOnly",
+        "NCreateEmitter",
+        "doCreateNCloth 0",
+        "CreateNSoftBody",
+        "Radial",
+        "SetKey"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

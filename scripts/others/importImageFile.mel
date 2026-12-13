@@ -1,0 +1,39 @@
+// importImageFile: makes a file texture for an image, optionally behind a projection or stencil and with a
+// placement node, and names it after the file.
+
+global proc string importImageFile(string $fileName, int $asProjection, int $asStencil, int $withPlacement)
+{
+	string $fileNode = `shadingNode -asTexture file`;
+	string $result = $fileNode;
+
+	if ($withPlacement && `exists createRenderNode`) {
+		// A placement node is part of the texture creation there.
+	} else if ($withPlacement) {
+		string $placement = `shadingNode -asUtility place2dTexture`;
+		connectAttr ($placement + ".outUV") ($fileNode + ".uv");
+		connectAttr ($placement + ".outUvFilterSize") ($fileNode + ".uvFilterSize");
+	}
+
+	if ($asProjection || $asStencil) {
+		string $type = $asProjection ? "projection" : "stencil";
+		string $wrapper = `shadingNode -asTexture $type`;
+		connectAttr -force ($fileNode + ".outColor") ($wrapper + ".image");
+		$result = $wrapper;
+	}
+
+	string $parts[];
+	tokenize $fileName "/" $parts;
+	string $tail = $parts[size($parts) - 1];
+	string $nameParts[];
+	tokenize $tail "." $nameParts;
+	string $root = $nameParts[0];
+	if (`match "^[0-9]+" $root` != "")
+		$root = "file_" + $root;
+	rename $fileNode ($root + "_1");
+	$fileNode = $root + "_1";
+	if (!$asProjection && !$asStencil)
+		$result = $fileNode;
+	setAttr ($fileNode + ".fileTextureName") -type "string" $fileName;
+	print ("Imported " + $fileName + ".");
+	return $result;
+}

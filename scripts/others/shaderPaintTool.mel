@@ -1,0 +1,18 @@
+// shaderPaintTool: makes a paint-select context that assigns the given shader to the faces it paints.
+
+global proc shaderPaintTool(string $shader)
+{
+	global string $gShaderPaintTool;
+	if ($gShaderPaintTool == "" && `exists artSelectCtx`)
+		catchQuiet($gShaderPaintTool = `eval "artSelectCtx -i1 \"artSelect.png\" -ads false shaderPaintContext"`);
+	if ($gShaderPaintTool != "") {
+		string $command = "ArtPaintSelectTool; artSelectCtx -edit"
+			+ " -beforeStrokeCmd \"setComponentPickMask Facet true;\""
+			+ " -afterStrokeCmd \"hyperShade -assign " + $shader + "; select -clear;\""
+			+ " " + $gShaderPaintTool;
+		catchQuiet(`eval($command)`);
+		catchQuiet(`setToolTo $gShaderPaintTool`);
+	} else {
+		warning "The shader paint context is not in this build.";
+	}
+}

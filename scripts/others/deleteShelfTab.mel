@@ -1,0 +1,47 @@
+// deleteShelfTab: removes a named shelf and its buttons from the shelf bar.
+global proc int deleteShelfTab(string $shelfName)
+{
+    global string $gShelfTopLevel;
+
+    optionVar -intValue "deleteShelfTab_built" 1;
+
+    if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`)
+        return 0;
+
+    string $shelves[];
+    catchQuiet($shelves = `tabLayout -query -childArray $gShelfTopLevel`);
+    int $nShelves = size($shelves);
+    int $shelfNum = 0;
+    int $i;
+    for ($i = 0; $i < $nShelves; $i++) {
+        if ($shelves[$i] == $shelfName) {
+            $shelfNum = $i + 1;
+            break;
+        }
+    }
+
+    // The reference keeps the last shelf, and a name it does not show is not a deletion.
+    if ($shelfNum == 0 || $nShelves <= 1)
+        return 0;
+
+    // Move the preferences of the shelves after it down one place, as the reference does.
+    if (`optionVar -exists ("shelfName" + $shelfNum)`) {
+        for ($i = $shelfNum; $i < $nShelves; $i++) {
+            string $align = "left";
+            if (`optionVar -exists ("shelfAlign" + ($i + 1))`)
+                $align = `optionVar -query ("shelfAlign" + ($i + 1))`;
+            optionVar -intValue ("shelfLoad" + $i) `optionVar -query ("shelfLoad" + ($i + 1))`
+                     -stringValue ("shelfName" + $i) `optionVar -query ("shelfName" + ($i + 1))`
+                     -stringValue ("shelfAlign" + $i) $align
+                     -stringValue ("shelfFile" + $i) `optionVar -query ("shelfFile" + ($i + 1))`;
+        }
+        optionVar -remove ("shelfLoad" + $nShelves)
+                 -remove ("shelfName" + $nShelves)
+                 -remove ("shelfAlign" + $nShelves)
+                 -remove ("shelfFile" + $nShelves);
+    }
+
+    // The preferences are in step, so removing the layout leaves the bar on a shelf that still exists.
+    deleteUI -layout ($gShelfTopLevel + "|" + $shelfName);
+    return 1;
+}

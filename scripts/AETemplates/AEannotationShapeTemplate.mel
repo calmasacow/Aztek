@@ -1,0 +1,11 @@
+// AEannotationShapeTemplate: the Attribute Editor page of the AEannotationShapeTemplate node, built from the shared page helper.
+global proc AEannotationShapeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Annotation Shape Attributes", 0);
+	AEtRows({"text", "displayArrow"});
+	AEtPanelClose();
+	AEtHide({"dagObjectMatrix", "position"});
+	AEtCall("AEdimensionShapeTemplate", $nodeName);
+	AEtEndPage();
+}

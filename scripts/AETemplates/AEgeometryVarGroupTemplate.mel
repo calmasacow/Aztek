@@ -1,0 +1,9 @@
+// AEgeometryVarGroupTemplate: the geometry var group page.
+
+global proc AEgeometryVarGroupTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	AEgeometryVarGroupInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

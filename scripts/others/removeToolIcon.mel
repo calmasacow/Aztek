@@ -1,0 +1,9 @@
+// removeToolIcon: retired; tool icons are managed by the shelf now.
+
+global proc removeToolIcon(string $toolContext)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("removeToolIcon", "removeToolIcon.mel");
+	else
+		warning "removeToolIcon is obsolete.";
+}

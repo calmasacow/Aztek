@@ -1,0 +1,15 @@
+// AEcacheFileRelated: the cache file and the nodes feeding it, for the Attribute Editor's related-node list.
+
+global proc string[] AEcacheFileRelated(string $node)
+{
+	string $related[];
+	string $sources[] = `listConnections ($node + ".outCacheData")`;
+	string $source;
+	for ($source in $sources)
+		$related[size($related)] = $source;
+	$related[size($related)] = $node;
+	if (!`exists setTabMarker`)
+		eval("source \"showEditor.mel\"");
+	setTabMarker("cacheFile", "");
+	return $related;
+}

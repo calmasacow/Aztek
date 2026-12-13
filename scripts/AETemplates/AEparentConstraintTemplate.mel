@@ -1,0 +1,78 @@
+// Parent-constraint page: the target cache, interpolation and rest position.
+
+global proc int parentConstraintTargetIndex(string $parentConstraint, string $target)
+{
+    if (!`objExists $parentConstraint`)
+        return -1;
+    string $targets[] = `listConnections -destination false -source true
+        ($parentConstraint + ".target")`;
+    int $i = 0;
+    while ($i < size($targets))
+    {
+        if ($targets[$i] == $target)
+            return $i;
+        $i++;
+    }
+    return -1;
+}
+
+global proc AEenableRestParentCallback(string $nodeName)
+{
+    int $on = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName enableRestPosition`)
+        $on = `getAttr ($nodeName + ".enableRestPosition")`;
+    editorTemplate -dimControl $nodeName "restTranslate" (!$on);
+    editorTemplate -dimControl $nodeName "restRotate" (!$on);
+}
+
+global proc AEparentCheckInterpType(string $nodeName)
+{
+    int $interp = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName interpType`)
+        $interp = `getAttr ($nodeName + ".interpType")`;
+    editorTemplate -dimControl $nodeName "constraintRotate" ($interp == 0);
+}
+
+global proc AEparentCacheNew(string $plug)
+{
+    button -label "Create Cache" -command ("AEparentCacheReplace \"" + $plug + "\"") parentCacheButton;
+}
+
+global proc AEparentCacheReplace(string $plug)
+{
+    if (`button -exists parentCacheButton`)
+        button -edit -command ("AEparentCacheReplace \"" + $plug + "\"") parentCacheButton;
+}
+
+global proc AEparentConstraintNew(string $target)
+{
+    textFieldGrp -label "Target" -text $target parentTargetField;
+}
+
+global proc AEparentConstraintReplace(string $target)
+{
+    if (`textFieldGrp -exists parentTargetField`)
+        textFieldGrp -edit -text $target parentTargetField;
+}
+
+global proc AEparentConstraintTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Parent Constraint" -collapse 0;
+        editorTemplate -addControl "lockOutput";
+        editorTemplate -addControl "interpType" "AEparentCheckInterpType";
+        editorTemplate -callCustom "AEparentCacheNew" "AEparentCacheReplace" "interpType";
+        editorTemplate -addControl "constraintTranslate";
+        editorTemplate -addControl "constraintRotate";
+        editorTemplate -addControl "enableRestPosition" "AEenableRestParentCallback";
+        editorTemplate -addControl "restTranslate";
+        editorTemplate -addControl "restRotate";
+    editorTemplate -endLayout;
+    for ($attr in {"constraintRotatePivot", "constraintParentInverseMatrix",
+                   "constraintRotateTranslate", "constraintJointOrient",
+                   "constraintRotateOrder", "constraintOffsetPolarity",
+                   "interpCache", "lastTargetRotate"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

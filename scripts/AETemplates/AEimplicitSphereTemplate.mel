@@ -1,0 +1,12 @@
+// AEimplicitSphereTemplate: the implicit sphere page.
+
+global proc AEimplicitSphereTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Implicit Sphere Attributes") -collapse 0;
+	AEimplicitSphereCommon($nodeName);
+	editorTemplate -endLayout;
+	AEimplicitSphereInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

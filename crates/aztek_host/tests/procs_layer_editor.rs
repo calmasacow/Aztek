@@ -487,3 +487,16 @@ fn batch_check() {
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
     assert_eq!(aztek_host::batch_run(&args), 0);
 }
+
+#[test]
+fn render_layer_attributes_are_recorded() {
+    let mut c = Core::new();
+    ok(&mut c, "source layerEditor; layerEditorCreateRenderLayer 0;");
+    let layer = ok(&mut c, "ls -type renderLayer;").as_array().unwrap()[0].as_str().unwrap().to_string();
+    ok(&mut c, &format!("renderLayerEditorLayerAttributes \"{layer}\";"));
+    let attrs = ok(&mut c, &format!("optionVar -query renderLayerAttrs_{layer};"))
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(attrs.contains("renderable"), "{attrs}");
+}

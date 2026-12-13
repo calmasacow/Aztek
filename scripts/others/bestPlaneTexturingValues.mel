@@ -1,0 +1,10 @@
+// bestPlaneTexturingValues: shows the best-plane texturing tool's icon and help, and brings its page forward.
+global proc bestPlaneTexturingValues(string $toolName)
+{
+    string $icon = "";
+    catchQuiet($icon = `contextInfo -query -image1 $toolName`);
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon($toolName, $icon, "BestPlaneTexturingTool");
+    if (`exists toolPropertySelect`)
+        toolPropertySelect("bestPlaneTexturing");
+}

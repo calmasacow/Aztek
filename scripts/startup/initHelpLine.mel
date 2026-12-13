@@ -1,0 +1,44 @@
+// initHelpLine: the Help Line's auxiliary button and information field, shown and filled by whatever the pointer is
+// over, plus the visibility hook.
+
+global string $gMainAuxButton;
+global string $gMainAuxText;
+
+global proc helpLineShowAuxWidgets(int $show, string $buttonName, string $buttonCommand, int $textWidth)
+{
+    global string $gMainAuxButton;
+    global string $gMainAuxText;
+
+    if ($gMainAuxButton != "" && `button -exists $gMainAuxButton`) {
+        button -edit -visible $show -command $buttonCommand -label $buttonName $gMainAuxButton;
+    }
+    if ($gMainAuxText != "" && `textField -exists $gMainAuxText`) {
+        textField -edit -visible $show -width $textWidth $gMainAuxText;
+    }
+    optionVar -intValue helpLineAuxVisible $show;
+    optionVar -stringValue helpLineAuxButton $buttonName;
+    optionVar -stringValue helpLineAuxCommand $buttonCommand;
+}
+
+global proc helpLineEnableAuxButton(int $enable)
+{
+    global string $gMainAuxButton;
+    if ($gMainAuxButton != "" && `button -exists $gMainAuxButton`)
+        button -edit -enable $enable $gMainAuxButton;
+    optionVar -intValue helpLineAuxEnabled $enable;
+}
+
+global proc helpLineSetAuxInfoField(string $text)
+{
+    global string $gMainAuxText;
+    if ($gMainAuxText != "" && `textField -exists $gMainAuxText`)
+        textField -edit -text $text $gMainAuxText;
+    optionVar -stringValue helpLineAuxText $text;
+}
+
+global proc helpLineVisibilityStateChange(int $newState, string $layout)
+{
+    if (`exists evalDeferred`)
+        evalDeferred "if (`exists restoreLastPanelWithFocus`) restoreLastPanelWithFocus(); if (`exists updatePrefsMenu`) updatePrefsMenu();";
+    return 1;
+}

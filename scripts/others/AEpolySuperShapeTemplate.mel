@@ -1,0 +1,99 @@
+// Super-shape page: the harmonic and ultra-shape controls with randomize
+// and reset actions.
+
+global proc AECSSrandomize(string $nodeName)
+{
+    if (!`objExists $nodeName`)
+        return;
+    for ($i = 0; $i < 8; $i++)
+    {
+        string $attr = "harmonics" + $i;
+        if (`attributeQuery -exists -node $nodeName $attr`)
+            setAttr ($nodeName + "." + $attr) (rand(0.0, 1.0));
+    }
+    for ($i = 0; $i < 16; $i++)
+    {
+        string $attr = "ultra" + $i;
+        if (`attributeQuery -exists -node $nodeName $attr`)
+            setAttr ($nodeName + "." + $attr) (rand(0.0, 1.0));
+    }
+}
+
+global proc AECSSreset(string $nodeName)
+{
+    if (!`objExists $nodeName`)
+        return;
+    for ($i = 0; $i < 8; $i++)
+    {
+        string $attr = "harmonics" + $i;
+        if (`attributeQuery -exists -node $nodeName $attr`)
+            setAttr ($nodeName + "." + $attr) 0.0;
+    }
+    for ($i = 0; $i < 16; $i++)
+    {
+        string $attr = "ultra" + $i;
+        if (`attributeQuery -exists -node $nodeName $attr`)
+            setAttr ($nodeName + "." + $attr) 0.0;
+    }
+}
+
+global proc AECSSmodeChanged(string $nodeName)
+{
+    int $mode = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName uvMode`)
+        $mode = `getAttr ($nodeName + ".uvMode")`;
+    editorTemplate -dimControl $nodeName "ultraMirror" ($mode != 0);
+}
+
+global proc AECSSmirrorChanged(string $nodeName)
+{
+    int $mirror = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName ellipseMirror`)
+        $mirror = `getAttr ($nodeName + ".ellipseMirror")`;
+    editorTemplate -dimControl $nodeName "ellipse1" (!$mirror);
+}
+
+global proc AECSSmergeVertsChanged(string $nodeName)
+{
+    int $merge = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName mergeVertices`)
+        $merge = `getAttr ($nodeName + ".mergeVertices")`;
+    editorTemplate -dimControl $nodeName "mergeThreshold" (!$merge);
+}
+
+global proc AECSSaddRandomButton(string $attr)
+{
+    rowLayout -numberOfColumns 2;
+        button -label "Randomize" -command ("AECSSrandomize \"" + $attr + "\"") cssRandomButton;
+        button -label "Reset" -command ("AECSSreset \"" + $attr + "\"") cssResetButton;
+    setParent ..;
+}
+
+global proc AECSSaddRandomButtonEdit(string $attr)
+{
+    if (`button -exists cssRandomButton`)
+        button -edit -command ("AECSSrandomize \"" + $attr + "\"") cssRandomButton;
+}
+
+global proc AEpolySuperShapeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Super Shape" -collapse 0;
+        for ($attr in {"shape", "radius", "heightBaseline", "horizontalDivisions",
+                       "verticalDivisions"})
+            editorTemplate -addControl $attr;
+        editorTemplate -addControl "uvMode" "AECSSmodeChanged";
+        editorTemplate -callCustom "AECSSaddRandomButton" "AECSSaddRandomButtonEdit" $nodeName;
+        for ($attr in {"mergeVertices", "horizontalRevolutions", "verticalRevolutions",
+                       "verticalOffset", "internalRadius", "xOffset", "zOffset",
+                       "ellipse0", "ellipse1", "ellipseMirror"})
+            editorTemplate -addControl $attr;
+        for ($i = 0; $i < 8; $i++)
+            editorTemplate -addControl ("harmonics" + $i);
+        for ($i = 0; $i < 16; $i++)
+            editorTemplate -addControl ("ultra" + $i);
+        editorTemplate -addControl "ultraMirror";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

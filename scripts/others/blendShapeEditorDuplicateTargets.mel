@@ -1,0 +1,19 @@
+// Duplicate the targets selected in the blend-shape editor.
+
+global proc blendShapeEditorDuplicateTargets()
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+    {
+        warning "Select blend-shape targets to duplicate.";
+        return;
+    }
+    for ($node in $selected)
+    {
+        if (`nodeType $node` != "blendShape")
+            continue;
+        int $count = `blendShape -q -weightCount $node`;
+        for ($i = 0; $i < $count; $i++)
+            catch(`blendShape -edit -duplicateTarget $i $node`);
+    }
+}

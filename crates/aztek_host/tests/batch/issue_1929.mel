@@ -1,0 +1,81 @@
+// The #1929 attribute-editor batch through the bundled scripts: every page builds, the callbacks dim the rows
+// their switches hide, and the single and multi input rows follow a real connection.
+
+string $files[] = {"AEconnectionOverrideTemplate", "AEcurveIntersectTemplate", "AEdirectionalLightTemplate",
+    "AEdynControllerTemplate", "AEdynGlobalsTemplate", "AEfieldDistance", "AEfractalTemplate",
+    "AEhikFKJointTemplate", "AEhikHandleTemplate", "AEinputNew", "AEmakeNurbCircleTemplate",
+    "AEmandelbrot3DTemplate", "AEmembraneTemplate", "AEmultiInputNew", "AEnucleusTemplate",
+    "AEopticalFXTemplate"};
+for ($file in $files) {
+    source $file;
+    if (!`exists $file`)
+        error ("the page procedure is missing: " + $file);
+}
+
+if (!`window -exists ae1929BatchWindow`)
+    window ae1929BatchWindow;
+columnLayout ae1929BatchColumn;
+
+AEconnectionOverrideTemplate("overrideNode");
+AEcurveIntersectTemplate("intersectNode");
+AEdirectionalLightTemplate("lightNode");
+AEdynControllerTemplate("controllerNode");
+AEdynGlobalsTemplate("globalsNode");
+AEfieldDistance("fieldNode");
+AEfractalTemplate("fractalNode");
+AEhikFKJointTemplate("jointNode");
+AEhikHandleTemplate("handleNode");
+AEmakeNurbCircleTemplate("circleNode");
+AEmandelbrot3DTemplate("mandelbrotNode");
+AEmembraneTemplate("membraneNode");
+AEnucleusTemplate("nucleusNode");
+AEopticalFXTemplate("opticalNode");
+
+string $curve = `createNode curveIntersect`;
+setAttr ($curve + ".useDirection") 0;
+useDirectionControls($curve);
+setAttr ($curve + ".useDirection") 1;
+useDirectionControls($curve);
+
+string $light = `createNode directionalLight`;
+setAttr ($light + ".useRayTraceShadows") 0;
+checkUseRayTraceShadows2($light);
+setAttr ($light + ".useRayTraceShadows") 1;
+checkUseRayTraceShadows2($light);
+
+string $circle = `createNode makeNurbCircle`;
+setAttr ($circle + ".useTolerance") 0;
+circleUseTolControls($circle);
+setAttr ($circle + ".useTolerance") 1;
+circleUseTolControls($circle);
+
+string $fractal = `createNode fractal`;
+setAttr ($fractal + ".animated") 0;
+checkAnimated($fractal);
+
+string $nucleus = `createNode nucleus`;
+setAttr ($nucleus + ".usePlane") 0;
+AEnucleusUpdateUsePlane($nucleus);
+
+string $dyn = `createNode dynController`;
+AEdynControllerMessage($dyn);
+AEdynControllerMessage($dyn);
+
+createNode transform -n expertNode;
+addAttr -longName expertMode -attributeType bool -defaultValue 0 expertNode;
+AEhikExpertModeEnable("expertNode");
+
+createNode transform -n overrideNode2;
+addAttr -longName attrValue -attributeType double overrideNode2;
+AEconnectionOverrideAttrChanged("overrideNode2");
+
+circle -n batchInputCircle -radius 1;
+string $batchInfo = `createNode curveInfo`;
+AEinputNew("Input Curve", ($batchInfo + ".inputCurve"));
+connectAttr batchInputCircleShape.worldSpace[0] ($batchInfo + ".inputCurve");
+AEinputReplace("Input Curve", ($batchInfo + ".inputCurve"));
+
+string $multiInfo = `createNode curveInfo`;
+AEmultiInputNew("Input Curve", ($multiInfo + ".inputCurve"));
+connectAttr batchInputCircleShape.worldSpace[0] ($multiInfo + ".inputCurve");
+AEmultiInputReplace("Input Curve", ($multiInfo + ".inputCurve"));

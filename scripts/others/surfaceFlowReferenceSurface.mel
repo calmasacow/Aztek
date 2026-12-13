@@ -1,0 +1,14 @@
+// surfaceFlowReferenceSurface: the reference surface of a flow.
+proc string sfNodeOf(string $object)
+{
+    string $found = "";
+    if (!`objExists $object`) return "";
+    string $links[] = `listConnections -type "nurbsSurface" -d 1 -s 0 $object`;
+    if (size($links) > 0) return $links[0];
+    return "";
+}
+
+global proc string surfaceFlowReferenceSurface(string $object)
+{
+    return `sfNodeOf $object`;
+}

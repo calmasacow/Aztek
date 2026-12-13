@@ -1,0 +1,31 @@
+// polySlideEdgeProperties: the Slide Edge tool property sheet: its mode and snapping settings.
+
+global proc polySlideEdgeProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polySlideEdge;
+	separator -style "none";
+	frameLayout -label "Description";
+	columnLayout;
+	text -label "Slide the selected edges along the surface." polySlideEdgeToolLabel1;
+	setParent ..;
+	frameLayout -label "Settings";
+	columnLayout polySlideEdgeOptions;
+	radioButtonGrp -numberOfRadioButtons 2 -label "Mode" -label1 "Absolute" -label2 "Relative"
+		-vertical polySlideEdgeModeGrp;
+	setParent ..;
+	frameLayout -label "Snapping Settings";
+	columnLayout;
+	checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use Snapping" polySlideEdgeSnappingGrp;
+	intSliderGrp -field true -label "Snapping Points" -min 0 -max 10 -fieldMaxValue 15 -value 1
+		polySlideEdgeSnappingPointsSlider;
+	floatSliderGrp -field true -label "Snapping Tolerance" -min 0.0 -max 1.0 -fieldMaxValue 1.0
+		-value 0.1 polySlideEdgeSnappingToleranceSlider;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

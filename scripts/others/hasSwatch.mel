@@ -1,0 +1,23 @@
+// hasSwatch: whether a node's Attribute Editor page shows a swatch. Aztek classifies shaders, textures and
+// lights, so those have one; anything else answers no.
+
+global proc int hasSwatch(string $node)
+{
+	if (!`objExists $node`)
+		return 0;
+	string $type = `nodeType $node`;
+	if (`exists getClassification`) {
+		string $classes[] = `getClassification $type`;
+		for ($class in $classes) {
+			string $parts[];
+			tokenize $class "/" $parts;
+			if (size($parts) > 0 && ($parts[0] == "shader" || $parts[0] == "texture"
+				|| $parts[0] == "light" || $parts[0] == "utility"))
+				return 1;
+		}
+	}
+	for ($attr in {"outColor", "color", "lightColor"})
+		if (`objExists ($node + "." + $attr)`)
+			return 1;
+	return 0;
+}

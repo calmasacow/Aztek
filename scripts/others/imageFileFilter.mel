@@ -1,0 +1,88 @@
+// imageFileFilter: the Outliner filter of nodes that use an image file, and the helpers that find and shorten those paths.
+
+global proc fixImageFileNames()
+{
+    string $files[] = `ls -type file`;
+    for ($file in $files) {
+        string $plug = $file + ".fileTextureName";
+        string $path = "";
+        catchQuiet($path = `getAttr $plug`);
+        string $parts[];
+        tokenize $path "/" $parts;
+        if (size($parts) > 1) {
+            print ($plug + " now uses " + $parts[size($parts) - 1] + ".");
+            setAttr -type "string" $plug $parts[size($parts) - 1];
+        }
+    }
+    string $planes[] = `ls -type imagePlane`;
+    for ($plane in $planes) {
+        string $plug = $plane + ".imageName";
+        string $path = "";
+        catchQuiet($path = `getAttr $plug`);
+        string $parts[];
+        tokenize $path "/" $parts;
+        if (size($parts) > 1) {
+            print ($plug + " now uses " + $parts[size($parts) - 1] + ".");
+            setAttr -type "string" $plug $parts[size($parts) - 1];
+        }
+    }
+}
+
+global proc string[] imageFilesInHistory(string $thing)
+{
+    string $images[];
+    string $history[];
+    catchQuiet($history = `listHistory $thing`);
+    for ($node in $history) {
+        string $type = `nodeType $node`;
+        string $file = "";
+        if ($type == "imagePlane") {
+            catchQuiet($file = `getAttr ($node + ".imageName")`);
+        } else if ($type == "file") {
+            catchQuiet($file = `getAttr ($node + ".fileTextureName")`);
+        }
+        if (size($file) > 0)
+            $images[size($images)] = $file;
+    }
+    return $images;
+}
+
+global proc int thingUsesImageFile(string $thing)
+{
+    string $images[] = `imageFilesInHistory $thing`;
+    return size($images);
+}
+
+global proc string[] thingsUseImageFile(string $things[])
+{
+    string $used[];
+    for ($thing in $things)
+        if (`thingUsesImageFile $thing`)
+            $used[size($used)] = $thing;
+    return $used;
+}
+
+global proc string[] lsImageFiles()
+{
+    string $images[];
+    string $files[] = `ls -type file`;
+    for ($file in $files) {
+        string $name = "";
+        catchQuiet($name = `getAttr ($file + ".fileTextureName")`);
+        if ($name != "" && !`stringArrayContains $name $images`)
+            $images[size($images)] = $name;
+    }
+    string $planes[] = `ls -type imagePlane`;
+    for ($plane in $planes) {
+        string $name = "";
+        catchQuiet($name = `getAttr ($plane + ".imageName")`);
+        if ($name != "" && !`stringArrayContains $name $images`)
+            $images[size($images)] = $name;
+    }
+    return $images;
+}
+
+global proc string imageFileFilter()
+{
+    return "DefaultUsesImageFileFilter";
+}

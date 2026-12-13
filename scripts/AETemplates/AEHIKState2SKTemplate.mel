@@ -1,0 +1,31 @@
+// AEHIKState2SKTemplate: one body part's skeleton state row with its translate, rotate and scale rows.
+
+global proc HIKState2SKAddControl(string $attrName)
+{
+	string $label = $attrName;
+	if (`exists hikNiceLabel`)
+		$label = hikNiceLabel($attrName);
+	if (`exists isOldRollBone` && isOldRollBone($attrName)) {
+		for ($suffix in {"", "T", "R", "S"})
+			editorTemplate -suppress ($attrName + $suffix);
+		return;
+	}
+	editorTemplate -beginLayout $label -collapse 1;
+	if ($label == $attrName)
+		editorTemplate -addControl $attrName;
+	else
+		editorTemplate -label $label -addControl $attrName;
+	editorTemplate -label "T" -addControl ($attrName + "T");
+	editorTemplate -label "R" -addControl ($attrName + "R");
+	editorTemplate -label "S" -addControl ($attrName + "S");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKState2SKTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericHIKLayout`)
+		genericHIKLayout("HIKState2SKAddControl");
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

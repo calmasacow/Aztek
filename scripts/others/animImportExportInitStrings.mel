@@ -1,0 +1,7 @@
+// animImportExportInitStrings: loads the animation import/export translator's strings. Aztek keeps its display strings in
+// the scripts, so this only asks for the resource file when the translator has one.
+global proc animImportExportInitStrings()
+{
+    if (`exists loadPluginLanguageResources`)
+        catchQuiet(`loadPluginLanguageResources "animImportExport" "animImportExport.pres.mel"`);
+}

@@ -1,0 +1,7 @@
+// openQuickRigUI: opens the Quick Rig window. Its Python module is not part of this build.
+
+global proc openQuickRigUI()
+{
+	if (catch(`python("import maya; maya.app.quickRig.quickRigUI.OpenQuickRigUI()")`))
+		warning "Quick Rig is only there when Aztek runs with its full Python modules.";
+}

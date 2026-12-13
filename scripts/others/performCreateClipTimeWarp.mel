@@ -1,0 +1,138 @@
+// performCreateClipTimeWarp: the Time Warp option box. The settings choose whether the new curve starts enabled, and
+// the box turns the selected clips into a doCreateClipTimeWarp call.
+
+proc performCreateClipTimeWarp_options(int $force)
+{
+    optionVar -init $force -category "Trax Editor.Create Time Warp"
+        -iv createClipTimeWarpOptBox 1;
+}
+
+// The clips the box acts on. The reference reads the clip editor's selected animClip nodes; Aztek keeps clips on a
+// character's schedule, so a selected character gives its scheduled clips instead.
+proc string[] performCreateClipTimeWarp_selectedClips()
+{
+    if (`exists getSelectedClips`)
+        return eval("getSelectedClips \"noOptions\"");
+    string $clips[];
+    string $characters[] = `ls -sl -type character`;
+    for ($character in $characters) {
+        string $more[];
+        catchQuiet($more = `clip -query -allClips $character`);
+        for ($clip in $more)
+            $clips[size($clips)] = $clip;
+    }
+    return $clips;
+}
+
+global proc createClipTimeWarpSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateClipTimeWarp_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    if (`optionVar -query createClipTimeWarpOptBox` == 1)
+        radioButtonGrp -edit -select 1 createClipTimeWarpEnabled;
+    else
+        radioButtonGrp -edit -select 1 createClipTimeWarpDisabled;
+}
+
+global proc createClipTimeWarpCallback(string $parent, int $doIt, string $clipEd)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    if (`radioButtonGrp -query -select createClipTimeWarpEnabled`)
+        optionVar -intValue createClipTimeWarpOptBox 1;
+    else
+        optionVar -intValue createClipTimeWarpOptBox 2;
+
+    if ($doIt)
+        performCreateClipTimeWarp 0 $clipEd;
+}
+
+proc createClipTimeWarpWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $tabForm = `columnLayout -adjustableColumn true`;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Time Warp")
+        -label1 ("Enabled Time Warp Curve") createClipTimeWarpEnabled;
+    radioButtonGrp -numberOfRadioButtons 1 -label1 ("Disabled Time Warp Curve")
+        -shareCollection createClipTimeWarpEnabled createClipTimeWarpDisabled;
+
+    return $tabForm;
+}
+
+global proc createClipTimeWarpOptions(string $clipEd)
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("createClipTimeWarp");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable 1 -tabsVisible 0;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+    createClipTimeWarpWidgets($parent);
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Create Time Warp")
+        -command ("createClipTimeWarpCallback " + $parent + " 1 \"" + $clipEd + "\"") (getOptionBoxApplyBtn());
+    button -edit -command ("createClipTimeWarpCallback " + $parent + " 0 \"" + $clipEd + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createClipTimeWarpSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Clip Time Warp Options");
+    setOptionBoxHelpTag("TimeWarp");
+
+    eval("createClipTimeWarpSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performCreateClipTimeWarp_command(string $clipEd)
+{
+    performCreateClipTimeWarp_options(0);
+    int $enableWarp = (`optionVar -query createClipTimeWarpOptBox` == 1);
+
+    if (size($clipEd) == 0)
+        error("Couldnt Find Clip Editor");
+
+    string $clips[] = performCreateClipTimeWarp_selectedClips();
+    if (size($clips) == 0)
+        error("Select Clip");
+
+    string $array = "{";
+    string $sep = "";
+    for ($clip in $clips) {
+        $array += ($sep + "\"" + $clip + "\"");
+        $sep = ",";
+    }
+    $array += "}";
+    return "doCreateClipTimeWarp( " + $array + ", " + $enableWarp + ");";
+}
+
+// 0 adds the warp, 1 opens the option box, 2 only returns the command.
+global proc string performCreateClipTimeWarp(int $action, string $clipEd)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performCreateClipTimeWarp_command($clipEd)`;
+            if ($cmd != "")
+                evalEcho($cmd);
+            break;
+        case 1:
+            createClipTimeWarpOptions($clipEd);
+            break;
+        case 2:
+            $cmd = `performCreateClipTimeWarp_command($clipEd)`;
+            break;
+    }
+    return $cmd;
+}

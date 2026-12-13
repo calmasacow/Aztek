@@ -1,0 +1,12 @@
+// AEtimeFunctionTemplate: the time function page, with its inputs hidden.
+
+global proc AEtimeFunctionTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "input";
+	editorTemplate -suppress "output";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

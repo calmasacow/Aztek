@@ -1,0 +1,13 @@
+// prefsHoldOptionVars: stashes, restores or clears the given option vars for the preferences window.
+
+global proc prefsHoldOptionVars(string $vars[], string $mode)
+{
+	for ($var in $vars) {
+		if ($mode == "save")
+			catchQuiet(`optionVar -stash $var`);
+		else if ($mode == "restore")
+			catchQuiet(`optionVar -unstash $var`);
+		else
+			catchQuiet(`optionVar -clearStash $var`);
+	}
+}

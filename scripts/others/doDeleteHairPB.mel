@@ -1,0 +1,31 @@
+// doDeleteHairPB: deletes the paint-effect hair caches of the selected hair systems. The hair cache nodes and the
+// diskCache command belong to the paint-effects system, so the procedure works on what the host has.
+global proc doDeleteHairPB()
+{
+    string $systems[];
+    if (`exists getSelectedHairSystems`)
+        catchQuiet($systems = getSelectedHairSystems());
+    else {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if ($kind == "hairSystem")
+                $systems[size($systems)] = $node;
+        }
+    }
+    if (size($systems) == 0) {
+        error "Select a hair system first.";
+        return;
+    }
+    for ($system in $systems) {
+        string $cache = "";
+        catchQuiet($cache = `listConnections -source true -destination false -type "cacheFile" ($system + ".diskCache")`);
+        if ($cache == "") {
+            optionVar -stringValue ("hairCacheDeleted_" + $system) "1";
+            continue;
+        }
+        catchQuiet(`disconnectAttr ($cache + ".message") ($system + ".diskCache")`);
+        catchQuiet(`delete $cache`);
+    }
+}

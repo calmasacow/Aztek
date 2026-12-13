@@ -1,0 +1,18 @@
+// polyLaunchPaintReduceTool: open the paint-reduce tool on the selected mesh's polyReduce node.
+global proc polyLaunchPaintReduceTool()
+{
+    string $sel[] = `ls -sl`;
+    if (size($sel) == 0) { warning "Select a mesh with a Reduce node to paint its weights."; return; }
+    if (size($sel) > 1) warning "The paint-reduce tool works on one mesh at a time.";
+    string $target = "";
+    string $history[] = `listHistory -future true $sel[0]`;
+    for ($node in $history) if (`nodeType $node` == "polyReduce") { $target = $node; break; }
+    if ($target == "") {
+        $history = `listHistory -future false $sel[0]`;
+        for ($node in $history) if (`nodeType $node` == "polyReduce") { $target = $node; break; }
+    }
+    if ($target == "") { warning "The selected mesh has no Reduce node."; return; }
+    if (`exists "artSetToolAndSelectAttr"`)
+        catchQuiet(`artSetToolAndSelectAttr("artAttrCtx", "polyReduce." + $target + ".vertexWeights")`);
+    else warning "The paint attribute tool is not available in this build.";
+}

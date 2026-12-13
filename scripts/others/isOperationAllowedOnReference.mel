@@ -1,0 +1,15 @@
+// Check whether a proxy operation is allowed on a reference node.
+
+global proc string isOperationAllowedOnReference(string $op, string $refNode)
+{
+    if (!`objExists $refNode`)
+        return "";
+    if (`exists isReferenceNode` && `isReferenceNode $refNode`)
+    {
+        if ($op == "addProxy")
+            return "Cannot add a proxy to a reference in an assembly.";
+        if ($op == "removeProxy")
+            return "Cannot remove a proxy from a reference in an assembly.";
+    }
+    return "";
+}

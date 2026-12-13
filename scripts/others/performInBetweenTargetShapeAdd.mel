@@ -1,0 +1,53 @@
+// performInBetweenTargetShapeAdd: the shape editor's add in-between target option box.
+
+proc shapeEditorAddInBetweenSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Modeling.ShapeEditor.InBetween"
+		-intValue shapeEditorInBetweenAll 1 -floatValue shapeEditorInBetweenPosition 0.5;
+}
+
+proc shapeEditorAddInBetweenOptions(int $action)
+{
+	return "position=" + (`optionVar -query shapeEditorInBetweenPosition`) + ";all="
+		+ (`optionVar -query shapeEditorInBetweenAll`);
+}
+
+proc string assembleShapeEditorCmd(int $action)
+{
+	return "shapeEditorAddInBetween" + shapeEditorAddInBetweenOptions($action);
+}
+
+global proc shapeEditorAddInBetweenSetup(string $parent, int $forceFactorySettings)
+{
+	shapeEditorAddInBetweenSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true shapeEditorInBetweenLayout;
+		floatSliderGrp -field true -label "In-Between Position" -min 0 -max 1
+			-value (`optionVar -query shapeEditorInBetweenPosition`) shapeEditorInBetweenSlider;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All targets"
+			-value1 (`optionVar -query shapeEditorInBetweenAll`) shapeEditorInBetweenCB;
+	setParent ..;
+}
+
+global proc shapeEditorAddInBetweenCallback(int $action, string $parent, int $doIt)
+{
+	if (!$doIt)
+		return;
+	float $position = 0.5;
+	int $all = 1;
+	if (`floatSliderGrp -exists shapeEditorInBetweenSlider`)
+		catchQuiet($position = `floatSliderGrp -query -value shapeEditorInBetweenSlider`);
+	if (`checkBoxGrp -exists shapeEditorInBetweenCB`)
+		catchQuiet($all = `checkBoxGrp -query -value1 shapeEditorInBetweenCB`);
+	optionVar -floatValue shapeEditorInBetweenPosition $position;
+	optionVar -intValue shapeEditorInBetweenAll $all;
+}
+
+global proc string performInBetweenTargetShapeAdd(int $action)
+{
+	shapeEditorAddInBetweenSetOptionVars(0);
+	if ($action == 3 || $action == 4)
+		catchQuiet(`eval(assembleShapeEditorCmd($action))`);
+	return shapeEditorAddInBetweenOptions($action);
+}

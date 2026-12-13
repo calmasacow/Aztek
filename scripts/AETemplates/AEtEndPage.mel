@@ -1,0 +1,7 @@
+// AEtEndPage: closes the page with its extra controls.
+
+global proc AEtEndPage()
+{
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

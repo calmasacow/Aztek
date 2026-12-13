@@ -1,0 +1,29 @@
+// doConnectJointArgList: connects the first selected joint to the second, keeping both joints in the bind poses they
+// already belong to.
+global proc doConnectJointArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doConnectJointArgList takes the connection mode first.";
+        return;
+    }
+    string $mode = $args[0];
+    string $selection[] = `ls -selection`;
+    catchQuiet(`eval("connectJoint " + $mode)`);
+    if (size($selection) < 2) {
+        error "Select the joint to connect from and the joint to connect to.";
+        return;
+    }
+    string $from = $selection[0];
+    string $to = $selection[1];
+    string $children[] = `listRelatives -path -children -type "joint" $from`;
+    string $poses[] = `dagPose -query -name -bindPose $to`;
+    for ($pose in $poses) {
+        catchQuiet(`select -replace $from`);
+        catchQuiet(`dagPose -bindPose -addToPose -name $pose`);
+        for ($child in $children) {
+            catchQuiet(`select -replace $child`);
+            catchQuiet(`dagPose -bindPose -addToPose -name $pose`);
+        }
+    }
+    catchQuiet(`select -replace $selection`);
+}

@@ -1,0 +1,213 @@
+// performAppendGeometryCache: the Append to Geometry Cache option box. The settings are optionVars, and the box turns
+// them into a cacheFile -appendFrame call for the selected geometries.
+
+proc performAppendGeometryCache_options(int $force)
+{
+    optionVar -init $force -category "Cache.Geometry Cache.Append To Cache"
+        -iv appendGeometryCacheTimeRange 2
+        -fv appendGeometryCacheStartTime 1.0
+        -fv appendGeometryCacheEndTime 10.0
+        -fv appendGeometryCacheSimulationRate 1
+        -iv appendGeometryCacheSampleMultiplier 1;
+}
+
+// The geometries a cache is made for: the shared helper when it is there, otherwise the selected cacheable shapes.
+proc string[] performAppendGeometryCache_geometries()
+{
+    if (`exists getGeometriesToCache`)
+        return eval("getGeometriesToCache");
+    return `ls -selection -dag -long -noIntermediate -type mesh -type nurbsSurface -type nurbsCurve`;
+}
+
+// Where the existing caches end, or 0 when there is none to ask.
+proc float performAppendGeometryCache_cacheEnd(string $objects[])
+{
+    if (`exists getCacheEndTime`)
+        return eval("getCacheEndTime $objects");
+    return 0.0;
+}
+
+global proc appendGeometryCacheEnabling()
+{
+    int $start = (`radioButtonGrp -query -select appendGeometryCacheTimeRange6` == 1);
+    int $end = $start || (`radioButtonGrp -query -select appendGeometryCacheTimeRange5` == 1);
+    floatFieldGrp -edit -enable $start appendGeometryCacheStartTime;
+    floatFieldGrp -edit -enable $end appendGeometryCacheEndTime;
+}
+
+global proc appendGeometryCacheSetup(string $parent, int $forceFactorySettings)
+{
+    performAppendGeometryCache_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = `optionVar -query appendGeometryCacheTimeRange`;
+    eval("radioButtonGrp -edit -select 1 appendGeometryCacheTimeRange" + $range);
+
+    float $start = `optionVar -query appendGeometryCacheStartTime`;
+    float $end = `optionVar -query appendGeometryCacheEndTime`;
+    floatFieldGrp -edit -value1 $start appendGeometryCacheStartTime;
+    floatFieldGrp -edit -value1 $end appendGeometryCacheEndTime;
+
+    floatFieldGrp -edit -value1 `optionVar -query appendGeometryCacheSimulationRate` appendGeometryCacheSimulationRate;
+    intFieldGrp -edit -value1 `optionVar -query appendGeometryCacheSampleMultiplier` appendGeometryCacheSampleMultiplier;
+
+    appendGeometryCacheEnabling();
+}
+
+global proc appendGeometryCacheCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = 2;
+    if (`radioButtonGrp -query -select appendGeometryCacheTimeRange1`)
+        $range = 1;
+    else if (`radioButtonGrp -query -select appendGeometryCacheTimeRange2`)
+        $range = 2;
+    else if (`radioButtonGrp -query -select appendGeometryCacheTimeRange3`)
+        $range = 3;
+    else if (`radioButtonGrp -query -select appendGeometryCacheTimeRange4`)
+        $range = 4;
+    else if (`radioButtonGrp -query -select appendGeometryCacheTimeRange5`)
+        $range = 5;
+    else if (`radioButtonGrp -query -select appendGeometryCacheTimeRange6`)
+        $range = 6;
+    optionVar -intValue appendGeometryCacheTimeRange $range;
+
+    optionVar -floatValue appendGeometryCacheStartTime `floatFieldGrp -query -value1 appendGeometryCacheStartTime`;
+    optionVar -floatValue appendGeometryCacheEndTime `floatFieldGrp -query -value1 appendGeometryCacheEndTime`;
+    optionVar -floatValue appendGeometryCacheSimulationRate `floatFieldGrp -query -value1 appendGeometryCacheSimulationRate`;
+    optionVar -intValue appendGeometryCacheSampleMultiplier `intFieldGrp -query -value1 appendGeometryCacheSampleMultiplier`;
+
+    if ($doIt)
+        performAppendGeometryCache 0;
+}
+
+// The cacheFile call the settings make.
+proc string performAppendGeometryCache_command()
+{
+    performAppendGeometryCache_options(0);
+
+    string $cmd = "cacheFile -refresh -appendFrame";
+    string $objects[] = performAppendGeometryCache_geometries();
+    for ($obj in $objects)
+        $cmd += (" -points " + $obj);
+
+    int $mode = `optionVar -query appendGeometryCacheTimeRange`;
+    float $cacheEnd = 0.0;
+    if ($mode == 4 || $mode == 5)
+        $cacheEnd = performAppendGeometryCache_cacheEnd($objects);
+
+    float $start = 0.0;
+    float $end = 0.0;
+    switch ($mode) {
+        case 1:
+            $start = `currentTime -query`;
+            $end = `currentTime -query`;
+            break;
+        case 2:
+            $start = `currentTime -query`;
+            $end = `playbackOptions -query -max`;
+            break;
+        case 3:
+            $start = `playbackOptions -query -min`;
+            $end = `playbackOptions -query -max`;
+            break;
+        case 4:
+            $start = $cacheEnd;
+            $end = `playbackOptions -query -max`;
+            break;
+        case 5:
+            $start = $cacheEnd;
+            $end = `optionVar -query appendGeometryCacheEndTime`;
+            break;
+        case 6:
+        default:
+            $start = `optionVar -query appendGeometryCacheStartTime`;
+            $end = `optionVar -query appendGeometryCacheEndTime`;
+            break;
+    }
+
+    $cmd += (" -startTime " + $start);
+    $cmd += (" -endTime " + $end);
+    $cmd += (" -simulationRate " + `optionVar -query appendGeometryCacheSimulationRate`);
+    $cmd += (" -sampleMultiplier " + `optionVar -query appendGeometryCacheSampleMultiplier`);
+    $cmd += " -noBackup";
+    return $cmd;
+}
+
+proc performAppendGeometryCache_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("appendGeometryCache");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Append Time Range")
+        -label1 ("Current Time")
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendGeometryCacheTimeRange1 -label ""
+        -label1 ("Current Time to Slider End")
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange2;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendGeometryCacheTimeRange1 -label ""
+        -label1 (localizedUIComponentLabel("Time Slider"))
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange3;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendGeometryCacheTimeRange1 -label ""
+        -label1 ("Cache End to Time Slider")
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange4;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendGeometryCacheTimeRange1 -label ""
+        -label1 ("Cache End to End")
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange5;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendGeometryCacheTimeRange1 -label ""
+        -label1 ("Start End")
+        -changeCommand "appendGeometryCacheEnabling" appendGeometryCacheTimeRange6;
+
+    floatFieldGrp -numberOfFields 1 -label ("Start") appendGeometryCacheStartTime;
+    floatFieldGrp -numberOfFields 1 -label ("End") appendGeometryCacheEndTime;
+    separator -height 5 -style "none";
+
+    floatFieldGrp -label ("Simulation Rate")
+        -extraLabel ("Simulation Rate End") -numberOfFields 1 appendGeometryCacheSimulationRate;
+    intFieldGrp -label ("Sample Multiplier")
+        -extraLabel ("Sample Multiplier End") -numberOfFields 1 appendGeometryCacheSampleMultiplier;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Append")
+        -command ("appendGeometryCacheCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("appendGeometryCacheCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("appendGeometryCacheSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Append To Geometry Cache Options");
+    setOptionBoxHelpTag("AppendToGeometryCache");
+
+    eval("appendGeometryCacheSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 runs the command, 1 opens the option box, 2 only returns the command.
+global proc string performAppendGeometryCache(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performAppendGeometryCache_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performAppendGeometryCache_optionBox();
+            break;
+        case 2:
+            $cmd = `performAppendGeometryCache_command`;
+            break;
+    }
+    return $cmd;
+}

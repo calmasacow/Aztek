@@ -1,0 +1,69 @@
+// AEshaderTypeNew: the shader type menu on a material page.
+
+global proc AEshaderTypeNew(string $messagePlug)
+{
+	string $shader = `plugNode $messagePlug`;
+	callbacks -executeCallbacks -hook "addHeaderContentToMayaLambertianShadersAE" $shader;
+	optionMenuGrp -label "Type" typeMenu;
+	string $types[] = `listNodeTypes -ex "" "shader/surface"`;
+	for ($type in $types) {
+		int $show = 1;
+		if (`exists shouldAppearInNodeCreateUI`) catchQuiet($show = `shouldAppearInNodeCreateUI $type`);
+		if ($show) menuItem -label (`interToUI $type`) $type;
+	}
+	AEshaderTypeReplace($messagePlug);
+}
+
+global proc AEshaderTypeReplace(string $messagePlug)
+{
+	string $shader = `plugNode $messagePlug`;
+	string $shaderType = `objectType $shader`;
+	int $initial = ($shader == "lambert1" || $shader == "standardSurface1" || $shader == "openPBR_shader1");
+	int $select = 1;
+	string $items[] = `optionMenuGrp -q -itemListShort typeMenu`;
+	for (int $i = 0; $i < size($items); $i++)
+		if ($items[$i] == $shaderType) $select = $i + 1;
+	string $parent = `setParent -q`;
+	optionMenuGrp -e -select $select -enable (!$initial)
+		-cc ("evalDeferred(\"AEshaderTypeCB " + $parent + " " + $shader + "\")")
+		-dropCallback "AEshaderTypeDropCB" -annotation $shader typeMenu;
+}
+
+proc string AEshaderGetMaterialInfo(string $shaderNode)
+{
+	string $connections[] = `listConnections ($shaderNode + ".message")`;
+	for ($item in $connections) if (`objectType $item` == "materialInfo") return $item;
+	return "";
+}
+
+proc AEshaderDisconnectMaterialInfo(string $shaderNode)
+{
+	string $info = AEshaderGetMaterialInfo($shaderNode);
+	if ($info == "") return;
+	catch(`disconnectAttr ($shaderNode + ".message") ($info + ".material")`);
+}
+
+global proc AEshaderTypeDropCB(string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type)
+{
+	if (size($msgs) != 1) return;
+	string $shader = `optionMenuGrp -q -annotation $dropControl`;
+	string $replacement = $msgs[0];
+	AEshaderDisconnectMaterialInfo($shader);
+	replaceNode $shader $replacement;
+	if (`exists showEditor`) catchQuiet(`showEditor $replacement`);
+}
+
+global proc AEshaderTypeCB(string $parent, string $shaderNode)
+{
+	setParent $parent;
+	int $select = `optionMenuGrp -q -select typeMenu`;
+	string $items[] = `optionMenuGrp -q -itemListShort typeMenu`;
+	if ($select > 0 && $select - 1 < size($items)) {
+		string $replaceType = $items[$select - 1];
+		string $replacement = `createNode $replaceType`;
+		AEshaderDisconnectMaterialInfo($shaderNode);
+		replaceNode $shaderNode $replacement;
+		if (`exists showEditor`) catchQuiet(`showEditor $replacement`);
+		if (`objExists $shaderNode`) catch(`delete $shaderNode`);
+	}
+}

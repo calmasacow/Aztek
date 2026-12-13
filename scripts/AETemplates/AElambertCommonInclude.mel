@@ -1,0 +1,10 @@
+// AElambertCommonInclude: the hardware shading tail of a lambert page.
+
+global proc AElambertCommonInclude(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -beginLayout("Hardware Shading");
+	editorTemplate -addControl "hardwareShader";
+	editorTemplate -endLayout;
+}

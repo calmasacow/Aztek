@@ -1,0 +1,20 @@
+// renderSequenceDefaultAlternateOutputFileLocation: the images folder a render sequence writes to when no
+// path is given.
+
+global proc string renderSequenceDefaultAlternateOutputFileLocation()
+{
+	string $images = "";
+	catchQuiet($images = `workspace -query -fileRuleEntry "images"`);
+	if ($images != "" && `filetest -d $images`)
+		return $images;
+	if ($images != "") {
+		catchQuiet($images = `workspace -expandName $images`);
+		if (`filetest -d $images`)
+			return $images;
+	}
+	string $root = "";
+	catchQuiet($root = `workspace -query -rootDirectory`);
+	if ($root != "" && `filetest -d ($root + "images")`)
+		return $root + "images";
+	return "";
+}

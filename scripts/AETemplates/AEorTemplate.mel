@@ -1,0 +1,5 @@
+// AEorTemplate: the Attribute Editor page of the AEorTemplate node, built from the shared page helper.
+global proc AEorTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kor", {"input1", "input2"});
+}

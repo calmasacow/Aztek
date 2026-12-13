@@ -1,0 +1,19 @@
+// performSetOffsetObject: set the character's offset objects to its rootless members.
+global proc performSetOffsetObject()
+{
+    string $characters[];
+    if (`exists "getCharactersForAction"`) catchQuiet($characters = `getCharactersForAction`);
+    if (size($characters) == 0) error "No character is active.";
+    if (size($characters) != 1) error "Activate one character before setting its offset object.";
+    string $members[] = `character -q -no $characters[0]`;
+    string $offsets[];
+    for ($m in $members) {
+        string $parents[] = `listRelatives -p -f $m`;
+        int $rooted = 0;
+        for ($p in $parents) if (stringArrayContains($p, $members)) $rooted = 1;
+        if (!$rooted) $offsets[size($offsets)] = $m;
+    }
+    if (size($offsets) > 0) catchQuiet(`character -e -aoo $characters[0] $offsets`);
+    string $sel[] = `ls -sl`;
+    if (size($sel) > 0) select -r $sel;
+}

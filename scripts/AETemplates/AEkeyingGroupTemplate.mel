@@ -1,0 +1,29 @@
+// AEkeyingGroupTemplate: the rotation minimisation and category of a keying group.
+
+global proc AEkeyingGroupTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Keying Group Attributes") -collapse 0;
+	editorTemplate -addControl "minimizeRotation";
+	editorTemplate -addControl "category";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "dagSetMembers";
+	editorTemplate -suppress "dnSetMembers";
+	editorTemplate -suppress "memberWireframeColor";
+	editorTemplate -suppress "isLayer";
+	editorTemplate -suppress "edgesOnlySet";
+	editorTemplate -suppress "verticesOnlySet";
+	editorTemplate -suppress "facetsOnlySet";
+	editorTemplate -suppress "editPointsOnlySet";
+	editorTemplate -suppress "renderableOnlySet";
+	editorTemplate -suppress "annotation";
+	editorTemplate -suppress "partition";
+	editorTemplate -suppress "channelSetColor";
+	editorTemplate -suppress "channelSetColorIndex";
+	if (`exists AEcontainerNodeSuppress`)
+		AEcontainerNodeSuppress($nodeName);
+}

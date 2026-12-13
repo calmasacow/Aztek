@@ -1,0 +1,47 @@
+// NucleusCacheMenu: nCloth and fluid cache creation, merging, replacing, appending, cache frames and painting.
+
+global proc NucleusCacheMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Create Cache";
+	string $create = azMenuSub("Create Cache", "nucleusCreateCacheMenu");
+	setParent -menu $create;
+	azMenuCommandItem("nClothCache", "nClothCacheItem");
+	azMenuCommandItem("nClothCacheOpt", "nClothCacheOptItem");
+	azMenuCommandItem("CreateFluidCache", "fluidCacheItem");
+	azMenuCommandItem("CreateFluidCacheOptions", "fluidCacheOptItem");
+	setParent -m ..;
+	string $merge = azMenuSub("Merge Cache", "nucleusMergeCacheMenu");
+	setParent -menu $merge;
+	azMenuCommandItem("nClothMergeCache", "nClothMergeCacheItem");
+	azMenuCommandItem("nClothMergeCacheOpt", "nClothMergeCacheOptItem");
+	azMenuCommandItem("fluidMergeCache", "fluidMergeCacheItem");
+	azMenuCommandItem("fluidMergeCacheOpt", "fluidMergeCacheOptItem");
+	setParent -m ..;
+	string $replace = azMenuSub("Replace Cache", "nucleusReplaceCacheMenu");
+	setParent -menu $replace;
+	azMenuCommandItem("nClothReplaceCache", "nClothReplaceCacheItem");
+	azMenuCommandItem("nClothReplaceCacheOpt", "nClothReplaceCacheOptItem");
+	azMenuCommandItem("fluidReplaceCache", "fluidReplaceCacheItem");
+	azMenuCommandItem("fluidReplaceCacheOpt", "fluidReplaceCacheOptItem");
+	setParent -m ..;
+	azMenuCommandItem("EnableAllCaches", "enableAllCachesItem");
+	azMenuCommandItem("DisableAllCaches", "disableAllCachesItem");
+	menuItem -divider true -dividerLabel "Edit Cache";
+	azMenuCommandItem("cacheAppend", "appendCacheItem");
+	azMenuCommandItem("cacheAppendOpt", "appendCacheOptItem");
+	azMenuCommandItem("attachCache", "attachCacheItem");
+	azMenuCommandItem("fluidDeleteCache", "deleteCacheItem");
+	azMenuCommandItem("fluidDeleteCacheOpt", "deleteCacheOptItem");
+	menuItem -divider true -dividerLabel "Cache Frames";
+	azMenuCommandItem("replaceCacheFrames", "replaceCacheFramesItem");
+	azMenuCommandItem("replaceCacheFramesOpt", "replaceCacheFramesOptItem");
+	azMenuCommandItem("fluidDeleteCacheFrames", "deleteCacheFramesItem");
+	azMenuCommandItem("fluidDeleteCacheFramesOpt", "deleteCacheFramesOptItem");
+	menuItem -divider true -dividerLabel "Paint Cache";
+	azMenuCommandItem("PaintCacheTool", "paintCacheItem");
+	azMenuCommandItem("PaintCacheToolOptions", "paintCacheOptItem");
+	azMenuCommandItem("MoveCacheToInput", "moveCacheItem");
+}

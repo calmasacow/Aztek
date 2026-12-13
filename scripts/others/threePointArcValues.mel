@@ -1,0 +1,7 @@
+// threePointArcValues: select the three point arc tool's settings.
+global proc threePointArcValues(string $toolName)
+{
+    if (`exists "arcValues"`) { catchQuiet(`arcValues($toolName, "threePointArc", "threePointArcCtx")`); return; }
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "threePointArc.png", "threePointArcTool")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("threePointArc")`);
+}

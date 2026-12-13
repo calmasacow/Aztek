@@ -1,0 +1,7 @@
+// AEdynObjectTemplate: the common page for a dynamic object: shared field controls and the shape page.
+global proc AEdynObjectTemplate(string $nodeName)
+{
+    if (`exists AEdynObjectCommon`) AEdynObjectCommon $nodeName;
+    if (`exists AEdynObjectInclude`) AEdynObjectInclude $nodeName;
+    editorTemplate -addExtraControls;
+}

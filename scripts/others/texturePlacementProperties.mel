@@ -1,0 +1,17 @@
+// texturePlacementProperties: the 3D texture placement tool settings page.
+global proc texturePlacementProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texturePlacement`) deleteUI texturePlacement;
+    columnLayout texturePlacement;
+        frameLayout -collapsable true -collapse false -label ("Texture Placement Settings") texturePlacementFrame;
+            columnLayout texturePlacementOptions;
+                radioButtonGrp -nrb 2 -label ("Modify Texture")
+                    -label1 ("Surface Placement")
+                    -label2 ("Label Mapping") texturePlacementModify;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

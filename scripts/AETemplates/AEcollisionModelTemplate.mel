@@ -1,0 +1,12 @@
+// AEcollisionModelTemplate: Attribute Editor page.
+global proc AEcollisionModelTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $controls1[] = {"resilience", "friction"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+if (`exists AEdynBaseTemplate`) AEdynBaseTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

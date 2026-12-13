@@ -1,0 +1,48 @@
+// ikHandleOptionValues: fills the IK handle tool's property sheet from the tool context's settings.
+
+global proc ikHandleOptionValues(string $toolName, string $ctxCmd)
+{
+	if (`optionMenuGrp -exists ikHandleOptionMenu`) {
+		string $solver = "";
+		catchQuiet($solver = eval($ctxCmd + " -query -solverTypeH " + $toolName));
+		string $items[] = `optionMenuGrp -query -itemListLong ikHandleOptionMenu`;
+		for ($i = 0; $i < size($items); $i++)
+			if (ikSolverUnlocalize($items[$i]) == $solver)
+				optionMenuGrp -edit -select ($i + 1) ikHandleOptionMenu;
+	}
+
+	int $autoPriority = 0;
+	catchQuiet($autoPriority = eval($ctxCmd + " -query -autoPriorityH " + $toolName));
+	if (`checkBoxGrp -exists autoPriorityGrp`)
+		checkBoxGrp -edit -value1 $autoPriority autoPriorityGrp;
+
+	int $snap = 0;
+	catchQuiet($snap = eval($ctxCmd + " -query -snapHandleH " + $toolName));
+	if (`checkBoxGrp -exists snapHandleGrp`)
+		checkBoxGrp -edit -value1 $snap snapHandleGrp;
+
+	int $force = 0;
+	catchQuiet($force = eval($ctxCmd + " -query -forceSolverH " + $toolName));
+	if (`checkBoxGrp -exists forceSolverGrp`)
+		checkBoxGrp -edit -value1 $force forceSolverGrp;
+
+	string $sticky = "";
+	catchQuiet($sticky = eval($ctxCmd + " -query -stickyH " + $toolName));
+	if (`checkBoxGrp -exists stickyGrp`)
+		checkBoxGrp -edit -value1 ($sticky == "sticky") stickyGrp;
+
+	int $priority = 0;
+	catchQuiet($priority = eval($ctxCmd + " -query -priorityH " + $toolName));
+	if (`intSliderGrp -exists priority`)
+		intSliderGrp -edit -value $priority -enable (!$autoPriority) priority;
+
+	float $weight = 0;
+	catchQuiet($weight = eval($ctxCmd + " -query -weightH " + $toolName));
+	if (`floatSliderGrp -exists handleWeight`)
+		floatSliderGrp -edit -value $weight handleWeight;
+
+	float $poWeight = 0;
+	catchQuiet($poWeight = eval($ctxCmd + " -query -poWeightH " + $toolName));
+	if (`floatSliderGrp -exists handlePOWeight`)
+		floatSliderGrp -edit -value $poWeight handlePOWeight;
+}

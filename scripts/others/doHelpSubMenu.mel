@@ -1,0 +1,9 @@
+// doHelpSubMenu: makes the Help submenu of a menu and fills it with the object's help rows.
+global proc doHelpSubMenu(string $object, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help" -subMenu true -tearOff false HelpMenu;
+    if (`exists doHelpMenuItems`)
+        catchQuiet(`doHelpMenuItems $object $menuParent`);
+    setParent -menu ..;
+}

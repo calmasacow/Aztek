@@ -1,0 +1,11 @@
+// defaultCoScript: copies an outgoing file from the image editor and says whether it left.
+global proc int defaultCoScript(string $fileName, string $srcPath, string $destPath)
+{
+    optionVar -intValue "defaultCoScript_built" 1;
+    optionVar -stringValue "defaultCoScript_file" $fileName;
+    if ($srcPath == "" || $destPath == "")
+        return 0;
+    int $ok = 0;
+    catchQuiet($ok = `sysFile -copy $srcPath $destPath`);
+    return $ok != 0;
+}

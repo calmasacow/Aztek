@@ -1,0 +1,35 @@
+// Disconnect every non-solver input of the selected rigid bodies.
+
+global proc breakRigidBodyConnections()
+{
+    string $selected[] = `ls -selection`;
+    for ($object in $selected)
+    {
+        string $leaves[] = `ls -dag -leaf -showType $object`;
+        for ($i = 0; $i + 1 < size($leaves); $i += 2)
+        {
+            if ($leaves[$i + 1] != "rigidBody")
+                continue;
+            string $choice = $leaves[$i] + ".choice";
+            string $connections[] = `connectionInfo -depthFirst $choice`;
+            for ($connection in $connections)
+            {
+                string $destination = $connection;
+                if (`match("\\.input\\[[12]\\]$", $destination)` != "")
+                {
+                    string $source = `connectionInfo -sourceFromDestination $destination`;
+                    if ($source != "")
+                        disconnectAttr $source $destination;
+                }
+            }
+            string $bake = $leaves[$i] + ".bakeSimulationIndex";
+            if (`objExists $bake`)
+            {
+                string $source = `connectionInfo -sourceFromDestination $bake`;
+                if ($source != "")
+                    disconnectAttr $source $bake;
+                setAttr $bake -1;
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+// performDuplicatePoseShape: copy each blend shape base mesh while its target is posed.
+global proc performDuplicatePoseShape(string $tpl, string $poseName, string $blendShape)
+{
+    if (`exists "poseInterpolatorGoToPose"`) catchQuiet(`poseInterpolatorGoToPose($tpl, $poseName)`);
+    string $bases[] = `blendShape -q -g $blendShape`;
+    string $copies[];
+    for ($i = 0; $i < size($bases); $i++) {
+        string $name = (size($bases) == 1) ? $poseName : ($bases[$i] + "_" + $poseName);
+        string $made[] = `duplicate -name $name $bases[$i]`;
+        if (size($made) > 0) $copies[size($copies)] = $made[0];
+    }
+    if (size($copies) > 0) select $copies;
+}

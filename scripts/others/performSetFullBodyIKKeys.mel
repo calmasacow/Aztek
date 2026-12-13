@@ -1,0 +1,102 @@
+// performSetFullBodyIKKeys: the Set FBIK Keys option box. Its settings choose what is keyed and the reach keying mode,
+// and the box builds a doSetFullBodyIKKeysArgList call.
+
+proc performSetFullBodyIKKeys_options(int $force)
+{
+    optionVar -init $force -category "HumanIK.Set FBIK Keys"
+        -iv keyFullBody 1
+        -iv fbikKeyOption 3;
+}
+
+proc doCycleReachKeyingOption()
+{
+    int $mode = `optionVar -query fbikKeyOption` + 1;
+    if ($mode > 3)
+        $mode = 1;
+    optionVar -intValue fbikKeyOption $mode;
+}
+
+global proc setFullBodyIKKeysSetup(string $parent, int $forceFactorySettings)
+{
+    performSetFullBodyIKKeys_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query keyFullBody` fbikKeyFullBody;
+    radioButtonGrp -edit -select `optionVar -query fbikKeyOption` fbikReachKeying;
+}
+
+global proc setFullBodyIKKeysCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue keyFullBody `radioButtonGrp -query -select fbikKeyFullBody`;
+    optionVar -intValue fbikKeyOption `radioButtonGrp -query -select fbikReachKeying`;
+    if ($doIt) {
+        performSetFullBodyIKKeys 0;
+        addToRecentCommandQueue "performSetFullBodyIKKeys 0" "SetFullBodyIKKeys";
+    }
+}
+
+proc setFullBodyIKKeysWidgets(string $parent)
+{
+    setParent $parent;
+    string $tab = `columnLayout -adjustableColumn true`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Key" -labelArray3 "Full body" "Body part" "Selected"
+        fbikKeyFullBody;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Reach keying" -labelArray3 "Simple" "Full" "None"
+        fbikReachKeying;
+    return $tab;
+}
+
+global proc setFullBodyIKKeysOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("performSetFullBodyIKKeys");
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable 1 -tabsVisible 0;
+    string $parent = `columnLayout -adjustableColumn 1`;
+    setFullBodyIKKeysWidgets($parent);
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Set Keys" -command ("setFullBodyIKKeysCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("setFullBodyIKKeysCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("setFullBodyIKKeysSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set FBIK Keys Options");
+    setOptionBoxHelpTag("SetFBIKKeys");
+    eval("setFullBodyIKKeysSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performSetFullBodyIKKeys_command()
+{
+    performSetFullBodyIKKeys_options(0);
+    int $setFullBody = `optionVar -query keyFullBody`;
+    int $keyingMode = $setFullBody;
+    if ($setFullBody == 3)
+        $keyingMode = 4;
+    return "doSetFullBodyIKKeysArgList 3 { \"" + $keyingMode + "\", \"" + `optionVar -query fbikKeyOption` + "\", \"\" };";
+}
+
+// 0 keys, 1 opens the option box, 2 only returns the command.
+global proc string performSetFullBodyIKKeys(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performSetFullBodyIKKeys_command`;
+            if (`optionVar -exists keyFullBody`)
+                optionVar -stringValue performSetFullBodyIKKeysPendingCommand $cmd;
+            evalEcho($cmd);
+            break;
+        case 1:
+            setFullBodyIKKeysOptions();
+            break;
+        case 2:
+            $cmd = `performSetFullBodyIKKeys_command`;
+            break;
+    }
+    return $cmd;
+}

@@ -1,0 +1,7 @@
+// matrixNodesInitStrings: registers the matrix nodes plug-in's localized strings.
+
+global proc matrixNodesInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("matrixNodes", "matrixNodes.pres.mel")`);
+}

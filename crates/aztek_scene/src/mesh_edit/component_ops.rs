@@ -723,7 +723,7 @@ pub fn register(c: &mut Commands<Session>) {
 
     c.register(Cmd::new("polyConform", "Make face winding consistent; closed parts face outward.", |s, _a| {
         edit_selected_op(s, "polyConform", _a, true, None)
-    }));
+    }).flag(flag("allSelected", T::Bool, Value::Null, "The Polygon Conform option box passes it; the selected faces are conformed either way.")));
 
     c.register(
         Cmd::new(

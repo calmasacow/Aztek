@@ -1,0 +1,6 @@
+// AEcontrolTemplate: Attribute Editor page.
+global proc AEcontrolTemplate(string $nodeName)
+{
+editorTemplate -addControl "currentDriver";
+if (`exists AEsuperTemplate`) AEsuperTemplate $nodeName;
+}

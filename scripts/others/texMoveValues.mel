@@ -1,0 +1,16 @@
+// texMoveValues: show the Move UV tool's saved snap settings.
+global proc texMoveValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "moveUVShell.png", "TexMoveTool")`);
+    if (`checkboxGrp -exists texMoveSnapCompRelative`) {
+        int $keep = 0;
+        catchQuiet($keep = `texMoveContext -q -snapComponentsRelative $toolName`);
+        checkBoxGrp -e -value1 $keep -cc1 ("texMoveContext -e -snapComponentsRelative #1 " + $toolName) texMoveSnapCompRelative;
+    }
+    if (`floatField -exists texMoveSnapValue`) {
+        float $value = 1.0;
+        catchQuiet($value = `texMoveContext -q -snapValue $toolName`);
+        floatField -e -value $value -cc ("texMoveContext -e -snapValue #1 " + $toolName) texMoveSnapValue;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("texMove")`);
+}

@@ -1,0 +1,19 @@
+// AEambientLightTemplate: the Attribute Editor page of the AEambientLightTemplate node, built from the shared page helper.
+global proc AEambientLightTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Ambient Light Attributes", 0);
+	AEtRows({"color", "intensity", "decayRate", "ambientShade"});
+	AEtPanelClose();
+	AEtPanelOpen("Shadows", 1);
+	AEtRows({"shadowColor"});
+	AEtCall("AElightCommonShadow1", $nodeName);
+	AEtRows({"shadowRadius"});
+	AEtCall("AEnonExtendedLightShapeShadowAttributes", $nodeName);
+	AEtCall("AElightCommonShadow2", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtHide({"normalCamera", "objectType", "receiveShadows"});
+	AEtEndPage();
+}

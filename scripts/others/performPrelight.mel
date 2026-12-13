@@ -1,0 +1,52 @@
+// performPrelight: the Prelight option box, its callbacks and its action.
+
+proc polyPrelightSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Prelight" -intValue polyPrelightAllSelected 1;
+}
+
+proc string polyPrelightOptions()
+{
+	return " -allSelected " + (`optionVar -query polyPrelightAllSelected`);
+}
+
+proc string polyPrelightHelp()
+{
+	return "Prelight";
+}
+
+proc string polyPrelightAssembleCmd()
+{
+	return "polyPrelight" + polyPrelightOptions();
+}
+
+global proc performPrelightSetup(string $parent, int $forceFactorySettings)
+{
+	polyPrelightSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyPrelightLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyPrelightAllSelected` polyPrelightAllCB;
+	setParent ..;
+}
+
+global proc performPrelightCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyPrelightAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyPrelightAllCB`);
+		optionVar -intValue polyPrelightAllSelected $all;
+	}
+}
+
+global proc string performPrelight(int $action)
+{
+	polyPrelightSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyPrelightAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyPrelightOptions();
+}

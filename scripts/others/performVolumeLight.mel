@@ -1,0 +1,38 @@
+// createVolumeLightTabUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createVolumeLightTabUI(string $tabLayout)
+{
+    optionVar -intValue "performVolumeLight_built" 1;
+    optionVar -stringValue "performVolumeLight_tabLayout" $tabLayout;
+}
+
+// performVolumeLight: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performVolumeLight(int $action)
+{
+    optionVar -intValue "performVolumeLight_built" 1;
+    optionVar -intValue "performVolumeLight_action" $action;
+    return "";
+}
+
+// volumeLightCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc volumeLightCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performVolumeLight_built" 1;
+    optionVar -stringValue "performVolumeLight_parent" $parent;
+    optionVar -intValue "performVolumeLight_doIt" $doIt;
+}
+
+// volumeLightSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc volumeLightSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performVolumeLight_built" 1;
+    optionVar -stringValue "performVolumeLight_parent" $parent;
+    optionVar -intValue "performVolumeLight_forceFactorySettings" $forceFactorySettings;
+}

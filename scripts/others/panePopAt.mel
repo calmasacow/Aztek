@@ -1,0 +1,20 @@
+// panePopAt: pop the pane at a position in the window to the single layout or back.
+global proc panePopAt(int $x, int $y)
+{
+    global string $gMainPane;
+    string $under = `getPanel -underPointer`;
+    if ($under == "") return;
+    int $tear = 0;
+    catchQuiet($tear = `panel -q -tearOff $under`);
+    if ($tear) return;
+    string $target = `getPanel -atPosition $x $y`;
+    if ($target == "") return;
+    string $config = `paneLayout -q -configuration $gMainPane`;
+    if ($config == "single" && `exists "doSwitchPanes"`)
+        catchQuiet(`doSwitchPanes(1, {"@goBack", ""})`);
+    else if (`exists "doSwitchPanes"`)
+        catchQuiet(`doSwitchPanes(1, {"single", $target})`);
+    else if (`exists "switchPanes"`)
+        catchQuiet(`switchPanes("single", 1)`);
+    if (`exists "updateToolbox"`) catchQuiet(`updateToolbox`);
+}

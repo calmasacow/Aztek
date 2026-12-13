@@ -1,0 +1,15 @@
+// doOpenFile: opens a scene file through the same path the file menu's Open uses.
+global proc doOpenFile(string $file)
+{
+    global string $gOperationMode;
+    string $full = $file;
+    string $project = getenv("AZTEK_PROJECT");
+    if ($project == "") {
+        string $absolute = "";
+        catchQuiet($absolute = `python("import os; os.path.abspath(\"" + $file + "\")")`);
+        if ($absolute != "")
+            $full = $absolute;
+    }
+    $gOperationMode = "Open";
+    catchQuiet(`file -force -open $full`);
+}

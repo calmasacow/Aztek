@@ -1,0 +1,21 @@
+// Whether another skin cluster may be added to the selection.
+
+global proc int[] canAddMultiSkinClustersDialog()
+{
+    string $allow = `getenv "MULTI_SKIN_CLUSTER"`;
+    if ($allow != "" && $allow != "0")
+        return {1, 0};
+    if (`about -batch`)
+        return {0, 0};
+    string $selected[] = `ls -selection -objectsOnly`;
+    if (size($selected) == 0)
+        return {0, 0};
+    int $multiple = 0;
+    for ($object in $selected)
+    {
+        string $clusters[] = `skinClusterChain $object`;
+        if (size($clusters) > 1)
+            $multiple = 1;
+    }
+    return {$multiple, 0};
+}

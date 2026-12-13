@@ -1,0 +1,133 @@
+// The #1887 batch through the bundled scripts: the P-R utility procedures, from the poly tool sheets and the
+// preference and proxy helpers to the render layer and render view helpers and the node replacement.
+
+string $files[] = {
+    "polyRotateUVsAboutVertex", "polySelectEdgesPattern", "polySelectEditOptionsPopup",
+    "polySelectEditProperties", "polySelectEditValues", "polySelectFacePerimeter",
+    "polySelectOptionsPopup", "polySelectProperties", "polySelectValues",
+    "polyShortestPathProperties", "polyShortestPathValues", "polySlideEdgeOptionsPopup",
+    "polySlideEdgeProperties", "polySlideEdgeValues", "polySplit2OptionsPopup",
+    "polySplit2Properties", "polySplitProperties", "polySplitTextureUV", "polySplitValues",
+    "polyUVBorderHard", "polyUVCutCtxAction", "polyUVCutCtxRefineSelConst",
+    "polyUVHardEdgesAutoSeams", "polyUVMakeInstanceCurrent", "polyUVSelectSharedInstances",
+    "polyUVShareInstances", "polyUnmirrorSmoothProxy", "polyVertexNormalEditProperties",
+    "polyVertexNormalEditValues", "popFix", "precisionPrompt", "prefsHoldCurrentState",
+    "prefsHoldOptionVars", "prepareForLightLinkerCleanup", "prepareSurfacesToStitch",
+    "presetSetPressure", "proxyActivate", "proxyAdd", "proxyMultiSwitch", "proxyRefreshUI",
+    "proxyRemove", "proxyResetOptionVars", "proxySwitch", "pruneSearch", "psdUpdateTextures",
+    "publishAnchorNodes", "quatNodesInitStrings", "raiseAllWindows", "rampLight",
+    "randomizeFollicles", "readAnimationScriptNode", "rearrangeSelection", "refEdUpdateFilter",
+    "refObjFeature", "refreshAE", "refreshHyperShadeBinsUI", "refreshIprImage",
+    "regionSelectKeyProperties", "regionSelectKeyValues", "registerPluginResource",
+    "registerRepresentations", "rememberViewportSettings", "removeAEFilter", "removeBookmark",
+    "removeCurrentLayer", "removeDuplicateNetworks", "removeDuplicateShadingNetworks",
+    "removeDynamicConstraint", "removeEmptyTracks", "removeMaterialSoloing", "removeMenuItems",
+    "removeOldSceneUI", "removePanelCategory", "removeParticleFromSurfaceFlow",
+    "removeParticlesFromSurfaceFlow", "removeRenderLayerAdjustmentAndUnlock",
+    "removeShaderInstances", "removeSharedOutlinerEditor", "removeToolIcon",
+    "renameTextureViewPanel", "renderCreateNode", "renderLayerCleanup", "renderLayerDisplayName",
+    "renderLayerParent", "renderLayerSaveCustomPreset", "renderLayerUnparent", "renderOptions",
+    "renderSequenceDefaultAlternateOutputFileLocation", "renderSetupLayerMembers",
+    "renderWindowCaption", "renderWindowChangeImage", "renderWindowMakeResolutionItem",
+    "renderWithCurrentRenderer", "renderingRelationshipPanelPop", "reorderLayers",
+    "reparameterizeNurbsCurve", "reparameterizeNurbsSurfaceAlongU",
+    "reparameterizeNurbsSurfaceAlongV", "replaceEditor", "replaceNode"
+};
+for ($file in $files)
+    source $file;
+
+optionVar -intValue batchHeldPref 4;
+prefsHoldCurrentState("save");
+optionVar -intValue batchHeldPref 8;
+prefsHoldCurrentState("restore");
+if ((`optionVar -q batchHeldPref`) != 4)
+    error "prefsHoldCurrentState lost the held value";
+prefsHoldCurrentState("delete");
+string $vars[] = {"batchHeldAgain"};
+optionVar -intValue batchHeldAgain 1;
+prefsHoldOptionVars($vars, "save");
+optionVar -intValue batchHeldAgain 2;
+prefsHoldOptionVars($vars, "restore");
+if ((`optionVar -q batchHeldAgain`) != 1)
+    error "prefsHoldOptionVars lost the held value";
+
+registerPluginResource("batch1887Plugin", "greeting", "hello");
+if ((`getPluginResource("batch1887Plugin", "greeting")`) != "hello")
+    error "registerPluginResource did not store the value";
+
+polyCube -n batch1887Cube;
+select -r batch1887Cube.f[0];
+polyRotateUVsAboutVertex(45);
+polySplitTextureUV();
+polySelectFacePerimeter();
+select -r batch1887Cube;
+polyUVMakeInstanceCurrent();
+if ((`polyUVSelectSharedInstances()`) != 0)
+    error "polyUVSelectSharedInstances did not answer zero";
+select -r batch1887Cube;
+polyUVShareInstances();
+
+if ((`renderLayerDisplayName("defaultRenderLayer")`) != "masterLayer")
+    error "renderLayerDisplayName lost the master layer";
+if ((`renderLayerDisplayName("batch1887None")`) != "batch1887None")
+    error "renderLayerDisplayName changed an unknown name";
+if (size(`renderLayerSaveCustomPreset("defaultRenderLayer", "batchPreset")`) == 0)
+    error "renderLayerSaveCustomPreset answered nothing";
+if (size(`renderSetupLayerMembers(0)`) == 0)
+    error "renderSetupLayerMembers answered no layers";
+if ((`renderWindowCaption("Render", 0.5)`) == "")
+    error "renderWindowCaption answered nothing";
+if ((`renderWindowChangeImage(1)`) != 0)
+    error "renderWindowChangeImage moved without a render view";
+
+string $texture = `renderCreateNode("-asTexture", "", "file", "", 0, 0, 0, 0, 0, "")`;
+if ((`nodeType $texture`) != "file")
+    error "renderCreateNode did not make a file texture";
+string $shader = `renderCreateNode("-asShader", "", "lambert", "", 0, 0, 0, 0, 0, "")`;
+if ((`nodeType $shader`) != "lambert")
+    error "renderCreateNode did not make a lambert";
+if ((`isNodeOfFileType("file")`) != 1 || (`isNodeOfFileType("ramp")`) != 0)
+    error "isNodeOfFileType misreads the texture types";
+
+createNode lambert -n batchSource;
+createNode lambert -n batchTarget;
+setAttr batchSource.color -type double3 0.25 0.5 0.75;
+replaceNode("batchSource", "batchTarget");
+float $color[] = `getAttr batchTarget.color`;
+if ((($color[1] - 0.5) > 0.0001) || (($color[1] - 0.5) < -0.0001))
+    error "replaceNode did not copy the colour";
+
+string $groups[] = rearrangeSelection({"batch1887Cube.f[0]", "batch1887Cube.f[1]"});
+if (size($groups) != 1)
+    error "rearrangeSelection split one shape across groups";
+
+polyCube -n batchPrune;
+setKeyframe -at tx -t 1 -v 0 batchPrune;
+setKeyframe -at tx -t 10 -v 1 batchPrune;
+string $pruned[] = pruneSearch("batchPrune", 0, {"animCurve"});
+if (size($pruned) == 0)
+    error "pruneSearch found nothing above the object";
+
+window batch1887Window;
+columnLayout batch1887Column;
+popupMenu batch1887Menu;
+renderWindowMakeResolutionItem("batch1887Menu", "renderView");
+if ((`popupMenu -q -numberOfItems batch1887Menu`) < 3)
+    error "renderWindowMakeResolutionItem filled no resolutions";
+
+if ((`precisionPrompt("", 3, 10)`) != 0)
+    error "precisionPrompt answered without a dialog";
+
+circle -n batch1887Curve;
+select -r batch1887Curve;
+reparameterizeNurbsCurve(0, 10);
+sphere -n batch1887Surface;
+select -r batch1887Surface;
+reparameterizeNurbsSurfaceAlongU(0, 10);
+reparameterizeNurbsSurfaceAlongV(0, 10);
+
+rampLight();
+if (!(`objExists rampLight1` || `objExists rampLight`))
+    error "rampLight made no light";
+
+polyCube -n batchConfirmed;

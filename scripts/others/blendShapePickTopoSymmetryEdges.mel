@@ -1,0 +1,42 @@
+// blendShapePickTopoSymmetryEdges: picks the mirror-symmetric edges for a blend shape target.
+
+global proc int topoSymmetryEnabled(string $objects[])
+{
+	for ($object in $objects) {
+		int $enabled = 0;
+		catchQuiet($enabled = `getAttr ($object + ".topologySymmetry")`);
+		if ($enabled)
+			return 1;
+	}
+	int $option = 0;
+	catchQuiet($option = `optionVar -query blendShapeTopologySymmetry`);
+	return $option;
+}
+
+global proc blendShapeSetSymmetryEdge(string $components[], string $blendShapes[],
+	string $originalSelection[], string $originalHilite[], string $componentSelectionType)
+{
+	for ($blendShape in $blendShapes) {
+		string $attribute = $blendShape + ".symmetryEdge";
+		for ($component in $components)
+			catchQuiet(`connectAttr -nextAvailable ($component + ".message") $attribute`);
+	}
+}
+
+global proc blendShapePickTopoSymmetryEdges(string $postCommand, string $objects[],
+	string $blendShapes[])
+{
+	if (size($objects) == 0)
+		return;
+	string $originalSelection[] = `ls -selection`;
+	string $originalHilite[] = `ls -hilite`;
+	if (!topoSymmetryEnabled($objects)) {
+		warning "Topology symmetry is not on for the selected object.";
+		return;
+	}
+	string $edges[] = {};
+	catchQuiet($edges = `filterExpand -expand true -selectionMask 32 $originalSelection`);
+	blendShapeSetSymmetryEdge($edges, $blendShapes, $originalSelection, $originalHilite, "edge");
+	if ($postCommand != "")
+		catchQuiet(`eval($postCommand)`);
+}

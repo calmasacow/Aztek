@@ -1,0 +1,10 @@
+// toggleAllMainWindowComponentsVisible: show every main window component, or hide them all.
+global proc toggleAllMainWindowComponentsVisible()
+{
+    optionVar -init false -category "Interface" -iv allMainWindowComponentsVisible 1;
+    int $now = `optionVar -q allMainWindowComponentsVisible`;
+    optionVar -intValue allMainWindowComponentsVisible (!$now);
+    if (`exists "setAllMainWindowComponentsVisible"`)
+        catchQuiet(`setAllMainWindowComponentsVisible($now)`);
+    else catchQuiet(`toggleUIComponentVisibility()`);
+}

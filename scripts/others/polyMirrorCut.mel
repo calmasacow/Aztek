@@ -1,0 +1,19 @@
+// polyMirrorCut: mirror the selected mesh across an axis and cut it along the mirror plane.
+global proc polyMirrorCut(int $axis, int $combine, float $mergeVertexTolerance)
+{
+    string $mesh[] = `ls -sl`;
+    if (size($mesh) == 0) { error "Select a mesh to mirror and cut."; return; }
+    if (size($mesh) > 1) warning "Mirror Cut works on one mesh; using the first selected.";
+    string $source = $mesh[0];
+    float $pivots[] = `xform -q -ws -pivots $source`;
+    string $cut[] = `polyCut -ws 1 -cd "Z" -eo 0 0 0 -df 1 -ch 1 $source`;
+    string $mirrored[] = `duplicate -n "mirroredCutMesh#" -rr $source`;
+    if ($axis == 1) catchQuiet(`setAttr ($mirrored[0] + ".rotateY") 180`);
+    else if ($axis == 2) catchQuiet(`setAttr ($mirrored[0] + ".rotateX") 180`);
+    else catchQuiet(`setAttr ($mirrored[0] + ".scaleZ") -1`);
+    if ($combine) {
+        string $combined[] = `polyUnite -constructionHistory 1 $source $mirrored[0]`;
+        catchQuiet(`polyMergeVertex -distance $mergeVertexTolerance -constructionHistory 1 $combined[0]`);
+    }
+    catchQuiet(`xform -ws -rotatePivot $pivots[0] $pivots[1] $pivots[2] $source`);
+}

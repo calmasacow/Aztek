@@ -1,0 +1,6 @@
+// AEtBeginPage: opens the page's scroll layout.
+
+global proc AEtBeginPage()
+{
+	editorTemplate -beginScrollLayout;
+}

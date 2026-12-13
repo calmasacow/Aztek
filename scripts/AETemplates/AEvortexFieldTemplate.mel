@@ -1,0 +1,17 @@
+// AEvortexFieldTemplate: the vortex field page.
+
+global proc AEvortexFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Vortex Field Attributes") -collapse 0;
+	editorTemplate -addControl "axis";
+	editorTemplate -endLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	if (`exists AEfieldNoScroll`)
+		AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

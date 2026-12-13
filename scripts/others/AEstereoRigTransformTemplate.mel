@@ -1,0 +1,16 @@
+// AEstereoRigTransformTemplate: Attribute Editor page.
+global proc AEstereoRigTransformTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Rig Attr" -collapse 0;
+string $controls1[] = {"leftCam", "rightCam"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtransformMain`) AEtransformMain $nodeName;
+if (`exists AEtransformNoScroll`) AEtransformNoScroll $nodeName;
+editorTemplate -suppress "lockInfluenceWeights";
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,6 @@
+// addSelectedAEFilter: adds the node types of the selected nodes to the Attribute Editor's show filter.
+global proc addSelectedAEFilter()
+{
+    string $picked[] = `ls -selection`;
+    addAEFilters($picked);
+}

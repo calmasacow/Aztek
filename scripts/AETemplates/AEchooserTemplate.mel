@@ -1,0 +1,11 @@
+// AEchooserTemplate: the Attribute Editor page of the AEchooserTemplate node, built from the shared page helper.
+global proc AEchooserTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Chooser History", 0);
+	editorTemplate -collapse false -addControl "displayLevel";
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"inLevel"});
+}

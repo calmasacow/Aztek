@@ -1,0 +1,14 @@
+// AEdistanceDimShapeTemplate: Attribute Editor page.
+global proc AEdistanceDimShapeTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Distance Dimension Shape Attribu" -collapse 0;
+string $controls1[] = {"startPoint", "endPoint", "distance"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdimensionShapeTemplate`) AEdimensionShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

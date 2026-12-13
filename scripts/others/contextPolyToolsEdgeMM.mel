@@ -1,0 +1,67 @@
+// contextPolyToolsEdgeMM: the edge marking menu: extrude, delete, bevel, soften/harden, merge and collapse, flip and
+// spin, multi-cut, paint selection, crease and the edge tools.
+
+global proc contextPolyToolsEdgeMM()
+{
+	int $mtk = 0;
+	catchQuiet($mtk = `pluginInfo -query -loaded "modelingToolkit"`);
+	menuItem -label "Extrude Edge" -command "performPolyExtrude 0" -radialPosition "S" -enableCommandRepeat true -image "polyExtrudeEdge.png";
+	menuItem -label "Extrude Edge Options" -command "performPolyExtrude 1" -optionBox true -radialPosition "S" -enableCommandRepeat true;
+	menuItem -label "Delete Edge" -command "DeleteEdge" -radialPosition "SW" -enableCommandRepeat true -image "polyDelEdge.png";
+	menuItem -label "Bevel Edge" -command "BevelPolygon" -radialPosition "E" -enableCommandRepeat true -image "polyBevel.png";
+	menuItem -label "Bevel Edge Options" -command "BevelPolygonOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+	menuItem -label "Soften/Harden Edge" -subMenu true -radialPosition "SE" -allowOptionBoxes true;
+		menuItem -label "Toggle Soft Edge Display" -command "int $g_cond[1]=`polyOptions -query -allEdges`; if ($g_cond[0]) polyOptions -softEdge; else polyOptions -allEdges;" -radialPosition "S" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Harden Edge" -command "polyPerformAction \"polySoftEdge -a 0\" e 0" -radialPosition "SE" -enableCommandRepeat true -image "polyHardEdge.png";
+		menuItem -label "Soften/Harden" -command "PolygonSoftenHarden" -radialPosition "E" -enableCommandRepeat true -image "polySoftEdge.png";
+		menuItem -label "Soften/Harden Options" -command "PolygonSoftenHardenOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+		menuItem -label "Soften Edge" -command "polyPerformAction \"polySoftEdge -a 180\" e 0" -radialPosition "NE" -enableCommandRepeat true -image "polySoftEdge.png";
+		setParent -menu ..;
+	menuItem -label "Merge/Collapse Edges" -subMenu true -radialPosition "N" -allowOptionBoxes true;
+		menuItem -label "Merge Border Edges" -command "performPolyMerge 0" -radialPosition "NE" -enableCommandRepeat true -image "polySewEdge.png";
+		menuItem -label "Merge Border Edges Options" -command "performPolyMerge 1" -optionBox true -radialPosition "NE" -enableCommandRepeat true;
+		if ($mtk) {
+			menuItem -label "Merge Vertex Tool" -image "weld_NEX32.png" -radialPosition "S" -command "MergeVertexTool";
+			menuItem -optionBox true -image "weld_NEX32.png" -radialPosition "W" -command "MergeVertexToolOptions";
+		} else {
+			menuItem -label "Merge Edge Tool" -command "MergeEdgeTool" -radialPosition "NW" -enableCommandRepeat true -image "polyMergeEdge.png";
+			menuItem -label "Merge Edge Tool Options" -command "MergeEdgeToolOptions" -optionBox true -radialPosition "NW" -enableCommandRepeat true;
+		}
+		menuItem -label "Collapse Edge" -command "polyCollapseEdge" -radialPosition "E" -enableCommandRepeat true -image "polyCollapseEdge.png";
+		menuItem -label "Merge Edges to Center" -command "MergeToCenter" -radialPosition "N" -enableCommandRepeat true -image "commandButton.png";
+		setParent -menu ..;
+	menuItem -label "Flip/Spin Edges" -subMenu true -radialPosition "NE";
+		menuItem -label "Flip Triangle Edge" -command "FlipTriangleEdge" -radialPosition "N" -enableCommandRepeat true -image "polyFlipEdge.png";
+		menuItem -label "Spin Forward" -command "PolySpinEdgeForward" -radialPosition "E" -enableCommandRepeat true -image "polySpinEdgeForward.png";
+		menuItem -label "Spin Backward" -command "PolySpinEdgeBackward" -radialPosition "W" -enableCommandRepeat true -image "polySpinEdgeBackward.png";
+		setParent -menu ..;
+	menuItem -version "2015" -label "Multi-Cut Tool" -command "dR_multiCutTool" -enable ($mtk != 0) -radialPosition "W" -allowOptionBoxes true -image "multiCut_NEX32.png";
+	menuItem -label "Multi-Cut Tool Options" -command "dR_multiCutTool; toolPropertyWindow;" -optionBox true -radialPosition "W" -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -label "Paint Select Edges" -command "ArtPaintSelectTool" -radialPosition "NW" -enableCommandRepeat true -image "artSelect.png";
+	menuItem -label "Crease Tool" -command "PolyCreaseTool" -enableCommandRepeat true -image "polyCrease.png";
+	menuItem -label "Crease Tool Options" -command "PolyCreaseToolOptions" -optionBox true -enableCommandRepeat true -image "polyCrease.png";
+	int $duplicateAsTool = 1;
+	catchQuiet($duplicateAsTool = `optionVar -query polyDuplicateEdgeAsTool`);
+	menuItem -label (($duplicateAsTool) ? "Offset Edge Loop Tool" : "Offset Edge Loop")
+		-image "polyDuplicateEdgeLoop.png" -command "DuplicateEdges"
+		-dragMenuCommand "performPolyDuplicateEdge 2" -dragDoubleClickCommand "DuplicateEdgesOptions";
+	menuItem -optionBox true -image "polyDuplicateEdgeLoop.png" -command "DuplicateEdgesOptions";
+	menuItem -label "Insert Edge Loop Tool" -image "polySplitEdgeRing.png" -command "SplitEdgeRingTool";
+	menuItem -optionBox true -label "Insert Edge Loop Tool Options" -image "polySplitEdgeRing.png" -command "SplitEdgeRingToolOptions";
+	menuItem -label "Slide Edge Tool" -image "slideEdgeTool.png" -enableCommandRepeat true -command "SlideEdgeTool";
+	menuItem -optionBox true -label "Slide Edge Tool Options" -image "slideEdgeTool.png" -enableCommandRepeat true -command "SlideEdgeToolOptions";
+	menuItem -version "2018" -label "Circularize" -image "polyCircularize.png" -enableCommandRepeat true -command "PolyCircularize";
+	menuItem -optionBox true -label "Circularize Options" -image "slideEdgeTool.png" -enableCommandRepeat true -command "PolyCircularizeOptions";
+	menuItem -version "2014" -label "Edit Edge Flow" -image "polyEditEdgeFlow.png" -enableCommandRepeat true -command "PolyEditEdgeFlow";
+	menuItem -optionBox true -version "2014" -label "Edit Edge Flow Options" -image "polyEditEdgeFlow.png" -enableCommandRepeat true -command "PolyEditEdgeFlowOptions";
+	menuItem -divider true;
+	menuItem -label "Add Divisions to Edge" -image "polySubdFacet.png" -enableCommandRepeat true -command "SubdividePolygon";
+	menuItem -optionBox true -label "Add Divisions Options" -image "polySubdFacet.png" -enableCommandRepeat true -command "SubdividePolygonOptions";
+	menuItem -label "Detach Component" -image "polySplitVertex.png" -enableCommandRepeat true -command "DetachComponent";
+	menuItem -label "Transform Component" -enableCommandRepeat true -command "MovePolygonComponent";
+	menuItem -label "Transform Component Options" -optionBox true -enableCommandRepeat true -command "MovePolygonComponentOptions";
+	menuItem -divider true;
+	menuItem -label "Convert Selection to Faces" -command "ConvertSelectionToFaces" -enableCommandRepeat true;
+	menuItem -label "Convert Selection to Vertices" -command "ConvertSelectionToVertices" -enableCommandRepeat true;
+	menuItem -label "Convert Selection to UVs" -command "ConvertSelectionToUVs" -enableCommandRepeat true;
+}

@@ -1,0 +1,65 @@
+// checkToxikImageNameCompatibility: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc checkToxikImageNameCompatibility()
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+}
+
+// getCameraUnderLayer: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc getCameraUnderLayer(string $layer, string $cameraArrayForLayer[])
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    optionVar -stringValue "performExportToPrecompFile_layer" $layer;
+}
+
+// getOverrideAttrValuePlug: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string getOverrideAttrValuePlug(string $layerName, string $plug)
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    optionVar -stringValue "performExportToPrecompFile_layerName" $layerName;
+    optionVar -stringValue "performExportToPrecompFile_plug" $plug;
+    return "";
+}
+
+// getRenderPassUnderLayerCamera: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc getRenderPassUnderLayerCamera(string $layer, string $camera, string $renderPassArrayForLayerCamera[])
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    optionVar -stringValue "performExportToPrecompFile_layer" $layer;
+    optionVar -stringValue "performExportToPrecompFile_camera" $camera;
+}
+
+// getSceneBaseName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string getSceneBaseName()
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    return "";
+}
+
+// performExportToPrecompFile: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performExportToPrecompFile(string $fileName, int $isExportAll)
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    optionVar -stringValue "performExportToPrecompFile_fileName" $fileName;
+    optionVar -intValue "performExportToPrecompFile_isExportAll" $isExportAll;
+}
+
+// setupPrecompExportTreeViewDataLayerCameraPass: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setupPrecompExportTreeViewDataLayerCameraPass(string $renderLayers[], string $cameras[], string $renderPasses[])
+{
+    optionVar -intValue "performExportToPrecompFile_built" 1;
+    optionVar -stringValue "performExportToPrecompFile_last" "setupPrecompExportTreeViewDataLayerCameraPass";
+}

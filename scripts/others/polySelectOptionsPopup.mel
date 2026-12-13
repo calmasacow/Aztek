@@ -1,0 +1,14 @@
+// polySelectOptionsPopup: the marking menu for the Select Edge Loop, Ring and Border tools.
+
+global proc polySelectOptionsPopup()
+{
+	string $tool = `currentCtx`;
+	int $mode = 0;
+	catchQuiet($mode = `polySelectCtx -query -mode $tool`);
+	menuItem -label "Edge Loop" -radialPosition "W" -checkBox ($mode == 0)
+		-command ("polySelectCtx -edit -mode 0 -image1 \"polySelectEdgeLoop.png\" " + $tool);
+	menuItem -label "Edge Ring" -radialPosition "E" -checkBox ($mode == 1)
+		-command ("polySelectCtx -edit -mode 1 -image1 \"polySelectEdgeRing.png\" " + $tool);
+	menuItem -label "Edge Border" -radialPosition "N" -checkBox ($mode == 2)
+		-command ("polySelectCtx -edit -mode 2 -image1 \"polySelectEdgeBorder.png\" " + $tool);
+}

@@ -1,0 +1,11 @@
+// AEboneLatticeTemplate: the Attribute Editor page of the AEboneLatticeTemplate node, built from the shared page helper.
+global proc AEboneLatticeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Bone Lattice Attributes", 0);
+	AEtRows({"bicep", "tricep", "lengthIn", "lengthOut", "widthLeft", "widthRight", "bendVector", "bendMagnitude"});
+	AEtPanelClose();
+	AEtCall("AEgeometryFilterCommon", $nodeName);
+	AEtCall("AEgeometryFilterInclude", $nodeName);
+	AEtEndPage();
+}

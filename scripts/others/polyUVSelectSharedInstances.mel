@@ -1,0 +1,31 @@
+// polyUVSelectSharedInstances: selects every instance sharing the selected instance's current UV set.
+
+global proc int polyUVSelectSharedInstances()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) != 1) {
+		if (size($selection) == 0)
+			error "Select one instance to find the instances sharing its UV set.";
+		else
+			error "Select only one instance.";
+		return 0;
+	}
+	string $current[];
+	string $base[];
+	catchQuiet($current = `polyUVSet -query -currentPerInstanceUVSet $selection[0]`);
+	catchQuiet($base = `polyUVSet -perInstance 1 -query -currentUVSet $selection[0]`);
+	if (size($current) == 0) {
+		warning "The selection has no per-instance UV set.";
+		select -d;
+		return 0;
+	}
+	if (size($base) > 0 && $base[0] == $current[0]) {
+		string $shapes[] = `listRelatives -allParents -type mesh -noIntermediate`;
+		select -add $shapes;
+	} else {
+		string $members[] = `polyUVSet -uvSet $current[0] -query -shareInstances`;
+		select -add $members;
+	}
+	print ("Selected " + size(`ls -selection`) + " sharing instance(s).\n");
+	return 0;
+}

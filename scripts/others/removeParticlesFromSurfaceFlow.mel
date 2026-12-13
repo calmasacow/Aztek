@@ -1,0 +1,9 @@
+// removeParticlesFromSurfaceFlow: takes every particle shape out of a surface flow system.
+
+global proc removeParticlesFromSurfaceFlow(string $flow)
+{
+	if (`exists main_removeParticlesFromSurfaceFlow`)
+		main_removeParticlesFromSurfaceFlow($flow);
+	else if (`exists includeSurfaceFlowGlobals`)
+		catchQuiet(`includeSurfaceFlowGlobals`);
+}

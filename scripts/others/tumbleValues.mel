@@ -1,0 +1,50 @@
+// tumbleValues: fills the Tumble tool sheet from its context.
+
+global proc tumbleValues(string $toolName)
+{
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "tumble.png", "TumbleTool");
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|tumble")`);
+	float $scale = 1.0;
+	int $objectTumble = 0;
+	int $local = 0;
+	int $autoPivot = 0;
+	int $orthoLock = 0;
+	int $autoOrtho = 0;
+	float $orthoStep = 1.0;
+	catchQuiet($scale = `tumbleCtx -query -tumbleScale $toolName`);
+	catchQuiet($objectTumble = `tumbleCtx -query -objectTumble $toolName`);
+	catchQuiet($local = `tumbleCtx -query -localTumble $toolName`);
+	catchQuiet($autoPivot = `tumbleCtx -query -autoSetPivot $toolName`);
+	catchQuiet($orthoLock = `tumbleCtx -query -orthoLock $toolName`);
+	catchQuiet($autoOrtho = `tumbleCtx -query -autoOrthoConstrain $toolName`);
+	catchQuiet($orthoStep = `tumbleCtx -query -orthoStep $toolName`);
+	if (`floatSliderGrp -exists tumbleScale`)
+		floatSliderGrp -edit -changeCommand ("tumbleCtx -edit -tumbleScale #1 " + $toolName)
+			-value $scale tumbleScale;
+	if (`checkBoxGrp -exists objectTumbleCheckBoxItem`)
+		checkBoxGrp -edit -value1 $objectTumble
+			-changeCommand1 ("tumbleCtx -edit -objectTumble #1 " + $toolName) objectTumbleCheckBoxItem;
+	if (`radioButtonGrp -exists localTumble`)
+		radioButtonGrp -edit
+			-on1 ("tumbleCtx -edit -localTumble 1 " + $toolName)
+			-on2 ("tumbleCtx -edit -localTumble 0 " + $toolName)
+			-on3 ("tumbleCtx -edit -localTumble 2 " + $toolName)
+			-select ($local == 1 ? 1 : ($local == 0 ? 2 : 3)) localTumble;
+	if (`checkBoxGrp -exists autoSetPivot_CB`)
+		checkBoxGrp -edit -value1 $autoPivot -enable ($local == 0)
+			-changeCommand ("tumbleCtx -edit -autoSetPivot #1 " + $toolName) autoSetPivot_CB;
+	if (`checkBoxGrp -exists orthographicWindows_checkBoxGrp`)
+		checkBoxGrp -edit -value1 $orthoLock -value2 $autoOrtho -enable2 (!$orthoLock)
+			-changeCommand1 ("tumbleCtx -edit -orthoLock #1 " + $toolName)
+			-changeCommand2 ("tumbleCtx -edit -autoOrthoConstrain #1 " + $toolName)
+			orthographicWindows_checkBoxGrp;
+	if (`floatSliderGrp -exists orthoStep`)
+		floatSliderGrp -edit -changeCommand ("tumbleCtx -edit -orthoStep #1 " + $toolName)
+			-value $orthoStep -enable (!$orthoLock && $autoOrtho) orthoStep;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("tumble");
+}

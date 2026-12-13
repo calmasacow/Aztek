@@ -1,0 +1,18 @@
+// Settings for the box-zoom tool.
+
+global proc boxZoomProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout boxZoom;
+        frameLayout -collapsable true -collapse false -label "Box Zoom Settings" boxZoomFrame;
+            columnLayout boxZoomOptions;
+                floatSliderGrp -field true -label "Zoom Factor" -min 0.01 -max 100.0
+                    -value 1.0 boxZoomFactor;
+                checkBoxGrp -numberOfCheckBoxes 1 -label1 "Marquee" boxZoomMarquee;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

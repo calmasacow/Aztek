@@ -1,0 +1,13 @@
+// AEmatrixNodesCommonTemplate: the input and output matrix rows of the matrix nodes.
+
+global proc AEinputOutputMatrixTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Input Properties", 0);
+	AEtRows({"inputMatrix"});
+	AEtPanelClose();
+	AEtPanelOpen("Output Properties", 0);
+	AEtRows({"outputMatrix"});
+	AEtPanelClose();
+	AEtEndPage();
+}

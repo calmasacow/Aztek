@@ -1,0 +1,27 @@
+// groupReference: the group a reference's top nodes go under: a transform linked to the reference when one
+// is given, or an ordinary group of the selection when importing.
+
+global proc string groupReference(string $refNode, string $grpName)
+{
+	string $groupName = $grpName != "" ? $grpName : $refNode + "group";
+	string $group = "";
+	if ($refNode != "") {
+		$group = `createNode transform -name $groupName`;
+		if (`objExists ($refNode + ".associatedNode[0]")`)
+			connectAttr ($group + ".message") ($refNode + ".associatedNode[0]");
+		select -replace $group;
+		return $group;
+	}
+	if (size(`ls -selection`) == 0)
+		return "";
+	int $showMessage = `optionVar -query inViewMessageStatusEnable`;
+	if ($showMessage)
+		optionVar -intValue inViewMessageStatusEnable 0;
+	catch($group = `group -world -name $groupName`);
+	if ($showMessage)
+		optionVar -intValue inViewMessageStatusEnable 1;
+	if ($group != "") {
+		select -replace $group;
+	}
+	return $group;
+}

@@ -1,0 +1,37 @@
+// createPolyHelixValues: fills the Create Polygon Helix tool property sheet from its context.
+
+global proc createPolyHelixValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyHelixCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyHelixCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyHelixCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyHelixCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyHelixAxis`)
+		optionMenuGrp -edit -select $axis polyHelixAxis;
+	if (`optionMenuGrp -exists polyHelixUVSet`)
+		optionMenuGrp -edit -select $createUVs polyHelixUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changeHelixAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyHelixAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyHelixAxis`);
+	catchQuiet(`createPolyHelixCtx -edit -axis $axis $toolName`);
+}
+
+global proc changeHelixUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyHelixUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyHelixUVSet`);
+	catchQuiet(`createPolyHelixCtx -edit -createUVs $uv $toolName`);
+}

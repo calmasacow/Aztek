@@ -1,0 +1,32 @@
+// getRebuildCurveCommand: the rebuildCurve command line for the current option box values, either acting
+// on the selection or building only the history.
+
+global proc string getRebuildCurveCommand(int $noObject)
+{
+	if (`exists rebuildCurveSetOptionVars`)
+		rebuildCurveSetOptionVars(false);
+
+	int $history = 1;
+	catchQuiet($history = `constructionHistory -query -toggle`);
+	int $type = `optionVar -query rebuildCurveType`;
+	int $keepOriginal = `optionVar -query rebuildCurveKeepOriginal`;
+	float $globalTol = `optionVar -query positionalTolerance`;
+	int $spans = `optionVar -query rebuildCurveTypeUniformNumSpans`;
+	int $degree = `optionVar -query rebuildCurveTypeUniformDegree`;
+	int $keepRange = `optionVar -query rebuildCurveKeepRange`;
+	int $endKnots = `optionVar -query rebuildCurveEndKnots`;
+	int $keepControlPoints = `optionVar -query rebuildCurveKeepControlPoints`;
+	int $keepEnds = `optionVar -query rebuildCurveKeepEndPoints`;
+	int $keepTangents = `optionVar -query rebuildCurveKeepEndTangents`;
+	int $useGlobalTol = `optionVar -query rebuildCurveUseGlobalTolerance`;
+	float $localTol = `optionVar -query rebuildCurveLocalTolerance`;
+
+	string $cmd = "rebuildCurve -ch " + $history + " -rt " + $type + " -end " + $endKnots
+		+ " -kr " + $keepRange + " -kcp " + $keepControlPoints + " -kep " + $keepEnds
+		+ " -kt " + $keepTangents;
+	$cmd += $noObject ? " -rpo 0 -o 0" : " -rpo " + (!$keepOriginal) + " -o 1";
+	if ($type == 0)
+		$cmd += " -s " + $spans + " -d " + $degree;
+	$cmd += " -tol " + ($useGlobalTol ? $globalTol : $localTol) + " ";
+	return $cmd;
+}

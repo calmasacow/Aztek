@@ -1,0 +1,11 @@
+// AEcosDLTemplate: Attribute Editor page.
+global proc AEcosDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Cos", {"input"});
+} else {
+    editorTemplate -beginLayout "Cos" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

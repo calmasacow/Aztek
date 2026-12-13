@@ -1,0 +1,61 @@
+// proxyAdd: adds a file as a proxy reference of an existing reference, making the proxy set when needed.
+
+proc string proxyAddManager(string $currentReference)
+{
+	string $manager = "";
+	if (catch($manager = `createNode proxyManager`))
+		return "";
+	string $tag = $currentReference;
+	if (`size $tag` > 1 && `substring $tag (size($tag) - 1) (size($tag))` == "RN")
+		$tag = `substring $tag 1 (size($tag) - 2)`;
+	$manager = `rename $manager ($tag + "PM")`;
+	string $existing = "";
+	catchQuiet($existing = `getAttr ($currentReference + ".proxyTag")`);
+	if ($existing == "")
+		catchQuiet(`setAttr -type "string" ($currentReference + ".proxyTag") "original"`);
+	catchQuiet(`connectAttr ($manager + ".proxyList[0]") ($currentReference + ".proxyMsg")`);
+	catchQuiet(`connectAttr ($manager + ".activeProxy") ($manager + ".proxyList[0]")`);
+	if (`optionVar -exists proxyOptionsSharedEdits` && `optionVar -query proxyOptionsSharedEdits`)
+		catchQuiet(`connectAttr ($currentReference + ".proxyMsg") ($manager + ".sharedEditsOwner")`);
+	return $manager;
+}
+
+global proc proxyAdd(string $currentReference, string $newFileName, string $proxyTag)
+{
+	if (!`exists isValidReference`)
+		catchQuiet(`source "proxyUtils"`);
+	if (`exists isValidReference` && !isValidReference($currentReference)) {
+		error ("The node " + $currentReference + " is not a reference.");
+		return;
+	}
+	string $proxyPlug = `connectionInfo -sourceFromDestination ($currentReference + ".proxyMsg")`;
+	string $manager = "";
+	if ($proxyPlug == "") {
+		$manager = proxyAddManager($currentReference);
+		if ($manager == "") {
+			warning "This build has no proxy manager node.";
+			return;
+		}
+	} else {
+		$manager = `plugNode $proxyPlug`;
+	}
+	string $tag = $proxyTag;
+	if ($tag == "" && `exists uniqueTag`)
+		catchQuiet($tag = uniqueTag($manager));
+	if ($tag == "")
+		$tag = "proxy" + size(`listConnections -type reference ($manager + ".proxyList")`);
+	string $references[] = `listConnections -type reference ($manager + ".proxyList")`;
+	int $count = size($references);
+	string $namespace = `basename $newFileName`;
+	string $command = "file -reference -proxyManager \"" + $manager + "\" -proxyTag \"" + $tag
+		+ "\" -deferReference 1 -referenceNode \"" + $namespace + "RN\" -namespace \"" + $namespace
+		+ "\" \"" + $newFileName + "\"";
+	if (catch(`eval($command)`)) {
+		warning ("The proxy " + $newFileName + " could not be referenced.");
+		return;
+	}
+	string $reference = $namespace + "RN";
+	if (`objExists ($reference + ".proxyTag")`)
+		setAttr -type "string" ($reference + ".proxyTag") $tag;
+	catchQuiet(`connectAttr ($manager + ".proxyList[" + $count + "]") ($reference + ".proxyMsg")`);
+}

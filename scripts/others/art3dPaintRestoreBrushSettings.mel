@@ -1,0 +1,39 @@
+// art3dPaintRestoreBrushSettings: puts the saved brush of a mode back. The brush name is a global, and a brush node is
+// copied only when the host has the copy procedure.
+global proc art3dPaintRestoreBrushSettings(string $mode)
+{
+    global string $gArt3dPaintLastPaintBrush;
+    global string $gArt3dPaintLastBlurBrush;
+    global string $gArt3dPaintLastSmearBrush;
+    global string $gArt3dPaintLastPaintBrushName;
+    global string $gArt3dPaintLastBlurBrushName;
+    global string $gArt3dPaintLastSmearBrushName;
+    string $saved = "";
+    string $name = "";
+    if ($mode == "Paint") {
+        $saved = $gArt3dPaintLastPaintBrush;
+        $name = $gArt3dPaintLastPaintBrushName;
+    } else if ($mode == "Smear") {
+        $saved = $gArt3dPaintLastSmearBrush;
+        $name = $gArt3dPaintLastSmearBrushName;
+    } else if ($mode == "Blur") {
+        $saved = $gArt3dPaintLastBlurBrush;
+        $name = $gArt3dPaintLastBlurBrushName;
+    } else {
+        warning "art3dPaintRestoreBrushSettings: unknown brush mode.";
+        return;
+    }
+    art3dPaintCheckDefaultBrush($mode);
+    string $brush = "";
+    catchQuiet($brush = `getDefaultBrush`);
+    if ($saved != "" && $brush != "" && `exists copyNode`)
+        catchQuiet(`copyNode $saved $brush`);
+    if ($name != "" && $brush != "")
+        catchQuiet(`rename $brush $name`);
+    string $ctx = "";
+    catchQuiet($ctx = `currentCtx`);
+    if ($ctx != "" && `exists art3dPaintCtx`)
+        catchQuiet(`art3dPaintCtx -edit -brushtype "effectsBrush" $ctx`);
+    if (`exists art3dPaintEffectsBrushCallback`)
+        catchQuiet(`art3dPaintEffectsBrushCallback "art3dPaintCtx"`);
+}

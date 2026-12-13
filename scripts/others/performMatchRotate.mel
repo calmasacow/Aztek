@@ -22,6 +22,8 @@ proc string performMatchRotate_command()
         $flags += " -rotationY";
     if (`optionVar -query matchRotateZ`)
         $flags += " -rotationZ";
+    if ($flags == "")
+        return "";
     return "matchTransform" + $flags;
 }
 
@@ -30,16 +32,22 @@ global proc performMatchRotateSetup(string $parent, int $forceFactorySettings)
 {
     performMatchRotate_options($forceFactorySettings);
     setParent $parent;
-    checkBoxGrp -edit -value1 `optionVar -query matchRotateX` -value2 `optionVar -query matchRotateY` -value3 `optionVar -query matchRotateZ` matchRotateChecks;
+    int $x = `optionVar -query matchRotateX`;
+    int $y = `optionVar -query matchRotateY`;
+    int $z = `optionVar -query matchRotateZ`;
+    int $all = $x && $y && $z;
+    checkBoxGrp -edit -value1 $all matchRotateAll;
+    checkBoxGrp -edit -value1 (!$all && $x) -value2 (!$all && $y) -value3 (!$all && $z) matchRotateChecks;
 }
 
 // Keeps what the option box under $parent shows, and matches when $doIt.
 global proc performMatchRotateCallback(string $parent, int $doIt)
 {
     setParent $parent;
-    optionVar -intValue matchRotateX `checkBoxGrp -query -value1 matchRotateChecks`;
-    optionVar -intValue matchRotateY `checkBoxGrp -query -value2 matchRotateChecks`;
-    optionVar -intValue matchRotateZ `checkBoxGrp -query -value3 matchRotateChecks`;
+    int $all = `checkBoxGrp -query -value1 matchRotateAll`;
+    optionVar -intValue matchRotateX ($all || `checkBoxGrp -query -value1 matchRotateChecks`)
+        -intValue matchRotateY ($all || `checkBoxGrp -query -value2 matchRotateChecks`)
+        -intValue matchRotateZ ($all || `checkBoxGrp -query -value3 matchRotateChecks`);
     if ($doIt) {
         performMatchRotate 0;
         addToRecentCommandQueue "performMatchRotate 0" "Match Rotation";
@@ -55,7 +63,12 @@ proc performMatchRotate_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true matchRotateOptions`;
-    checkBoxGrp -numberOfCheckBoxes 3 -label "Rotation axes:" -labelArray3 "X" "Y" "Z" matchRotateChecks;
+    checkBoxGrp -label "Rotation axes:" -label1 "All"
+        -onCommand ("checkBoxGrp -edit -value1 0 -value2 0 -value3 0 " + $parent + "|matchRotateChecks")
+        matchRotateAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
+        -onCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|matchRotateAll")
+        matchRotateChecks;
 
     if ($template)
         setUITemplate -popTemplate;
@@ -79,11 +92,11 @@ global proc string performMatchRotate(int $action)
         return "";
     }
     string $cmd = performMatchRotate_command();
-    if ($action == 0) {
+    if ($action == 0 && $cmd != "") {
         string $sel[] = `ls -selection -transforms`;
         if (size($sel) < 2)
             warning "Select the objects to move, then the one to match.";
-        else if ($cmd != "matchTransform")
+        else
             evalEcho $cmd;
     }
     return $cmd;

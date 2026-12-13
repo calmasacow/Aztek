@@ -1,0 +1,107 @@
+// performTextureLatticeOptions: the UV Lattice tool options. The rows, columns, envelope and bound-rectangle choice are
+// kept in optionVars and pushed to the texLatticeDeformContext.
+
+proc performTextureLatticeOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Texture Lattice"
+        -iv texLatticeDeformRows 4 -iv texLatticeDeformColumns 4
+        -fv texLatticeDeformEnvelope 1.0 -iv texLatticeDeformUseBoundRect 0;
+}
+
+global proc tvLatticeToolCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue texLatticeDeformRows `intSliderGrp -query -value texLatticeDeformRows`;
+    optionVar -intValue texLatticeDeformColumns `intSliderGrp -query -value texLatticeDeformColumns`;
+    optionVar -floatValue texLatticeDeformEnvelope `floatSliderGrp -query -value texLatticeDeformEnvelope`;
+    optionVar -intValue texLatticeDeformUseBoundRect `checkBoxGrp -query -value1 texLatticeDeformUseBoundRect`;
+    if ($doIt)
+        tvLatticeToolRefresh($parent);
+}
+
+global proc tvLatticeToolRefresh(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists texLatticeDeformSuperContext`)
+        setToolTo texLatticeDeformSuperContext;
+    string $cmd = "texLatticeDeformContext -edit"
+        + " -latticeRows " + `optionVar -query texLatticeDeformRows`
+        + " -latticeColumns " + `optionVar -query texLatticeDeformColumns`
+        + " -envelope " + `optionVar -query texLatticeDeformEnvelope`
+        + " -ubr " + `optionVar -query texLatticeDeformUseBoundRect`
+        + " texLatticeDeformCtx";
+    optionVar -stringValue texLatticeDeformLastCommand $cmd;
+    if (`exists texLatticeDeformContext`)
+        catchQuiet(eval($cmd));
+    performTextureLatticeOptions 2;
+}
+
+global proc tvLatticeToolSetup(string $parent, int $doIt)
+{
+    performTextureLatticeOptions_options($doIt);
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists texLatticeDeformRows`) {
+        intSliderGrp -edit -value `optionVar -query texLatticeDeformRows` texLatticeDeformRows;
+        intSliderGrp -edit -value `optionVar -query texLatticeDeformColumns` texLatticeDeformColumns;
+        floatSliderGrp -edit -value `optionVar -query texLatticeDeformEnvelope` texLatticeDeformEnvelope;
+        checkBoxGrp -edit -value1 `optionVar -query texLatticeDeformUseBoundRect` texLatticeDeformUseBoundRect;
+    }
+}
+
+proc string performTextureLatticeOptions_command()
+{
+    return "texLatticeDeformContext -edit"
+        + " -latticeRows " + `optionVar -query texLatticeDeformRows`
+        + " -latticeColumns " + `optionVar -query texLatticeDeformColumns`
+        + " -envelope " + `optionVar -query texLatticeDeformEnvelope`
+        + " -ubr " + `optionVar -query texLatticeDeformUseBoundRect`
+        + " texLatticeDeformCtx";
+}
+
+proc performTextureLatticeOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("texLatticeDeformContext");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tvLatticeOptions`;
+    intSliderGrp -label "Rows" -field true -minValue 2 -maxValue 20 texLatticeDeformRows;
+    intSliderGrp -label "Columns" -field true -minValue 2 -maxValue 20 texLatticeDeformColumns;
+    floatSliderGrp -label "Envelope" -field true -minValue 0 -maxValue 1 texLatticeDeformEnvelope;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use bounding rectangle" texLatticeDeformUseBoundRect;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("tvLatticeToolCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvLatticeToolCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvLatticeToolSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Texture Lattice Options");
+    setOptionBoxHelpTag("TextureLattice");
+    eval("tvLatticeToolSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies the tool settings, 1 opens the option box, 2 only returns the command.
+global proc string performTextureLatticeOptions(int $action)
+{
+    performTextureLatticeOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureLatticeOptions_command`;
+            optionVar -stringValue texLatticeDeformLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureLatticeOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureLatticeOptions_command`;
+            break;
+    }
+    return $cmd;
+}

@@ -1,0 +1,105 @@
+// AEanimClipTemplate: the animation clip page, with the channel offsets and time warp controls.
+global proc checkInstancedClip(string $nodeName)
+{
+    if ($nodeName == "") return;
+    int $instance = 0;
+    catchQuiet($instance = `getAttr ($nodeName + ".clipInstance")`);
+    int $source = !$instance;
+    string $sourceAttrs[] = {"enable", "weight", "weightStyle", "startFrame", "preCycle", "postCycle",
+        "scale", "hold", "sourceStart", "sourceEnd"};
+    for ($a in $sourceAttrs) catchQuiet(`editorTemplate -dimControl $nodeName $a $source`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "pose" $instance`);
+}
+
+global proc checkAnimClipTimeWarpAE(string $nodeName)
+{
+    if ($nodeName == "") return;
+    int $connected = 0;
+    catchQuiet($connected = `connectionInfo -id ($nodeName + ".timeWarp")`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "timeWarpEnable" (!$connected)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "timeWarp" (!$connected)`);
+}
+
+global proc setClipChannelOffsets(int $toWhat, string $clipName, string $charName)
+{
+    string $scheduler = "";
+    catchQuiet($scheduler = `character -q -sc $charName`);
+    if ($scheduler == "") return;
+    int $index = 0;
+    catchQuiet($index = `clipSchedule -name $clipName -q -ci $scheduler`);
+    string $cmd = "clipSchedule -ci " + $index + " ";
+    if ($toWhat == 1) $cmd += "-allAbsolute";
+    else if ($toWhat == 0) $cmd += "-allRelative";
+    else $cmd += "-defaultAbsolute";
+    catchQuiet(`evalEcho($cmd + " " + $scheduler)`);
+}
+
+global proc clipChannelOffsetsNew(string $attrName)
+{
+    frameLayout -borderVisible false -collapsable true -labelVisible false -collapse false clipChannelOffsetLayout;
+    if (`uiTemplate -exists attributeEditorTemplate`) setUITemplate -pushTemplate attributeEditorTemplate;
+    formLayout channelButtonForm;
+        button -label "All Absolute" allAbsButton;
+        button -label "All Relative" allRelButton;
+        button -label "Relative Roots" relativeRootsButton;
+    setParent ..;
+    setParent ..;
+    rowLayout -nc 2 -columnWidth 1 50 -columnWidth 2 50 channelOffsetTitle;
+        text -font "boldLabelFont" -label "Absolute" absoluteTitleTxt;
+        text -font "boldLabelFont" -label "Relative" relativeTitleTxt;
+    setParent ..;
+    formLayout channelOffsetForm;
+        columnLayout channelOffsetLayout;
+        setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    clipChannelOffsetsReplace($attrName);
+}
+
+global proc clipChannelOffsetsReplace(string $clipPlugName)
+{
+    if (`columnLayout -exists clipChannelLayout`) setParent clipChannelLayout;
+    else if (`columnLayout -exists channelOffsetLayout`) setParent channelOffsetLayout;
+    string $parts[]; tokenize($clipPlugName, ".", $parts);
+    string $clipName = $parts[0];
+    string $chars[] = `clip -q -character $clipName`;
+    int $instance = 0;
+    if (`objExists $clipName`) catchQuiet($instance = `getAttr ($clipName + ".clipInstance")`);
+    if (!$instance || size($chars) == 0) {
+        catchQuiet(`button -e -enable false allAbsButton`);
+        catchQuiet(`button -e -enable false allRelButton`);
+        return;
+    }
+    string $charName = $chars[0];
+    catchQuiet(`button -e -enable true -c ("setClipChannelOffsets(1,\"" + $clipName + "\",\"" + $charName + "\")") allAbsButton`);
+    catchQuiet(`button -e -enable true -c ("setClipChannelOffsets(0,\"" + $clipName + "\",\"" + $charName + "\")") allRelButton`);
+    catchQuiet(`button -e -enable true -c ("setClipChannelOffsets(2,\"" + $clipName + "\",\"" + $charName + "\")") relativeRootsButton`);
+}
+
+global proc AEanimClipTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Animation Clip Attributes" -collapse false;
+            editorTemplate -addControl "enable";
+            editorTemplate -addControl "weight";
+            editorTemplate -addControl "weightStyle";
+            editorTemplate -addControl "startFrame";
+            editorTemplate -addControl "preCycle";
+            editorTemplate -addControl "postCycle";
+            editorTemplate -addControl "scale";
+            editorTemplate -addControl "hold";
+            editorTemplate -addControl "sourceStart";
+            editorTemplate -addControl "sourceEnd";
+            editorTemplate -addControl "timeWarpEnable";
+            editorTemplate -addControl "timeWarp" "checkAnimClipTimeWarpAE";
+            editorTemplate -addControl "instancedClipAttributes" "checkInstancedClip";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Channel Offsets" -collapse true;
+            editorTemplate -callCustom "clipChannelOffsetsNew" "clipChannelOffsetsReplace" "absoluteChannel";
+        editorTemplate -endLayout;
+        editorTemplate -suppress "clipName";
+        editorTemplate -suppress "clipInstance";
+        editorTemplate -suppress "clipData";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

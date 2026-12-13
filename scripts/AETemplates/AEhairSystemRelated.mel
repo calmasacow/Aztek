@@ -1,0 +1,22 @@
+// AEhairSystemRelated: the hair shape and nucleus family around a hair system,
+// its disk cache, then the hair system twice for tab selection.
+
+global proc string[] AEhairSystemRelated(string $node)
+{
+	string $related[];
+	string $shape = destinationNodeNameFromConnection($node + ".outputRenderHairs");
+	if ($shape != "")
+		$related[size($related)] = $shape;
+	string $kinds[] = {"hairSystem", "nucleus", "dynamicConstraint", "cacheFile", "cacheBlend"};
+	if (`exists getNucleusRelated`) {
+		string $family[] = getNucleusRelated($node, $kinds, $node, 1);
+		for ($member in $family)
+			$related[size($related)] = $member;
+	}
+	string $cache[] = `listConnections ($node + ".diskCache")`;
+	if (size($cache) > 0 && `nodeType $cache[0]` == "diskCache")
+		$related[size($related)] = $cache[0];
+	$related[size($related)] = $node;
+	$related[size($related)] = $node;
+	return $related;
+}

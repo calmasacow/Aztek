@@ -1,0 +1,42 @@
+// doCopyClipArgList: copies the selected clips on their character, naming each copy after its source clip.
+global proc doCopyClipArgList(string $version, string $args[])
+{
+    string $clips[];
+    if ($version >= 2 && size($args) > 1 && $args[1] != "")
+        $clips[0] = $args[1];
+    else
+        catchQuiet($clips = `ls -type "clip" -selection`);
+    if (size($clips) == 0) {
+        error "Select the clips to copy.";
+        return;
+    }
+    string $character = "";
+    string $names[];
+    for ($clip in $clips) {
+        string $characters[] = `listConnections -type "character" $clip`;
+        if (size($characters) == 0)
+            continue;
+        if ($character != "" && $character != $characters[0]) {
+            error "All the clips must be on one character.";
+            return;
+        }
+        $character = $characters[0];
+        string $name = "";
+        catchQuiet($name = `getAttr ($clip + ".clipSource")`);
+        if ($name == "")
+            $name = $clip;
+        if (!stringArrayContains($name, $names))
+            $names[size($names)] = $name;
+    }
+    if ($character == "")
+        return;
+    string $command = "clip -copy";
+    for ($name in $names)
+        $command += " -name " + $name;
+    $command += " " + $character;
+    catchQuiet(`eval $command`);
+    string $blends[];
+    catchQuiet($blends = `ls -type "cacheBlend" -selection`);
+    if (size($blends) != 0)
+        warning "The selected clips are on cache blends; only the character's clips were copied.";
+}

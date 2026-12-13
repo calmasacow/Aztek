@@ -1,0 +1,167 @@
+// performAnimSweep: Animation > Visualize > Create Animated Sweep. A snapshot is lofted across the picked curves over a
+// time range; the range, the parameterization, the surface degree, open or closed and NURBS or polygons are optionVars.
+
+proc animSweepOptions(int $force)
+{
+    optionVar -init $force -category "Animation.Visualize.Create Animated Sweep"
+        -iv animsweepTSRange 0
+        -fv animsweepStartTime 1.0
+        -fv animsweepEndTime 10.0
+        -fv animsweepByTime 1.0
+        -iv animsweepUniform 1
+        -iv animsweepClose 0
+        -iv animsweepDegree 3
+        -iv animsweepCreatePolyset 0;
+}
+
+global proc animsweepEnabling(string $parent, int $state)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`frameLayout -exists animsweepStartEndFrame`)
+        frameLayout -edit -enable $state animsweepStartEndFrame;
+}
+
+global proc animsweepSetup(string $parent, int $forceFactorySettings)
+{
+    animSweepOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $useSlider = `optionVar -query animsweepTSRange`;
+    if (`radioButtonGrp -exists tsRange`)
+        radioButtonGrp -edit -select ($useSlider ? 1 : 2) tsRange;
+    if (`floatFieldGrp -exists startTime`)
+        floatFieldGrp -edit -value1 `optionVar -query animsweepStartTime` startTime;
+    if (`floatFieldGrp -exists endTime`)
+        floatFieldGrp -edit -value1 `optionVar -query animsweepEndTime` endTime;
+    if (`floatFieldGrp -exists byTime`)
+        floatFieldGrp -edit -value1 `optionVar -query animsweepByTime` byTime;
+
+    if (`radioButtonGrp -exists uniform`)
+        radioButtonGrp -edit -select ((`optionVar -query animsweepUniform`) ? 1 : 2) uniform;
+    if (`radioButtonGrp -exists close`)
+        radioButtonGrp -edit -select ((`optionVar -query animsweepClose`) ? 2 : 1) close;
+    if (`radioButtonGrp -exists degree`)
+        radioButtonGrp -edit -select ((`optionVar -query animsweepDegree` == 1) ? 1 : 2) degree;
+    if (`radioButtonGrp -exists polyset`)
+        radioButtonGrp -edit -select ((`optionVar -query animsweepCreatePolyset`) ? 2 : 1) polyset;
+
+    animsweepEnabling($parent, !$useSlider);
+}
+
+global proc animsweepCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    if (`radioButtonGrp -exists tsRange`)
+        optionVar -intValue animsweepTSRange ((`radioButtonGrp -query -select tsRange` == 1) ? 1 : 0);
+    if (`floatFieldGrp -exists startTime`)
+        optionVar -floatValue animsweepStartTime `floatFieldGrp -query -value1 startTime`;
+    if (`floatFieldGrp -exists endTime`)
+        optionVar -floatValue animsweepEndTime `floatFieldGrp -query -value1 endTime`;
+    if (`floatFieldGrp -exists byTime`)
+        optionVar -floatValue animsweepByTime `floatFieldGrp -query -value1 byTime`;
+    if (`radioButtonGrp -exists uniform`)
+        optionVar -intValue animsweepUniform ((`radioButtonGrp -query -select uniform` == 1) ? 1 : 0);
+    if (`radioButtonGrp -exists close`)
+        optionVar -intValue animsweepClose ((`radioButtonGrp -query -select close` == 1) ? 0 : 1);
+    if (`radioButtonGrp -exists degree`)
+        optionVar -intValue animsweepDegree ((`radioButtonGrp -query -select degree` == 1) ? 1 : 3);
+    if (`radioButtonGrp -exists polyset`)
+        optionVar -intValue animsweepCreatePolyset ((`radioButtonGrp -query -select polyset` == 1) ? 0 : 1);
+
+    if ($doIt) {
+        performAnimSweep(0);
+        addToRecentCommandQueue "performAnimSweep 0" "AnimSweep";
+    }
+}
+
+proc animSweepWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Time range"
+            -label1 "Time Slider" -label2 "Start/End"
+            -changeCommand2 ("animsweepEnabling " + $parent + " 1") tsRange;
+        frameLayout -borderVisible false -labelVisible false -collapsable true -collapse false
+            animsweepStartEndFrame;
+            columnLayout -adjustableColumn true;
+                floatFieldGrp -label "Start time" startTime;
+                floatFieldGrp -label "End time" endTime;
+            setParent ..;
+        setParent ..;
+        floatFieldGrp -label "By time" byTime;
+        separator;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Parameterization"
+            -label1 "Uniform" -label2 "Chord length" uniform;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree"
+            -label1 "Linear" -label2 "Cubic" degree;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Surface"
+            -label1 "Open" -label2 "Closed" close;
+        radioButtonGrp -numberOfRadioButtons 2 -label "Output geometry"
+            -label1 "NURBS" -label2 "Polygons" polyset;
+    setParent ..;
+}
+
+proc animSweepOptionBox()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("animsweep");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible false -scrollable true;
+
+    string $parent = `columnLayout -adjustableColumn true`;
+    animSweepWidgets($parent);
+    setUITemplate -popTemplate;
+
+    string $callback = "animsweepCallback " + $parent;
+    string $setup = "animsweepSetup " + $parent;
+    button -edit -label "Anim Sweep" -command ($callback + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ($callback + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ($setup + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Animated Sweep Options");
+    setOptionBoxHelpTag("CreateAnimatedSweep");
+    animsweepSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string animSweepCommand()
+{
+    animSweepOptions(0);
+    int $history = 1;
+    catchQuiet($history = `constructionHistory -query -toggle`);
+    return "animSweep "
+        + `optionVar -query animsweepStartTime` + " "
+        + `optionVar -query animsweepEndTime` + " "
+        + `optionVar -query animsweepTSRange` + " "
+        + `optionVar -query animsweepByTime` + " "
+        + $history + " "
+        + `optionVar -query animsweepDegree` + " "
+        + `optionVar -query animsweepUniform` + " "
+        + `optionVar -query animsweepClose` + " "
+        + `optionVar -query animsweepCreatePolyset`;
+}
+
+// 0 runs the sweep, 1 opens the option box, 2 only returns the command.
+global proc string performAnimSweep(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        animSweepOptionBox();
+    } else {
+        animSweepOptions(0);
+        $cmd = `animSweepCommand`;
+        if ($action == 0) {
+            if (`exists animSweep`)
+                evalEcho $cmd;
+            else
+                print ("// animSweep is not available; the command is: " + $cmd + "\n");
+        }
+    }
+    return $cmd;
+}

@@ -1,0 +1,74 @@
+// doResampleArgList: resamples the graph editor's list or the selected curves with the resample filter and its kernel and
+// time step.
+global proc int doResampleArgList(string $version, string $args[])
+{
+    if (size($args) < 6) {
+        error "doResampleArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    int $kernel = $args[2];
+    string $timeStep = $args[3];
+    string $connection = $args[4];
+    string $options = $args[5];
+    string $kernels[] = {"closest", "lirp", "box", "triangle", "gaussian2", "gaussian4"};
+    string $kernelName = (($kernel > 0 && $kernel <= size($kernels)) ? $kernels[$kernel - 1] : "closest");
+    string $cmd = "filterCurve -filter resample -kernel " + $kernelName + " ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if ($members == "" || $members == "{}") {
+        string $picked[] = `ls -selection`;
+        string $curves[];
+        for ($node in $picked) {
+            string $history[] = `listHistory $node`;
+            for ($item in $history) {
+                string $kind = "";
+                catchQuiet($kind = `nodeType $item`);
+                if (`match "animCurve" $kind` != "")
+                    $curves[size($curves)] = $item;
+            }
+        }
+        if (size($curves) == 0) {
+            string $types[] = {"animCurveTL", "animCurveTU", "animCurveTA", "animCurveTT"};
+            for ($type in $types) {
+                string $all[] = `ls -type $type`;
+                for ($one in $all)
+                    $curves[size($curves)] = $one;
+            }
+        }
+        if (size($curves) > 0)
+            $members = stringArrayToString($curves, " ");
+    }
+    if ($whichRange > 1) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        if ($whichRange == 3 && $timeRange != "") {
+            string $times[];
+            if (`tokenize $timeRange ":" $times` >= 2) {
+                $start = $times[0];
+                $end = $times[1];
+            }
+        }
+        $cmd += "-startTime " + $start + " -endTime " + $end + " ";
+    }
+    $cmd += "-period " + $timeStep + " ";
+    if ($members == "" || $members == "{}") {
+        warning "There are no animation curves to resample.";
+        return 0;
+    }
+    $cmd += " " + $members;
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

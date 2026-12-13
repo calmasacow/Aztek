@@ -1,0 +1,10 @@
+// Marking menu for the move tool.
+
+global proc buildTranslateMM()
+{
+    menuItem -label "Move" -command "setToolTo moveContext" -radialPosition "N";
+    menuItem -label "Move X" -command "manipMoveContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Move Y" -command "manipMoveContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Move Z" -command "manipMoveContext -e -mode 2" -radialPosition "W";
+    menuItem -label "Tool Settings" -command "MoveToolOptions" -radialPosition "N";
+}

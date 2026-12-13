@@ -1,0 +1,65 @@
+// getCopyAnimCurveCommands: the MEL a caller can run to copy an animation curve, keys, tangents and all.
+
+global proc string[] getCopyAnimCurveCommands(string $animCurve)
+{
+	string $commands[];
+	if (!`exists isAnimCurve` || !isAnimCurve($animCurve))
+		return $commands;
+	if (!`objExists $animCurve`)
+		return $commands;
+
+	string $angle = `currentUnit -query -angle`;
+	string $linear = `currentUnit -query -linear`;
+	string $time = `currentUnit -query -time`;
+	$commands[size($commands)] = "string $angleUnits = `currentUnit -query -angle`;";
+	$commands[size($commands)] = "string $linearUnits = `currentUnit -query -linear`;";
+	$commands[size($commands)] = "string $timeUnits = `currentUnit -query -time`;";
+	$commands[size($commands)] = ("currentUnit -angle " + $angle + " -linear " + $linear + " -time " + $time + ";");
+	$commands[size($commands)] = ("string $animCurve = `createNode " + `nodeType $animCurve` + "`;");
+
+	int $weighted[] = `keyTangent -query -weightedTangents $animCurve`;
+	if (size($weighted) > 0)
+		$commands[size($commands)] = "keyTangent -edit -weightedTangents " + $weighted[0] + ";";
+	for ($attr in {"preInfinity", "postInfinity"}) {
+		if (`objExists ($animCurve + "." + $attr)`)
+			$commands[size($commands)] = "setAttr ($animCurve + \"." + $attr + "\") " + `getAttr ($animCurve + "." + $attr)` + ";";
+	}
+
+	int $count = `keyframe -query -keyframeCount $animCurve`;
+	float $times[] = `keyframe -query -timeChange $animCurve`;
+	float $values[] = `keyframe -query -valueChange $animCurve`;
+	int $breakdown[] = `keyframe -query -breakdown $animCurve`;
+	string $inTypes[] = `keyTangent -query -inTangentType $animCurve`;
+	string $outTypes[] = `keyTangent -query -outTangentType $animCurve`;
+	int $locked[] = `keyTangent -query -lock $animCurve`;
+	int $weightLock[] = `keyTangent -query -weightLock $animCurve`;
+
+	for ($i = 0; $i < $count; $i++) {
+		string $line = "setKeyframe -time " + $times[$i] + " -value " + $values[$i]
+			+ " -breakdown " + $breakdown[$i];
+		if ($inTypes[$i] != "fixed")
+			$line += " -inTangentType " + $inTypes[$i];
+		if ($outTypes[$i] != "fixed")
+			$line += " -outTangentType " + $outTypes[$i];
+		$commands[size($commands)] = $line + " $animCurve;";
+		if ($inTypes[$i] == "fixed") {
+			float $angleIn[] = `keyTangent -index $i -query -inAngle $animCurve`;
+			float $weightIn[] = `keyTangent -index $i -query -inWeight $animCurve`;
+			$commands[size($commands)] = "keyTangent -edit -index " + $i + " -inTangentType fixed -inAngle "
+				+ $angleIn[0] + " -inWeight " + $weightIn[0] + " $animCurve;";
+		}
+		if ($outTypes[$i] == "fixed") {
+			float $angleOut[] = `keyTangent -index $i -query -outAngle $animCurve`;
+			float $weightOut[] = `keyTangent -index $i -query -outWeight $animCurve`;
+			$commands[size($commands)] = "keyTangent -edit -index " + $i + " -outTangentType fixed -outAngle "
+				+ $angleOut[0] + " -outWeight " + $weightOut[0] + " $animCurve;";
+		}
+		string $lockLine = "keyTangent -edit -index " + $i + " -lock " + $locked[$i];
+		if (size($weighted) > 0 && $weighted[0])
+			$lockLine += " -weightLock " + $weightLock[$i];
+		$commands[size($commands)] = $lockLine + " $animCurve;";
+	}
+
+	$commands[size($commands)] = "currentUnit -angle $angleUnits -linear $linearUnits -time $timeUnits;";
+	return $commands;
+}

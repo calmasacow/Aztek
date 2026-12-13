@@ -1,0 +1,22 @@
+// setNodeDefaultsForOldPresets: gives an old preset the defaults of the attributes it predates.
+
+proc setFluidOldPresetDefaults(string $node)
+{
+	string $attributes[] = { "autoResize", "squareVoxels", "forwardAdvection" };
+	for ($attribute in $attributes)
+		catchQuiet(`setAttr ($node + "." + $attribute) false`);
+	catchQuiet(`setAttr ($node + ".lightBrightness") 1.0`);
+	catchQuiet(`setAttr ($node + ".ambientBrightness") 0.0`);
+	catchQuiet(`setAttr ($node + ".lightColor") 1.0 1.0 1.0`);
+	catchQuiet(`setAttr ($node + ".substeps") 1`);
+	catchQuiet(`setAttr ($node + ".lightType") 1`);
+	catchQuiet(`setAttr ($node + ".shadowDiffusion") 0`);
+	catchQuiet(`setAttr ($node + ".velocityNoise") 0.0`);
+}
+
+global proc setNodeDefaultsForOldPresets(string $node)
+{
+	string $type = `nodeType $node`;
+	if ($type == "fluidShape")
+		setFluidOldPresetDefaults($node);
+}

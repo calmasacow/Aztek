@@ -1,0 +1,13 @@
+// AEdoubleSwitchTemplate: Attribute Editor page.
+global proc AEdoubleSwitchTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Double Switch Attr" -collapse 0;
+if (`exists AEswitchControlTemplate`) AEswitchControlTemplate $nodeName "input" "inShape" "inDouble";
+editorTemplate -addControl "default";
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

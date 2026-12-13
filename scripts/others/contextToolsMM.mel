@@ -1,0 +1,49 @@
+// contextToolsMM: the context-sensitive tool marking menu. It clears the menu it is given and lets the XGen, poly or
+// NURBS menu claim it; if none does, the poly menu for the current component mode fills it.
+
+proc string ctmComponentMode()
+{
+	string $selection[] = `ls -selection -flatten`;
+	if (size($selection) == 0)
+		return "object";
+	string $item = $selection[0];
+	if (`match "*.f\\[[0-9]+\\]$" $item` != "")
+		return "face";
+	if (`match "*.e\\[[0-9]+\\]$" $item` != "")
+		return "edge";
+	if (`match "*.vtx\\[[0-9]+\\]$" $item` != "")
+		return "vertex";
+	if (`match "*.map\\[[0-9]+\\]$" $item` != "")
+		return "uv";
+	return "object";
+}
+
+global proc contextToolsMM(string $parent)
+{
+	if (!`popupMenu -exists $parent`)
+		return;
+	catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+	setParent -menu $parent;
+	string $selection[] = `ls -long -selection`;
+	if (`exists contextXGenSwitchToolsMM` && contextXGenSwitchToolsMM($parent))
+		return;
+	if (`exists contextPolyToolsMM` && contextPolyToolsMM($parent))
+		return;
+	if (`exists contextNurbsCurveToolsMM` && contextNurbsCurveToolsMM($parent))
+		return;
+	string $mode = ctmComponentMode();
+	if ($mode == "face" && `exists contextPolyToolsFaceMM`)
+		contextPolyToolsFaceMM();
+	else if ($mode == "edge" && `exists contextPolyToolsEdgeMM`)
+		contextPolyToolsEdgeMM();
+	else if ($mode == "vertex" && `exists contextPolyToolsVertexMM`)
+		contextPolyToolsVertexMM();
+	else if ($mode == "uv" && `exists contextPolyToolsUVMM`)
+		contextPolyToolsUVMM();
+	else if (`exists contextPolyToolsObjectMM`)
+		contextPolyToolsObjectMM();
+	else
+		menuItem -label "Select Tool" -command "SelectTool";
+	if (`exists contextPolyToolsDefaultUserMM`)
+		contextPolyToolsDefaultUserMM($parent);
+}

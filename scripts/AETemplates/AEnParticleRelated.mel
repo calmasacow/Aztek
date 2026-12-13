@@ -1,0 +1,7 @@
+// AEnParticleRelated: an nParticle and the nucleus nodes around it.
+
+global proc string[] AEnParticleRelated(string $nNode)
+{
+	string $types[] = {"nParticle", "pointEmitter", "nucleus", "dynamicConstraint", "cacheFile", "cacheBlend"};
+	return getNucleusRelated($nNode, $types, $nNode, 1);
+}

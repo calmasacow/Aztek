@@ -1,0 +1,25 @@
+// artisanToolConfigurations: which Artisan panels and brushes the current configuration offers.
+
+global proc int isExportPanelUsed()
+{
+	int $used = 0;
+	catchQuiet($used = `optionVar -query artisanUseExportPanel`);
+	return $used;
+}
+
+global proc int isOpacityAccumulationRequired()
+{
+	int $required = 0;
+	catchQuiet($required = `optionVar -query artisanOpacityAccumulation`);
+	return $required;
+}
+
+global proc int isSurfaceConformedBrushAvailable()
+{
+	int $available = 0;
+	if (`exists artAttrCtx`)
+		catchQuiet($available = `artAttrCtx -query -exists artAttrCtx`);
+	if (!$available)
+		catchQuiet($available = `optionVar -query artisanSurfaceConformBrush`);
+	return $available;
+}

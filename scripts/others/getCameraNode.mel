@@ -1,0 +1,50 @@
+// getCameraNode: the look-at, view or up node feeding a camera, by following its rotate and target
+// connections.
+
+proc string getLookAtNode(string $camera)
+{
+	for ($axis in {"rotateX", "rotateY", "rotateZ"}) {
+		string $found[] = `listConnections ($camera + "." + $axis)`;
+		if (size($found) > 0 && `nodeType $found[0]` == "lookAt")
+			return $found[0];
+	}
+	return "";
+}
+
+proc string getViewNode(string $camera)
+{
+	string $lookAt = getLookAtNode($camera);
+	if ($lookAt == "")
+		return "";
+	for ($axis in {"X", "Y", "Z"}) {
+		string $found[] = `listConnections ($lookAt + ".target[0].targetTranslate" + $axis)`;
+		if (size($found) > 0 && `nodeType $found[0]` == "transform")
+			return $found[0];
+	}
+	return "";
+}
+
+proc string getUpNode(string $camera)
+{
+	string $lookAt = getLookAtNode($camera);
+	if ($lookAt == "")
+		return "";
+	string $found[] = `listConnections ($lookAt + ".worldUpMatrix")`;
+	return size($found) > 0 ? $found[0] : "";
+}
+
+global proc string getCameraNode(string $node, string $camera)
+{
+	if (`objectType -isa "camera" $camera`) {
+		string $parents[] = `listRelatives -parent -path $camera`;
+		if (size($parents) > 0)
+			$camera = $parents[0];
+	}
+	if ($node == "lookAt")
+		return getLookAtNode($camera);
+	if ($node == "view")
+		return getViewNode($camera);
+	if ($node == "up")
+		return getUpNode($camera);
+	return "";
+}

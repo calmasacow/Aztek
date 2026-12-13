@@ -1,0 +1,98 @@
+// removeDuplicateNetworksUtils: the helpers that group shading networks by a stable hash and remove duplicates.
+
+global proc int isUniqueNode(string $node)
+{
+    if (`exists isAnimCurve` && `isAnimCurve $node`)
+        return 1;
+    if (`nodeType $node` == "expression")
+        return 1;
+    if (size(`ls -dag $node`) > 0)
+        return 1;
+    return 0;
+}
+
+global proc string[] rootNetworkNodeTypes()
+{
+    string $types[];
+    if (`optionVar -exists removeDuplicateShadingNetworksOnImport`
+        && `optionVar -query removeDuplicateShadingNetworksOnImport`)
+        $types[size($types)] = "shadingEngine";
+    return $types;
+}
+
+global proc int isStringInArray(string $str, string $array[])
+{
+    for ($item in $array)
+        if ($item == $str)
+            return 1;
+    return 0;
+}
+
+global proc string[] findAllNodesOfType(string $type, string $exclude[])
+{
+    string $same[];
+    for ($item in `ls -type $type`)
+        if (!isStringInArray($item, $exclude))
+            $same[size($same)] = $item;
+    return $same;
+}
+
+proc int combineHash(int $x, int $y)
+{
+    return (($x * 31) + $y) % 2147483647;
+}
+
+global proc int calculateStringHash(string $s)
+{
+    int $hash = 5381 + size($s);
+    int $i;
+    for ($i = 1; $i <= size($s); $i++)
+        $hash = (($hash * 33) + $i) % 2147483647;
+    return $hash;
+}
+
+global proc int calculateNetworkHash(string $node, string $network[])
+{
+    int $hash = calculateStringHash($node);
+    for ($item in $network) {
+        $hash = combineHash($hash, calculateStringHash($item));
+        if (`objExists $item`) {
+            string $type = `nodeType $item`;
+            $hash = combineHash($hash, calculateStringHash($type));
+        }
+    }
+    return $hash;
+}
+
+global proc int calculateShadingNetworkHash(string $node)
+{
+    string $network[] = {$node};
+    string $history[];
+    catchQuiet($history = `listHistory $node`);
+    for ($item in $history) {
+        string $type = `nodeType $item`;
+        if ($type == "shadingEngine" || $type == "materialInfo" || $type == "groupId")
+            continue;
+        $network[size($network)] = $item;
+    }
+    return calculateNetworkHash($node, $network);
+}
+
+global proc int doRemoveDuplicateShadingNetworks(string $toRemove[], string $toKeep[])
+{
+    int $deleted = 0;
+    for ($remove in $toRemove) {
+        if (!`objExists $remove`)
+            continue;
+        for ($keep in $toKeep) {
+            if (!`objExists $keep`)
+                continue;
+            if (`calculateShadingNetworkHash $remove` == `calculateShadingNetworkHash $keep`) {
+                catchQuiet(`delete $remove`);
+                $deleted++;
+                break;
+            }
+        }
+    }
+    return $deleted;
+}

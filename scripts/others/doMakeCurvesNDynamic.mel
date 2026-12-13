@@ -1,0 +1,13 @@
+// doMakeCurvesNDynamic: makes the selected curves nDynamic with the settings the option box collected.
+global proc doMakeCurvesNDynamic(int $version, string $args[])
+{
+    string $command = "makeCurvesDynamic " + $version + " {";
+    for ($i = 0; $i < size($args); $i++)
+        $command += (($i == 0) ? "" : ", ") + "\"" + $args[$i] + "\"";
+    $command += "}";
+    optionVar -stringValue makeCurvesNDynamicArgs $command;
+    if (`exists makeCurvesDynamic`)
+        catchQuiet(`eval $command`);
+    else
+        warning "Making curves nDynamic is not available.";
+}

@@ -1,0 +1,9 @@
+// updateLayerManagerPopup: retired; the layer editor refreshes its own menu.
+
+global proc updateLayerManagerPopup()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("updateLayerManagerPopup", "updateLayerManagerPopup.mel");
+	else
+		warning "updateLayerManagerPopup is obsolete.";
+}

@@ -1,0 +1,11 @@
+// psdUpdateTextures: makes every PSD file texture reload its file.
+
+global proc psdUpdateTextures()
+{
+	string $nodes[] = `ls -type psdFileTex`;
+	for ($node in $nodes) {
+		string $file = "";
+		catchQuiet($file = `getAttr ($node + ".fileTextureName")`);
+		setAttr -type "string" ($node + ".fileTextureName") $file;
+	}
+}

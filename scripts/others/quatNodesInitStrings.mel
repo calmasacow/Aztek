@@ -1,0 +1,7 @@
+// quatNodesInitStrings: registers the quaternion nodes plug-in's localized strings.
+
+global proc quatNodesInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("quatNodes", "quatNodes.pres.mel")`);
+}

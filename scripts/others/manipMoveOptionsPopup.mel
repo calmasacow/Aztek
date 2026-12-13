@@ -1,0 +1,9 @@
+// manipMoveOptionsPopup: opens the Move tool's marking menu options.
+
+global proc manipMoveOptionsPopup()
+{
+	if (`exists translateMarkingMenuImpl`)
+		translateMarkingMenuImpl();
+	else
+		warning "The Move tool marking menu is not in this build.";
+}

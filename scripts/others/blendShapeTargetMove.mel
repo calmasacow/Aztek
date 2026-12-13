@@ -1,0 +1,18 @@
+// Move a target to another directory and position.
+
+global proc int blendShapeTargetMove(string $bsdName, int $fromIndex, int $toParent, int $toIndex, int $after)
+{
+    string $parentAttr = $bsdName + ".parentDirectory[" + $fromIndex + "]";
+    string $nextAttr = $bsdName + ".nextTarget[" + $fromIndex + "]";
+    if (!`objExists $parentAttr`)
+        return 0;
+    setAttr $parentAttr $toParent;
+    if (`objExists $nextAttr`)
+    {
+        if ($after)
+            setAttr $nextAttr $toIndex;
+        else if (`objExists ($bsdName + ".nextTarget[" + $toIndex + "]")`)
+            setAttr $nextAttr (`getAttr ($bsdName + ".nextTarget[" + $toIndex + "]")`);
+    }
+    return 1;
+}

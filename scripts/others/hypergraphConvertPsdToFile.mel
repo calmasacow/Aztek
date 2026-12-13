@@ -1,0 +1,55 @@
+// hypergraphConvertPsdToFile: replaces a PSD file texture with a plain file texture holding the active
+// layer set, keeping the node's connections. A node that is not a PSD texture answers with "".
+
+global proc string hypergraphConvertPsdToFile(string $psdFileNode)
+{
+	if ($psdFileNode == "" || !`objExists $psdFileNode`)
+		return "";
+	if (`nodeType $psdFileNode` != "psdFileTex")
+		return "";
+	if (!`objExists ($psdFileNode + ".fileTextureName")`)
+		return "";
+	string $psdFile = `getAttr ($psdFileNode + ".fileTextureName")`;
+	if ($psdFile == "")
+		error ("The PSD texture " + $psdFileNode + " has no file name.");
+	string $layerSet = "";
+	catchQuiet($layerSet = `getAttr ($psdFileNode + ".layerSetName")`);
+
+	string $images = "";
+	catchQuiet($images = `workspace -query -fileRuleEntry "images"`);
+	string $imageDir = "";
+	if ($images != "")
+		catchQuiet($imageDir = `workspace -expandName $images`);
+	if ($imageDir == "")
+		$imageDir = "";
+
+	string $base = `basename $psdFile`;
+	string $parts[];
+	tokenize $base "." $parts;
+	string $target = $imageDir;
+	if ($target != "" && !`endsWith $target "/"`)
+		$target += "/";
+	$target += $parts[0] + "_" + $layerSet + ".iff";
+	if (`exists psdExport`)
+		catchQuiet(`psdExport -ifn $psdFile -ofn $target -lsn $layerSet -format "iff" -bitsPerChannel 0`);
+
+	string $fileNode = `shadingNode -asTexture file`;
+	setAttr -type "string" ($fileNode + ".fileTextureName") $target;
+
+	string $inputs[] = `listConnections -source true -destination false -connections true -plugs true $psdFileNode`;
+	for ($i = 0; $i + 1 < size($inputs); $i += 2) {
+		string $name[];
+		tokenize $inputs[$i] "." $name;
+		disconnectAttr $inputs[$i + 1] $inputs[$i];
+		if (size($name) > 1 && `objExists ($fileNode + "." + $name[1])`)
+			connectAttr -force $inputs[$i + 1] ($fileNode + "." + $name[1]);
+	}
+	string $outputs[] = `listConnections -source false -destination true -connections true -plugs true $psdFileNode`;
+	for ($i = 0; $i + 1 < size($outputs); $i += 2) {
+		string $name[];
+		tokenize $outputs[$i] "." $name;
+		if (size($name) > 1 && `objExists ($fileNode + "." + $name[1])`)
+			connectAttr -force ($fileNode + "." + $name[1]) $outputs[$i + 1];
+	}
+	return $fileNode;
+}

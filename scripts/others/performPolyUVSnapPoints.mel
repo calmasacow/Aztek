@@ -1,0 +1,52 @@
+// performPolyUVSnapPoints: the UV Snap Points option box, its callbacks and its action.
+
+proc UVSnapPointsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.UV Snap Points" -intValue UVSnapPointsAllSelected 1;
+}
+
+proc string UVSnapPointsOptions()
+{
+	return " -allSelected " + (`optionVar -query UVSnapPointsAllSelected`);
+}
+
+proc string UVSnapPointsHelp()
+{
+	return "UV Snap Points";
+}
+
+proc string UVSnapPointsAssembleCmd()
+{
+	return "UVSnapPoints" + UVSnapPointsOptions();
+}
+
+global proc UVSnapPointsSetup(string $parent, int $forceFactorySettings)
+{
+	UVSnapPointsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true UVSnapPointsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query UVSnapPointsAllSelected` UVSnapPointsAllCB;
+	setParent ..;
+}
+
+global proc UVSnapPointsCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists UVSnapPointsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 UVSnapPointsAllCB`);
+		optionVar -intValue UVSnapPointsAllSelected $all;
+	}
+}
+
+global proc string performPolyUVSnapPoints(int $action)
+{
+	UVSnapPointsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = UVSnapPointsAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return UVSnapPointsOptions();
+}

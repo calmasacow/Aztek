@@ -1,0 +1,13 @@
+// selectReferenceObject: selects the reference object of the first selected piece of geometry.
+
+global proc selectReferenceObject()
+{
+	string $objects[] = `ls -selection -type geometryShape`;
+	if (size($objects) == 0)
+		return;
+	string $connected[] = {};
+	if (`objExists ($objects[0] + ".referenceObject")`)
+		catchQuiet($connected = `listConnections ($objects[0] + ".referenceObject")`);
+	if (size($connected) > 0)
+		select $connected[0];
+}

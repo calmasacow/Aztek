@@ -1,0 +1,11 @@
+// AEmakeGroupTemplate: the Attribute Editor page of the AEmakeGroupTemplate node, built from the shared page helper.
+global proc AEmakeGroupTemplate(string $nodeName)
+{
+	string $geometry = "Input Geometry";
+	string $component = "Input Components";
+	AEtBeginPage();
+	editorTemplate -callCustom ("AEinputNew \""+$geometry+"\"") ("AEinputReplace \""+$geometry+"\"") "inputGeometry";
+	editorTemplate -callCustom ("AEinputNew \""+$component+"\"") ("AEinputReplace \""+$component+"\"") "inputComponents";
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

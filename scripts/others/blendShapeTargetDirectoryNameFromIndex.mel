@@ -1,0 +1,11 @@
+// Name of a target directory.
+
+global proc string blendShapeTargetDirectoryNameFromIndex(string $bsdName, int $dirIndex)
+{
+    if ($dirIndex < 0)
+        return "";
+    string $attr = $bsdName + ".targetDirectory[" + $dirIndex + "].directoryName";
+    if (!`objExists $attr`)
+        return "";
+    return `getAttr $attr`;
+}

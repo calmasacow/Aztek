@@ -1,0 +1,7 @@
+// storeLastAction: keeps the last action name in a global for later inspection.
+
+global proc storeLastAction(string $input)
+{
+	global string $gLastAction;
+	$gLastAction = $input;
+}

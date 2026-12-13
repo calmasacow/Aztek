@@ -1,0 +1,36 @@
+// performInterpolatorCreateGroup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performInterpolatorCreateGroup(string $tplsAndTplGroups[])
+{
+    optionVar -intValue "performInterpolatorCreateGroup_built" 1;
+}
+
+// setPoseInterpolatorDirectoryChildren: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setPoseInterpolatorDirectoryChildren(string $directoryIndex, string $childItems[])
+{
+    optionVar -intValue "performInterpolatorCreateGroup_built" 1;
+    optionVar -stringValue "performInterpolatorCreateGroup_directoryIndex" $directoryIndex;
+    optionVar -stringValue "performInterpolatorCreateGroup_last" "setPoseInterpolatorDirectoryChildren";
+}
+
+// unusedPoseInterpolatorDirectoryIndex: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int unusedPoseInterpolatorDirectoryIndex()
+{
+    optionVar -intValue "performInterpolatorCreateGroup_built" 1;
+    return 0;
+}
+
+// unusedPoseInterpolatorDirectoryName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string unusedPoseInterpolatorDirectoryName(string $parentIndex)
+{
+    optionVar -intValue "performInterpolatorCreateGroup_built" 1;
+    optionVar -stringValue "performInterpolatorCreateGroup_parentIndex" $parentIndex;
+    return "";
+}

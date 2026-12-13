@@ -1,0 +1,26 @@
+// Warn before loading a scene whose heap may not fit beside the display.
+
+global proc int checkMemoryForConsolidatedWorld()
+{
+    int $consolidate = 0;
+    if (`optionVar -exists ogsRendererConsolidatedWorld`)
+        $consolidate = `optionVar -q ogsRendererConsolidatedWorld`;
+    global int $gLoadedOGS;
+    float $physical = `memory -mb -physicalMemory -asFloat`;
+    float $heap = `memory -mb -heapMemory -asFloat`;
+    float $available = $physical - 1100.0;
+    float $sceneHeap = $heap - 285.0;
+    if ($sceneHeap * 1.75 > $available && $consolidate && $gLoadedOGS == 0)
+    {
+        string $continue = "Continue";
+        string $cancel = "Cancel";
+        string $choice = `confirmDialog
+            -message "This scene may not fit in the available memory."
+            -button $continue -button $cancel -dismissString $cancel
+            -defaultButton $continue`;
+        if ($choice == $cancel)
+            return 0;
+    }
+    $gLoadedOGS = 1;
+    return 1;
+}

@@ -1,0 +1,12 @@
+// Whether the current renderer is tuning an IPR image.
+
+global proc int isIprRunning()
+{
+    if (`about -batch`)
+        return 0;
+    string $renderer = `currentRenderer`;
+    string $procedure = `renderer -q -isRunningIprProcedure $renderer`;
+    if ($procedure != "" && eval($procedure))
+        return 1;
+    return 0;
+}

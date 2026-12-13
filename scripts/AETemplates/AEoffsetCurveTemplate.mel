@@ -1,0 +1,41 @@
+// Offset-curve page: the input curve and the controls that depend on the
+// cut-loop and given-normal switches.
+
+global proc cutLoopControls(string $nodeName)
+{
+    int $cut = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName cutLoop`)
+        $cut = `getAttr ($nodeName + ".cutLoop")`;
+    editorTemplate -dimControl $nodeName "cutRadius" (!$cut);
+}
+
+global proc offsetNormalControls(string $nodeName)
+{
+    int $given = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName useGivenNormal`)
+        $given = `getAttr ($nodeName + ".useGivenNormal")`;
+    editorTemplate -dimControl $nodeName "normal" (!$given);
+}
+
+global proc AEoffsetCurveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Offset Curve History" -collapse 0;
+        editorTemplate -callCustom "AEinputNew \"Input Curve\""
+            "AEinputReplace \"Input Curve\"" "inputCurve";
+        editorTemplate -addControl "distance";
+        editorTemplate -addControl "connectBreaks";
+        editorTemplate -addControl "cutLoop" "cutLoopControls";
+        editorTemplate -addControl "cutRadius";
+        editorTemplate -addControl "useGivenNormal" "offsetNormalControls";
+        editorTemplate -addControl "normal";
+        editorTemplate -addControl "subdivisionDensity";
+        editorTemplate -addControl "tolerance";
+    editorTemplate -endLayout;
+    if (`exists AEabstractBaseCreateTemplate`)
+        AEabstractBaseCreateTemplate $nodeName;
+    for ($attr in {"stitch", "reparameterize"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,206 @@
+// performReplaceGeometryCacheFrames: the Replace Frames option box for a geometry cache. It keeps the range, the
+// interpolation type and the sampling, and builds a cacheFile -replaceCachedFrame call.
+
+proc performReplaceGeometryCacheFrames_options(int $force)
+{
+    optionVar -remove replaceGeometryCacheFramesInTangent;
+    optionVar -remove replaceGeometryCacheFramesOutTangent;
+    optionVar -init $force -category "Cache.Geometry Cache.Replace Frames"
+        -iv replaceGeometryCacheFramesTimeRange 1
+        -fv replaceGeometryCacheFramesStartTime 1.0
+        -fv replaceGeometryCacheFramesEndTime 10.0
+        -iv replaceGeometryCacheFramesInterpType 1
+        -fv replaceGeometryCacheFramesInterpStartTime 1.0
+        -fv replaceGeometryCacheFramesInterpEndTime 10.0
+        -sv replaceGeometryCacheFramesInterpRename "backup"
+        -iv repGeomCacheFramesInTan 1
+        -iv repGeomCacheFramesOutTan 1
+        -fv replaceGeometryCacheFramesSimulationRate 1
+        -iv replaceGeometryCacheFramesSampleMultiplier 1
+        -iv replaceGeometryCacheFramesNoBackups 0;
+}
+
+proc string[] performReplaceGeometryCacheFrames_geometries()
+{
+    if (`exists getGeometriesToCache`)
+        return eval("getGeometriesToCache");
+    return `ls -selection -dag -long -noIntermediate -type mesh -type nurbsSurface -type nurbsCurve`;
+}
+
+global proc replaceGeometryCacheFramesEnabling()
+{
+    int $range = (`radioButtonGrp -query -select replaceGeometryCacheFramesTimeRange2` == 1);
+    floatFieldGrp -edit -enable $range replaceGeometryCacheFramesStartTime;
+    floatFieldGrp -edit -enable $range replaceGeometryCacheFramesEndTime;
+    int $interp = (`radioButtonGrp -query -select replaceGeometryCacheFramesInterpType2` == 1)
+        || (`radioButtonGrp -query -select replaceGeometryCacheFramesInterpType3` == 1);
+    floatFieldGrp -edit -enable $interp replaceGeometryCacheFramesInterpStartTime;
+    floatFieldGrp -edit -enable $interp replaceGeometryCacheFramesInterpEndTime;
+    textFieldGrp -edit -enable (`radioButtonGrp -query -select replaceGeometryCacheFramesInterpType3` == 1)
+        replaceGeometryCacheFramesInterpRename;
+}
+
+global proc replaceGeometryCacheFramesSetup(string $parent, int $forceFactorySettings)
+{
+    performReplaceGeometryCacheFrames_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    int $range = `optionVar -query replaceGeometryCacheFramesTimeRange`;
+    eval("radioButtonGrp -edit -select 1 replaceGeometryCacheFramesTimeRange" + $range);
+    floatFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesStartTime` replaceGeometryCacheFramesStartTime;
+    floatFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesEndTime` replaceGeometryCacheFramesEndTime;
+    int $interp = `optionVar -query replaceGeometryCacheFramesInterpType`;
+    eval("radioButtonGrp -edit -select 1 replaceGeometryCacheFramesInterpType" + $interp);
+    floatFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesInterpStartTime` replaceGeometryCacheFramesInterpStartTime;
+    floatFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesInterpEndTime` replaceGeometryCacheFramesInterpEndTime;
+    textFieldGrp -edit -text `optionVar -query replaceGeometryCacheFramesInterpRename` replaceGeometryCacheFramesInterpRename;
+    optionMenuGrp -edit -select `optionVar -query repGeomCacheFramesInTan` replaceGeometryCacheFramesInTangentMenu;
+    optionMenuGrp -edit -select `optionVar -query repGeomCacheFramesOutTan` replaceGeometryCacheFramesOutTangentMenu;
+    floatFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesSimulationRate` replaceGeometryCacheFramesSimulationRate;
+    intFieldGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesSampleMultiplier` replaceGeometryCacheFramesSampleMultiplier;
+    checkBoxGrp -edit -value1 `optionVar -query replaceGeometryCacheFramesNoBackups` replaceGeometryCacheFramesNoBackups;
+    replaceGeometryCacheFramesEnabling();
+}
+
+global proc replaceGeometryCacheFramesCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $range = 1;
+    if (`radioButtonGrp -query -select replaceGeometryCacheFramesTimeRange2`)
+        $range = 2;
+    optionVar -intValue replaceGeometryCacheFramesTimeRange $range;
+    optionVar -floatValue replaceGeometryCacheFramesStartTime `floatFieldGrp -query -value1 replaceGeometryCacheFramesStartTime`;
+    optionVar -floatValue replaceGeometryCacheFramesEndTime `floatFieldGrp -query -value1 replaceGeometryCacheFramesEndTime`;
+    int $interp = 1;
+    if (`radioButtonGrp -query -select replaceGeometryCacheFramesInterpType2`)
+        $interp = 2;
+    else if (`radioButtonGrp -query -select replaceGeometryCacheFramesInterpType3`)
+        $interp = 3;
+    optionVar -intValue replaceGeometryCacheFramesInterpType $interp;
+    optionVar -floatValue replaceGeometryCacheFramesInterpStartTime `floatFieldGrp -query -value1 replaceGeometryCacheFramesInterpStartTime`;
+    optionVar -floatValue replaceGeometryCacheFramesInterpEndTime `floatFieldGrp -query -value1 replaceGeometryCacheFramesInterpEndTime`;
+    string $rename = `textFieldGrp -query -text replaceGeometryCacheFramesInterpRename`;
+    if (size($rename) == 0)
+        $rename = "backup";
+    optionVar -stringValue replaceGeometryCacheFramesInterpRename $rename;
+    optionVar -intValue repGeomCacheFramesInTan `optionMenuGrp -query -select replaceGeometryCacheFramesInTangentMenu`;
+    optionVar -intValue repGeomCacheFramesOutTan `optionMenuGrp -query -select replaceGeometryCacheFramesOutTangentMenu`;
+    optionVar -floatValue replaceGeometryCacheFramesSimulationRate `floatFieldGrp -query -value1 replaceGeometryCacheFramesSimulationRate`;
+    optionVar -intValue replaceGeometryCacheFramesSampleMultiplier `intFieldGrp -query -value1 replaceGeometryCacheFramesSampleMultiplier`;
+    optionVar -intValue replaceGeometryCacheFramesNoBackups `checkBoxGrp -query -value1 replaceGeometryCacheFramesNoBackups`;
+    if ($doIt)
+        performReplaceGeometryCacheFrames 0;
+}
+
+proc string performReplaceGeometryCacheFrames_command()
+{
+    performReplaceGeometryCacheFrames_options(0);
+    string $cmd = "cacheFile -refresh -replaceCachedFrame";
+    string $objects[] = performReplaceGeometryCacheFrames_geometries();
+    for ($obj in $objects)
+        $cmd += (" -points " + $obj);
+
+    int $mode = `optionVar -query replaceGeometryCacheFramesTimeRange`;
+    float $start = `optionVar -query replaceGeometryCacheFramesStartTime`;
+    float $end = `optionVar -query replaceGeometryCacheFramesEndTime`;
+    if ($mode == 1) {
+        $start = `currentTime -query`;
+        $end = `currentTime -query`;
+    }
+    int $interp = `optionVar -query replaceGeometryCacheFramesInterpType`;
+    if ($interp != 1) {
+        $cmd += (" -interpStartTime " + `optionVar -query replaceGeometryCacheFramesInterpStartTime`);
+        $cmd += (" -interpEndTime " + `optionVar -query replaceGeometryCacheFramesInterpEndTime`);
+        string $inTan = "linear";
+        string $outTan = "linear";
+        if (`optionVar -query repGeomCacheFramesInTan` == 2)
+            $inTan = "smooth";
+        else if (`optionVar -query repGeomCacheFramesInTan` == 3)
+            $inTan = "step";
+        if (`optionVar -query repGeomCacheFramesOutTan` == 2)
+            $outTan = "smooth";
+        else if (`optionVar -query repGeomCacheFramesOutTan` == 3)
+            $outTan = "step";
+        $cmd += (" -inTangent " + $inTan + " -outTangent " + $outTan);
+    }
+    if ($interp == 3) {
+        string $rename = `optionVar -query replaceGeometryCacheFramesInterpRename`;
+        if (size($rename) == 0)
+            $rename = "backup";
+        $cmd += (" -fileName \"" + $rename + "\"");
+    }
+    $cmd += (" -startTime " + $start + " -endTime " + $end);
+    $cmd += (" -simulationRate " + `optionVar -query replaceGeometryCacheFramesSimulationRate`);
+    $cmd += (" -sampleMultiplier " + `optionVar -query replaceGeometryCacheFramesSampleMultiplier`);
+    if (`optionVar -query replaceGeometryCacheFramesNoBackups`)
+        $cmd += " -noBackup";
+    string $caches[] = `ls -selection -type cacheFile`;
+    if (size($caches) == 1)
+        $cmd += (" -cacheFileNode " + $caches[0]);
+    return $cmd;
+}
+
+proc performReplaceGeometryCacheFrames_optionsUI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("replaceGeometryCacheFrames");
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    radioButtonGrp -label "Replace time range" -label1 "Current time"
+        -changeCommand "replaceGeometryCacheFramesEnabling" replaceGeometryCacheFramesTimeRange1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceGeometryCacheFramesTimeRange1 -label ""
+        -label1 "Start/End" -changeCommand "replaceGeometryCacheFramesEnabling" replaceGeometryCacheFramesTimeRange2;
+    floatFieldGrp -numberOfFields 1 -label "Start" replaceGeometryCacheFramesStartTime;
+    floatFieldGrp -numberOfFields 1 -label "End" replaceGeometryCacheFramesEndTime;
+    separator -height 5 -style "none";
+    radioButtonGrp -label "Interpolation" -label1 "None"
+        -changeCommand "replaceGeometryCacheFramesEnabling" replaceGeometryCacheFramesInterpType1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceGeometryCacheFramesInterpType1 -label ""
+        -label1 "Linear" replaceGeometryCacheFramesInterpType2;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection replaceGeometryCacheFramesInterpType1 -label ""
+        -label1 "Rename" replaceGeometryCacheFramesInterpType3;
+    floatFieldGrp -numberOfFields 1 -label "Interp start" replaceGeometryCacheFramesInterpStartTime;
+    floatFieldGrp -numberOfFields 1 -label "Interp end" replaceGeometryCacheFramesInterpEndTime;
+    textFieldGrp -label "Rename" replaceGeometryCacheFramesInterpRename;
+    optionMenuGrp -label "In tangent" replaceGeometryCacheFramesInTangentMenu;
+    menuItem -label "Linear"; menuItem -label "Smooth"; menuItem -label "Step";
+    optionMenuGrp -label "Out tangent" replaceGeometryCacheFramesOutTangentMenu;
+    menuItem -label "Linear"; menuItem -label "Smooth"; menuItem -label "Step";
+    floatFieldGrp -numberOfFields 1 -label "Simulation rate" replaceGeometryCacheFramesSimulationRate;
+    intFieldGrp -numberOfFields 1 -label "Sample multiplier" replaceGeometryCacheFramesSampleMultiplier;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Delete backups" replaceGeometryCacheFramesNoBackups;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Replace" -command ("replaceGeometryCacheFramesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("replaceGeometryCacheFramesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("replaceGeometryCacheFramesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Replace Options");
+    setOptionBoxHelpTag("ReplaceGeometryCacheFrames");
+    eval("replaceGeometryCacheFramesSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 replaces, 1 opens the option box, 2 only returns the command.
+global proc string performReplaceGeometryCacheFrames(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performReplaceGeometryCacheFrames_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performReplaceGeometryCacheFrames_optionsUI();
+            break;
+        case 2:
+            $cmd = `performReplaceGeometryCacheFrames_command`;
+            break;
+    }
+    return $cmd;
+}

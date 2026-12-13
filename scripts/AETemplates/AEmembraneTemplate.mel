@@ -1,0 +1,63 @@
+// AEmembraneTemplate: the membrane material page: forces, collisions, dynamics, turbulence, pressure and
+// quality. The pressure method decides which pressure rows are live.
+
+global proc AEmembraneUpdatePressure(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $airPressure = `getAttr ($nodeName + ".pressureMethod")` == 0;
+	editorTemplate -dimControl $nodeName "pressure" (!$airPressure);
+	editorTemplate -dimControl $nodeName "incompressibility" ($airPressure);
+	editorTemplate -dimControl $nodeName "pumpRate" ($airPressure);
+	editorTemplate -dimControl $nodeName "airTightness" ($airPressure);
+	editorTemplate -dimControl $nodeName "startPressure" ($airPressure);
+}
+
+// A titled layout whose rows are the ones named, read from a space-separated list.
+proc membraneLayout(string $title, int $collapse, string $rows)
+{
+	editorTemplate -beginLayout $title -collapse $collapse;
+	for ($attr in stringToStringArray($rows, " "))
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+}
+
+global proc AEmembraneTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -label "Enable" -addControl "enable";
+
+	editorTemplate -beginLayout "Forces" -collapse 0;
+	editorTemplate -label "Space Scale" -addControl "spaceScale";
+	editorTemplate -label "Gravity" -addControl "gravity";
+	editorTemplate -label "Gravity Direction" -addControl "gravityDirection";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Wind Speed" -addControl "windSpeed";
+	editorTemplate -label "Wind Direction" -addControl "windDirection";
+	editorTemplate -label "Lift" -addControl "lift";
+	editorTemplate -label "Drag" -addControl "drag";
+	editorTemplate -label "Tangential Drag" -addControl "tangentialDrag";
+	editorTemplate -endLayout;
+
+	membraneLayout("Collision Properties", 0,
+		"collide selfCollide selfCollisionFlag thickness selfCollideWidthScale friction pushOut pushOutRadius");
+
+	membraneLayout("Dynamic Properties", 0,
+		"stretchResistance compressionResistance bendResistance bendAngleDropoff shearResistance rigidity "
+		+ "restLengthScale bendAngleScale");
+
+	membraneLayout("Turbulence Properties", 1,
+		"turbulence turbulenceTime turbulenceFrequency turbulenceOffset");
+
+	editorTemplate -beginLayout "Pressure Settings" -collapse 1;
+	editorTemplate -label "Pressure Method" -addControl "pressureMethod" "AEmembraneUpdatePressure";
+	editorTemplate -label "Pressure" -addControl "pressure";
+	editorTemplate -endLayout;
+
+	membraneLayout("Quality Settings", 1, "steps subSteps stepSize");
+
+	editorTemplate -endNoOptimize;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

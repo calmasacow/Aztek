@@ -9,6 +9,7 @@
 #include "uveditor.h"
 #include "grapheditor.h"
 #include "dopesheet.h"
+#include "traxeditor.h"
 #include "aztek.h"
 #include "feedback.h"
 #include "host.h"
@@ -194,6 +195,7 @@ void MainWindow::build_runtime() {
     r("UsdStats", "Windows", "USD Stats", [this] { show_usd_stats(this); });
     r("AztekFeedback", "Help", "This doesn't feel right!", [this] { open_feedback(this); });
     r("DopeSheetEditor", "Windows", "Dope Sheet", [this] { show_dope_sheet(); });
+    r("TraxEditor", "Windows", "Trax Editor", [this] { show_trax_editor(); });
     r("NodeEditorWindow", "Windows", "Node Editor", [this] { show_node_editor(); });
     r("SetDrivenKeyOptions", "Windows", "Set Driven Key", [this] { show_set_driven_key(); });
     r("UVEditor", "Windows", "UV Editor", [this] { show_uv_editor(); });
@@ -228,7 +230,16 @@ void MainWindow::build_runtime() {
     r("ToggleToolSettings", "Windows", "Show or hide the Tool Settings", [this] { tool_dock_->setVisible(!tool_dock_->isVisible()); });
     r("ToggleOutliner", "Windows", "Show or hide the Outliner", [this] { outliner_dock_->setVisible(!outliner_dock_->isVisible()); if (outliner_dock_->isVisible()) outliner_dock_->raise(); });
     r("ToggleModelingToolkit", "Windows", "Show or hide the Modeling Toolkit", [this] { if (mtk_dock_ && mtk_dock_->isVisible()) mtk_dock_->hide(); else show_modeling_toolkit(); });
-    r("PreferencesWindow", "Windows", "Preferences", [this] { show_preferences(); });
+    r("SavePreferencesWindow", "Windows", "Preferences", [this] { save_preferences(); });
+    r("PreferencesWindow", "Windows", "Preferences", [this] {
+        // preferencesWnd names the category it wants in this optionVar; open the native window on it.
+        QString category;
+        // optionVar -exists answers a JSON boolean; toInt() would read true as 0 and skip the category.
+        if (mel("optionVar -exists preferencesRequestedCategory;").toBool())
+            category = mel("optionVar -q preferencesRequestedCategory;").toString();
+        mel("optionVar -remove preferencesRequestedCategory;");
+        show_preferences_at(category);
+    });
     r("HotkeyPreferencesWindow", "Windows", "Hotkey Editor", [this] { show_hotkey_editor(); });
     r("PluginManager", "Windows", "Plug-in Manager", [this] { show_plugin_manager(); });
     r("AttributeEditor", "Windows", "Attribute Editor", [this] { show_attribute_editor(); });
@@ -1197,6 +1208,9 @@ void MainWindow::handle_ui_request(const QString& r) {
         QJsonObject o{{"key", key}, {"ctrl", h["ctrl"]}, {"alt", h["alt"]}, {"shift", h["shift"].toBool() || upper_shift}, {"press", named(h["name"].toString())}, {"release", named(h["releaseName"].toString())}};
         set_binding(o);
         save_user_hotkey(o);
+    } else if (name == "TraxFrameAll" || name == "TraxFrameRange" || name == "TraxSelectClip" || name == "TraxHighlightClip" || name == "TraxDeselectAll" || name == "TraxSelectBlend") {
+        show_trax_editor();
+        if (auto* ed = trax_window_->findChild<TraxEditor*>()) ed->handle(name, payload);
     } else if (runtime_.contains(name)) {
         runtime_[name].fn();
     }

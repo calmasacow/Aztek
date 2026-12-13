@@ -1,0 +1,15 @@
+// polySplitTextureUV: cuts the texture UVs of the selected vertices or UVs away from their neighbours.
+
+global proc polySplitTextureUV()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0)
+		return;
+	if (`exists PolySelectConvert`)
+		PolySelectConvert(2);
+	if (`exists polyPerformAction`)
+		catchQuiet(`polyPerformAction polyMapCut e 0`);
+	if (`exists PolySelectConvert`)
+		PolySelectConvert(4);
+	select -replace $selection;
+}

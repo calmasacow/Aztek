@@ -1,0 +1,8 @@
+// AEtHide: hides the named attributes from the page.
+
+global proc AEtHide(string $attributes[])
+{
+	string $attribute;
+	for ($attribute in $attributes)
+		editorTemplate -suppress $attribute;
+}

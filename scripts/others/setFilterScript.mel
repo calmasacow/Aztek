@@ -1,0 +1,35 @@
+// setFilterScript: the outliner item filter: whether a set is one the outliner should show.
+
+global proc int setFilterScript(string $name)
+{
+	string $apiType = "";
+	if (catchQuiet($apiType = `nodeType -api $name`)) {
+		if ($apiType == "kPluginObjectSet")
+			return 1;
+	}
+	string $type = "";
+	if (catchQuiet($type = `nodeType $name`))
+		return 0;
+	if ($type == "shadingEngine")
+		return 0;
+	if ($type != "objectSet" && $type != "textureBakeSet" && $type != "vertexBakeSet"
+		&& $type != "creaseSet" && $type != "character")
+		return 0;
+	string $restrictions[] = { "verticesOnlySet", "edgesOnlySet", "facetsOnlySet",
+		"editPointsOnlySet", "renderableOnlySet", "isLayer" };
+	for ($attribute in $restrictions) {
+		int $on = 0;
+		catchQuiet($on = `getAttr ($name + "." + $attribute)`);
+		if ($on)
+			return 0;
+	}
+	string $annotation = "";
+	catchQuiet($annotation = `getAttr ($name + ".annotation")`);
+	if ($annotation == "bookmarkAnimCurves")
+		return 0;
+	if (!`exists customChannelSetType`)
+		catchQuiet(`source "customChannelSets"`);
+	if (`exists customChannelSetType` && $annotation == customChannelSetType())
+		return 0;
+	return 1;
+}

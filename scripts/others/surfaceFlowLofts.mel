@@ -1,0 +1,14 @@
+// surfaceFlowLofts: the loft surfaces of a flow.
+proc string[] sfNodesOf(string $object)
+{
+    string $out[];
+    if (!`objExists $object`) return $out;
+    string $links[] = `listConnections -type "nurbsSurface" -d 1 -s 0 $object`;
+    for ($l in $links) $out[size($out)] = $l;
+    return $out;
+}
+
+global proc string[] surfaceFlowLofts(string $object)
+{
+    return `sfNodesOf $object`;
+}

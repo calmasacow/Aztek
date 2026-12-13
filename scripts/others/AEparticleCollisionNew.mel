@@ -1,0 +1,60 @@
+// AEparticleCollisionNew: a particle collision object's resilience, friction and offset controls.
+global proc dynSetResilience(float $resilience, string $nodeName, int $index)
+{
+    catchQuiet(`setAttr ($nodeName + ".collisionResilience[" + $index + "]") $resilience`);
+}
+
+global proc dynSetFriction(float $friction, string $nodeName, int $index)
+{
+    catchQuiet(`setAttr ($nodeName + ".collisionFriction[" + $index + "]") $friction`);
+}
+
+global proc dynSetOffset(float $offset, string $nodeName, int $index)
+{
+    catchQuiet(`setAttr ($nodeName + ".collisionOffset[" + $index + "]") $offset`);
+}
+
+global proc dynOffsetChange(string $attr, string $ctrl)
+{
+    float $offset = `getAttr $attr`;
+    if ($offset <= 0.0) error "The collision offset must be greater than zero.";
+}
+
+global proc AEparticleCollisionNew(string $nodeAttr)
+{
+    string $parts[]; tokenize($nodeAttr, ".", $parts);
+    columnLayout ($parts[1] + "Column");
+    setParent ..;
+    AEparticleCollisionReplace($nodeAttr);
+}
+
+global proc AEparticleCollisionReplace(string $nodeAttr)
+{
+    string $parts[]; tokenize($nodeAttr, ".", $parts);
+    string $nodeName = $parts[0];
+    string $attrName = $parts[1];
+    string $column = $attrName + "Column";
+    if (!`columnLayout -exists $column`) columnLayout $column;
+    setParent $column;
+    if (!`attrFieldSliderGrp -exists pTraceDepth`)
+        attrFieldSliderGrp -label "Trace Depth" -sliderSteps 1 -attribute ($nodeName + ".traceDepth") pTraceDepth;
+    string $collisions[];
+    catchQuiet($collisions = `collision -q $nodeName`);
+    for ($i = 0; $i < size($collisions); $i++) {
+        string $bits[]; tokenize($collisions[$i], ":", $bits);
+        if (!`textFieldGrp -exists ("collisionObject" + $i)`)
+            textFieldGrp -label ("Object " + $bits[1]) -editable false -text $bits[0] ("collisionObject" + $i);
+        if (!`attrFieldSliderGrp -exists ("resilience" + $i)`)
+            attrFieldSliderGrp -label "Resilience" -sliderSteps 0.1
+                -attribute ($nodeName + ".collisionResilience[" + $bits[1] + "]") ("resilience" + $i);
+        if (!`attrFieldSliderGrp -exists ("friction" + $i)`)
+            attrFieldSliderGrp -label "Friction" -sliderSteps 0.1
+                -attribute ($nodeName + ".collisionFriction[" + $bits[1] + "]") ("friction" + $i);
+        if (!`attrFieldSliderGrp -exists ("offset" + $i)`)
+            attrFieldSliderGrp -label "Collision Offset" -precision 3 -sliderSteps 0.01
+                -attribute ($nodeName + ".collisionOffset[" + $bits[1] + "]")
+                -changeCommand ("dynOffsetChange " + $nodeName + ".collisionOffset[" + $bits[1] + "] offset" + $i)
+                ("offset" + $i);
+    }
+    setParent ..;
+}

@@ -1,0 +1,37 @@
+// createPolyTorusValues: fills the Create Polygon Torus tool property sheet from its context.
+
+global proc createPolyTorusValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyTorusCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyTorusCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyTorusCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyTorusCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyTorusAxis`)
+		optionMenuGrp -edit -select $axis polyTorusAxis;
+	if (`optionMenuGrp -exists polyTorusUVSet`)
+		optionMenuGrp -edit -select $createUVs polyTorusUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changeTorusAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyTorusAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyTorusAxis`);
+	catchQuiet(`createPolyTorusCtx -edit -axis $axis $toolName`);
+}
+
+global proc changeTorusUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyTorusUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyTorusUVSet`);
+	catchQuiet(`createPolyTorusCtx -edit -createUVs $uv $toolName`);
+}

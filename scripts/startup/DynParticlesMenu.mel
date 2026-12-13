@@ -1,0 +1,91 @@
+// DynParticlesMenu: the Dynamics > nParticles menu and its style options.
+
+global proc string styleLabel()
+{
+	string $style = `optionVar -query NParticleStyle`;
+	return ("Style: " + $style);
+}
+
+global proc updateNParticleStyleMenu(string $parent)
+{
+	optionVar -init false -category "Dynamics.nParticles" -sv NParticleStyle "Points";
+	string $style = `optionVar -query NParticleStyle`;
+	setParent -menu $parent;
+	if (`menuItem -exists NParticleStylePointsItem`) menuItem -e -checkBox ($style == "Points") NParticleStylePointsItem;
+	if (`menuItem -exists NParticleStyleBallsItem`) menuItem -e -checkBox ($style == "Balls") NParticleStyleBallsItem;
+	if (`menuItem -exists NParticleStyleCloudItem`) menuItem -e -checkBox ($style == "Cloud") NParticleStyleCloudItem;
+	if (`menuItem -exists NParticleStyleTHickCloudItem`) menuItem -e -checkBox ($style == "ThickCloud") NParticleStyleTHickCloudItem;
+	if (`menuItem -exists NParticleStyleWaterItem`) menuItem -e -checkBox ($style == "Water") NParticleStyleWaterItem;
+	setParent -menu ..;
+}
+
+global proc NParticlesCreateOptions(string $parent)
+{
+	optionVar -init false -category "Dynamics.nParticles" -sv NParticleStyle "Points";
+	string $style = `optionVar -query NParticleStyle`;
+	if (`menuItem -exists NParticleStyleOptionsItem`) {
+		updateNParticleStyleMenu($parent);
+		return;
+	}
+	menuItem -label "nParticles Create Options" -subMenu true -tearOff true -postMenuCommand ("updateNParticleStyleMenu " + $parent)
+		NParticleStyleOptionsItem;
+	menuItem -divider true -dividerLabel "Default Particle Type";
+	radioMenuItemCollection;
+	for ($pair in {"Points", "Balls", "Cloud", "ThickCloud", "Water"}) {
+		string $item = "NParticleStyle" + (($pair == "ThickCloud") ? "THickCloud" : $pair) + "Item";
+		menuItem -label $pair -command ("optionVar -sv NParticleStyle " + $pair + "; updateNParticleStyleMenu " + $parent)
+			-radioButton ($style == $pair) $item;
+	}
+	setParent -menu ..;
+}
+
+proc DynParticleLegacyMenuItems()
+{
+	menuItem -divider true -dividerLabel "Legacy Particles";
+	for ($pair in {"Emitter|CreateEmitter|CreateEmitterOptions", "Spring|CreateSpring|CreateSpringOptions",
+		"Emit From Object|EmitFromObject|EmitFromObjectOptions", "Make Collide|MakeCollide|MakeCollideOptions"}) {
+		string $parts[];
+		tokenize($pair, "|", $parts);
+		menuItem -label $parts[0] -command $parts[1] -dragMenuCommand ("performDynamics 1 " + $parts[0] + " 2");
+		menuItem -optionBox true -command $parts[2];
+	}
+	menuItem -label "Particle Tool" -command "ParticleTool" particlesCreateItem;
+	menuItem -optionBox true -command "ParticleToolOptions";
+	menuItem -label "Create Soft Body" -command "CreateSoftBody" -dragMenuCommand "performDynamics 2 Soft 2" createSoftBodyItem;
+	menuItem -optionBox true -command "CreateSoftBodyOptions";
+}
+
+global proc DynParticlesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) return;
+	menuItem -divider true -dividerLabel "Particle Create";
+	menuItem -label "Particle Fill" -command "performParticleFill 2" -dragMenuCommand "performParticleFill 2"
+		-dragDoubleClickCommand "ParticleFillOptions" nParticleFillItem;
+	menuItem -optionBox true -command "ParticleFillOptions";
+	menuItem -label "Get nParticle Example" -command "nucleusGetnParticleExample";
+	menuItem -label "Goal" -command "Goal" -dragMenuCommand "performDynamics 0 Goal 2" addGoalItem;
+	menuItem -optionBox true -command "GoalOptions";
+	menuItem -label "Particle Instancer" -command "ParticleInstancer" -dragMenuCommand "performDynamics 0 ParticleInstancer 2" nParticleInstancerItem;
+	menuItem -optionBox true -command "ParticleInstancerOptions";
+	menuItem -label "nParticle Tool" -command "NParticleTool" nParticlesCreateItem;
+	menuItem -optionBox true -command "NParticleToolOptions";
+	menuItem -label "Create nSoft Body" -version "2016" -command "CreateNSoftBody" -dragMenuCommand "performDynamics 2 NSoft 2" nParticlesSoftBodyItem;
+	menuItem -optionBox true -command "CreateNSoftBodyOptions";
+	menuItem -label "Paint Soft Weights" -command "PaintSoftWeights" softBodyPaintItem;
+	menuItem -optionBox true -command "PaintSoftWeightsOptions";
+	menuItem -label "Create Spring" -command "CreateSpring" -dragMenuCommand "performDynamics 2 Spring 2" createSpringItem;
+	menuItem -optionBox true -command "CreateSpringOptions";
+	NParticlesCreateOptions($parent);
+	menuItem -divider true -dividerLabel "Particle Emit";
+	menuItem -label "Create Emitter" -command "NCreateEmitter" -dragMenuCommand "performDynamics 1 nEmitter 2" createNEmitterItem;
+	menuItem -optionBox true -command "NCreateEmitterOptions";
+	menuItem -label "Emit From Object" -command "NEmitFromObject" -dragMenuCommand "performDynamics 0 nEmitter 2" addNEmitterItem;
+	menuItem -optionBox true -command "NEmitFromObjectOptions";
+	menuItem -label "Per Point Emission Rates" -command "PerPointEmissionRates" addNPPItem;
+	menuItem -label "Use Selected Emitter" -command "UseSelectedEmitter" connNEmitItem;
+	menuItem -divider true -dividerLabel "Particle Editors";
+	menuItem -label "Particle Collision Events" -command "ParticleCollisionEvents" eventEdWinItem;
+	menuItem -label "Particle Sprite Wizard" -command "PartSpriteWizard" nSpriteWizardItem;
+	if (`getenv "MAYA_ENABLE_LEGACY_PARTICLES"` != "0") DynParticleLegacyMenuItems();
+}

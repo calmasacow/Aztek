@@ -1,0 +1,98 @@
+// uvTkBuildCutSewOptions: the UV Toolkit's cut and sew page: the action buttons and the direction
+// of the stitch-together operation.
+
+global proc uvTkSetCutSewOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "UV Editor.Cut and Sew"
+        -intValue uvTkStitchType 0;
+}
+
+global proc uvTkUpdateCutSewOptions()
+{
+    int $type = 0;
+    catchQuiet($type = `optionVar -query uvTkStitchType`);
+    if ($type == 0) {
+        if (`iconTextRadioButton -query -exists uvTkStitchAtoBBtn`)
+            iconTextRadioButton -edit -select uvTkStitchAtoBBtn;
+    } else if ($type == 1) {
+        if (`iconTextRadioButton -query -exists uvTkStitchBtoABtn`)
+            iconTextRadioButton -edit -select uvTkStitchBtoABtn;
+    }
+}
+
+global proc uvTkDoStitchTogether()
+{
+    uvTkSetCutSewOptionVars(0);
+    int $type = 0;
+    catchQuiet($type = `optionVar -query uvTkStitchType`);
+    if (size(`ls -sl -flatten`) == 0) {
+        warning "Select the UV edges to stitch together.";
+        return;
+    }
+    if (`exists polyMapSew`)
+        polyMapSew -ch 1;
+    else
+        error "There is no UV stitch command in this build.";
+}
+
+global proc string uvTkBuildCutSewOptions(string $parentForm)
+{
+    global int $gUVTkTwinBtnWth;
+    global int $gUVTkTwinBtnHgt;
+    int $width = 180;
+    int $height = 24;
+    catchQuiet($width = $gUVTkTwinBtnWth);
+    catchQuiet($height = $gUVTkTwinBtnHgt);
+
+    uvTkSetCutSewOptionVars(0);
+    string $layout = `frameLayout -parent $parentForm -collapsable true -collapse true -labelVisible false`;
+    string $form = `formLayout`;
+    string $labels[] = {"Auto seams", "Cut", "Cut tool", "Create UV shell", "Create shell grid",
+        "Sew", "Sew tool", "Stitch together"};
+    string $commands[] = {"performPolyAutoSeamUV 0", "CutUVs",
+        "setToolTo texCutUVContext; texCutContext -edit -mode Cut texCutUVContext;",
+        "CreateUVShellAlongBorder", "LayoutUVRectangle", "SewUVs",
+        "setToolTo texCutUVContext; texCutContext -edit -mode Sew texCutUVContext;",
+        "uvTkDoStitchTogether"};
+    string $images[] = {"polyAutoSeams.png", "polyCutUV.png", "cutUVTool.png",
+        "polyCreateUVShell.png", "polyUVRectangle.png", "polySewUV.png", "sewUVTool.png",
+        "polyUVMultiStitch.png"};
+    string $buttons[] = {"AutoSeamBtn", "CutUVBtn", "CutUVToolBtn", "CreateUVShellBtn",
+        "CreateShellGridBtn", "SewUVBtn", "SewUVToolBtn", "StitchTogetherBtn"};
+
+    for ($i = 0; $i < size($labels); $i++) {
+        iconTextButton -parent $form -flat false -style "iconAndTextHorizontal"
+            -width $width -height $height -image $images[$i] -label $labels[$i]
+            -command $commands[$i] -rpt 1 $buttons[$i];
+    }
+
+    iconTextRadioCollection uvTkStitchCollection;
+    iconTextRadioButton -parent $form -enableBackground true -style "textOnly"
+        -width 60 -height 20 -label "A to B" -onCommand "optionVar -intValue uvTkStitchType 0"
+        uvTkStitchAtoBBtn;
+    iconTextRadioButton -parent $form -enableBackground true -style "textOnly"
+        -width 60 -height 20 -label "B to A" -onCommand "optionVar -intValue uvTkStitchType 1"
+        uvTkStitchBtoABtn;
+
+    formLayout -edit
+        -attachForm $buttons[0] "top" 5 -attachForm $buttons[0] "left" 5
+        -attachControl $buttons[1] "top" 5 $buttons[0] -attachForm $buttons[1] "left" 5
+        -attachControl $buttons[2] "top" 5 $buttons[0] -attachControl $buttons[2] "left" 1 $buttons[1]
+        -attachControl $buttons[3] "top" 1 $buttons[1] -attachForm $buttons[3] "left" 5
+        -attachControl $buttons[4] "top" 1 $buttons[2] -attachControl $buttons[4] "left" 1 $buttons[3]
+        -attachControl $buttons[5] "top" 5 $buttons[4] -attachForm $buttons[5] "left" 5
+        -attachControl $buttons[6] "top" 5 $buttons[4] -attachControl $buttons[6] "left" 1 $buttons[5]
+        -attachControl $buttons[7] "top" 1 $buttons[5] -attachForm $buttons[7] "left" 5
+        -attachForm $buttons[7] "bottom" 5
+        -attachControl uvTkStitchAtoBBtn "top" 1 $buttons[5]
+        -attachControl uvTkStitchAtoBBtn "left" 1 $buttons[7]
+        -attachForm uvTkStitchAtoBBtn "bottom" 5
+        -attachControl uvTkStitchBtoABtn "top" 1 $buttons[5]
+        -attachControl uvTkStitchBtoABtn "left" 1 uvTkStitchAtoBBtn
+        -attachForm uvTkStitchBtoABtn "bottom" 5
+        $form;
+    setParent ..;
+    setParent ..;
+    uvTkUpdateCutSewOptions();
+    return $layout;
+}

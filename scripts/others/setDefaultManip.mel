@@ -1,0 +1,12 @@
+// setDefaultManip: sets the manipulator the show-manipulators context offers on the selected transforms.
+
+global proc setDefaultManip(int $manipType)
+{
+	string $selected[] = `ls -selection -type transform`;
+	if (size($selected) == 0) {
+		warning "Select a transform to set its default manipulator.";
+		return;
+	}
+	for ($node in $selected)
+		catchQuiet(`setAttr ($node + ".showManipDefault") $manipType`);
+}

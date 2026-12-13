@@ -1,0 +1,9 @@
+// closeFrontWindow: hides the front window unless it is the main window.
+
+global proc closeFrontWindow()
+{
+	string $front = "";
+	catchQuiet($front = `window -query -frontWindow dummy`);
+	if ($front != "" && $front != "unknown" && !`window -query -mainWindow $front`)
+		catchQuiet(`window -edit -visible false $front`);
+}

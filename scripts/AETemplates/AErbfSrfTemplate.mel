@@ -1,0 +1,18 @@
+// AErbfSrfTemplate: Attribute Editor page.
+global proc AErbfSrfTemplate(string $nodeName)
+{
+string $primarySurface = "Primary Surface";
+string $secondarySurface = "Secondary Surface";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Circular Fillet Surface" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$primarySurface+"\"") ("AEinputReplace \""+$primarySurface+"\"") "primarySurface";
+editorTemplate -callCustom ("AEinputNew \""+$secondarySurface+"\"") ("AEinputReplace \""+$secondarySurface+"\"") "secondarySurface";
+string $controls1[] = {"primaryRadius", "secondaryRadius", "positionTolerance", "tangentTolerance"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

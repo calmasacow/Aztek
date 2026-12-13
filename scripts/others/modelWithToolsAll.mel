@@ -1,0 +1,38 @@
+// modelWithToolsAll: sets every NURBS tool's action/tool preference at once, or answers whether they agree.
+
+global string $gModelWithToolsVars[] = {
+	"modelWithToolAlignCurve", "modelWithToolAlignSurface", "modelWithToolAttachCurve",
+	"modelWithToolAttachSurface", "modelWithToolBevel", "modelWithToolBoundary",
+	"modelWithToolCircFillet", "modelWithToolCloseCurve", "modelWithToolCloseSurface",
+	"modelWithToolCutCurve", "modelWithToolCvHardness", "modelWithToolDetachCurve",
+	"modelWithToolDetachSurface", "modelWithToolDuplCurve", "modelWithToolExtendCurve",
+	"modelWithToolExtendCosCurve", "modelWithToolExtendSurface", "modelWithToolExtrude",
+	"modelWithToolFilletCurve", "modelWithToolFitBspline", "modelWithToolFreeFillet",
+	"modelWithToolGlobalStitch", "modelWithToolInsertCurve", "modelWithToolInsertSurface",
+	"modelWithToolIntersect", "modelWithToolIntersectCurve", "modelWithToolLoft",
+	"modelWithToolOffsetCurve", "modelWithToolOffsetCoS", "modelWithToolOffsetSurface",
+	"modelWithToolPlanar", "modelWithToolProject", "modelWithToolProjectTangent",
+	"modelWithToolRebuildCurve", "modelWithToolRebuildSurface", "modelWithToolReverseCurve",
+	"modelWithToolReverseSurface", "modelWithToolRevolve", "modelWithToolSmoothCurve",
+	"modelWithToolSquareSrf", "modelWithToolUntrim", "modelWithToolDuplicateSurface"
+};
+
+global proc int modelWithToolsAll(int $onOrOff)
+{
+	global string $gModelWithToolsVars[];
+	if ($onOrOff == -1) {
+		int $value = `optionVar -query $gModelWithToolsVars[0]`;
+		for ($name in $gModelWithToolsVars)
+			if (`optionVar -query $name` != $value)
+				return -1;
+		return $value;
+	}
+	if (!`optionVar -exists $gModelWithToolsVars[0]`) {
+		for ($name in $gModelWithToolsVars)
+			optionVar -default -category "Modeling.NURBS Tool Interaction" -intValue $name $onOrOff;
+	} else {
+		for ($name in $gModelWithToolsVars)
+			optionVar -intValue $name $onOrOff;
+	}
+	return $onOrOff;
+}

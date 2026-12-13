@@ -1,0 +1,8 @@
+// mayaWantAnimInContext: whether the animation context manager offers its feature in this build.
+
+global proc int mayaWantAnimInContext()
+{
+	int $available = 0;
+	catchQuiet($available = `animContextManager -query -featureAvailable`);
+	return $available;
+}

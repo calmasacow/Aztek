@@ -1,0 +1,72 @@
+// AEsingleInputNew: one input connection as a row: the connected plug, an arrow to it, and a button that
+// connects the selected curve to the row's attribute.
+
+global proc AEsingleInputReplace(string $attributeUIName, string $input)
+{
+	string $parts[];
+	tokenize $input "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $input;
+	if (!`columnLayout -exists ($att + "Column")`)
+		return;
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	string $from = size($connections) > 0 ? $connections[0] : "";
+
+	setParent ($att + "Column");
+	text -edit -label $attributeUIName inputName;
+	textField -edit -text $from $att;
+	if ($from == "") {
+		symbolButton -edit -enable 0 goToConnectedInput;
+		symbolButton -edit -enable 1 -command ("AEconnectSingleInputNew(\"" + $input + "\")") aeConnectInput;
+	} else {
+		symbolButton -edit -enable 1 -command ("showEditor " + $from) goToConnectedInput;
+		symbolButton -edit -enable 0 aeConnectInput;
+	}
+	setParent ..;
+}
+
+global proc AEsingleInputNew(string $attributeUIName, string $input)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+
+	string $parts[];
+	tokenize $input "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $input;
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	string $from = size($connections) > 0 ? $connections[0] : "";
+
+	columnLayout ($att + "Column");
+	rowLayout -numberOfColumns 4 "row";
+	text -label $attributeUIName inputName;
+	textField -editable 0 -text $from $att;
+	if ($from == "") {
+		symbolButton -image "inArrow.png" -enable 0 goToConnectedInput;
+		symbolButton -image "addBookmark.png" -enable 1
+			-command ("AEconnectSingleInputNew(\"" + $input + "\")") aeConnectInput;
+	} else {
+		symbolButton -image "inArrow.png" -command ("showEditor " + $from) goToConnectedInput;
+		popupMenu -button 3 goToConnectedMenu;
+		menuItem -label $from -command ("showEditor " + $from) goToConnectedMenuItem;
+		setParent -menu ..;
+		symbolButton -image "addBookmark.png" -enable 0 aeConnectInput;
+	}
+	setParent ..;
+	setParent ..;
+
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEconnectSingleInputNew(string $input)
+{
+	string $parts[];
+	tokenize $input "." $parts;
+
+	string $picked[] = `filterExpand -selectionMask 9`;
+	if (size($picked) == 0)
+		return;
+	// The filter hands back the curve's transform here and its shape elsewhere; take whichever is picked.
+	string $shapes[] = `listRelatives -shapes $picked[0]`;
+	string $shape = size($shapes) > 0 ? $shapes[0] : $picked[0];
+	connectAttr -force ($shape + ".worldSpace[0]") $input;
+	if (`exists updateAE`)
+		updateAE $parts[0];
+}

@@ -1,0 +1,6 @@
+// Whether the help line is shown.
+
+global proc int isHelpLineVisible()
+{
+    return `isUIComponentVisible "Help Line"`;
+}

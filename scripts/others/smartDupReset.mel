@@ -1,0 +1,7 @@
+// smartDupReset: puts the Smart Extrude and Smart Duplicate options back to their defaults.
+
+global proc smartDupReset()
+{
+	catchQuiet(`manipOptions -enableSmartExtrude 1`);
+	catchQuiet(`manipOptions -enableSmartDuplicate 1 -smartDuplicateType 1`);
+}

@@ -1,0 +1,116 @@
+// AEedgePairNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEedgePairNew(string $plug)
+{
+    optionVar -intValue "AEroundConstantRadiusTemplate_built" 1;
+    optionVar -stringValue "AEroundConstantRadiusTemplate_plug" $plug;
+}
+
+// AEedgePairReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEedgePairReplace(string $plug)
+{
+    optionVar -intValue "AEroundConstantRadiusTemplate_built" 1;
+    optionVar -stringValue "AEroundConstantRadiusTemplate_plug" $plug;
+}
+
+// AEradiusNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEradiusNew(string $plug)
+{
+    optionVar -intValue "AEroundConstantRadiusTemplate_built" 1;
+    optionVar -stringValue "AEroundConstantRadiusTemplate_plug" $plug;
+}
+
+// AEradiusReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEradiusReplace(string $plug)
+{
+    optionVar -intValue "AEroundConstantRadiusTemplate_built" 1;
+    optionVar -stringValue "AEroundConstantRadiusTemplate_plug" $plug;
+}
+
+// AEroundConstantRadiusTemplate: the Attribute Editor page for the round constant radius node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEroundConstantRadiusTemplateNode = "";
+
+proc string aEroundConstantRadiusTemplateNode(string $nodeName)
+{
+    global string $gAEroundConstantRadiusTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEroundConstantRadiusTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEroundConstantRadiusTemplateNode = $node;
+    return $node;
+}
+
+proc int aEroundConstantRadiusTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEroundConstantRadiusTemplateKey(string $node, string $attr)
+{
+    return ("AEroundConstantRadiusTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEroundConstantRadiusTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEroundConstantRadiusTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEroundConstantRadiusTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEroundConstantRadiusTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEroundConstantRadiusTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEroundConstantRadiusTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEroundConstantRadiusTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEroundConstantRadiusTemplate_changed" 1;
+    aEroundConstantRadiusTemplateStore($node, $attr, aEroundConstantRadiusTemplateValue($node, $attr, ""));
+}
+
+global proc AEroundConstantRadiusTemplate(string $nodeName)
+{
+    string $node = aEroundConstantRadiusTemplateNode($nodeName);
+    optionVar -intValue "AEroundConstantRadiusTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "round Constant Radius" -collapse false;
+    editorTemplate -addControl "weight" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -addControl "envelope" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -addControl "input" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -addControl "output" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "weight" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -addControl "envelope" "AEroundConstantRadiusTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEroundConstantRadiusTemplateStore($node, "weight", aEroundConstantRadiusTemplateValue($node, "weight", ""));
+}

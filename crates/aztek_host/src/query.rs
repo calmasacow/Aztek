@@ -309,9 +309,19 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
                 let curve_name = g.node(c).map(|n| n.name().to_string()).unwrap_or_default();
                 [long, short, curve_name].iter().filter(|x| !x.is_empty()).find_map(|x| aztek_scene::draw_style::curve_color(x))
             };
+            // The curve's own colour: useCurveColor turns curveColor on for this curve (Change Curve Color).
+            let own = g.node(c).and_then(|n| {
+                let ty = n.ty();
+                let on = ty.attr_index("useCurveColor")?;
+                if !n.data().bool(on) {
+                    return None;
+                }
+                let v = n.data().vec3(ty.attr_index("curveColor")?);
+                Some([v.x, v.y, v.z])
+            });
             let mut entry = json!({"curve": g.path(c), "channel": channel, "plug": g.plug_name(&p), "component": p.component, "keys": keys, "samples": samples, "weighted": k.weighted, "buffer": buffer});
             let weight = aztek_scene::anim_layers::is_layer(g, id) && p.attr == aztek_scene::anim_layer_nodes::L_WEIGHT as i32;
-            if let Some(rgb) = custom.or_else(|| weight.then_some([0.72, 0.49, 0.88])) {
+            if let Some(rgb) = own.or(custom).or_else(|| weight.then_some([0.72, 0.49, 0.88])) {
                 entry["rgb"] = json!(rgb);
             }
             curves.push(entry);
@@ -321,6 +331,18 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
         }
     }
     json!({"time": anim::frame(g), "objects": out})
+}
+
+/// The Trax Editor's scene snapshot: the characters, their scheduled clips and source-clip names, the current time and
+/// the panel's option-var settings.
+pub fn trax(core: &Core) -> Value {
+    let mut v = aztek_scene::characters::trax(&core.s.graph, &core.s.current_characters);
+    let h = core.s.option_vars.get("clipEdTrackHeight").and_then(Value::as_i64).unwrap_or(26);
+    v["trackHeight"] = json!(h.max(16));
+    v["clipStyle"] = core.s.option_vars.get("clipEditorClipStyle").cloned().unwrap_or(json!("absolute"));
+    v["snapTime"] = core.s.option_vars.get("clipEditorSnapTime").cloned().unwrap_or(json!(true));
+    v["sounds"] = aztek_scene::sound::trax(&core.s.graph);
+    v
 }
 
 /// Channels of a node as the channel box lists them: keyable scalar attributes, vectors split per axis.

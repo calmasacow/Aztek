@@ -1,0 +1,32 @@
+// Create the matching render shape for a volume light's fog.
+
+global proc string initVolumeLightFog(string $tform, string $shape)
+{
+    if (!`objExists $shape`)
+        return "";
+    int $lightShape = `getAttr ($shape + ".lightShape")`;
+    string $glow = "";
+    if ($lightShape == 1)
+        $glow = `createNode renderSphere`;
+    else if ($lightShape == 3)
+        $glow = `createNode renderCone`;
+    else
+        $glow = `createNode renderBox`;
+    if ($glow == "")
+        return "";
+    setAttr ($glow + ".renderType") 1;
+    setAttr ($glow + ".overrideEnabled") 1;
+    setAttr ($glow + ".overrideDisplayType") 2;
+    connectAttr ($glow + ".message") ($shape + ".fogGeometry");
+    string $parents[] = `listRelatives -parent $glow`;
+    if (size($parents) > 0)
+        connectAttr ($tform + ".worldMatrix[0]") ($parents[0] + ".parentInverseMatrix[0]");
+    if ($lightShape == 3)
+    {
+        setAttr ($glow + ".coneAngle") 90;
+        setAttr ($glow + ".coneCap") 1;
+        if (size($parents) > 0)
+            setAttr ($parents[0] + ".rotateX") -90;
+    }
+    return $glow;
+}

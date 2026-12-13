@@ -1,0 +1,30 @@
+// createBatchRenderOptionsLayout: the batch render options window, with a tab per renderer, the render buttons and a
+// job that follows the current renderer.
+
+global proc createBatchRenderOptionsLayout()
+{
+	global string $gBatchRenderWindow;
+	$gBatchRenderWindow = "batchRenderWnd";
+	if (`window -exists $gBatchRenderWindow`)
+		deleteUI -window $gBatchRenderWindow;
+	window -title "Batch Render" -widthHeight 320 240 $gBatchRenderWindow;
+	formLayout batchRenderOptionsForm;
+		tabLayout batchRenderOptionsTabs;
+			columnLayout mayaSoftwareBatchOptionsTab;
+			setParent ..;
+			columnLayout mentalRayBatchOptionsTab;
+			setParent ..;
+			columnLayout nullBatchOptionsTab;
+			setParent ..;
+		setParent ..;
+		button -label "Batch Render and Close" batchRenderAndCloseButton;
+		button -label "Batch Render" batchRenderButton;
+		button -label "Close" batchRenderCloseButton;
+	setParent ..;
+	if (`exists BatchRender`)
+		button -edit -command "BatchRender; evalDeferred \"deleteUI -window batchRenderWnd\";" batchRenderAndCloseButton;
+	button -edit -command "evalDeferred \"deleteUI -window batchRenderWnd\";" batchRenderCloseButton;
+	setParent $gBatchRenderWindow;
+	if (`exists scriptJob`)
+		catchQuiet(`scriptJob -attributeChange "defaultRenderGlobals.currentRenderer" "updateBatchRenderOptionsWindow"`);
+}

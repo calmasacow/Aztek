@@ -1,0 +1,49 @@
+// pluginResourceUtil: print the registered strings and node/attribute resources of a plug-in.
+global int $gPluginResUtilFileId = 0;
+
+proc prutilWrite(string $text)
+{
+    global int $gPluginResUtilFileId;
+    if ($gPluginResUtilFileId > 0) { if (`exists "fprint"`) catchQuiet(`fprint $gPluginResUtilFileId $text`); }
+    else print $text;
+}
+
+proc prutilComment(string $text)
+{
+    prutilWrite("// " + $text + "\n");
+}
+
+global proc pluginResourceUtil(string $pluginName, string $outputFile)
+{
+    global int $gPluginResUtilFileId;
+    int $loaded = `pluginInfo -q -loaded $pluginName`;
+    if (!$loaded) {
+        catchQuiet(`loadPlugin $pluginName`);
+        $loaded = `pluginInfo -q -loaded $pluginName`;
+    }
+    if (!$loaded) { error ("The plug-in " + $pluginName + " could not be loaded."); return; }
+    $gPluginResUtilFileId = 0;
+    if ($outputFile != "" && `exists "fopen"`) {
+        catchQuiet($gPluginResUtilFileId = `fopen $outputFile "w"`);
+        if ($gPluginResUtilFileId == 0) { error ("Cannot write " + $outputFile + "."); return; }
+    }
+    prutilComment("Resources for " + $pluginName);
+    string $path = `pluginInfo -q -path $pluginName`;
+    string $nodes[] = `pluginInfo -q -dependNode $path`;
+    for ($node in $nodes) {
+        prutilComment("Node: " + $node);
+        string $nice = "";
+        catchQuiet($nice = `nodeTypeNiceName $node`);
+        if ($nice != "") prutilWrite("setNodeNiceNameResource(\"" + $node + "\", \"" + $nice + "\");\n");
+        string $attrs[] = `attributeInfo -all -type $node`;
+        for ($attr in $attrs) {
+            string $short = "";
+            catchQuiet($short = `attributeQuery -shortName -n $node $attr`);
+            string $label = "";
+            catchQuiet($label = `attributeQuery -niceName -n $node $attr`);
+            if ($short != "") prutilWrite("setAttrNiceNameResource(\"" + $node + "\", \"" + $short + "\", \"" + $label + "\");\n");
+        }
+    }
+    if ($gPluginResUtilFileId > 0 && `exists "fclose"`) catchQuiet(`fclose $gPluginResUtilFileId`);
+    $gPluginResUtilFileId = 0;
+}

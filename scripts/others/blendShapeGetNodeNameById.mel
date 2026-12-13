@@ -1,0 +1,12 @@
+// Resolve a blend-shape id held by a manager node.
+
+global proc string blendShapeGetNodeNameById(string $manager, string $id)
+{
+    if (`match("^-", $id)` != "")
+        return "";
+    string $attr = $manager + ".blendShapeParent[" + $id + "]";
+    if (!`objExists $attr`)
+        return "";
+    string $nodes[] = `listConnections -source true -destination false $attr`;
+    return (size($nodes) > 0) ? $nodes[0] : "";
+}

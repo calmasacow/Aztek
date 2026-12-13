@@ -1,0 +1,22 @@
+// uniqueCacheName: a cache file name under the cache directory that no file uses yet.
+
+global proc string uniqueCacheName(string $objectName, string $extension)
+{
+	string $directory = "";
+	if (`exists diskCache`)
+		catchQuiet($directory = `diskCache -query -temp`);
+	if ($directory == "")
+		$directory = "/tmp";
+	string $prefix = "hidden";
+	string $suffix = "_" + $objectName + $extension;
+	int $index = 1;
+	string $full = $directory + "/" + $prefix + $index + $suffix;
+	while (`file -query -exists $full`) {
+		$index++;
+		$full = $directory + "/" + $prefix + $index + $suffix;
+	}
+	string $name = $prefix + $index + $suffix;
+	$name = substituteAllString($name, "|", "_");
+	$name = substituteAllString($name, ":", "_");
+	return $name;
+}

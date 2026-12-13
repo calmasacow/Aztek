@@ -1,0 +1,58 @@
+// addAEFilter: adds a node type to the Attribute Editor's show filter, keeping the filter states in step and the list in
+// name order. An empty type asks for one in a prompt.
+global proc addAEFilter(string $newType)
+{
+    if ($newType == "") {
+        string $answer = `promptDialog -title "Add Attribute Editor Filter"
+            -message "Enter a node type to show in the Attribute Editor" -text "Node type:"
+            -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+        if ($answer == "OK")
+            catchQuiet($newType = `promptDialog -query`);
+    }
+    if ($newType == "") {
+        warning "No node type was given.";
+        return;
+    }
+
+    string $types[];
+    if (`optionVar -exists activeAEShowFilterTypes`)
+        $types = `optionVar -query activeAEShowFilterTypes`;
+    int $states[];
+    if (`optionVar -exists activeAEShowFilterStates`)
+        $states = `optionVar -query activeAEShowFilterStates`;
+    for ($type in $types) {
+        if ($type == $newType) {
+            warning ("The filter \"" + $newType + "\" is already defined.");
+            return;
+        }
+    }
+
+    string $result[];
+    int $resultStates[];
+    int $placed = 0;
+    for ($i = 0; $i < size($types); $i++) {
+        if (!$placed && strcmp($types[$i], $newType) > 0) {
+            $result[size($result)] = $newType;
+            $resultStates[size($resultStates)] = 1;
+            $placed = 1;
+        }
+        $result[size($result)] = $types[$i];
+        $resultStates[size($resultStates)] = ($i < size($states)) ? $states[$i] : 1;
+    }
+    if (!$placed) {
+        $result[size($result)] = $newType;
+        $resultStates[size($resultStates)] = 1;
+    }
+
+    optionVar -clearArray activeAEShowFilterTypes;
+    optionVar -clearArray activeAEShowFilterStates;
+    for ($i = 0; $i < size($result); $i++) {
+        optionVar -stringValueAppend activeAEShowFilterTypes $result[$i];
+        optionVar -intValueAppend activeAEShowFilterStates $resultStates[$i];
+    }
+    if (`exists updateAEshowAllButton`)
+        updateAEshowAllButton();
+    global string $gAEFocusNode;
+    if ($gAEFocusNode != "" && `exists updateAE`)
+        catchQuiet(`updateAE $gAEFocusNode`);
+}

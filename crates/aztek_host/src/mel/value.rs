@@ -110,6 +110,12 @@ pub fn fmt_float(f: f64) -> String {
 
 /// C's atoi: the leading digits, 0 when there are none.
 fn str_to_int(s: &str) -> i32 {
+    // A bare on/off word passed where a number is expected: true is 1, false is 0, as the language reads them.
+    match s.trim().to_ascii_lowercase().as_str() {
+        "true" | "on" | "yes" => return 1,
+        "false" | "off" | "no" => return 0,
+        _ => {}
+    }
     let s = s.trim_start();
     let (neg, rest) = match s.strip_prefix('-') {
         Some(r) => (true, r),

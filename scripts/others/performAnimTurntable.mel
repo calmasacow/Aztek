@@ -1,0 +1,163 @@
+// performAnimTurntable: Animation > Visualize > Create Turntable. It duplicates the viewport camera, groups it, pivots
+// that group on the selection and keys one full turn; the frame count and direction are optionVars.
+
+proc turntableOptions(int $force)
+{
+    optionVar -init $force -category "Animation.Visualize.Create Turntable"
+        -iv animTurntableFrames 24
+        -iv animTurntableDirection 1;
+}
+
+proc turntableDisconnect(string $node)
+{
+    string $attrs[] = {"translateX", "translateY", "translateZ", "rotateX", "rotateY", "rotateZ",
+        "scaleX", "scaleY", "scaleZ"};
+    for ($attr in $attrs) {
+        string $plug = $node + "." + $attr;
+        string $sources[] = `listConnections -source true -destination false -plugs true $plug`;
+        for ($src in $sources)
+            catchQuiet(`disconnectAttr $src $plug`);
+    }
+}
+
+// The camera of the panel to turntable around, or an error when the focused panel shows no 3D view.
+proc string turntableCamera()
+{
+    string $panel = `getPanel -withFocus`;
+    string $kind = `getPanel -typeOf $panel`;
+    if ($kind == "outlinerPanel") {
+        warning "The focused panel is an Outliner; the first visible 3D view is used instead.";
+        string $panels[] = `getPanel -visible`;
+        for ($candidate in $panels) {
+            if (`getPanel -typeOf $candidate` != "modelPanel")
+                continue;
+            string $camera = `modelPanel -query -camera $candidate`;
+            if (`camera -query -orthographic $camera` == 0) {
+                $panel = $candidate;
+                $kind = "modelPanel";
+                break;
+            }
+        }
+    }
+    if ($kind == "modelPanel")
+        return `modelPanel -query -camera $panel`;
+    if ($kind == "scriptedPanel") {
+        string $type = `scriptedPanel -query -type $panel`;
+        if (`scriptedPanelType -query -customView $type`)
+            return `stereoCameraView -query -camera ($panel + "Editor")`;
+    }
+    error "performAnimTurntable: the focused panel is not a 3D view.";
+    return "";
+}
+
+global proc animTurntableCommand(int $numberOfFrames, int $direction)
+{
+    string $targets[] = `ls -selection`;
+    if (!size($targets))
+        error "animTurntableCommand: select the objects to turn around first.";
+    if ($numberOfFrames <= 1)
+        error "animTurntableCommand: the turntable needs more than one frame.";
+
+    string $source = `turntableCamera`;
+    string $camera[] = `duplicate -inputConnections -name "turnTableCamera#" $source`;
+    if (!size($camera))
+        error "animTurntableCommand: the viewport camera could not be duplicated.";
+    turntableDisconnect($camera[0]);
+
+    string $group[] = `listRelatives -parent $camera[0]`;
+    if (!size($group))
+        $group[0] = `group $camera[0]`;
+
+    select -replace $targets;
+    float $box[] = `exactWorldBoundingBox $targets`;
+    float $pivot[] = {($box[3] + $box[0]) / 2.0, ($box[4] + $box[1]) / 2.0, ($box[5] + $box[2]) / 2.0};
+    xform -absolute -worldSpace -rotatePivot $pivot[0] $pivot[1] $pivot[2] $group[0];
+    xform -absolute -worldSpace -scalePivot $pivot[0] $pivot[1] $pivot[2] $group[0];
+    setAttr ($group[0] + ".inheritsTransform") 0;
+
+    string $axis = "ry";
+    if (`upAxis -query -axis` != "y")
+        $axis = "rz";
+    float $turn = ($direction == 1) ? 360.0 : -360.0;
+    setKeyframe -time 1 -value 0 ($group[0] + "." + $axis);
+    setKeyframe -time $numberOfFrames -value $turn ($group[0] + "." + $axis);
+    currentTime 1;
+
+    string $parts[] = {"tx", "ty", "tz", "rx", "ry", "rz"};
+    for ($part in $parts)
+        catchQuiet(`setAttr -lock true ($camera[0] + "." + $part)`);
+}
+
+global proc AnimTurntableSetup(string $parent, int $forceFactorySettings)
+{
+    turntableOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists animTurntableFrames`)
+        intSliderGrp -edit -value `optionVar -query animTurntableFrames` animTurntableFrames;
+    if (`radioButtonGrp -exists animTurntableDirectionBtn`)
+        radioButtonGrp -edit -select `optionVar -query animTurntableDirection` animTurntableDirectionBtn;
+}
+
+global proc AnimTurntableCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists animTurntableFrames`)
+        optionVar -intValue animTurntableFrames `intSliderGrp -query -value animTurntableFrames`;
+    if (`radioButtonGrp -exists animTurntableDirectionBtn`)
+        optionVar -intValue animTurntableDirection `radioButtonGrp -query -select animTurntableDirectionBtn`;
+
+    if ($doIt) {
+        performAnimTurntable(0);
+        addToRecentCommandQueue "performAnimTurntable 0" "Animation Turntable";
+    }
+}
+
+proc animTurntableOptionBox()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("AnimTurntable");
+    setUITemplate -pushTemplate DefaultTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true`;
+    intSliderGrp -label "Number of frames" -value 24 -minValue 1 -maxValue 30000 animTurntableFrames;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Turntable direction"
+        -label1 "Clockwise" -label2 "Counter Clockwise" -select 1 animTurntableDirectionBtn;
+    setUITemplate -popTemplate;
+
+    string $callback = "AnimTurntableCallback " + $parent;
+    string $setup = "AnimTurntableSetup " + $parent;
+    button -edit -label "Apply Turntable" -command ($callback + " 1") (getOptionBoxApplyBtn());
+    button -edit -label "Apply and Close" (getOptionBoxApplyAndCloseBtn());
+    button -edit -command ($callback + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ($setup + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Anim Turntable");
+    setOptionBoxHelpTag("AnimTurntable");
+    AnimTurntableSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string animTurntableText()
+{
+    turntableOptions(0);
+    return "animTurntableCommand " + `optionVar -query animTurntableFrames`
+        + " " + `optionVar -query animTurntableDirection`;
+}
+
+// 0 runs the turntable, 1 opens the option box, 2 only returns the command.
+global proc string performAnimTurntable(int $option)
+{
+    string $cmd = "";
+    if ($option == 1) {
+        animTurntableOptionBox();
+    } else {
+        turntableOptions(0);
+        $cmd = `animTurntableText`;
+        if ($option == 0)
+            eval $cmd;
+    }
+    return $cmd;
+}

@@ -1,0 +1,57 @@
+// AEvectorExtrudeTemplate: the vector extrude page with its extrusion and front bevel controls.
+
+global proc AEvectorExtrudeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Extrude") -collapse 1;
+	editorTemplate -addControl "enableExtrusion";
+	editorTemplate -addControl "offsetExtrudeAsFraction";
+	editorTemplate -addControl "extrudeDistance";
+	editorTemplate -addControl "extrudeDivisions";
+	editorTemplate -addControl "extrudeOffset";
+	editorTemplate -callCustom "createTypeFalloffCurve" "editTypeFalloffCurve" "extrudeCurve";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Front Bevel") -collapse 1;
+	editorTemplate -addControl "enableFrontBevel";
+	editorTemplate -addControl "offsetFrontBevelAsFraction";
+	editorTemplate -addControl "bevelDistance";
+	editorTemplate -addControl "bevelOffset";
+	editorTemplate -addControl "bevelDivisions";
+	editorTemplate -callCustom "createTypeFalloffCurve" "editTypeFalloffCurve" "frontBevelCurve";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "enableBackBevel";
+	editorTemplate -suppress "rearBevelUsesFront";
+	editorTemplate -suppress "offsetBackBevelAsFraction";
+	editorTemplate -suppress "backBevelDistance";
+	editorTemplate -suppress "backBevelOffset";
+	editorTemplate -suppress "backBevelDivisions";
+	editorTemplate -suppress "deleteCaps";
+	editorTemplate -addControl "keepFacesTogether";
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -suppress "frozen";
+	editorTemplate -suppress "input";
+	editorTemplate -suppress "weightList";
+	editorTemplate -suppress "envelope";
+	editorTemplate -suppress "map64BitIndices";
+	editorTemplate -suppress "animationMode";
+	editorTemplate -suppress "grouping";
+	editorTemplate -suppress "outComponents";
+	editorTemplate -suppress "backBevelCurve";
+	editorTemplate -suppress "outerBevelCurve";
+	editorTemplate -suppress "bevelStyle";
+	editorTemplate -suppress "groupIds";
+	editorTemplate -suppress "outputMesh";
+	editorTemplate -suppress "enablePlanarCapUVs";
+	editorTemplate -suppress "inputMesh";
+	editorTemplate -suppress "outerBevelDistance";
+	editorTemplate -suppress "outerBevelDivisions";
+	editorTemplate -suppress "frontBevelAdaptivity";
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -suppress "extrudeDistancePP";
+	editorTemplate -suppress "extrudeDistanceScalePP";
+	editorTemplate -suppress "enableOuterBevel";
+	editorTemplate -suppress "vertsPerChar";
+	editorTemplate -endScrollLayout;
+}

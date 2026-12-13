@@ -1,0 +1,9 @@
+// AEHIKSolverNodeTemplate: the Attribute Editor page of the AEHIKSolverNodeTemplate node, built from the shared page helper.
+global proc AEHIKSolverNodeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("HIK Solver Attributes", 0);
+	AEtHide({"InputActive", "SNS", "LowLOD", "InputRelaxStance", "InputStance", "InputCharacterDefinition", "InputCharacterState", "OutputCharacterState", "InputEffectorState", "InputPropertySetState", "SolverMode"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

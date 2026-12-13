@@ -1,0 +1,13 @@
+// updateCutViewVisibility: shows or hides the Cut View to match the animation context manager.
+
+global proc updateCutViewVisibility()
+{
+	int $visible = 0;
+	if (`exists animContextManager`)
+		catchQuiet($visible = `animContextManager -query -hasContext` && `animContextManager -query -enable`);
+	int $shown = 0;
+	if (`exists isCutViewVisible`)
+		catchQuiet($shown = isCutViewVisible());
+	if ($visible != $shown && `exists setCutViewVisible`)
+		catchQuiet(`setCutViewVisible($visible)`);
+}
