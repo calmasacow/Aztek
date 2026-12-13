@@ -26,7 +26,8 @@ Complete rewrite: never copy, fork or wrap 2.0 code into 1.0. Write every 1.0 cl
 manifest and the 1.0 tests. A private 1.0 helper module is original code, not a renamed copy of a 2.0 module.
 
 Parallel local work: run every cargo and test command through `tools/ci/limited-cargo.sh` with a distinct
-`AZTEK_CPU_SET` of 2-4 cores per agent. It caps the address space at 12 GB, build jobs at 2 and test threads at 1. Run
+`AZTEK_CPU_SET` of 2-4 cores per agent, the agent's core pool from "Multi-agent work and core pools" below. It caps
+the address space at 12 GB, build jobs at 2 and test threads at 1. Run
 one test binary at a time; never run `cargo test --workspace` while another agent is building.
 
 Read `docs/openmaya_1_0/MIGRATION_PLAN.md` before touching either surface. If a task seems to require 2.0 work, stop
@@ -56,6 +57,31 @@ Never assume `gh` is installed. If it is missing:
 
 When `gh` is unavailable, do the work through the GitHub REST API with the credentials already configured
 (the git credential helper), not by downloading tools.
+
+## Multi-agent work and core pools
+
+Work may be split between one orchestrator, the main agent acting for the user, and several subagents. The
+orchestrator plans, splits, assigns, reviews and merges; a subagent takes one bounded task and reports back. The user
+may set the pools directly.
+
+- Every active agent, the orchestrator included, gets its own pool of CPU cores: the list `taskset -c` takes, such as
+  `5,13,21,29`. The pool's size caps that agent's build threads. The orchestrator chooses each pool's size and
+  cores from the machine's capacity and current load (`nproc`, `uptime`, `ps -eo psr,pcpu,comm --sort=-pcpu`), leaving
+  headroom for the user's own work. A subagent never chooses, enlarges or borrows a pool.
+- No two pools intersect while both agents are active. If they would, the orchestrator changes one pool before the
+  work starts. Never share a core to fit in another agent: reduce the number of agents or the pool sizes.
+- Every CPU-heavy command runs inside the pool, with its parallelism capped by the pool size. In this repository,
+  Cargo goes through the wrapper with the pool as `AZTEK_CPU_SET`:
+  `AZTEK_CPU_SET=5,13,21,29 tools/ci/limited-cargo.sh test -p aztek_scene --test clip_edits`. Other tools take
+  `taskset -c` directly, with `-j <n>` matching the pool size:
+  `taskset -c 5,13,21,29 cmake --build build --target aztek -j 4`. Reading, editing, API calls and waiting do not need
+  the pool. A tool that ignores CPU affinity is reported, not run unrestricted.
+- An agent that was given no pool uses one core and asks for a pool before any parallel build.
+- A subagent may spawn its own subagents only when the orchestrator allows it, and reserves their pools inside its own
+  pool. Each agent records its pool and build commands in its task notes and handoff; a finished or stopped agent
+  releases its pool after its last CPU-heavy command.
+- A core pool does not make two edits to the same file safe. Shared files and serialisation follow
+  `docs/MEL_PARITY_ORCHESTRATION.md`, section 9.
 
 ## Claiming gate (mandatory, every issue, every time)
 
