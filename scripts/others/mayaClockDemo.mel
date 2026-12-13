@@ -1,0 +1,42 @@
+// mayaClockDemo: the clock built from a device server and three cylinder hands. A build without the device
+// commands reports that the server cannot start.
+
+proc int clockServer(string $device, string $server)
+{
+	int $ok = 1;
+	catchQuiet($ok = initDataServer($device, $server, "localhost", "", "", 2));
+	return $ok;
+}
+
+proc string makeClockHand(float $width, float $length)
+{
+	string $hand[] = `cylinder -axis 0 1 0`;
+	scale -absolute $width $length $width $hand[0];
+	select -replace ($hand[0] + ".rotatePivot");
+	xform -relative -translation 0 (-$length) 0;
+	select -replace $hand[0];
+	xform -relative -translation 0 $length 0;
+	select -clear;
+	return $hand[0];
+}
+
+global proc string mayaClockDemo()
+{
+	string $device = "clock";
+	string $server = "clockServer";
+	if (clockServer($device, $server) != 0) {
+		error "Could not start the clock's data server.";
+		return "";
+	}
+	string $second = makeClockHand(0.1, 6);
+	string $minute = makeClockHand(0.25, 6);
+	string $hour = makeClockHand(0.5, 4);
+	rename $second "second_hand";
+	rename $minute "minute_hand";
+	rename $hour "hour_hand";
+	if (`exists attachDeviceAttr`) {
+		for ($pair in { {"seconds", "second_hand"}, {"minutes", "minute_hand"}, {"hours", "hour_hand"} })
+			catchQuiet(`attachDeviceAttr -device $device -axis $pair[0] ($pair[1] + ".rotateZ")`);
+	}
+	return $server;
+}

@@ -1,0 +1,23 @@
+// updateFileTextures: reloads the file textures whose path ends with the given file's directories.
+
+global proc updateFileTextures(string $filename)
+{
+	string $wanted[];
+	int $wantedCount = `tokenize $filename "/" $wanted`;
+	string $textures[] = `ls -type file`;
+	for ($texture in $textures) {
+		string $current = "";
+		catchQuiet($current = `getAttr ($texture + ".fileTextureName")`);
+		string $parts[];
+		int $count = `tokenize $current "/" $parts`;
+		int $shared = $wantedCount < $count ? $wantedCount : $count;
+		int $match = 1;
+		for ($i = 1; $i <= $shared; $i++)
+			if ($wanted[$wantedCount - $i] != $parts[$count - $i]) {
+				$match = 0;
+				break;
+			}
+		if ($match)
+			catchQuiet(`setAttr -type "string" ($texture + ".fileTextureName") $current`);
+	}
+}

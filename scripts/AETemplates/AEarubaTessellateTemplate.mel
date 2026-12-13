@@ -1,0 +1,12 @@
+// AEarubaTessellateTemplate: the Attribute Editor page of the AEarubaTessellateTemplate node, built from the shared page helper.
+global proc AEarubaTessellateTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Aruba Tessellate History", 0);
+	string $inputSurface = "Input Surface";
+	editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+	AEtRows({"chordalDeviation", "minChordLength", "maxChordLength", "sampleType", "adaptive", "samples", "normalTolerance"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

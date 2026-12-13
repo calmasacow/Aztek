@@ -1,0 +1,52 @@
+// performStackedCurves: the Stacked Curves option box, its callbacks and its action.
+
+proc stackedCurvesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Animation.Stacked Curves" -intValue stackedCurvesAllSelected 1;
+}
+
+global proc string stackedCurvesOptions(string $graphEd)
+{
+	return " -allSelected " + (`optionVar -query stackedCurvesAllSelected`) + " -graphEd " + $graphEd;
+}
+
+global proc string stackedCurvesWidgets(string $tabLayout)
+{
+	return "stackedCurvesLayout";
+}
+
+global proc string stackedCurvesAssembleCmd(string $graphEd)
+{
+	return "StackedCurves" + stackedCurvesOptions($graphEd);
+}
+
+global proc stackedCurvesSetup(string $parent, int $forceFactorySettings)
+{
+	stackedCurvesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true stackedCurvesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query stackedCurvesAllSelected` stackedCurvesAllCB;
+	setParent ..;
+}
+
+global proc stackedCurvesCallback(string $parent, int $doIt, string $graphEd)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists stackedCurvesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 stackedCurvesAllCB`);
+		optionVar -intValue stackedCurvesAllSelected $all;
+	}
+}
+
+global proc string performStackedCurves(int $action, string $graphEd)
+{
+	stackedCurvesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = stackedCurvesAssembleCmd($graphEd);
+		catchQuiet(`eval($command)`);
+	}
+	return stackedCurvesOptions($graphEd);
+}

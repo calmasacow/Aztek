@@ -1,0 +1,125 @@
+// performPoseMirror: the Pose Editor's Mirror option box. It mirrors pose interpolators or their poses across the
+// character's symmetry axis.
+
+proc performPoseMirror_options(int $force)
+{
+    optionVar -init $force -category "Pose Editor.Mirror"
+        -iv poseEditorFlipTgtSymmetryAxis 1 -iv poseEditorStoreSymmetrySeamEdges 1;
+}
+
+proc performPoseMirror_sourceTargetOptions(int $force)
+{
+    optionVar -init $force -category "Pose Editor.Mirror"
+        -sv poseMirrorSearchForOptVar "" -sv poseMirrorReplaceWithOptVar "";
+}
+
+global proc poseMirrorSetup(string $parent, int $forceFactorySettings)
+{
+    performPoseMirror_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query poseEditorFlipTgtSymmetryAxis` poseMirrorAxisRadio;
+    checkBoxGrp -edit -value1 `optionVar -query poseEditorStoreSymmetrySeamEdges` poseMirrorStoreEdgesBox;
+}
+
+global proc poseMirrorCallback(string $parent, int $doIt, int $selectionType)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue poseEditorFlipTgtSymmetryAxis `radioButtonGrp -query -select poseMirrorAxisRadio`;
+    optionVar -intValue poseEditorStoreSymmetrySeamEdges `checkBoxGrp -query -value1 poseMirrorStoreEdgesBox`;
+    if ($doIt)
+        performPoseMirror 0 $selectionType;
+}
+
+global proc poseMirrorSourceTargetSetup(string $parent, int $forceFactorySettings)
+{
+    performPoseMirror_sourceTargetOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    textFieldGrp -edit -text `optionVar -query poseMirrorSearchForOptVar` poseMirrorSearchField;
+    textFieldGrp -edit -text `optionVar -query poseMirrorReplaceWithOptVar` poseMirrorReplaceField;
+}
+
+global proc poseMirrorSourceTargetCallback(string $parent, int $doIt, int $selectionType)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -stringValue poseMirrorSearchForOptVar `textFieldGrp -query -text poseMirrorSearchField`;
+    optionVar -stringValue poseMirrorReplaceWithOptVar `textFieldGrp -query -text poseMirrorReplaceField`;
+    if ($doIt)
+        performPoseMirror 0 $selectionType;
+}
+
+global proc string assemblePoseMirrorCmd(int $selectionType)
+{
+    performPoseMirror_options(0);
+    performPoseMirror_sourceTargetOptions(0);
+    string $tpls[];
+    if (`exists getPoseEditorTreeviewSelection`)
+        catchQuiet($tpls = `getPoseEditorTreeviewSelection 1`);
+    if (size($tpls) == 0 && `optionVar -exists poseMirrorInterpolators`)
+        $tpls = stringToStringArray(`optionVar -query poseMirrorInterpolators`, ",");
+    if (size($tpls) == 0)
+        return "";
+    string $source = `optionVar -query poseMirrorSearchForOptVar`;
+    string $target = `optionVar -query poseMirrorReplaceWithOptVar`;
+    int $axis = `optionVar -query poseEditorFlipTgtSymmetryAxis`;
+    int $store = `optionVar -query poseEditorStoreSymmetrySeamEdges`;
+    string $cmd = "";
+    for ($tpl in $tpls) {
+        string $poses[];
+        if (`exists poseInterpolatorPoseNames`)
+            catchQuiet($poses = `poseInterpolatorPoseNames $tpl`);
+        string $poseList = "{}";
+        if (size($poses) > 0)
+            $poseList = "{\"" + stringArrayToString($poses, "\", \"") + "\"}";
+        $cmd = "poseInterpolatorMirror " + $tpl + " " + $poseList + " " + $source + " " + $target
+            + " 1 " + $axis + " " + $store;
+    }
+    return $cmd;
+}
+
+proc performPoseMirror_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("poseMirror");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true poseMirrorOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Mirror axis" -labelArray3 "X" "Y" "Z" poseMirrorAxisRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Store symmetry seam edges" poseMirrorStoreEdgesBox;
+    textFieldGrp -label "Search for" poseMirrorSearchField;
+    textFieldGrp -label "Replace with" poseMirrorReplaceField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Mirror" -command ("poseMirrorCallback " + $parent + " 1 0") (getOptionBoxApplyBtn());
+    button -edit -command ("poseMirrorCallback " + $parent + " 0 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("poseMirrorSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Options");
+    setOptionBoxHelpTag("PoseMirror");
+    eval("poseMirrorSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 mirrors, 1 opens the option box, 2 only returns the command.
+global proc string performPoseMirror(int $action, int $selectionType)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `assemblePoseMirrorCmd($selectionType)`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            performPoseMirror_UI();
+            break;
+        case 2:
+            $cmd = `assemblePoseMirrorCmd($selectionType)`;
+            break;
+    }
+    return $cmd;
+}

@@ -1,0 +1,7 @@
+// nearestPointOnMeshInitStrings: registers the nearest point on mesh plug-in's localized strings.
+
+global proc nearestPointOnMeshInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("nearestPointOnMesh", "nearestPointOnMesh.pres.mel")`);
+}

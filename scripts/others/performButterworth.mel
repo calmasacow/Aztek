@@ -120,3 +120,48 @@ global proc string performButterworth(int $action, string $selectionConnection)
         evalEcho $cmd;
     return $cmd;
 }
+
+// Interactive preview: the box's controls can update the tool as they move, and the Apply button is off while it is
+// active because the tool itself applies the change.
+
+global proc int butterworthPreviewToolActive()
+{
+    int $active = 0;
+    catchQuiet($active = (`currentCtx` == "filterButterworthCtx"));
+    return $active;
+}
+
+global proc butterworthPreviewInit(int $state)
+{
+    keySetOptionPreviewInit("butterworth", $state);
+    string $callback = $state ? "butterworthPreviewUpdate" : "";
+    if (`floatFieldGrp -exists butterworthCutoffFrequencyField`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback butterworthCutoffFrequencyField;
+    if (`floatFieldGrp -exists butterworthSamplingRateField`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback butterworthSamplingRateField;
+    string $apply = getOptionBoxApplyBtn();
+    if ($apply != "")
+        button -edit -enable (!$state) $apply;
+}
+
+global proc butterworthPreviewEnable()
+{
+    butterworthPreviewInit(1);
+    butterworthPreviewUpdate();
+    if (`exists setToolTo`)
+        catchQuiet(`setToolTo filterButterworthCtx`);
+}
+
+global proc butterworthPreviewUpdate()
+{
+    global string $gOptionBox;
+    string $parent = $gOptionBox;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    catchQuiet(`butterworthCallback $parent false "" 0`);
+}
+
+global proc butterworthPreviewDisable()
+{
+    butterworthPreviewInit(0);
+}

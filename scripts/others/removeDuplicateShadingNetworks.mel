@@ -1,0 +1,71 @@
+// removeDuplicateShadingNetworks: collapses shading groups whose networks are identical, keeping the
+// earlier-named group and moving its geometry.
+
+proc string shadingNetworkKey(string $engine)
+{
+	string $shaders[] = `listConnections -source true -destination false ($engine + ".surfaceShader")`;
+	if (size($shaders) == 0)
+		return "";
+	string $key = `nodeType $shaders[0]`;
+	for ($attr in {"color", "transparency", "fileTextureName", "outColor", "incandescence"}) {
+		if (`objExists ($shaders[0] + "." + $attr)`) {
+			string $text = "";
+			float $values[] = {};
+			if (catchQuiet($values = `getAttr ($shaders[0] + "." + $attr)`)) {
+				string $plain = "";
+				if (!catchQuiet($plain = `getAttr ($shaders[0] + "." + $attr)`))
+					$text = $plain;
+			} else {
+				for ($value in $values)
+					$text += $value + " ";
+			}
+			$key += $attr + "=" + $text;
+		}
+	}
+	string $upstream[] = `listConnections -source true -destination false $shaders[0]`;
+	for ($node in $upstream)
+		$key += "|" + `nodeType $node`;
+	return $key;
+}
+
+global proc int removeDuplicateShadingNetworks(int $selected)
+{
+	int $deleted = 0;
+	string $engines[] = `ls -type shadingEngine`;
+	string $readOnly[] = { "initialParticleSE", "initialShadingGroup" };
+	$engines = stringArrayRemove($readOnly, $engines);
+	string $keepAtEnd[];
+	if ($selected) {
+		string $selection[] = `ls -selection`;
+		if (size($selection) == 0)
+			error "Select a shader to remove the duplicate networks of.";
+		string $chosen[] = `ls -selection -type shadingEngine`;
+		if (size($chosen) == 0) {
+			string $connected[] = `listConnections $selection`;
+			$chosen = stringArrayRemoveDuplicates(`ls -type shadingEngine $connected`);
+		}
+		if (size($chosen) == 0)
+			error "Select a shader or an object with a shader.";
+		$engines = stringArrayRemove($chosen, $engines);
+		$keepAtEnd = $chosen;
+	}
+	$engines = stringArrayCatenate($engines, $keepAtEnd);
+
+	string $keys[];
+	for ($engine in $engines)
+		$keys[size($keys)] = shadingNetworkKey($engine);
+	for ($i = size($engines) - 1; $i >= 0; $i--) {
+		if ($keys[$i] == "")
+			continue;
+		for ($j = $i - 1; $j >= 0; $j--) {
+			if ($keys[$j] != $keys[$i] || !`objExists $engines[$i]` || !`objExists $engines[$j]`)
+				continue;
+			string $members[] = `sets -query $engines[$i]`;
+			for ($member in $members)
+				catchQuiet(`sets -edit -forceElement $engines[$j] $member`);
+			$deleted++;
+			break;
+		}
+	}
+	return $deleted;
+}

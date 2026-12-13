@@ -1,10 +1,5 @@
-// prefWnd: opens the Preferences window (Aztek's own, the PreferencesWindow runtime command). The window opens on the
-// page it last showed: $whichTab is not used to pick one yet.
-
+// Legacy entry point retained for scripts that still call it.
 global proc prefWnd(string $whichTab)
 {
-    if (`exists PreferencesWindow`)
-        eval "PreferencesWindow";
-    else
-        warning "prefWnd: the Preferences window is only there when Aztek runs with its interface.";
+    warning "prefWnd is obsolete. Use PreferencesWindow to open Preferences.";
 }

@@ -1,0 +1,50 @@
+// doBlendShape: creates or edits a blend shape and swaps two of its targets.
+
+proc string targetAttribute(string $target)
+{
+	string $parts[];
+	tokenize $target "." $parts;
+	return size($parts) > 1 ? $parts[size($parts) - 1] : $target;
+}
+
+global proc int findBlendShapeConn(string $blendShapeNode, string $plugs[])
+{
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -source false -destination true -plugs true $blendShapeNode`);
+	for ($plug in $connections)
+		$plugs[size($plugs)] = $plug;
+	return size($plugs);
+}
+
+global proc int swapBlendShapeTargets(int $blendShapeIndex, string $blendShapeNode,
+	string $target1, string $target2)
+{
+	if (!`objExists $blendShapeNode`)
+		return 0;
+	string $first = targetAttribute($target1);
+	string $second = targetAttribute($target2);
+	float $firstWeight = 0.0;
+	float $secondWeight = 0.0;
+	catchQuiet($firstWeight = `getAttr ($blendShapeNode + "." + $first)`);
+	catchQuiet($secondWeight = `getAttr ($blendShapeNode + "." + $second)`);
+	catchQuiet(`setAttr ($blendShapeNode + "." + $first) $secondWeight`);
+	catchQuiet(`setAttr ($blendShapeNode + "." + $second) $firstWeight`);
+	return 1;
+}
+
+global proc doBlendShape(int $mode, int $tween, int $top, int $blendShapeIndex,
+	string $blendShapeNode, int $targetType, string $targetNode, float $targetWeight,
+	int $deleteTarget)
+{
+	if ($blendShapeNode == "") {
+		string $selection[] = `ls -selection`;
+		string $targets[] = `ls -selection -type mesh`;
+		if (size($selection) >= 2 && `exists blendShape`)
+			catchQuiet(`blendShape -name blendShape1 $targets`);
+		return;
+	}
+	if (`objExists $blendShapeNode` && $targetWeight >= 0.0) {
+		string $attribute = targetAttribute($targetNode);
+		catchQuiet(`setAttr ($blendShapeNode + "." + $attribute) $targetWeight`);
+	}
+}

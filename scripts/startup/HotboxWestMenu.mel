@@ -1,0 +1,16 @@
+// HotboxWestMenu: the selection mask shortcuts on the west side of the hotbox.
+
+global proc HotboxWestMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -rp "N" -label "NURBS Mask" -command "if (`exists setSelectMode`) setSelectMode nurbsModeling NURBS;";
+	menuItem -rp "NE" -label "Hierarchy" -command "if (`exists setSelectMode`) setSelectMode hierarchy Hierarchy;";
+	menuItem -rp "E" -label "Animation Mask" -command "if (`exists setSelectMode`) setSelectMode animation Animation;";
+	menuItem -rp "SE" -label "Deformations Mask" -command "if (`exists setSelectMode`) setSelectMode deformations Deformations;";
+	menuItem -rp "S" -label "Dynamics Mask" -command "if (`exists setSelectMode`) setSelectMode dynamics Dynamics;";
+	menuItem -rp "SW" -label "Polygons Mask" -command "if (`exists setSelectMode`) setSelectMode polyModeling Polygons;";
+	menuItem -rp "W" -label "Rendering Mask" -command "if (`exists setSelectMode`) setSelectMode rendering Rendering;";
+	menuItem -rp "NW" -label "Object/Components" -command "if (`exists setSelectMode`) setSelectMode objects Objects;";
+}

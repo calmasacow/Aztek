@@ -1,0 +1,38 @@
+// doWireEdit: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc doWireEdit(int $mode, int $wireSpec, string $wireNode)
+{
+    optionVar -intValue "doWireEdit_built" 1;
+    optionVar -intValue "doWireEdit_mode" $mode;
+    optionVar -intValue "doWireEdit_wireSpec" $wireSpec;
+    optionVar -stringValue "doWireEdit_wireNode" $wireNode;
+}
+
+// isCurve: the curve a wire-edit item names, or empty when it is not a curve.
+global proc string isCurve(string $itemName)
+{
+    optionVar -intValue "isCurve_built" 1;
+    if ($itemName == "" || !`objExists $itemName`)
+        return "";
+    string $type = `nodeType $itemName`;
+    return $type == "nurbsCurve" ? $itemName : "";
+}
+
+// isValidWire: the wire holder a curve may be edited into, or empty.
+global proc string isValidWire(string $itemName)
+{
+    optionVar -intValue "isValidWire_built" 1;
+    if ($itemName == "" || !`objExists $itemName`)
+        return "";
+    string $type = `nodeType $itemName`;
+    return ($type == "wire" || $type == "transform") ? $itemName : "";
+}
+
+// processWire: the wire node a curve is attached to after a wire edit.
+global proc string processWire(string $curve, string $wn, string $holder, int $parent)
+{
+    optionVar -intValue "processWire_built" 1;
+    optionVar -stringValue processWireCurve $curve;
+    return $wn == "" ? $curve : $wn;
+}

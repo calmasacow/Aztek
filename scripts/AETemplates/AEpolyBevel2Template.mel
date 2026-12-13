@@ -1,0 +1,45 @@
+// Poly bevel 2 page: bevel, UV and cleanup sections. The compatibility
+// switch hides the UV assignment choice when the older algorithm is on.
+
+proc int aePolyBevelAttr(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc checkPolyBevelCompatibilityMode(string $nodeName)
+{
+    int $legacy = `aePolyBevelAttr($nodeName, "useLegacyBevelAlgorithm")`;
+    editorTemplate -dimControl $nodeName "uvAssignment" ($legacy != 0);
+}
+
+global proc AEpolyBevel2Template(string $nodeName)
+{
+    if (!`exists checkPolyBevelOffsetAsFraction`)
+        source AEpolyBevelTemplate;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Bevel History" -collapse 0;
+    editorTemplate -addControl "offsetAsFraction" "checkPolyBevelOffsetAsFraction";
+    editorTemplate -addControl "worldSpace";
+    for ($attr in {"offset", "fraction", "segments", "smoothingAngle"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addControl "autoFit" "checkPolyBevelAutoFit";
+    editorTemplate -addControl "roundness";
+    editorTemplate -addControl "useLegacyBevelAlgorithm" "checkPolyBevelCompatibilityMode";
+    editorTemplate -label "UV Assignment" -addControl "uvAssignment";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Cleanup" -collapse 1;
+    editorTemplate -label "Subdivide Ngons" -addControl "fillNgons";
+    for ($attr in {"miteringAngle", "angleTolerance"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addControl "mergeVertices" "checkPolyBevelMergeVertices";
+    editorTemplate -label "Merge Tolerance" -addControl "mergeVertexTolerance";
+    editorTemplate -endLayout;
+
+    editorTemplate -suppress "maya2015";
+    AEpolyModifierInclude $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

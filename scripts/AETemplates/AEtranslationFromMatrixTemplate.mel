@@ -1,0 +1,11 @@
+// AEtranslationFromMatrixTemplate: the translationfrommatrix node page.
+
+global proc AEtranslationFromMatrixTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Translation From Matrix Attributes") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

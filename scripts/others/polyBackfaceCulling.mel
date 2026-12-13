@@ -1,0 +1,52 @@
+// polyBackfaceCulling: the Backface Culling option box, its callbacks and its action.
+
+proc polyBackfaceCullingSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Backface Culling" -intValue polyBackfaceCullingAllSelected 1;
+}
+
+proc string polyBackfaceCullingOptions()
+{
+	return " -allSelected " + (`optionVar -query polyBackfaceCullingAllSelected`);
+}
+
+proc string polyBackfaceCullingHelp()
+{
+	return "Backface Culling";
+}
+
+proc string polyBackfaceCullingAssembleCmd()
+{
+	return "polyBackfaceCulling" + polyBackfaceCullingOptions();
+}
+
+global proc polyBackfaceCullingSetup(string $parent, int $forceFactorySettings)
+{
+	polyBackfaceCullingSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyBackfaceCullingLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyBackfaceCullingAllSelected` polyBackfaceCullingAllCB;
+	setParent ..;
+}
+
+global proc polyBackfaceCullingCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyBackfaceCullingAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyBackfaceCullingAllCB`);
+		optionVar -intValue polyBackfaceCullingAllSelected $all;
+	}
+}
+
+global proc string polyBackfaceCulling(int $action)
+{
+	polyBackfaceCullingSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyBackfaceCullingAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyBackfaceCullingOptions();
+}

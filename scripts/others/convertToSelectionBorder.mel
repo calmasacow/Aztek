@@ -1,0 +1,40 @@
+// convertToSelectionBorder: turns the selection into its border components (vertices or UVs) or its edges, then
+// selects them when asked. $compType 0 is vertices, 1 is UVs, anything else edges.
+
+global proc convertToSelectionBorder(int $compType, int $doSelect, string $borderComps[], string $containedFaces[])
+{
+	string $selection[] = `ls -selection`;
+	$containedFaces = `polyListComponentConversion -ff -fv -fe -fuv -fvf -tf -internal $selection`;
+	if (size($containedFaces) == 0)
+		$containedFaces = `polyListComponentConversion -ff -fv -fe -fuv -fvf -tf $selection`;
+	if (size($containedFaces) == 0)
+		return;
+	$borderComps = `polyListComponentConversion -ff -te -border $containedFaces`;
+	if ($compType == 0)
+		$borderComps = `polyListComponentConversion -fe -tv $borderComps`;
+	else if ($compType == 1)
+		$borderComps = `polyListComponentConversion -fe -tuv $borderComps`;
+	if (!$doSelect)
+		return;
+	int $objectMode = 0;
+	catchQuiet($objectMode = `selectMode -query -object`);
+	if ($objectMode) {
+		catchQuiet(`selectType -objectComponentMode true -affectLastComponent false`);
+		if ($compType == 0)
+			catchQuiet(`selectType -objectComponentMode true -polymeshVertex true`);
+		else if ($compType == 1)
+			catchQuiet(`selectType -objectComponentMode true -polymeshUV true`);
+		else
+			catchQuiet(`selectType -objectComponentMode true -polymeshEdge true`);
+	} else {
+		catchQuiet(`selectType -affectLastComponent false`);
+		if ($compType == 0)
+			catchQuiet(`selectType -polymeshVertex true`);
+		else if ($compType == 1)
+			catchQuiet(`selectType -polymeshUV true`);
+		else
+			catchQuiet(`selectType -polymeshEdge true`);
+	}
+	if (size($borderComps) > 0)
+		select $borderComps;
+}

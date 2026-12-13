@@ -1,0 +1,123 @@
+// performTextureSmudgeOptions: the UV Smudge tool options. The function, effect, radius, pressure and mouse-button
+// choices are kept in optionVars and pushed to the texSmudgeUVContext.
+
+proc performTextureSmudgeOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Texture Smudge"
+        -iv textureSmudgeBoxMiddleButton 0
+        -fv textureSmudgeBoxPressure 0.0
+        -fv textureSmudgeBoxSmudgeSize 1.0
+        -sv textureSmudgeBoxEffectType "smudge"
+        -sv textureSmudgeBoxFunctionType "normal";
+}
+
+proc string performTextureSmudgeOptions_effectMel(string $ui)
+{
+    return `tolower $ui`;
+}
+
+global proc tvSmudgeToolCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue textureSmudgeBoxMiddleButton `checkBoxGrp -query -value1 textureSmudgeBoxMiddleButton`;
+    optionVar -floatValue textureSmudgeBoxPressure `floatSliderGrp -query -value textureSmudgeBoxPressure`;
+    optionVar -floatValue textureSmudgeBoxSmudgeSize `floatSliderGrp -query -value textureSmudgeBoxSmudgeSize`;
+    optionVar -stringValue textureSmudgeBoxEffectType
+        `performTextureSmudgeOptions_effectMel (`optionMenuGrp -query -value textureSmudgeBoxEffectType`)`;
+    optionVar -stringValue textureSmudgeBoxFunctionType
+        `performTextureSmudgeOptions_effectMel (`optionMenuGrp -query -value textureSmudgeBoxFunctionType`)`;
+    if ($doIt)
+        tvSmudgeToolRefresh($parent);
+}
+
+global proc tvSmudgeToolRefresh(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists texSmudgeUVSuperContext`)
+        setToolTo texSmudgeUVSuperContext;
+    string $cmd = "texSmudgeUVContext -edit"
+        + " -functionType " + `optionVar -query textureSmudgeBoxFunctionType`
+        + " -effectType " + `optionVar -query textureSmudgeBoxEffectType`
+        + " -radius " + `optionVar -query textureSmudgeBoxSmudgeSize`
+        + " -pressure " + `optionVar -query textureSmudgeBoxPressure`
+        + " -smudgeIsMiddle " + `optionVar -query textureSmudgeBoxMiddleButton`
+        + " texSmudgeUVCtx";
+    optionVar -stringValue textureSmudgeLastCommand $cmd;
+    if (`exists texSmudgeUVContext`)
+        catchQuiet(eval($cmd));
+}
+
+global proc tvSmudgeToolSetup(string $parent, int $doIt)
+{
+    performTextureSmudgeOptions_options($doIt);
+    if ($parent != "")
+        setParent $parent;
+    if (`checkBoxGrp -exists textureSmudgeBoxMiddleButton`)
+        checkBoxGrp -edit -value1 `optionVar -query textureSmudgeBoxMiddleButton` textureSmudgeBoxMiddleButton;
+    if (`floatSliderGrp -exists textureSmudgeBoxPressure`)
+        floatSliderGrp -edit -value `optionVar -query textureSmudgeBoxPressure` textureSmudgeBoxPressure;
+    if (`floatSliderGrp -exists textureSmudgeBoxSmudgeSize`)
+        floatSliderGrp -edit -value `optionVar -query textureSmudgeBoxSmudgeSize` textureSmudgeBoxSmudgeSize;
+}
+
+proc string performTextureSmudgeOptions_command()
+{
+    return "texSmudgeUVContext -edit"
+        + " -functionType " + `optionVar -query textureSmudgeBoxFunctionType`
+        + " -effectType " + `optionVar -query textureSmudgeBoxEffectType`
+        + " -radius " + `optionVar -query textureSmudgeBoxSmudgeSize`
+        + " -pressure " + `optionVar -query textureSmudgeBoxPressure`
+        + " -smudgeIsMiddle " + `optionVar -query textureSmudgeBoxMiddleButton`
+        + " texSmudgeUVCtx";
+}
+
+proc performTextureSmudgeOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("texSmudgeUVContext");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true textureSmudgeOptions`;
+    optionMenuGrp -label "Effect type" textureSmudgeBoxEffectType;
+    menuItem -label "smudge"; menuItem -label "blur";
+    optionMenuGrp -label "Function type" textureSmudgeBoxFunctionType;
+    menuItem -label "normal"; menuItem -label "smear";
+    floatSliderGrp -label "Smudge size" -field true -minValue 0 -maxValue 10 textureSmudgeBoxSmudgeSize;
+    floatSliderGrp -label "Pressure" -field true -minValue 0 -maxValue 1 textureSmudgeBoxPressure;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Smudge with middle button" textureSmudgeBoxMiddleButton;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("tvSmudgeToolCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvSmudgeToolCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvSmudgeToolSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Texture Smudge Options");
+    setOptionBoxHelpTag("TextureSmudge");
+    eval("tvSmudgeToolSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies the tool settings, 1 opens the option box, 2 only returns the command.
+global proc string performTextureSmudgeOptions(int $action)
+{
+    performTextureSmudgeOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureSmudgeOptions_command`;
+            optionVar -stringValue textureSmudgeLastCommand $cmd;
+            if (`exists texSmudgeUVContext`)
+                catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureSmudgeOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureSmudgeOptions_command`;
+            break;
+    }
+    return $cmd;
+}

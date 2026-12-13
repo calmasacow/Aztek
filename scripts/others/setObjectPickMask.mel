@@ -1,0 +1,80 @@
+// setObjectPickMask: turns one group of object-pick masks on or off, the way the status line's
+// selection-mask menu does. The named masks are the reference's groups; a group only changes the
+// masks it lists, and the status line buttons follow when they exist.
+
+global proc setObjectPickMask(string $maskType, int $state)
+{
+    global string $gSelMarkerFilterTypeList[];
+    global string $gSelJointFilterTypeList[];
+    global string $gSelCurveFilterTypeList[];
+    global string $gSelSurfaceFilterTypeList[];
+    global string $gSelDeformerFilterTypeList[];
+    global string $gSelDynamicFilterTypeList[];
+    global string $gSelRenderingFilterTypeList[];
+    global string $gSelOtherFilterTypeList[];
+
+    string $selTypeName;
+
+    switch ($maskType) {
+        case "All":
+            selectType -allObjects $state;
+            for ($button in { "objSelHandleBtn", "objSelJointBtn", "objSelCurveBtn", "objSelSurfaceBtn",
+                              "objSelDeformBtn", "objSelDynamicBtn", "objSelRenderBtn" }) {
+                if (`control -exists $button`)
+                    iconTextCheckBox -edit -value $state $button;
+            }
+            break;
+
+        case "Marker":
+            for ($selTypeName in $gSelMarkerFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -handle $state -ikHandle $state;
+            break;
+
+        case "Joint":
+            for ($selTypeName in $gSelJointFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -joint $state;
+            break;
+
+        case "Curve":
+            for ($selTypeName in $gSelCurveFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            // The particle-paint strokes are a Maya Creator mask; this build has the stroke mask already.
+            selectType -nurbsCurve $state -cos $state -stroke $state;
+            break;
+
+        case "Surface":
+            for ($selTypeName in $gSelSurfaceFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -nurbsSurface $state -polymesh $state -subdiv $state -plane $state;
+            break;
+
+        case "Deformer":
+            for ($selTypeName in $gSelDeformerFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -lattice $state -cluster $state -sculpt $state -nonlinear $state;
+            break;
+
+        case "Dynamic":
+            for ($selTypeName in $gSelDynamicFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -particleShape $state -emitter $state -field $state -fluid $state
+                -hairSystem $state -follicle $state -nCloth $state -nRigid $state
+                -dynamicConstraint $state -spring $state -collisionModel $state
+                -rigidBody $state -rigidConstraint $state;
+            break;
+
+        case "Rendering":
+            for ($selTypeName in $gSelRenderingFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -light $state -camera $state -texture $state;
+            break;
+
+        case "Other":
+            for ($selTypeName in $gSelOtherFilterTypeList)
+                eval("selectType -byName \"" + $selTypeName + "\" " + $state);
+            selectType -ikEndEffector $state -locator $state -dimension $state;
+            break;
+    }
+}

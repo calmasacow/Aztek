@@ -29,6 +29,7 @@
 #include "uveditor.h"
 #include "toolsettings.h"
 #include "dopesheet.h"
+#include "traxeditor.h"
 #include "nodeeditor.h"
 #include "shelves.h"
 #include "editors.h"
@@ -2244,6 +2245,26 @@ void MainWindow::show_dope_sheet() {
     dope_window_->show();
     dope_window_->raise();
     dope_window_->activateWindow();
+}
+
+void MainWindow::show_trax_editor() {
+    if (!trax_window_) {
+        trax_window_ = new QWidget(this, editor_window_flags());
+        trax_window_->setWindowTitle("Trax Editor");
+        auto* l = new QVBoxLayout(trax_window_);
+        l->setContentsMargins(0, 0, 0, 0);
+        auto* editor = new TraxEditor(trax_window_);
+        connect(editor, &TraxEditor::open_editor, this, [this](const QString& which) {
+            if (which == "graph") show_graph_editor();
+            else if (which == "dope") show_dope_sheet();
+        });
+        l->addWidget(editor);
+        trax_window_->resize(1100, 480);
+    }
+    trax_window_->show();
+    trax_window_->raise();
+    trax_window_->activateWindow();
+    if (auto* ed = trax_window_->findChild<TraxEditor*>()) ed->refresh();
 }
 
 void MainWindow::show_set_driven_key() {

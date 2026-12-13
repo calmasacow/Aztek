@@ -1,0 +1,30 @@
+// toggleAEFilter: flip one Attribute Editor filter, or all of them, and refresh the open editor.
+global proc toggleAEFilter(string $nodeType, int $allTypes, int $action)
+{
+    string $types[] = `optionVar -query activeAEShowFilterTypes`;
+    if (size($types) == 0) return;
+    int $states[];
+    catchQuiet($states = `optionVar -query activeAEShowFilterStates`);
+    int $count = size($states);
+    int $show = ($count > 0) ? $states[0] : 1;
+    if ($allTypes || $nodeType == "") {
+        if ($show != $action) {
+            $show = !$show;
+            if (`menuItem -exists "OtherOnOff"`) catchQuiet(`menuItem -e -checkBox $show "OtherOnOff"`);
+        }
+    }
+    int $newStates[] = {$show};
+    for ($i = 1; $i < size($types); $i++) {
+        int $s = (($i < $count) ? $states[$i] : 1);
+        if (($allTypes || $types[$i] == $nodeType) && $s != $action) {
+            $s = !$s;
+            string $item = ($types[$i] + "OnOff");
+            if (`menuItem -exists $item`) catchQuiet(`menuItem -e -checkBox $s $item`);
+        }
+        $newStates[size($newStates)] = $s;
+    }
+    optionVar -iva activeAEShowFilterStates $newStates;
+    if (`exists "updateAEshowAllButton"`) catchQuiet(`updateAEshowAllButton`);
+    global string $gAEFocusNode;
+    if ($gAEFocusNode != "" && `exists "updateAE"`) catchQuiet(`updateAE $gAEFocusNode`);
+}

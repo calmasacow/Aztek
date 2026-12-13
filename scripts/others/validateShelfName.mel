@@ -1,0 +1,22 @@
+// validateShelfName: whether a new shelf tab name is allowed.
+
+global proc int validateShelfName(string $newName)
+{
+	if ($newName == "")
+		return 0;
+	string $bad = `match "[^0-9a-zA-Z_]" $newName`;
+	if ($bad != "")
+		return 0;
+	string $first = `substring $newName 1 1`;
+	if ($first != "" && `match "[0-9]" $first` != "")
+		return 0;
+	int $count = 0;
+	catchQuiet($count = `optionVar -query numShelves`);
+	for ($i = 1; $i <= $count; $i++) {
+		string $existing = "";
+		catchQuiet($existing = `optionVar -query ("shelfName" + $i)`);
+		if ($existing == $newName)
+			return 0;
+	}
+	return 1;
+}

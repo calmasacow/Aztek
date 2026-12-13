@@ -1,0 +1,93 @@
+// animImportOptions: the animation import option box and its help pictures and enable states.
+
+global proc int animImportOptions(string $parent, string $action, string $initialSettings,
+	string $resultCallback)
+{
+	if ($action == "post") {
+		if ($parent != "")
+			setParent $parent;
+		columnLayout -adjustableColumn true animMultiObjCol;
+			radioButtonGrp -numberOfRadioButtons 4 -label "Time Range" -label1 "Start"
+				-label2 "Start/End" -label3 "Current" -label4 "Clipboard" animTimeRange;
+			floatFieldGrp -label "Start Time" -value1 0.0 animStartTime;
+			floatFieldGrp -label "End Time" -value1 10.0 animEndTime;
+			intSliderGrp -label "Copies" -field true -min 1 -value 1 animCopies;
+			separator;
+			checkBoxGrp -label "Help Images" -numberOfCheckBoxes 1 -value1 false -label1 ""
+				-changeCommand1 "animImportHelpPictures" animHelpPictures;
+			radioButtonGrp -numberOfRadioButtons 3 -label "Clipboard Adjustment"
+				-label1 "Preserve" -label2 "Scale" -label3 "Fit" animAdjustment;
+			radioButtonGrp -numberOfRadioButtons 3 -label "Paste Method"
+				-label1 "Insert" -label2 "Replace" -label3 "Merge" animMethod;
+			radioButtonGrp -numberOfRadioButtons 2 -label "Replace Region"
+				-label1 "Time Range" -label2 "Entire Curve" animReplace;
+			checkBoxGrp -label "Connect" -label1 "" animConnect;
+		string $settings = $initialSettings;
+		if ($settings != "") {
+			string $entries[];
+			tokenize $settings ";" $entries;
+			for ($entry in $entries) {
+				string $parts[];
+				tokenize $entry "=" $parts;
+				if (size($parts) < 2)
+					continue;
+				if ($parts[0] == "targetTime" && `radioButtonGrp -exists animTimeRange`) {
+					int $target = $parts[1];
+					radioButtonGrp -edit -select $target animTimeRange;
+				} else if ($parts[0] == "copies" && `intSliderGrp -exists animCopies`) {
+					int $copyCount = $parts[1];
+					intSliderGrp -edit -value $copyCount animCopies;
+				} else if ($parts[0] == "pictures" && `checkBoxGrp -exists animHelpPictures`) {
+					int $pictureValue = $parts[1];
+					checkBoxGrp -edit -value1 $pictureValue animHelpPictures;
+				} else if ($parts[0] == "connect" && `checkBoxGrp -exists animConnect`) {
+					int $connectValue = $parts[1];
+					checkBoxGrp -edit -value1 $connectValue animConnect;
+				}
+			}
+		}
+		updateAnimImportOptionsEnable();
+		return 1;
+	}
+	if ($action == "query") {
+		string $options = "";
+		int $timeRange = 1;
+		catchQuiet($timeRange = `radioButtonGrp -query -select animTimeRange`);
+		$options += "targetTime=" + $timeRange;
+		int $copies = 1;
+		catchQuiet($copies = `intSliderGrp -query -value animCopies`);
+		$options += ";copies=" + $copies;
+		int $pictures = 0;
+		catchQuiet($pictures = `checkBoxGrp -query -value1 animHelpPictures`);
+		$options += ";pictures=" + $pictures;
+		int $connect = 0;
+		catchQuiet($connect = `checkBoxGrp -query -value1 animConnect`);
+		$options += ";connect=" + $connect;
+		catchQuiet(`eval($resultCallback + " \"" + $options + "\"")`);
+		return 1;
+	}
+	return 0;
+}
+
+global proc animImportHelpPictures()
+{
+	if (!`checkBoxGrp -exists animHelpPictures`)
+		return;
+	int $pictures = 0;
+	catchQuiet($pictures = `checkBoxGrp -query -value1 animHelpPictures`);
+	if (`picture -exists animHelpPicture`)
+		picture -edit -visible $pictures animHelpPicture;
+}
+
+global proc updateAnimImportOptionsEnable()
+{
+	if (!`radioButtonGrp -exists animTimeRange`)
+		return;
+	int $time = 1;
+	catchQuiet($time = `radioButtonGrp -query -select animTimeRange`);
+	if (`floatFieldGrp -exists animStartTime`)
+		floatFieldGrp -edit -enable ($time == 1 || $time == 2) animStartTime;
+	if (`floatFieldGrp -exists animEndTime`)
+		floatFieldGrp -edit -enable ($time == 2) animEndTime;
+	animImportHelpPictures();
+}

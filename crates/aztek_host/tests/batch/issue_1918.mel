@@ -1,0 +1,101 @@
+// The #1918 batch through the bundled scripts: the skin cluster and volume fog Attribute Editor templates,
+// the animation key and playback menus, the array mapper, the dynamics, polygon colour and polygon UV menus,
+// the render menu, the animation import options and layer integrity test, and the attribute paint sheets.
+
+string $files[] = {
+    "AEtransformSkinCluster",
+    "AEvolumeFogTemplate",
+    "AniKeyMenu",
+    "AniPlaybackMenu",
+    "ArrayMapperWnd",
+    "DynEffectsMenu",
+    "PolyColorsMenu",
+    "PolyTextureMenu",
+    "RenRenderMenu",
+    "animImportOptions",
+    "animLayerIntegrityTest",
+    "artAttrNClothProperties",
+    "artAttrNComponentProperties",
+    "artAttrProperties",
+    "artAttrValues",
+    "artSetPaintCallback"
+};
+for ($file in $files)
+    source $file;
+
+window batch1918Win;
+columnLayout batch1918Col;
+menu batch1918Menu;
+
+polyCube -n batchCharCube1918;
+character -name batchCharA1918 batchCharCube1918;
+AniKeyMenu("batch1918Menu");
+if ((`menu -query -numberOfItems batch1918Menu`) < 4)
+    error "AniKeyMenu built no items";
+menu -edit -deleteAllItems batch1918Menu;
+AniPlaybackMenu("batch1918Menu");
+if ((`menu -query -numberOfItems batch1918Menu`) < 3)
+    error "AniPlaybackMenu built no items";
+updatePlaybackLoopMenu("batch1918Menu");
+updatePlaybackSpeedMenu("batch1918Menu");
+
+menu batchDyn1918;
+DynEffectsMenu("batchDyn1918");
+if ((`menu -query -numberOfItems batchDyn1918`) < 2)
+    error "DynEffectsMenu built no items";
+
+menu batchPolyColor1918;
+PolyColorsMenu("batchPolyColor1918", 0, "ls -sl");
+if ((`menu -query -numberOfItems batchPolyColor1918`) < 5)
+    error "PolyColorsMenu built no items";
+refreshPolyColorsMenu("batchPolyColor1918");
+
+menu batchPolyTexture1918;
+PolyTextureMenu("batchPolyTexture1918", 0, "ls -sl");
+if ((`menu -query -numberOfItems batchPolyTexture1918`) < 8)
+    error "PolyTextureMenu built no items";
+if ((`polygonUVsMenuItemToShelf("CutUVs")`) != "CutUVs")
+    error "polygonUVsMenuItemToShelf changed its item";
+
+menu batchRender1918;
+RenRenderMenu("batchRender1918");
+updateReRenderMenu("batchRender1918");
+
+window batchAnimImportWin1918;
+scrollLayout batchAnimImportScroll1918;
+if ((`animImportOptions("batchAnimImportScroll1918", "post", "targetTime=2;copies=3;pictures=1;connect=0", "saveEvalString")`) != 1)
+    error "animImportOptions did not post";
+if ((`animImportOptions("batchAnimImportScroll1918", "query", "", "saveEvalString")`) != 1)
+    error "animImportOptions did not query";
+updateAnimImportOptionsEnable();
+animImportHelpPictures();
+
+animLayerIntegrityTest(0);
+
+if ((`nClothAttributeToPaint_melToUI("collideStrength")`) != "CollideStrength")
+    error "nClothAttributeToPaint_melToUI lost the name";
+if ((`nClothAttributeToPaint_uiToMel("CollideStrength")`) != "collideStrength")
+    error "nClothAttributeToPaint_uiToMel lost the name";
+if ((`nComponentAttributeToPaint_melToUI("glueStrength")`) != "Glue Strength")
+    error "nComponentAttributeToPaint_melToUI lost the name";
+
+window batchArtWin1918;
+columnLayout batchArtCol1918;
+artAttrProperties();
+artAttrValues("artAttrCtx");
+
+window batchSetWin1918;
+columnLayout batchSetCol1918;
+radioButtonGrp -numberOfRadioButtons 3 artSetPaintOperationRadio;
+textScrollList artSetPaintScrollList;
+textFieldGrp objectSetNameField;
+artSetPaintCallback("artAttrCtx");
+
+window batchArrayWin1918;
+shadingNode -asTexture ramp -name batchRamp1918;
+polyCube -n batchArrayCube1918;
+ArrayMapperWnd("batchArrayCube1918", "rgbPP", "");
+makeMonochromRampAMW("batchArrayCube1918", "rgbPP");
+okayAMW("ArrayMapperWnd", "");
+
+polyCube -n batchConfirmed1918;

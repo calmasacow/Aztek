@@ -1,0 +1,11 @@
+// showDAGLevel: navigates a hypergraph editor to its DAG home view.
+
+global proc showDAGLevel(string $editor)
+{
+	if (`exists hyperGraph`)
+		catchQuiet(`hyperGraph -edit -navigateHome $editor`);
+	if (`exists checkHGControls`)
+		catchQuiet(`checkHGControls $editor`);
+	if (`exists checkHGLabel`)
+		catchQuiet(`checkHGLabel $editor`);
+}

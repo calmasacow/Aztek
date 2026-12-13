@@ -1,0 +1,47 @@
+// doPublishAttribute: publishes an attribute name on a container or as an optionVar.
+
+proc string getSafeAttrName(string $plug)
+{
+	string $parts[];
+	tokenize $plug "." $parts;
+	string $name = size($parts) > 1 ? $parts[size($parts) - 1] : $plug;
+	return substituteAllString($name, "[", "_");
+}
+
+global proc string customPublishedName(string $plug, int $namingConvention, string $customName)
+{
+	string $name = getSafeAttrName($plug);
+	if ($namingConvention == 0)
+		return $name;
+	if ($namingConvention == 1)
+		return $name + "_" + $customName;
+	return $customName;
+}
+
+global proc publishTheAttr(string $plug, string $container, string $prePublished[],
+	int $namingConvention, string $customName)
+{
+	string $name = customPublishedName($plug, $namingConvention, $customName);
+	if (`stringArrayContains $name $prePublished`)
+		return;
+	if ($container != "" && `objExists ($container + ".publishedName")`)
+		catchQuiet(`setAttr -type "string" ($container + ".publishedName") $name`);
+	else
+		optionVar -stringValue ("publishedAttribute_" + $name) $plug;
+}
+
+global proc doPublishAttribute(int $version, string $args[])
+{
+	string $plug = size($args) > 0 ? $args[0] : "";
+	string $container = size($args) > 1 ? $args[1] : "";
+	string $prePublished[] = {};
+	int $namingConvention = 0;
+	if (size($args) > 2)
+		$namingConvention = $args[2];
+	string $customName = size($args) > 3 ? $args[3] : "";
+	if ($plug == "") {
+		warning "Select an attribute to publish.";
+		return;
+	}
+	publishTheAttr($plug, $container, $prePublished, $namingConvention, $customName);
+}

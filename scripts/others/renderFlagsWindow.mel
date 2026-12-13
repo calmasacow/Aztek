@@ -1,0 +1,45 @@
+// renderFlagsWindow: the render flags window.
+
+global proc string renderFlagsShowMenu_uiToMel(string $ui)
+{
+	if ($ui == "Visible")
+		return "visible";
+	if ($ui == "Renderable")
+		return "renderable";
+	return $ui;
+}
+
+global proc setRenderFlagsWindow()
+{
+	int $visible = 0;
+	catchQuiet($visible = `checkBoxGrp -query -value1 renderFlagsVisibleCB`);
+	int $renderable = 0;
+	catchQuiet($renderable = `checkBoxGrp -query -value1 renderFlagsRenderableCB`);
+	optionVar -intValue renderFlagsVisible $visible;
+	optionVar -intValue renderFlagsRenderable $renderable;
+	string $selection[] = `ls -selection`;
+	for ($object in $selection) {
+		catchQuiet(`setAttr ($object + ".visibility") $visible`);
+		catchQuiet(`setAttr ($object + ".renderable") $renderable`);
+	}
+}
+
+global proc renderFlagsWindow()
+{
+	if (`window -exists renderFlagsWindow`)
+		catchQuiet(`deleteUI renderFlagsWindow`);
+	window -title "Render Flags" -widthHeight 280 140 renderFlagsWindow;
+	columnLayout -adjustableColumn true;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Visible" renderFlagsVisibleCB;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Renderable" renderFlagsRenderableCB;
+		button -label "Apply" -command "setRenderFlagsWindow" renderFlagsApply;
+	setParent ..;
+	showWindow renderFlagsWindow;
+}
+
+global proc buildRenderFlagsContextHelpItems(string $nameRoot, string $menuParent)
+{
+	if ($menuParent != "")
+		setParent -menu $menuParent;
+	menuItem -label "Render Flags Help" -command "showHelp -absolute \"RenderFlags\"";
+}

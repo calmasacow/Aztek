@@ -1,0 +1,114 @@
+// generateChannelMenu: the Channel Box channel menu and its display option menu.
+global string $gChannelBoxName = "mainChannelBox";
+global string $gPlayBackSlider = "timeControl1";
+global string $gChannelBoxSelectedMainAttributes[];
+global string $gChannelBoxSelectedHistoryAttributes[];
+global string $gChannelBoxSelectedShapeAttributes[];
+global int $gChannelFcurveEdSyncCallback = -1;
+
+global proc toggleChannelBoxGraphEdSync(int $enable)
+{
+    global int $gChannelFcurveEdSyncCallback;
+    optionVar -iv channelsGraphEditorSync $enable;
+    if ($enable) {
+        if ($gChannelFcurveEdSyncCallback < 0)
+            catchQuiet($gChannelFcurveEdSyncCallback = `scriptJob -event "ChannelBoxLabelSelected" syncChannelBoxFcurveEd`);
+    } else if ($gChannelFcurveEdSyncCallback > 0) {
+        catchQuiet(`scriptJob -kill $gChannelFcurveEdSyncCallback`);
+        $gChannelFcurveEdSyncCallback = -1;
+    }
+}
+
+global proc toggleChannelBoxTimelineSync(int $enable)
+{
+    global string $gPlayBackSlider;
+    global string $gChannelBoxName;
+    catchQuiet(`timeControl -e -showKeysCombined ($enable ? 1 : 0) $gPlayBackSlider`);
+    if ($enable) catchQuiet(`timeControl -e -showKeys $gChannelBoxName $gPlayBackSlider`);
+    else catchQuiet(`timeControl -e -showKeys "active" $gPlayBackSlider`);
+}
+
+global proc enableDisableChannelMenu(string $parent)
+{
+    int $channels = 0;
+    catchQuiet($channels = `selectedChannels`);
+    for ($item in {"keyItem", "breakdownItem", "muteItem", "unmuteItem", "copyItem", "cutItem", "pasteItem",
+        "deleteItem", "duplicateAttrValueItem", "lockItem", "unlockItem", "unkeyableItem", "lockUnkeyableItem",
+        "unkeyableDisplayedItem", "keyableItem", "breakItem", "selectConnectionItem", "copySelectedItem"})
+        if (`menuItem -exists ($parent + "|" + $item)`) catchQuiet(`menuItem -e -enable $channels ($parent + "|" + $item)`);
+    int $sync = 0;
+    catchQuiet($sync = `optionVar -q channelsGraphEditorSync`);
+    if (`menuItem -exists cbGraphEdSyncMenu`) catchQuiet(`menuItem -e -checkBox $sync cbGraphEdSyncMenu`);
+    int $tc = 0;
+    catchQuiet($tc = `timeControl -q -showKeysCombined` + $gPlayBackSlider);
+    if (`menuItem -exists cbTimelineSyncMenu`) catchQuiet(`menuItem -e -checkBox $tc cbTimelineSyncMenu`);
+}
+
+global proc generateChannelMenu(string $parent, int $popupMenu)
+{
+    setParent -menu $parent;
+    int $items = 0;
+    catchQuiet($items = `menu -q -numberOfItems $parent`);
+    if ($items != 0) { enableDisableChannelMenu($parent); return; }
+    if ($popupMenu) {
+        menuItem -label "Channels";
+        menuItem -divider true;
+    }
+    menuItem -label "Key Selected" -command "channelBoxCommand -key" keyItem;
+    menuItem -label "Key All" -command "channelBoxCommand -keyall" keyAllItem;
+    menuItem -label "Breakdown Selected" -command "channelBoxCommand -breakdown" breakdownItem;
+    menuItem -label "Breakdown All" -command "channelBoxCommand -breakdownall" breakdownAllItem;
+    menuItem -label "Mute Selected" -command "channelBoxCommand -mute" muteItem;
+    menuItem -label "Mute All" -command "channelBoxCommand -muteall" muteAllItem;
+    menuItem -label "Unmute Selected" -command "channelBoxCommand -unmute" unmuteItem;
+    menuItem -label "Unmute All" -command "channelBoxCommand -unmuteall" unmuteAllItem;
+    menuItem -divider true;
+    int $sync = 0; int $tc = 0;
+    catchQuiet($sync = `optionVar -q channelsGraphEditorSync`);
+    catchQuiet($tc = `timeControl -q -showKeysCombined` + $gPlayBackSlider);
+    menuItem -label "Sync Graph Editor" -checkBox $sync -command "toggleChannelBoxGraphEdSync #1" cbGraphEdSyncMenu;
+    menuItem -label "Sync Timeline" -checkBox $tc -command "toggleChannelBoxTimelineSync #1" cbTimelineSyncMenu;
+    menuItem -divider true;
+    menuItem -label "Cut Selected" -command "channelBoxCommand -cut" cutItem;
+    menuItem -label "Copy Selected" -command "channelBoxCommand -copy" copyItem;
+    menuItem -label "Paste Selected" -command "channelBoxCommand -paste" pasteItem;
+    menuItem -label "Delete Selected" -command "channelBoxCommand -delete" deleteItem;
+    menuItem -divider true;
+    menuItem -label "Duplicate Values" -command "copyAttrValues" duplicateAttrValueItem;
+    menuItem -label "Freeze" -subMenu true;
+        menuItem -label "Translate" -command "channelBoxCommand -freezeTranslate" freezeTranslateItem;
+        menuItem -label "Rotate" -command "channelBoxCommand -freezeRotate" freezeRotateItem;
+        menuItem -label "Scale" -command "channelBoxCommand -freezeScale" freezeScaleItem;
+        menuItem -label "All" -command "channelBoxCommand -freezeAll" freezeAllItem;
+    setParent -m ..;
+    menuItem -label "Break Connections" -command "channelBoxCommand -break" breakItem;
+    menuItem -label "Select Connection" -command "channelBoxCommand -selectConnection" selectConnectionItem;
+    menuItem -divider true;
+    menuItem -label "Lock Selected" -command "channelBoxCommand -lock" lockItem;
+    menuItem -label "Unlock Selected" -command "channelBoxCommand -unlock" unlockItem;
+    menuItem -label "Hide Selected" -command "channelBoxCommand -unkeyable" unkeyableItem;
+    menuItem -label "Lock and Hide Selected" -command "channelBoxCommand -lockUnkeyable" lockUnkeyableItem;
+    menuItem -label "Make Selected Nonkeyable" -command "channelBoxCommand -unkeyableDisplayed" unkeyableDisplayedItem;
+    menuItem -label "Make Selected Keyable" -command "channelBoxCommand -keyable" keyableItem;
+    enableDisableChannelMenu($parent);
+}
+
+global proc buildChannelBoxOptionMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -e -deleteAllItems $parent;
+    float $speed = 1.0;
+    catchQuiet($speed = `channelBox -q -speed mainChannelBox`);
+    radioMenuItemCollection;
+    menuItem -label "Slowest" -radioButton ($speed == 0.01) -command "channelBoxSettings slowest #1";
+    menuItem -label "Slow" -radioButton ($speed == 0.1) -command "channelBoxSettings slow #1";
+    menuItem -label "Medium" -radioButton ($speed == 1.0) -command "channelBoxSettings medium #1";
+    menuItem -label "Fast" -radioButton ($speed == 10.0) -command "channelBoxSettings fast #1";
+    menuItem -divider true;
+    int $hyper = 0;
+    catchQuiet($hyper = `channelBox -q -hyperbolic mainChannelBox`);
+    menuItem -label "Hyperbolic" -checkBox $hyper -command "channelBoxSettings hyperbolic #1";
+    menuItem -divider true;
+    menuItem -label "Change Precision" -command "channelBoxCommand -precision";
+    menuItem -label "Reset Default" -command "channelBoxCommand -reset";
+}

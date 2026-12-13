@@ -1,0 +1,25 @@
+// polySelectValues: the Select Edge Loop/Ring/Border property values: the icon and the common page.
+
+global proc polySelectValues(string $toolName)
+{
+	string $icon = "polySelectTool.png";
+	string $helpTag = "SelectEdgeLoopTool";
+	int $mode = 0;
+	catchQuiet($mode = `polySelectCtx -query -mode $toolName`);
+	if ($mode == 1) {
+		$icon = "polySelectEdgeRing.png";
+		$helpTag = "SelectEdgeRingTool";
+	} else if ($mode == 2) {
+		$icon = "polySelectEdgeBorder.png";
+		$helpTag = "SelectBorderEdgeTool";
+	} else if ($mode == 0) {
+		$icon = "polySelectEdgeLoop.png";
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, $helpTag);
+	catchQuiet(`polySelectCtx -edit -image1 $icon $toolName`);
+	string $parent = `toolPropertyWindow -query -location` + "|polySelect";
+	catchQuiet(`setParent $parent`);
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polySelect");
+}

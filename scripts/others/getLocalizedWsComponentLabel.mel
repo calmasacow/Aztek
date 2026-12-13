@@ -1,0 +1,14 @@
+// getLocalizedWsComponentLabel: the display name for a workspace component, falling back to the name
+// given when this build has no localization tables.
+
+global proc string getLocalizedWsComponentLabel(string $nameEN)
+{
+	if (`exists localizedPanelLabel`) {
+		string $panel = localizedPanelLabel($nameEN);
+		if ($panel != $nameEN)
+			return $panel;
+	}
+	if (`exists localizedUIComponentLabel`)
+		return localizedUIComponentLabel($nameEN);
+	return $nameEN;
+}

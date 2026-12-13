@@ -1,0 +1,83 @@
+// AEcacheBlendTemplate: the cache blend page with one weight slider for each connected cache.
+
+proc string cacheBlendLabel(string $input)
+{
+    return $input;
+}
+
+global proc AEcacheBlendNew(string $cacheName)
+{
+    string $parts[];
+    tokenize($cacheName, ".", $parts);
+    string $nodeName = $parts[0];
+    string $column = $parts[1] + "Column";
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`rowColumnLayout -exists $column`)
+        rowColumnLayout -numberOfColumns 2 -columnWidth 1 350 -columnWidth 2 25
+            -columnAlign 1 "right" -columnAlign 2 "left" $column;
+    setParent $column;
+
+    string $visited[];
+    int $index = 0;
+    for ($input in `listConnections ($nodeName + ".inCache")`) {
+        string $label = cacheBlendLabel($input);
+        if (stringArrayContains($label, $visited))
+            continue;
+        $visited[size($visited)] = $label;
+        string $slider = "input" + $index;
+        if (!`attrFieldSliderGrp -exists $slider`)
+            attrFieldSliderGrp -label $label -min 0.0 -max 1.0 -step 0.1 $slider;
+        if (!`symbolButton -exists ($slider + "Cache")`)
+            symbolButton -image "navButtonConnected.png" ($slider + "Cache");
+        $index++;
+    }
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEcacheBlendReplace($cacheName);
+}
+
+global proc AEcacheBlendReplace(string $cacheName)
+{
+    string $parts[];
+    tokenize($cacheName, ".", $parts);
+    string $nodeName = $parts[0];
+    string $column = $parts[1] + "Column";
+    if (!`rowColumnLayout -exists $column`)
+        return;
+    setParent $column;
+    string $visited[];
+    int $index = 0;
+    for ($input in `listConnections ($nodeName + ".inCache")`) {
+        string $label = cacheBlendLabel($input);
+        if (stringArrayContains($label, $visited))
+            continue;
+        $visited[size($visited)] = $label;
+        string $slider = "input" + $index;
+        string $attr = $nodeName + ".cd[" + $index + "].w";
+        if (`attrFieldSliderGrp -exists $slider`) {
+            attrFieldSliderGrp -edit -label $label -attribute $attr $slider;
+            if (`symbolButton -exists ($slider + "Cache")`)
+                symbolButton -edit -command ("showEditor " + $input) ($slider + "Cache");
+        } else {
+            attrFieldSliderGrp -label $label -attribute $attr -min 0.0 -max 1.0 -step 0.1 $slider;
+            symbolButton -image "navButtonConnected.png" -command ("showEditor " + $input) ($slider + "Cache");
+        }
+        $index++;
+    }
+    setParent ..;
+}
+
+global proc AEcacheBlendTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout("Input Weights") -collapse 0;
+    editorTemplate -callCustom "AEcacheBlendNew" "AEcacheBlendReplace" "weight";
+    editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate($nodeName);
+    for ($attr in {"disableAll", "cacheData", "track", "trackState", "start", "end", "inRange",
+            "cacheWeights", "perPtWeights"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,16 @@
+// doRandomizeFollicles: moves the selected follicles by a random amount within the given range.
+global proc doRandomizeFollicles(float $range)
+{
+    if (`exists randomizeFollicles`)
+        catchQuiet(`eval("randomizeFollicles " + $range)`);
+    else {
+        string $follicles[] = `ls -selection -type "follicle"`;
+        for ($follicle in $follicles) {
+            float $offset[] = {rand(0, $range), rand(0, $range), rand(0, $range)};
+            catchQuiet(`xform -objectSpace -relative -translation $offset[0] $offset[1] $offset[2] $follicle`);
+        }
+        if (size($follicles) == 0)
+            warning "Select the follicles to randomize.";
+    }
+    optionVar -floatValue hairFollicleRandomRange $range;
+}

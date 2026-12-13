@@ -1,0 +1,12 @@
+// Rename a target directory.
+
+global proc int blendShapeRenameTargetDirectoryAlias(string $bsdName, int $dirIndex, string $dirName)
+{
+    if ($dirIndex < 0)
+        return 0;
+    string $attr = $bsdName + ".targetDirectory[" + $dirIndex + "].directoryName";
+    if (!`objExists $attr`)
+        return 0;
+    setAttr $attr -type "string" $dirName;
+    return 1;
+}

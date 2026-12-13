@@ -132,3 +132,16 @@ global proc string performPolyAutoProj(int $option)
         polyPerformAction($cmd, "f", 0);
     return $cmd;
 }
+
+// Applies one of the spacing presets to the percentage-space control.
+global proc polyAutoSpacingPresets()
+{
+    float $presets[] = {0.1, 0.2, 0.4, 0.8, 1.6, 3.2};
+    int $item = 0;
+    if (`optionMenuGrp -exists polyAutoProjegPresets`)
+        $item = `optionMenuGrp -q -sl polyAutoProjegPresets` - 2;
+    if ($item < 0 || $item >= size($presets)) return;
+    optionVar -floatValue polyAutoProjPercentageSpace $presets[$item];
+    if (`floatSliderGrp -exists polyAutoProjSpacingSlider`)
+        floatSliderGrp -e -value $presets[$item] polyAutoProjSpacingSlider;
+}

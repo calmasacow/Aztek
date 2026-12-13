@@ -1,0 +1,21 @@
+// shouldAppearInNodeCreateUI: whether the Create Node window should list a node type.
+
+global int $gExposeFacadeNodes = 0;
+$gExposeFacadeNodes = `getenv("MAYA_EXPOSE_FACADE_NODES")` != "";
+
+global proc int shouldAppearInNodeCreateUI(string $type)
+{
+	string $early[] = {};
+	if (`exists callbacks`)
+		catchQuiet($early = `callbacks -executeCallbacks -hook "shouldEarlyReturnFromShouldAppearInNodeCreateUI"`);
+	if (size($early) > 0 && $early[0] == "true")
+		return 0;
+	global int $gExposeFacadeNodes;
+	if (!$gExposeFacadeNodes && ($type == "materialFacade" || $type == "AISEnvFacade"
+		|| $type == "adskMaterial" || $type == "renderedImageSource" || $type == "envFacade"))
+		return 0;
+	int $hidden = 0;
+	if (`exists getClassification`)
+		catchQuiet($hidden = `getClassification -satisfies "hidden" $type`);
+	return $hidden != 1;
+}

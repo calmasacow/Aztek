@@ -1,0 +1,16 @@
+// renderLayerParent: makes one render layer the parent of another, restoring the current layer afterwards.
+
+global proc int renderLayerParent(string $parent, string $child)
+{
+	int $status = 1;
+	string $current = "";
+	if (`exists editRenderLayerGlobals`) {
+		catchQuiet($current = `editRenderLayerGlobals -query -currentRenderLayer`);
+		catch(`editRenderLayerGlobals -currentRenderLayer "defaultRenderLayer"`);
+	}
+	if (catch(`connectAttr -nextAvailable ($child + ".renderLayerParent") ($parent + ".renderLayerChildren")`))
+		$status = 0;
+	if ($current != "" && `exists editRenderLayerGlobals`)
+		catch(`editRenderLayerGlobals -currentRenderLayer $current`);
+	return $status;
+}

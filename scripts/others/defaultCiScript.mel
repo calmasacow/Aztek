@@ -1,0 +1,11 @@
+// defaultCiScript: copies an incoming file for the image editor and says whether it arrived.
+global proc int defaultCiScript(string $fileName, string $srcPath, string $destPath)
+{
+    optionVar -intValue "defaultCiScript_built" 1;
+    optionVar -stringValue "defaultCiScript_file" $fileName;
+    if ($srcPath == "" || $destPath == "")
+        return 0;
+    int $ok = 0;
+    catchQuiet($ok = `sysFile -copy $srcPath $destPath`);
+    return $ok != 0;
+}

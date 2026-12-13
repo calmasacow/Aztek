@@ -1,0 +1,43 @@
+// AEpolyGearTemplate: the polyGear history dimensions and tooth rows.
+
+global proc AEpolyGearTemplate(string $nodeName)
+{
+	string $title = "Poly Gear History";
+	if (`exists getPluginResource`) catchQuiet($title = `getPluginResource("modelingToolkit", "kPolyGearHistory")`);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout($title) -collapse 0;
+	for ($attr in {"sides", "radius", "internalRadius", "height", "heightDivisions", "heightBaseline",
+		"gearSpacing", "gearOffset", "gearTip", "gearMiddle", "twist", "taper"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}
+
+global proc AEpolyGearHoleRadius(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	float $radius = `getAttr ($parts[0] + ".radius")`;
+	floatSliderGrp -label "Hole Radius" -field true -minValue 0.0 -maxValue $radius
+		-fieldMinValue 0.0 -fieldMaxValue $radius AEpolyGearHoleRadiusSlider;
+	connectControl AEpolyGearHoleRadiusFloatSliderGrp ($parts[0] + ".internalRadius");
+	setParent ..;
+}
+
+global proc AEpolyGearHoleRadiusEdit(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	float $radius = `getAttr ($parts[0] + ".radius")`;
+	floatSliderGrp -e -minValue 0.0 -maxValue $radius -fieldMinValue 0.0 -fieldMaxValue $radius AEpolyGearHoleRadiusFloatSliderGrp;
+}
+
+global proc AEpolyGearRadiusChange(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	float $radius = `getAttr ($nodeName + ".radius")`;
+	float $hole = `getAttr ($nodeName + ".internalRadius")`;
+	if ($hole > $radius) setAttr ($nodeName + ".internalRadius") $radius;
+}

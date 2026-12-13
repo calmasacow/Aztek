@@ -1,0 +1,125 @@
+// movFileOptions: the import options for movie data. Attributes chosen in the list become the "attrNames" option and the
+// precision field becomes "precision"; query hands the assembled string to a callback and post builds the controls.
+
+proc int movFileOptionsUnique(string $attr, string $attrs[])
+{
+    for ($other in $attrs) {
+        if ($other == $attr)
+            return 0;
+    }
+    return 1;
+}
+
+global proc movFileOptionsRemoveSelected()
+{
+    string $picked[] = `textScrollList -query -selectItem movFileAttrList`;
+    for ($attr in $picked)
+        textScrollList -edit -removeItem $attr movFileAttrList;
+}
+
+global proc movFileOptionsAdd(int $remove)
+{
+    string $typed = `textField -query -text movFileAttrField`;
+    string $words[];
+    tokenize $typed " " $words;
+    string $current[] = `textScrollList -query -allItems movFileAttrList`;
+
+    for ($w in $words) {
+        if ($w == "")
+            continue;
+        int $known = !`movFileOptionsUnique $w $current`;
+        if ($remove && $known)
+            textScrollList -edit -removeItem $w movFileAttrList;
+        else if (!$remove && !$known)
+            textScrollList -edit -append $w movFileAttrList;
+    }
+}
+
+global proc movFileOptionsGetChannels(int $remove)
+{
+    if (!`channelBox -query -exists mainChannelBox`)
+        return;
+    string $objects[] = `ls -selection`;
+    string $attrs[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+    string $current[] = `textScrollList -query -allItems movFileAttrList`;
+    for ($object in $objects) {
+        for ($attr in $attrs) {
+            string $plug = $object + "." + $attr;
+            if (`movFileOptionsUnique $plug $current`) {
+                textScrollList -edit -append $plug movFileAttrList;
+                $current[size($current)] = $plug;
+            }
+        }
+    }
+}
+
+global proc int movFileOptions(string $parent, string $action, string $initialSettings, string $resultCallback)
+{
+    if ($action == "post") {
+        setParent $parent;
+        setUITemplate -pushTemplate DefaultTemplate;
+
+        columnLayout -adjustableColumn true -rowSpacing 5 movColLayout;
+            rowLayout -numberOfColumns 4 -columnWidth4 75 180 95 95
+                -columnAlign4 "left" "left" "right" "right" -columnAlign1 "left";
+                text -label "Attributes";
+                textField -text "" -changeCommand "movFileOptionsAdd(0)" movFileAttrField;
+                button -label "Add" -width 90 -command "movFileOptionsAdd(0)";
+                button -label "Remove" -width 90 -command "movFileOptionsAdd(1)";
+            setParent ..;
+
+            textScrollList -numberOfRows 8 -allowMultiSelection true movFileAttrList;
+
+            rowLayout -numberOfColumns 3 -columnWidth3 148 148 148
+                -columnAlign3 "left" "both" "right";
+                button -label "From Channel Box" -width 144 -command "movFileOptionsGetChannels(0)";
+                button -label "Remove Selected" -width 144 -command "movFileOptionsRemoveSelected()";
+                button -label "Remove All" -width 144 -command "textScrollList -edit -removeAll movFileAttrList";
+            setParent ..;
+
+            rowLayout -numberOfColumns 4 -columnWidth4 75 180 95 95
+                -columnAlign4 "left" "left" "right" "right" -columnAlign1 "left";
+                text -label "Precision";
+                intField -value 0 -minValue 0 movFilePrecisionField;
+                text -label "";
+                text -label "";
+            setParent ..;
+        setUITemplate -popTemplate;
+
+        string $setting[] = {};
+        tokenize $initialSettings ";" $setting;
+        for ($entry in $setting) {
+            string $pair[];
+            tokenize $entry "=" $pair;
+            if (size($pair) < 2 || $pair[1] == "")
+                continue;
+            if ($pair[0] == "attrNames") {
+                string $names[];
+                tokenize $pair[1] " " $names;
+                for ($name in $names)
+                    textScrollList -edit -append $name movFileAttrList;
+            } else if ($pair[0] == "precision") {
+                intField -edit -value (int($pair[1])) movFilePrecisionField;
+            }
+        }
+        return 1;
+    }
+
+    if ($action == "query") {
+        string $options = "precision=" + `intField -query -value movFilePrecisionField` + ";";
+        string $names = "";
+        string $attrs[] = `textScrollList -query -allItems movFileAttrList`;
+        int $first = 1;
+        for ($attr in $attrs) {
+            if (!$first)
+                $names += " ";
+            $names += $attr;
+            $first = 0;
+        }
+        $options += "attrNames=" + $names;
+        eval($resultCallback + " \"" + $options + "\"");
+        return 1;
+    }
+
+    return 0;
+}

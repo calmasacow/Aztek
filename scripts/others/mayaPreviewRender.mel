@@ -1,0 +1,73 @@
+// mayaPreviewRender: renders the current layer, or every renderable layer, into the render view, with the
+// render globals' pre and post scripts and the layer scripts around each render.
+
+proc renderPassSwatchRefresh(string $nodeName)
+{
+	string $type = `nodeType $nodeName`;
+	if ($type == "renderLayer" || $type == "renderPassSet") {
+		string $children[] = `listConnections ($nodeName + ".renderPass")`;
+		for ($child in $children)
+			renderPassSwatchRefresh($child);
+	} else if ($type == "renderPass" && `exists swatchRefresh`) {
+		catchQuiet(`swatchRefresh $nodeName`);
+	}
+}
+
+global proc string mayaPreviewRender(int $renderAllLayers, string $editor, string $camera,
+	int $resolution[], int $doShadows, int $doGlowPass, string $global)
+{
+	string $result = "";
+	if (`exists prepareRender`)
+		catchQuiet(`prepareRender -setup`);
+
+	string $currentLayer = "";
+	if (`exists editRenderLayerGlobals`)
+		catchQuiet($currentLayer = `editRenderLayerGlobals -query -currentRenderLayer`);
+	string $layers[];
+	if ($renderAllLayers && `objExists renderLayerManager`)
+		catchQuiet($layers = `listConnections renderLayerManager.renderLayerId`);
+	if (size($layers) == 0)
+		$layers = `ls -type renderLayer`;
+	if (!$renderAllLayers && $currentLayer != "")
+		$layers = { $currentLayer };
+	if (size($layers) == 0) {
+		warning "There is no render layer to preview.";
+		return "";
+	}
+	if (`exists sortLayers`)
+		catchQuiet($layers = sortLayers($layers));
+
+	int $rendered = 0;
+	for ($layer in $layers) {
+		int $on = 1;
+		catchQuiet($on = `getAttr ($layer + ".renderable")`);
+		if (!$renderAllLayers)
+			$on = 1;
+		if (!$on)
+			continue;
+		if (!`exists editRenderLayerGlobals` || catch(`editRenderLayerGlobals -currentRenderLayer $layer`))
+			continue;
+		string $pre = "";
+		catchQuiet($pre = `getAttr defaultRenderGlobals.preRenderLayerMel`);
+		if ($pre != "")
+			catchQuiet(`eval $pre`);
+
+		string $option = "\" -layer " + $layer + " \"";
+		if (`exists renderWithCurrentRenderer`)
+			catchQuiet($result = renderWithCurrentRenderer($editor, $camera, $resolution, $doShadows,
+				$doGlowPass, $option));
+
+		string $post = "";
+		catchQuiet($post = `getAttr defaultRenderGlobals.postRenderLayerMel`);
+		if ($post != "")
+			catchQuiet(`eval $post`);
+		$rendered = 1;
+	}
+	if ($rendered && $currentLayer != "" && `exists editRenderLayerGlobals`)
+		catchQuiet(`editRenderLayerGlobals -currentRenderLayer $currentLayer`);
+	else if (!$rendered)
+		warning "There is no renderable layer to preview.";
+	if (`exists prepareRender`)
+		catchQuiet(`prepareRender -invokePostRender`);
+	return $result;
+}

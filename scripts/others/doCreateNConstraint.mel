@@ -1,0 +1,12 @@
+// doCreateNConstraint: makes an nConstraint of the named type on the selected components, putting it in the dynamic
+// constraint set when asked.
+global proc doCreateNConstraint(string $type, int $doSets)
+{
+    if (`exists createNConstraint`) {
+        catchQuiet(`eval("createNConstraint " + $type + " " + $doSets)`);
+        return;
+    }
+    optionVar -stringValue nConstraintType $type;
+    optionVar -intValue nConstraintDoSets $doSets;
+    warning "nConstraints are not available.";
+}

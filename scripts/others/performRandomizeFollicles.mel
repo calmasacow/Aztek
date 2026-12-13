@@ -1,0 +1,52 @@
+// performRandomizeFollicles: the Randomize Follicles option box, its callbacks and its action.
+
+proc randomizeFolliclesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Randomize Follicles" -intValue randomizeFolliclesAllSelected 1;
+}
+
+proc string randomizeFolliclesOptions()
+{
+	return " -allSelected " + (`optionVar -query randomizeFolliclesAllSelected`);
+}
+
+proc string randomizeFolliclesHelp()
+{
+	return "Randomize Follicles";
+}
+
+proc string randomizeFolliclesAssembleCmd()
+{
+	return "randomizeFollicles" + randomizeFolliclesOptions();
+}
+
+global proc performRandomizeFolliclesSetup(string $parent, int $forceFactorySettings)
+{
+	randomizeFolliclesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true randomizeFolliclesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query randomizeFolliclesAllSelected` randomizeFolliclesAllCB;
+	setParent ..;
+}
+
+global proc performRandomizeFolliclesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists randomizeFolliclesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 randomizeFolliclesAllCB`);
+		optionVar -intValue randomizeFolliclesAllSelected $all;
+	}
+}
+
+global proc string performRandomizeFollicles(int $action)
+{
+	randomizeFolliclesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = randomizeFolliclesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return randomizeFolliclesOptions();
+}

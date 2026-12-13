@@ -1,0 +1,46 @@
+// writeIntoSegmentedCache: writes the active fluid's current state into its one-frame segmented cache file.
+
+global proc writeIntoSegmentedCache()
+{
+	string $fluids[] = {};
+	if (`exists getActiveFluidShapes`)
+		catchQuiet($fluids = getActiveFluidShapes());
+	if (size($fluids) == 0) {
+		warning "Select a fluid to write into its cache.";
+		return;
+	}
+	string $fluid = $fluids[0];
+	string $cache = "";
+	if (`exists fluidPlaybackCacheName`)
+		catchQuiet($cache = fluidPlaybackCacheName($fluid));
+	if ($cache == "") {
+		error "The fluid has no playback cache. A segmented cache of one file per frame is needed.";
+		return;
+	}
+	int $segmented = 0;
+	if (`exists fluidCacheIsSegmented`)
+		catchQuiet($segmented = fluidCacheIsSegmented($cache));
+	if (!$segmented) {
+		error "The cache must have one file per frame.";
+		return;
+	}
+	string $name = "";
+	catchQuiet($name = `getAttr ($cache + ".cacheName")`);
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	catchQuiet(`disconnectAttr ($cache + ".diskCache") ($fluid + ".diskCache")`);
+	if (`exists doFluidsDiskCache`)
+		catchQuiet(`doFluidsDiskCache 2 { "mcfp", 3, 1, $time, $time, 1, 1, 1, 0, 0, 0, 0, 0, 1, "replacement", 1 }`);
+	string $replacement = "";
+	if (`exists fluidPlaybackCacheName`)
+		catchQuiet($replacement = fluidPlaybackCacheName($fluid));
+	string $temporary = "";
+	if (`exists diskCache`)
+		catchQuiet($temporary = `diskCache -temp`);
+	string $hidden = "";
+	if ($replacement != "")
+		catchQuiet($hidden = `getAttr ($replacement + ".hiddenCacheName")`);
+	if ($name != "" && $temporary != "" && $hidden != "")
+		catchQuiet(`evalEcho("sysFile -copy \"" + $name + "\" \"" + $temporary + "/" + $hidden + "\"")`);
+	catchQuiet(`connectAttr ($cache + ".diskCache") ($fluid + ".diskCache")`);
+}

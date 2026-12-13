@@ -1,0 +1,11 @@
+// AEplusMinusAverageTemplate: the Attribute Editor page of the AEplusMinusAverageTemplate node, built from the shared page helper.
+global proc AEplusMinusAverageTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Plus Minus Average Attributes", 0);
+	AEtRows({"operation", "input1D", "input2D", "input3D"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

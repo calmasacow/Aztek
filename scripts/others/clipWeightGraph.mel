@@ -1,0 +1,40 @@
+// clipWeightGraph: shows a clip's weight curve in a Graph Editor. A cache clip goes to the cache weight graph. The
+// clip scheduler lookups and the panel helper are optional here; the curve is found by name when they are absent.
+
+global proc clipWeightGraph(string $clipN[])
+{
+	if (size($clipN) == 0)
+		error "Select an animation clip.";
+	if (`nodeType $clipN[0]` == "cacheFile") {
+		string $one[] = { $clipN[0] };
+		if (`exists cacheClipWeightGraph`) {
+			cacheClipWeightGraph($one);
+		} else {
+			select -replace $clipN[0];
+			optionVar -stringValue clipWeightGraphRequest $clipN[0];
+		}
+		return;
+	}
+	string $schedule = "";
+	int $index = -1;
+	catchQuiet($schedule = `getClipScheduler($clipN[0])`);
+	if ($schedule != "")
+		catchQuiet($index = `getClipIndex($clipN[0], $schedule)`);
+	string $clipName = $clipN[0];
+	if ($index >= 0)
+		catchQuiet($clipName = `clipSchedule -clipIndex $index -query -name $schedule`);
+	string $weight = $clipName + "_weight";
+	string $found[] = `ls $weight`;
+	if (size($found) == 0)
+		error "The clip has no weight curve.";
+	select -replace $weight;
+	if (`exists tearOffRestorePanel`)
+		tearOffRestorePanel("Graph Editor", "graphEditor", true);
+	else
+		optionVar -stringValue clipWeightGraphPanel "graphEditor";
+	if (`exists selectKey`)
+		catchQuiet(`selectKey $weight`);
+	catchQuiet(`refresh`);
+	if (`exists FrameSelected`)
+		catchQuiet(`FrameSelected`);
+}

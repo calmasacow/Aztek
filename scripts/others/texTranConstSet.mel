@@ -1,0 +1,5 @@
+// texTranConstSet: set the UV transform constraint to none or to an edge.
+global proc texTranConstSet(string $tranType)
+{
+    if ($tranType == "none" || $tranType == "edge") catchQuiet(`setXformConstraint $tranType`);
+}

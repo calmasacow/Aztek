@@ -1,0 +1,16 @@
+// AEtimeTemplate: the time node page.
+
+global proc AEtimeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Time Attributes") -collapse 0;
+	editorTemplate -addControl "outTime";
+	editorTemplate -addControl "unwarpedTime";
+	editorTemplate -addControl "enableTimewarp";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "timewarpIn";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

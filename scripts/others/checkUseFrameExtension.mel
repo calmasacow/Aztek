@@ -1,0 +1,38 @@
+// checkUseFrameExtension: the file texture's frame-extension switch. With it on, the extension, cache and offset rows
+// open, and a frame extension of 1 with nothing driving it is driven by the current frame. With it off, the rows
+// close and a driver of the extension is removed.
+
+proc string cufeSourceOf(string $plug, string $attribute)
+{
+	string $source = "";
+	catchQuiet($source = `connectionInfo -sourceFromDestination $plug`);
+	return $source;
+}
+
+global proc checkUseFrameExtension(string $nodeName)
+{
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".useFrameExtension")`);
+	editorTemplate -dimControl $nodeName "frameExtension" ($on == 0);
+	editorTemplate -dimControl $nodeName "frameCache" ($on == 0);
+	editorTemplate -dimControl $nodeName "frameOffset" ($on == 0);
+
+	string $extension = $nodeName + ".frameExtension";
+	if ($on) {
+		int $value = 0;
+		catchQuiet($value = `getAttr $extension`);
+		int $driven = 1;
+		catchQuiet($driven = `connectionInfo -isDestination $extension`);
+		if ($value == 1 && !$driven)
+			catchQuiet(eval("expression -s \"" + $extension + "=frame\""));
+	} else {
+		string $source = cufeSourceOf($extension, "frameExtension");
+		if ($source != "") {
+			string $bits[];
+			tokenize $source "." $bits;
+			if (size($bits) > 0)
+				catchQuiet(`delete $bits[0]`);
+		}
+		catchQuiet(`setAttr $extension 1`);
+	}
+}

@@ -1,0 +1,24 @@
+// getSelectedHairCurves: the follicle nodes selected directly or through the curves they create.
+
+global proc string[] getSelectedHairCurves()
+{
+	string $result[] = `ls -selection -dag -type follicle`;
+	string $curves[] = `ls -selection -dag -type nurbsCurve`;
+	for ($curve in $curves) {
+		string $follicle = "";
+		for ($attr in {"create", "worldSpace[0]", "local"}) {
+			string $sources[] = `listConnections -shapes true ($curve + "." + $attr)`;
+			for ($source in $sources) {
+				if (`nodeType $source` == "follicle") {
+					$follicle = $source;
+					break;
+				}
+			}
+			if ($follicle != "")
+				break;
+		}
+		if ($follicle != "" && !`stringArrayContains $follicle $result`)
+			$result[size($result)] = $follicle;
+	}
+	return $result;
+}

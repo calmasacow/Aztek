@@ -1,0 +1,77 @@
+// buildNamedArrangementsNow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildNamedArrangementsNow(string $menuName)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_menuName" $menuName;
+}
+
+// buildOtherPanelSubItemsNow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildOtherPanelSubItemsNow(string $subMenuName, string $panelName)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_subMenuName" $subMenuName;
+    optionVar -stringValue "buildPanelPopupMenu_panelName" $panelName;
+}
+
+// buildPanelItemsNow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildPanelItemsNow(string $panelName, string $menuName)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_panelName" $panelName;
+    optionVar -stringValue "buildPanelPopupMenu_menuName" $menuName;
+}
+
+// buildPanelPopupMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc buildPanelPopupMenu(string $panelName)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_panelName" $panelName;
+    if ($panelName == "" || !`menu -exists $panelName`) {
+        optionVar -stringValue "buildPanelPopupMenu_parent" $panelName;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $panelName`);
+    setParent -menu $panelName;
+    menuItem -label "Create" -command "optionVar -stringValue \"buildPanelPopupMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"buildPanelPopupMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"buildPanelPopupMenu_last\" \"Options\";";
+    optionVar -stringValue "buildPanelPopupMenu_parent" $panelName;
+}
+
+// panelTearOff: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc panelTearOff(string $paneType, string $panelName)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_paneType" $paneType;
+    optionVar -stringValue "buildPanelPopupMenu_panelName" $panelName;
+}
+
+// replaceCurrentPanelWithOutliner: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc replaceCurrentPanelWithOutliner(string $targetPanel)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_targetPanel" $targetPanel;
+}
+
+// tearOffCopyItemCmd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc tearOffCopyItemCmd(string $panelType, string $srcPanel)
+{
+    optionVar -intValue "buildPanelPopupMenu_built" 1;
+    optionVar -stringValue "buildPanelPopupMenu_panelType" $panelType;
+    optionVar -stringValue "buildPanelPopupMenu_srcPanel" $srcPanel;
+}

@@ -1,0 +1,41 @@
+// doRemoveClipArgList: removes the selected clips, cache blends and audio cache files. The operation either removes the
+// clips from their scheduler or every instance of their source from the character.
+global proc doRemoveClipArgList(string $version, string $args[])
+{
+    int $operation = (size($args) > 1) ? $args[1] : 0;
+    string $clips[];
+    catchQuiet($clips = `ls -type "clip" -selection`);
+    string $blends[];
+    catchQuiet($blends = `ls -type "cacheBlend" -selection`);
+    string $audio[] = `ls -selection -type "audio" -type "cacheFile"`;
+    if (size($clips) + size($blends) + size($audio) == 0) {
+        error "Select the clips to remove.";
+        return;
+    }
+    for ($blend in $blends)
+        catchQuiet(`delete $blend`);
+    string $removed[];
+    for ($clip in $clips) {
+        string $ghost = "";
+        if (`exists getGhostShapeForClip`)
+            catchQuiet($ghost = getGhostShapeForClip($clip));
+        if ($ghost != "" && `objExists $ghost`)
+            catchQuiet(`delete $ghost`);
+        string $scheduler = "";
+        catchQuiet($scheduler = `listConnections -type "clipScheduler" $clip`);
+        string $index = "";
+        catchQuiet($index = `getAttr ($clip + ".clipIndex")`);
+        if ($operation == 0) {
+            if ($scheduler != "" && $index != "")
+                catchQuiet(`eval("clipSchedule -remove -clipIndex " + $index + " " + $scheduler)`);
+        } else {
+            string $characters[] = `listConnections -type "character" $scheduler`;
+            string $name = "";
+            catchQuiet($name = `getAttr ($clip + ".clipSource")`);
+            if ($name != "" && size($characters) > 0 && !stringArrayContains($name, $removed)) {
+                catchQuiet(`eval("clip -remove -name " + $name + " " + $characters[0])`);
+                $removed[size($removed)] = $name;
+            }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+// orbitProperties: the Orbit tool's property sheet: its scale and rotation type.
+
+global proc orbitProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout orbit;
+	frameLayout -collapsable true -collapse false -label "Settings" orbitFrame;
+	columnLayout orbitOptions;
+	separator -style "none";
+	floatSliderGrp -field true -label "Scale" -min 0.01 -max 10.0 orbitScale;
+	radioButtonGrp -numberOfRadioButtons 2 -label "Rotation Type" -label1 "Yaw Pitch"
+		-label2 "Azimuth Elevation" localOrbit;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

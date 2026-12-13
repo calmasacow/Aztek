@@ -1,0 +1,7 @@
+// stereoCameraInitStrings: registers the stereo camera plug-in's localized strings.
+
+global proc stereoCameraInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("stereoCamera", "stereoCamera.pres.mel")`);
+}

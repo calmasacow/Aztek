@@ -1,0 +1,8 @@
+// AEUnfold3DOptimizeTemplate: the Attribute Editor page of the AEUnfold3DOptimizeTemplate node, built from the shared page helper.
+global proc AEUnfold3DOptimizeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"iterations", "surfangle", "power", "borderIntersection", "triangleFlip", "mapSize", "roomSpace", "uvListSelected", "inMesh", "meshDagPath"});
+	AEtCall("AEpolyModifierInclude", $nodeName);
+	AEtEndPage();
+}

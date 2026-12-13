@@ -1,0 +1,8 @@
+// saveEvalString: keeps the command it was asked to evaluate in a global, for a test to look at.
+
+global proc saveEvalString(string $cmd)
+{
+	print ("// Skipping eval of: " + $cmd + "\n");
+	global string $gSavedEvalString;
+	$gSavedEvalString = $cmd;
+}

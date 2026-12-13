@@ -1,0 +1,65 @@
+// setFalloffSphere: builds a fluid falloff grid that is one near the object and falls to zero at the range.
+
+proc float[] setFalloffMultiply(float $point[], float $matrix[])
+{
+	float $x = $point[0]*$matrix[0] + $point[1]*$matrix[4] + $point[2]*$matrix[8] + $point[3]*$matrix[12];
+	float $y = $point[0]*$matrix[1] + $point[1]*$matrix[5] + $point[2]*$matrix[9] + $point[3]*$matrix[13];
+	float $z = $point[0]*$matrix[2] + $point[1]*$matrix[6] + $point[2]*$matrix[10] + $point[3]*$matrix[14];
+	float $w = $point[0]*$matrix[3] + $point[1]*$matrix[7] + $point[2]*$matrix[11] + $point[3]*$matrix[15];
+	return { $x, $y, $z, $w };
+}
+
+proc float[] setFalloffWorldOrigin(string $object)
+{
+	float $matrix[] = {};
+	catchQuiet($matrix = `getAttr ($object + ".worldMatrix")`);
+	float $result[] = setFalloffMultiply({ 0, 0, 0, 1 }, $matrix);
+	return { $result[0], $result[1], $result[2] };
+}
+
+proc float[] setFalloffToLocal(float $point[], string $object)
+{
+	float $matrix[] = {};
+	catchQuiet($matrix = `getAttr ($object + ".worldInverseMatrix")`);
+	return setFalloffMultiply({ $point[0], $point[1], $point[2], 1.0 }, $matrix);
+}
+
+global proc setFalloffSphere(string $fluid, string $object, float $min, float $max)
+{
+	float $dimensions[] = {};
+	float $resolution[] = {};
+	catchQuiet($dimensions = `getAttr ($fluid + ".dim")`);
+	catchQuiet($resolution = `getAttr ($fluid + ".res")`);
+	if (size($resolution) < 3) {
+		warning ("The fluid " + $fluid + " has no resolvable falloff grid.");
+		return;
+	}
+	float $center[] = setFalloffToLocal(setFalloffWorldOrigin($object), $fluid);
+	$center[0] /= ($resolution[0] / 4.0);
+	$center[1] /= ($resolution[1] / 4.0);
+	$center[2] /= ($resolution[2] / 4.0);
+	catchQuiet(`setAttr ($fluid + ".falloffMethod") 1`);
+	catchQuiet(`setAttr ($fluid + ".dropoffShape") 12`);
+	catchQuiet(`setAttr ($fluid + ".edgeDropoff") 0.5`);
+	for ($i = 0; $i < $resolution[0]; $i++) {
+		float $x = -1.0 + 2 * ($i + 0.5) / $resolution[0];
+		for ($j = 0; $j < $resolution[1]; $j++) {
+			float $y = -1.0 + 2 * ($j + 0.5) / $resolution[1];
+			for ($k = 0; $k < $resolution[2]; $k++) {
+				float $z = -1.0 + 2 * ($k + 0.5) / $resolution[2];
+				float $dx = $x - $center[0];
+				float $dy = $y - $center[1];
+				float $dz = $z - $center[2];
+				float $distance = sqrt($dx*$dx + $dy*$dy + $dz*$dz);
+				float $value = 0.0;
+				if ($distance < $min)
+					$value = 1.0;
+				else if ($distance <= $max)
+					$value = 1.0 - ($distance - $min) / ($max - $min);
+				if (`exists setFluidAttr`)
+					catchQuiet(`setFluidAttr -attribute "falloff" -xIndex $i -yIndex $j -zIndex $k
+						-floatValue $value $fluid`);
+			}
+		}
+	}
+}

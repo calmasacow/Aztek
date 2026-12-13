@@ -1,0 +1,14 @@
+// activatePanZoom: starts a pan/zoom drag on the current pan/zoom context and remembers when the button went down. A
+// host without a pan/zoom context keeps the drag state in globals only.
+
+global string $gPanZoomCtx = "";
+global float $gPanZoomBtnDown = 0.0;
+
+global proc activatePanZoom()
+{
+    global string $gPanZoomCtx;
+    global float $gPanZoomBtnDown;
+    if (`exists panZoomCtx` && $gPanZoomCtx != "")
+        catchQuiet(`panZoomCtx -edit -buttonDown $gPanZoomCtx`);
+    $gPanZoomBtnDown = `timerX`;
+}

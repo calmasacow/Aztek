@@ -1,0 +1,49 @@
+// connectToIKFK: connects an ikHandle's ikBlend to an ikBlend channel on each selected control object, so the handle
+// follows the control. The last selected object is the handle unless the second of two is one. It answers how many
+// controls it connected.
+
+global proc int connectToIKFK()
+{
+	string $selected[] = `ls -selection`;
+	int $count = size($selected);
+	if ($count < 2)
+		error "Select at least two objects, the last an ikHandle.";
+	int $handleIndex = $count - 1;
+	string $handle = $selected[$handleIndex];
+	if (size(`ls -type "ikHandle" $handle`) == 0) {
+		int $found = 0;
+		if ($count == 2 && size(`ls -type "ikHandle" $selected[0]`) > 0) {
+			$handle = $selected[0];
+			$selected[0] = $selected[1];
+			$found = 1;
+		}
+		if (!$found)
+			error "The last selected object must be an ikHandle.";
+	}
+	int $connected = 0;
+	int $i;
+	for ($i = 0; $i < $handleIndex; $i++) {
+		string $object = $selected[$i];
+		string $blend = $object + ".ikBlend";
+		if (size(`ls ($object + ".solverEnable")`) > 0) {
+			if (`isConnected ($handle + ".ikBlend") ($object + ".solverEnable")`)
+				disconnectAttr ($handle + ".ikBlend") ($object + ".solverEnable");
+			catchQuiet(`setAttr -keyable off ($object + ".solverEnable")`);
+		}
+		if (size(`ls $blend`) == 0) {
+			catchQuiet(`addAttr -longName ikBlend -attributeType double $object`);
+			catchQuiet(`setAttr -keyable on $blend`);
+		}
+		if (!`isConnected ($handle + ".ikBlend") $blend`) {
+			if (catchQuiet(`connectAttr ($handle + ".ikBlend") $blend`) == 0)
+				$connected++;
+		} else {
+			warning (`format -s $object -s $handle "ikBlend on ^1s is already connected to ^2s."`);
+		}
+	}
+	if ($connected > 0)
+		print (`format -s $connected "Connected ^1s control(s).\n"`);
+	else
+		print "No connections were made.\n";
+	return $connected;
+}

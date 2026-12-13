@@ -1,0 +1,16 @@
+// Create the main menu bar of a new scene.
+
+global proc buildNewSceneUI()
+{
+    if (!`window -exists mainWindow`)
+        return;
+    if (`menuBarLayout -exists mainMenuBar`)
+        deleteUI mainMenuBar;
+    string $bar = `menuBarLayout mainMenuBar`;
+    for ($name in {"File", "Edit", "Create", "Modify", "Display", "Window", "Help"})
+    {
+        menu -label $name ($name + "Menu");
+        menuItem -label ($name + " Item");
+    }
+    setParent ..;
+}

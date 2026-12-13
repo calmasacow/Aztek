@@ -1,0 +1,27 @@
+// AEjointClusterTemplate: the upper and lower joint-cluster bounds around the
+// shared cluster rows.
+
+global proc AEjointClusterTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Joint Cluster Attributes") -collapse 0;
+	editorTemplate -addControl "upperBound";
+	editorTemplate -addControl "upperValue";
+	editorTemplate -addControl "upperDropoffType";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "lowerBound";
+	editorTemplate -addControl "lowerValue";
+	editorTemplate -addControl "lowerDropoffType";
+	editorTemplate -addSeparator;
+	if (`exists AEclusterCommon`)
+		AEclusterCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEweightGeometryFilterTemplate`)
+		AEweightGeometryFilterTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "boneLength";
+	editorTemplate -suppress "upperEnabled";
+	editorTemplate -suppress "lowerEnabled";
+	editorTemplate -suppress "childEnabled";
+}

@@ -1,0 +1,60 @@
+// resolveInterpenetration: steps a cloth pass forward while pushing interpenetrating nCloth and nRigid bodies
+// apart. Aztek has no nCloth, nucleus or nBase, so the selection is checked and nothing is stepped.
+
+proc string setRPlayObjects(float $pushOut, float $crossoverPush, float $damp, int $ignoreGravity,
+	string $cObjs[], float $cPushOut[], float $cCrossover[], float $cSelfCrossover[], float $cDamp[],
+	int $cIgnoreGravity[], float $cDrag[], float $cTDrag[], int $cCollide[], int $cTrapped[])
+{
+	string $meshes[] = `ls -selection -dag -noIntermediate -objectsOnly -visible -type mesh`;
+	for ($mesh in $meshes) {
+		string $cloth = "";
+		if (`exists findTypeInHistory`)
+			catchQuiet($cloth = findTypeInHistory($mesh, "nBase", 1, 1));
+		if ($cloth != "")
+			$cObjs[size($cObjs)] = $cloth;
+	}
+	return "";
+}
+
+proc rPlayRemoveObjects(string $cObjs[], float $cPushOut[], float $cCrossover[], float $cSelfCrossover[],
+	float $cDamp[], int $cIgnoreGravity[], float $cDrag[], float $cTDrag[], int $cCollide[], int $cTrappedCheck[])
+{
+	for ($object in $cObjs)
+		catchQuiet(`connectAttr time1.outTime ($object + ".currentTime")`);
+	$cObjs = {};
+}
+
+global proc resolveInterpenetration(int $numSteps, float $pushOut, float $crossoverPush, float $damp,
+	int $ignoreGravity)
+{
+	global string $gMainProgressBar;
+	if (`exists progressBar` && $gMainProgressBar != "")
+		catchQuiet(`progressBar -edit -beginProgress -isInterruptable true
+			-status "Resolving interpenetration" -maxValue $numSteps $gMainProgressBar`);
+	int $playTime = 0;
+	catchQuiet($playTime = `getAttr time1.outTime`);
+	string $objects[];
+	float $pushOuts[], $crossovers[], $selfCrossovers[], $damps[], $drags[], $tangentialDamps[];
+	int $collide[], $trapped[], $ignore[];
+	string $nucleus = setRPlayObjects($pushOut, $crossoverPush, $damp, $ignoreGravity, $objects,
+		$pushOuts, $crossovers, $selfCrossovers, $damps, $ignore, $drags, $tangentialDamps, $collide, $trapped);
+	if (size($objects) < 1) {
+		$numSteps = 0;
+		warning "There are no nCloth or nRigid bodies to resolve.";
+	}
+	for ($i = 0; $i < $numSteps; $i++) {
+		$playTime++;
+		for ($object in $objects) {
+			catchQuiet(`setAttr ($object + ".currentTime") $playTime`);
+			catchQuiet(`getAttr ($object + ".forceDynamics")`);
+		}
+		catchQuiet(`refresh -force`);
+		if ($gMainProgressBar != "" && `progressBar -query -isCancelled $gMainProgressBar`)
+			break;
+		if ($gMainProgressBar != "")
+			catchQuiet(`progressBar -edit -step 1 $gMainProgressBar`);
+	}
+	rPlayRemoveObjects($objects, $pushOuts, $crossovers, $selfCrossovers, $damps, $ignore, $drags, $tangentialDamps, $collide, $trapped);
+	if (`exists progressBar` && $gMainProgressBar != "")
+		catchQuiet(`progressBar -edit -endProgress $gMainProgressBar`);
+}

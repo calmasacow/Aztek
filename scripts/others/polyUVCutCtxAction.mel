@@ -1,0 +1,27 @@
+// polyUVCutCtxAction: the UV cut context's hotkey actions: cut, sew, or unfold and pack the shell.
+
+global proc polyUVCutCtxAction(int $actionType)
+{
+	string $selection[];
+	catchQuiet($selection = `ls -preSelectHilite`);
+	if (size($selection) == 0)
+		$selection = `ls -selection`;
+	if (size($selection) == 0)
+		return;
+	if ($actionType == 1) {
+		catchQuiet(`polyMapCut -constructionHistory 1 $selection`);
+	} else if ($actionType == 2) {
+		if (`selectType -query -edge` || `selectType -query -meshUVShell`)
+			catchQuiet(`polyMapSew -constructionHistory 1 $selection`);
+	} else if ($actionType == 3 || $actionType == 4) {
+		string $uvs[] = `polyListComponentConversion -toUV -fromVertex -fromEdge -fromFace -uvShell`;
+		if (size($uvs) == 0)
+			return;
+		if (`exists performUnfold`) {
+			string $unfold = `performUnfold 2`;
+			catchQuiet(`eval($unfold + " " + stringArrayToString($uvs, " "))`);
+		}
+		if ($actionType == 3 && `exists performPolyLayoutUV`)
+			catchQuiet(`performPolyLayoutUV 0`);
+	}
+}

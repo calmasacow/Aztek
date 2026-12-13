@@ -1,0 +1,34 @@
+// doPerformPolyRetopo: inspects the input meshes and runs the polygon retopology.
+
+proc doRetopoPreCmdInspectInput(int $allowContinueIfNonManifold, int $errors[])
+{
+	string $meshes[] = `ls -selection -dag -type mesh`;
+	for ($mesh in $meshes) {
+		int $nonManifold = 0;
+		catchQuiet($nonManifold = `polyInfo -nonManifold $mesh`);
+		if ($nonManifold && !$allowContinueIfNonManifold)
+			$errors[size($errors)] = $mesh;
+	}
+}
+
+global proc retopoPreCmdInspectInput(int $errors[])
+{
+	doRetopoPreCmdInspectInput(0, $errors);
+}
+
+global proc retopoPreCmdInspectInputEnforceManifold(int $errors[])
+{
+	doRetopoPreCmdInspectInput(1, $errors);
+}
+
+global proc doPerformPolyRetopo(int $version, string $args[])
+{
+	int $errors[] = {};
+	doRetopoPreCmdInspectInput(1, $errors);
+	if (size($errors) > 0)
+		warning ("Non-manifold input: " + stringArrayToString($errors, ", "));
+	if (`exists performPolyRetopo`)
+		catchQuiet(`performPolyRetopo`);
+	else
+		warning "Polygon retopology is not in this build.";
+}

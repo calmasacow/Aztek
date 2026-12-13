@@ -1,0 +1,12 @@
+// AEdeformTwistTemplate: Attribute Editor page.
+global proc AEdeformTwistTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $hidden1[] = {"lowBound", "highBound", "startAngle", "endAngle"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEdeformFuncCommon`) AEdeformFuncCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

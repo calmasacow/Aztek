@@ -1,0 +1,15 @@
+// AEquatConjugateTemplate: the Attribute Editor page for the quaternion conjugate node.
+global proc AEquatConjugateTemplate(string $nodeName)
+{
+    if (`exists quatUnaryTemplate`) {
+        quatUnaryTemplate();
+    } else {
+        editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Input and Output" -collapse 0;
+        editorTemplate -addControl "inputQuat";
+        editorTemplate -addControl "outputQuat";
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+        editorTemplate -endScrollLayout;
+    }
+}

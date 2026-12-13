@@ -1,0 +1,11 @@
+// getCustomViewEditorFromPanel: the editor name a scripted panel with a custom view uses.
+
+global proc string getCustomViewEditorFromPanel(string $panel)
+{
+	if (!`scriptedPanel -query -exists $panel`)
+		return "";
+	string $type = `scriptedPanel -query -type $panel`;
+	if (`scriptedPanelType -query -customView $type`)
+		return $panel + "Editor";
+	return "";
+}

@@ -1,0 +1,13 @@
+// Start IPR tuning in a render window.
+
+global proc loadSamples(string $editor)
+{
+    if (`renderWindowEditor -query -snapshotMode $editor`)
+    {
+        if (`exists renderWindowMenuCommand`)
+            renderWindowMenuCommand("grabSwatch", $editor);
+        return;
+    }
+    renderWindowEditor -edit -caption "Loading IPR Pixels..." $editor;
+    catch(`iprEngine -edit -startTuning defaultIprEngine`);
+}

@@ -1,0 +1,20 @@
+// AEfloatConditionTemplate: compares two floats and shows the condition result.
+
+global proc AEfloatConditionTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Inputs") -collapse 0;
+	editorTemplate -label "Float A" -addControl "floatA";
+	editorTemplate -label "Float B" -addControl "floatB";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Condition" -addControl "condition";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

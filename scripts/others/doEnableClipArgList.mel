@@ -1,0 +1,57 @@
+// doEnableClipArgList: enables, disables or toggles the selected clips and cache files, or a named clip.
+global proc doEnableClipArgList(string $version, string $args[])
+{
+    int $op = 0;
+    int $workOnSelection = 1;
+    string $clip = "";
+    if ($version == 1) {
+        $op = $args[1];
+    } else {
+        $op = $args[0];
+        $workOnSelection = $args[1];
+        if (size($args) > 2)
+            $clip = $args[2];
+    }
+    string $clips[];
+    if ($workOnSelection) {
+        catchQuiet($clips = `ls -type "clip" -selection`);
+        string $caches[] = `ls -type "cacheFile" -selection`;
+        for ($cache in $caches)
+            $clips[size($clips)] = $cache;
+    }
+    if ($clip != "" && !stringArrayContains($clip, $clips))
+        $clips[size($clips)] = $clip;
+    if (size($clips) == 0) {
+        error "Select the clips to enable or disable.";
+        return;
+    }
+    int $count = 0;
+    for ($one in $clips) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $one`);
+        int $state = $op;
+        if ($kind == "animClip" || $kind == "clip") {
+            string $scheduler = "";
+            catchQuiet($scheduler = `listConnections -type "clipScheduler" $one`);
+            string $index = "";
+            catchQuiet($index = `getAttr ($one + ".clipIndex")`);
+            if ($op == 2) {
+                int $now = 1;
+                catchQuiet($now = `clipSchedule -clipIndex $index -query -enable $scheduler`);
+                $state = !$now;
+            }
+            if ($scheduler != "" && $index != "")
+                catchQuiet(`clipSchedule -clipIndex $index -enable $state $scheduler`);
+        } else {
+            if ($op == 2) {
+                int $now = 1;
+                catchQuiet($now = `getAttr ($one + ".enable")`);
+                $state = !$now;
+            }
+            catchQuiet(`setAttr ($one + ".enable") $state`);
+        }
+        $count++;
+    }
+    string $word = ($op == 0) ? "disabled" : (($op == 1) ? "enabled" : "toggled");
+    print (" " + $count + " clips " + $word + ".\n");
+}

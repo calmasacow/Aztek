@@ -1,0 +1,64 @@
+// AEikSystemTemplate: the IK system page and its solver priority list.
+global string $solverList[];
+global int $firstSelectedIndex = -1;
+global int $totalItems = 0;
+
+global proc ikListSolverTypes()
+{
+    global string $solverList[];
+    global int $firstSelectedIndex;
+    global int $totalItems;
+    $solverList = `ikSystem -q -ls`;
+    catchQuiet(`textScrollList -e -removeAll ikSolverList`);
+    $totalItems = size($solverList);
+    for ($i = 0; $i < $totalItems; $i++) catchQuiet(`textScrollList -e -append $solverList[$i] ikSolverList`);
+    $firstSelectedIndex = -1;
+    catchQuiet(`textScrollList -e -deselectAll ikSolverList`);
+}
+
+global proc buildSolverPriorityList()
+{
+    textScrollList -numberOfRows 8 -allowMultiSelection false
+        -selectCommand "selectSolverItem" -doubleClickCommand "unselectSolverItem" ikSolverList;
+    ikListSolverTypes();
+}
+
+global proc replaceSolverPriorityList() {}
+
+global proc selectSolverItem()
+{
+    global string $solverList[];
+    global int $firstSelectedIndex;
+    int $current[] = `textScrollList -q -selectIndexedItem ikSolverList`;
+    if (size($current) == 0) return;
+    int $index = $current[0] - 1;
+    if ($firstSelectedIndex == -1) {
+        $firstSelectedIndex = $index;
+        return;
+    }
+    if ($firstSelectedIndex != $index) catchQuiet(`ikSystem -e -ls $firstSelectedIndex $index`);
+    ikListSolverTypes();
+}
+
+global proc unselectSolverItem()
+{
+    global int $firstSelectedIndex;
+    $firstSelectedIndex = -1;
+    catchQuiet(`textScrollList -e -deselectAll ikSolverList`);
+}
+
+global proc AEikSystemTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "IK System" -collapse false;
+            editorTemplate -callCustom "buildSolverPriorityList" "replaceSolverPriorityList";
+            editorTemplate -beginNoOptimize;
+                editorTemplate -addControl "globalSnap";
+                editorTemplate -addControl "globalSolve";
+                editorTemplate -addControl "preMaya2011IKFKBlend";
+            editorTemplate -endNoOptimize;
+        editorTemplate -endLayout;
+        editorTemplate -suppress "ikSolver";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,13 @@
+// texGetMeshCompGroups: group the selected components by their mesh, one space-separated list per mesh.
+global proc string[] texGetMeshCompGroups(string $type)
+{
+    if ($type == "face") catchQuiet(`ConvertSelectionToFaces`);
+    else if ($type == "UV") catchQuiet(`ConvertSelectionToUVs`);
+    string $shapes[] = `ls -selection -objectsOnly`;
+    string $groups[];
+    for ($shape in $shapes) {
+        string $parts[] = `ls -sl $shape`;
+        if (size($parts) > 0) $groups[size($groups)] = stringArrayToString($parts, " ");
+    }
+    return $groups;
+}

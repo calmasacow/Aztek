@@ -1,0 +1,155 @@
+// objectColorPaletteForObject: the wireframe colour palette and its per-object apply/default actions.
+
+global string $gObjColorPalette;
+global string $gObjColorWindow = "objColorPaletteWnd";
+global int $gObjColorWindowSelCallback = -1;
+
+global proc initObjColorPalette()
+{
+    global string $gObjColorPalette;
+    if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`) {
+        int $i;
+        for ($i = 1; $i <= 8; $i++) {
+            float $rgb[] = {1.0, 1.0, 1.0};
+            catchQuiet($rgb = `displayRGBColor -query ("userDefined" + $i)`);
+            palettePort -edit -redraw -rgb ($i - 1) $rgb[0] $rgb[1] $rgb[2] $gObjColorPalette;
+        }
+    } else {
+        int $i;
+        for ($i = 1; $i <= 8; $i++) {
+            float $rgb[] = {1.0, 1.0, 1.0};
+            catchQuiet($rgb = `displayRGBColor -query ("userDefined" + $i)`);
+            optionVar -floatValue ("objColorUser" + $i + "R") $rgb[0];
+            optionVar -floatValue ("objColorUser" + $i + "G") $rgb[1];
+            optionVar -floatValue ("objColorUser" + $i + "B") $rgb[2];
+        }
+    }
+}
+
+global proc updateUserColor(int $colorIndex)
+{
+    global string $gObjColorPalette;
+    float $rgb[] = `optionVar -query ("objColorUser" + $colorIndex + "R")`;
+    float $g = `optionVar -query ("objColorUser" + $colorIndex + "G")`;
+    float $b = `optionVar -query ("objColorUser" + $colorIndex + "B")`;
+    if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`)
+        catchQuiet($rgb = `palettePort -query -rgb $gObjColorPalette`);
+    catchQuiet(`displayRGBColor ("userDefined" + $colorIndex) $rgb[0] $g $b`);
+}
+
+global proc updateUserColorInterface()
+{
+    global string $gObjColorPalette;
+    int $indexed = 1;
+    if (`optionMenu -exists objectColorType`)
+        $indexed = (`optionMenu -query -select objectColorType` == 1);
+    if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`)
+        catchQuiet(`palettePort -edit -visible $indexed $gObjColorPalette`);
+    if (`colorSliderGrp -exists objectColorRgbSlider`)
+        colorSliderGrp -edit -visible ($indexed ? 0 : 1) objectColorRgbSlider;
+}
+
+global proc applyWireframeColors(string $object)
+{
+    int $indexed = 1;
+    if (`optionMenu -exists objectColorType`)
+        $indexed = (`optionMenu -query -select objectColorType` == 1);
+    float $rgb[] = {1.0, 1.0, 1.0};
+    if (`colorSliderGrp -exists objectColorRgbSlider`)
+        $rgb = `colorSliderGrp -query -rgb objectColorRgbSlider`;
+    if ($object != "") {
+        catchQuiet(`setAttr ($object + ".useObjectColor") ($indexed ? 1 : 2)`);
+        if ($indexed == 1) {
+            int $index = 0;
+            global string $gObjColorPalette;
+            if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`)
+                catchQuiet($index = `palettePort -query -scc $gObjColorPalette`);
+            catchQuiet(`setAttr ($object + ".objectColor") $index`);
+        } else {
+            catchQuiet(`setAttr ($object + ".wireColorRGB") -type double3 $rgb[0] $rgb[1] $rgb[2]`);
+        }
+    } else {
+        if ($indexed == 1) {
+            int $index = 0;
+            global string $gObjColorPalette;
+            if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`)
+                catchQuiet($index = `palettePort -query -scc $gObjColorPalette`);
+            catchQuiet(`color -userDefined ($index + 1)`);
+        } else {
+            catchQuiet(`color -rgb $rgb[0] $rgb[1] $rgb[2]`);
+        }
+    }
+}
+
+global proc objectColorSelectionChanged()
+{
+    global string $gObjColorPalette;
+    global string $gObjColorWindow;
+    if (!`window -exists $gObjColorWindow`)
+        return;
+    string $sel[] = `ls -selection`;
+    string $shapes[] = `listRelatives -shapes $sel`;
+    if (size($shapes) == 0)
+        return;
+    string $object = $shapes[0];
+    float $rgb[] = {1.0, 1.0, 1.0};
+    catchQuiet($rgb = `getAttr ($object + ".wireColorRGB")`);
+    int $state = 0;
+    catchQuiet($state = `getAttr ($object + ".useObjectColor")`);
+    if (`optionMenu -exists objectColorType`)
+        optionMenu -edit -select ($state == 2 ? 2 : 1) objectColorType;
+    updateUserColorInterface();
+    if (`colorSliderGrp -exists objectColorRgbSlider`)
+        colorSliderGrp -edit -rgb $rgb[0] $rgb[1] $rgb[2] objectColorRgbSlider;
+    int $index = 0;
+    catchQuiet($index = `getAttr ($object + ".objectColor")`);
+    if ($gObjColorPalette != "" && `palettePort -exists $gObjColorPalette`)
+        catchQuiet(`palettePort -edit -scc $index $gObjColorPalette`);
+}
+
+global proc objectColorPaletteForObject(string $object, string $windowTitle, int $showDefault, string $callback)
+{
+    global string $gObjColorWindow;
+    global string $gObjColorPalette;
+    global int $gObjColorWindowSelCallback;
+    string $applyCmd = "";
+    string $defaultCmd = "";
+    string $defaultTitle = "Wireframe Color";
+    if ($object != "") {
+        $applyCmd = "applyWireframeColors " + $object;
+        $defaultCmd = "setAttr " + $object + ".useObjectColor 0";
+    } else {
+        $applyCmd = "applyWireframeColors \"\"";
+        $defaultCmd = "color";
+    }
+    if ($callback != "") {
+        $applyCmd += ";" + $callback;
+        $defaultCmd += ";" + $callback;
+    }
+    if ($gObjColorWindowSelCallback == -1)
+        $gObjColorWindowSelCallback = `scriptJob -event "SelectionChanged" objectColorSelectionChanged`;
+    if (`window -exists $gObjColorWindow`) {
+        window -edit -title ($windowTitle != "" ? $windowTitle : $defaultTitle) $gObjColorWindow;
+        button -edit -command $applyCmd objectColorPaletteApplyButton;
+        button -edit -command $defaultCmd objectColorPaletteDefaultButton;
+        button -edit -visible $showDefault objectColorPaletteDefaultButton;
+        showWindow $gObjColorWindow;
+        return;
+    }
+    window -title ($windowTitle != "" ? $windowTitle : $defaultTitle) -menuBar false
+        -minimizeButton false -maximizeButton false $gObjColorWindow;
+    formLayout form;
+    columnLayout -adjustableColumn true;
+        optionMenu -label "Color" -changeCommand "updateUserColorInterface" objectColorType;
+        menuItem -label "Indexed";
+        menuItem -label "RGB";
+        colorSliderGrp -label "Wire color" objectColorRgbSlider;
+        button -label "Apply" -command $applyCmd objectColorPaletteApplyButton;
+        button -label "Default" -visible $showDefault -command $defaultCmd objectColorPaletteDefaultButton;
+    setParent ..;
+    setParent ..;
+    initObjColorPalette();
+    updateUserColorInterface();
+    objectColorSelectionChanged();
+    showWindow $gObjColorWindow;
+}

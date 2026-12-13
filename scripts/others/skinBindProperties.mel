@@ -1,0 +1,97 @@
+// skinBindProperties: the Bind Skin tool property sheet: the influence list and binding settings.
+
+proc skinInfluenceFrame()
+{
+	global string $gSkinBindInfluencesList;
+	columnLayout;
+		rowColumnLayout -numberOfColumns 4 -columnWidth 1 38 -columnWidth 2 106
+			-columnWidth 3 92 -columnWidth 4 98;
+			text -label "Sort Transforms";
+			radioCollection;
+				radioButton -label "Alphabetically" bindSortRadioAlphabetical;
+				radioButton -label "By Hierarchy" bindSortRadioHierarchy;
+				radioButton -label "By Flat Hierarchy" bindSortRadioFlat;
+		setParent ..;
+		separator -height 10 -style "none";
+		frameLayout -borderVisible true -collapsable false -labelVisible true -label "Influences";
+			columnLayout -adjustableColumn true;
+				catchQuiet($gSkinBindInfluencesList = `treeView -width 90 -height 250 -numberOfButtons 1 bindingInflList`);
+				catchQuiet(`treeView -edit -enableKeys true $gSkinBindInfluencesList`);
+			setParent ..;
+		setParent ..;
+	setParent ..;
+}
+
+global proc skinBindProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true skinBind;
+		frameLayout -label "Influence" -collapsable true -collapse false skinBindOperationFrame;
+			skinInfluenceFrame();
+		setParent ..;
+		frameLayout -label "Skin Bind Reflection Settings" -collapsable true -collapse false;
+			columnLayout IBReflectLayout;
+				rowLayout -numberOfColumns 2 -columnWidth2 275 35;
+					checkBoxGrp -label "Reflection" -label1 "" -width 150 IBReflectionOptionsMode;
+				setParent ..;
+				radioButtonGrp -numberOfRadioButtons 2 -columnWidth3 131 128 85 -label "Space"
+					-labelArray2 "World Space" "Object Space" IBReflectionSpace;
+				radioButtonGrp -numberOfRadioButtons 3 -columnWidth4 131 63 63 63 -label "Reflection Axis"
+					-labelArray3 "X" "Y" "Z" IBReflectionOptionsAxis;
+				floatSliderGrp -field true -label "Tolerance" -precision 4 -min 0.001 -max 10.0
+					-fieldMinValue 0.0001 -fieldMaxValue 1000.0 IBReflectionOptionsTol;
+			setParent ..;
+		setParent ..;
+		frameLayout -collapsable true -collapse false -label "Skin Bind Settings";
+			columnLayout skinBindCtrlOptions;
+				rowLayout -numberOfColumns 2;
+					text "Bind Falloff Curve";
+					catchQuiet(`gradientControlNoAttr -height 90 skinBindFalloffRamp`);
+				setParent ..;
+				rowLayout -numberOfColumns 2 -columnWidth 2 230;
+					text -label "Falloff Curve Presets" skinBindFalloffPresetsText;
+					gridLayout -numberOfColumns 5 -cellWidthHeight 23 23 akinBindProfilePresetsGrid;
+						iconTextButton -image "softCurveProfile.png" ibSoftTextButton;
+						iconTextButton -image "mediumCurveProfile.png" ibMediumTextButton;
+						iconTextButton -image "tightCurveProfile.png" ibMediumHardTextButton;
+						iconTextButton -image "hardCurveProfile.png" ibHardTextButton;
+						iconTextButton -image "linearCurveProfile.png" ibLinearTextButton;
+					setParent ..;
+				setParent ..;
+				rowLayout -numberOfColumns 4 -columnWidth 2 75 -columnWidth 3 95;
+					text -label "Influence Display Mode";
+					radioCollection ibDisplayCollection;
+						radioButton -label "None" ibDisplayNone;
+						radioButton -label "Neighboring" ibDisplayIntersecting;
+						radioButton -label "All" ibDisplayAll;
+				setParent ..;
+				rowLayout -numberOfColumns 3 -columnWidth 2 75;
+					text -label "Display Weights";
+					radioCollection ibWeightDisplayCollection;
+						radioButton -label "Select Display" ibDisplaySelect;
+						radioButton -label "Normalize Display" ibDisplayNormalize;
+				setParent ..;
+				rowLayout -numberOfColumns 2;
+					text -label "Bind Color Curve";
+					catchQuiet(`gradientControlNoAttr -height 90 -rampAsColor true skinBindColorRamp`);
+				setParent ..;
+				colorSliderGrp -label "Skin Color" skinBindColorRampSlider;
+				rowLayout -numberOfColumns 2 -columnWidth 2 230;
+					text -label "Color Curve Presets" skinBindColorPresetsText;
+					gridLayout -numberOfColumns 3 -cellWidthHeight 23 23 akinBindColorPresetsGrid;
+						iconTextButton -image "colorPresetBlackRedYellow.png" ibHotColorTextButton;
+						iconTextButton -image "colorPresetSpectrum.png" ibFullRangeColorTextButton;
+						iconTextButton -image "colorPresetGrayscale.png" ibGreyColorTextButton;
+					setParent ..;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	if (`exists bindingSelectInfluence`)
+		catchQuiet(`bindingSelectInfluence`);
+}

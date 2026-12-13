@@ -1,0 +1,27 @@
+// AEcharacterRelated: a character and the characters below it in its set, for the related-node list.
+
+proc string[] getAllCharacters(string $character, int $includeSelf)
+{
+	string $found[];
+	if ($includeSelf)
+		$found[size($found)] = $character;
+	string $members[];
+	catchQuiet($members = `sets -query $character`);
+	string $member;
+	for ($member in $members) {
+		if (`nodeType $member` == "character") {
+			string $below[] = getAllCharacters($member, 1);
+			string $one;
+			for ($one in $below)
+				$found[size($found)] = $one;
+		}
+	}
+	return $found;
+}
+
+global proc string[] AEcharacterRelated(string $node)
+{
+	string $related[] = getAllCharacters($node, 0);
+	$related[size($related)] = $node;
+	return $related;
+}

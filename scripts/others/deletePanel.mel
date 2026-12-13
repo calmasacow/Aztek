@@ -1,7 +1,29 @@
-// deletePanel: removes a panel, model panels and editors alike.
+// deletePanel: removes a panel and, when asked, first checks that the user meant it.
+
+proc deletePanel_doit(string $whichPanel, int $confirm)
+{
+	if (!`panel -exists $whichPanel`) {
+		warning("No panel named " + $whichPanel + ".");
+		return;
+	}
+	if ($confirm) {
+		string $answer = `confirmDialog -title "Confirm" -message ("Delete " + $whichPanel + "?")
+			-button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+		if ($answer != "OK")
+			return;
+	}
+	deleteUI -panel $whichPanel;
+}
+
+global proc deletePanelNoConfirm(string $whichPanel)
+{
+	optionVar -intValue "deletePanelNoConfirm_built" 1;
+	optionVar -stringValue "deletePanelNoConfirm_panel" $whichPanel;
+	deletePanel_doit($whichPanel, 0);
+}
 
 global proc deletePanel(string $whichPanel)
 {
-    if (`panel -exists $whichPanel`)
-        deleteUI -panel $whichPanel;
+	optionVar -intValue "deletePanel_built" 1;
+	deletePanel_doit($whichPanel, 1);
 }

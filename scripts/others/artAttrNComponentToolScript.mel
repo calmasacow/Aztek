@@ -1,0 +1,32 @@
+// artAttrNComponentToolScript: the nComponent paint tool. It makes the strength, glue and weight attributes paintable,
+// makes the context, and puts the tool up on the named attribute.
+global proc string artAttrNComponentToolScript(int $setToTool, string $attr)
+{
+    global string $gArtAttrNComponentCurrentAttr;
+    $gArtAttrNComponentCurrentAttr = $attr;
+
+    string $names[] = {"strengthPerVertex", "glueStrengthPerVertex", "weightPerVertex"};
+    for ($name in $names)
+        catchQuiet(`makePaintable -attrType "doubleArray" "nComponent" $name`);
+
+    string $tool = "artAttrNComponentContext";
+    int $there = 0;
+    catchQuiet($there = `artAttrCtx -exists $tool`);
+    if (!$there) {
+        string $current = "";
+        catchQuiet($current = `currentCtx`);
+        if ($current != "")
+            catchQuiet(`rememberCtxSettings $current`);
+        catchQuiet(`artAttrCtx -image1 "attrPaint.png" -whichTool "NComponentPaint" $tool`);
+    }
+    catchQuiet(`setToolTo $tool`);
+    if ($attr != "")
+        catchQuiet(`artAttrCtx -edit -attrSelected ("nComponent." + $attr) $tool`);
+    if (`exists NComponentPaintCallback`)
+        catchQuiet(`NComponentPaintCallback $attr`);
+    if ($setToTool == 3)
+        catchQuiet(`toolPropertyWindow`);
+    else if ($setToTool != 4)
+        warning "artAttrNComponentToolScript: the argument must be 3 (show the property window) or 4 (just select the tool).";
+    return $tool;
+}

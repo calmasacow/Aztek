@@ -1,0 +1,14 @@
+// AEhistorySwitchTemplate: the cache switch and filter rows of historySwitch.
+
+global proc AEhistorySwitchTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "playFromCache";
+	AEgeometryFilterCommon($nodeName);
+	AEgeometryFilterInclude($nodeName);
+	editorTemplate -suppress "undeformedGeometry";
+	editorTemplate -suppress "outPositions";
+	editorTemplate -suppress "inPositions";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

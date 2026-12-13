@@ -1,0 +1,10 @@
+// AEikRPsolverTemplate: the RP IK solver page.
+
+global proc AEikRPsolverTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	AEikSolverCommon($nodeName);
+	AEikSolverInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -252,7 +252,13 @@ pub(super) fn register(c: &mut Commands<Session>) {
             r?;
             Ok(Value::Null)
         },
-    ));
+    ).flag(aztek_ops::FlagDef::new(
+        "allSelected",
+        "all",
+        T::Bool,
+        Value::Null,
+        "The Pin UVs option box passes it; the selected UVs are pinned either way.",
+    )));
     c.register(ref_cmd(
         "polyTransfer",
         "Copy from another mesh of the same topology, -ao names it: -uv UVs (on by default), -v vertices, -vc colours. UVs go through a polyTransfer node; vertices and \

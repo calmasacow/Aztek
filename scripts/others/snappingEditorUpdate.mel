@@ -1,0 +1,16 @@
+// snappingEditorUpdate: refreshes the snapping editor's sliders from the snap mode.
+
+global proc snappingEditorUpdate()
+{
+	if (!`window -exists "snappingEditorWin"`)
+		return;
+	setParent "snappingEditorWin";
+	int $tolerance = 0;
+	int $spans = 0;
+	catchQuiet($tolerance = `snapMode -query -tolerance`);
+	catchQuiet($spans = `snapMode -query -spanDivisions`);
+	if (`intSliderGrp -exists snapTol_ISG`)
+		intSliderGrp -edit -value $tolerance snapTol_ISG;
+	if (`intSliderGrp -exists spanDiv_ISG`)
+		intSliderGrp -edit -value $spans spanDiv_ISG;
+}

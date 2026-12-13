@@ -1,0 +1,42 @@
+// ChaDeformationsMenu: the menu entries for this part of the interface, grouped by their sections.
+
+global proc ChaDeformationsMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("CurveWarp", "ChaDeformationsMenuItem1");
+	menuItem -divider true;
+	azMenuCommandItem("Tension", "ChaDeformationsMenuItem2");
+	azMenuCommandItem("Solidify", "ChaDeformationsMenuItem3");
+	azMenuCommandItem("ProximityWrap", "ChaDeformationsMenuItem4");
+	azMenuCommandItem("Morph", "ChaDeformationsMenuItem5");
+	azMenuCommandItem("CreatePoseInterpolator", "ChaDeformationsMenuItem6");
+	azMenuCommandItem("CreatePoseInterpolatorOptions", "ChaDeformationsMenuItem7");
+	menuItem -divider true;
+	azMenuCommandItem("EditNormalizationGroups", "ChaDeformationsMenuItem8");
+	azMenuCommandItem("RemoveLatticeTweaks", "ChaDeformationsMenuItem9");
+	menuItem -divider true;
+	azMenuCommandItem("PaintClusterWeightsTool", "ChaDeformationsMenuItem10");
+	azMenuCommandItem("PaintClusterWeightsToolOptions", "ChaDeformationsMenuItem11");
+	azMenuCommandItem("PaintDeltaMushWeightsTool", "ChaDeformationsMenuItem12");
+	azMenuCommandItem("PaintDeltaMushWeightsToolOptions", "ChaDeformationsMenuItem13");
+	azMenuCommandItem("PaintTensionWeightsTool", "ChaDeformationsMenuItem14");
+	azMenuCommandItem("PaintTensionWeightsToolOptions", "ChaDeformationsMenuItem15");
+	azMenuCommandItem("PaintProximityWrapWeightsTool", "ChaDeformationsMenuItem16");
+	azMenuCommandItem("PaintProximityWrapWeightsToolOptions", "ChaDeformationsMenuItem17");
+	azMenuCommandItem("PaintLatticeWeightsTool", "ChaDeformationsMenuItem18");
+	azMenuCommandItem("PaintLatticeWeightsToolOptions", "ChaDeformationsMenuItem19");
+	azMenuCommandItem("PaintShrinkWrapWeightsTool", "ChaDeformationsMenuItem20");
+	azMenuCommandItem("PaintShrinkWrapWeightsToolOptions", "ChaDeformationsMenuItem21");
+	azMenuCommandItem("PaintWireWeightsTool", "ChaDeformationsMenuItem22");
+	azMenuCommandItem("PaintWireWeightsToolOptions", "ChaDeformationsMenuItem23");
+	azMenuCommandItem("PaintNonlinearWeightsTool", "ChaDeformationsMenuItem24");
+	azMenuCommandItem("PaintNonlinearWeightsToolOptions", "ChaDeformationsMenuItem25");
+	azMenuCommandItem("PaintJiggleWeightsTool", "ChaDeformationsMenuItem26");
+	azMenuCommandItem("PaintJiggleWeightsToolOptions", "ChaDeformationsMenuItem27");
+	azMenuCommandItem("PaintTextureDeformerWeightsTool", "ChaDeformationsMenuItem28");
+	azMenuCommandItem("PaintTextureDeformerWeightsToolOptions", "ChaDeformationsMenuItem29");
+	menuItem -divider true;
+	menuItem -divider true;
+}

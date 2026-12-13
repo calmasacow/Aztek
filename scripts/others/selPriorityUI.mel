@@ -1,0 +1,26 @@
+// selPriorityUI: the window of sliders that sets each selection priority.
+
+global proc selPriorityUI()
+{
+	if (`window -exists selPriorityWin`) {
+		showWindow selPriorityWin;
+		return;
+	}
+	string $items[] = {
+		"handle", "ikHandle", "ikEndEffector", "joint", "light", "camera", "lattice", "sculpt",
+		"nurbsSurface", "polymesh", "curve", "nurbsCurve", "cos", "plane", "locator", "dimension",
+		"particleShape", "emitter", "field", "spring", "rigidBody", "rigidConstraint", "texture",
+		"surfaceEdge", "subdiv", "subdivMeshPoint", "subdivMeshEdge", "subdivMeshFace", "surfaceFace"
+	};
+	window -title "Selection Priority" selPriorityWin;
+	columnLayout -adjustableColumn true priorityContainer;
+	for ($item in $items) {
+		int $value = 0;
+		catchQuiet($value = `selectPriority -query ("-" + $item)`);
+		intSliderGrp -field true -label $item -minValue 0 -maxValue 50 -value $value
+			-dragCommand ("selectPriority -" + $item + " `intSliderGrp -query -value " + $item + "intSlider`")
+			($item + "intSlider");
+	}
+	setParent ..;
+	showWindow selPriorityWin;
+}

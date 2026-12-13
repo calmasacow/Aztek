@@ -1,0 +1,54 @@
+// objFileOptions: the OBJ file accessor options: one object or several, and the legacy vertex order.
+
+global proc int objFileOptions(string $parent, string $action, string $initialSettings,
+	string $resultCallback)
+{
+	if ($action == "post") {
+		catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+		setParent $parent;
+		columnLayout -adjustableColumn true objMultiObjCol;
+		radioButtonGrp -numberOfRadioButtons 2 -label "" -label1 "Single Object" -label2 "Multiple Objects"
+			objMultiObjGrp;
+		checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Legacy Vertex Order"
+			-annotation "Keep the vertex order of older OBJ exports" objLegacyVtxOrderGrp;
+		if (`radioButtonGrp -exists objMultiObjGrp`)
+			radioButtonGrp -edit
+				-onCommand2 ("checkBoxGrp -edit -enable 1 objLegacyVtxOrderGrp")
+				-offCommand2 ("checkBoxGrp -edit -enable 0 objLegacyVtxOrderGrp; checkBoxGrp -edit -value1 0 objLegacyVtxOrderGrp;")
+				objMultiObjGrp;
+		string $options[];
+		tokenize $initialSettings ";" $options;
+		for ($option in $options) {
+			string $pair[];
+			tokenize $option "=" $pair;
+			if (size($pair) < 2)
+				continue;
+			if ($pair[0] == "mo") {
+				radioButtonGrp -edit -select ($pair[1] == "0" ? 1 : 2) objMultiObjGrp;
+				checkBoxGrp -edit -enable ($pair[1] != "0") objLegacyVtxOrderGrp;
+				if ($pair[1] == "0")
+					checkBoxGrp -edit -value1 0 objLegacyVtxOrderGrp;
+			} else if ($pair[0] == "lo") {
+				checkBoxGrp -edit -value1 ($pair[1] != "0") objLegacyVtxOrderGrp;
+			}
+		}
+		if (`checkBoxGrp -exists objLegacyVtxOrderGrp` && !`checkBoxGrp -query -enable objLegacyVtxOrderGrp`)
+			checkBoxGrp -edit -value1 0 objLegacyVtxOrderGrp;
+		catchQuiet(`setUITemplate -popTemplate`);
+		return 1;
+	}
+	if ($action == "query") {
+		string $result = "mo=0";
+		int $multiple = `radioButtonGrp -query -select objMultiObjGrp` == 2;
+		if ($multiple) {
+			int $legacy = 0;
+			if (`checkBoxGrp -exists objLegacyVtxOrderGrp`)
+				$legacy = `checkBoxGrp -query -value1 objLegacyVtxOrderGrp`;
+			$result = "mo=1;lo=" + $legacy;
+		}
+		if (`exists $resultCallback`)
+			catchQuiet(`eval($resultCallback + " \"" + $result + "\"")`);
+		return 1;
+	}
+	return 0;
+}

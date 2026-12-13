@@ -1,0 +1,8 @@
+// switchRenderAllLayers: toggle whether the Render View renders all layers or the current one.
+global proc switchRenderAllLayers()
+{
+    int $value = 0;
+    if (`optionVar -exists renderViewRenderAllLayers`)
+        $value = !`optionVar -q renderViewRenderAllLayers`;
+    optionVar -intValue renderViewRenderAllLayers $value;
+}

@@ -1,0 +1,5 @@
+// AEblendInclude: the Attribute Editor page of the AEblendInclude node, built from the shared page helper.
+global proc AEblendInclude(string $nodeName)
+{
+	AEtCall("AEdependNodeTemplate", $nodeName);
+}

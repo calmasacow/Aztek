@@ -1,0 +1,6 @@
+// AEalignSurfaceTemplate: the Attribute Editor page of the AEalignSurfaceTemplate node, built from the shared page helper.
+global proc AEalignSurfaceTemplate(string $nodeName)
+{
+	AEalignCommon $nodeName surface;
+	AEtHide({"inputSurface1", "inputSurface2"});
+}

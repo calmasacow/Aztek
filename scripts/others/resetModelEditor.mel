@@ -1,0 +1,46 @@
+// resetModelEditor: puts the model editor back to the default lighting, shading and display options.
+
+global proc resetModelEditor(string $camera, string $editorName)
+{
+	if ($editorName == "" || !`modelEditor -exists $editorName`)
+		return;
+	catchQuiet(`modelEditor -edit
+		-camera $camera
+		-useInteractiveMode 0
+		-displayLights "default"
+		-displayAppearance "smoothShaded"
+		-activeOnly 0
+		-wireframeOnShaded 0
+		-bufferMode "double"
+		-twoSidedLighting 0
+		-backfaceCulling 0
+		-xray 0
+		-jointXray 0
+		-activeComponentsXray 0
+		-displayTextures 0
+		-allObjects 1
+		-shadows 0
+		-fogging 0
+		-smoothWireframe 0
+		-viewSelected false
+		$editorName`);
+	string $legacy = "";
+	string $viewport = "";
+	global string $gLegacyViewport;
+	global string $gViewport2;
+	catchQuiet($legacy = $gLegacyViewport);
+	catchQuiet($viewport = $gViewport2);
+	int $renderer = 2;
+	catchQuiet($renderer = `optionVar -query viewportRenderer`);
+	string $name = ($renderer == 1 && $legacy != "") ? $legacy : $viewport;
+	if ($name != "")
+		catchQuiet(`modelEditor -edit -rendererName $name $editorName`);
+	if (`isTrue "MayaCreatorExists"`)
+		catchQuiet(`modelEditor -edit -strokes 1 $editorName`);
+	catchQuiet(`modelEditor -edit -excludeObjectPreset "All" $editorName`);
+	string $filters[] = {};
+	catchQuiet($filters = `pluginDisplayFilter -query -listFilters`);
+	for ($filter in $filters)
+		catchQuiet(`modelEditor -edit -pluginObjects $filter 1 $editorName`);
+	catchQuiet(`editor -edit -lock -mainListConnection "activeList" $editorName`);
+}

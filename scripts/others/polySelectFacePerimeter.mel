@@ -1,0 +1,17 @@
+// polySelectFacePerimeter: selects the faces on the border of the current component selection.
+
+global proc polySelectFacePerimeter()
+{
+	string $selection[] = `polyListComponentConversion -toFace -fromVertex -fromEdge -fromUV -fromVertexFace`;
+	if (size($selection) == 0)
+		return;
+	$selection = `filterExpand -expand true -selectionMask 34 $selection`;
+	catchQuiet(`selectType -facet true`);
+	select -replace $selection;
+	if (`exists PolySelectTraverse`)
+		PolySelectTraverse(2);
+	string $shrunk[] = `ls -selection`;
+	$shrunk = `filterExpand -expand true -selectionMask 34 $shrunk`;
+	string $border[] = stringArrayRemove($shrunk, $selection);
+	select -replace $border;
+}

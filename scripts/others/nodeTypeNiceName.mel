@@ -1,0 +1,19 @@
+// nodeTypeNiceName: the display name of a node type, from the string table or from its interCaps name.
+
+global proc string nodeTypeNiceName(string $nodeType)
+{
+	string $lookup = "n_" + $nodeType + ".niceName";
+	if (`displayString -exists $lookup`)
+		return `displayString -query -value $lookup`;
+	if (`exists interToUI`)
+		return `interToUI $nodeType`;
+	// Space the capitals out: transform -> Transform, pointLight -> Point Light.
+	string $out = "";
+	for ($i = 1; $i <= size($nodeType); $i++) {
+		string $c = `substring $nodeType $i $i`;
+		if ($i > 1 && `match "[A-Z]" $c` != "")
+			$out += " ";
+		$out += ($i == 1 ? `toupper $c` : $c);
+	}
+	return $out;
+}

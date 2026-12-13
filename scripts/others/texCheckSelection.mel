@@ -1,0 +1,28 @@
+// texCheckSelection: reject a selection that does not have the components a UV action needs.
+global proc texCheckSelection(string $selectionType)
+{
+    string $any[] = `filterExpand -sm 12 -sm 31 -sm 32 -sm 34 -sm 35`;
+    if ($selectionType == "any") { if (size($any) == 0) error "Select a mesh, face, edge or UV."; return; }
+    string $meshes[] = `filterExpand -selectionMask 12`;
+    if ($selectionType == "mesh") { if (size($meshes) == 0) error "Select a mesh."; return; }
+    if ($selectionType == "mesh1") { if (size($meshes) != 1) error "Select exactly one mesh."; return; }
+    string $faces[] = `filterExpand -selectionMask 34`;
+    if ($selectionType == "face") { if (size($faces) == 0) error "Select a face."; return; }
+    if ($selectionType == "face1") { if (size($faces) != 1) error "Select exactly one face."; return; }
+    string $edges[] = `filterExpand -selectionMask 32`;
+    if ($selectionType == "edge") { if (size($edges) == 0) error "Select an edge."; return; }
+    string $uvs[] = `filterExpand -selectionMask 35`;
+    if ($selectionType == "UV") { if (size($uvs) == 0) error "Select a UV."; return; }
+    if ($selectionType == "UV2") { if (size($uvs) != 2) error "Select exactly two UVs."; return; }
+    string $comps[] = `filterExpand -sm 31 -sm 32 -sm 34 -sm 35`;
+    if ($selectionType == "comps") { if (size($comps) == 0) error "Select a component."; return; }
+    if ($selectionType == "faceMesh") { if (size($faces) == 0 && size($meshes) == 0) error "Select a face or a mesh."; return; }
+    if ($selectionType == "faceUV") { if (size($faces) == 0 && size($uvs) == 0) error "Select a face or a UV."; return; }
+    if ($selectionType == "edgeUV") { if (size($edges) == 0 && size($uvs) == 0) error "Select an edge or a UV."; return; }
+    if ($selectionType == "meshUV") { if (size($meshes) == 0 && size($uvs) == 0) error "Select a mesh or a UV."; return; }
+    if ($selectionType == "multi") {
+        if (size($uvs) == 0) error "Select UVs on more than one shell.";
+        return;
+    }
+    if (size($any) == 0) error "Select a UV component.";
+}

@@ -1,0 +1,24 @@
+// doRemoveBindingSet: removes the binding set of the pinned or selected container.
+global proc doRemoveBindingSet(int $version, string $args[])
+{
+    global string $gPinnedContainerForBindingSetCmd;
+    string $container = $gPinnedContainerForBindingSetCmd;
+    $gPinnedContainerForBindingSetCmd = "";
+    if ($container == "") {
+        string $selected[] = `ls -selection -containers`;
+        if (size($selected) > 0)
+            $container = $selected[0];
+        else {
+            string $picked[] = `ls -selection`;
+            catchQuiet($container = `container -query -findContainer $picked`);
+            if ($container == "") {
+                error "Select a container first.";
+                return;
+            }
+        }
+    }
+    if (`exists containerRemoveBindingSet`)
+        catchQuiet(`containerRemoveBindingSet $container ""`);
+    else
+        optionVar -stringValue ("bindingSetRemoved_" + $container) "1";
+}

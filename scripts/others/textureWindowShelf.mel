@@ -1,0 +1,64 @@
+// textureWindowShelf: the UV editor's custom shelf and its dividers.
+
+global proc int hasDefaultShelfFile(string $fileName)
+{
+    string $shelfDirs = `internalVar -userShelfDir`;
+    string $separator = `about -win` ? ";" : ":";
+    string $dirs[];
+    tokenize $shelfDirs $separator $dirs;
+    string $file = $fileName + ".mel";
+    for ($dir in $dirs) {
+        string $found[] = `getFileList -folder $dir -fs $file`;
+        if (size($found) > 0)
+            return 1;
+    }
+    return 0;
+}
+
+global proc string getShelfDir()
+{
+    string $separator = `about -win` ? ";" : ":";
+    string $dirs[];
+    tokenize `internalVar -userShelfDir` $separator $dirs;
+    string $prefs = `internalVar -userPrefDir`;
+    for ($dir in $dirs)
+        if (`startsWith $dir $prefs` && `endsWith $dir "/prefs/shelves/"`)
+            return $dir;
+    return size($dirs) > 0 ? $dirs[0] : "";
+}
+
+global proc createRemoveDividerPopupMenu(string $parent)
+{
+    popupMenu -button 3 -parent $parent;
+    menuItem -label "Remove Separator"
+        -command ("deleteUI -control " + $parent);
+}
+
+global proc addUVShelfSeparator(string $parent)
+{
+    string $separator = `separator -parent $parent -width 12 -height 22 -style "shelf" -horizontal false`;
+    createRemoveDividerPopupMenu($separator);
+}
+
+global proc textureWindowShelf(string $shelfBar)
+{
+    if (`shelfLayout -exists textureCustomShelf`)
+        return;
+    string $name = "textureCustomShelf";
+    string $file = "uvShelf_Custom";
+    shelfLayout -parent $shelfBar -cellWidthHeight 22 22 -height 28 -width 28 -spacing 4 $name;
+    popupMenu -button 3 -parent $name;
+    menuItem -label "Add Separator" -command ("addUVShelfSeparator " + $name);
+    if (hasDefaultShelfFile($file)) {
+        string $path = getShelfDir() + $file;
+        if (`filetest -e ($path + ".mel")`)
+            catchQuiet(eval("source \"" + $path + "\""));
+        if (`exists $file`)
+            catchQuiet(eval($file));
+        string $items[] = `shelfLayout -query -childArray $name`;
+        for ($item in $items)
+            if (`startsWith $item "separator"`)
+                createRemoveDividerPopupMenu($item);
+    }
+    setParent ..;
+}

@@ -1,0 +1,16 @@
+// AEbirailSrfCommon: the Attribute Editor page of the AEbirailSrfCommon node, built from the shared page helper.
+global proc AEbirailSrfCommon(string $nodeName)
+{
+	string $inputRail1 = "Input Rail One";
+	string $inputRail2 = "Input Rail Two";
+	editorTemplate -callCustom ("AEinputNew \""+$inputRail1+"\"") ("AEinputReplace \""+$inputRail1+"\"") "inputRail1";
+	editorTemplate -callCustom ("AEinputNew \""+$inputRail2+"\"") ("AEinputReplace \""+$inputRail2+"\"") "inputRail2";
+	if ( `objectType $nodeName` == "mpBirailSrf" ) {
+		AEtHide({"transformMode"});
+	}
+	else
+	{
+	AEtRows({"transformMode"});
+	}
+	AEtHide({"surfaceCache"});
+}

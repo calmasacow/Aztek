@@ -1,0 +1,6 @@
+// currentWorkingFrame: the frame the current tool works in, kept for the next call.
+global proc currentWorkingFrame(string $mode)
+{
+    optionVar -intValue "currentWorkingFrame_built" 1;
+    optionVar -stringValue "currentWorkingFrame_mode" $mode;
+}

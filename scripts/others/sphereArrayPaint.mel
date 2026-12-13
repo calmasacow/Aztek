@@ -1,0 +1,81 @@
+// sphereArrayPaint: the sample Artisan script-paint tool that scales a sphere for a batch of painted grid points.
+global string $gSphereNamePrefix[];
+global int $gSpherePaintFreeSlot = 0;
+global int $gSpherePaintSlots = 0;
+
+global proc sphereArrayPaint(string $context)
+{
+    artUserPaintCtx -edit
+        -initializeCmd "initSphereArrayPaint"
+        -finalizeCmd "finishSphereArrayPaint"
+        -setArrayValueCommand "setSphereArrayPaintValue"
+        -getValueCommand "getSphereArrayPaintValue"
+        -getSurfaceCommand "" -toolCleanupCmd "" -getArrayAttrCommand ""
+        $context;
+}
+
+global proc string initSphereArrayPaint(string $name)
+{
+    global string $gSphereNamePrefix[];
+    global int $gSpherePaintFreeSlot;
+    global int $gSpherePaintSlots;
+    int $slot;
+    for ($slot = $gSpherePaintFreeSlot; $slot < $gSpherePaintSlots; $slot++)
+        if ($gSphereNamePrefix[$slot] == "")
+            break;
+    if ($slot == $gSpherePaintSlots) {
+        $gSpherePaintSlots++;
+        $gSpherePaintFreeSlot = $gSpherePaintSlots;
+    }
+    if (`nodeType $name` == "nurbsSurface" || `nodeType $name` == "mesh") {
+        string $parents[] = `listRelatives -parent $name`;
+        if (size($parents) > 0)
+            $gSphereNamePrefix[$slot] = $parents[0] + "Sphere";
+    }
+    return "-id " + $slot + " -grid 20 20 -position world";
+}
+
+global proc finishSphereArrayPaint(int $slot)
+{
+    global string $gSphereNamePrefix[];
+    global int $gSpherePaintFreeSlot;
+    $gSphereNamePrefix[$slot] = "";
+    if ($slot < $gSpherePaintFreeSlot)
+        $gSpherePaintFreeSlot = $slot;
+}
+
+global proc setSphereArrayPaintValue(int $slot, int $count, int $indices[], float $vals[], float $xyz[])
+{
+    global string $gSphereNamePrefix[];
+    if ($gSphereNamePrefix[$slot] == "")
+        return;
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        int $index = $indices[$i];
+        float $val = $vals[$i];
+        string $name = $gSphereNamePrefix[$slot] + $index;
+        if (`objExists $name`) {
+            if ($val > 0)
+                scale $val $val $val $name;
+            else
+                delete $name;
+        } else if ($val > 0) {
+            string $made[] = `sphere -r 1 -ch off -name $name`;
+            if (size($made) > 0 && $made[0] != $name)
+                warning ("The sphere was named " + $made[0] + " instead of " + $name + ".");
+            scale $val $val $val;
+            move $xyz[3 * $i] $xyz[3 * $i + 1] $xyz[3 * $i + 2];
+        }
+    }
+}
+
+global proc float getSphereArrayPaintValue(int $slot, int $index)
+{
+    global string $gSphereNamePrefix[];
+    if ($gSphereNamePrefix[$slot] == "")
+        return 0.0;
+    string $name = $gSphereNamePrefix[$slot] + $index;
+    if (`objExists $name`)
+        return `getAttr ($name + ".sx")`;
+    return 0.0;
+}

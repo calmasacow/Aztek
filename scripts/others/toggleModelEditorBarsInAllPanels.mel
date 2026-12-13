@@ -1,0 +1,18 @@
+// toggleModelEditorBarsInAllPanels: collapses or shows the model panel tool bars.
+
+global proc toggleModelEditorBarsInAllPanels(int $state)
+{
+	optionVar -intValue collapseIconBarsInPanels $state;
+	string $panels[] = {};
+	catchQuiet($panels = `getPanel -type "modelPanel"`);
+	for ($panel in $panels) {
+		string $bar = "";
+		catchQuiet($bar = `modelPanel -query -barLayout $panel`);
+		if ($bar != "" && `frameLayout -exists $bar`)
+			catchQuiet(`frameLayout -edit -collapse $state $bar`);
+	}
+	if (`frameLayout -exists stereoCameraToolBar`)
+		catchQuiet(`frameLayout -edit -collapse $state stereoCameraToolBar`);
+	if ($state != 0 && `exists inViewMessage`)
+		catchQuiet(`inViewMessage -autoModifyGap true -fade -position "topCenter" "The panel tool bars are shown."`);
+}

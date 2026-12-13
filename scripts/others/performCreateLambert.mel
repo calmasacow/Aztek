@@ -1,0 +1,114 @@
+// performCreateLambert: Create > Lambert. Creates a lambert shader and a shading group, then sets the colour,
+// transparency, ambient colour and incandescence from the option box.
+
+proc lambertOptions(int $force)
+{
+    optionVar -init $force -category "Rendering.Lighting/Shading.Lambert"
+        -fv lambertRed 0.5 -fv lambertGreen 0.5 -fv lambertBlue 0.5
+        -fv lambertTransRed 0.0 -fv lambertTransGreen 0.0 -fv lambertTransBlue 0.0
+        -fv lambertAmbientRed 0.0 -fv lambertAmbientGreen 0.0 -fv lambertAmbientBlue 0.0
+        -fv lambertIncandRed 0.0 -fv lambertIncandGreen 0.0 -fv lambertIncandBlue 0.0;
+}
+
+global proc createLambertSetup(string $parent, int $forceFactorySettings)
+{
+    lambertOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`colorSliderGrp -exists lambertRGB`)
+        colorSliderGrp -edit -rgb `optionVar -query lambertRed` `optionVar -query lambertGreen`
+            `optionVar -query lambertBlue` lambertRGB;
+    if (`colorSliderGrp -exists lambertTransRGB`)
+        colorSliderGrp -edit -rgb `optionVar -query lambertTransRed` `optionVar -query lambertTransGreen`
+            `optionVar -query lambertTransBlue` lambertTransRGB;
+    if (`colorSliderGrp -exists lambertAmbientRGB`)
+        colorSliderGrp -edit -rgb `optionVar -query lambertAmbientRed` `optionVar -query lambertAmbientGreen`
+            `optionVar -query lambertAmbientBlue` lambertAmbientRGB;
+    if (`colorSliderGrp -exists lambertIncandRGB`)
+        colorSliderGrp -edit -rgb `optionVar -query lambertIncandRed` `optionVar -query lambertIncandGreen`
+            `optionVar -query lambertIncandBlue` lambertIncandRGB;
+}
+
+proc lambertSave(string $prefix, string $suffix)
+{
+    if (!`colorSliderGrp -exists $prefix`)
+        return;
+    float $rgb[] = `colorSliderGrp -query -rgb $prefix`;
+    optionVar -floatValue ($suffix + "Red") $rgb[0];
+    optionVar -floatValue ($suffix + "Green") $rgb[1];
+    optionVar -floatValue ($suffix + "Blue") $rgb[2];
+}
+
+global proc createLambertCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    lambertSave("lambertRGB", "lambert");
+    lambertSave("lambertTransRGB", "lambertTrans");
+    lambertSave("lambertAmbientRGB", "lambertAmbient");
+    lambertSave("lambertIncandRGB", "lambertIncand");
+    if ($doIt)
+        performCreateLambert(0);
+}
+
+global proc enableCreateLambertOptions()
+{
+}
+
+proc string lambertCommand()
+{
+    lambertOptions(0);
+    string $cmd = "{string $result; $result = `shadingNode -asShader lambert`;";
+    $cmd += "string $SEName = `sets -renderable true -name ($result + \"Grp\") -empty`;";
+    $cmd += "connectAttr -force ($result + \".outColor\") ($SEName + \".surfaceShader\");";
+    string $attrs[] = {"color", "transparency", "ambientColor", "incandescence"};
+    string $vars[] = {"lambert", "lambertTrans", "lambertAmbient", "lambertIncand"};
+    string $suffix[] = {"Red", "Green", "Blue"};
+    string $components[] = {"R", "G", "B"};
+    for (int $a = 0; $a < 4; $a++) {
+        for (int $i = 0; $i < 3; $i++) {
+            float $value = `optionVar -query ($vars[$a] + $suffix[$i])`;
+            $cmd += "setAttr ($result + \"." + $attrs[$a] + $components[$i] + "\") " + $value + ";";
+        }
+    }
+    $cmd += "}";
+    return $cmd;
+}
+
+global proc createLambertOptions()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("createLambert");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable true -tabsVisible false;
+    string $parent = `columnLayout -adjustableColumn true`;
+    separator -style "none" -height 5;
+    colorSliderGrp -height 25 -label "Color" -rgb 0.5 0.5 0.5 lambertRGB;
+    colorSliderGrp -height 25 -label "Transparency" -rgb 0 0 0 lambertTransRGB;
+    colorSliderGrp -height 25 -label "Ambient color" -rgb 0 0 0 lambertAmbientRGB;
+    colorSliderGrp -height 25 -label "Incandescence" -rgb 0 0 0 lambertIncandRGB;
+    setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createLambertCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createLambertCallback \"" + $parent + "\" 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createLambertSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Lambert Options");
+    setOptionBoxHelpTag("");
+    createLambertSetup($parent, 0);
+    showOptionBox();
+}
+
+// 0 creates the shader, 1 opens the option box, otherwise only returns the command.
+global proc string performCreateLambert(int $showOptionBox)
+{
+    string $cmd = "";
+    if ($showOptionBox == 1) {
+        createLambertOptions();
+    } else {
+        $cmd = `lambertCommand`;
+        if ($showOptionBox == 0)
+            catchQuiet(`eval $cmd`);
+    }
+    return $cmd;
+}

@@ -1,0 +1,18 @@
+// AEphongTemplate: the Attribute Editor page of the AEphongTemplate node, built from the shared page helper.
+global proc AEphongTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtCall("AElambertCommon", $nodeName);
+	AEtPanelOpen("Specular Shading", 0);
+	AEtRows({"cosinePower"});
+	AEtCall("AEreflectCommonSpecularShading", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEreflectCommon", $nodeName);
+	if(isLegacyViewportEnabled()) {
+	AEtPanelOpen("Hardware Texturing", 1);
+	AEtCall("AEhardwareTextureTemplate", $nodeName);
+	AEtPanelClose();
+	}
+	AEtEndPage();
+}

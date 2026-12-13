@@ -1,0 +1,114 @@
+// HotboxControlsMenu: the hotbox Controls menu and its style and window submenus.
+
+global proc int hotboxRowState(string $flag)
+{
+	switch ($flag) {
+	case "mdt": return `hotBox -q -mdt`;
+	case "rgt": return `hotBox -q -rgt`;
+	case "at": return `hotBox -q -at`;
+	case "dt": return `hotBox -q -dt`;
+	case "rt": return `hotBox -q -rt`;
+	case "ct": return `hotBox -q -ct`;
+	case "pt": return `hotBox -q -pt`;
+	case "clt": return `hotBox -q -clt`;
+	case "lt": return `hotBox -q -lt`;
+	case "customMenuSetsToggleMenus": return `hotBox -q -cst`;
+	}
+	return 0;
+}
+
+global proc updateHotboxOptionVarSettings()
+{
+	optionVar -intValue isHotBoxRiggingRowVisible `hotBox -q -rgt`;
+	optionVar -intValue isHotBoxModelingRowVisible `hotBox -q -mdt`;
+	optionVar -intValue isHotBoxAnimationRowVisible `hotBox -q -at`;
+	optionVar -intValue isHotBoxPolygonsRowVisible `hotBox -q -plt`;
+	optionVar -intValue isHotBoxSurfacesRowVisible `hotBox -q -st`;
+	optionVar -intValue isHotBoxDynamicsRowVisible `hotBox -q -dt`;
+	optionVar -intValue isHotBoxRenderingRowVisible `hotBox -q -rt`;
+	optionVar -intValue isHotBoxClothRowVisible `hotBox -q -clt`;
+	optionVar -intValue isHotBoxLiveRowVisible `hotBox -q -lt`;
+	optionVar -intValue isHotBoxCommonRowVisible `hotBox -q -ct`;
+	optionVar -intValue isHotBoxPaneSpecificRowVisible `hotBox -q -pt`;
+	optionVar -intValue isHotBoxRmbPopupsOn `hotBox -q -rmb`;
+	optionVar -intValue isHotBoxShowAll `hotBox -q -a`;
+	optionVar -intValue showCustomMenuSetsMenusInHotBox `hotBox -q -customMenuSetsToggleMenus`;
+	optionVar -intValue hotBoxTransparencyLevel `hotBox -q -tr`;
+	for ($pair in {"hotboxModelingRowVisibilityCheckboxMenuItem|mdt", "hotboxRiggingRowVisibilityCheckboxMenuItem|rgt",
+		"hotboxAnimationRowVisibilityCheckboxMenuItem|at", "hotboxDynamicsRowVisibilityCheckboxMenuItem|dt",
+		"hotboxRenderingRowVisibilityCheckboxMenuItem|rt", "hotboxCommonRowVisibilityCheckboxMenuItem|ct",
+		"hotboxPaneSpecificRowVisibilityCheckboxMenuItem|pt", "hotboxClothRowVisibilityCheckboxMenuItem|clt",
+		"hotboxLiveRowVisibilityCheckboxMenuItem|lt", "hotboxCustomMenuSetsRowVisibilityCheckboxMenuItem|customMenuSetsToggleMenus"}) {
+		string $parts[];
+		tokenize($pair, "|", $parts);
+		if (`menuItem -exists $parts[0]`) menuItem -e -checkBox (hotboxRowState($parts[1])) $parts[0];
+	}
+}
+
+global proc toggleMainMenubar(int $state)
+{
+	global string $gMainWindow;
+	optionVar -iv mainWindowMenubarVis $state;
+	if (`exists gMainWindow` && `window -exists $gMainWindow`) window -e -menuBarVisible $state $gMainWindow;
+}
+
+global proc buildWinOptions(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) menu -edit -deleteAllItems $parent;
+	menuItem -label "Show Main Menubar" -echoCommand false -checkBox (`optionVar -q mainWindowMenubarVis`)
+		-command "toggleMainMenubar #1";
+	menuItem -label "Show Pane Menubars" -echoCommand false -checkBox (`optionVar -q allowMenusInPanels`)
+		-command "if (`exists toggleMenuBarsInAllPanels`) toggleMenuBarsInAllPanels #1; else optionVar -iv allowMenusInPanels #1;";
+}
+
+global proc buildHotboxStyleMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) menu -edit -deleteAllItems $parent;
+	menuItem -label "Zones and Menu Rows" -command "hotBox -dh";
+	menuItem -label "Zones Only" -command "hotBox -dzo";
+	menuItem -label "Center Zone Only" -command "hotBox -dco";
+	menuItem -divider true;
+	menuItem -label "Center Zone RMB Popups" -checkBox (`hotBox -q -rmb`)
+		-command "hotBox -rmb #1; updateHotboxOptionVarSettings()" hotboxRmbPopupsCheckboxMenuItem;
+}
+
+global proc HotboxControlsMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) return;
+	for ($row in {"modeling|Show Modeling|modelingMenuSet|mdt|hotboxModelingRowVisibilityCheckboxMenuItem",
+		"rigging|Show Rigging|riggingMenuSet|rgt|hotboxRiggingRowVisibilityCheckboxMenuItem",
+		"animation|Show Animation|animationMenuSet|at|hotboxAnimationRowVisibilityCheckboxMenuItem",
+		"dynamics|Show FX|dynamicsMenuSet|dt|hotboxDynamicsRowVisibilityCheckboxMenuItem",
+		"rendering|Show Rendering|renderingMenuSet|rt|hotboxRenderingRowVisibilityCheckboxMenuItem"}) {
+		string $parts[];
+		tokenize($row, "|", $parts);
+		menuItem -label $parts[1] -subMenu true;
+			menuItem -label ($parts[0] + " Only") -command ("if (`menuSet -q -exists " + $parts[2] + "`) setMenuMode " + $parts[2] + "; updateHotboxOptionVarSettings();");
+			menuItem -label ("Show/Hide " + $parts[0]) -checkBox (hotboxRowState($parts[3]))
+				-command ("hotBox -" + $parts[3] + " #1; updateHotboxOptionVarSettings()") $parts[4];
+		setParent -menu ..;
+	}
+	menuItem -label "Show All" -command "hotBox -a true; updateHotboxOptionVarSettings()";
+	menuItem -label "Hide All" -command "hotBox -a false; updateHotboxOptionVarSettings()";
+	menuItem -label "Show Common Menus" -checkBox (`hotBox -q -ct`) -command "hotBox -ct #1; updateHotboxOptionVarSettings()" hotboxCommonRowVisibilityCheckboxMenuItem;
+	menuItem -label "Show Pane Specific Menus" -checkBox (`hotBox -q -pt`) -command "hotBox -pt #1; updateHotboxOptionVarSettings()" hotboxPaneSpecificRowVisibilityCheckboxMenuItem;
+	menuItem -label "Show Custom Menu Set Menus" -checkBox (`optionVar -q showCustomMenuSetsMenusInHotBox`)
+		-command "hotBox -cst #1; updateHotboxOptionVarSettings()" hotboxCustomMenuSetsRowVisibilityCheckboxMenuItem;
+	int $transparency = `optionVar -query hotBoxTransparencyLevel`;
+	menuItem -label "Set Transparency" -subMenu true;
+		radioMenuItemCollection;
+		for ($level in {0, 25, 50, 75, 100})
+			menuItem -label ("" + $level) -radioButton ($transparency == $level)
+				-command ("hotBox -tr " + $level + "; updateHotboxOptionVarSettings()");
+		setParent -menu ..;
+	string $style = `menuItem -label "Hotbox Style" -subMenu true`;
+	menu -e -postMenuCommand ("buildHotboxStyleMenu " + $style) $style;
+	setParent -menu ..;
+	menuItem -divider true;
+	string $window = `menuItem -label "Window Options" -subMenu true`;
+	menu -e -postMenuCommand ("buildWinOptions " + $window) $window;
+	setParent -menu ..;
+}

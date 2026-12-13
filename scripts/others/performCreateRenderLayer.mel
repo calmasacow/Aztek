@@ -1,0 +1,52 @@
+// performCreateRenderLayer: the Create Render Layer option box, its callbacks and its action.
+
+proc createRenderLayerSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Create Render Layer" -intValue createRenderLayerAllSelected 1;
+}
+
+proc string createRenderLayerOptions()
+{
+	return " -allSelected " + (`optionVar -query createRenderLayerAllSelected`);
+}
+
+proc string createRenderLayerHelp()
+{
+	return "Create Render Layer";
+}
+
+proc string createRenderLayerAssembleCmd()
+{
+	return "createRenderLayer" + createRenderLayerOptions();
+}
+
+global proc createRenderLayerSetup(string $parent, int $forceFactorySettings)
+{
+	createRenderLayerSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true createRenderLayerLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query createRenderLayerAllSelected` createRenderLayerAllCB;
+	setParent ..;
+}
+
+global proc createRenderLayerCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists createRenderLayerAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 createRenderLayerAllCB`);
+		optionVar -intValue createRenderLayerAllSelected $all;
+	}
+}
+
+global proc string performCreateRenderLayer(int $action)
+{
+	createRenderLayerSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = createRenderLayerAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return createRenderLayerOptions();
+}

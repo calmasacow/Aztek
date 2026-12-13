@@ -17,6 +17,7 @@
 #include <QScrollArea>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -25,6 +26,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
+#include <QHash>
 #include <QLabel>
 #include <QListWidget>
 #include <QSettings>
@@ -514,14 +516,48 @@ Preferences::Preferences(QWidget* parent) : QDialog(parent) {
 
 void MainWindow::show_preferences() { show_preferences_at(QString()); }
 
+void MainWindow::save_preferences() {
+    for (auto* d : findChildren<QDialog*>()) {
+        if (d->windowTitle() != "Preferences")
+            continue;
+        if (auto* bb = d->findChild<QDialogButtonBox*>())
+            if (auto* b = bb->button(QDialogButtonBox::Save)) {
+                b->click();
+                return;
+            }
+    }
+}
+
+// The MEL preference pages name a category by their own tag (general, animation, ...); the native
+// window lists its pages by label. Both spellings open the same page.
+static QString preferences_category(const QString& category) {
+    const QString c = category.trimmed().toLower();
+    static const QHash<QString, QString> tags = {
+        {"general", "Interface"}, {"interface", "Interface"},
+        {"uielements", "UI Elements"},
+        {"display", "Display"},
+        {"selection", "Selection"},
+        {"snapping", "Snapping"},
+        {"manipulators", "Manipulators"},
+        {"animation", "Animation"}, {"keys", "Animation"},
+        {"timeslider", "Time Slider"},
+        {"settings", "Settings"},
+        {"userfolder", "User Folder"}, {"filesprojects", "User Folder"},
+        {"viewcube", "ViewCube"},
+        {"modeling", "Modeling"},
+    };
+    return tags.value(c, category.trimmed());
+}
+
 void MainWindow::show_preferences_at(const QString& category) {
     auto* p = new Preferences(this);
     p->setAttribute(Qt::WA_DeleteOnClose);
     connect(p, &Preferences::changed, this, &MainWindow::apply_prefs);
-    if (!category.isEmpty())
+    const QString wanted = preferences_category(category);
+    if (!wanted.isEmpty())
         if (auto* cats = p->findChild<QListWidget*>())
             for (int i = 0; i < cats->count(); ++i)
-                if (cats->item(i)->text() == category) cats->setCurrentRow(i);
+                if (cats->item(i)->text().compare(wanted, Qt::CaseInsensitive) == 0) cats->setCurrentRow(i);
     p->show();
 }
 

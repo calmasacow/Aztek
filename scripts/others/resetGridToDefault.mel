@@ -1,0 +1,26 @@
+// resetGridToDefault: puts the grid back to the spacing, divisions, size and display options saved in the
+// preferences.
+
+global proc resetGridToDefault()
+{
+	if (`optionVar -exists gridSpacing`) {
+		catchQuiet(`grid -toggle (`optionVar -query showGrid`)
+			-spacing (`optionVar -query gridSpacing`)
+			-divisions (`optionVar -query gridDivisions`)
+			-size (`optionVar -query gridSize`)`);
+	}
+	if (`optionVar -exists displayGridAxes`) {
+		catchQuiet(`grid
+			-displayAxes (`optionVar -query displayGridAxes`)
+			-displayGridLines (`optionVar -query displayGridLines`)
+			-displayDivisionLines (`optionVar -query displayDivisionLines`)
+			-displayPerspectiveLabels (`optionVar -query displayGridPerspLabels`)
+			-displayOrthographicLabels (`optionVar -query displayGridOrthoLabels`)
+			-displayAxesBold (`optionVar -query displayGridAxesAccented`)`);
+	}
+	if (`optionVar -exists displayGridPerspLabelPosition`) {
+		catchQuiet(`grid
+			-perspectiveLabelPosition (`optionVar -query displayGridPerspLabelPosition`)
+			-orthographicLabelPosition (`optionVar -query displayGridOrthoLabelPosition`)`);
+	}
+}

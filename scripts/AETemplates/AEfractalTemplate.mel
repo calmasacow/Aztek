@@ -1,0 +1,31 @@
+// AEfractalTemplate: the fractal texture page, whose time rows are live only while the fractal animates.
+
+global proc checkAnimated(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".animated")` == 1;
+	editorTemplate -dimControl $nodeName "time" (!$on);
+	editorTemplate -dimControl $nodeName "timeRatio" (!$on);
+}
+
+global proc AEfractalTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Fractal Attributes" -collapse 0;
+	for ($attr in {"amplitude", "threshold", "ratio", "frequencyRatio", "levelMin", "levelMax", "bias",
+		"inflection"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addControl "animated" "checkAnimated";
+	editorTemplate -addControl "time";
+	editorTemplate -addControl "timeRatio";
+	editorTemplate -endLayout;
+
+	if (`exists AEtexture2dCommon`)
+		AEtexture2dCommon($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

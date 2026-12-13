@@ -1,0 +1,23 @@
+// menuItemToShelf: adds a shelf button that runs a menu item's command.
+
+global proc menuItemToShelf(string $itemName)
+{
+	global string $gShelfTopLevel;
+	if (!`tabLayout -exists $gShelfTopLevel`) {
+		warning "There is no shelf to add the menu item to.";
+		return;
+	}
+	string $shelf = `tabLayout -query -selectTab $gShelfTopLevel`;
+	string $command = "";
+	catchQuiet($command = `menuItem -query -command $itemName`);
+	if ($command == "") {
+		warning ("The menu item " + $itemName + " has no command to add.");
+		return;
+	}
+	string $label = "";
+	catchQuiet($label = `menuItem -query -label $itemName`);
+	if (`shelfLayout -exists $shelf`)
+		shelfButton -label ($label != "" ? $label : $itemName) -command $command -parent $shelf;
+	if (`exists shelfTabRefresh`)
+		catchQuiet(`shelfTabRefresh`);
+}

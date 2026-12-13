@@ -1,0 +1,17 @@
+// Display name of a node classification.
+
+global proc string localizedNodeClassificationLabel(string $name)
+{
+    switch ($name)
+    {
+        case "Surface": return "Surface";
+        case "Rendering": return "Rendering";
+        case "Volumetric": return "Volumetric";
+        case "Displacement": return "Displacement";
+        case "2D Textures": return "2D Textures";
+        case "3D Textures": return "3D Textures";
+        case "Env Textures": return "Environment Textures";
+        case "Other Textures": return "Other Textures";
+    }
+    return $name;
+}

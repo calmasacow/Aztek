@@ -1,0 +1,18 @@
+// polySlideEdgeOptionsPopup: the marking menu for the Slide Edge tool.
+
+global proc polySlideEdgeOptionsPopup()
+{
+	string $tool = `currentCtx`;
+	int $relative = 0;
+	int $snapping = 0;
+	catchQuiet($relative = `polySlideEdgeCtx -query -absolute $tool`);
+	catchQuiet($snapping = `polySlideEdgeCtx -query -useSnapping $tool`);
+	menuItem -label "Relative Slide Edge Mode" -radialPosition "W" -checkBox $relative
+		-command ("polySlideEdgeCtx -edit -absolute " + (!$relative) + " " + $tool);
+	menuItem -label "Slide Edge Use Snapping" -radialPosition "E" -checkBox $snapping
+		-command ("polySlideEdgeCtx -edit -useSnapping " + (!$snapping) + " " + $tool);
+	if (`exists commonReflectionOptionsPopup`)
+		catchQuiet(`commonReflectionOptionsPopup`);
+	if (`exists commonSelectOptionsPopup`)
+		catchQuiet(`commonSelectOptionsPopup`);
+}

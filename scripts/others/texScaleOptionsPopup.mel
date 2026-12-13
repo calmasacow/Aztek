@@ -1,0 +1,17 @@
+// texScaleOptionsPopup: the Scale UV tool's marking-menu settings.
+global proc texScaleOptionsPopup()
+{
+    if (`exists "commonTexReflectionOptionsPopup"`) catchQuiet(`commonTexReflectionOptionsPopup`);
+    int $snap = 0; int $prevent = 0;
+    catchQuiet($snap = `texScaleContext -q -snap texScaleContext`);
+    catchQuiet($prevent = `texScaleContext -q -preventNegativeScale texScaleContext`);
+    menuItem -label ("Step Snap") -ecr true -radialPosition "E" -checkBox $snap
+        -command "texScaleContext -e -snap #1 texScaleContext";
+    if (`exists "commonTexSelectOptionsPopup"`) catchQuiet(`commonTexSelectOptionsPopup`);
+    menuItem -label ("Prevent Nagative Scale") -checkBox $prevent -radialPosition "W"
+        -command "texScaleContext -e -preventNegativeScale #1 texScaleContext";
+    if (`exists "commonTexSelectionConstraintsOptionsPopup"`) catchQuiet(`commonTexSelectionConstraintsOptionsPopup`);
+    if (`exists "commonTexTransformConstraintsOptionsPopup"`) catchQuiet(`commonTexTransformConstraintsOptionsPopup`);
+    menuItem -divider 1;
+    menuItem -label ("Scale Options") -command "ScaleUVTool; toolPropertyWindow;";
+}

@@ -1,0 +1,46 @@
+// AEhairPhysicalShaderTemplate: the diffusion, highlights, glint and transmission
+// sections of the hair physical shader.
+
+global proc AEhairPhysicalShaderTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Diffuse") -collapse 0;
+	editorTemplate -label "Root Color" -addControl "rootColorD";
+	editorTemplate -label "Tip Color" -addControl "tipColorD";
+	editorTemplate -label "Diffuse Weight" -addControl "intensityD";
+	editorTemplate -label "Transparency" -addControl "transparency";
+	editorTemplate -label "Ambient Color" -addControl "ambientColor";
+	editorTemplate -label "Incandescence" -addControl "incandescence";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Primary Highlight") -collapse 0;
+	editorTemplate -label "Highlight Color" -addControl "colorR";
+	editorTemplate -label "Highlight Weight" -addControl "intensityR";
+	editorTemplate -label "Highlight Shift" -addControl "longitudinalShiftR";
+	editorTemplate -label "Highlight Scatter" -addControl "longitudinalWidthR";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Secondary Highlight") -collapse 0;
+	editorTemplate -label "Highlight Color" -addControl "colorTRT";
+	editorTemplate -label "Highlight Weight" -addControl "intensityTRT";
+	editorTemplate -label "Highlight Shift" -addControl "longitudinalShiftTRT";
+	editorTemplate -label "Highlight Scatter" -addControl "longitudinalWidthTRT";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Glint") -collapse 0;
+	editorTemplate -label "Glint Color" -addControl "colorG";
+	editorTemplate -label "Glint Weight" -addControl "intensityG";
+	editorTemplate -label "Glint Shift" -addControl "azimuthalShiftG";
+	editorTemplate -label "Glint Scatter" -addControl "azimuthalWidthG";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Transmission") -collapse 0;
+	editorTemplate -label "Transmission Color" -addControl "colorTT";
+	editorTemplate -label "Transmission Weight" -addControl "intensityTT";
+	editorTemplate -label "Transmission Shift" -addControl "longitudinalShiftTT";
+	editorTemplate -label "Transmission U Scatter" -addControl "longitudinalWidthTT";
+	editorTemplate -label "Transmission V Scatter" -addControl "azimuthalWidthTT";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

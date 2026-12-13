@@ -1,0 +1,10 @@
+// AEangleDimensionTemplate: the Attribute Editor page of the AEangleDimensionTemplate node, built from the shared page helper.
+global proc AEangleDimensionTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Angle Dimension Attributes", 0);
+	AEtRows({"startPoint", "middlePoint", "endPoint"});
+	AEtPanelClose();
+	AEtCall("AEdimensionShapeTemplate", $nodeName);
+	AEtEndPage();
+}

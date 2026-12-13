@@ -1,0 +1,6 @@
+// AEtPanelOpen: opens a titled section, expanded or collapsed.
+
+global proc AEtPanelOpen(string $title, int $collapse)
+{
+	editorTemplate -beginLayout $title -collapse $collapse;
+}

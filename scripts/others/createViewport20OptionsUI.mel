@@ -1,0 +1,97 @@
+// createViewport20OptionsUI: the Viewport 2.0 options window, its preset menu and its help item.
+
+global proc loadHardwareRenderingGlobalsPresets(string $name)
+{
+    if (`nodePreset -exists "hardwareRenderingGlobals" $name`)
+        catchQuiet(`nodePreset -load "hardwareRenderingGlobals" $name`);
+    if (`exists updateObjTypeFilterToCheckBox`)
+        catchQuiet(eval("updateObjTypeFilterToCheckBox"));
+    optionVar -stringValue viewport20LoadedPreset $name;
+}
+
+global proc removePreferredHardwareRenderingGlobalsPresets()
+{
+    optionVar -remove ("mayaHardware2" + "hardwareRenderingGlobals" + "PreferredPreset");
+}
+
+global proc setPreferredHardwareRenderingGlobalsPreset(string $name)
+{
+    optionVar -category "Hardware Render" -stringValue
+        ("mayaHardware2" + "hardwareRenderingGlobals" + "PreferredPreset") $name;
+}
+
+global proc hardwareRenderingGlobalsRevertToDefault()
+{
+    string $selected[] = `ls -selection`;
+    string $node = "hardwareRenderingGlobals";
+    if (`objExists $node`) {
+        string $default = `createNode hardwareRenderingGlobals`;
+        catchQuiet(`copyNode $default $node`);
+        catchQuiet(`delete $default`);
+    }
+    if (size($selected) > 0)
+        select -noExpand $selected;
+    if (`exists createObjectTypeFilters`)
+        catchQuiet(eval("createObjectTypeFilters 0"));
+    optionVar -intValue viewport20RevertedToDefault 1;
+}
+
+global proc buildViewport20HelpMenu()
+{
+    if (!`window -exists Viewport20OptionsWindow`)
+        return;
+    setParent Viewport20OptionsWindow;
+    if (`menu -exists viewport20OptionsHelpMenu`)
+        menu -edit -deleteAllItems viewport20OptionsHelpMenu;
+    else
+        menu -label "Help" viewport20OptionsHelpMenu;
+    setParent -menu viewport20OptionsHelpMenu;
+    string $title = `window -query -title Viewport20OptionsWindow`;
+    menuItem -label ("Help on " + $title) -command "showHelp Viewport20RendererDisplay";
+}
+
+global proc buildHardwareRenderingGlobalsPresetsMenu()
+{
+    if (!`menu -exists viewport20PresetsMenu`)
+        return;
+    setParent -menu viewport20PresetsMenu;
+    menu -edit -deleteAllItems viewport20PresetsMenu;
+    string $presets[];
+    catchQuiet($presets = `nodePreset -listPresets "hardwareRenderingGlobals"`);
+    for ($preset in $presets)
+        menuItem -label $preset -command ("loadHardwareRenderingGlobalsPresets \"" + $preset + "\"");
+    menuItem -label "Revert to Default" -command "hardwareRenderingGlobalsRevertToDefault";
+}
+
+global proc collapseHwFogTab()
+{
+    if (`frameLayout -exists hwFogFrame`)
+        frameLayout -edit -collapse true hwFogFrame;
+    optionVar -intValue viewport20FogCollapsed 1;
+}
+
+global proc createViewport20OptionsUI()
+{
+    if (`window -exists Viewport20OptionsWindow`) {
+        showWindow Viewport20OptionsWindow;
+        return;
+    }
+    window -title "Viewport 2.0 Options" -widthHeight 460 520 -menuBar true Viewport20OptionsWindow;
+    menu -label "Presets" viewport20PresetsMenu;
+    menu -label "Help" viewport20OptionsHelpMenu;
+    columnLayout -adjustableColumn true;
+        frameLayout -label "Hardware Fog" -collapsable true -collapse false hwFogFrame;
+            columnLayout -adjustableColumn true;
+            checkBoxGrp -numberOfCheckBoxes 1 -label1 "Enable fog" hardwareRenderingGlobalsFogBox;
+            setParent ..;
+        setParent ..;
+        frameLayout -label "Presets" -collapsable true -collapse false;
+            columnLayout -adjustableColumn true;
+            textFieldGrp -label "Preset name" viewport20PresetNameField;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    buildHardwareRenderingGlobalsPresetsMenu();
+    buildViewport20HelpMenu();
+    showWindow Viewport20OptionsWindow;
+}

@@ -1,0 +1,7 @@
+// List the output shapes in a node's history.
+
+global proc int listHistoryShapes(string $original, string $result[], int $levels)
+{
+    $result = `listHistory -il 1 -lv $levels -bf -lf true $original`;
+    return size($result);
+}

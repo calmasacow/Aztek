@@ -1,0 +1,123 @@
+// manipMoveValues: fills the Move tool's property sheet from its context.
+
+// The location label of the tool's orientation mode.
+proc string manipMoveAxisLabel(int $mode)
+{
+	switch ($mode) {
+	case 0: return "Object";
+	case 1: return "Local";
+	case 2: return "World";
+	case 3: return "Normal";
+	case 4: return "Along Rotation Axis";
+	case 5: return "Along Live Object Axis";
+	case 6: return "Custom Axis Orientation";
+	case 9: case 10: return "Auto Align";
+	}
+	return "";
+}
+
+proc string manipSnapLabel(int $mode)
+{
+	if ($mode == 1) return "Relative";
+	if ($mode == 2) return "Absolute";
+	return "Off";
+}
+
+global proc manipMoveValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|manipMove";
+	catchQuiet(`setParent $parent`);
+
+	int $mode = 0;
+	catchQuiet($mode = `manipMoveContext -query -mode $toolName`);
+	if (`textField -exists axisOrientField`)
+		textField -edit -text (manipMoveAxisLabel($mode)) axisOrientField;
+
+	float $orientation[] = {0.0, 0.0, 0.0};
+	catchQuiet($orientation = `manipMoveContext -query -orientAxes $toolName`);
+	for ($i = 1; $i <= 3; $i++) {
+		string $field = "manipMoveOrientField" + `substring "XYZ" $i $i`;
+		if (`floatField -exists $field`)
+			floatField -edit -value (`rad_to_deg $orientation[$i - 1]`) $field;
+	}
+
+	if (`iconTextButton -exists editPivotButton`) {
+		int $editing = 0;
+		catchQuiet($editing = `manipMoveContext -query -editPivotMode $toolName`);
+		if ($editing)
+			iconTextButton -edit -backgroundColor 0.322 0.52 0.65 -command "ctxEditMode" editPivotButton;
+		else
+			iconTextButton -edit -backgroundColor 0.37 0.37 0.37 -command "ctxEditMode" editPivotButton;
+	}
+	if (`iconTextButton -exists resetPivotButton`)
+		iconTextButton -edit -command "manipPivotReset true true" resetPivotButton;
+
+	int $preserveChild = 0;
+	catchQuiet($preserveChild = `manipMoveContext -query -preserveChildPosition $toolName`);
+	if (`checkBoxGrp -exists preserveChildCheckBx`)
+		checkBoxGrp -edit -value1 $preserveChild -changeCommand1 "setTRSPreserveChildPosition #1" preserveChildCheckBx;
+	int $preserveUV = 0;
+	catchQuiet($preserveUV = `manipMoveContext -query -preserveUV $toolName`);
+	if (`checkBoxGrp -exists preserveUVCheckBx`)
+		checkBoxGrp -edit -value1 $preserveUV -changeCommand1 "setTRSPreserveUVs #1" preserveUVCheckBx;
+	int $pin = 0;
+	catchQuiet($pin = `manipMoveContext -query -pinPivot $toolName`);
+	if (`checkBoxGrp -exists pinComponentPivotCheckBx`)
+		checkBoxGrp -edit -value1 $pin pinComponentPivotCheckBx;
+
+	if (`checkBoxGrp -exists pivotOriHandleCheckBx`)
+		checkBoxGrp -edit -value1 (`optionVar -query manipShowPivotRotateHandle`) pivotOriHandleCheckBx;
+	if (`radioButtonGrp -exists pivotResetRadioGrp`)
+		radioButtonGrp -edit -select ((`optionVar -query trsManipsResetPivotMode` == 0) ? 1 : 2) pivotResetRadioGrp;
+
+	string $pivotWidgets[] = { "snapPivotPos", "snapPivotPosCheckBx", "snapPivotOri", "snapPivotOriCheckBx",
+		"bakePivotOri", "bakePivotOriCheckBx" };
+	for ($i = 0; $i + 1 < size($pivotWidgets); $i += 2) {
+		if (!`checkBoxGrp -exists $pivotWidgets[$i + 1]`)
+			continue;
+		int $on = 0;
+		catchQuiet($on = eval("manipMoveContext -query -" + $pivotWidgets[$i] + " " + $toolName));
+		checkBoxGrp -edit -value1 $on $pivotWidgets[$i + 1];
+	}
+
+	string $snapModeLabel = "Off";
+	int $snapMode = 0;
+	catchQuiet($snapMode = manipMoveGetSnapMode());
+	if ($snapMode == 1) $snapModeLabel = "Relative";
+	else if ($snapMode == 2) $snapModeLabel = "Absolute";
+	if (`textField -exists manipMoveSnapModeLabel`)
+		textField -edit -text $snapModeLabel manipMoveSnapModeLabel;
+	if (`floatField -exists manipMoveSnapValue`) {
+		float $snap = 0;
+		catchQuiet($snap = `manipMoveContext -query -snapValue Move`);
+		floatField -edit -enable ($snapMode != 0) -value $snap manipMoveSnapValue;
+	}
+
+	if (`exists reflectionValues`)
+		catchQuiet(`reflectionValues`);
+	if (`exists softSelectValues`)
+		catchQuiet(`softSelectValues($parent)`);
+	if (`exists commonSelectValues`)
+		catchQuiet(`commonSelectValues($parent)`);
+	if (`exists smartDupValues`)
+		catchQuiet(`smartDupValues($parent)`);
+
+	int $tweak = 0;
+	catchQuiet($tweak = `manipMoveContext -query -tweakMode $toolName`);
+	if (`checkBoxGrp -exists TweakModeCheckBox`)
+		checkBoxGrp -edit -changeCommand "strsTweakMode #1" -value1 $tweak TweakModeCheckBox;
+	if (`checkBoxGrp -exists UVNtriadUpdateCheckBox`) {
+		int $update = 0;
+		catchQuiet($update = `manipMoveContext -query -interactiveUpdate $toolName`);
+		checkBoxGrp -edit -onCommand ("manipMoveContext -edit -iu 1 " + $toolName)
+			-offCommand ("manipMoveContext -edit -iu 0 " + $toolName)
+			-value1 $update UVNtriadUpdateCheckBox;
+		checkBoxGrp -edit -visible ($mode == 3) UVNtriadUpdateCheckBox;
+	}
+
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $mode == 3 ? "moveNormal.png" : "move_M.png",
+			$mode == 3 ? "MoveNormalTool" : "MoveTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("manipMove");
+}

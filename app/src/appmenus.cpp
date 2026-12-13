@@ -1233,6 +1233,7 @@ QMenu* MainWindow::windows_menu() {
     QMenu* anim_ed = m->addMenu("Animation Editors");
     anim_ed->addAction("Graph Editor", this, &MainWindow::show_graph_editor);
     anim_ed->addAction("Dope Sheet", this, &MainWindow::show_dope_sheet);
+    anim_ed->addAction("Trax Editor", this, &MainWindow::show_trax_editor);
     named(anim_ed, "Shape Editor", "shapeEditor");
     if (has_command_named("expression")) named(anim_ed, "Expression Editor", "expressionEditor");
     else todo(anim_ed, "Expression Editor");

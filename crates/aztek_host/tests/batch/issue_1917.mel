@@ -1,0 +1,104 @@
+// The #1917 attribute-editor batch through the bundled scripts: every page builds its layout, the callbacks
+// dim the rows their values hide, the block hider follows the dynamic attributes and the input row connects.
+
+string $files[] = {"AEpassContributionMapTemplate", "AEpolyCircularizeTemplate", "AEpolyUniteTemplate",
+    "AEprojectTangentTemplate", "AErebuildCurveTemplate", "AErebuildSurfaceTemplate", "AErenderPassSetTemplate",
+    "AErigidConstraintTemplate", "AEshaderOverrideTemplate", "AEshadingEngineTemplate", "AEshadingMapTemplate",
+    "AEshowBlockIfAttrExists", "AEsimplexNoiseTemplate", "AEsingleInputNew", "AEspringTemplate",
+    "AEstandardSurfaceTemplate"};
+for ($file in $files) {
+    source $file;
+    if (!`exists $file`)
+        error ("the page procedure is missing: " + $file);
+}
+
+if (!`window -exists ae1917BatchWindow`)
+    window ae1917BatchWindow;
+columnLayout ae1917BatchColumn;
+
+AEpassContributionMapTemplate("passNode");
+AEpolyCircularizeTemplate("circNode");
+AEpolyUniteTemplate("uniteNode");
+AEprojectTangentTemplate("tangentNode");
+AErebuildCurveTemplate("curveNode");
+AErebuildSurfaceTemplate("surfaceNode");
+AErenderPassSetTemplate("passSetNode");
+// The rigid constraint page asks the dynamics base for its type, and its callbacks read these.
+if (!`objExists rigidNode`)
+    createNode transform -n rigidNode;
+if (!`attributeExists "constraintType" "rigidNode"`)
+    addAttr -longName constraintType -attributeType long rigidNode;
+if (!`attributeExists "relativeTo" "rigidNode"`)
+    addAttr -longName relativeTo -attributeType long rigidNode;
+AErigidConstraintTemplate("rigidNode");
+AEshaderOverrideTemplate("overrideNode");
+AEshadingEngineTemplate("engineNode");
+AEshadingMapTemplate("mapNode");
+AEsimplexNoiseTemplate("noiseNode");
+AEspringTemplate("springNode");
+AEstandardSurfaceTemplate("surfaceShaderNode");
+
+string $circ = `createNode polyCircularize`;
+setAttr ($circ + ".alignment") 1;
+checkPolyCircularizeAlignment($circ);
+checkPolyCircularizeDivisions($circ);
+setAttr ($circ + ".alignment") 0;
+checkPolyCircularizeAlignment($circ);
+
+string $curve = `createNode rebuildCurve`;
+setAttr ($curve + ".rebuildType") 2;
+rebuildCurveTypeControls($curve);
+setAttr ($curve + ".rebuildType") 0;
+setAttr ($curve + ".keepControlPoints") 1;
+rebuildCurveTypeControls($curve);
+rebuildCurveKeepCVControls($curve);
+
+string $tangent = `createNode projectTangent`;
+setAttr ($tangent + ".tangentDirection") 3;
+checkProjectTangentTangentDirection($tangent);
+setAttr ($tangent + ".tangentDirection") 0;
+setAttr ($tangent + ".curvature") 0;
+checkProjectTangentTangentDirection($tangent);
+
+string $shader = `createNode standardSurface`;
+setAttr ($shader + ".metalness") 1;
+AEstandardSurfaceOnAttrChanged($shader);
+setAttr ($shader + ".metalness") 0;
+setAttr ($shader + ".transmission") 1;
+AEstandardSurfaceOnAttrChanged($shader);
+executeCallbacks(0);
+
+columnLayout batchBlockColumn;
+text -label "guarded block";
+setParent ..;
+AEshowBlockIfAttrExists({"batchNode.batchAttr"});
+AEshowBlockIfAttrNew("batchNode.batchAttr");
+createNode transform -n batchNode;
+addAttr -longName batchAttr -attributeType double batchNode;
+AEshowBlockIfAttrReplace("batchNode.batchAttr");
+
+createNode transform -n batchCurveHolder;
+circle -n batchCurve -radius 1;
+string $batchInfo = `createNode curveInfo`;
+AEsingleInputNew("Input Curve", ($batchInfo + ".inputCurve"));
+select -r batchCurve;
+AEconnectSingleInputNew($batchInfo + ".inputCurve");
+AEsingleInputReplace("Input Curve", ($batchInfo + ".inputCurve"));
+AEperSpringNew("batchSpring.stiffnessPS");
+AEperSpringReplace("batchSpring.stiffnessPS");
+AEsimplexNoiseOperationNew("batchNoise.noiseType");
+AEsimplexNoiseOperationReplace("batchNoise.noiseType");
+AEshaderOverrideShaderNew("batchNode.batchAttr");
+AEshaderOverrideShaderReplace("batchNode.batchAttr");
+AEshadingEngineShadersNew("batchNode.message", "", "", "", "");
+AEshadingEngineShadersReplace("batchNode.message", "", "", "", "");
+AEshadingMapShaderNew("batchNode.batchAttr", "", "");
+AEshadingMapShaderReplace("batchNode.batchAttr", "", "");
+AEpassContributionMapOptionsNew();
+AEpassContributionMapOptionsReplace();
+AEpolyUniteTemplateNew("uniteNode.mergeUVSets");
+AEpolyUniteTemplateReplace("uniteNode.mergeUVSets");
+AErenderPassSetOptionNew("passSetNode.message");
+AErenderPassSetOptionReplace("passSetNode.message");
+constraintTypeControls("rigidNode");
+relativeToControls("rigidNode");

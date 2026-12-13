@@ -1,0 +1,9 @@
+// getGhostShapeForClip: the ghost shape a clip drives, or "".
+
+global proc string getGhostShapeForClip(string $clip)
+{
+	if (!`objExists $clip`)
+		return "";
+	string $nodes[] = `listConnections -type clipGhostShape -destination false -source true $clip`;
+	return size($nodes) > 0 ? $nodes[0] : "";
+}

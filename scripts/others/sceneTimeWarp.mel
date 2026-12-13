@@ -1,0 +1,81 @@
+// sceneTimeWarp: adds, selects or deletes the scene time warp curve feeding time1.
+
+proc string addTimeWarp()
+{
+	if (!`objExists time1.timewarpIn_Raw`) {
+		warning "This build has no scene time warp input.";
+		return "";
+	}
+	if (`connectionInfo -isDestination time1.timewarpIn_Raw`) {
+		warning "The scene already has a time warp.";
+		return "";
+	}
+	string $warp = "";
+	catchQuiet($warp = `createNode -name timewarp animCurveTT`);
+	if ($warp == "")
+		return "";
+	catchQuiet(`connectAttr ($warp + ".a") time1.timewarpIn_Raw`);
+	float $start = 0.0;
+	float $end = 0.0;
+	catchQuiet($start = `playbackOptions -query -minTime`);
+	catchQuiet($end = `playbackOptions -query -maxTime`);
+	catchQuiet(`setKeyframe -time $start -value $start -outTangentType clamped $warp`);
+	catchQuiet(`setKeyframe -time $end -value $end -inTangentType clamped $warp`);
+	catchQuiet(`selectKey $warp`);
+	catchQuiet(`setInfinity -preInfinite linear -postInfinite linear`);
+	catchQuiet(`setAttr time1.enableTimewarp 1`);
+	return $warp;
+}
+
+proc string selectTimeWarp()
+{
+	select -clear;
+	string $connections[] = {};
+	if (`objExists time1.timewarpIn_Raw`)
+		catchQuiet($connections = `listConnections -source true -destination false -shapes false time1.timewarpIn_Raw`);
+	if (size($connections) == 0) {
+		warning "There is no scene time warp to select.";
+		return "";
+	}
+	for ($node in $connections)
+		catchQuiet(`select -add $node`);
+	return $connections[0];
+}
+
+proc string deleteTimeWarp()
+{
+	string $connections[] = {};
+	if (`objExists time1.timewarpIn_Raw`)
+		catchQuiet($connections = `listConnections -source true -destination false time1.timewarpIn_Raw`);
+	if (size($connections) == 0) {
+		warning "There is no scene time warp to delete.";
+		return "";
+	}
+	int $deleted = 0;
+	if (size($connections) == 1 && `nodeType $connections[0]` == "animCurveTT") {
+		string $inputs[] = `listConnections -source true -destination false $connections[0]`;
+		if (size($inputs) == 0) {
+			delete $connections[0];
+			$deleted = 1;
+		}
+	}
+	if (!$deleted) {
+		warning "The time warp has inputs of its own; only its connection is removed.";
+		string $plugs[] = `listConnections -source true -destination false -plugs true time1.timewarpIn_Raw`;
+		for ($plug in $plugs)
+			catchQuiet(`disconnectAttr $plug time1.timewarpIn_Raw`);
+	}
+	catchQuiet(`setAttr time1.enableTimewarp 0`);
+	return $connections[0];
+}
+
+global proc string sceneTimeWarp(string $action)
+{
+	if ($action == "add")
+		return addTimeWarp();
+	if ($action == "select")
+		return selectTimeWarp();
+	if ($action == "delete")
+		return deleteTimeWarp();
+	return "";
+}

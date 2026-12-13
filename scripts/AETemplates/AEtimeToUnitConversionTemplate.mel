@@ -1,0 +1,15 @@
+// AEtimeToUnitConversionTemplate: the time to unit conversion page.
+
+global proc AEtimeToUnitConversionTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Time To Unit Conversion") -collapse 0;
+	editorTemplate -addControl "conversionFactor";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "input";
+	editorTemplate -suppress "output";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

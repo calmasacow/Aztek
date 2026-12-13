@@ -1,0 +1,124 @@
+// performPolyUntangleUV: the Map Border and Relax UV option boxes. They keep the boundary-mapping and relax settings and
+// build polyMapBorder and untangleUV calls.
+
+proc performPolyUntangleUV_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Map Border"
+        -iv polyMapBorderOp 1 -fv polyMapBorderShapeDetail 0.0 -iv polyMapBorderAutoShapeDetail 0
+        -iv polyRelaxAlgorithm 1 -iv polyRelaxPinBoundary 1 -iv polyRelaxPinSelected 0
+        -iv polyRelaxPinUnselected 0 -iv polyRelaxUseMaxIterations 0 -iv polyRelaxMaxIterations 5
+        -iv polyRelaxPinUVs 0;
+}
+
+global proc performPolyMapBorderSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyUntangleUV_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query polyMapBorderOp` mapBorderOpRadio;
+    floatFieldGrp -edit -value1 `optionVar -query polyMapBorderShapeDetail` mapBorderDetailField;
+    checkBoxGrp -edit -value1 `optionVar -query polyMapBorderAutoShapeDetail` mapBorderAutoDetailBox;
+}
+
+global proc performPolyMapBorderCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue polyMapBorderOp `radioButtonGrp -query -select mapBorderOpRadio`;
+    optionVar -floatValue polyMapBorderShapeDetail `floatFieldGrp -query -value1 mapBorderDetailField`;
+    optionVar -intValue polyMapBorderAutoShapeDetail `checkBoxGrp -query -value1 mapBorderAutoDetailBox`;
+    if ($doIt) {
+        string $cmd = "polyMapBorder -op " + `optionVar -query polyMapBorderOp`
+            + " -sd " + `optionVar -query polyMapBorderShapeDetail`
+            + " -asd " + `optionVar -query polyMapBorderAutoShapeDetail`;
+        evalEcho($cmd);
+    }
+}
+
+global proc performPolyRelaxUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyUntangleUV_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query polyRelaxAlgorithm` relaxAlgorithmRadio;
+    checkBoxGrp -edit -value1 `optionVar -query polyRelaxPinBoundary` relaxPinBoundaryBox;
+    checkBoxGrp -edit -value1 `optionVar -query polyRelaxPinSelected` relaxPinSelectedBox;
+    checkBoxGrp -edit -value1 `optionVar -query polyRelaxPinUnselected` relaxPinUnselectedBox;
+    intFieldGrp -edit -value1 `optionVar -query polyRelaxMaxIterations` relaxIterationsField;
+}
+
+global proc performPolyRelaxUVCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue polyRelaxAlgorithm `radioButtonGrp -query -select relaxAlgorithmRadio`;
+    optionVar -intValue polyRelaxPinBoundary `checkBoxGrp -query -value1 relaxPinBoundaryBox`;
+    optionVar -intValue polyRelaxPinSelected `checkBoxGrp -query -value1 relaxPinSelectedBox`;
+    optionVar -intValue polyRelaxPinUnselected `checkBoxGrp -query -value1 relaxPinUnselectedBox`;
+    optionVar -intValue polyRelaxMaxIterations `intFieldGrp -query -value1 relaxIterationsField`;
+    if ($doIt)
+        performPolyUntangleUV 0;
+}
+
+proc string performPolyUntangleUV_command()
+{
+    performPolyUntangleUV_options(0);
+    string $ras[] = {"uniform", "harmonic"};
+    int $ra = `optionVar -query polyRelaxAlgorithm`;
+    if ($ra < 1 || $ra > 2)
+        $ra = 1;
+    return "untangleUV -r " + $ras[$ra - 1]
+        + " -pb " + `optionVar -query polyRelaxPinBoundary`
+        + " -ps " + `optionVar -query polyRelaxPinSelected`
+        + " -pu " + `optionVar -query polyRelaxPinUnselected`
+        + " -rt 0.0 -mri " + `optionVar -query polyRelaxMaxIterations`;
+}
+
+proc performPolyUntangleUV_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("untangleUV");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true untangleUVOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Map border" -labelArray3 "Planar" "Cylindrical" "Spherical"
+        mapBorderOpRadio;
+    floatFieldGrp -numberOfFields 1 -label "Shape detail" mapBorderDetailField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Automatic shape detail" mapBorderAutoDetailBox;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Relax method" -labelArray2 "Uniform" "Harmonic"
+        relaxAlgorithmRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin boundary" relaxPinBoundaryBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin selected" relaxPinSelectedBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin unselected" relaxPinUnselectedBox;
+    intFieldGrp -numberOfFields 1 -label "Iterations" relaxIterationsField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Relax" -command ("performPolyRelaxUVCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyRelaxUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyRelaxUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Untangle UVs Options");
+    setOptionBoxHelpTag("UntangleUVs");
+    eval("performPolyRelaxUVSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 relaxes, 1 opens the option box, 2 only returns the command.
+global proc string performPolyUntangleUV(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performPolyUntangleUV_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performPolyUntangleUV_UI();
+            break;
+        case 2:
+            $cmd = `performPolyUntangleUV_command`;
+            break;
+    }
+    return $cmd;
+}

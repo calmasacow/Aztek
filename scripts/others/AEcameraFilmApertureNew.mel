@@ -1,0 +1,69 @@
+// AEcameraFilmApertureNew: show the camera film aperture in millimetres beside the inch attributes.
+proc float inchToMm()
+{
+    return 25.4;
+}
+
+global proc AEupdateHorizontalFilmApertureField(string $hor, string $field)
+{
+    float $value = `getAttr $hor`;
+    if (`floatField -exists $field`) floatField -e -value ($value * inchToMm()) $field;
+}
+
+global proc AEupdateVerticalFilmApertureField(string $ver, string $field)
+{
+    float $value = `getAttr $ver`;
+    if (`floatField -exists $field`) floatField -e -value ($value * inchToMm()) $field;
+}
+
+global proc AEchangeHorizontalFilmAperture(string $hor, string $field)
+{
+    int $settable = 0;
+    catchQuiet($settable = `getAttr -settable $hor`);
+    if ($settable) {
+        float $mm = `floatField -q -value $field`;
+        catchQuiet(`setAttr $hor ($mm / inchToMm())`);
+    } else {
+        AEupdateHorizontalFilmApertureField($hor, $field);
+        warning ("The horizontal film aperture " + $hor + " is locked.");
+    }
+}
+
+global proc AEchangeVerticalFilmAperture(string $ver, string $field)
+{
+    int $settable = 0;
+    catchQuiet($settable = `getAttr -settable $ver`);
+    if ($settable) {
+        float $mm = `floatField -q -value $field`;
+        catchQuiet(`setAttr $ver ($mm / inchToMm())`);
+    } else {
+        AEupdateVerticalFilmApertureField($ver, $field);
+        warning ("The vertical film aperture " + $ver + " is locked.");
+    }
+}
+
+global proc AEcameraFilmApertureReplace(string $hor, string $ver)
+{
+    float $fh = `getAttr $hor`;
+    float $fv = `getAttr $ver`;
+    floatField -precision 3 -value ($fh * inchToMm())
+        -changeCommand ("AEchangeHorizontalFilmAperture " + $hor + " hApertureFieldInMm") hApertureFieldInMm;
+    floatField -precision 3 -value ($fv * inchToMm())
+        -changeCommand ("AEchangeVerticalFilmAperture " + $ver + " vApertureFieldInMm") vApertureFieldInMm;
+    scriptJob -parent hApertureFieldInMm -replacePrevious -attributeChange $hor
+        ("AEupdateHorizontalFilmApertureField " + $hor + " hApertureFieldInMm");
+    scriptJob -parent vApertureFieldInMm -replacePrevious -attributeChange $ver
+        ("AEupdateVerticalFilmApertureField " + $ver + " vApertureFieldInMm");
+}
+
+global proc AEcameraFilmApertureNew(string $hor, string $ver)
+{
+    if (`uiTemplate -exists attributeEditorTemplate`) setUITemplate -pushTemplate attributeEditorTemplate;
+    rowLayout -numberOfColumns 3 -columnWidth 2 70 -columnWidth 3 70;
+        text -label "Camera Aperture (mm)";
+        floatField -precision 3 -step 0.1 -width 70 hApertureFieldInMm;
+        floatField -precision 3 -step 0.1 -width 70 vApertureFieldInMm;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEcameraFilmApertureReplace($hor, $ver);
+}

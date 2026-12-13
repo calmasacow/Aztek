@@ -1,0 +1,7 @@
+// AEimplicitSphereInclude: the implicit shape tail of a sphere page.
+
+global proc AEimplicitSphereInclude(string $nodeName)
+{
+	if (`exists AEimplicitShapeTemplate`)
+		AEimplicitShapeTemplate($nodeName);
+}

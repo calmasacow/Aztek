@@ -1,0 +1,15 @@
+// AEconditionTemplate: Attribute Editor page.
+global proc AEconditionTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Condition Attr" -collapse 0;
+string $controls1[] = {"firstTerm", "secondTerm", "operation", "colorIfTrue", "colorIfFalse"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

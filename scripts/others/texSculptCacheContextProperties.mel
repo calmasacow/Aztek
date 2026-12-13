@@ -1,0 +1,134 @@
+// texSculptCacheContextProperties: the UV sculpt tool property sheet.
+
+global proc texSculptCacheContextSetFalloffType(string $tool)
+{
+	int $value = `optionMenuGrp -q -select texSculptCacheFalloffType_OMG` - 1;
+	if (`exists texSculptCacheContext`) texSculptCacheContext -e -falloffType $value $tool;
+	else optionVar -iv texSculptFalloffType $value;
+}
+
+global proc texSculptCacheContextSetGrabDirection(string $tool)
+{
+	int $value = `optionMenuGrp -q -select texSculptGrabDirection_OMG` - 1;
+	if (`exists texSculptCacheContext`) texSculptCacheContext -e -direction $value $tool;
+	else optionVar -iv texSculptGrabDirection $value;
+}
+
+global proc texSculptCacheContextSetPaintMethod(string $tool)
+{
+	int $value = `optionMenuGrp -q -select texSculptPaintMethod_OMG`;
+	if (`exists texSculptCacheContext`) {
+		if ($value == 1) texSculptCacheContext -e -pinsmooth true -pinsmoothandpaint true $tool;
+		if ($value == 2) texSculptCacheContext -e -pinsmooth true -pinsmoothandpaint false $tool;
+	}
+	optionVar -iv texSculptPaintMethod $value;
+}
+
+global proc texSculptCacheContextSetUnfoldBrushSize(float $size)
+{
+	int $loaded = `pluginInfo -q -loaded Unfold3D`;
+	string $tool = "texUnfoldUVContext";
+	if ($loaded && `exists Unfold3DContext` && `Unfold3DContext -exists $tool`)
+		Unfold3DContext -e -sizeuv $size $tool;
+	else optionVar -fv texUnfoldBrushSize $size;
+}
+
+global proc texSculptCacheContextSetSymmetrizeUVBrushSize(float $size)
+{
+	int $loaded = `pluginInfo -q -loaded modelingToolkit`;
+	string $tool = "texSymmetrizeUVContext";
+	if ($loaded && `exists SymmetrizeUVContext` && `SymmetrizeUVContext -exists $tool`)
+		SymmetrizeUVContext -e -sizeuv $size $tool;
+	else optionVar -fv texSymmetrizeUVBrushSize $size;
+}
+
+global proc texSculptCacheContextSetSize(float $size, string $tool)
+{
+	if (`exists texSculptCacheContext`) texSculptCacheContext -e -size $size $tool;
+	else optionVar -fv texSculptBrushSize $size;
+	texSculptCacheContextSetUnfoldBrushSize($size);
+	texSculptCacheContextSetSymmetrizeUVBrushSize($size);
+}
+
+global proc texSculptCacheContextProperties()
+{
+	catchQuiet(`source "falloffUtility.mel"`);
+	string $currContext = `currentCtx`;
+	string $currCmd = "texSculptCacheContext";
+	string $falloffName = "texSculptFalloffCurve";
+
+	if (`exists initCurvePreset`) initCurvePreset();
+
+	setUITemplate -pushTemplate OptionsTemplate;
+	string $parent = `toolPropertyWindow -q -location`;
+	setParent $parent;
+
+	columnLayout -adj true texSculptCacheContext;
+		frameLayout -label "Brush" -labelVisible true -collapsable false;
+			rowLayout -numberOfColumns 2 -columnWidth 2 20 -adjustableColumn 1 -rowAttach 2 "top" 0;
+				columnLayout -adjustableColumn true;
+					floatSliderGrp -field true -pre 3 -min 0 -max 1 -fieldMaxValue 10000
+						-label "Falloff Size" -cc ("texSculptCacheContextSetSize(#1, \"" + $currContext + "\")")
+						texSculptFalloffSize_FSG;
+					floatSliderGrp -field true -pre 3 -min 0 -max 100 -fieldMaxValue 100000
+						-label "Falloff Strength"
+						-cc ("texSculptCache -strength #1 " + $currContext)
+						texSculptFalloffStrength_FSG;
+					checkBoxGrp -label1 "Invert" -cc ("texSculptCache -inverted #1 " + $currContext) texSculptInvert_CBG;
+					optionMenuGrp -label "Paint Method" -cc ("texSculptCacheContextSetPaintMethod(\"" + $currContext + "\")") texSculptPaintMethod_OMG;
+						menuItem -label "Paint";
+						menuItem -label "Smooth";
+					rowLayout -numberOfColumns 2 -columnWidth 1 132 -columnWidth 2 80 -rowAttach 2 "top" 0 unPinAll_ROW;
+						text -label "";
+						button -label "Unpin All" -width 80 -command "TexSculptUnpinAll" unPinAll_BTN;
+						setParent ..;
+					rowLayout -numberOfColumns 2 -columnWidth 1 132 -columnWidth 2 80 -rowAttach 2 "top" 0 invertPinned_ROW;
+						text -label "";
+						button -label "Invert Pin" -width 80 -command "TexSculptInvertPin" invertPin_BTN;
+						setParent ..;
+					checkBoxGrp -label1 "Twist" -cc ("texSculptCache -grabTwist #1 " + $currContext) texSculptTwist_CBG;
+					optionMenuGrp -label "Grab Direction" -cc ("texSculptCacheContextSetGrabDirection(\"" + $currContext + "\")") texSculptGrabDirection_OMG;
+						menuItem -label "Screen";
+						menuItem -label "XZ";
+						menuItem -label "YZ";
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Falloff" -labelVisible true -collapsable true -collapse false;
+			optionMenuGrp -label "Falloff Type" -cc ("texSculptCacheContextSetFalloffType(\"" + $currContext + "\")") texSculptCacheFalloffType_OMG;
+				menuItem -label "Hybrid";
+				menuItem -label "Surface";
+				menuItem -label "Volume";
+			rowLayout -nc 3 -columnWidth 3 140;
+				text -label "Falloff Curve";
+				falloffCurve -w 150 -h 165 -cc ("curveChanged(\"" + $currCmd + "\",\"" + $currContext + "\", \"#1\")") texSculptFalloffCurve;
+				setUITemplate -popTemplate;
+				columnLayout;
+					iconTextButton -width 23 -height 23 -image "makeBigger.png" -style "iconAndTextHorizontal"
+						-command ("makeLargeCurveWidget(\"" + $currCmd + "\",\"" + $currContext + "\",\"" + $falloffName + "\");");
+					checkBoxGrp -label1 "Snap To Grid" -cc ("snapToGridChanged(#1, \"" + $falloffName + "\")") useSnapToGrid_CBG;
+					button -label "Reset Curve" -width 130 -command ("resetCurve( \"" + $currCmd + "\",\"" + $currContext + "\")");
+					button -label "Save Curve" -width 130 -command ("saveTexCustomCurve(\"" + $currCmd + "\")");
+				setParent ..;
+				setUITemplate -pushTemplate OptionsTemplate;
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Display" -labelVisible true -collapsable true -collapse true;
+			checkBoxGrp -label1 "Brush Ring" -cc ("texSculptCache -showBrushRingDuringStroke #1 " + $currContext) texSculptBrushRing_CBG;
+		setParent ..;
+	setParent ..;
+	setUITemplate -popTemplate;
+}
+
+global proc saveTexCustomCurve(string $currCmd)
+{
+	global int $gCurrCustomIndex;
+	int $slot = 0;
+	if (`exists findCustomInsertSlot`) $slot = `findCustomInsertSlot($currCmd)`;
+	string $name = "texCustomCurve" + $slot;
+	string $curve = `falloffCurve -q -asString texSculptFalloffCurve`;
+	if (`exists updateCustomOptionVar`) updateCustomOptionVar($slot, $curve);
+	else optionVar -sv ("texCustomCurve" + $slot) $curve;
+	if (`falloffCurve -exists $name`) falloffCurve -e -asString $curve $name;
+	$gCurrCustomIndex = -1;
+}

@@ -1,0 +1,10 @@
+// getShelfStyle: the style of the first shelf on a shelf tab, or the shelfItemStyle preference when the
+// tab has no shelf yet.
+
+global proc string getShelfStyle(string $shelfTab)
+{
+	string $children[] = `tabLayout -query -childArray $shelfTab`;
+	if (size($children) > 0)
+		return `shelfLayout -query -style ($shelfTab + "|" + $children[0])`;
+	return `optionVar -query shelfItemStyle`;
+}

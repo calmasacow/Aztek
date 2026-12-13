@@ -1,0 +1,120 @@
+// The #1927 batch through the bundled scripts: reference viewport cameras, reflection values, shader instance
+// removal, render flags, hair scale, sculpt cache and UV sculpt, the shell and smart duplicate, soft select,
+// solid shatter, sprite smoke, tweak mode, render all layers and the time slider.
+
+string $files[] = {
+    "referenceEditorViewportMenuBar",
+    "reflectionValues",
+    "removeObjectShaderInstances",
+    "renderFlagsWindow",
+    "scaleHairCtx",
+    "sculptMeshCacheOptionsPopup",
+    "sculptMeshCacheValues",
+    "setUVSculptTool",
+    "shellWnd",
+    "smartDupValues",
+    "softSelectProperties",
+    "solidShatter",
+    "spriteSmoke",
+    "strsTweakMode",
+    "switchRenderAllLayersOptBox",
+    "timeSlider"
+};
+for ($file in $files)
+    source $file;
+
+window batch1927Win;
+columnLayout batch1927Col;
+menu batch1927Menu;
+
+referenceEditorViewportBuildCamerasMenu("batch1927Menu");
+referenceEditorViewportNewCamera("batch1927Menu");
+referenceEditorViewportMenuBar("noMenuBar", "modelPanel1");
+
+optionVar -intValue reflectionDisplayMode 1;
+if ((`reflectionIsSupported()`) != 1)
+    error "reflectionIsSupported lost the mode";
+
+polyCube -n batchShaderCube1927;
+createNode lambert -n batchMat1927;
+createNode shadingEngine -n batchSG1927;
+connectAttr -force batchMat1927.outColor batchSG1927.surfaceShader;
+sets -edit -forceElement batchSG1927 batchShaderCube1927;
+shadersUsedByObjects({"batchShaderCube1927"});
+removeSingleObjectShaderInstances("batchShaderCube1927");
+
+renderFlagsWindow();
+polyCube -n batchFlagsCube1927;
+select -r batchFlagsCube1927;
+checkBoxGrp -edit -value1 false renderFlagsVisibleCB;
+setRenderFlagsWindow();
+
+scaleHairContextPress();
+scaleHairContextDrag();
+scaleHairCtx();
+
+sculptMeshCacheValues("sculptMeshCacheCtx");
+setSculptMeshCacheWireframeColor();
+uvSculptToolModes();
+setUVSculptToolOptVars("uvSculptCtx", 1);
+initUVSculptTool();
+
+shellWnd();
+textFieldGrp -edit -text "polyCube" shellCommandField;
+cmdShellPrompt();
+historyLengthPrompt();
+
+window batchSmartWin1927;
+columnLayout batchSmartCol1927;
+checkBoxGrp manipEnableSmartDuplicate_CBG;
+optionMenuGrp smartDupGeoType;
+menuItem -label "Copy";
+menuItem -label "Instance";
+smartDupValues("batchSmartCol1927");
+smartDupEnableGeoType("batchSmartCol1927");
+smartDupChangeGeoType("batchSmartCol1927");
+
+window batchSoftWin1927;
+columnLayout batchSoftCol1927;
+softSelectProperties(0, 0);
+storeSoftSelectCustomCurve();
+softSelectCustomCurveCB();
+
+polyCube -n batchShatterCube1927;
+solidShatter("batchShatterCube1927", 2, 0, 0, 0, 0.1, 0.1, 1, 0, "", 0, 0);
+float $rgb[] = {1,0,0};
+createBooleanToolShader("batchTool1927", $rgb, 0);
+float $dim[] = {1,1,1};
+int $sub[] = {1,1,1};
+createBooleanTool($dim, $sub, 0.1, 0);
+repositionBooleanTool("noTool", "noShard");
+removeInteriorPolygons({}, 0);
+scaleUpObject("batchShatterCube1927");
+scaleDownObject("batchShatterCube1927");
+
+defaultSpriteSmoke();
+spriteSmokeSetEmissionAttributes("noEmitter", 10, 1, 1, 0, 1, 0);
+spriteSmokeSetTurbulenceAttributes("noTurbulence", 1, 1, 1);
+
+strsTweakMode(0);
+strsTweakModeDoIt(0);
+strsTweakModeSetTool(0);
+
+setRenderAllLayersMode("");
+switchRenderAllLayersOptBox();
+resetRenderAllLayersMode("");
+
+window batchTimeWin1927;
+columnLayout batchTimeCol1927;
+createTimeSlider("batchTimeCol1927");
+createTimeField("batchTimeCol1927");
+createControlButtons("batchTimeCol1927");
+playButtonStart();
+playButtonStepBackward();
+playButtonStepForward();
+playButtonEnd();
+playbackStateChanged();
+timesliderControlsPanelWidth();
+timeSliderVisibilityStateChange(0, "batchTimeCol1927");
+
+polyCube -n batchConfirmed1927;

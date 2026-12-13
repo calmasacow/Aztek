@@ -1,0 +1,15 @@
+// AEdropoffLocatorTemplate: Attribute Editor page.
+global proc AEdropoffLocatorTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Dropoff Locator Attributes" -collapse 0;
+string $controls1[] = {"percent", "param"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AElocatorCommon`) AElocatorCommon $nodeName;
+if (`exists AElocatorInclude`) AElocatorInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

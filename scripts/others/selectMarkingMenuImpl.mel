@@ -1,0 +1,24 @@
+// selectMarkingMenuImpl: builds the Select tool's marking menu.
+
+global proc selectMarkingMenuImpl()
+{
+	int $drag = 0;
+	int $depth = 0;
+	catchQuiet($drag = `selectPref -query -paintSelect`);
+	catchQuiet($depth = `selectPref -query -useDepth`);
+	string $depthCommand = $drag ? "selectPref -paintSelectWithDepth #1" : "selectPref -useDepth #1";
+	menuItem -radialPosition "NW" -label "Marquee Select" -checkBox (!$drag)
+		-command "selectPref -paintSelect 0";
+	menuItem -radialPosition "NE" -label "Drag Select" -checkBox $drag
+		-command "selectPref -paintSelect 1";
+	menuItem -radialPosition "E" -label "Select Backfaces" -checkBox $depth -command $depthCommand;
+	menuItem -radialPosition "SE" -label "Clear Selection" -command "select -clear";
+	menuItem -radialPosition "W" -label "Paint Select" -command "ArtPaintSelectTool";
+	menuItem -radialPosition "SW" -label "Lasso Select" -command "LassoTool";
+	menuItem -label "Auto Select Backfaces" -checkBox `selectPref -query -autoUseDepth`
+		-command "selectPref -autoUseDepth #1";
+	if (`exists commonReflectionOptionsPopup`)
+		catchQuiet(`commonReflectionOptionsPopup`);
+	if (`exists commonSelectOptionsPopup`)
+		catchQuiet(`commonSelectOptionsPopup`);
+}

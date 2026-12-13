@@ -1,0 +1,153 @@
+// performAppendNclothCache: the Append to nCloth Cache option box. The settings are optionVars, and the box turns them
+// into a doAppendNclothCache call for the selected nCloth objects.
+
+proc performAppendNclothCache_options(int $force)
+{
+    optionVar -init $force -category "Dynamics.nCache.Append to Cloth Cache"
+        -iv appendNclothCacheTimeRange 2
+        -fv appendNclothCacheStartTime 1.0
+        -fv appendNclothCacheEndTime 10.0
+        -fv appendNclothCacheSimulationRate 1
+        -iv appendNclothCacheSampleMultiplier 1;
+}
+
+global proc appendNclothCacheEnabling()
+{
+    int $start = (`radioButtonGrp -query -select appendNclothCacheTimeRange6` == 1);
+    int $end = $start || (`radioButtonGrp -query -select appendNclothCacheTimeRange5` == 1);
+    floatFieldGrp -edit -enable $start appendNclothCacheStartTime;
+    floatFieldGrp -edit -enable $end appendNclothCacheEndTime;
+}
+
+global proc appendNclothCacheSetup(string $parent, int $forceFactorySettings)
+{
+    performAppendNclothCache_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = `optionVar -query appendNclothCacheTimeRange`;
+    eval("radioButtonGrp -edit -select 1 appendNclothCacheTimeRange" + $range);
+
+    float $start = `optionVar -query appendNclothCacheStartTime`;
+    float $end = `optionVar -query appendNclothCacheEndTime`;
+    floatFieldGrp -edit -value1 $start appendNclothCacheStartTime;
+    floatFieldGrp -edit -value1 $end appendNclothCacheEndTime;
+
+    floatFieldGrp -edit -value1 `optionVar -query appendNclothCacheSimulationRate` appendNclothCacheSimulationRate;
+    intFieldGrp -edit -value1 `optionVar -query appendNclothCacheSampleMultiplier` appendNclothCacheSampleMultiplier;
+
+    appendNclothCacheEnabling();
+}
+
+global proc appendNclothCacheCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = 2;
+    if (`radioButtonGrp -query -select appendNclothCacheTimeRange1`)
+        $range = 1;
+    else if (`radioButtonGrp -query -select appendNclothCacheTimeRange2`)
+        $range = 2;
+    else if (`radioButtonGrp -query -select appendNclothCacheTimeRange3`)
+        $range = 3;
+    else if (`radioButtonGrp -query -select appendNclothCacheTimeRange4`)
+        $range = 4;
+    else if (`radioButtonGrp -query -select appendNclothCacheTimeRange5`)
+        $range = 5;
+    else if (`radioButtonGrp -query -select appendNclothCacheTimeRange6`)
+        $range = 6;
+    optionVar -intValue appendNclothCacheTimeRange $range;
+
+    optionVar -floatValue appendNclothCacheStartTime `floatFieldGrp -query -value1 appendNclothCacheStartTime`;
+    optionVar -floatValue appendNclothCacheEndTime `floatFieldGrp -query -value1 appendNclothCacheEndTime`;
+    optionVar -floatValue appendNclothCacheSimulationRate `floatFieldGrp -query -value1 appendNclothCacheSimulationRate`;
+    optionVar -intValue appendNclothCacheSampleMultiplier `intFieldGrp -query -value1 appendNclothCacheSampleMultiplier`;
+
+    if ($doIt)
+        performAppendNclothCache 0;
+}
+
+proc string performAppendNclothCache_command()
+{
+    performAppendNclothCache_options(0);
+    return "doAppendNclothCache "
+        + `optionVar -query appendNclothCacheTimeRange` + " "
+        + `optionVar -query appendNclothCacheStartTime` + " "
+        + `optionVar -query appendNclothCacheEndTime` + " "
+        + `optionVar -query appendNclothCacheSimulationRate` + " "
+        + `optionVar -query appendNclothCacheSampleMultiplier`;
+}
+
+proc performAppendNclothCache_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("appendNclothCache");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Append Time Range")
+        -label1 ("Current Time")
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendNclothCacheTimeRange1 -label ""
+        -label1 ("Current Time to Slider End")
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange2;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendNclothCacheTimeRange1 -label ""
+        -label1 (localizedUIComponentLabel("Time Slider"))
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange3;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendNclothCacheTimeRange1 -label ""
+        -label1 ("Cache End to Time Slider")
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange4;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendNclothCacheTimeRange1 -label ""
+        -label1 ("Cache End to End")
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange5;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendNclothCacheTimeRange1 -label ""
+        -label1 ("Start End")
+        -changeCommand "appendNclothCacheEnabling" appendNclothCacheTimeRange6;
+
+    floatFieldGrp -numberOfFields 1 -label ("Start") appendNclothCacheStartTime;
+    floatFieldGrp -numberOfFields 1 -label ("End") appendNclothCacheEndTime;
+    separator -height 5 -style "none";
+
+    floatFieldGrp -label ("Simulation Rate") -numberOfFields 1 appendNclothCacheSimulationRate;
+    intFieldGrp -label ("Sample Multiplier") -numberOfFields 1 appendNclothCacheSampleMultiplier;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Append")
+        -command ("appendNclothCacheCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("appendNclothCacheCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("appendNclothCacheSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Append To nCloth Cache Options");
+    setOptionBoxHelpTag("AppendToNclothCache");
+
+    eval("appendNclothCacheSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 runs the command, 1 opens the option box, 2 only returns the command.
+global proc string performAppendNclothCache(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performAppendNclothCache_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performAppendNclothCache_optionBox();
+            break;
+        case 2:
+            $cmd = `performAppendNclothCache_command`;
+            break;
+    }
+    return $cmd;
+}

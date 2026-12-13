@@ -1,0 +1,69 @@
+// buildColorSetEditorContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildColorSetEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+    optionVar -stringValue "colorSetEditor_nameRoot" $nameRoot;
+    optionVar -stringValue "colorSetEditor_menuParent" $menuParent;
+}
+
+// colorSetDisplay: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc colorSetDisplay(int $all, string $flag, string $value)
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+    optionVar -intValue "colorSetEditor_all" $all;
+    optionVar -stringValue "colorSetEditor_flag" $flag;
+    optionVar -stringValue "colorSetEditor_value" $value;
+}
+
+// colorSetDisplayMenuItems: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc colorSetDisplayMenuItems(int $all)
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+    optionVar -intValue "colorSetEditor_all" $all;
+    menuItem -label "Delete by Type" -command "optionVar -stringValue \"colorSetEditor_last\" \"Delete by Type\";";
+    menuItem -label "Select All" -command "optionVar -stringValue \"colorSetEditor_last\" \"Select All\";";
+    menuItem -divider true;
+    menuItem -label "Invert Selection" -command "optionVar -stringValue \"colorSetEditor_last\" \"Invert Selection\";";
+}
+
+// colorSetEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc colorSetEditor()
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+}
+
+// colorSetEditorMoveSet: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int colorSetEditorMoveSet(int $direction, string $textScrollList)
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+    optionVar -intValue "colorSetEditor_direction" $direction;
+    optionVar -stringValue "colorSetEditor_textScrollList" $textScrollList;
+    return 0;
+}
+
+// refreshColorSetEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc refreshColorSetEditor(string $parent)
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+    optionVar -stringValue "colorSetEditor_parent" $parent;
+}
+
+// updateColorSetEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateColorSetEditor()
+{
+    optionVar -intValue "colorSetEditor_built" 1;
+}

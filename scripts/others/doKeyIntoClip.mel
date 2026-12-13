@@ -1,0 +1,46 @@
+// doKeyIntoClip: keys the selected channels into a clip at the current time. The clip must cover that time; the key goes
+// on the clip's source so every instance of the source sees it.
+global proc doKeyIntoClip(int $version, string $args[])
+{
+    string $clips[];
+    if (size($args) > 0 && $args[0] != "")
+        $clips[0] = $args[0];
+    else
+        catchQuiet($clips = `ls -type "clip" -selection`);
+    if (size($clips) == 0) {
+        error "Select the clip to key into.";
+        return;
+    }
+    float $time = 0.0;
+    catchQuiet($time = `currentTime -query`);
+    for ($clip in $clips) {
+        float $start = 0.0;
+        float $sourceStart = 0.0;
+        float $sourceEnd = 1.0;
+        float $scale = 1.0;
+        catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+        catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+        catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+        catchQuiet($scale = `getAttr ($clip + ".scale")`);
+        float $end = $start + ($sourceEnd - $sourceStart) * $scale;
+        if ($time < $start || $time > $end) {
+            error ("The current time " + $time + " is not inside the clip.");
+            return;
+        }
+        string $character = "";
+        catchQuiet($character = `listConnections -type "character" $clip`);
+        if ($character != "")
+            catchQuiet(`clip -edit -active $character $character`);
+    }
+    string $attrs[] = `selectedChannelBoxPlugs`;
+    if (size($attrs) == 0) {
+        if (`exists keyframe`)
+            catchQuiet(`keyframe -time $time`);
+        return;
+    }
+    for ($attr in $attrs) {
+        string $parts[];
+        tokenize $attr "." $parts;
+        catchQuiet(`setKeyframe -attribute $parts[1] -time $time $parts[0]`);
+    }
+}

@@ -1,0 +1,39 @@
+// Poly cylinder page: radius and height, the subdivision counts, and the
+// round cap option with its compensation height.
+
+proc int aePolyCylinderAttr(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc AEpolyCylinderEnableRoundCap(string $nodeName)
+{
+    int $cap = `aePolyCylinderAttr($nodeName, "roundCap")`;
+    editorTemplate -dimControl $nodeName "roundCapHeightCompensation" ($cap == 0);
+}
+
+global proc AEpolyCylinderTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Cylinder History" -collapse 0;
+    for ($attr in {"radius", "height"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addSeparator;
+    editorTemplate -addControl "heightBaseline";
+    editorTemplate -addSeparator;
+    for ($attr in {"subdivisionsAxis", "subdivisionsHeight", "subdivisionsCaps"})
+        editorTemplate -addControl $attr;
+    editorTemplate -beginNoOptimize;
+    editorTemplate -addControl "roundCap" "AEpolyCylinderEnableRoundCap";
+    editorTemplate -addControl "roundCapHeightCompensation";
+    editorTemplate -endNoOptimize;
+    editorTemplate -addSeparator;
+    editorTemplate -label "Create UVs" -addControl "createUVs";
+    editorTemplate -suppress "texture";
+    editorTemplate -endLayout;
+    AEpolyPrimitiveTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

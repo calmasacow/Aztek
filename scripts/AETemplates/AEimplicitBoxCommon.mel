@@ -1,0 +1,6 @@
+// AEimplicitBoxCommon: the size row of an implicit box.
+
+global proc AEimplicitBoxCommon(string $nodeName)
+{
+	editorTemplate -addControl "size";
+}

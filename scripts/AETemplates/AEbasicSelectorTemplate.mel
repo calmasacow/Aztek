@@ -1,0 +1,33 @@
+// AEbasicSelectorTemplate: the pattern and the static selection list of a selector.
+
+global proc AEbasicSelectorStaticSelectionChange(string $attrName)
+{
+	string $text = `scrollField -q -text staticSelectionScrollField`;
+	setAttr $attrName -type "string" $text;
+}
+
+global proc AEbasicSelectorStaticSelectionNew(string $attrName)
+{
+	rowLayout -numberOfColumns 2 -adjustableColumn 2 -rowAttach 1 "top" 5;
+	text -label "Static Selection";
+	scrollField staticSelectionScrollField;
+	setParent ..;
+	AEbasicSelectorStaticSelectionReplace($attrName);
+}
+
+global proc AEbasicSelectorStaticSelectionReplace(string $attrName)
+{
+	scrollField -edit -text `getAttr $attrName` -changeCommand ("AEbasicSelectorStaticSelectionChange \"" + $attrName + "\"") staticSelectionScrollField;
+}
+
+global proc AEbasicSelectorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Override Properties") -collapse 0;
+	editorTemplate -label "Pattern" -addControl "pattern";
+	editorTemplate -callCustom "AEbasicSelectorStaticSelectionNew" "AEbasicSelectorStaticSelectionReplace" "staticSelection";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "customFilterValue";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

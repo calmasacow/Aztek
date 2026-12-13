@@ -1,0 +1,16 @@
+// clipEditorCurrentTimeProperties: the Clip Editor's current-time tool settings. It has no options, so the sheet
+// says so in one row.
+
+global proc clipEditorCurrentTimeProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true clipEditorCurrentTime;
+		separator -style "none";
+		text -label "This tool has no settings." -align "left" clipEditorCurrentTimeText;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

@@ -1,0 +1,26 @@
+// createFuturePopup: fills the future popup with the operations that can follow the picked node.
+
+proc string cfpLead()
+{
+	string $lead = "";
+	string $nodes[] = `ls -long -selection -tail 1 -type dagNode`;
+	if (size($nodes) > 0)
+		return $nodes[0];
+	$nodes = `ls -selection -tail 1`;
+	return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc createFuturePopup()
+{
+	if (!`popupMenu -exists futurePopup`)
+		return;
+	catchQuiet(`popupMenu -edit -deleteAllItems futurePopup`);
+	setParent -menu futurePopup;
+	if (`exists historyPopupFill`)
+		historyPopupFill(cfpLead(), true, 1);
+	else {
+		string $lead = cfpLead();
+		if ($lead != "")
+			menuItem -label ("Show Future: " + $lead) -command ("showEditorExact \"" + $lead + "\"");
+	}
+}

@@ -1,0 +1,13 @@
+// AEbevelTemplate: the Attribute Editor page of the AEbevelTemplate node, built from the shared page helper.
+global proc AEbevelTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputCurve = "Input Curve";
+	AEtPanelOpen("Bevel History", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+	AEtRows({"width", "depth", "extrudeDepth", "tolerance", "cornerType", "bevelShapeType"});
+	AEtPanelClose();
+	AEtHide({"useDirectionCurve"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

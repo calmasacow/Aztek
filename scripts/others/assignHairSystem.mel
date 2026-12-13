@@ -1,0 +1,76 @@
+// assignHairSystem: puts the selected hair curves or follicles on a hair system. Without a named system, the selected
+// one is copied, or a new system is made, and the system is connected to the active solver.
+proc string _ahsFindSystem(string $name)
+{
+    string $shapes[] = `listRelatives -shapes $name`;
+    if (size($shapes) > 0)
+        $name = $shapes[0];
+    string $kind = "";
+    catchQuiet($kind = `nodeType $name`);
+    if ($kind == "hairSystem")
+        return $name;
+    return "";
+}
+
+proc string _ahsNewSystem()
+{
+    string $system = "";
+    catchQuiet($system = `createNode hairSystem`);
+    if ($system == "") {
+        warning "The host has no hair system node.";
+        return "";
+    }
+    string $solver = "";
+    string $solvers[] = `ls -type "nucleus"`;
+    if (size($solvers) > 0)
+        $solver = $solvers[0];
+    else
+        catchQuiet($solver = `createNode nucleus`);
+    if ($solver != "") {
+        catchQuiet(`addActiveToNSystem $system $solver`);
+        catchQuiet(`connectAttr ($solver + ".startFrame") ($system + ".startFrame")`);
+    }
+    catchQuiet(`connectAttr time1.outTime ($system + ".currentTime")`);
+    return $system;
+}
+
+global proc assignHairSystem(string $hsys)
+{
+    if ($hsys != "") {
+        if (!`objExists $hsys`) {
+            warning ("There is no hair system named " + $hsys + ".");
+            return;
+        }
+        $hsys = _ahsFindSystem($hsys);
+        if ($hsys == "") {
+            warning "The node given is not a hair system.";
+            return;
+        }
+    }
+    string $selection[] = `ls -selection`;
+    string $picked[] = `ls -selection`;
+    string $follicles[];
+    string $curves[];
+    for ($node in $picked) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $node`);
+        if ($kind == "follicle")
+            $follicles[size($follicles)] = $node;
+        else if ($kind == "nurbsCurve")
+            $curves[size($curves)] = $node;
+    }
+    if ($hsys == "" && size($follicles) + size($curves) > 0)
+        $hsys = _ahsNewSystem();
+    if ($hsys == "") {
+        warning "Select hair curves or follicles, or name a hair system.";
+        return;
+    }
+    if (size($follicles) > 0)
+        attachFolliclesToHairSystem($hsys, $follicles);
+    else if (size($curves) > 0)
+        attachCurvesToHairSystem($hsys, $curves, 0);
+    else
+        warning "Select hair curves or follicles to put on the system.";
+    if (size($selection) > 0)
+        catchQuiet(`select $selection`);
+}

@@ -1,0 +1,36 @@
+// flyThroughContextSetup: the fly-through camera press, drag and release actions.
+
+global proc int IsUfePathString(string $pathString)
+{
+	return `match "^[^|]*/[^|]*/" $pathString` != "" ? 1 : 0;
+}
+
+global proc string getFlyThroughCamera()
+{
+	string $camera = "";
+	catchQuiet($camera = `lookThru -query`);
+	return $camera;
+}
+
+global proc flyThroughPress()
+{
+	string $camera = getFlyThroughCamera();
+	if ($camera == "" || !`objExists $camera`)
+		return;
+	catchQuiet(`select -replace $camera`);
+}
+
+global proc flyThroughDrag()
+{
+	string $camera = getFlyThroughCamera();
+	if ($camera == "")
+		return;
+	catchQuiet(`tumble`);
+}
+
+global proc flyThroughRelease()
+{
+	string $camera = getFlyThroughCamera();
+	if ($camera != "")
+		catchQuiet(`setAttr ($camera + ".visibility") true`);
+}

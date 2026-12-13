@@ -1,0 +1,16 @@
+// AEdetachCurveTemplate: Attribute Editor page.
+global proc AEdetachCurveTemplate(string $nodeName)
+{
+string $inputCurve = "Input Curve";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Detach Curve History" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+string $controls1[] = {"parameter", "keep"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,6 @@
+// Whether the status line is shown.
+
+global proc int isStatusLineVisible()
+{
+    return `isUIComponentVisible "Status Line"`;
+}

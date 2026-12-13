@@ -1,0 +1,34 @@
+// refEdUpdateFilter: builds the reference editor's outliner filter from the references selected in its file
+// list.
+
+global string $gReferenceEditorPanel = "referenceEditorPanel1";
+global string $gReferenceEditorOutliner = "referenceEditorOutliner1";
+
+global proc refEdUpdateFilter()
+{
+	global string $gReferenceEditorPanel;
+	global string $gReferenceEditorOutliner;
+	string $visible = "";
+	catchQuiet($visible = `optionVar -query refEdEditorVisibility`);
+	if ($visible == "refEdSceneEditorButton")
+		return;
+	string $references[] = {};
+	if (`exists sceneEditor`)
+		catchQuiet($references = `sceneEditor -query -selectReference $gReferenceEditorPanel`);
+	string $filter = "";
+	for ($reference in $references) {
+		string $nodes[] = `reference -referenceNode $reference -query -nodes`;
+		if (size($nodes) == 0)
+			continue;
+		string $parts[];
+		tokenize $nodes[0] ":" $parts;
+		string $namespace = "";
+		for ($i = 0; $i + 1 < size($parts); $i++)
+			$namespace += $parts[$i] + ":";
+		$namespace += "*";
+		string $built = `itemFilter -classification "builtIn" -byName $namespace`;
+		$filter = $filter == "" ? $built : `itemFilter -classification "builtIn" -union $filter $built`;
+	}
+	if ($filter != "" && `outlinerEditor -exists $gReferenceEditorOutliner`)
+		catchQuiet(`outlinerEditor -edit -filter $filter $gReferenceEditorOutliner`);
+}

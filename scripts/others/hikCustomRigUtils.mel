@@ -1,0 +1,36 @@
+// hikCustomRigUtils: the HumanIK custom rig element names, types and link counts.
+
+global string $gHikElementTypes[] = { "root", "pelvis", "spine", "spine1", "spine2", "spine3",
+	"neck", "head", "leftShoulder", "leftElbow", "leftWrist", "rightShoulder", "rightElbow",
+	"rightWrist", "leftHip", "leftKnee", "leftAnkle", "rightHip", "rightKnee", "rightAnkle" };
+
+global proc int hikGetCharacterizedLinkCount(string $character, string $prefix)
+{
+	if (!`objExists $character`)
+		return 0;
+	string $attributes[] = {};
+	catchQuiet($attributes = `listAttr -userDefined $character`);
+	int $count = 0;
+	for ($attribute in $attributes)
+		if (`startsWith $attribute $prefix`)
+			$count++;
+	return $count;
+}
+
+global proc string hikCustomRigElementNameFromId(string $character, int $id)
+{
+	string $name = "";
+	if (`objExists $character`)
+		catchQuiet($name = `getAttr ($character + ".hikCustomRigElementName" + $id)`);
+	if ($name == "")
+		$name = $character + "_Element" + $id;
+	return $name;
+}
+
+global proc string hikCustomRigElementTypeFromId(int $id)
+{
+	global string $gHikElementTypes[];
+	if ($id >= 0 && $id < size($gHikElementTypes))
+		return $gHikElementTypes[$id];
+	return "element";
+}

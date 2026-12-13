@@ -1,0 +1,105 @@
+// doCreateNclothCache: creates the cache of the nCloth, nParticle, nRigid and hair objects the scene simulates, with the
+// time range, distribution, file name, action, rate and format the option box collected. The host has no cache file
+// command, so the settings are kept and the shapes reported when the command is absent.
+global proc string[] doCreateNclothCache(int $version, string $args[])
+{
+    string $cacheFiles[];
+    if ($version > 5 || size($args) > 16) {
+        error "doCreateNclothCache has too many arguments.";
+        return $cacheFiles;
+    }
+    string $directory = "";
+    string $fileName = "";
+    int $useAsPrefix = 0;
+    int $perGeometry = 0;
+    string $replaceMode = "replace";
+    int $force = 0;
+    int $inherit = 0;
+    int $toFloat = 0;
+    string $distribution = "OneFilePerFrame";
+    int $rangeMode = $args[0];
+    float $start = $args[1];
+    float $end = $args[2];
+    float $simRate = 1.0;
+    int $sampleMult = 1;
+    string $format = "mcx";
+    if ($rangeMode == 1) {
+        catchQuiet($start = `getAttr defaultRenderGlobals.startFrame`);
+        catchQuiet($end = `getAttr defaultRenderGlobals.endFrame`);
+    } else if ($rangeMode == 2) {
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+    }
+    if ($version > 1) {
+        $distribution = $args[3];
+        $directory = $args[5];
+        $perGeometry = $args[6];
+        $fileName = $args[7];
+        $useAsPrefix = $args[8];
+    }
+    if ($version > 2) {
+        $replaceMode = $args[9];
+        $force = $args[10];
+        if (size($args) > 11) $simRate = $args[11];
+        if (size($args) > 12) $sampleMult = $args[12];
+    }
+    if ($version > 3) {
+        $inherit = $args[13];
+        $toFloat = $args[14];
+    }
+    if ($version > 4 && size($args) > 15)
+        $format = $args[15];
+
+    if ($replaceMode == "merge" || $replaceMode == "mergeDelete") {
+        if (`exists doMergeCache`) {
+            string $mergeArgs[] = {"1", $start, $end, $args[3], $directory, $fileName, $useAsPrefix, $force,
+                                   $simRate, $sampleMult, $replaceMode, "dynamic", $format};
+            catchQuiet($cacheFiles = doMergeCache("2", $mergeArgs));
+        }
+        return $cacheFiles;
+    }
+
+    string $objects[];
+    if (`exists getNclothObjectsToCache`)
+        catchQuiet($objects = getNclothObjectsToCache(0));
+    if (size($objects) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if ($kind == "cloth" || $kind == "nCloth" || $kind == "collider" || $kind == "hairSystem" ||
+                $kind == "nParticle" || $kind == "nRigid")
+                $objects[size($objects)] = $node;
+        }
+    }
+    if (size($objects) == 0) {
+        error "Select the simulation objects to cache.";
+        return $cacheFiles;
+    }
+
+    optionVar -stringValue nClothCacheDirectory $directory;
+    optionVar -stringValue nClothCacheName $fileName;
+    optionVar -stringValue nClothCacheDistribution $distribution;
+    optionVar -stringValue nClothCacheAction $replaceMode;
+    optionVar -stringValue nClothCacheFormat $format;
+    optionVar -floatValue nClothCacheStart $start;
+    optionVar -floatValue nClothCacheEnd $end;
+    optionVar -floatValue nClothCacheRate $simRate;
+    optionVar -intValue nClothCacheSamples $sampleMult;
+    optionVar -stringValue nClothCacheObjects (stringArrayToString($objects, " "));
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available; the settings are kept.";
+        return $cacheFiles;
+    }
+    for ($object in $objects) {
+        string $cmd = "cacheFile -createCacheNode -fileName \"" + $fileName + "\"";
+        if ($directory != "")
+            $cmd += " -directory \"" + $directory + "\"";
+        $cmd += " -cacheFormat \"" + $format + "\" -cnm \"" + $object + "\"";
+        string $made = "";
+        catchQuiet($made = `eval($cmd)`);
+        if ($made != "")
+            $cacheFiles[size($cacheFiles)] = $made;
+    }
+    return $cacheFiles;
+}

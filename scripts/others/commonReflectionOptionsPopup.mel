@@ -1,0 +1,34 @@
+// commonReflectionOptionsPopup: the symmetry submenu of the modelling marking menus: the toggle, the space (world,
+// object, topology) and the mirror axis.
+
+global proc commonReflectionOptionsPopup()
+{
+	int $supported = 1;
+	if (`exists reflectionIsSupported`)
+		catchQuiet($supported = reflectionIsSupported());
+	int $on = 0;
+	string $about = "object";
+	string $axis = "x";
+	catchQuiet($on = `symmetricModelling -query -symmetry`);
+	catchQuiet($about = `symmetricModelling -query -about`);
+	catchQuiet($axis = `symmetricModelling -query -axis`);
+	int $aboutIndex = ($about == "world") ? 0 : (($about == "object") ? 1 : 2);
+	int $axisIndex = ($axis == "x") ? 0 : (($axis == "y") ? 1 : 2);
+
+	menuItem -label "Symmetry" -enable ($supported != 0) -subMenu true -radialPosition "N";
+		menuItem -label "Symmetry" -radialPosition "N" -checkBox ($on != 0)
+			-command "symmetricModelling -edit -symmetry #1; if (#1) SymmetrizeSelection;";
+		menuItem -label "World" -radialPosition "W" -checkBox ($aboutIndex == 0)
+			-command "symmetricModelling -edit -about \"world\"";
+		menuItem -label "Object" -radialPosition "E" -checkBox ($aboutIndex == 1)
+			-command "symmetricModelling -edit -about \"object\"";
+		menuItem -label "Topology" -radialPosition "NE" -checkBox ($aboutIndex == 2)
+			-command "reflectionSetMode topo";
+		menuItem -label "X Axis" -radialPosition "SW" -checkBox ($axisIndex == 0)
+			-command "symmetricModelling -edit -axis \"x\"";
+		menuItem -label "Y Axis" -radialPosition "S" -checkBox ($axisIndex == 1)
+			-command "symmetricModelling -edit -axis \"y\"";
+		menuItem -label "Z Axis" -radialPosition "SE" -checkBox ($axisIndex == 2)
+			-command "symmetricModelling -edit -axis \"z\"";
+	setParent -menu ..;
+}

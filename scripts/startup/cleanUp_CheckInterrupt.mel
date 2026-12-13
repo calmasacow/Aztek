@@ -1,0 +1,22 @@
+// cleanUp_CheckInterrupt: asks whether an interrupted Optimize Scene Size run should go on. A clean run answers 1,
+// one already aborted answers 0, and an interrupt waits for Continue or Abort. The dialog is script UI.
+
+global proc int cleanUp_CheckInterrupt()
+{
+	global int $gCleanUpInterrupted;
+	if ($gCleanUpInterrupted == 2)
+		return 0;
+	if ($gCleanUpInterrupted != 1)
+		return 1;
+	string $continue = "Continue";
+	string $abort = "Abort";
+	string $answer = `confirmDialog -title "Verifying Action"
+		-message "The operation was interrupted. Continue or abort?"
+		-button $continue -button $abort -cancelButton $abort`;
+	if ($answer == $continue) {
+		$gCleanUpInterrupted = 0;
+		return 1;
+	}
+	$gCleanUpInterrupted = 2;
+	return 0;
+}

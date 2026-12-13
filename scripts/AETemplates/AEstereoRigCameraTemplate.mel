@@ -1,0 +1,5 @@
+// AEstereoRigCameraTemplate: Attribute Editor page.
+global proc AEstereoRigCameraTemplate(string $nodeName)
+{
+AEcameraTemplateCommon($nodeName, true);
+}

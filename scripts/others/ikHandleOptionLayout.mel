@@ -1,0 +1,29 @@
+// ikHandleOptionLayout: the IK handle tool option controls.
+
+global proc ikHandlePropCallback(string $parent, string $whichCallback)
+{
+	if ($whichCallback == "solver" && `optionMenuGrp -exists ikHandleSolverMenu`) {
+		string $solver = "";
+		catchQuiet($solver = `optionMenuGrp -query -value ikHandleSolverMenu`);
+		optionVar -stringValue ikHandleSolver $solver;
+	}
+}
+
+global proc ikHandleSetCallbacks(string $parent)
+{
+	if (`optionMenuGrp -exists ikHandleSolverMenu`)
+		catchQuiet(`optionMenuGrp -edit -changeCommand ("ikHandlePropCallback \"" + $parent + "\" \"solver\"") ikHandleSolverMenu`);
+}
+
+global proc ikHandleOptionLayout(string $parent, int $closeLayout)
+{
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true ikHandleOptions;
+		optionMenuGrp -label "Solver" ikHandleSolverMenu;
+			menuItem -label "ikRPsolver";
+			menuItem -label "ikSCsolver";
+		setParent -menu ..;
+	setParent ..;
+	ikHandleSetCallbacks($parent);
+}

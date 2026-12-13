@@ -1,0 +1,10 @@
+// Whether a node is part of a surface-flow system.
+
+global proc int isSurfaceFlow(string $object)
+{
+    if (`exists main_isSurfaceFlow`)
+        return `main_isSurfaceFlow $object`;
+    if (!`objExists $object`)
+        return 0;
+    return `attributeQuery -exists -node $object surfaceFlow`;
+}

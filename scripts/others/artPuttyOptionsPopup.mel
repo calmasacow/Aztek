@@ -1,0 +1,16 @@
+// artPuttyOptionsPopup: the putty tool's marking menu: pull, push, smooth, erase, relax, pinch and slide, then the shared
+// reflection and invert-vector rows.
+global proc artPuttyOptionsPopup()
+{
+    menuItem -radialPosition "N" -label "Pull" -command "artPuttyCtx -edit -modifyMode \"pull\" `currentCtx`;";
+    menuItem -radialPosition "S" -label "Push" -command "artPuttyCtx -edit -modifyMode \"push\" `currentCtx`;";
+    menuItem -radialPosition "W" -label "Smooth" -command "artPuttyCtx -edit -modifyMode \"smooth\" `currentCtx`;";
+    menuItem -radialPosition "E" -label "Erase" -command "artPuttyCtx -edit -modifyMode \"erase\" `currentCtx`;";
+    menuItem -radialPosition "NE" -label "Relax" -command "artPuttyCtx -edit -modifyMode \"relax\" `currentCtx`;";
+    menuItem -radialPosition "NW" -label "Pinch" -command "artPuttyCtx -edit -modifyMode \"pinch\" `currentCtx`;";
+    menuItem -radialPosition "SE" -label "Slide" -command "artPuttyCtx -edit -modifyMode \"slide\" `currentCtx`;";
+    if (`exists artisanReflectionMenu`)
+        artisanReflectionMenu();
+    if (`exists artisanInvertReferenceVectorMenu`)
+        artisanInvertReferenceVectorMenu("artPuttyCtx");
+}

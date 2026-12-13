@@ -1,0 +1,21 @@
+// performSetHierarchyRoot: make the selected transform the root of the active character's clip ghosts.
+global proc performSetHierarchyRoot()
+{
+    string $characters[];
+    if (`exists "getCharactersForAction"`) catchQuiet($characters = `getCharactersForAction`);
+    if (size($characters) > 1) error "Activate one character before setting its hierarchy root.";
+    if (size($characters) == 0) error "No character is active.";
+    string $sel[] = `ls -sl`;
+    if (size($sel) == 0) error "Select the transform to use as the hierarchy root.";
+    string $link = "";
+    string $old = `listConnections -type "clipToGhostData" -d 1 -s 0 ($characters[0] + ".message")`;
+    if (size($old) > 0) { $link = $old[0]; catchQuiet(`delete $link`); }
+    string $new = `createNode "clipToGhostData"`;
+    string $scheduler = `character -q -sc $characters[0]`;
+    if ($scheduler != "") {
+        string $clips[] = `clipSchedule -q -name $scheduler`;
+        for ($clip in $clips) catchQuiet(`connectAttr ($clip + ".message") ($new + ".clipData")`);
+    }
+    catchQuiet(`connectAttr ($characters[0] + ".message") ($new + ".character")`);
+    select -r $sel;
+}

@@ -1,0 +1,52 @@
+// performTextureViewAlignUVsOptions: the Align UVs option box, its callbacks and its action.
+
+proc tvAlignUVsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Align UVs" -intValue tvAlignUVsAllSelected 1;
+}
+
+proc string tvAlignUVsOptions()
+{
+	return " -allSelected " + (`optionVar -query tvAlignUVsAllSelected`);
+}
+
+proc string tvAlignUVsHelp()
+{
+	return "Align UVs";
+}
+
+proc string tvAlignUVsAssembleCmd()
+{
+	return "tvAlignUVs" + tvAlignUVsOptions();
+}
+
+global proc tvAlignUVsSetup(string $parent, int $forceFactorySettings)
+{
+	tvAlignUVsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true tvAlignUVsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query tvAlignUVsAllSelected` tvAlignUVsAllCB;
+	setParent ..;
+}
+
+global proc tvAlignUVsCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists tvAlignUVsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 tvAlignUVsAllCB`);
+		optionVar -intValue tvAlignUVsAllSelected $all;
+	}
+}
+
+global proc string performTextureViewAlignUVsOptions(int $action)
+{
+	tvAlignUVsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = tvAlignUVsAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return tvAlignUVsOptions();
+}

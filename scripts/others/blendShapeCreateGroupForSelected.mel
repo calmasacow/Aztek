@@ -1,0 +1,23 @@
+// Put the selected targets in a new blend-shape group.
+
+global proc blendShapeCreateGroupForSelected()
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+        return;
+    string $shape = $selected[0];
+    if (`nodeType $shape` != "blendShape")
+    {
+        string $history[] = `listHistory $shape`;
+        for ($node in $history)
+            if (`nodeType $node` == "blendShape")
+            {
+                $shape = $node;
+                break;
+            }
+    }
+    if (`nodeType $shape` != "blendShape")
+        return;
+    if (`exists blendShapePanel`)
+        blendShapePanel -edit -group $shape;
+}

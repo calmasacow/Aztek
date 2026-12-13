@@ -1,0 +1,23 @@
+// refreshAE: rebuilds the Attribute Editor for its focus node, or empties it when the node is gone.
+
+global string $gAttributeEditorWindowName = "AttributeEditor";
+global string $gAETabLayoutName = "AETabLayout";
+global string $gAEFocusNode = "";
+
+global proc refreshAE()
+{
+	global string $gAttributeEditorWindowName;
+	global string $gAEFocusNode;
+	int $visible = 0;
+	catchQuiet($visible = `window -query -visible $gAttributeEditorWindowName`);
+	if (!$visible && `exists isAttributeEditorVisible`)
+		catchQuiet($visible = isAttributeEditorVisible());
+	if (!$visible)
+		return;
+	if ($gAEFocusNode != "" && `objExists $gAEFocusNode`) {
+		if (`exists updateAE`)
+			catchQuiet(`updateAE $gAEFocusNode`);
+	} else if (`exists AEsetDisplayToEmpty`) {
+		catchQuiet(`AEsetDisplayToEmpty`);
+	}
+}

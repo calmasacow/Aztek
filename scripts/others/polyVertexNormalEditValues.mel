@@ -1,0 +1,19 @@
+// polyVertexNormalEditValues: fills the Edit Vertex Normal property sheet from its context.
+
+global proc polyVertexNormalEditValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|polyVertexNormalEdit";
+	catchQuiet(`setParent $parent`);
+	int $mode = 0;
+	catchQuiet($mode = `polyVertexNormalCtx -query -rotate $toolName`);
+	if (`radioButtonGrp -exists polyVertexNormalRotateMode`) {
+		radioButtonGrp -edit -select ($mode == 1 ? 2 : 1)
+			-on1 ("polyVertexNormalCtx -edit -rotate 0 " + $toolName)
+			-on2 ("polyVertexNormalCtx -edit -rotate 1 " + $toolName)
+			polyVertexNormalRotateMode;
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "vertexNormalEdit.png", "polyVertexNormalEdit");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polyVertexNormalEdit");
+}

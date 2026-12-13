@@ -1,0 +1,25 @@
+// profilerPanel: the profiler scripted panel and its help menu.
+
+global proc buildProfilerHelpItems(string $nameRoot, string $menuParent)
+{
+	if ($menuParent != "")
+		setParent -menu $menuParent;
+	menuItem -label "Profiler Help" -command "showHelp -absolute \"Profiler\"";
+}
+
+global proc updateProfilerPopupMenu()
+{
+	string $panels[] = {};
+	catchQuiet($panels = `getPanel -scriptType "profilerPanel"`);
+	for ($panel in $panels)
+		buildProfilerHelpItems($panel, $panel + "Menu");
+}
+
+global proc addProfilerPanel(string $panelName)
+{
+	if (`exists scriptedPanelType` && `scriptedPanelType -exists profilerPanel`)
+		catchQuiet(`scriptedPanel -type profilerPanel -label "Profiler" $panelName`);
+	else
+		warning "The profiler panel type is not in this build.";
+	updateProfilerPopupMenu();
+}

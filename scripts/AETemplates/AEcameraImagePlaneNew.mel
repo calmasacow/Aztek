@@ -1,0 +1,37 @@
+// AEcameraImagePlaneNew: the image plane create button and its propagate menu.
+
+global proc AEcameraImagePlaneCommand(string $ip, string $hfa, string $vfa)
+{
+	string $parts[];
+	tokenize($ip, ".", $parts);
+	if (`exists createImagePlane`)
+		createImagePlane($parts[0]);
+}
+
+global proc AEcameraImagePlaneMenu(string $parent, string $ipAttr)
+{
+	popupMenu -e -deleteAllItems $parent;
+	setParent -m $parent;
+	string $planes[] = `listConnections $ipAttr`;
+	for ($plane in $planes)
+		menuItem -label $plane -command ("showEditor " + $plane);
+}
+
+global proc AEcameraImagePlaneNew(string $ip, string $hfa, string $vfa)
+{
+	rowLayout -nc 3;
+	text -label "Image Plane";
+	button -label "Create" addImagePlaneButton;
+	symbolButton -image "inArrow.png" propagateBtn;
+	popupMenu -parent propagateBtn -button 3 propagateMenu;
+	setParent -m ..;
+	setParent ..;
+	AEcameraImagePlaneReplace($ip, $hfa, $vfa);
+}
+
+global proc AEcameraImagePlaneReplace(string $ip, string $hfa, string $vfa)
+{
+	button -e -command ("AEcameraImagePlaneCommand " + $ip + " " + $hfa + " " + $vfa) addImagePlaneButton;
+	symbolButton -e -command ("{ string $i[] = `listConnections " + $ip + "`; if (size($i) > 0) showEditor $i[0]; }") propagateBtn;
+	popupMenu -e -postMenuCommand ("AEcameraImagePlaneMenu propagateMenu " + $ip) propagateMenu;
+}

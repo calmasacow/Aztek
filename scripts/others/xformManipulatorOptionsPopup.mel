@@ -1,0 +1,15 @@
+// xformManipulatorOptionsPopup: the transform manipulator's marking menu options.
+
+global proc xformManipulatorOptionsPopup()
+{
+	int $worldSpace = 0;
+	int $rotatePivot = 0;
+	if (`exists setXformManip`) {
+		catchQuiet($worldSpace = `setXformManip -query -worldSpace`);
+		catchQuiet($rotatePivot = `setXformManip -query -useRotatePivot`);
+	}
+	menuItem -label "World Transform Space" -radialPosition "W" -checkBox $worldSpace
+		-command ("optionVar -intValue xformManipWorldSpace " + (!$worldSpace) + "; setXformManip -worldSpace " + (!$worldSpace));
+	menuItem -label "Use Rotate Pivot" -radialPosition "E" -checkBox $rotatePivot
+		-command ("optionVar -intValue xformManipUseRotatePivot " + (!$rotatePivot) + "; setXformManip -useRotatePivot " + (!$rotatePivot));
+}

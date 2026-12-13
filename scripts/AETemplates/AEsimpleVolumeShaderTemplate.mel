@@ -1,0 +1,15 @@
+// AEsimpleVolumeShaderTemplate: Attribute Editor page.
+global proc AEsimpleVolumeShaderTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Simple Volume Shader Attr" -collapse 0;
+string $controls1[] = {"color", "parameter1", "pointWorld", "farPointWorld"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

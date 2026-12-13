@@ -1,0 +1,13 @@
+// saveInitialStateForSelected: saves the initial state of every selected object.
+
+global proc saveInitialStateForSelected()
+{
+	string $selection[] = `ls -selection`;
+	string $command = "saveInitialState ";
+	for ($object in $selection)
+		$command += $object + " ";
+	if (`exists saveInitialState`)
+		catchQuiet(`evalEcho $command`);
+	else
+		warning "This build has no saveInitialState.";
+}

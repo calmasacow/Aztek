@@ -1,0 +1,39 @@
+// sculptKeyProperties: the Sculpt Keys tool property sheet: its brush size, strength and time option.
+
+proc sculptKeyBrushSettings()
+{
+	columnLayout sculptKeyBrushControlsLayout;
+		separator -style "none";
+		floatSliderGrp -label "Size" -field true -precision 3 -min 0 -max 100
+			-fieldMaxValue 100000 sculptKeyBrushSize;
+		floatSliderGrp -label "Strength" -field true -precision 3 -min 0 -max 100
+			-fieldMaxValue 100000 sculptKeyBrushStrength;
+		checkBoxGrp -numberOfCheckBoxes 1 -label "Sculpt Affects Time" sculptKeyAffectsTime;
+	setParent ..;
+}
+
+proc sculptKeyFalloffSettings()
+{
+	columnLayout sculptKeyFalloffControlsLayout;
+		separator -style "none";
+		text -label "The falloff curve is set in the Sculpt Keys options.";
+	setParent ..;
+}
+
+global proc sculptKeyProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout sculptKey;
+		frameLayout -collapsable true -collapse false -label "Brush Settings" sculptKeyBrushSettings;
+			sculptKeyBrushSettings();
+		setParent ..;
+		frameLayout -collapsable true -collapse false -label "Falloff Settings" sculptKeyFalloffSettings;
+			sculptKeyFalloffSettings();
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

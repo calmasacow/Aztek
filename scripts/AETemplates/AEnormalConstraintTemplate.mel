@@ -1,0 +1,93 @@
+// AEnormalConstraintTemplate: the aim and up vectors, world up choice and rest rotation.
+
+global string $gAEnormalConstraintWorldUpWidgets[];
+
+global proc AEenableRestNormalCallback(string $nodeName)
+{
+	editorTemplate -dimControl $nodeName "restRotate" (`getAttr ($nodeName + ".enableRestPosition")` == 0);
+}
+
+proc AEnormalWorldUpState(string $nodeName, int $state)
+{
+	global string $gAEnormalConstraintWorldUpWidgets[];
+	for (int $i = 0; $i < size($gAEnormalConstraintWorldUpWidgets); $i += 3)
+		if ($gAEnormalConstraintWorldUpWidgets[$i] == $nodeName) {
+			string $widget = $gAEnormalConstraintWorldUpWidgets[$i + 2];
+			if (`textFieldGrp -exists $widget`) textFieldGrp -e -enable $state $widget;
+		}
+}
+
+global proc AEnormalConstraintWorldUpControls(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".worldUpType")`;
+	editorTemplate -dimControl $nodeName "worldUpVector" ($type == 0 || $type == 1 || $type == 4);
+	AEnormalWorldUpState($nodeName, ($type == 1 || $type == 2));
+}
+
+global proc AEnormalConstraintWorldUpObjectControlProc(string $nodeName, string $widget)
+{
+	string $value = `textFieldGrp -q -text $widget`;
+	normalConstraint -edit -worldUpObject $value $nodeName;
+}
+
+global proc AEnormalConstraintWorldUpObjectScriptJobProc(string $nodeName, string $widget)
+{
+	textFieldGrp -e -text `normalConstraint -q -worldUpObject $nodeName` $widget;
+}
+
+proc AEnormalWorldUpUpdate(string $nodeName, string $plug, string $widget)
+{
+	textFieldGrp -e -text `normalConstraint -q -worldUpObject $nodeName`
+		-cc ("AEnormalConstraintWorldUpObjectControlProc " + $nodeName + " " + $widget) $widget;
+	scriptJob -rp -p $widget -ac $plug ("AEnormalConstraintWorldUpObjectScriptJobProc " + $nodeName + " " + $widget);
+}
+
+global proc AEnormalConstraintWorldUpObjectNew(string $plug)
+{
+	global string $gAEnormalConstraintWorldUpWidgets[];
+	string $parts[];
+	tokenize($plug, ".|", $parts);
+	int $i = size($gAEnormalConstraintWorldUpWidgets);
+	$gAEnormalConstraintWorldUpWidgets[$i] = $parts[0];
+	$gAEnormalConstraintWorldUpWidgets[$i + 1] = `setParent -q`;
+	string $widget = `textFieldGrp -label "World Up Object" AEnormalConstraintWorldUpObjectField`;
+	$gAEnormalConstraintWorldUpWidgets[$i + 2] = $widget;
+	AEnormalWorldUpUpdate($parts[0], $plug, $widget);
+}
+
+global proc AEnormalConstraintWorldUpObjectReplace(string $plug)
+{
+	global string $gAEnormalConstraintWorldUpWidgets[];
+	string $parts[];
+	tokenize($plug, ".|", $parts);
+	string $parent = `setParent -q`;
+	string $widget = "AEnormalConstraintWorldUpObjectField";
+	for (int $i = 0; $i < size($gAEnormalConstraintWorldUpWidgets); $i += 3)
+		if ($gAEnormalConstraintWorldUpWidgets[$i + 1] == $parent) {
+			$gAEnormalConstraintWorldUpWidgets[$i] = $parts[0];
+			$widget = $gAEnormalConstraintWorldUpWidgets[$i + 2];
+			break;
+		}
+	AEnormalWorldUpUpdate($parts[0], $plug, $widget);
+}
+
+global proc AEnormalConstraintTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Aim Constraint Attributes") -collapse 0;
+	for ($attr in {"lockOutput", "aimVector", "upVector"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "worldUpType" "AEnormalConstraintWorldUpControls";
+	editorTemplate -addControl "worldUpVector";
+	editorTemplate -callCustom "AEnormalConstraintWorldUpObjectNew" "AEnormalConstraintWorldUpObjectReplace" "worldUpMatrix";
+	editorTemplate -addSeparator;
+	for ($attr in {"constraintRotate", "constraintVector"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "enableRestPosition" "AEenableRestNormalCallback";
+	editorTemplate -addControl "restRotate";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`) AEtransformNoScroll($nodeName);
+	for ($attr in {"constraintRotateOrder", "constraintTranslate", "constraintRotatePivot", "constraintJointOrient",
+		"constraintParentInverseMatrix", "worldUpType", "target", "constraintRotateTranslate"}) editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

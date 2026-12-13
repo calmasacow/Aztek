@@ -1,0 +1,40 @@
+// addBinsToHyperShadeBinList: adds bin names to the semicolon-separated list on the render globals, skipping empty,
+// invalid and already present names.
+
+proc int _binNameIsValid(string $name)
+{
+    if ($name == "" || `match "[;]" $name` != "")
+        return 0;
+    return 1;
+}
+
+proc int _binNameIsInList(string $name, string $list)
+{
+    string $names[];
+    tokenize $list ";" $names;
+    for ($other in $names) {
+        if ($other == $name)
+            return 1;
+    }
+    return 0;
+}
+
+global proc addBinsToHyperShadeBinList(string $newBins[])
+{
+    if (size($newBins) == 0)
+        return;
+    string $list = "";
+    if (`attributeExists "hyperShadeBinList" "defaultRenderGlobals"`)
+        catchQuiet($list = (string)`getAttr defaultRenderGlobals.hyperShadeBinList`);
+    string $result = $list;
+    for ($bin in $newBins) {
+        if (!_binNameIsValid($bin) || _binNameIsInList($bin, $result))
+            continue;
+        if ($result == "")
+            $result = $bin;
+        else
+            $result += ";" + $bin;
+    }
+    if ($result != $list && `attributeExists "hyperShadeBinList" "defaultRenderGlobals"`)
+        catchQuiet(`setAttr -type "string" defaultRenderGlobals.hyperShadeBinList $result`);
+}

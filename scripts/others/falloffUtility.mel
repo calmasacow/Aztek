@@ -1,0 +1,112 @@
+// falloffUtility: the falloff curve presets and the large curve editor.
+
+global string $gCurvePresets[];
+global int $gMaxCustomCurveSize = 8;
+global int $gCurrCustomIndex = -1;
+
+global proc initCurvePreset()
+{
+    global string $gCurvePresets[];
+    if (size($gCurvePresets) == 0)
+        $gCurvePresets = {"0,1,0.12,0.422,0.452,0,1,0", "0,1,0.3,0.5,0.6,0.2,1,0",
+            "0,1,0.5,1,0.5,0,1,0", "0,1,0.503,1,0.741,0,1,0",
+            "0,1,0.753,1,0.709,0,1,0", "0,1,0.547,1,0.834,0.555,1,0",
+            "0,0.5,0.508,0.492,0.506,0,1,0", "0,1,0.273,1,0.772,1,1,1"};
+}
+
+global proc makeLargeCurveWidget(string $currCmd, string $currContext, string $falloffName)
+{
+    if (`window -exists largeCurveWindow`) {
+        showWindow largeCurveWindow;
+        return;
+    }
+    window -title "Falloff" largeCurveWindow;
+    string $form = `formLayout -numberOfDivisions 100`;
+    string $curve = "";
+    if (`exists falloffCurve`)
+        catchQuiet($curve = `falloffCurve -height 400 -width 400 fLargeCurveWidget`);
+    string $column = `columnLayout`;
+    checkBoxGrp -label1 "Snap to grid" -changeCommand ("snapToGridChanged 1 " + $falloffName) useSnapToGridL_CBG;
+    button -label "Reset Curve" -command ("resetCurve \"" + $currCmd + "\" \"" + $currContext + "\"");
+    if (`falloffCurve -exists fLargeCurveWidget`) {
+        string $curveString = "";
+        catchQuiet($curveString = `eval($currCmd + " -q -sculptFalloffCurve " + $currContext)`);
+        catchQuiet(`falloffCurve -edit -asString $curveString
+            -changeCommand ($currCmd + " -e -sculptFalloffCurve \"#1\" " + $currContext) fLargeCurveWidget`);
+    }
+    setParent ..;
+    formLayout -edit -attachForm $curve "top" 5 -attachForm $curve "left" 5
+        -attachControl $curve "bottom" 1 $column -attachForm $curve "right" 5
+        -attachNone $column "top" -attachForm $column "left" 5
+        -attachForm $column "bottom" 5 -attachForm $column "right" 5 $form;
+    showWindow largeCurveWindow;
+}
+
+global proc resetCurve(string $currCmd, string $currContext)
+{
+    string $reset = "0.0,1.0,0.5,1.0,0.5,0.0,1.0,0.0";
+    catchQuiet(`eval($currCmd + " -e -sculptFalloffCurve \"" + $reset + "\" " + $currContext)`);
+    if (`falloffCurve -exists fLargeCurveWidget`)
+        falloffCurve -edit -asString $reset fLargeCurveWidget;
+}
+
+global proc snapToGridChanged(int $bsnap, string $falloffName)
+{
+    if (`falloffCurve -exists $falloffName`)
+        catchQuiet(`falloffCurve -edit -snapToGrid $bsnap $falloffName`);
+    if (`checkBoxGrp -exists useSnapToGridL_CBG`)
+        checkBoxGrp -edit -value1 $bsnap useSnapToGridL_CBG;
+    if (`falloffCurve -exists fLargeCurveWidget`)
+        falloffCurve -edit -snapToGrid $bsnap fLargeCurveWidget;
+}
+
+global proc int customCurveOnClick(string $currCmd, string $currContext, string $curveValue, int $index)
+{
+    global int $gCurrCustomIndex;
+    $gCurrCustomIndex = $index;
+    curveChanged($currCmd, $currContext, $curveValue);
+    if ($gCurrCustomIndex != -1) {
+        updateCustomOptionVar($gCurrCustomIndex, $curveValue);
+        if ($curveValue == " ")
+            $gCurrCustomIndex = -1;
+    }
+    return $gCurrCustomIndex;
+}
+
+global proc curveChanged(string $currCmd, string $currContext, string $curveValue)
+{
+    catchQuiet(`eval($currCmd + " -e -sculptFalloffCurve \"" + $curveValue + "\" " + $currContext)`);
+    if (`falloffCurve -exists fLargeCurveWidget`)
+        falloffCurve -edit -asString $curveValue fLargeCurveWidget;
+}
+
+global proc int findCustomInsertSlot(string $currCmd)
+{
+    global int $gCurrCustomIndex;
+    global int $gMaxCustomCurveSize;
+    if ($gCurrCustomIndex != -1)
+        return $gCurrCustomIndex;
+    if (!`optionVar -exists "optionvarCustomCurves"`)
+        return 0;
+    string $customs[] = `optionVar -query "optionvarCustomCurves"`;
+    for ($i = 0; $i < size($customs); $i++) {
+        if ($customs[$i] == " " || $customs[$i] == "")
+            return $i;
+        if ($i == $gMaxCustomCurveSize - 1)
+            return $i;
+    }
+    return size($customs);
+}
+
+global proc updateCustomOptionVar(int $index, string $value)
+{
+    string $customs[] = {};
+    if (`optionVar -exists "optionvarCustomCurves"`)
+        $customs = `optionVar -query "optionvarCustomCurves"`;
+    while (size($customs) <= $index)
+        $customs[size($customs)] = " ";
+    $customs[$index] = $value;
+    optionVar -clearArray "optionvarCustomCurves";
+    for ($custom in $customs)
+        optionVar -stringValueAppend "optionvarCustomCurves" $custom;
+}

@@ -1,0 +1,17 @@
+// Make sure a panel is a model panel before looking through a camera.
+
+global proc string lookThroughModelPanelSetup(string $panelName)
+{
+    if (`getPanel -typeOf $panelName` == "modelPanel")
+        return $panelName;
+    string $invisible[] = `getPanel -invisiblePanels`;
+    for ($panel in $invisible)
+    {
+        if (`getPanel -typeOf $panel` == "modelPanel")
+        {
+            modelPanel -edit -replacePanel $panelName $panel;
+            return $panel;
+        }
+    }
+    return $panelName;
+}

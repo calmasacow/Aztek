@@ -1,0 +1,21 @@
+// renderWithCurrentRenderer: renders the camera into the render view with the current renderer and answers the
+// image path.
+
+global proc string renderWithCurrentRenderer(string $editor, string $camera, int $resolution[],
+	int $doShadows, int $doGlowPass, string $option)
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = "";
+	catchQuiet($renderer = currentRenderer());
+	string $command = "";
+	catchQuiet($command = `renderer -query -renderProcedure $renderer`);
+	if ($command == "") {
+		warning ("The renderer " + $renderer + " has no render procedure.");
+		return "";
+	}
+	string $result = "";
+	catchQuiet($result = `eval($command + "(" + $resolution[0] + "," + $resolution[1]
+		+ ",\"" + $camera + "\",\"" + $option + "\")")`);
+	return $result;
+}

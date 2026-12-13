@@ -1,0 +1,12 @@
+// AEbulletSoftConstraintShapeTemplate: the Attribute Editor page of the AEbulletSoftConstraintShapeTemplate node, built from the shared page helper.
+global proc AEbulletSoftConstraintShapeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $softBody = "Soft Body";
+	string $rigidBody = "Rigid Body";
+	editorTemplate -callCustom ("AEinputNew \"" + $softBody + "\"") ("AEinputReplace \"" + $softBody + "\"") "softBody";
+	editorTemplate -callCustom ("AEinputNew \"" + $rigidBody + "\"") ("AEinputReplace \"" + $rigidBody + "\"") "rigidBody";
+	AEtRows({"iconSize"});
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtEndPage();
+}

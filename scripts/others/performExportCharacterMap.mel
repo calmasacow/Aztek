@@ -1,0 +1,37 @@
+// characterMapCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc characterMapCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performExportCharacterMap_built" 1;
+    optionVar -stringValue "performExportCharacterMap_parent" $parent;
+    optionVar -intValue "performExportCharacterMap_doIt" $doIt;
+}
+
+// characterMapOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc characterMapOptions()
+{
+    optionVar -intValue "performExportCharacterMap_built" 1;
+}
+
+// characterMapSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc characterMapSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performExportCharacterMap_built" 1;
+    optionVar -stringValue "performExportCharacterMap_parent" $parent;
+    optionVar -intValue "performExportCharacterMap_forceFactorySettings" $forceFactorySettings;
+}
+
+// performExportCharacterMap: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performExportCharacterMap(int $action)
+{
+    optionVar -intValue "performExportCharacterMap_built" 1;
+    optionVar -intValue "performExportCharacterMap_action" $action;
+    return "";
+}

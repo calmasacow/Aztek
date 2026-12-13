@@ -1,0 +1,14 @@
+// AElambertCommon2: the special-effects rows of a lambert material.
+
+global proc AElambertCommon2(string $nodeName)
+{
+	editorTemplate -beginLayout("Special Effects");
+	editorTemplate -addControl "hideSource";
+	editorTemplate -addControl "glowIntensity";
+	editorTemplate -endLayout;
+	if (`exists AEblackHoleControl`)
+		AEblackHoleControl($nodeName);
+	editorTemplate -suppress "pointCamera";
+	editorTemplate -suppress "normalCamera";
+	editorTemplate -suppress "rayDirection";
+}

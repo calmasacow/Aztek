@@ -1,0 +1,23 @@
+// shadingGeometryRelProperties: the Shading/Geometry relationship tool property sheet: its mode.
+
+global proc shadingGeometryRelProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true shadingGeometryRel;
+		frameLayout -collapsable true -collapse false -label "Shading Group Settings" shadingGeometryRelFrame;
+			columnLayout shadingGeometryRelOptions;
+				separator -style "none";
+				radioButtonGrp -numberOfRadioButtons 2 -label "Mode"
+					-label1 "Shading Centric" -label2 "Geometry Centric" shadingGeometryMode;
+				radioButtonGrp -edit
+					-on1 "shadingGeometryRelCtx -edit -shadingCentric 1 `currentCtx`"
+					-on2 "shadingGeometryRelCtx -edit -shadingCentric 0 `currentCtx`" shadingGeometryMode;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

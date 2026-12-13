@@ -1,0 +1,78 @@
+// clipMenuCommands: the Trax and Visor clip menu entries that pose, duplicate, instance and copy a clip.
+
+proc string[] clipCharacters(string $clip)
+{
+    string $characters[];
+    string $allCharacters[] = `ls -type "character"`;
+    for ($candidate in $allCharacters) {
+        string $clips[];
+        if (catchQuiet($clips = `clip -query -allClips $candidate`))
+            continue;
+        if (`stringArrayContains $clip $clips`)
+            $characters[size($characters)] = $candidate;
+    }
+    return $characters;
+}
+
+proc int clipCharacterHas(string $sub, string $top)
+{
+    int $member = 0;
+    catchQuiet($member = `character -isMember $top $sub`);
+    return $member;
+}
+
+global proc clipApplyPoseMenuCommand(string $clip)
+{
+    string $characters[] = `clipCharacters $clip`;
+    if (!size($characters))
+        error ("clipApplyPoseMenuCommand: " + $clip + " is not attached to a character.");
+    for ($character in $characters)
+        evalEcho("pose -apply -name " + $clip + " " + $character);
+}
+
+global proc clipCopyMenuCommand(string $clip)
+{
+    evalEcho("clip -copy " + $clip);
+}
+
+global proc clipDuplicateMenuCommand(string $clip)
+{
+    string $characters[] = `clipCharacters $clip`;
+    if (!size($characters))
+        error ("clipDuplicateMenuCommand: " + $clip + " is not attached to a character.");
+
+    string $tops[];
+    for ($candidate in $characters) {
+        int $isSub = 0;
+        for ($other in $characters) {
+            if ($other == $candidate)
+                continue;
+            if (`clipCharacterHas $other $candidate`) {
+                $isSub = 1;
+                break;
+            }
+        }
+        if (!$isSub)
+            $tops[size($tops)] = $candidate;
+    }
+
+    string $now = `currentTime -query`;
+    for ($top in $tops)
+        evalEcho("clip -startTime " + $now + " -duplicate -name " + $clip + " " + $top);
+}
+
+global proc clipInstanceMenuCommand(string $source)
+{
+    string $characters[] = `clipCharacters $source`;
+    if (!size($characters))
+        error ("clipInstanceMenuCommand: " + $source + " is not attached to a character.");
+
+    string $now = `currentTime -query`;
+    for ($character in $characters) {
+        string $scheduler = `character -query -scheduler $character`;
+        string $made = "";
+        catchQuiet($made = `eval("clipSchedule -start " + $now + " -allAbsolute -in " + $source + " " + $scheduler)`);
+        if ($made != "" && `exists ghostAppendedClip`)
+            catchQuiet(`ghostAppendedClip $scheduler { $made, $made } 0`);
+    }
+}

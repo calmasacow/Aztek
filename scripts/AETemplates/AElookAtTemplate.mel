@@ -1,0 +1,17 @@
+// AElookAtTemplate: the Attribute Editor page of the AElookAtTemplate node, built from the shared page helper.
+global proc AElookAtTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Up Vector Properties", 0);
+	AEtRows({"worldUpType", "worldUpVector", "twist"});
+	AEtPanelClose();
+	AEtPanelOpen("Constraint Properties", 1);
+	AEtRows({"distanceBetween", "aimVector", "upVector", "displayConnector"});
+	AEtPanelClose();
+	AEtPanelOpen("Transform Properties", 1);
+	AEtCall("AEtransformMain", $nodeName);
+	AEtCall("AEtransformNoScroll", $nodeName);
+	AEtPanelClose();
+	AEtHide({"constraintRotateOrder", "constraintTranslate", "constraintRotatePivot", "constraintJointOrient", "constraintParentInverseMatrix", "worldUpMatrix", "target", "constraintRotateTranslate"});
+	AEtEndPage();
+}

@@ -1,0 +1,50 @@
+// AEclusterHandleWtNodeNew: the cluster handle's weight node row: the connected node, with a button that
+// moves the weighting to it and a second that selects it.
+
+// The node the handle weights, or the handle's own parent when nothing is connected.
+proc string clusterWtNodeName(string $attr, string $nodeName)
+{
+	string $connected[] = `listConnections -plugs false $attr`;
+	if (size($connected) > 0)
+		return $connected[0];
+	string $parents[] = `listRelatives -parent $nodeName`;
+	if (size($parents) > 0)
+		return $parents[0];
+	return $nodeName;
+}
+
+global proc AEclusterHandleWtNodeNew(string $attr)
+{
+	string $parts[];
+	tokenize $attr "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $attr;
+	string $nodeName = $parts[0];
+
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	columnLayout ($att + "Column");
+	textFieldButtonGrp -label "Weighted Node" -buttonLabel ">"
+		-text (clusterWtNodeName($attr, $nodeName)) ($att + "WtNode");
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	AEclusterHandleWtNodeReplace($attr);
+}
+
+global proc AEclusterHandleWtNodeReplace(string $attr)
+{
+	string $parts[];
+	tokenize $attr "." $parts;
+	string $att = size($parts) > 1 ? $parts[1] : $attr;
+	string $nodeName = $parts[0];
+	string $control = $att + "WtNode";
+	if (!`textFieldButtonGrp -exists $control`)
+		return;
+
+	string $setWeight = "string $w = `textFieldButtonGrp -q -text " + $control + "`;"
+		+ "if (catch(`cluster -edit -bindState 1 -weightedNode $w " + $nodeName + "`))"
+		+ " textFieldButtonGrp -edit -text `cluster -query -weightedNode " + $nodeName + "` " + $control + ";";
+	string $selectNode = "string $w = `textFieldButtonGrp -q -text " + $control + "`;"
+		+ "select $w; editSelected;";
+	textFieldButtonGrp -edit -label "Weighted Node" -buttonLabel ">"
+		-text (clusterWtNodeName($attr, $nodeName))
+		-changeCommand $setWeight -buttonCommand $selectNode $control;
+}

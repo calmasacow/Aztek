@@ -1,0 +1,8 @@
+// texTweakMode: turn the UV move, rotate and scale contexts' tweak mode on or off.
+global proc texTweakMode(int $turnOn)
+{
+    catchQuiet(`texMoveContext -e -tweakMode $turnOn texMoveContext`);
+    catchQuiet(`texRotateContext -e -tweakMode $turnOn texRotateContext`);
+    catchQuiet(`texScaleContext -e -tweakMode $turnOn texScaleContext`);
+    if (`exists "uvTkUpdateSelectionStyleInfo"`) catchQuiet(`uvTkUpdateSelectionStyleInfo`);
+}

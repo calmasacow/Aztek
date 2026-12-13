@@ -1,0 +1,35 @@
+// Replace an image format that this build cannot write.
+
+proc int checkForValidImfKey(int $imageformat, string $imfPluginKey)
+{
+    if ($imageformat == 50)
+    {
+        global string $gImfPlugInKey[];
+        for ($key in $gImfPlugInKey)
+            if ($key == $imfPluginKey)
+                return 0;
+        return 1;
+    }
+    if ($imageformat == 51 || $imageformat >= 60)
+        return 0;
+    global string $gImfKey[];
+    if (size($gImfKey) == 0 && `exists createImageFormats`)
+        createImageFormats();
+    if ($imageformat < size($gImfKey) && $gImfKey[$imageformat] != "")
+        return 0;
+    return 1;
+}
+
+global proc checkForUnknownImageTypes()
+{
+    if (!`objExists defaultRenderGlobals`)
+        return;
+    int $format = `getAttr defaultRenderGlobals.imageFormat`;
+    string $key = `getAttr defaultRenderGlobals.imfkey`;
+    if (checkForValidImfKey($format, $key))
+    {
+        warning "The scene uses an image format that this build does not support.";
+        setAttr defaultRenderGlobals.imageFormat 32;
+        setAttr defaultRenderGlobals.imfkey -type "string" "";
+    }
+}

@@ -1,0 +1,17 @@
+// Update the tool box button to show the current non-sacred tool.
+
+global proc changeToolIcon()
+{
+    string $current = `currentCtx`;
+    global string $gNonSacredToolWidget;
+    global string $gToolBox;
+    if (!`contextInfo -exists $current` || $gNonSacredToolWidget == "")
+        return;
+    string $icon = `contextInfo -image1 $current`;
+    if ($icon == "" || !`flowLayout -q -exists $gToolBox`)
+        return;
+    setParent $gToolBox;
+    if (`toolButton -exists $gNonSacredToolWidget`)
+        toolButton -edit -enable true -tool $current -image1 $icon $gNonSacredToolWidget;
+    setParent ..;
+}

@@ -1,0 +1,7 @@
+// AEapplyRelIntOverrideTemplate: the Attribute Editor page of the AEapplyRelIntOverrideTemplate node, built from the shared page helper.
+global proc AEapplyRelIntOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"enabled", "original", "multiply", "offset"});
+	AEtEndPage();
+}

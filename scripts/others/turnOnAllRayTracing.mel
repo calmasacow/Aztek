@@ -1,0 +1,13 @@
+// turnOnAllRayTracing: sets visible in reflections and refractions on every geometry shape.
+
+global proc turnOnAllRayTracing(int $turnOn)
+{
+	string $allShapes[] = `ls -dag`;
+	for ($shape in $allShapes) {
+		string $type = `objectType $shape`;
+		if ($type == "subdiv" || $type == "nurbsSurface" || $type == "mesh" || $type == "polymesh" || $type == "particle") {
+			catchQuiet(`setAttr ($shape + ".visibleInReflections") $turnOn`);
+			catchQuiet(`setAttr ($shape + ".visibleInRefractions") $turnOn`);
+		}
+	}
+}

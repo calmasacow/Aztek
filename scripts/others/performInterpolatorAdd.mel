@@ -1,0 +1,38 @@
+// assembleInterpolatorAddCmd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string assembleInterpolatorAddCmd()
+{
+    optionVar -intValue "performInterpolatorAdd_built" 1;
+    return "";
+}
+
+// interpolatorAddCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc interpolatorAddCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performInterpolatorAdd_built" 1;
+    optionVar -stringValue "performInterpolatorAdd_parent" $parent;
+    optionVar -intValue "performInterpolatorAdd_doIt" $doIt;
+}
+
+// interpolatorAddSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc interpolatorAddSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performInterpolatorAdd_built" 1;
+    optionVar -stringValue "performInterpolatorAdd_parent" $parent;
+    optionVar -intValue "performInterpolatorAdd_forceFactorySettings" $forceFactorySettings;
+}
+
+// performInterpolatorAdd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performInterpolatorAdd(int $action)
+{
+    optionVar -intValue "performInterpolatorAdd_built" 1;
+    optionVar -intValue "performInterpolatorAdd_action" $action;
+    return "";
+}

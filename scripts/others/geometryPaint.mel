@@ -1,0 +1,130 @@
+// geometryPaint: the Artisan geometry paint tool that copies geometry at painted surface points.
+
+global string $geometryNamePrefix[];
+global string $geometryParentName[];
+global int $geometryPaintFreeSlot = 0;
+global int $geometryPaintSlots = 0;
+global int $geometryOperation = 1;
+global int $geometryUseGrid = 1;
+global int $geometryGridSizeU = 20;
+global int $geometryGridSizeV = 20;
+global int $geometryJitterGrid = 1;
+global float $geometryJitterValueAmt = 0.0;
+global int $geometryAttachToSrf = 1;
+global int $geometryAlignToSrf = 0;
+global int $geometryDuplicate = 1;
+global int $geometryGroup = 1;
+global int $geometryProportional = 0;
+global int $geometryIsolate = 1;
+global string $geometryAttrName[] = {".sx", ".sy", ".sz", ".rx", ".ry", ".rz", ".tx", ".ty", ".tz"};
+global int $geometryModifyAttr[] = {1, 1, 1, 0, 0, 0, 0, 0, 0};
+global string $geometryIdentifier = "Geom";
+
+global proc geometryPaintAlignToSrfCB(int $align)
+{
+    global int $geometryAlignToSrf;
+    $geometryAlignToSrf = $align;
+    optionVar -intValue geometryPaintAlignToSrf $align;
+}
+
+global proc geometryPaint(string $context)
+{
+    artUserPaintCtx -edit
+        -initializeCmd "initGeometryPaint"
+        -finalizeCmd "finishGeometryPaint"
+        -setValueCommand "setGeometryPaintValue"
+        -getValueCommand "getGeometryPaintValue"
+        -getSurfaceCommand "" -toolCleanupCmd "" -getArrayAttrCommand ""
+        $context;
+}
+
+global proc cleanupGeometryPaint(string $context)
+{
+    optionVar -intValue geometryPaintDone 1;
+}
+
+global proc int checkForValidGeometry()
+{
+    string $selected[] = `ls -selection`;
+    string $valid[];
+    for ($item in $selected) {
+        string $type = `nodeType $item`;
+        if ($type == "transform" || $type == "mesh" || $type == "nurbsSurface")
+            $valid[size($valid)] = $item;
+    }
+    optionVar -stringArray geometryValidGeom;
+    for ($item in $valid)
+        optionVar -stringValueAppend geometryValidGeom $item;
+    return size($valid) > 0;
+}
+
+global proc string initGeometryPaint(string $name)
+{
+    global string $geometryNamePrefix[];
+    global string $geometryParentName[];
+    global int $geometryPaintFreeSlot;
+    global int $geometryPaintSlots;
+    int $slot;
+    for ($slot = $geometryPaintFreeSlot; $slot < $geometryPaintSlots; $slot++)
+        if ($geometryNamePrefix[$slot] == "")
+            break;
+    if ($slot == $geometryPaintSlots) {
+        $geometryPaintSlots++;
+        $geometryPaintFreeSlot = $geometryPaintSlots;
+    }
+    string $parents[] = `listRelatives -parent $name`;
+    $geometryParentName[$slot] = size($parents) > 0 ? $parents[0] : $name;
+    $geometryNamePrefix[$slot] = $geometryParentName[$slot] + "_" + "Geom";
+    return "-id " + $slot + " -grid 20 20 -position world";
+}
+
+global proc finishGeometryPaint(int $slot)
+{
+    global string $geometryNamePrefix[];
+    global int $geometryPaintFreeSlot;
+    $geometryNamePrefix[$slot] = "";
+    if ($slot < $geometryPaintFreeSlot)
+        $geometryPaintFreeSlot = $slot;
+}
+
+global proc setGeometryPaintValue(int $slot, int $index, float $val, float $x, float $y, float $z)
+{
+    global string $geometryNamePrefix[];
+    global string $geometryParentName[];
+    if ($geometryNamePrefix[$slot] == "")
+        return;
+    string $name = $geometryNamePrefix[$slot] + $index;
+    if (`objExists $name`) {
+        if ($val > 0)
+            scale $val $val $val $name;
+        else
+            delete $name;
+        return;
+    }
+    if ($val <= 0)
+        return;
+    string $source[] = `ls -selection`;
+    string $made[];
+    if (size($source) > 0)
+        catchQuiet($made = `duplicate -instance $source[0]`);
+    if (size($made) == 0)
+        $made = `polyCube -width 1 -height 1 -depth 1`;
+    if (size($made) > 0) {
+        rename $made[0] $name;
+        scale $val $val $val $name;
+        move $x $y $z $name;
+        if (`objExists $geometryParentName[$slot]`)
+            catchQuiet(`parent $name $geometryParentName[$slot]`);
+    }
+}
+
+global proc float getGeometryPaintValue(int $slot, int $index)
+{
+    global string $geometryNamePrefix[];
+    if ($geometryNamePrefix[$slot] == "")
+        return 0.0;
+    string $name = $geometryNamePrefix[$slot] + $index;
+    if (`objExists $name`)
+        return `getAttr ($name + ".sx")`;
+    return 0.0;
+}

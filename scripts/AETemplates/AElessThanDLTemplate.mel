@@ -1,0 +1,14 @@
+// AElessThanDLTemplate: the LessThan double-precision utility page.
+
+global proc AElessThanDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Less Than") -collapse 0;
+	editorTemplate -addControl "input1";
+	editorTemplate -addControl "input2";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

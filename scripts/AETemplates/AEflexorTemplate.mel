@@ -1,0 +1,10 @@
+// AEflexorTemplate: the transform-side page of a flexor.
+
+global proc AEflexorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEcontrolTemplate`)
+		AEcontrolTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

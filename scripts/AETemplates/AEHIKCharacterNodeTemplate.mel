@@ -1,0 +1,90 @@
+// AEHIKCharacterNodeTemplate: the Attribute Editor layout of a HumanIK character node.
+
+global proc HIKCharacterNodeSuppressControl(string $nodeName)
+{
+    editorTemplate -suppress $nodeName;
+    editorTemplate -suppress ($nodeName + "T");
+    editorTemplate -suppress ($nodeName + "R");
+    editorTemplate -suppress ($nodeName + "S");
+    editorTemplate -suppress ($nodeName + "RotateOrder");
+    editorTemplate -suppress ($nodeName + "RotateAxis");
+    editorTemplate -suppress ($nodeName + "JointOrient");
+    editorTemplate -suppress ($nodeName + "MinRLimit");
+    editorTemplate -suppress ($nodeName + "MinRLimitEnablex");
+    editorTemplate -suppress ($nodeName + "MinRLimitEnabley");
+    editorTemplate -suppress ($nodeName + "MinRLimitEnablez");
+    editorTemplate -suppress ($nodeName + "MaxRLimit");
+    editorTemplate -suppress ($nodeName + "MaxRLimitEnablex");
+    editorTemplate -suppress ($nodeName + "MaxRLimitEnabley");
+    editorTemplate -suppress ($nodeName + "MaxRLimitEnablez");
+}
+
+global proc HIKCharacterNodeAddInvertedAttributeControls(string $nodeName)
+{
+    editorTemplate -beginLayout "Invertible Joints" -collapse 1;
+        editorTemplate -addControl "leftKneeInverted";
+        editorTemplate -addControl "rightKneeInverted";
+        editorTemplate -addControl "leftElbowInverted";
+        editorTemplate -addControl "rightElbowInverted";
+    editorTemplate -endLayout;
+}
+
+global proc HIKCharacterNodeAddControl(string $attrName)
+{
+    int $oldRoll = 0;
+    if (`exists isOldRollBone`)
+        catchQuiet($oldRoll = `isOldRollBone $attrName`);
+    if ($oldRoll) {
+        HIKCharacterNodeSuppressControl($attrName);
+        return;
+    }
+    string $label = $attrName;
+    if (`exists hikNiceLabel`)
+        catchQuiet($label = `hikNiceLabel $attrName`);
+    editorTemplate -beginLayout $label -collapse 1;
+        if ($label == $attrName)
+            editorTemplate -addControl $attrName;
+        else
+            editorTemplate -label $label -addControl $attrName;
+        editorTemplate -label "Min rotation limit" -addControl ($attrName + "MinRLimit");
+        editorTemplate -label "Enable X" -addControl ($attrName + "MinRLimitEnablex");
+        editorTemplate -label "Enable Y" -addControl ($attrName + "MinRLimitEnabley");
+        editorTemplate -label "Enable Z" -addControl ($attrName + "MinRLimitEnablez");
+        editorTemplate -label "Max rotation limit" -addControl ($attrName + "MaxRLimit");
+        editorTemplate -label "Enable X" -addControl ($attrName + "MaxRLimitEnablex");
+        editorTemplate -label "Enable Y" -addControl ($attrName + "MaxRLimitEnabley");
+        editorTemplate -label "Enable Z" -addControl ($attrName + "MaxRLimitEnablez");
+        editorTemplate -suppress ($attrName + "T");
+        editorTemplate -suppress ($attrName + "R");
+        editorTemplate -suppress ($attrName + "S");
+        editorTemplate -suppress ($attrName + "RotateOrder");
+        editorTemplate -suppress ($attrName + "RotateAxis");
+        editorTemplate -suppress ($attrName + "JointOrient");
+    editorTemplate -endLayout;
+}
+
+global proc AEHIKCharacterNodeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        if (`exists genericHIKLayout`)
+            catchQuiet(eval("genericHIKLayout \"HIKCharacterNodeAddControl\""));
+        HIKCharacterNodeAddInvertedAttributeControls($nodeName);
+        HIKCharacterNodeSuppressControl("Props0");
+        HIKCharacterNodeSuppressControl("Props1");
+        HIKCharacterNodeSuppressControl("Props2");
+        HIKCharacterNodeSuppressControl("Props3");
+        HIKCharacterNodeSuppressControl("Props4");
+        editorTemplate -suppress OutputCharacterDefinition;
+        editorTemplate -suppress SkeletonGenerator;
+        editorTemplate -suppress HipsTranslation;
+        editorTemplate -suppress HipsTranslationT;
+        editorTemplate -suppress HipsTranslationR;
+        editorTemplate -suppress HipsTranslationS;
+        editorTemplate -suppress LeftShoulderExtra;
+        editorTemplate -suppress RightShoulderExtra;
+        editorTemplate -suppress InputCharacterizationLock;
+        if (`exists AEdependNodeTemplate`)
+            catchQuiet(`AEdependNodeTemplate $nodeName`);
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

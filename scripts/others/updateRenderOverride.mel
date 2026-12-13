@@ -1,0 +1,43 @@
+// updateRenderOverride: rebuilds the batch render override menu from the OGS render overrides.
+
+global string $gBatchRenderOverrideMenu = "batchRenderOverideMenu";
+
+global proc updateRenderOverride()
+{
+	global string $gBatchRenderOverrideMenu;
+	if (!`optionMenuGrp -exists $gBatchRenderOverrideMenu`)
+		return;
+	string $oldParent = `setParent -query`;
+	catchQuiet(`setParent -menu ($gBatchRenderOverrideMenu + "|OptionMenu")`);
+	string $items[] = {};
+	catchQuiet($items = `optionMenuGrp -query -itemListLong $gBatchRenderOverrideMenu`);
+	for ($item in $items)
+		catchQuiet(`deleteUI -menuItem $item`);
+	menuItem -label "No Render Override";
+	catchQuiet(`optionMenuGrp -edit -select 1 $gBatchRenderOverrideMenu`);
+	string $overrides[] = {};
+	if (`exists ogsRender`)
+		catchQuiet($overrides = `ogsRender -query -availableRenderOverrides`);
+	for ($override in $overrides)
+		menuItem -label $override;
+	string $active = "";
+	if (`exists ogsRender`)
+		catchQuiet($active = `ogsRender -query -activeRenderOverride`);
+	if ($active != "")
+		catchQuiet(`optionMenuGrp -edit -value $active $gBatchRenderOverrideMenu`);
+	catchQuiet(`optionMenuGrp -edit -changeCommand "activateRenderOverride" $gBatchRenderOverrideMenu`);
+	catchQuiet(`setParent $oldParent`);
+}
+
+global proc activateRenderOverride()
+{
+	global string $gBatchRenderOverrideMenu;
+	if (!`optionMenuGrp -exists $gBatchRenderOverrideMenu`)
+		return;
+	string $override = "";
+	catchQuiet($override = `optionMenuGrp -query -value $gBatchRenderOverrideMenu`);
+	if ($override == "No Render Override")
+		$override = "";
+	if (`exists ogsRender`)
+		catchQuiet(`ogsRender -edit -activeRenderOverride $override`);
+}

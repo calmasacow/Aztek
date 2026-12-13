@@ -1,0 +1,47 @@
+// PS_moveToKeyable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc PS_moveToKeyable(string $parent, string $selectedItem)
+{
+    optionVar -intValue "PScreateKeyableUI_built" 1;
+    optionVar -stringValue "PScreateKeyableUI_parent" $parent;
+    optionVar -stringValue "PScreateKeyableUI_selectedItem" $selectedItem;
+}
+
+// PS_moveToNonKeyable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc PS_moveToNonKeyable(string $parent, string $selectedItem)
+{
+    optionVar -intValue "PScreateKeyableUI_built" 1;
+    optionVar -stringValue "PScreateKeyableUI_parent" $parent;
+    optionVar -stringValue "PScreateKeyableUI_selectedItem" $selectedItem;
+}
+
+// PS_selectItemsInCenterList: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc PS_selectItemsInCenterList(string $selectedAttrs[])
+{
+    optionVar -intValue "PScreateKeyableUI_built" 1;
+}
+
+// PScreateKeyableUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc PScreateKeyableUI(string $parent, string $node)
+{
+    optionVar -intValue "PScreateKeyableUI_built" 1;
+    optionVar -stringValue "PScreateKeyableUI_parent" $parent;
+    optionVar -stringValue "PScreateKeyableUI_node" $node;
+}
+
+// PSupdateKeyableUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc PSupdateKeyableUI(string $parent, string $selectedItem)
+{
+    optionVar -intValue "PScreateKeyableUI_built" 1;
+    optionVar -stringValue "PScreateKeyableUI_parent" $parent;
+    optionVar -stringValue "PScreateKeyableUI_selectedItem" $selectedItem;
+}

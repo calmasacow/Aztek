@@ -1,0 +1,68 @@
+// nurbsCurveTightBox: prints the tight bounding box of each selected NURBS curve, sampled across its spans.
+
+proc float[] curveKnotsOf(string $curve)
+{
+	float $knots[];
+	string $info = "";
+	if (catch($info = `createNode curveInfo`))
+		return $knots;
+	connectAttr ($curve + ".local") ($info + ".ic");
+	catchQuiet($knots = `getAttr ($info + ".knots")`);
+	delete $info;
+	return $knots;
+}
+
+proc int curveTightBox(string $curve, int $samples, float $x[], float $y[], float $z[])
+{
+	float $first[] = `pointOnCurve -parameter 0 -top true -position $curve`;
+	$x = { $first[0], $first[0] };
+	$y = { $first[1], $first[1] };
+	$z = { $first[2], $first[2] };
+	int $spans = `getAttr ($curve + ".spans")`;
+	int $degree = `getAttr ($curve + ".degree")`;
+	float $knots[] = curveKnotsOf($curve);
+	if (size($knots) == 0)
+		return 1;
+	int $start = $degree - 1;
+	int $end = $spans + $start;
+	for ($span = $start; $span < $end; $span++) {
+		float $interval = $knots[$span + 1] - $knots[$span];
+		int $last = $span < $end - 1 ? $samples - 1 : $samples;
+		for ($i = 0; $i <= $last; $i++) {
+			float $t = $knots[$span] + $i * $interval / $samples;
+			if ($span == $end - 1 && $i == $last)
+				$t = $knots[$end];
+			float $point[] = `pointOnCurve -parameter $t -top false -position $curve`;
+			$x[0] = min($x[0], $point[0]);
+			$x[1] = max($x[1], $point[0]);
+			$y[0] = min($y[0], $point[1]);
+			$y[1] = max($y[1], $point[1]);
+			$z[0] = min($z[0], $point[2]);
+			$z[1] = max($z[1], $point[2]);
+		}
+	}
+	return 0;
+}
+
+global proc nurbsCurveTightBox(int $samplesPerSpan)
+{
+	string $selection[] = `ls -selection`;
+	string $curves[] = `filterExpand -expand true -selectionMask 9`;
+	if (size($curves) == 0) {
+		print "No NURBS curves selected.\n";
+		return;
+	}
+	int $samples = $samplesPerSpan < 1 ? 1 : $samplesPerSpan;
+	for ($curve in $curves) {
+		float $x[], $y[], $z[];
+		if (curveTightBox($curve, $samples, $x, $y, $z)) {
+			print ("Failed to compute the box for curve " + $curve + "\n");
+			break;
+		}
+		print ("Box for curve " + $curve + ":\n");
+		print ("  X: " + $x[0] + " " + $x[1] + "\n");
+		print ("  Y: " + $y[0] + " " + $y[1] + "\n");
+		print ("  Z: " + $z[0] + " " + $z[1] + "\n");
+	}
+	select -replace $selection;
+}

@@ -1,0 +1,34 @@
+// saveCurrentPanelLayout: asks for a name and saves the current panel arrangement under it.
+
+global proc string saveCurrentPanelLayout()
+{
+	global string $gMainWindow;
+	string $answer = "";
+	catchQuiet($answer = `promptDialog -title "Save Panel Arrangement" -message "Enter a name:"
+		-text "New Layout" -button "OK" -button "Cancel" -defaultButton "OK"
+		-cancelButton "Cancel" -dismissString "Cancel"`);
+	if ($answer != "OK")
+		return "";
+	string $layout = "";
+	catchQuiet($layout = `promptDialog -query`);
+	if ($layout == "")
+		return "";
+	string $configs[] = {};
+	catchQuiet($configs = `getPanel -allConfigs`);
+	for ($config in $configs) {
+		string $label = "";
+		catchQuiet($label = `panelConfiguration -query -label $config`);
+		if ($label == $layout) {
+			warning ("A layout named " + $layout + " already exists.");
+			return "";
+		}
+	}
+	string $name = "";
+	catchQuiet($name = `panelConfiguration -sceneConfig false -userCreated true`);
+	if ($name == "")
+		return "";
+	catchQuiet(`panelConfiguration -edit -label $layout $name`);
+	if (`exists updatePanelLayoutFromCurrent`)
+		catchQuiet(`updatePanelLayoutFromCurrent $layout`);
+	return $layout;
+}

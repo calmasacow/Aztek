@@ -1,0 +1,10 @@
+// AEclusterCommon: the transform and angle rows a cluster page shares.
+global proc AEclusterCommon(string $nodeName)
+{
+    editorTemplate -addControl "relative";
+    editorTemplate -addControl "angleInterpolation";
+    editorTemplate -suppress "clusterXforms";
+    editorTemplate -suppress "matrix";
+    editorTemplate -suppress "bindPreMatrix";
+    editorTemplate -suppress "bindState";
+}

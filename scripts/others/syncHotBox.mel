@@ -1,0 +1,7 @@
+// syncHotBox: point the hotbox at a menu set, or at its animation menus when the set is unknown.
+global proc syncHotBox(string $menuSet)
+{
+    if (!`exists "hotBox"`) return;
+    if (`menuSet -q -exists $menuSet`) catchQuiet(`hotBox -menuSetOnly $menuSet`);
+    else catchQuiet(`hotBox -animationOnlyMenus`);
+}

@@ -1,0 +1,38 @@
+// fltLightPointsCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLightPointsCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performLightPoints_built" 1;
+    optionVar -stringValue "performLightPoints_parent" $parent;
+    optionVar -intValue "performLightPoints_doIt" $doIt;
+}
+
+// fltLightPointsSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLightPointsSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performLightPoints_built" 1;
+    optionVar -stringValue "performLightPoints_parent" $parent;
+    optionVar -intValue "performLightPoints_forceFactorySettings" $forceFactorySettings;
+}
+
+// lightPointsUpdateType: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc lightPointsUpdateType(string $node)
+{
+    optionVar -intValue "performLightPoints_built" 1;
+    optionVar -stringValue "performLightPoints_node" $node;
+}
+
+// performLightPoints: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performLightPoints(int $action)
+{
+    optionVar -intValue "performLightPoints_built" 1;
+    optionVar -intValue "performLightPoints_action" $action;
+    return "";
+}

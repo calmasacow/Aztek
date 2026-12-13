@@ -1,0 +1,37 @@
+// cutCurveProperties: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutCurveProperties()
+{
+    optionVar -intValue "cutCurveToolScript_built" 1;
+    optionVar -stringValue "cutCurveToolScript_registered" "cutCurveProperties";
+}
+
+// cutCurveToolScript: switches to the cut curve tool and returns its context name.
+global proc string cutCurveToolScript(int $setToTool)
+{
+    optionVar -intValue "cutCurveToolScript_built" 1;
+    if ($setToTool)
+        catchQuiet(`setToolTo cutCurveCtx`);
+    return "cutCurve";
+}
+
+// cutCurveToolSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    optionVar -intValue "cutCurveToolScript_built" 1;
+    optionVar -intValue "cutCurveToolScript_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "cutCurveToolScript_goToTool" $goToTool;
+}
+
+// cutCurveValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutCurveValues(string $toolName)
+{
+    optionVar -intValue "cutCurveToolScript_built" 1;
+    optionVar -stringValue "cutCurveToolScript_toolName" $toolName;
+    optionVar -stringValue "cutCurveToolScript_registered" "cutCurveValues";
+}

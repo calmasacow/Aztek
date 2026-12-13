@@ -1,0 +1,19 @@
+// Ask what to do when the IPR sample count no longer matches the scene.
+
+global proc string iprSampleMismatchWithNeeds()
+{
+    string $close = "Close IPR File and Stop Tuning";
+    string $keep = "Undo and Continue";
+    string $choice = `confirmDialog -message "The IPR file no longer matches the scene."
+        -button $close -button $keep`;
+    if ($choice == $close)
+        return "abort";
+    if ($choice == $keep)
+    {
+        undo;
+        return "undo";
+    }
+    undo;
+    warning "The last change was undone.";
+    return "continue";
+}

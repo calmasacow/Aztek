@@ -1,0 +1,52 @@
+// performPolyUVStitchTogether: the UV Stitch Together option box, its callbacks and its action.
+
+proc UVStitchTogetherSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.UV Stitch Together" -intValue UVStitchTogetherAllSelected 1;
+}
+
+proc string UVStitchTogetherOptions()
+{
+	return " -allSelected " + (`optionVar -query UVStitchTogetherAllSelected`);
+}
+
+proc string UVStitchTogetherHelp()
+{
+	return "UV Stitch Together";
+}
+
+proc string UVStitchTogetherAssembleCmd()
+{
+	return "UVStitchTogether" + UVStitchTogetherOptions();
+}
+
+global proc UVStitchTogetherSetup(string $parent, int $forceFactorySettings)
+{
+	UVStitchTogetherSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true UVStitchTogetherLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query UVStitchTogetherAllSelected` UVStitchTogetherAllCB;
+	setParent ..;
+}
+
+global proc UVStitchTogetherCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists UVStitchTogetherAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 UVStitchTogetherAllCB`);
+		optionVar -intValue UVStitchTogetherAllSelected $all;
+	}
+}
+
+global proc string performPolyUVStitchTogether(int $action)
+{
+	UVStitchTogetherSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = UVStitchTogetherAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return UVStitchTogetherOptions();
+}

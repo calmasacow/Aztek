@@ -1,0 +1,46 @@
+// AEextendSurfaceTemplate: the extendSurface history and method rows.
+
+global proc extendSurfaceMethodControls(string $nodeName)
+{
+	int $value = `getAttr ($nodeName + ".extendMethod")`;
+	if ($value == 0) {
+		editorTemplate -dimControl $nodeName "extensionType" false;
+		editorTemplate -dimControl $nodeName "distance" false;
+		editorTemplate -dimControl $nodeName "inputPoint" true;
+	} else if ($value == 1) {
+		editorTemplate -dimControl $nodeName "extensionType" false;
+		editorTemplate -dimControl $nodeName "distance" true;
+		editorTemplate -dimControl $nodeName "inputPoint" true;
+	} else {
+		editorTemplate -dimControl $nodeName "extensionType" true;
+		editorTemplate -dimControl $nodeName "distance" true;
+		editorTemplate -dimControl $nodeName "inputPoint" false;
+	}
+}
+
+global proc extendSurfaceJoinControls(string $nodeName)
+{
+	int $join = `getAttr ($nodeName + ".join")`;
+	editorTemplate -dimControl $nodeName "removeMultipleKnots" ($join == 0);
+}
+
+global proc AEextendSurfaceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Extend Surface History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface\"" "AEinputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -addControl "extensionType";
+	editorTemplate -addControl "distance";
+	editorTemplate -addControl "inputPoint";
+	editorTemplate -addControl "extendSide";
+	editorTemplate -addControl "extendDirection";
+	editorTemplate -addControl "removeMultipleKnots";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "join" "extendSurfaceJoinControls";
+	editorTemplate -suppress "extendMethod" "extendSurfaceMethodControls";
+	editorTemplate -suppress "targetObject";
+	editorTemplate -suppress "outputSurface";
+}

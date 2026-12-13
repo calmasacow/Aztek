@@ -1,0 +1,14 @@
+// AEfilterClosestSampleTemplate: the page for filterClosestSample, whose own
+// attribute is the sampling frequency.
+
+global proc AEfilterClosestSampleTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Closest Sample Filter") -collapse 0;
+	editorTemplate -addControl "frequency";
+	AEfilterCommon($nodeName);
+	editorTemplate -endLayout;
+	AEfilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

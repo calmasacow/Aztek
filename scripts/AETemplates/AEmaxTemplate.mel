@@ -1,0 +1,5 @@
+// AEmaxTemplate: the Attribute Editor page of the AEmaxTemplate node, built from the shared page helper.
+global proc AEmaxTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kmax", {"input"});
+}

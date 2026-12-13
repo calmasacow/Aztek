@@ -1,0 +1,13 @@
+// AEradialFieldTemplate: Attribute Editor page.
+global proc AEradialFieldTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEtransformMain`) AEtransformMain $nodeName;
+editorTemplate -beginLayout "Radial Field Attributes" -collapse 0;
+if (`exists AEfieldCommon`) AEfieldCommon $nodeName;
+editorTemplate -addControl "radialType";
+editorTemplate -endLayout;
+if (`exists AEfieldNoScroll`) AEfieldNoScroll $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

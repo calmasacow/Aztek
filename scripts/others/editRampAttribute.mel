@@ -1,0 +1,43 @@
+// editRampAttribute: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc editRampAttribute(string $nodeAttr)
+{
+    optionVar -intValue "editRampAttribute_built" 1;
+    optionVar -stringValue "editRampAttribute_nodeAttr" $nodeAttr;
+}
+
+// editRampAttributeDeleted: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc editRampAttributeDeleted(string $winName)
+{
+    optionVar -intValue "editRampAttribute_built" 1;
+    optionVar -stringValue "editRampAttribute_winName" $winName;
+}
+
+// editRampSetVertical: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc editRampSetVertical(string $rampWidget, string $win, int $vertical)
+{
+    optionVar -intValue "editRampAttribute_built" 1;
+    optionVar -stringValue "editRampAttribute_rampWidget" $rampWidget;
+    optionVar -stringValue "editRampAttribute_win" $win;
+    optionVar -intValue "editRampAttribute_vertical" $vertical;
+}
+
+// editRampWinResizeCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc editRampWinResizeCallback(string $win, string $form, string $interp, string $scc, string $spc, string $gc, string $verticalButton)
+{
+    optionVar -intValue "editRampAttribute_built" 1;
+    optionVar -stringValue "editRampAttribute_win" $win;
+    optionVar -stringValue "editRampAttribute_form" $form;
+    optionVar -stringValue "editRampAttribute_interp" $interp;
+    optionVar -stringValue "editRampAttribute_scc" $scc;
+    optionVar -stringValue "editRampAttribute_spc" $spc;
+    optionVar -stringValue "editRampAttribute_gc" $gc;
+    optionVar -stringValue "editRampAttribute_verticalButton" $verticalButton;
+}

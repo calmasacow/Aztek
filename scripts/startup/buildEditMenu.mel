@@ -1,0 +1,117 @@
+// buildEditMenu: the main window's Edit menu. Undo, redo, repeat, the clipboard, the key operations submenu, delete and
+// the delete-by-type submenus, and a Select Character submenu follow the selection and the history.
+
+global proc deleteSelectRigidBodies()
+{
+    string $picked[] = `ls -selection`;
+    for ($item in $picked) {
+        string $leaves[] = `ls -dag -leaf -showType $item`;
+        for (int $i = 0; $i + 1 < size($leaves); $i += 2) {
+            if ($leaves[$i + 1] == "rigidBody")
+                delete $leaves[$i];
+        }
+    }
+}
+
+global proc createCharacterMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    string $sets[] = `ls -sets`;
+    for ($set in $sets) {
+        string $type = "";
+        catchQuiet($type = `sets -query -type $set`);
+        if ($type == "gCharacterSet")
+            menuItem -label $set -command ("select -r " + $set);
+    }
+    if (`menu -query -numberOfItems $parent` == 0)
+        menuItem -label "No characters defined" -enable false;
+}
+
+global proc editMenuUpdate(string $parent)
+{
+    string $repeat = "Repeat";
+    if (`repeatLast -query -numberOfHistoryItems` > 0) {
+        string $labels[] = `repeatLast -commandNames 1`;
+        if (size($labels)) {
+            string $one = $labels[0];
+            int $newline = `index $one "\n"`;
+            if ($newline > 0)
+                $one = `substring $one 1 ($newline - 1)`;
+            if (`menuItem -exists ($parent + "|lastAgainItem")`)
+                menuItem -edit -label ($repeat + " \"" + $one + "\"") -enable true ($parent + "|lastAgainItem");
+        }
+    } else if (`menuItem -exists ($parent + "|lastAgainItem")`) {
+        menuItem -edit -label $repeat -enable false ($parent + "|lastAgainItem");
+    }
+
+    string $actions[] = {"undo", "redo"};
+    string $labels[] = {"Undo", "Redo"};
+    for (int $i = 0; $i < 2; $i++) {
+        string $info = "";
+        catchQuiet($info = `eval("undoInfo -query -" + $actions[$i] + "Name")`);
+        string $label = $labels[$i];
+        if ($info != "") {
+            string $tokens[];
+            if (`tokenize $info $tokens` > 1)
+                $info = $tokens[0];
+            if (size($info) > 25)
+                $info = `startString $info 25` + "...";
+            $label += " \"" + $info + "\"";
+        }
+        string $item = $parent + "|" + $actions[$i] + "Item";
+        if (`menuItem -exists $item`)
+            menuItem -edit -label $label $item;
+    }
+}
+
+global proc buildEditMenu(string $parent)
+{
+    menu -edit -postMenuCommand ("editMenuUpdate \"" + $parent + "\"") $parent;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Undo" -command "undo" undoItem;
+    menuItem -label "Redo" -command "redo" redoItem;
+    menuItem -label "Repeat" -enable false -command "repeatLast" lastAgainItem;
+    scriptJob -permanent -parent $parent -event "RecentCommandChanged" ("editMenuUpdate " + $parent);
+    scriptJob -permanent -parent $parent -event "Undo" ("editMenuUpdate " + $parent);
+    scriptJob -permanent -parent $parent -event "Redo" ("editMenuUpdate " + $parent);
+    menuItem -label "Recent Commands" -command "RecentCommandsWindow";
+    menuItem -divider true;
+
+    menuItem -label "Cut" -command "CutSelected" cutItem;
+    menuItem -label "Copy" -command "CopySelected" copyItem;
+    menuItem -label "Paste" -command "PasteSelected" pasteItem;
+
+    menuItem -label "Keys" -subMenu true;
+        menuItem -label "Cut Keys" -command "CutKeys" -dragMenuCommand "performCutKeyArgList 1 {\"2\", \"animationList\", \"0\"}" cutKeyItem;
+        menuItem -label "Copy Keys" -command "CopyKeys" -dragMenuCommand "performCopyKeyArgList 1 {\"2\", \"animationList\", \"0\"}" copyKeyItem;
+        menuItem -label "Paste Keys" -command "PasteKeys" -dragMenuCommand "performPasteKeyArgList 1 {\"2\", \"animationList\", \"0\"}" pasteKeyItem;
+        menuItem -label "Delete Keys" -command "DeleteKeys" -dragMenuCommand "performClearKeyArgList 1 {\"2\", \"animationList\", \"0\", \"0\"}" clearKeyItem;
+        menuItem -label "Scale Keys" -command "ScaleKeys" scaleKeyItem;
+        menuItem -label "Snap Keys" -command "SnapKeys" snapKeyItem;
+    setParent -menu ..;
+
+    menuItem -divider true -dividerLabel "Delete";
+    menuItem -label "Delete" -command "Delete" clearItem;
+
+    menuItem -label "Delete by Type" -subMenu true;
+        menuItem -label "History" -command "delete -constructionHistory";
+        menuItem -label "Non-Deformer History" -command "delete -nonDeformerHistory";
+        menuItem -label "Channels" -command "delete -channels";
+        menuItem -label "Static Channels" -command "delete -staticChannels";
+    setParent -menu ..;
+
+    menuItem -label "Delete All by Type" -subMenu true;
+        menuItem -label "History" -command "DeleteAllHistory";
+        menuItem -label "Channels" -command "DeleteAllChannels";
+        menuItem -label "Rigid Bodies" -command "deleteSelectRigidBodies";
+    setParent -menu ..;
+
+    menuItem -divider true;
+    menuItem -label "Select Character" -subMenu true selectCharacterItem;
+        createCharacterMenu selectCharacterItem;
+    setParent -menu ..;
+}

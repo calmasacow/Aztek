@@ -1,0 +1,20 @@
+// AEclosestPointOnMeshTemplate: Attribute Editor page.
+global proc AEclosestPointOnMeshTemplate(string $nodeName)
+{
+string $inputMesh = "Input Mesh";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Closest Point On Mesh Attr" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$inputMesh+"\"") ("AEinputReplace \""+$inputMesh+"\"") "inMesh";
+editorTemplate -addControl "inPosition";
+editorTemplate -beginLayout "Result";
+string $controls1[] = {"position", "normal", "parameterU", "parameterV", "closestFaceIndex", "closestVertexIndex"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -suppress "inputMatrix";
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

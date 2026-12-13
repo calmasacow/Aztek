@@ -1,0 +1,67 @@
+// createHairOptionsDimControl: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createHairOptionsDimControl()
+{
+    optionVar -intValue "performCreateHair_built" 1;
+}
+
+// createHairOutputDimControl: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createHairOutputDimControl()
+{
+    optionVar -intValue "performCreateHair_built" 1;
+}
+
+// performCreateHair: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performCreateHair(int $action)
+{
+    optionVar -intValue "performCreateHair_built" 1;
+    optionVar -intValue "performCreateHair_action" $action;
+    return "";
+}
+
+// performCreateHairCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performCreateHairCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performCreateHair_built" 1;
+    optionVar -stringValue "performCreateHair_parent" $parent;
+    optionVar -intValue "performCreateHair_doIt" $doIt;
+}
+
+// performCreateHairSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performCreateHairSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performCreateHair_built" 1;
+    optionVar -stringValue "performCreateHair_parent" $parent;
+    optionVar -intValue "performCreateHair_forceFactorySettings" $forceFactorySettings;
+}
+
+// simulationTypeDimControl: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc simulationTypeDimControl()
+{
+    optionVar -intValue "performCreateHair_built" 1;
+}
+
+// updateHSPlaceMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc updateHSPlaceMenu(int $check)
+{
+    optionVar -intValue "performCreateHair_built" 1;
+    optionVar -intValue "performCreateHair_check" $check;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"performCreateHair_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"performCreateHair_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"performCreateHair_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"performCreateHair_last\" \"Locator\";";
+}

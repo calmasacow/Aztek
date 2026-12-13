@@ -1,0 +1,6 @@
+// AbcImportInitStrings: registers the Alembic plug-in's display strings.
+
+global proc AbcImportInitStrings()
+{
+	loadPluginLanguageResources("AbcImport", "AbcImport.pres.mel");
+}

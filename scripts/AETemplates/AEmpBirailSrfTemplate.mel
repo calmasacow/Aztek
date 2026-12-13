@@ -1,0 +1,15 @@
+// AEmpBirailSrfTemplate: the Attribute Editor page of the AEmpBirailSrfTemplate node, built from the shared page helper.
+global proc AEmpBirailSrfTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputProfile = "Input Profile";
+	AEtPanelOpen("Multi Profile Birail", 0);
+	editorTemplate -callCustom ("AEmultiInputNew \""+$inputProfile+"\"") ("AEmultiInputReplace \""+$inputProfile+"\"") "inputProfile";
+	AEtCall("AEbirailSrfCommon", $nodeName);
+	AEtRows({"tangentContinuityProfile1"});
+	editorTemplate -interruptOptimize;
+	AEtRows({"tangentContinuityProfile2"});
+	AEtPanelClose();
+	AEtCall("AEbirailSrfInclude", $nodeName);
+	AEtEndPage();
+}

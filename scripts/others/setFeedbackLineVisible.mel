@@ -1,0 +1,5 @@
+// setFeedbackLineVisible: kept for old scripts; the feedback line was removed from the interface.
+
+global proc setFeedbackLineVisible(int $visible)
+{
+}

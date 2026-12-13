@@ -1,0 +1,62 @@
+// AEcollectionTemplate: the collection selector's pattern and static selection.
+
+proc string collectionNodeFromAttr(string $attrName)
+{
+	string $parts[];
+	tokenize($attrName, ".", $parts);
+	return $parts[0];
+}
+
+proc string getSelectorNode(string $attrName)
+{
+	string $source = `connectionInfo -sfd $attrName`;
+	return collectionNodeFromAttr($source);
+}
+
+global proc AEcollectionPatternChange(string $attrName)
+{
+	string $pattern = `textFieldGrp -q -text patternTextField`;
+	setAttr $attrName -type "string" $pattern;
+}
+
+global proc AEcollectionStaticSelectionChange(string $attrName)
+{
+	string $selection = `scrollField -q -text staticSelectionScrollField`;
+	setAttr $attrName -type "string" $selection;
+}
+
+global proc AEcollectionSelectorNew(string $attrName)
+{
+	columnLayout;
+		textFieldGrp -label "Pattern" patternTextField;
+		rowLayout -numberOfColumns 2 -adjustableColumn 2 -rowAttach 1 "top" 5;
+			text -label "Static Selection";
+			scrollField staticSelectionScrollField;
+			setParent ..;
+		setParent ..;
+	AEcollectionSelectorReplace($attrName);
+}
+
+global proc AEcollectionSelectorReplace(string $attrName)
+{
+	string $selector = getSelectorNode($attrName);
+	if ($selector == "") return;
+	string $pattern = $selector + ".pattern";
+	string $static = $selector + ".staticSelection";
+	if (`textFieldGrp -exists patternTextField`)
+		textFieldGrp -e -text `getAttr $pattern` -changeCommand ("AEcollectionPatternChange \"" + $pattern + "\"") patternTextField;
+	if (`scrollField -exists staticSelectionScrollField`)
+		scrollField -e -text `getAttr $static` -changeCommand ("AEcollectionStaticSelectionChange \"" + $static + "\"") staticSelectionScrollField;
+}
+
+global proc AEcollectionTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+		editorTemplate -beginLayout("Override Properties") -collapse false;
+			editorTemplate -callCustom "AEcollectionSelectorNew" "AEcollectionSelectorReplace" "selector";
+		editorTemplate -endLayout;
+		for ($attr in {"parentList", "previous", "childLowest", "childHighest", "selfEnabled", "parentEnabled", "parentNumIsolatedChildren"})
+			editorTemplate -suppress $attr;
+		editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

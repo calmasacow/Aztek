@@ -1,0 +1,135 @@
+// doHelpMenuItems: fills a Help menu with the entries that reach the documentation, the tutorials, the support pages
+// and the release notes. updateHelpMenuItems refreshes the entries whose state changes while the session runs.
+
+// The menu the parent window's help items go into.
+proc string _dhmiMenu(string $menuParent)
+{
+	return ($menuParent == "MayaWindow") ? "MainHelpMenu" : "HelpMenu";
+}
+
+// One item: the run-time command's own label and action when the command is there, the given text otherwise.
+proc string _dhmiItem(string $label, string $runtime, string $command, string $annotation)
+{
+	string $item = "";
+	if ($runtime != "" && `exists $runtime`) {
+		catchQuiet($item = `menuItem -label $label -runTimeCommand $runtime -annotation $annotation -enableCommandRepeat false`);
+		return $item;
+	}
+	if ($command != "") {
+		catchQuiet($item = `menuItem -label $label -command $command -annotation $annotation -enableCommandRepeat false`);
+		return $item;
+	}
+	catchQuiet($item = `menuItem -label $label -annotation $annotation -enableCommandRepeat false`);
+	return $item;
+}
+
+proc string _dhmiSeparator(string $label)
+{
+	string $item = "";
+	if ($label == "")
+		catchQuiet($item = `menuItem -divider true`);
+	else
+		catchQuiet($item = `menuItem -divider true -dividerLabel $label`);
+	return $item;
+}
+
+global proc doHelpMenuItems(string $object, string $menuParent)
+{
+	string $menuName = `_dhmiMenu($menuParent)`;
+	if (!`menu -exists $menuName`) {
+		catchQuiet(`menu -label "Help" $menuName`);
+		if (!`menu -exists $menuName`)
+			return;
+	}
+	catchQuiet(`setParent -menu $menuName`);
+
+	int $mainWindow = ($menuParent == "MayaWindow");
+
+	if ($mainWindow)
+		`_dhmiSeparator("Find")`;
+	`_dhmiItem("Search", "SearchEngine", "showHelp \"Search\"", "Search the documentation.")`;
+	if (!$mainWindow)
+		`_dhmiItem("Find a Menu", "OpenMenuFinder", "showHelp \"Menu Finder\"", "Find a command by its menu.")`;
+	`_dhmiItem("Help", "Help", "showHelp", "Open the documentation.")`;
+
+	if (!$mainWindow) {
+		catchQuiet(`menuItem -label "Show What's New" -subMenu true whatsNewMenu`);
+		`_dhmiItem("Show What's New", "ShowWhatsNew", "", "Open the list of what is new.")`;
+		$highlight = `whatsNewHighlight -q -highlightOn`;
+		catchQuiet(`menuItem -label "Highlight What's New" -checkBox $highlight -runTimeCommand "HighlightWhatsNew" highlightWhatsNewHelpMenuItem`);
+		catchQuiet(`menuItem -label "Highlight What's New" -checkBox $highlight highlightWhatsNewHelpMenuItem`);
+		catchQuiet(`menuItem -label "Preferences" -optionBox true -annotation "What's new preferences." -command "PreferencesWindow" whatsNewPreferencesMenuItem`);
+		catchQuiet(`setParent -menu ..`);
+	}
+
+	if ($mainWindow) {
+		`_dhmiSeparator("Learn")`;
+		`_dhmiItem("Quick Tour", "QuickTour", "", "A short tour of the application.")`;
+		catchQuiet(`menuItem -label "Tutorials" -subMenu true tutorialsMenu`);
+		`_dhmiItem("Basics", "OpenBasicsTutorial", "", "The basics tutorial.")`;
+		`_dhmiItem("Modeling", "OpenModTutorial", "", "The modeling tutorial.")`;
+		`_dhmiItem("Animation", "OpenAnimTutorial", "", "The animation tutorial.")`;
+		`_dhmiItem("Look and Shade", "OpenLSTutorial", "", "The look development tutorial.")`;
+		`_dhmiItem("All Tutorials", "ViewAllTutorials", "", "Every tutorial.")`;
+		catchQuiet(`setParent -menu ..`);
+		`_dhmiItem("Learning Channel", "OpenLearningChannel", "", "Videos and lessons.")`;
+
+		`_dhmiSeparator("Advanced")`;
+		catchQuiet(`menuItem -label "Additional Help" -subMenu true additionalHelpMenu`);
+		`_dhmiItem("MEL Command Reference", "OpenMelCmdRef", "", "Every MEL command.")`;
+		if (`exists python`)
+			`_dhmiItem("Python Command Reference", "OpenPyCmdRef", "", "Every Python command.")`;
+		`_dhmiItem("Node and Attribute Reference", "OpenNodeAttrRef", "", "Every node type and attribute.")`;
+		catchQuiet(`setParent -menu ..`);
+
+		`_dhmiSeparator("Contribute")`;
+		catchQuiet(`menuItem -label "Services and Support" -subMenu true supportMenu`);
+		`_dhmiItem("Account", "", "showHelp \"Account\"", "Your account.")`;
+		`_dhmiItem("Release Notes", "OpenReleaseNotes", "showHelp \"Release Notes\"", "What changed in this release.")`;
+		`_dhmiItem("Support", "OpenSupportCenter", "showHelp \"Support\"", "Support pages.")`;
+		catchQuiet(`setParent -menu ..`);
+
+		catchQuiet(`menuItem -label "Feedback" -subMenu true feedbackMenu`);
+		`_dhmiItem("Report a Problem", "OpenBugReport", "showHelp \"Report a Problem\"", "Report a problem.")`;
+		`_dhmiItem("Ideas", "OpenFeatureRequest", "showHelp \"Ideas\"", "Ask for a feature.")`;
+		`_dhmiItem("Product Research", "OpenProductResearch", "", "Join product research.")`;
+		`_dhmiItem("Desktop Analytics", "OpenDesktopAnalytics", "", "What the application reports.")`;
+		catchQuiet(`setParent -menu ..`);
+
+		`_dhmiSeparator("")`;
+
+		// The items the panel or window itself adds come between the general and the context help.
+		int $before = `menu -q -numberOfItems $menuName`;
+		if (`exists doContextHelpProc`)
+			catchQuiet(`doContextHelpProc $object $menuParent`);
+		int $after = `menu -q -numberOfItems $menuName`;
+		if ($before != $after)
+			`_dhmiSeparator("")`;
+	} else {
+		`_dhmiSeparator("")`;
+		int $before = `menu -q -numberOfItems $menuName`;
+		if (`exists doContextHelpProc`)
+			catchQuiet(`doContextHelpProc $object $menuParent`);
+		int $after = `menu -q -numberOfItems $menuName`;
+		if ($before != $after)
+			`_dhmiSeparator("")`;
+	}
+
+	if (!$mainWindow) {
+		`_dhmiItem("MEL Command Reference", "OpenMelCmdRef", "", "Every MEL command.")`;
+		if (`exists python`)
+			`_dhmiItem("Python Command Reference", "OpenPyCmdRef", "", "Every Python command.")`;
+		`_dhmiItem("Node and Attribute Reference", "OpenNodeAttrRef", "", "Every node type and attribute.")`;
+		`_dhmiSeparator("")`;
+		`_dhmiItem("Home Page", "OpenHomePage", "showHelp", "The product's home page.")`;
+	}
+}
+
+global proc updateHelpMenuItems(string $menuParent)
+{
+	// The check box keeps one name, so whichever menu holds it is the one refreshed.
+	int $on = 0;
+	if (`whatsNewHighlight -q -highlightOn`)
+		$on = 1;
+	catchQuiet(`menuItem -edit -checkBox $on highlightWhatsNewHelpMenuItem`);
+}

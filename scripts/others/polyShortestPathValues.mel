@@ -1,0 +1,11 @@
+// polyShortestPathValues: the Select Shortest Edge Path property values.
+
+global proc polyShortestPathValues(string $toolName)
+{
+	string $icon = "";
+	catchQuiet($icon = `polyShortestPathCtx -query -image1 $toolName`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "SelectShortestEdgePathTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polyShortestPath");
+}

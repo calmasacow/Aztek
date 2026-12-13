@@ -1,0 +1,24 @@
+// doCreateHair: makes hair on the selected surfaces with the grid, length, simulation and output settings the option box
+// collected. The createHair command is not in the host, so the settings are kept and the call is made only when it is.
+global proc doCreateHair(int $uCount, int $vCount, int $numCvs, int $createRestCurves, int $passiveFill, int $edgeBounded,
+                         int $equalize, float $length, float $randomization, int $outputMode, int $simulationType, int $hairCreateType)
+{
+    optionVar -intValue hairCreateU $uCount;
+    optionVar -intValue hairCreateV $vCount;
+    optionVar -intValue hairCreateCvs $numCvs;
+    optionVar -intValue hairCreateRestCurves $createRestCurves;
+    optionVar -intValue hairCreatePassiveFill $passiveFill;
+    optionVar -intValue hairCreateEdgeBounded $edgeBounded;
+    optionVar -intValue hairCreateEqualize $equalize;
+    optionVar -floatValue hairCreateLength $length;
+    optionVar -floatValue hairCreateRandomization $randomization;
+    optionVar -intValue hairCreateOutput $outputMode;
+    optionVar -intValue hairCreateSimulation $simulationType;
+    optionVar -intValue hairCreateType $hairCreateType;
+    if (`exists createHair`)
+        catchQuiet(`eval("createHair " + $uCount + " " + $vCount + " " + $numCvs + " " + $createRestCurves + " "
+            + $passiveFill + " " + $edgeBounded + " " + $equalize + " " + $length + " " + $randomization + " "
+            + $outputMode + " " + $simulationType + " " + $hairCreateType)`);
+    else
+        warning "Hair creation is not available.";
+}

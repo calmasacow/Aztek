@@ -1,7 +1,100 @@
-// manipRotateOrient: sets the Rotate Tool's axis orientation (its -mode: object, world, component and the rest, by
-// number).
+// manipRotateOrient: the Rotate Tool's axis orientation. manipRotateOrient sets its -mode directly; the four procedures
+// align the manipulator with a picked component or object and then put the user's selection, hilite and symmetry back.
 
 global proc manipRotateOrient(int $mode)
 {
     manipRotateContext -edit -mode $mode Rotate;
+}
+
+proc manipRotateOrientRestore(string $selection[], string $hilite[], string $mask, int $symmetry)
+{
+    if ($symmetry)
+        catchQuiet(`symmetricModelling -s 1`);
+    if ($mask != "") {
+        string $cmd = "selectType ";
+        if (`selectMode` == "object")
+            $cmd += "-objectComponent ";
+        $cmd += ($mask == "none") ? "-allComponents 0" : ("-" + $mask + " 1");
+        catchQuiet(`eval $cmd`);
+    }
+    if (size($hilite) && $hilite[0] != "")
+        catchQuiet(`hilite $hilite`);
+    if (size($selection) && $selection[0] != "")
+        select -r $selection;
+    setToolTo Rotate;
+}
+
+global proc manipRotatePointHandleTowards(string $point, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    float $where[];
+    if (catchQuiet($where = `pointPosition $point`) || size($where) < 3)
+        error ("manipRotatePointHandleTowards: " + $point + " has no point to aim at.");
+
+    manipRotateOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipRotateContext -edit -mode 6 -orientTowards $where[0] $where[1] $where[2] Rotate;
+    if (`exists manipRotateBakeOrientation`)
+        manipRotateBakeOrientation;
+}
+
+global proc manipRotateAlignHandleWith(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $object`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $object`;
+    string $vertices[];
+    if (!size($faces) && !size($edges))
+        $vertices = `filterExpand -expand true -selectionMask 31 $object`;
+
+    int $objectMode = size($faces) || size($edges);
+    float $along[];
+    int $useAlong = 0;
+    if (!size($faces) && !size($edges)) {
+        if (size($vertices) != 2)
+            error "manipRotateAlignHandleWith: pick a face, an edge or two vertices.";
+        float $a[] = `pointPosition $vertices[0]`;
+        float $b[] = `pointPosition $vertices[1]`;
+        if (size($a) < 3 || size($b) < 3)
+            error "manipRotateAlignHandleWith: the picked vertices have no point.";
+        $along = { $b[0] - $a[0], $b[1] - $a[1], $b[2] - $a[2] };
+        $useAlong = 1;
+    }
+
+    manipRotateOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    if ($objectMode)
+        manipRotateContext -edit -mode 6 -orientObject $object Rotate;
+    else if ($useAlong)
+        manipRotateContext -edit -mode 6 -alignAlong $along[0] $along[1] $along[2] Rotate;
+    if (`exists manipRotateBakeOrientation`)
+        manipRotateBakeOrientation;
+}
+
+global proc manipRotateAlignHandleToComponent(string $component, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $component`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $component`;
+    if (size($faces) || size($edges))
+        manipRotateAlignHandleWith($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    else
+        manipRotatePointHandleTowards($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+}
+
+global proc manipRotateAlignHandleToObject(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $transform = $object;
+    string $found[] = `ls -transforms $transform`;
+    if (!size($found)) {
+        string $parent[] = `listRelatives -parent $transform`;
+        if (size($parent))
+            $transform = $parent[0];
+    }
+    if ($transform == "" || !`objExists $transform`)
+        error ("manipRotateAlignHandleToObject: " + $object + " is not an object.");
+
+    manipRotateOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipRotateContext -edit -mode 6 -orientObject $transform Rotate;
+    if (`exists manipRotateBakeOrientation`)
+        manipRotateBakeOrientation;
 }

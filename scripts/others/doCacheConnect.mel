@@ -1,0 +1,31 @@
+// doCacheConnect: connects a cache file to a cache blend, with a channel name per object when the objects are named. The
+// cache combine command is not in the host, so the request is kept in an option variable and the cache file is answered.
+global proc string doCacheConnect(string $cacheBlend, string $cacheFileNode, string $objects[], string $channels[])
+{
+    string $command = "cacheFileCombine -keepWeights";
+    if (size($channels) == 0) {
+        $command += " -edit -connectCache " + $cacheFileNode + " " + $cacheBlend;
+    } else if (size($objects) > 1) {
+        for ($i = 0; $i < size($objects); $i++) {
+            int $index = -1;
+            if (`exists cacheFileCombine`)
+                catchQuiet($index = `cacheFileCombine -object $objects[$i] -query -objectIndex $cacheBlend`);
+            $command = "cacheFileCombine -keepWeights -cnm \"" + $channels[$i] + "\" -objectIndex " + $index
+                + " -edit -connectCache " + $cacheFileNode + " " + $cacheBlend;
+            if (`exists cacheFileCombine`)
+                catchQuiet(`eval $command`);
+        }
+        return $cacheFileNode;
+    } else {
+        for ($channel in $channels)
+            $command += " -cnm \"" + $channel + "\"";
+        $command += " -edit -connectCache " + $cacheFileNode + " " + $cacheBlend;
+    }
+    if (!`exists cacheFileCombine`) {
+        optionVar -stringValue cacheConnectCommand $command;
+        warning "The cache combine command is not available.";
+        return $cacheFileNode;
+    }
+    catchQuiet(`eval $command`);
+    return $cacheFileNode;
+}

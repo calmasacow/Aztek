@@ -1,0 +1,13 @@
+// AEcrossProductTemplate: Attribute Editor page.
+global proc AEcrossProductTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Cross Product", {"input1", "input2", "crossProduct"});
+} else {
+    editorTemplate -beginLayout "Cross Product" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -addControl "crossProduct";
+    editorTemplate -endLayout;
+}
+}

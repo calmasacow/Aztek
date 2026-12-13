@@ -1,0 +1,30 @@
+// multiListerPanel: the old MultiLister panel is gone, but scenes still name it. It becomes a blank panel with a line
+// saying the panel is not supported; adding, removing and saving it keep the scene loadable.
+
+global proc createMultiListerPanel(string $whichPanel)
+{
+}
+
+global proc addMultiListerPanel(string $whichPanel)
+{
+    setParent $whichPanel;
+    setUITemplate -pushTemplate DefaultTemplate;
+    string $form = `formLayout`;
+    string $note = `text -label "The MultiLister panel is not supported in this version."`;
+    formLayout -edit
+        -attachForm $note "top" 5
+        -attachForm $note "left" 5
+        -attachNone $note "right"
+        -attachNone $note "bottom"
+        $form;
+    setUITemplate -popTemplate;
+}
+
+global proc removeMultiListerPanel(string $whichPanel)
+{
+}
+
+global proc string saveMultiListerPanel(string $whichPanel)
+{
+    return "";
+}

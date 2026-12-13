@@ -1,0 +1,17 @@
+// getNextCacheGroup: one past the last object of the next cache group in a list made by
+// getObjectsByCacheGroup.
+
+global string $gCacheGroupSeparator = "*";
+
+global proc int getNextCacheGroup(string $list[], int $currIndex)
+{
+	string $separator = "*";
+	int $last = -1;
+	for ($i = $currIndex; $i < size($list); $i++) {
+		if ($list[$i] != $separator)
+			$last = $i;
+		else if ($last >= 0)
+			break;
+	}
+	return $last + 1;
+}

@@ -1,0 +1,16 @@
+// texTweakUVProperties: the tweak UV tool settings page.
+global proc texTweakUVProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texTweakUV`) deleteUI texTweakUV;
+    columnLayout texTweakUV;
+        frameLayout -collapsable true -collapse false -label ("Slection Settings") textureTweakSelectionFrame;
+            columnLayout textureSelectTweakOptions;
+                floatSliderGrp -label ("Select Snap Size") -field true
+                    -minValue 1.0 -maxValue 100.0 textureTweakToolSnap;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

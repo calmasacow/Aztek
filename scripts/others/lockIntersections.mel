@@ -1,0 +1,27 @@
+// Lock the points where the selected curves cross.
+
+global proc int lockIntersections()
+{
+    string $curves[] = `ls -selection`;
+    if (size($curves) == 0)
+        return 0;
+    int $locked = 0;
+    for ($i = 0; $i < size($curves); $i++)
+    {
+        for ($j = $i + 1; $j < size($curves); $j++)
+        {
+            if (!`objExists $curves[$i]` || !`objExists $curves[$j]`)
+                continue;
+            string $points[] = `curveIntersect ($curves[$i]) ($curves[$j])`;
+            for ($point in $points)
+            {
+                if (`objExists $point`)
+                {
+                    setAttr ($point + ".locked") 1;
+                    $locked++;
+                }
+            }
+        }
+    }
+    return $locked;
+}

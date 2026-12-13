@@ -1,0 +1,46 @@
+// objectMaterialDiagnostics: reports renderable objects with no material, a shading group with no shader, and
+// objects that mix per-object and per-face material assignment.
+
+proc string surfaceShaderOf(string $group)
+{
+	string $shaders[] = `listConnections -source true -destination false ($group + ".surfaceShader")`;
+	return size($shaders) > 0 ? $shaders[0] : "";
+}
+
+proc string[] componentGroupsOf(string $object)
+{
+	return `listConnections -source false -destination true -type shadingEngine
+		($object + ".instObjGroups[0].objectGroups")`;
+}
+
+global proc objectMaterialDiagnostics()
+{
+	string $objects[];
+	if (`exists lsThroughFilter`)
+		catchQuiet($objects = `lsThroughFilter "renderableObjectShapeFilter"`);
+	print "\n";
+	for ($object in $objects) {
+		string $parents[] = `listRelatives -allParents -fullPath $object`;
+		string $short[] = `ls -short $object`;
+		if (size($parents) == 0)
+			$parents = { "" };
+		for ($parentsPath in $parents) {
+			string $instance = $parentsPath == "" ? $object : ($parentsPath + "|" + $short[0]);
+			string $plug = $instance + ".instObjGroups";
+			string $groups[] = `listConnections -source false -destination true -type shadingEngine $plug`;
+			if (size($groups) == 0) {
+				string $components[] = componentGroupsOf($instance);
+				if (size($components) > 0) {
+					for ($component in $components)
+						if (surfaceShaderOf($component) == "")
+							warning ("The shading group " + $component + " of " + $instance + " has no surface shader.");
+				} else {
+					warning ("The object " + $instance + " has no material.");
+				}
+			} else if (surfaceShaderOf($groups[0]) == "") {
+				warning ("The object " + $instance + " uses the shading group " + $groups[0]
+					+ ", which has no surface shader.");
+			}
+		}
+	}
+}

@@ -1,0 +1,114 @@
+// performMakeCurvesDynamic: Hair > Make Selected Curves Dynamic. The curves can attach to the surface, snap to it, keep
+// the exact shape, collide with the mesh, and output paint effects, NURBS curves or both.
+
+global proc makeCurvesDynamicOptions(int $force)
+{
+    optionVar -init $force -category "Dynamics.nHair.Make Selected Curves Dynamic"
+        -iv makeCurvesDynamicAttachToSurface 1
+        -iv makeCurvesDynamicSurfaceSnap 0
+        -iv makeCurvesDynamicExactMatch 1
+        -iv makeCurvesDynamicOutput 2
+        -iv makeCurvesDynamicCollideWithMesh 0;
+}
+
+global proc performMakeCurvesDynamicSetup(string $parent, int $forceFactorySettings)
+{
+    makeCurvesDynamicOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    for ($control in {"makeCurvesDynamicAttachToSurface", "makeCurvesDynamicSurfaceSnap",
+                      "makeCurvesDynamicExactMatch", "makeCurvesDynamicCollideWithMesh"}) {
+        if (`checkBoxGrp -exists $control`)
+            checkBoxGrp -edit -value1 `optionVar -query $control` $control;
+    }
+    if (`optionMenuGrp -exists makeCurvesDynamicOutput`)
+        optionMenuGrp -edit -select `optionVar -query makeCurvesDynamicOutput` makeCurvesDynamicOutput;
+}
+
+global proc performMakeCurvesDynamicCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    for ($control in {"makeCurvesDynamicAttachToSurface", "makeCurvesDynamicSurfaceSnap",
+                      "makeCurvesDynamicExactMatch", "makeCurvesDynamicCollideWithMesh"}) {
+        if (`checkBoxGrp -exists $control`)
+            optionVar -intValue $control `checkBoxGrp -query -value1 $control`;
+    }
+    if (`optionMenuGrp -exists makeCurvesDynamicOutput`)
+        optionVar -intValue makeCurvesDynamicOutput `optionMenuGrp -query -select makeCurvesDynamicOutput`;
+    if ($doIt)
+        performMakeCurvesDynamic(0);
+}
+
+global proc attachToSurfaceDimControl()
+{
+    if (!`checkBoxGrp -exists makeCurvesDynamicAttachToSurface`)
+        return;
+    int $on = `checkBoxGrp -query -value1 makeCurvesDynamicAttachToSurface`;
+    if (`checkBoxGrp -exists makeCurvesDynamicSurfaceSnap`)
+        checkBoxGrp -edit -enable $on makeCurvesDynamicSurfaceSnap;
+    if (`checkBoxGrp -exists makeCurvesDynamicCollideWithMesh`)
+        checkBoxGrp -edit -enable $on makeCurvesDynamicCollideWithMesh;
+}
+
+global proc makeCurvesDynamicOptionsUI()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible false -scrollable true;
+    string $parent = `columnLayout -adjustableColumn true`;
+
+    optionMenuGrp -label "Output" -columnWidth2 100 243 makeCurvesDynamicOutput;
+        menuItem -label "Paint Effects";
+        menuItem -label "NURBS Curves";
+        menuItem -label "Paint and NURBS";
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth1 50 -label1 "Attach curves to selected surface"
+        -changeCommand "attachToSurfaceDimControl" makeCurvesDynamicAttachToSurface;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth1 50 -label1 "Snap curve base to surface"
+        makeCurvesDynamicSurfaceSnap;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth1 50 -label1 "Collide with mesh"
+        makeCurvesDynamicCollideWithMesh;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth1 50 -label1 "Exact shape match"
+        makeCurvesDynamicExactMatch;
+    setUITemplate -popTemplate;
+
+    button -edit -label "Make Curves Dynamic"
+        -command ("performMakeCurvesDynamicCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performMakeCurvesDynamicCallback \"" + $parent + "\" 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performMakeCurvesDynamicSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Make Curves Dynamic Options");
+    setOptionBoxCommandName("performMakeCurvesDynamic");
+    setOptionBoxHelpTag("MakeCurvesDynamic");
+    performMakeCurvesDynamicSetup($parent, 0);
+    attachToSurfaceDimControl();
+    showOptionBox();
+}
+
+proc string makeCurvesDynamicCommand()
+{
+    makeCurvesDynamicOptions(0);
+    int $output = `optionVar -query makeCurvesDynamicOutput`;
+    int $paint = ($output != 2);
+    int $curves = ($output != 1);
+    return "doMakeCurvesNDynamic 2 { \""
+        + `optionVar -query makeCurvesDynamicAttachToSurface` + "\", \""
+        + `optionVar -query makeCurvesDynamicSurfaceSnap` + "\", \""
+        + `optionVar -query makeCurvesDynamicExactMatch` + "\", \""
+        + $curves + "\", \"" + $paint + "\" }";
+}
+
+global proc string performMakeCurvesDynamic(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        makeCurvesDynamicOptionsUI();
+    } else {
+        makeCurvesDynamicOptions(0);
+        $cmd = `makeCurvesDynamicCommand`;
+        if ($action == 0)
+            catchQuiet(`eval $cmd`);
+    }
+    return $cmd;
+}

@@ -1,0 +1,12 @@
+// Mask menu for the selection tool.
+
+global proc buildMaskSettingMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    menuItem -label "None" -command "selectMode -object";
+    menuItem -label "Mesh" -command "selectType -polyMesh 1";
+    menuItem -label "NURBS" -command "selectType -nurbsCurve 1 -nurbsSurface 1";
+    menuItem -label "Joints" -command "selectType -joint 1";
+    menuItem -label "Lights" -command "selectType -light 1";
+}

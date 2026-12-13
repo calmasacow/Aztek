@@ -1,0 +1,11 @@
+// Whether a target directory is visible through its parents.
+
+global proc int blendShapeIsVisible(string $bsdName)
+{
+    string $attr = $bsdName + ".targetDirectory[0].directoryVisibility";
+    if (!`objExists $attr`)
+        return 0;
+    if (!`getAttr $attr`)
+        return 0;
+    return `getAttr ($bsdName + ".targetDirectory[0].directoryParentVisibility")`;
+}

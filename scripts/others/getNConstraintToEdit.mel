@@ -1,0 +1,97 @@
+// getNConstraintToEdit: the dynamic constraint the selected components belong to.
+
+proc string[] nConstraintComponents(string $item, int $matchType)
+{
+	string $components[] = {};
+	string $info[] = {};
+	$info[0] = $item;
+	$info[1] = 0;
+	int $kind = itemComponentInfo($item, $info);
+	if ($kind == 7)
+		$kind = 2;
+	if ($kind == 0)
+		return $components;
+	string $cloth = findTypeInHistory($info[0], "nBase", 1, 1);
+	if ($cloth == "")
+		return $components;
+	string $candidates[] = {};
+	catchQuiet($candidates = `listConnections -type nComponent ($cloth + ".nucleusId")`);
+	for ($component in $candidates) {
+		int $type = `getAttr ($component + ".componentType")`;
+		if ($matchType && $kind != $type)
+			continue;
+		$components[size($components)] = $component;
+	}
+	return $components;
+}
+
+proc string[] nConstraintsForItem(string $item, int $matchType)
+{
+	string $components[] = nConstraintComponents($item, $matchType);
+	string $constraints[] = {};
+	for ($component in $components) {
+		string $found[] = {};
+		catchQuiet($found = `listConnections -type dynamicConstraint ($component + ".outComponent")`);
+		if (size($found) > 0)
+			$constraints[size($constraints)] = $found[0];
+	}
+	return $constraints;
+}
+
+global proc string getNConstraintToEdit(string $action, int $matchComponentType)
+{
+	string $constraint = "";
+	string $selected[] = {};
+	catchQuiet($selected = `ls -sl -flatten`);
+	for ($object in $selected) {
+		if (`nodeType $object` == "transform") {
+			string $shapes[] = {};
+			catchQuiet($shapes = `listRelatives -shapes -path -noIntermediate $object`);
+			for ($shape in $shapes)
+				$selected[size($selected)] = $shape;
+		}
+	}
+	string $unique[] = {};
+	for ($object in $selected) {
+		int $seen = 0;
+		for ($u in $unique)
+			if ($u == $object) { $seen = 1; break; }
+		if (!$seen)
+			$unique[size($unique)] = $object;
+	}
+	if (size($unique) == 0) {
+		error "Nothing is selected.";
+		return "";
+	}
+	int $multiple = 0;
+	for ($object in $unique) {
+		string $type = `nodeType $object`;
+		if ($type == "dynamicConstraint" || $type == "transform")
+			continue;
+		string $constraints[] = nConstraintsForItem($object, $matchComponentType);
+		if (size($constraints) == 0) {
+			if ($action == "remove" || $action == "paint")
+				warning "The object " + $object + " does not belong to a constraint.";
+			continue;
+		}
+		if (size($constraints) > 1)
+			$multiple = 1;
+		if ($constraint == "")
+			$constraint = $constraints[0];
+		else if ($constraint != $constraints[0])
+			$multiple = 1;
+	}
+	if ($constraint == "" || $multiple) {
+		string $found[] = {};
+		catchQuiet($found = `ls -sl -dag -type dynamicConstraint`);
+		if (size($found) == 1)
+			$constraint = $found[0];
+		else if (size($found) > 1)
+			error "Select just one constraint.";
+		else if ($multiple)
+			error "The selected components belong to more than one constraint.";
+		else if ($action == "remove")
+			error "The selected items are not part of a constraint.";
+	}
+	return $constraint;
+}

@@ -1,0 +1,18 @@
+// AEanimLayerTemplate: the Attribute Editor page of the AEanimLayerTemplate node, built from the shared page helper.
+global proc AEanimLayerTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Anim Layer Attributes", 0);
+	editorTemplate -beginNoOptimize;
+	AEtRows({"mute", "solo", "lock", "override", "passthrough", "weight", "rotationAccumulationMode", "scaleAccumulationMode"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtPanelOpen("Anim Layer System Attributes", 1);
+	editorTemplate -beginNoOptimize;
+	AEtRows({"parentLayer", "parentMute", "childsoloed", "siblingSolo", "outMute", "preferred", "selected", "collapse", "parentWeight", "foregroundWeight", "backgroundWeight"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtCall("AEobjectSetNoScroll", $nodeName);
+	AEtHide({"childrenSolo"});
+	AEtEndPage();
+}

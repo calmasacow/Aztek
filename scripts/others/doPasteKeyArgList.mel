@@ -1,0 +1,47 @@
+// doPasteKeyArgList: pastes the keys on the clipboard at the current time, with the copies, time and value offsets and
+// the connection option the option box collected.
+global proc int doPasteKeyArgList(string $version, string $args[])
+{
+    if (size($args) < 6) {
+        error "doPasteKeyArgList has too few settings.";
+        return 0;
+    }
+    string $timeRange = $args[0];
+    int $copies = $args[1];
+    int $whichTime = $args[2];
+    string $option = $args[3];
+    int $connect = $args[4];
+    string $connection = $args[5];
+    string $options = ($version >= 2 && size($args) > 6) ? $args[6] : "noOptions";
+    int $fromGraphEditor = ($version >= 3 && size($args) > 7) ? $args[7] : ($connection != "");
+    float $timeOffset = ($version >= 4 && size($args) > 8) ? $args[8] : 0.0;
+    float $valueOffset = ($version >= 4 && size($args) > 9) ? $args[9] : 0.0;
+    string $cmd = "pasteKey";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if ($members == "" && !$fromGraphEditor)
+        $cmd += " -animation objects";
+    else if ($members != "" && $members != "{}")
+        $cmd += " " + $members;
+    if ($copies > 1)
+        $cmd += " -copies " + $copies;
+    if ($timeOffset != 0)
+        $cmd += " -timeOffset " + $timeOffset;
+    if ($valueOffset != 0)
+        $cmd += " -valueOffset " + $valueOffset;
+    if ($connect)
+        $cmd += " -connect";
+    if ($whichTime == 0 && $timeRange != "")
+        $cmd += " -time \"" + $timeRange + "\"";
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

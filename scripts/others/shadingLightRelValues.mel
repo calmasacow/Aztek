@@ -1,0 +1,17 @@
+// shadingLightRelValues: fills the Shading/Light sheet from its context.
+
+global proc shadingLightRelValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|shadingLightRel")`);
+	int $centric = 1;
+	catchQuiet($centric = `shadingLightRelCtx -query -shadingCentric $toolName`);
+	if (`radioButtonGrp -exists shadingLightMode`)
+		radioButtonGrp -edit -select ($centric ? 1 : 2) shadingLightMode;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "lightLinkList32x32.xpm", "");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("shadingLightRel");
+}
