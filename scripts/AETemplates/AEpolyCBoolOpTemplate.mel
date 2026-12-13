@@ -1,0 +1,34 @@
+// Poly component boolean page: like the boolean page, with a classification
+// choice for which half of the intersection to keep.
+
+proc int aePolyCBoolThresholds(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName useThresholds`)
+        return 0;
+    return `getAttr ($nodeName + ".useThresholds")`;
+}
+
+global proc polyCBoolOpControl(string $nodeName)
+{
+    int $used = `aePolyCBoolThresholds($nodeName)`;
+    for ($attr in {"vertexDistanceThreshold", "faceAreaThreshold"})
+        editorTemplate -dimControl $nodeName $attr (!$used);
+}
+
+global proc AEpolyCBoolOpTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Boolean History" -collapse 0;
+    editorTemplate -addControl "operation";
+    editorTemplate -label "Intersection" -addControl "classification";
+    editorTemplate -addControl "useThresholds" "polyCBoolOpControl";
+    for ($attr in {"vertexDistanceThreshold", "faceAreaThreshold"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    for ($attr in {"inputPoly", "inputMat", "mergeUVSets", "useCarveBooleans", "tagIntersection",
+            "preserveColor", "mergeGroups", "planarTolerance", "sortOutput", "edgeInterpolation"})
+        editorTemplate -suppress $attr;
+    AEpolyCreatorTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

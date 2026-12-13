@@ -1,0 +1,28 @@
+// AEdependNodeTemplate: the node behaviour and UUID rows shared by every page.
+
+global proc AEdependNodeUUIDNew(string $attr)
+{
+	textField -editable 0 -enableKeyboardFocus 1 uuidField;
+	AEdependNodeUUIDReplace($attr);
+}
+
+global proc AEdependNodeUUIDReplace(string $attr)
+{
+	string $node = `plugNode $attr`;
+	string $ids[] = `ls -uuid $node`;
+	if (size($ids) > 0)
+		textField -e -text $ids[0] uuidField;
+}
+
+global proc AEdependNodeTemplate(string $nodeName)
+{
+	callbacks -executeCallbacks -hook "AETemplateCustomContent" $nodeName;
+	editorTemplate -beginLayout("Node Behavior");
+	editorTemplate -addControl "caching";
+	editorTemplate -addControl "nodeState";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("UUID");
+	editorTemplate -callCustom "AEdependNodeUUIDNew" "AEdependNodeUUIDReplace" "nodeState";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "frozen";
+}

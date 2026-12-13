@@ -1,0 +1,33 @@
+// Material-override page: the override shader and the enabled switch.
+
+global proc AEmaterialOverrideShadingGroupNew(string $attr)
+{
+    attrNavigationControlGrp -label "Override Shader"
+        materialOverrideShadingGroupControl;
+    AEmaterialOverrideShadingGroupReplace($attr);
+}
+
+global proc AEmaterialOverrideShadingGroupReplace(string $attr)
+{
+    if (`attrNavigationControlGrp -exists materialOverrideShadingGroupControl`)
+        attrNavigationControlGrp -edit -attribute $attr
+            -createNew ("materialOverrideNewNode " + $attr)
+            -connectToExisting ("connectionOverrideReplaceNode " + $attr)
+            materialOverrideShadingGroupControl;
+}
+
+global proc AEmaterialOverrideTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Override Properties" -collapse 0;
+        editorTemplate -label "Enabled" -addControl "enabled";
+        editorTemplate -callCustom "AEmaterialOverrideShadingGroupNew"
+            "AEmaterialOverrideShadingGroupReplace" "attrValue";
+        editorTemplate -suppress "attribute";
+    editorTemplate -endLayout;
+    for ($attr in {"parentList", "previous", "selfEnabled", "parentEnabled",
+                   "parentNumIsolatedChildren", "connectionStr", "localRender"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

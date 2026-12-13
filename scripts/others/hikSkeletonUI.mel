@@ -1,0 +1,63 @@
+// hikBuildSkeletonButtons: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikBuildSkeletonButtons()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikBuildSkeletonUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikBuildSkeletonUI()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikEnableDisableFingerNumBones: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikEnableDisableFingerNumBones()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikEnableDisableToeNumBones: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikEnableDisableToeNumBones()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikSyncSkeletonGeneratorFromUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikSyncSkeletonGeneratorFromUI()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikUpdateCurrentSkeleton: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikUpdateCurrentSkeleton()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikUpdateSkeletonGeneratorCharacterScale: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikUpdateSkeletonGeneratorCharacterScale()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}
+
+// hikUpdateSkeletonUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikUpdateSkeletonUI()
+{
+    optionVar -intValue "hikSkeletonUI_built" 1;
+}

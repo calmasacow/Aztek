@@ -1,0 +1,11 @@
+// texRotateValues: show the Rotate UV tool's saved snap settings.
+global proc texRotateValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "rotateUVcw.png", "texRotateTool")`);
+    if (`floatField -exists texRotateSnapValue`) {
+        float $value = 1.0;
+        catchQuiet($value = `texRotateContext -q -snapValue $toolName`);
+        floatField -e -value $value -cc ("texRotateContext -e -snapValue #1 " + $toolName) texRotateSnapValue;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("texRotate")`);
+}

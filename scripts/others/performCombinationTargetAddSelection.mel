@@ -1,0 +1,105 @@
+// performCombinationTargetAddSelection: Shape Editor > Add Selection as Combination Target. It shares the target type and
+// combine method options with the other add-target box, but the transform comes from the current selection.
+
+proc combinationTargetSelectionOptions(int $force)
+{
+    optionVar -init $force -category "Shape Editor.Add Selection As Combination Target"
+        -iv seAddSelAsCombTgtTgtType 1
+        -iv seAddSelAsCombTgtCombMtd 1;
+}
+
+global proc seAddSelAsCombTgtDeformerModeCallBack()
+{
+    if (!`optionMenuGrp -exists seAddSelAsCombTgtTgtTypeList`)
+        return;
+    int $mode = `optionMenuGrp -query -select seAddSelAsCombTgtTgtTypeList`;
+    if (`textFieldButtonGrp -exists seAddSelAsCombTgtTransformNameFBGrp`)
+        textFieldButtonGrp -edit -enable ($mode == 4) seAddSelAsCombTgtTransformNameFBGrp;
+}
+
+global proc seAddSelAsCombTgtTransformCallBack(string $field)
+{
+    string $picked[] = `ls -selection -type "transform"`;
+    if (size($picked))
+        textFieldButtonGrp -edit -text $picked[0] -forceChangeCommand $field;
+    else
+        print "No transform is selected.\n";
+}
+
+global proc BlendShapeAddSelectionAsCombinationTargetSetup(string $parent, int $forceFactorySettings)
+{
+    combinationTargetSelectionOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`optionMenuGrp -exists seAddSelAsCombTgtTgtTypeList`)
+        optionMenuGrp -edit -select `optionVar -query seAddSelAsCombTgtTgtType` seAddSelAsCombTgtTgtTypeList;
+    if (`optionMenuGrp -exists seAddSelAsCombTgtCombMtdGrp`)
+        optionMenuGrp -edit -select `optionVar -query seAddSelAsCombTgtCombMtd` seAddSelAsCombTgtCombMtdGrp;
+    seAddSelAsCombTgtDeformerModeCallBack();
+}
+
+global proc BlendShapeAddSelectionAsCombinationTargetCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`optionMenuGrp -exists seAddSelAsCombTgtTgtTypeList`)
+        optionVar -intValue seAddSelAsCombTgtTgtType `optionMenuGrp -query -select seAddSelAsCombTgtTgtTypeList`;
+    if (`optionMenuGrp -exists seAddSelAsCombTgtCombMtdGrp`)
+        optionVar -intValue seAddSelAsCombTgtCombMtd `optionMenuGrp -query -select seAddSelAsCombTgtCombMtdGrp`;
+
+    if ($doIt) {
+        performCombinationTargetAddSelection(0);
+        addToRecentCommandQueue "performCombinationTargetAddSelection 0" "BlendShapeAddSelectionAsCombinationTarget";
+    }
+}
+
+proc string combinationTargetSelectionCommand()
+{
+    int $type = `optionVar -query seAddSelAsCombTgtTgtType`;
+    int $method = `optionVar -query seAddSelAsCombTgtCombMtd` - 1;
+    return "doCombinationShapeCreate 1 " + $method + " " + $type + " \"\"";
+}
+
+proc combinationTargetSelectionOptionBox()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("BlendShapeAddSelectionAsCombinationTarget");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible false -scrollable true;
+    string $parent = `columnLayout -adjustableColumn true`;
+
+    optionMenuGrp -label "Type" -changeCommand "seAddSelAsCombTgtDeformerModeCallBack" seAddSelAsCombTgtTgtTypeList;
+        menuItem -label "Automatic";
+        menuItem -label "Object Space";
+        menuItem -label "PDM Tangent Space";
+        menuItem -label "PDM Transform Space";
+    separator;
+    optionMenuGrp -label "Combine method" -columnAlign 1 "right" seAddSelAsCombTgtCombMtdGrp;
+        menuItem -label "Multiplication";
+        menuItem -label "Lowest Weighting";
+        menuItem -label "Smooth";
+    setUITemplate -popTemplate;
+
+    button -edit -command ("BlendShapeAddSelectionAsCombinationTargetCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("BlendShapeAddSelectionAsCombinationTargetCallback \"" + $parent + "\" 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("BlendShapeAddSelectionAsCombinationTargetSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Selection as Combination Target Options");
+    setOptionBoxHelpTag("BlendShapeAddSelectionAsCombinationTarget");
+    BlendShapeAddSelectionAsCombinationTargetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCombinationTargetAddSelection(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        combinationTargetSelectionOptionBox();
+    } else {
+        combinationTargetSelectionOptions(0);
+        $cmd = `combinationTargetSelectionCommand`;
+        if ($action == 0)
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

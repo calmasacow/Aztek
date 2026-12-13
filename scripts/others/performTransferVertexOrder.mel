@@ -1,0 +1,26 @@
+// performTransferVertexOrder: enter the vertex-order transfer tool when its plug-in is loaded.
+global proc int performTransferVertexOrder()
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded meshReorder`);
+    if (!$loaded) return 0;
+    if (`selectMode -q -object`) {
+        catchQuiet(`selectType -ocm -alc false`);
+        catchQuiet(`selectType -ocm -vertex true`);
+    } else {
+        catchQuiet(`selectType -alc false`);
+        catchQuiet(`selectType -vertex true`);
+    }
+    catchQuiet(`hilite`);
+    select -cl;
+    string $tool = "meshRemapCtx";
+    if (`exists "meshRemapContext"`) {
+        int $there = 0;
+        catchQuiet($there = `meshRemapContext -exists $tool`);
+        if (!$there) catchQuiet(`meshRemapContext $tool`);
+        catchQuiet($there = `meshRemapContext -exists $tool`);
+        if ($there) catchQuiet(`setToolTo $tool`);
+        return $there;
+    }
+    return 0;
+}

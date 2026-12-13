@@ -1,0 +1,27 @@
+// polyAppendValues: the Polygon Append tool property values.
+
+global proc callPolyAppendFacetCtx(string $toolName)
+{
+	if (`exists polyAppendFacetCtx`)
+		catchQuiet(`setToolTo polyAppendFacetCtx`);
+	else if (`exists polyCreateFacetCtx`)
+		catchQuiet(`setToolTo polyCreateFacetCtx`);
+}
+
+global proc changeMaxPointsValueAppend(string $toolName)
+{
+	int $maxPoints = 32;
+	if (`intFieldGrp -exists polyAppendMaxPoints`)
+		catchQuiet($maxPoints = `intFieldGrp -query -value1 polyAppendMaxPoints`);
+	catchQuiet(`polyAppendCtx -edit -maxPoints $maxPoints $toolName`);
+}
+
+global proc polyAppendValues(string $toolName)
+{
+	int $maxPoints = 32;
+	catchQuiet($maxPoints = `polyAppendCtx -query -maxPoints $toolName`);
+	if (`intFieldGrp -exists polyAppendMaxPoints`)
+		intFieldGrp -edit -value1 $maxPoints polyAppendMaxPoints;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "polyAppend.png", "Polygon Append");
+}

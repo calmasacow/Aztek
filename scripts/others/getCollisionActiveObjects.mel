@@ -1,0 +1,27 @@
+// getCollisionActiveObjects: the collision object each particle hit last frame, from the particle's
+// collisionActiveGeometryIndex. A missing collision object helper leaves the entry empty.
+
+global proc string[] getCollisionActiveObjects(string $particle)
+{
+	string $result[];
+	if (!`objExists ($particle + ".collisionActiveGeometryIndex")`)
+		error ("The particle system " + $particle + " has no collisionActiveGeometryIndex attribute.");
+
+	float $indices[] = `getAttr ($particle + ".collisionActiveGeometryIndex")`;
+	string $paths[];
+	for ($i = 0; $i < size($indices); $i++) {
+		int $index = $indices[$i];
+		if ($index < 0) {
+			$result[$i] = "";
+			continue;
+		}
+		if ($index >= size($paths)) {
+			string $path = "";
+			if (`exists getCollisionObjectPath`)
+				$path = getCollisionObjectPath($particle, $index, true);
+			$paths[$index] = $path;
+		}
+		$result[$i] = $paths[$index];
+	}
+	return $result;
+}

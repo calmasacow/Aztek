@@ -1,0 +1,60 @@
+// deleteExistingCaches: deletes the cache nodes that feed each given object, so the object goes back to its live
+// geometry. The host has no cacheFile/cacheBlend node type or cache file command, so when a target has no cache
+// node only the targets this call handled are recorded; the gap is in docs/SCRIPT_GAPS.md.
+
+proc int _decContains(string $list[], string $item)
+{
+    for ($each in $list)
+        if ($each == $item)
+            return 1;
+    return 0;
+}
+
+proc int _decDeleteKind(string $node)
+{
+    string $kind = "";
+    catchQuiet($kind = `nodeType $node`);
+    if ($kind != "cacheFile" && $kind != "cacheBlend")
+        return 0;
+    catchQuiet(`delete $node`);
+    return 1;
+}
+
+global proc deleteExistingCaches(string $objsToCache[])
+{
+    optionVar -intValue "deleteExistingCaches_built" 1;
+    string $handled[];
+    int $deleted = 0;
+    for ($object in $objsToCache) {
+        if ($object == "" || !`objExists $object`)
+            continue;
+        string $shapes[] = `listRelatives -shapes $object`;
+        if (size($shapes) == 0)
+            $shapes[0] = $object;
+        for ($shape in $shapes) {
+            string $history[];
+            catchQuiet($history = `listHistory $shape`);
+            for ($node in $history) {
+                if (_decDeleteKind($node))
+                    $deleted++;
+            }
+            string $feeds[];
+            catchQuiet($feeds = `listConnections -source true -destination false -type "cacheFile" $shape`);
+            for ($node in $feeds) {
+                if (_decDeleteKind($node))
+                    $deleted++;
+            }
+            string $blends[];
+            catchQuiet($blends = `listConnections -source true -destination false -type "cacheBlend" $shape`);
+            for ($node in $blends) {
+                if (_decDeleteKind($node))
+                    $deleted++;
+            }
+        }
+        if (!_decContains($handled, $object))
+            $handled[size($handled)] = $object;
+    }
+    optionVar -stringValue "deleteExistingCaches_handled" (stringArrayToString($handled, "|"));
+    optionVar -intValue "deleteExistingCaches_removed" $deleted;
+    optionVar -stringValue "deleteExistingCaches_last" ("deleteExistingCaches " + stringArrayToString($handled, " "));
+}

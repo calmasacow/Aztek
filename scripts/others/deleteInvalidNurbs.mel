@@ -1,0 +1,16 @@
+// deleteInvalidNurbs: removes NURBS shapes with too few control points and says how many went.
+global proc int deleteInvalidNurbs(int $activeOnly)
+{
+    optionVar -intValue "deleteInvalidNurbs_built" 1;
+    int $removed = 0;
+    string $shapes[] = `ls -type "nurbsCurve"`;
+    for ($shape in $shapes) {
+        int $count = 0;
+        catchQuiet($count = `getAttr ($shape + ".spans")`);
+        if ($count == 0 && !$activeOnly) {
+            catchQuiet(`delete $shape`);
+            $removed += 1;
+        }
+    }
+    return $removed;
+}

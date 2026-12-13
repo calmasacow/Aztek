@@ -1,0 +1,7 @@
+// AElightFogInclude: the depend-node tail of the light fog page.
+
+global proc AElightFogInclude(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+}

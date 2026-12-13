@@ -1,0 +1,16 @@
+// texMoveProperties: the Move UV tool settings page.
+global proc texMoveProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texMove`) deleteUI texMove;
+    columnLayout texMove;
+        frameLayout -collapsable true -collapse false -label ("Move Snap Settings") texMoveSnapFrame;
+            columnLayout texMoveOptions;
+                checkBoxGrp -ncb 1 -label1 ("Retain Component Spacing") texMoveSnapCompRelative;
+                floatField -precision 2 -value 1.0 texMoveSnapValue;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

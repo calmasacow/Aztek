@@ -1,0 +1,49 @@
+// hypergraphConnectionEndMenu: completes a hypergraph connection, filling the menu with compatible
+// attributes or connecting outright when there is only one.
+
+global proc int hypergraphConnectionEndMenu(string $editor, string $menu, string $node, string $plugName,
+	string $direction, string $type, string $disconnectPlug)
+{
+	int $from = ($direction == "from");
+	string $title = $from ? "Inputs" : "Outputs";
+	string $attrs[] = hypergraphAttrPairs($node, $from, $type == "" ? "all" : $type);
+	if (size($attrs) == 2) {
+		string $a = $from ? $plugName : ($node + "." + $attrs[0]);
+		string $b = $from ? ($node + "." + $attrs[0]) : $plugName;
+		string $existing = `connectionInfo -sourceFromDestination $b`;
+		if ($existing != "")
+			disconnectAttr $existing $b;
+		if (!`isConnected $a $b`)
+			connectAttr $a $b;
+		return 0;
+	}
+	if (size($attrs) == 0)
+		return 0;
+
+	setParent -menu $menu;
+	popupMenu -edit -deleteAllItems $menu;
+	menuItem -label $title;
+	menuItem -divider true;
+	string $disconnect = "";
+	if (!$from) {
+		string $existing = `connectionInfo -sourceFromDestination $plugName`;
+		if ($existing != "")
+			$disconnect = "disconnectAttr " + $existing + " " + $plugName + ";";
+	}
+	for ($i = 0; $i + 1 < size($attrs); $i += 2) {
+		int $connected = $attrs[$i + 1] == "Connected";
+		string $command = "";
+		if ($from) {
+			string $newPlug = $node + "." + $attrs[$i];
+			string $dis = $disconnectPlug != "" ? "disconnectAttr " + $plugName + " " + $disconnectPlug + ";" : "";
+			string $existing = `connectionInfo -sourceFromDestination $newPlug`;
+			if ($existing != "")
+				$dis += "disconnectAttr " + $existing + " " + $newPlug + ";";
+			$command = $dis + "connectAttr " + $plugName + " " + $newPlug;
+		} else {
+			$command = $disconnect + "connectAttr " + ($node + "." + $attrs[$i]) + " " + $plugName;
+		}
+		menuItem -label $attrs[$i] -italicized $connected -boldFont $connected -command $command;
+	}
+	return 1;
+}

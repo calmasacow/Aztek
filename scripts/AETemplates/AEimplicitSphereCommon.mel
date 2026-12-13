@@ -1,0 +1,6 @@
+// AEimplicitSphereCommon: the radius row of an implicit sphere.
+
+global proc AEimplicitSphereCommon(string $nodeName)
+{
+	editorTemplate -addControl "radius";
+}

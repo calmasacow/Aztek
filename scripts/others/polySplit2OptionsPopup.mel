@@ -1,0 +1,18 @@
+// polySplit2OptionsPopup: the marking menu for the Split Polygon tool.
+
+global proc polySplit2OptionsPopup()
+{
+	string $tool = `currentCtx`;
+	int $snap = 0;
+	int $detach = 0;
+	int $edgeFlow = 0;
+	catchQuiet($snap = `polySplitCtx2 -query -constrainToEdges $tool`);
+	catchQuiet($detach = `polySplitCtx2 -query -detachEdges $tool`);
+	catchQuiet($edgeFlow = `polySplitCtx2 -query -insertWithEdgeFlow $tool`);
+	menuItem -label "Snap To Edges" -radialPosition "E" -checkBox $snap
+		-command ("polySplitCtx2 -edit -constrainToEdges " + (!$snap) + " " + $tool);
+	menuItem -label "Detach Edges" -radialPosition "W" -checkBox $detach
+		-command ("polySplitCtx2 -edit -detachEdges " + (!$detach) + " " + $tool);
+	menuItem -label "Edge Flow" -radialPosition "NE" -checkBox $edgeFlow
+		-command ("polySplitCtx2 -edit -insertWithEdgeFlow " + (!$edgeFlow) + " " + $tool);
+}

@@ -1,0 +1,24 @@
+// polyUVShareInstances: moves the selected instances into the per-instance UV set of the first one that has
+// one.
+
+global proc polyUVShareInstances()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select the instances whose UV sets should be shared.";
+		return;
+	}
+	int $shared = 0;
+	for ($instance in $selection) {
+		string $current[] = {};
+		catchQuiet($current = `polyUVSet -query -currentPerInstanceUVSet $instance`);
+		if (size($current) == 0)
+			continue;
+		catchQuiet(`polyUVSet -uvSet $current[0] -shareInstances`);
+		select -replace $selection;
+		$shared = 1;
+		break;
+	}
+	if (!$shared)
+		warning "None of the selected instances has a per-instance UV set.";
+}

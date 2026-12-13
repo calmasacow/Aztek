@@ -1,0 +1,5 @@
+// AEaverageTemplate: the Attribute Editor page of the AEaverageTemplate node, built from the shared page helper.
+global proc AEaverageTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kaverage", {"input"});
+}

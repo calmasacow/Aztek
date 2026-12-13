@@ -1,0 +1,9 @@
+// AEdagNodeTemplate: the Object Display section of a dependency-graph node, used inside a larger page.
+
+global proc AEdagNodeTemplate(string $nodeName)
+{
+	AEtPanelOpen("Display", 1);
+	AEtCall("AEdagNodeCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEdagNodeInclude", $nodeName);
+}

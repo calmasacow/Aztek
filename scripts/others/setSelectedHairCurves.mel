@@ -1,0 +1,50 @@
+// setSelectedHairCurves: moves the selected hair curves between their start, rest and current shapes.
+
+global proc setSelectedHairCurves(string $from, string $to)
+{
+	string $fromAttr = "";
+	if ($from == "start")
+		$fromAttr = ".startPosition";
+	else if ($from == "rest")
+		$fromAttr = ".restPosition";
+	else if ($from == "current")
+		$fromAttr = ".outCurve";
+	else {
+		warning ("Unknown hair curve source: " + $from + ".");
+		return;
+	}
+	string $toAttr = "";
+	if ($to == "start")
+		$toAttr = ".startPosition";
+	else if ($to == "rest")
+		$toAttr = ".restPosition";
+	else {
+		warning ("Unknown hair curve destination: " + $to + ".");
+		return;
+	}
+	string $curves[] = {};
+	if (`exists getSelectedHairCurves`)
+		catchQuiet($curves = getSelectedHairCurves());
+	if (size($curves) == 0) {
+		warning "There are no selected hair curves to move.";
+		return;
+	}
+	select -clear;
+	for ($curve in $curves) {
+		string $connections[] = {};
+		if ($from == "current")
+			catchQuiet($connections = `connectionInfo -destinationFromSource ($curve + ".outHair")`);
+		else
+			catchQuiet($connections = `listConnections ($curve + $fromAttr)`);
+		if (size($connections) == 0)
+			continue;
+		string $copies[] = {};
+		if (`exists duplicate`)
+			catchQuiet($copies = `duplicate $connections[0]`);
+		if (size($copies) == 0)
+			continue;
+		if (`exists initHairCurveDisplay`)
+			catchQuiet(`initHairCurveDisplay($copies[0], "rest")`);
+		catchQuiet(`connectAttr -force ($copies[0] + ".worldSpace[0]") ($curve + $toAttr)`);
+	}
+}

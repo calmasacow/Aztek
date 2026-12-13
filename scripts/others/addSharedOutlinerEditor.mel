@@ -1,0 +1,14 @@
+// addSharedOutlinerEditor: lays a second Outliner beside the first in a horizontal pane and returns the pane's name.
+global proc string addSharedOutlinerEditor(string $parent, string $outliner)
+{
+    string $pane = `paneLayout -parent $parent -configuration "horizontal2" -paneSize 1 100 100`;
+    outlinerEditor -edit -parent $pane $outliner;
+    setParent $pane;
+    string $secondary = $outliner + "Secondary";
+    if (!`outlinerEditor -exists $secondary`)
+        catchQuiet(`outlinerEditor $secondary`);
+    if (`outlinerEditor -exists $secondary`)
+        catchQuiet(`outlinerEditor -edit -parent $pane $secondary`);
+    setParent $parent;
+    return $pane;
+}

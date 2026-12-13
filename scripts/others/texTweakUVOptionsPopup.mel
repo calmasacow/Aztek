@@ -1,0 +1,5 @@
+// texTweakUVOptionsPopup: the tweak tool has no marking-menu settings; the shared move page covers it.
+global proc texTweakUVOptionsPopup()
+{
+    // Nothing to lay out here.
+}

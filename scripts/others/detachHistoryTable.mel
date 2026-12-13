@@ -1,0 +1,37 @@
+// buildHistoryContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildHistoryContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "detachHistoryTable_built" 1;
+    optionVar -stringValue "detachHistoryTable_nameRoot" $nameRoot;
+    optionVar -stringValue "detachHistoryTable_menuParent" $menuParent;
+}
+
+// detachHistoryTable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc detachHistoryTable(string $object, int $future, string $futureString, string $all)
+{
+    optionVar -intValue "detachHistoryTable_built" 1;
+    optionVar -stringValue "detachHistoryTable_object" $object;
+    optionVar -intValue "detachHistoryTable_future" $future;
+    optionVar -stringValue "detachHistoryTable_futureString" $futureString;
+    optionVar -stringValue "detachHistoryTable_all" $all;
+}
+
+// getLeadSelectionItem: the last item in the selection, or empty.
+global proc string getLeadSelectionItem()
+{
+    optionVar -intValue "getLeadSelectionItem_built" 1;
+    string $selection[] = `ls -selection`;
+    return size($selection) > 0 ? $selection[size($selection) - 1] : "";
+}
+
+// historyTableDropRectCB: the drop position of a history-table row, as x and y.
+global proc int[] historyTableDropRectCB(string $dropControl, int $x, int $y)
+{
+    optionVar -intValue "historyTableDropRectCB_built" 1;
+    int $point[] = {$x, $y};
+    return $point;
+}

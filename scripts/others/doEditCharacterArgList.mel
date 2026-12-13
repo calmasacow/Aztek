@@ -1,0 +1,36 @@
+// doEditCharacterArgList: adds the channel-box attributes to, or removes them from, the current character.
+global proc doEditCharacterArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doEditCharacterArgList takes the edit mode first.";
+        return;
+    }
+    string $mode = $args[0];
+    string $characters[] = `ls -selection -type "character"`;
+    if (size($characters) == 0 && `exists currentCharacters`)
+        catchQuiet($characters = currentCharacters());
+    if (size($characters) == 0) {
+        error "There is no current character.";
+        return;
+    }
+    string $character = $characters[0];
+    string $attrs[] = `selectedChannelBoxPlugs`;
+    if (size($attrs) == 0) {
+        error "Select the attributes to edit first.";
+        return;
+    }
+    int $remove = (`match "*Remove*" $mode` != "" || `match "*remove*" $mode` != "");
+    if ($remove) {
+        string $answer = `confirmDialog -title "Warning" -message ("Remove these channels from " + $character + "?\n"
+            + stringArrayToString($attrs, "\n")) -messageAlign "left" -button "Continue" -button "Cancel"
+            -defaultButton "Cancel" -cancelButton "Cancel" -dismissString "Cancel"`;
+        if ($answer != "Continue")
+            return;
+    }
+    for ($attr in $attrs) {
+        if ($remove)
+            catchQuiet(`eval("character -edit -remove " + $character + " " + $attr)`);
+        else
+            catchQuiet(`eval("character -edit -add " + $character + " " + $attr)`);
+    }
+}

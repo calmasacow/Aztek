@@ -1,0 +1,95 @@
+// checkHGControls: the Hypergraph's menu and toolbar follow the graph type. In a DAG the dependency graph's container,
+// depth and layout controls are off and the framing controls are on; in a DG it is the other way round.
+
+global proc enableHGContainerControls(string $editor, int $enable)
+{
+    for ($button in {"createContainerButton", "removeContainerButton", "collapseContainerButton", "expandContainerButton"}) {
+        string $name = $editor + $button;
+        if (`iconTextButton -exists $name`)
+            iconTextButton -edit -enable $enable $name;
+    }
+    if (`menuItem -exists ($editor + "ContainerCascade")`)
+        menuItem -edit -enable $enable ($editor + "ContainerCascade");
+}
+
+global proc enableHGDepthControls(int $enable)
+{
+    for ($button in {"zeroDepthButton", "reduceDepthButton", "increaseDepthButton", "unlimitedDepthButton"}) {
+        if (`iconTextButton -exists $button`)
+            iconTextButton -edit -enable $enable $button;
+    }
+    if (`textField -exists hgDepthText`)
+        textField -edit -enable $enable hgDepthText;
+}
+
+global proc enableHGLayoutControls(string $editor, int $enable)
+{
+    if (`menuItem -exists GraphLayoutStyle`)
+        menuItem -edit -enable $enable GraphLayoutStyle;
+}
+
+global proc int hgGraphIsDag(string $editor)
+{
+    if (!`exists hyperGraph`)
+        return 1;
+    int $dag = 1;
+    catchQuiet($dag = (`hyperGraph -query -graphType $editor` == "DAG"));
+    return $dag;
+}
+
+global proc int hgFreeform(string $editor)
+{
+    if (!`exists hyperGraph`)
+        return 0;
+    int $free = 0;
+    catchQuiet($free = `hyperGraph -query -freeform $editor`);
+    return $free;
+}
+
+global proc checkHGControls(string $editor)
+{
+    int $dag = `hgGraphIsDag $editor`;
+    int $dg = !$dag;
+
+    for ($button in {"frameHierButton", "frameBranchButton"}) {
+        if (`iconTextButton -exists $button`)
+            iconTextButton -edit -enable $dag $button;
+    }
+    if (`iconTextCheckBox -exists ($editor + "freeformButton")`)
+        iconTextCheckBox -edit -enable $dag ($editor + "freeformButton");
+    if (`iconTextCheckBox -exists ($editor + "mergeConnectionsButton")`)
+        iconTextCheckBox -edit -enable $dg ($editor + "mergeConnectionsButton");
+
+    enableHGContainerControls($editor, $dg);
+    enableHGDepthControls($dg);
+    enableHGLayoutControls($editor, $dg);
+
+    for ($item in {"FoldItem", "UnfoldItem", "UnfoldAllItem", "FrameHierarchyItem", "FrameBranchItem",
+                   "nextViewItem", "previousViewItem", "frameHierarchyItem", "frameBranchItem",
+                   "FoldAllItem", "UnfoldSelectedItem", "UnfoldHiddenItem", "LayoutCascade", "FiltersItem"}) {
+        if (`menuItem -exists $item`)
+            menuItem -edit -enable $dag $item;
+    }
+
+    int $free = `hgFreeform $editor`;
+    if (`menuItem -exists adjustImageItem`)
+        menuItem -edit -enable ($free || $dg) adjustImageItem;
+    if (`menuItem -exists showImageItem`) {
+        int $image = 0;
+        if (`exists hyperGraph`)
+            catchQuiet($image = `hyperGraph -query -imageEnabled $editor`);
+        menuItem -edit -enable ($free || $dg) -checkBox $image showImageItem;
+    }
+    if (`menuItem -exists ResetFreeformItem`)
+        menuItem -edit -enable ($dag && $free) ResetFreeformItem;
+    for ($item in {"ClearViewItem", "navHomeItem", "DoLayoutItem", "incrDTItem", "decrDTItem",
+                   "RelationshipConnItem", "MergeConnItem", "OpaqueContainersItem"}) {
+        if (`menuItem -exists $item`)
+            menuItem -edit -enable $dg $item;
+    }
+    if (`menuItem -exists CachedConnItem`)
+        menuItem -edit -enable (!$dag) CachedConnItem;
+
+    if (`exists updateOptionsState`)
+        catchQuiet(`updateOptionsState $editor`);
+}

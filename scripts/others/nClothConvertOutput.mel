@@ -1,0 +1,49 @@
+// nClothConvertOutput: moves a cloth's output mesh between world and local space. Aztek has no nCloth, so
+// the selection scan keeps the reference's messages and stops when no cloth is selected.
+
+global proc nClothConvertOutput(int $toLocal)
+{
+	string $cloths[] = getSelectedNObjs("nCloth");
+	if (size($cloths) == 0) {
+		warning "No cloth was selected; nothing was converted.";
+		return;
+	}
+	string $converted = "";
+	for ($cloth in $cloths) {
+		int $local = 0;
+		catchQuiet($local = `getAttr ($cloth + ".localSpaceOutput")`);
+		if ($local == $toLocal)
+			continue;
+		string $meshes[];
+		string $parents[];
+		for ($future = 0; $future <= 1; $future++) {
+			string $nodes[] = `listHistory -future ($future == 1) $cloth`;
+			string $found[] = `ls -type mesh $nodes`;
+			if (size($found) > 0) {
+				$meshes[$future] = $found[0];
+				string $above[] = `listRelatives -parent $meshes[$future]`;
+				if (size($above) > 0)
+					$parents[$future] = $above[0];
+			}
+		}
+		if (size($meshes) < 2 || size($parents) < 2) {
+			warning ("The cloth " + $cloth + " has no input and output mesh pair to convert.");
+			continue;
+		}
+		$converted += ($converted == "" ? "" : ", ") + $cloth;
+		if ($toLocal) {
+			parent -shape -relative $meshes[1] $parents[0];
+			delete $parents[1];
+		} else {
+			string $world = `createNode transform -name "polySurface1"`;
+			if (`exists copyNode`)
+				catchQuiet(`copyNode $parents[0] $world`);
+			parent -shape -relative $meshes[1] $world;
+		}
+		setAttr ($cloth + ".localSpaceOutput") $toLocal;
+	}
+	if ($converted == "")
+		warning "Nothing was converted.";
+	else
+		warning ("The cache of " + $converted + " is in the other space now.");
+}

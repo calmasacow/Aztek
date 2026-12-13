@@ -1,0 +1,50 @@
+// renderCreateNode: creates a render node of the given type, with a placement, projection or stencil wrapper
+// and optionally a shading group, and answers its name.
+
+global proc int isNodeOfFileType(string $type)
+{
+	return `stringArrayContains $type {"file", "psdFileTex", "movie"} `;
+}
+
+global proc string renderCreateNode(string $as, string $flag, string $type, string $command,
+	int $projection, int $stencil, int $placement, int $shadingGroup, int $createAndDrop, string $editor)
+{
+	string $node = "";
+	if ($as == "-asTexture") {
+		catchQuiet($node = `shadingNode -asTexture $type`);
+	} else if ($as == "-as2DTexture") {
+		catchQuiet($node = `shadingNode -asTexture $type`);
+		if ($placement) {
+			string $place = `shadingNode -asUtility place2dTexture`;
+			catchQuiet(`connectAttr ($place + ".outUV") ($node + ".uv")`);
+			catchQuiet(`connectAttr ($place + ".outUvFilterSize") ($node + ".uvFilterSize")`);
+		}
+		if ($projection || $stencil) {
+			string $wrapper = `shadingNode -asTexture ($projection ? "projection" : "stencil")`;
+			catchQuiet(`connectAttr -force ($node + ".outColor") ($wrapper + ".image")`);
+			$node = $wrapper;
+		}
+	} else if ($as == "-asShader") {
+		catchQuiet($node = `shadingNode -asShader $type`);
+	} else if ($as == "-asLight") {
+		catchQuiet($node = `shadingNode -asLight $type`);
+	} else if ($as == "-asUtility") {
+		catchQuiet($node = `shadingNode -asUtility $type`);
+	} else {
+		catchQuiet($node = `shadingNode -asTexture $type`);
+	}
+	if ($node == "") {
+		warning ("The render node " + $type + " could not be made.");
+		return "";
+	}
+	if ($shadingGroup && `exists sets`) {
+		string $engine = `sets -renderable true -noSurfaceShader true -empty -name ($node + "SG")`;
+		catchQuiet(`connectAttr -force ($node + ".outColor") ($engine + ".surfaceShader")`);
+	}
+	string $substituted = `substitute "%node" $command $node`;
+	if ($command != "" && $substituted != "")
+		catchQuiet(`eval($substituted)`);
+	if ($createAndDrop && $editor != "")
+		catchQuiet(`eval("string $a[] = `ls -selection`;")`);
+	return $node;
+}

@@ -1,0 +1,35 @@
+// polySlideEdgeValues: fills the Slide Edge property sheet from its context.
+
+global proc polySlideEdgeValues(string $toolName)
+{
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "polyMoveEdge.png", "polySlideEdgeTool");
+	string $parent = `toolPropertyWindow -query -location` + "|polySlideEdge";
+	catchQuiet(`setParent $parent`);
+	int $absolute = 0;
+	int $snapping = 0;
+	int $points = 1;
+	float $tolerance = 0.1;
+	catchQuiet($absolute = `polySlideEdgeCtx -query -absolute $toolName`);
+	catchQuiet($snapping = `polySlideEdgeCtx -query -useSnapping $toolName`);
+	catchQuiet($points = `polySlideEdgeCtx -query -snappingPoints $toolName`);
+	catchQuiet($tolerance = `polySlideEdgeCtx -query -snappingTolerance $toolName`);
+	if (`radioButtonGrp -exists polySlideEdgeModeGrp`)
+		radioButtonGrp -edit
+			-on1 ("polySlideEdgeCtx -edit -absolute 0 " + $toolName)
+			-on2 ("polySlideEdgeCtx -edit -absolute 1 " + $toolName)
+			-select ($absolute + 1) polySlideEdgeModeGrp;
+	if (`checkBoxGrp -exists polySlideEdgeSnappingGrp`)
+		checkBoxGrp -edit -changeCommand1 ("polySlideEdgeCtx -edit -useSnapping #1 " + $toolName)
+			-value1 $snapping polySlideEdgeSnappingGrp;
+	if (`intSliderGrp -exists polySlideEdgeSnappingPointsSlider`)
+		intSliderGrp -edit -value $points -enable $snapping
+			-changeCommand ("polySlideEdgeCtx -edit -snappingPoints #1 " + $toolName)
+			polySlideEdgeSnappingPointsSlider;
+	if (`floatSliderGrp -exists polySlideEdgeSnappingToleranceSlider`)
+		floatSliderGrp -edit -value $tolerance -enable $snapping
+			-changeCommand ("polySlideEdgeCtx -edit -snappingTolerance #1 " + $toolName)
+			polySlideEdgeSnappingToleranceSlider;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polySlideEdge");
+}

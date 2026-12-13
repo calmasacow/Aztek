@@ -1,0 +1,41 @@
+// stopIprRendering: stops the renderer's IPR pass and refreshes the render view.
+
+global proc stopIprRendering(string $editor)
+{
+	int $batch = 0;
+	catchQuiet($batch = `about -batch`);
+	if ($batch)
+		return;
+	string $renderers[] = {};
+	catchQuiet($renderers = `renderer -query -namesOfAvailableRenderers`);
+	for ($renderer in $renderers) {
+		string $running = "";
+		catchQuiet($running = `renderer -query -isRunningIprProcedure $renderer`);
+		int $isRunning = 0;
+		if ($running != "")
+			catchQuiet($isRunning = `eval($running)`);
+		if (!$isRunning)
+			continue;
+		string $stop = "";
+		catchQuiet($stop = `renderer -query -stopIprRenderProcedure $renderer`);
+		if ($stop == "")
+			continue;
+		catchQuiet(`eval($stop)`);
+		global int $gIprTuningPaused;
+		$gIprTuningPaused = 0;
+		if ($editor == "")
+			catchQuiet($editor = `getPanel -scriptType "renderWindowPanel"`);
+		if ($editor != "" && `layout -exists $editor`) {
+			if (`exists refreshIprRelatedUI`)
+				catchQuiet(`refreshIprRelatedUI($editor)`);
+			catchQuiet(`renderWindowEditor -edit -resetRegion -caption "" $editor`);
+			if (`exists renderWindowRefreshLayout`)
+				catchQuiet(`renderWindowRefreshLayout($editor)`);
+		}
+	}
+	global int $gMaterialViewSuspendedByIpr;
+	if ($gMaterialViewSuspendedByIpr > 0) {
+		$gMaterialViewSuspendedByIpr--;
+		catchQuiet(`renderer -materialViewRendererSuspend false`);
+	}
+}

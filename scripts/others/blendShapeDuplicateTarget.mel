@@ -29,3 +29,29 @@ global proc int blendShapeDuplicateTarget(string $bs, int $targetIndex)
         blendShapeRenameTargetAlias($bs, $next, blendShapeUniqueWeighName($bs, $name));
     return $next;
 }
+
+// Duplicate one in-between target into another target index.
+global proc int blendShapeDuplicateIBTarget(string $bs, int $targetIndex,
+                                           int $inbetweenIndex, int $newTargetIndex)
+{
+    if (!`objExists $bs` || !`attributeQuery -exists -node $bs inputTarget`)
+        return 0;
+    float $weight = ($inbetweenIndex - 5000) / 1000.0;
+    string $indices[] = `getAttr -multiIndices ($bs + ".inputTarget")`;
+    for ($base in $indices)
+    {
+        catch(`blendShape -edit -removeTarget $newTargetIndex -inbetweenIndex $inbetweenIndex $bs`);
+        catch(`blendShape -edit -copyDelta $targetIndex $newTargetIndex
+            -inbetweenIndex $inbetweenIndex $bs`);
+    }
+    string $source = $bs + ".inbetweenInfoGroup[" + $targetIndex
+        + "].inbetweenInfo[" + $inbetweenIndex + "]";
+    string $dest = $bs + ".inbetweenInfoGroup[" + $newTargetIndex
+        + "].inbetweenInfo[" + $inbetweenIndex + "]";
+    if (`objExists ($source + ".interpolation")` && `objExists ($dest + ".interpolation")`)
+    {
+        int $value = `getAttr ($source + ".interpolation")`;
+        setAttr ($dest + ".interpolation") $value;
+    }
+    return 1;
+}

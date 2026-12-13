@@ -1,0 +1,27 @@
+// getPanelCamera: the camera shape a model panel or a custom-view editor shows; empty when it has none.
+
+proc string[] getCameraShapeName(string $camera)
+{
+	if (`objectType -isa "camera" $camera`)
+		return { $camera };
+	string $shapes[] = `listRelatives -shapes $camera`;
+	if (size($shapes) > 0)
+		return { $shapes[0] };
+	return {};
+}
+
+global proc string[] getPanelCamera(string $modelPanel)
+{
+	if (`modelPanel -exists $modelPanel`) {
+		string $camera = `modelPanel -query -camera $modelPanel`;
+		return getCameraShapeName($camera);
+	}
+	string $editor = getCustomViewEditorFromPanel($modelPanel);
+	if ($editor != "") {
+		string $camera = `modelEditor -query -camera $editor`;
+		if ($camera != "")
+			return getCameraShapeName($camera);
+	}
+	warning ("The panel " + $modelPanel + " has no valid camera.");
+	return {};
+}

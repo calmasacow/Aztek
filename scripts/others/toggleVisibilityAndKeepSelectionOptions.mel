@@ -1,0 +1,65 @@
+// toggleVisibilityAndKeepSelectionOptions: the option box for Toggle Visibility and Keep Selection. The
+// choice decides whether each object is hidden on its own or the selection stays as a single group.
+
+proc setToggleVisibilityOptionVars(int $factory)
+{
+	optionVar -init $factory -category "Display.Toggle Show/Hide"
+		-intValue toggleVisibilityAndKeepSelectionBehaviour 1;
+}
+
+global proc toggleVisibilityAndKeepSelectionSetup(string $parent, int $factory)
+{
+	setToggleVisibilityOptionVars($factory);
+	setParent $parent;
+	int $choice = `optionVar -query toggleVisibilityAndKeepSelectionBehaviour`;
+	radioButtonGrp -edit -select $choice toggleVisibilityAndKeepSelectionBehaviour;
+}
+
+global proc toggleVisibilityAndKeepSelectionCallback(string $parent, int $doIt)
+{
+	setParent $parent;
+	optionVar -intValue toggleVisibilityAndKeepSelectionBehaviour
+		`radioButtonGrp -query -select toggleVisibilityAndKeepSelectionBehaviour`;
+	if (!$doIt)
+		return;
+	if (`exists toggleVisibilityAndKeepSelection`) {
+		toggleVisibilityAndKeepSelection (`optionVar -query toggleVisibilityAndKeepSelectionBehaviour`);
+		addToRecentCommandQueue "toggleVisibilityAndKeepSelection" "Toggle Visibility and Keep Selection";
+	} else {
+		warning "Toggle Visibility and Keep Selection is not available in this build.";
+	}
+}
+
+global proc toggleVisibilityAndKeepSelectionOptions()
+{
+	string $commandName = "toggleVisibilityAndKeepSelection";
+	string $callback = $commandName + "Callback";
+	string $setup = $commandName + "Setup";
+
+	string $layout = getOptionBox();
+	setParent $layout;
+	setOptionBoxCommandName($commandName);
+	catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+
+	tabLayout -tabsVisible 0 -scrollable 1 -innerMarginWidth 4;
+	string $parent = `columnLayout -adjustableColumn 1 -rowSpacing 4`;
+
+	frameLayout -label "Options" -collapsable false -collapse false;
+	columnLayout;
+	radioButtonGrp -vertical -label "Multiple Objects"
+		-numberOfRadioButtons 2
+		-label1 "Dependent"
+		-label2 "Independent"
+		toggleVisibilityAndKeepSelectionBehaviour;
+	setParent ..;
+	setParent ..;
+
+	catchQuiet(`setUITemplate -popTemplate`);
+
+	button -edit -command ($callback + " " + $parent + " 1") (getOptionBoxApplyBtn());
+	button -edit -command ($callback + " " + $parent + " 0; hideOptionBox") (getOptionBoxCloseBtn());
+	button -edit -command ($setup + " " + $parent + " 1") (getOptionBoxResetBtn());
+	button -edit -command ($callback + " " + $parent + " 0") (getOptionBoxSaveBtn());
+
+	toggleVisibilityAndKeepSelectionSetup($parent, 0);
+}

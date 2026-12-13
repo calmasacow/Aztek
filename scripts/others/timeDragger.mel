@@ -1,0 +1,14 @@
+// timeDragger: build the time dragger super context and attach the model, time and clip contexts.
+global proc timeDragger()
+{
+    if (!`exists "superCtx"`) { warning "The time dragger needs the super context command."; return; }
+    catchQuiet(`superCtx "TimeDragger"`);
+    catchQuiet(`modelCurrentTimeCtx "modelViewTimeDragger"`);
+    catchQuiet(`superCtx -e -attach modelViewTimeDragger TimeDragger`);
+    catchQuiet(`currentTimeCtx "currentTimeContext"`);
+    catchQuiet(`superCtx -e -attach currentTimeContext TimeDragger`);
+    catchQuiet(`keyframeRegionCurrentTimeCtx "keyframeRegionCurrentTimeContext"`);
+    catchQuiet(`superCtx -e -attach keyframeRegionCurrentTimeContext TimeDragger`);
+    catchQuiet(`clipEditorCurrentTimeCtx "clipEditorCurrentTimeContext"`);
+    catchQuiet(`superCtx -e -attach clipEditorCurrentTimeContext TimeDragger`);
+}

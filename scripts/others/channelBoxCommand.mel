@@ -192,3 +192,30 @@ global proc channelBoxCommand(string $operation)
     }
     undoInfo -closeChunk;
 }
+
+// Add or remove the given plugs on the given animation layers.
+global proc modifyPlugsInLayers(string $plugs[], string $layers[], int $operation)
+{
+    if (size($layers) == 0)
+    {
+        error "No animation layer is selected.";
+        return;
+    }
+    if (size($plugs) == 0)
+    {
+        error "No channel is selected.";
+        return;
+    }
+    for ($layer in $layers)
+    {
+        if (`nodeType $layer` != "animLayer")
+            continue;
+        for ($plug in $plugs)
+        {
+            if ($operation)
+                catch(`animLayer -edit -attribute $plug $layer`);
+            else
+                catch(`animLayer -edit -removeAttribute $plug $layer`);
+        }
+    }
+}

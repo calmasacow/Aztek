@@ -1,0 +1,50 @@
+// addCurvesToHairSystem: makes an output curve for each hair follicle on the selected hair systems that has none, puts
+// the curves in an output group, and drives each curve from its follicle. The host has no hair system node type, so the
+// selected systems are found by node type and the work is done only when one is there.
+
+proc string[] _selectedHairSystems()
+{
+    string $picked[] = `ls -selection`;
+    string $found[];
+    for ($node in $picked) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $node`);
+        if ($kind == "hairSystem")
+            $found[size($found)] = $node;
+    }
+    return $found;
+}
+
+global proc addCurvesToHairSystem()
+{
+    string $systems[] = _selectedHairSystems();
+    if (size($systems) == 0) {
+        warning "Select a hair system first.";
+        return;
+    }
+    int $made = 0;
+    for ($system in $systems) {
+        string $parents[];
+        catchQuiet($parents = `listRelatives -parent $system`);
+        if (size($parents) == 0)
+            continue;
+        string $group = $parents[0] + "OutputCurves";
+        if (!`objExists $group`)
+            $group = `group -empty -name $group`;
+
+        string $follicles[];
+        catchQuiet($follicles = `listConnections -shapes true ($system + ".inputHair")`);
+        for ($follicle in $follicles) {
+            string $already[];
+            catchQuiet($already = `listConnections ($follicle + ".outCurve")`);
+            if (size($already) > 0)
+                continue;
+            string $curve = `createNode nurbsCurve`;
+            catchQuiet(`connectAttr ($follicle + ".outCurve") ($curve + ".create")`);
+            catchQuiet(`parent -relative $curve $group`);
+            $made++;
+        }
+    }
+    if ($made == 0)
+        warning "No curves were created.";
+}

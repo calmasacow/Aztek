@@ -1,0 +1,47 @@
+// composite: samples the selected texture or utility node into an image sequence, one frame at a time, then shows the
+// result in the Render View. The reference renderer's convertSolidTx command is used when it is registered; otherwise
+// the requested sequence is kept in option variables (docs/SCRIPT_GAPS.md).
+
+global proc composite(int $xRes, int $yRes, string $imageName, string $fileFormat, string $filePath,
+	float $startFrame, float $endFrame, float $by, int $padding, int $loadInImageViewer)
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0)
+		error "Select a texture or utility node to sample.";
+	if (size($selection) > 1)
+		warning "More than one node is selected; the first is sampled.";
+	string $node = $selection[0];
+	string $originalTime = "";
+	catchQuiet($originalTime = `currentTime -query`);
+	string $project = "";
+	catchQuiet($project = `workspace -query -rootDirectory`);
+	string $pads = "";
+	for ($i = 0; $i < $padding; $i++)
+		$pads += "0";
+	float $frame = $startFrame;
+	int $written = 0;
+	while ($frame <= $endFrame) {
+		string $number = $pads + ((int)$frame);
+		string $path = $project + "/" + $filePath + "/" + $imageName + "." + $number + "." + $fileFormat;
+		catchQuiet(`currentTime -edit $frame`);
+		if (`exists convertSolidTx`) {
+			catchQuiet(`convertSolidTx -samplePlane true -alpha true -resolutionX $xRes -resolutionY $yRes
+				-name "compositeSample" -fileFormat $fileFormat -fileImageName $path`);
+			catchQuiet(`delete compositeSample`);
+		}
+		optionVar -stringValue ("compositeFrame" + $written) $path;
+		$written++;
+		$frame += $by;
+	}
+	optionVar -stringValue compositeLastImage ($project + "/" + $filePath + "/" + $imageName);
+	optionVar -intValue compositeFramesWritten $written;
+	optionVar -stringValue compositeNode $node;
+	if ($originalTime != "")
+		catchQuiet(`currentTime -edit $originalTime`);
+	if ($loadInImageViewer) {
+		if (`exists RenderViewWindow`)
+			catchQuiet(`RenderViewWindow`);
+		else
+			optionVar -intValue compositeLoadRequested 1;
+	}
+}

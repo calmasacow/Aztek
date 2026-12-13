@@ -1,0 +1,23 @@
+// Fill the lasso settings from the current context.
+
+global proc lassoValues(string $context)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    int $closed = `lassoContext -query -drawClosed $context`;
+    if (`radioButtonGrp -exists lassoOption`)
+        radioButtonGrp -edit
+            -onCommand1 ("lassoContext -edit -drawClosed false " + $context)
+            -onCommand2 ("lassoContext -edit -drawClosed true " + $context)
+            -select ($closed + 1) lassoOption;
+    int $fast = `lassoContext -query -fastComponents $context`;
+    if (`radioButtonGrp -exists lassoSpeed`)
+        radioButtonGrp -edit
+            -onCommand1 ("lassoContext -edit -fastComponents false " + $context)
+            -onCommand2 ("lassoContext -edit -fastComponents true " + $context)
+            -select ($fast + 1) lassoSpeed;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon $context "lassoSelect.png" "LassoTool";
+    if (`exists toolPropertySelect`)
+        toolPropertySelect "lasso";
+}

@@ -1,0 +1,23 @@
+// hypergraphCharacterMenu: the right-click menu a hypergraph shows on a character.
+
+proc createCharacterMenuItems(string $editor, string $menu)
+{
+	setParent -menu $menu;
+	menuItem CharacterMenuTitleItem;
+	menuItem -divider true;
+	menuItem -label "Attribute Editor..." CharacterAttrEditorItem;
+	menuItem -label "Rename" CharacterRenameItem;
+}
+
+proc defineCharacterMenuCommands(string $editor, string $menu, string $node)
+{
+	menuItem -edit -label ("Character: " + $node) CharacterMenuTitleItem;
+	menuItem -edit -command ("hyperGraph -edit -rename -useFeedbackList " + $editor) CharacterRenameItem;
+	menuItem -edit -command ("hyperGraph -edit -attributeEditor single -useFeedbackList " + $editor) CharacterAttrEditorItem;
+}
+
+global proc hypergraphCharacterMenu(string $editor, string $menu, string $node)
+{
+	createCharacterMenuItems($editor, $menu);
+	defineCharacterMenuCommands($editor, $menu, $node);
+}

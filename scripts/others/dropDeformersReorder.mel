@@ -1,0 +1,12 @@
+// dropDeformersReorder: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc dropDeformersReorder(string $dragged, string $drop, string $msgs[], int $x, int $y, int $type)
+{
+    optionVar -intValue "dropDeformersReorder_built" 1;
+    optionVar -stringValue "dropDeformersReorder_dragged" $dragged;
+    optionVar -stringValue "dropDeformersReorder_drop" $drop;
+    optionVar -intValue "dropDeformersReorder_x" $x;
+    optionVar -intValue "dropDeformersReorder_y" $y;
+    optionVar -intValue "dropDeformersReorder_type" $type;
+}

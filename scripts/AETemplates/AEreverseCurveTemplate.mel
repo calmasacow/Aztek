@@ -1,0 +1,12 @@
+// AEreverseCurveTemplate: Attribute Editor page.
+global proc AEreverseCurveTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $inputCurve = "Input Curve";
+editorTemplate -beginLayout "Reserve Curve History" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

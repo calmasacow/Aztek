@@ -1,0 +1,82 @@
+// autoCreateCharacter: makes or extends a character from the selection. It takes a version and arguments for the
+// hierarchy flag and the clip type, follows the selection into the hierarchy when asked, and joins an existing
+// character that already holds the objects.
+proc int _accCanBeInCharacter(string $node)
+{
+    string $curves[];
+    catchQuiet($curves = `listConnections -type "animCurve" -source true -destination false -plugs true $node`);
+    if (size($curves) > 0)
+        return 1;
+    string $kind = "";
+    catchQuiet($kind = `nodeType $node`);
+    if ($kind == "" || $kind == "transform" || $kind == "mesh" || $kind == "nurbsCurve" ||
+        $kind == "nurbsSurface" || $kind == "locator")
+        return 0;
+    return 0;
+}
+
+global proc string autoCreateCharacter(string $version, string $args[])
+{
+    string $picked[] = `ls -selection`;
+    if (size($picked) == 0) {
+        error "Select the animated channels to put in a character.";
+        return "";
+    }
+    int $versionNo = (int)$version;
+    int $hierarchy = ($versionNo >= 2 && size($args) > 0) ? (int)$args[0] : 0;
+    string $clipType = ($versionNo >= 3 && size($args) > 1) ? $args[1] : "animation";
+    string $original[] = $picked;
+    if ($hierarchy)
+        catchQuiet(`select -hierarchy $picked`);
+
+    string $members[];
+    string $selection[] = `ls -selection`;
+    for ($node in $selection) {
+        if ($clipType != "animation" && $clipType != "all")
+            continue;
+        if (_accCanBeInCharacter($node))
+            $members[size($members)] = $node;
+    }
+    if ($hierarchy)
+        catchQuiet(`select -replace $original`);
+
+    string $existing = "";
+    string $characters[] = `ls -type "character"`;
+    for ($character in $characters) {
+        if (size($members) == 0)
+            continue;
+        int $member = 0;
+        catchQuiet($member = `character -isMember $character $members[0]`);
+        if ($member) {
+            if ($existing != "") {
+                error "The objects belong to more than one character.";
+                return "";
+            }
+            $existing = $character;
+        }
+    }
+
+    string $name = "";
+    if ($existing != "") {
+        $name = $existing;
+    } else {
+        if (size($members) == 0) {
+            error "The selection has no animated channels for a character.";
+            return "";
+        }
+        string $short[] = `ls -selection -shortNames`;
+        $name = ((size($short) > 0) ? $short[0] : "character") + "Ch";
+        catchQuiet($name = `character -name $name -empty`);
+        if ($name == "") {
+            error "The character could not be made.";
+            return "";
+        }
+    }
+    for ($member in $members) {
+        int $there = 0;
+        catchQuiet($there = `character -isMember $name $member`);
+        if (!$there)
+            catchQuiet(`character -edit -add $name $member`);
+    }
+    return $name;
+}

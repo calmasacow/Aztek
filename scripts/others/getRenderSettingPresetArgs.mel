@@ -1,0 +1,28 @@
+// getRenderSettingPresetArgs: the nodePreset arguments that save a renderer's common render globals and
+// resolution, leaving them to the shared tabs when the renderer is the software one.
+
+global proc string[] getRenderSettingPresetArgs(string $renderer)
+{
+	string $nodes[] = `renderer -query -globalsNodes $renderer`;
+	string $common = "renderAll imageFilePrefix imageFormat imfPluginKey animation extensionPadding "
+		+ "outFormatControl outFormatExt useMayaFileName useFrameExt putFrameBeforeExt periodInExt "
+		+ "renderVersion animationRange startFrame endFrame byFrameStep modifyExtension startExtension "
+		+ "byExtension enableDefaultLight preMel postMel preRenderLayerMel postRenderLayerMel preRenderMel "
+		+ "postRenderMel renderLayerEnable multiCamNamingMode bufferName";
+	string $resolution = "aspectLock lockDeviceAspectRatio width height imageSizeUnits dotsPerInch "
+		+ "pixelDensityUnits deviceAspectRatio pixelAspect";
+
+	string $args[];
+	for ($node in $nodes) {
+		string $arg = "";
+		if ($renderer != "mayaSoftware" && `objExists $node`) {
+			string $type = `nodeType $node`;
+			if ($type == "renderGlobals")
+				$arg = "-attributes \"" + $common + "\"";
+			else if ($type == "resolution")
+				$arg = "-attributes \"" + $resolution + "\"";
+		}
+		$args[size($args)] = $arg;
+	}
+	return $args;
+}

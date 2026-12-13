@@ -1,0 +1,93 @@
+// timeSlider: the time slider buttons, width and visibility state.
+
+global proc playButtonStart()
+{
+	catchQuiet(`currentTime 0`);
+}
+
+global proc playButtonStepBackward()
+{
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	catchQuiet(`currentTime ($time - 1)`);
+}
+
+global proc playButtonBackward()
+{
+	catchQuiet(`playbackOptions -playBackward true`);
+}
+
+global proc playButtonForward()
+{
+	catchQuiet(`playbackOptions -playForward true`);
+}
+
+global proc playButtonStepForward()
+{
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	catchQuiet(`currentTime ($time + 1)`);
+}
+
+global proc playButtonEnd()
+{
+	float $end = 0.0;
+	catchQuiet($end = `playbackOptions -query -maxTime`);
+	catchQuiet(`currentTime $end`);
+}
+
+global proc int playbackStateChanged()
+{
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	if (`textField -exists timeField`)
+		catchQuiet(`textField -edit -text ("" + $time) timeField`);
+	return 1;
+}
+
+global proc string createTimeSlider(string $parentLayout)
+{
+	if ($parentLayout != "")
+		setParent $parentLayout;
+	string $slider = `floatSlider -min 0 -max 100 -value 0 timeSliderControl`;
+	return $slider;
+}
+
+global proc string createTimeField(string $parentLayout)
+{
+	if ($parentLayout != "")
+		setParent $parentLayout;
+	string $field = `textField timeField`;
+	return $field;
+}
+
+global proc string createControlButtons(string $parentLayout)
+{
+	if ($parentLayout != "")
+		setParent $parentLayout;
+	string $buttons = `rowLayout`;
+	button -label "|<" -command "playButtonStart" playStartButton;
+	button -label "<" -command "playButtonStepBackward" playStepBackButton;
+	button -label "Play" -command "playButtonForward" playForwardButton;
+	button -label ">" -command "playButtonStepForward" playStepForwardButton;
+	button -label ">|" -command "playButtonEnd" playEndButton;
+	setParent ..;
+	return $buttons;
+}
+
+global proc int timesliderControlsPanelWidth()
+{
+	int $width = 0;
+	catchQuiet($width = `optionVar -query timeSliderControlsPanelWidth`);
+	if ($width <= 0)
+		$width = 320;
+	return $width;
+}
+
+global proc int timeSliderVisibilityStateChange(int $newState, string $layout)
+{
+	optionVar -intValue timeSliderVisible $newState;
+	if (`layout -exists $layout`)
+		catchQuiet(`layout -edit -visible $newState $layout`);
+	return $newState;
+}

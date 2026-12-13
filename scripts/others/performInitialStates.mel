@@ -1,0 +1,52 @@
+// performInitialStates: the Initial States option box, its callbacks and its action.
+
+proc initialStatesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Initial States" -intValue initialStatesAllSelected 1;
+}
+
+proc string initialStatesOptions()
+{
+	return " -allSelected " + (`optionVar -query initialStatesAllSelected`);
+}
+
+proc string initialStatesHelp()
+{
+	return "Initial States";
+}
+
+proc string initialStatesAssembleCmd()
+{
+	return "initialStates" + initialStatesOptions();
+}
+
+global proc initialStatesSetup(string $parent, int $forceFactorySettings)
+{
+	initialStatesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true initialStatesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query initialStatesAllSelected` initialStatesAllCB;
+	setParent ..;
+}
+
+global proc initialStatesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists initialStatesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 initialStatesAllCB`);
+		optionVar -intValue initialStatesAllSelected $all;
+	}
+}
+
+global proc string performInitialStates(int $action)
+{
+	initialStatesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = initialStatesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return initialStatesOptions();
+}

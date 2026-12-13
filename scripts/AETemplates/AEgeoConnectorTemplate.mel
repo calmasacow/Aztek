@@ -1,0 +1,44 @@
+// Geo-connector page: the contact fields, dimmed according to what the
+// connector drives.
+
+global proc disableAttrsForFluid(string $nodeName)
+{
+    int $fluid = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName sweptGeometry`)
+    {
+        string $dest[] = `connectionInfo -destinationFromSource ($nodeName + ".sweptGeometry")`;
+        for ($d in $dest)
+            if (`nodeType $d` == "fluidShape")
+                $fluid = 1;
+    }
+    editorTemplate -dimControl $nodeName "resilience" $fluid;
+    editorTemplate -dimControl $nodeName "friction" $fluid;
+}
+
+global proc disableOffsetForNonParticles(string $nodeName)
+{
+    int $particle = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName sweptGeometry`)
+    {
+        string $dest[] = `connectionInfo -destinationFromSource ($nodeName + ".sweptGeometry")`;
+        for ($d in $dest)
+            if (`nodeType $d` == "particle")
+                $particle = 1;
+    }
+    editorTemplate -dimControl $nodeName "offset" (!$particle);
+}
+
+global proc AEgeoConnectorTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Geo Connector Attributes" -collapse 0;
+        editorTemplate -addControl "tessellationFactor" "disableAttrsForFluid";
+        editorTemplate -addControl "resilience";
+        editorTemplate -addControl "friction";
+        editorTemplate -addControl "offset" "disableOffsetForNonParticles";
+    editorTemplate -endLayout;
+    for ($attr in {"currentTime", "nodeState", "caching", "inputForce"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

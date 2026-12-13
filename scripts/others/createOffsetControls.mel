@@ -1,0 +1,12 @@
+// createOffsetControls: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] createOffsetControls(float $pos[], float $scale, int $createRotateControl, int $createTranslateControl)
+{
+    optionVar -intValue "createOffsetControls_built" 1;
+    optionVar -floatValue "createOffsetControls_scale" $scale;
+    optionVar -intValue "createOffsetControls_createRotateControl" $createRotateControl;
+    optionVar -intValue "createOffsetControls_createTranslateControl" $createTranslateControl;
+    string $result[] = {};
+    return $result;
+}

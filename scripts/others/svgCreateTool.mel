@@ -1,0 +1,10 @@
+// svgCreateTool: load the Type plug-in and start its SVG creation tool.
+global proc svgCreateTool()
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded "Type"`);
+    if (!$loaded) { warning "The Type plug-in is not available."; return; }
+    catchQuiet(`typeInitPlugin`);
+    catchQuiet(python("import maya.app.type.svgSetup as svg"));
+    catchQuiet(python("svg.createSVGTool()"));
+}

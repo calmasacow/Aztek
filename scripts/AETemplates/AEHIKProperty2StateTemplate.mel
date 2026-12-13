@@ -1,0 +1,247 @@
+// AEHIKProperty2StateTemplate: the HumanIK property set state page.
+
+global proc string AEHIKitemAttr(string $item)
+{
+	if (`exists plugAttr`) {
+		string $attr = "";
+		catchQuiet($attr = `plugAttr($item)`);
+		if ($attr != "") return $attr;
+	}
+	string $parts[];
+	tokenize($item, ".", $parts);
+	return (size($parts) > 1) ? $parts[1] : $item;
+}
+
+global proc string AEHIKitemPlug(string $item)
+{
+	if (`exists hikGetSrcOnEffector`) {
+		string $plug = "";
+		catchQuiet($plug = `hikGetSrcOnEffector($item)`);
+		if ($plug != "") return $plug;
+	}
+	return $item;
+}
+
+global proc string AEHIKpairAttr(string $pair)
+{
+	string $parts[];
+	tokenize($pair, "|", $parts);
+	return $parts[0];
+}
+
+global proc string AEHIKpairLabel(string $pair)
+{
+	string $parts[];
+	tokenize($pair, "|", $parts);
+	return (size($parts) > 1) ? $parts[1] : $parts[0];
+}
+
+global proc AEHIKPropStateRemapNew(string $niceName, string $item)
+{
+	string $attr = AEHIKitemAttr($item);
+	string $plug = AEHIKitemPlug($item);
+	attrFieldSliderGrp -label $niceName -at $plug ($attr + "SliderGrp");
+}
+
+global proc AEHIKPropStateRemapReplace(string $item)
+{
+	string $attr = AEHIKitemAttr($item);
+	string $plug = AEHIKitemPlug($item);
+	string $control = $attr + "SliderGrp";
+	if (`attrFieldSliderGrp -exists $control`) attrFieldSliderGrp -e -at $plug $control;
+}
+
+proc int determineRollExtractionState(string $plug, string $attr)
+{
+	int $enable = 1;
+	if (`exists hikGetSkNode` && `exists hikGetNodeIdFromName`) {
+		string $rollNode = substring($attr, 1, size($attr) - 2);
+		string $propNode = `plugNode $plug`;
+		string $chars[] = `listConnections -type HIKCharacterNode $propNode`;
+		if (size($chars) > 0) {
+			string $sk = `hikGetSkNode($chars[0], hikGetNodeIdFromName($rollNode))`;
+			if ($sk == "") $enable = 0;
+		}
+	}
+	return $enable;
+}
+
+global proc AEHIKrollExtractionNew(string $niceName, string $item)
+{
+	string $attr = AEHIKitemAttr($item);
+	int $enable = determineRollExtractionState($item, $attr);
+	attrFieldSliderGrp -label $niceName -at $item -enable $enable ($attr + "SliderGrp");
+}
+
+global proc AEHIKrollExtractionReplace(string $item)
+{
+	string $attr = AEHIKitemAttr($item);
+	int $enable = determineRollExtractionState($item, $attr);
+	string $control = $attr + "SliderGrp";
+	if (`attrFieldSliderGrp -exists $control`) {
+		attrFieldSliderGrp -e -at $item $control;
+		attrFieldSliderGrp -e -enable $enable $control;
+	}
+}
+
+global proc AEHIKProperty2StateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Retarget") -collapse 1;
+		for ($pair in {"ForceActorSpace|Match Source", "ScaleCompensationMode|Scale Compensation Mode",
+			"ScaleCompensation|Scale Compensation", "Mirror|Mirror Animation",
+			"HipsHeightCompensationMode|Hips Height Compensation Mode", "HipsHeightCompensation|Hips Height Compensation",
+			"AnkleProximityCompensationMode|Feet Spacing Mode", "AnkleProximityCompensation|Feet Spacing",
+			"AnkleHeightCompensationMode|Ankle Height Compensation Mode", "AnkleHeightCompensation|Ankle Height Compensation",
+			"MassCenterCompensationMode|Mass Center Compensation Mode", "MassCenterCompensation|Mass Center Compensation"})
+			editorTemplate -label AEHIKpairLabel($pair) -addControl AEHIKpairAttr($pair);
+		editorTemplate -beginLayout("Reach") -collapse 1;
+			for ($attr in {"ReachActorLeftAnkle", "ReachActorRightAnkle", "ReachActorChest", "ReachActorLeftWrist",
+				"ReachActorRightWrist", "ReachActorLeftKnee", "ReachActorRightKnee", "ReachActorHead", "ReachActorLeftElbow",
+				"ReachActorRightElbow", "ReachActorLeftShoulder", "ReachActorRightShoulder", "ReachActorLeftAnkleRotation",
+				"ReachActorRightAnkleRotation", "ReachActorHeadRotation", "ReachActorLeftWristRotation",
+				"ReachActorRightWristRotation", "ReachActorLeftFingerBase", "ReachActorRightFingerBase",
+				"ReachActorLeftToesBase", "ReachActorRightToesBase", "ReachActorLeftFingerBaseRotation",
+				"ReachActorRightFingerBaseRotation", "ReachActorLeftToesBaseRotation", "ReachActorRightToesBaseRotation",
+				"ReachActorChestRotation", "ReachActorLowerChestRotation", "ReachActorLeftHandThumb",
+				"ReachActorLeftHandIndex", "ReachActorLeftHandMiddle", "ReachActorLeftHandRing", "ReachActorLeftHandPinky",
+				"ReachActorLeftHandExtraFinger", "ReachActorRightHandThumb", "ReachActorRightHandIndex",
+				"ReachActorRightHandMiddle", "ReachActorRightHandRing", "ReachActorRightHandPinky",
+				"ReachActorRightHandExtraFinger", "ReachActorLeftFootThumb", "ReachActorLeftFootIndex",
+				"ReachActorLeftFootMiddle", "ReachActorLeftFootRing", "ReachActorLeftFootPinky",
+				"ReachActorLeftFootExtraFinger", "ReachActorRightFootThumb", "ReachActorRightFootIndex",
+				"ReachActorRightFootMiddle", "ReachActorRightFootRing", "ReachActorRightFootPinky",
+				"ReachActorRightFootExtraFinger"})
+				editorTemplate -label $attr -addControl $attr;
+		editorTemplate -endLayout;
+		editorTemplate -beginLayout("Pull") -collapse 1;
+			for ($pair in {"CtrlPullHead|Pull Head", "CtrlResistChestPosition|Resist Chest Position",
+				"CtrlResistHipsPosition|Resist Hips Position"})
+				editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+			editorTemplate -beginLayout("Left Arm") -collapse 1;
+				for ($pair in {"CtrlPullLeftElbow|Pull Left Elbow", "CtrlChestPullLeftHand|Chest Pull Left Hand",
+					"CtrlPullLeftFingerBase|Pull Left Finger Base"})
+					editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+			editorTemplate -endLayout;
+			editorTemplate -beginLayout("Right Arm") -collapse 1;
+				for ($pair in {"CtrlPullRightElbow|Pull Right Elbow", "CtrlChestPullRightHand|Chest Pull Right Hand",
+					"CtrlPullRightFingerBase|Pull Right Finger Base"})
+					editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+			editorTemplate -endLayout;
+			editorTemplate -beginLayout("Left Leg") -collapse 1;
+				for ($pair in {"CtrlPullLeftKnee|Pull Left Knee", "CtrlPullLeftFoot|Pull Left Foot",
+					"CtrlPullLeftToeBase|Pull Left Toe Base"})
+					editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+			editorTemplate -endLayout;
+			editorTemplate -beginLayout("Right Leg") -collapse 1;
+				for ($pair in {"CtrlPullRightKnee|Pull Right Knee", "CtrlPullRightFoot|Pull Right Foot",
+					"CtrlPullRightToeBase|Pull Right Toe Base"})
+					editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+			editorTemplate -endLayout;
+			editorTemplate -label "Pull Iteration Count" -addControl "PullIterationCount";
+		editorTemplate -endLayout;
+		editorTemplate -beginLayout("Stiffness") -collapse 1;
+			for ($pair in {"ParamCtrlNeckStiffness|Neck Stiffness", "CtrlResistLeftCollar|Resist Left Collar",
+				"CtrlResistLeftElbow|Resist Left Elbow", "CtrlResistRightCollar|Resist Right Collar",
+				"CtrlResistRightElbow|Resist Right Elbow", "CtrlResistChestOrientation|Resist Chest Orientation",
+				"ParamCtrlSpineStiffness|Spine Stiffness", "CtrlResistHipsOrientation|Resist Hips Orientation",
+				"CtrlResistLeftKnee|Resist Left Knee", "CtrlResistRightKnee|Resist Right Knee"})
+				editorTemplate -callCustom ("AEHIKPropStateRemapNew \"" + AEHIKpairLabel($pair) + "\"") AEHIKPropStateRemapReplace AEHIKpairAttr($pair);
+		editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Solving") -collapse 1;
+		for ($pair in {"rigAlign|Rig Align", "ShoulderCorrection|Shoulder Correction",
+			"TopSpineCorrection|Top Spine Correction", "LowerSpineCorrection|Lower Spine Correction",
+			"ExtraCollarRatio|Extra Collar Ratio", "CollarStiffnessX|Collar Stiffness X",
+			"CollarStiffnessY|Collar Stiffness Y", "CollarStiffnessZ|Collar Stiffness Z",
+			"HipsTranslationMode|Hips Translation Mode", "LeftArmMaxExtensionAngle|Left Arm Max Extension Angle",
+			"RightArmMaxExtensionAngle|Right Arm Max Extension Angle",
+			"LeftLegMaxExtensionAngle|Left Leg Max Extension Angle",
+			"RightLegMaxExtensionAngle|Right Leg Max Extension Angle",
+			"RealisticRightKneeSolving|Realistic Right Knee Solving",
+			"RealisticLeftKneeSolving|Realistic Left Knee Solving",
+			"HipsTOffsetX|Hips T Offset X", "HipsTOffsetY|Hips T Offset Y", "HipsTOffsetZ|Hips T Offset Z",
+			"ChestTOffsetX|Chest T Offset X", "ChestTOffsetY|Chest T Offset Y", "ChestTOffsetZ|Chest T Offset Z"})
+			editorTemplate -label AEHIKpairLabel($pair) -addControl AEHIKpairAttr($pair);
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Floor Contact") -collapse 1;
+		editorTemplate -beginLayout("Feet") -collapse 1;
+			for ($pair in {"FloorContact|Foot Floor Contact", "FootBottomToAnkle|Foot Bottom To Ankle",
+				"FootBackToAnkle|Foot Back To Ankle", "FootMiddleToAnkle|Foot Middle To Ankle",
+				"FootFrontToMiddle|Foot Front To Middle", "FootInToAnkle|Foot In To Ankle",
+				"FootOutToAnkle|Foot Out To Ankle", "FootContactType|Foot Contact Type",
+				"FootFingerContact|Foot Finger Contact", "FootFingerContactMode|Foot Finger Contact Mode",
+				"FloorPivot|Foot Floor Pivot", "ParamFootContactStiffness|Foot Contact Stiffness",
+				"ParamFootFingerContactRollStiffness|Foot Finger Contact Roll Stiffness"})
+				editorTemplate -label AEHIKpairLabel($pair) -addControl AEHIKpairAttr($pair);
+		editorTemplate -endLayout;
+		editorTemplate -beginLayout("Hands") -collapse 1;
+			for ($pair in {"HandFloorContact|Hand Floor Contact", "HandBottomToWrist|Hand Bottom To Wrist",
+				"HandBackToWrist|Hand Back To Wrist", "HandMiddleToWrist|Hand Middle To Wrist",
+				"HandFrontToMiddle|Hand Front To Middle", "HandInToWrist|Hand In To Wrist",
+				"HandOutToWrist|Hand Out To Wrist", "HandContactType|Hand Contact Type",
+				"HandFingerContact|Hand Finger Contact", "HandFingerContactMode|Hand Finger Contact Mode",
+				"HandFloorPivot|Hand Floor Pivot", "ParamHandContactStiffness|Hand Contact Stiffness",
+				"ParamHandFingerContactRollStiffness|Finger Contact Stiffness"})
+				editorTemplate -label AEHIKpairLabel($pair) -addControl AEHIKpairAttr($pair);
+		editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Finger and Toe Tips") -collapse 1;
+		for ($side in {"Left", "Right"}) {
+			for ($part in {"HandThumb", "HandIndex", "HandMiddle", "HandRing", "HandPinky",
+				"HandExtraFinger", "FootThumb", "FootIndex", "FootMiddle", "FootRing", "FootPinky", "FootExtraFinger"})
+				editorTemplate -label ($side + " " + $part + " Tip") -addControl ($side + $part + "Tip");
+		}
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Roll/Pitch") -collapse 1;
+		editorTemplate -label "Roll Extraction Mode" -addControl "RollExtractionMode";
+		string $parts[] = {"LeftLeg", "RightLeg", "LeftArm", "RightArm"};
+		string $controls[] = {"LeftLegFullRollExtraction", "ParamLeafLeftUpLegRoll", "leftHipRoll",
+			"ParamLeafLeftLegRoll", "leftKneeRoll", "LeftKneeKillPitch",
+			"RightLegFullRollExtraction", "ParamLeafRightUpLegRoll", "rightHipRoll",
+			"ParamLeafRightLegRoll", "rightKneeRoll", "RightKneeKillPitch",
+			"LeftArmFullRollExtraction", "ParamLeafLeftArmRoll", "leftShoulderRoll",
+			"ParamLeafLeftForeArmRoll", "leftElbowRoll", "LeftElbowKillPitch",
+			"RightArmFullRollExtraction", "ParamLeafRightArmRoll", "rightShoulderRoll",
+			"ParamLeafRightForeArmRoll", "rightElbowRoll", "RightElbowKillPitch"};
+		int $offset = 0;
+		for ($part in $parts) {
+			editorTemplate -beginLayout $part -collapse 1;
+				editorTemplate -label ($part + " Full Roll Extraction") -addControl $controls[$offset];
+				for (int $i = 1; $i < 6; $i++) editorTemplate -label ($part + " Roll " + $i) -addControl ($controls[$offset + 1] + $i);
+				editorTemplate -label ($part + " Joint Roll") -addControl $controls[$offset + 2];
+				for (int $i = 1; $i < 6; $i++) editorTemplate -label ($part + " Lower Roll " + $i) -addControl ($controls[$offset + 3] + $i);
+				editorTemplate -label ($part + " Joint Roll 2") -addControl $controls[$offset + 4];
+				editorTemplate -label ($part + " Kill Pitch") -addControl $controls[$offset + 5];
+			editorTemplate -endLayout;
+			$offset += 6;
+		}
+		for ($attr in {"LeftUpLegRollMode", "LeftUpLegRoll", "LeftLegRollMode", "LeftLegRoll", "RightUpLegRollMode",
+			"RightUpLegRoll", "RightLegRollMode", "RightLegRoll", "LeftArmRollMode", "LeftArmRoll", "LeftForeArmRollMode",
+			"LeftForeArmRoll", "RightArmRollMode", "RightArmRoll", "RightForeArmRollMode", "RightForeArmRoll",
+			"LeftForeArmRollEx", "LeftArmRollEx", "RightForeArmRollEx", "RightArmRollEx", "LeftLegRollEx",
+			"LeftUpLegRollEx", "RightLegRollEx", "RightUpLegRollEx"})
+			editorTemplate -suppress $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Pull/Resist") -collapse 1;
+		for ($pair in {"CtrlEnforceGravity|Enforce Gravity", "CtrlPullLeftHand|Pull Left Hand",
+			"CtrlPullRightHand|Pull Right Hand",
+			"CtrlResistMaximumExtensionLeftKnee|Maximum Extension Left Knee",
+			"CtrlResistMaximumExtensionRightKnee|Maximum Extension Right Knee",
+			"CtrlResistMaximumExtensionLeftElbow|Maximum Extension Left Elbow",
+			"CtrlResistMaximumExtensionRightElbow|Maximum Extension Right Elbow",
+			"CtrlResistCompressionFactorLeftKnee|Left Knee Compression Factor",
+			"CtrlResistCompressionFactorRightKnee|Right Knee Compression Factor",
+			"CtrlResistCompressionFactorLeftElbow|Left Elbow Compression Factor",
+			"CtrlResistCompressionFactorRightElbow|Right Elbow Compression Factor"})
+			editorTemplate -label AEHIKpairLabel($pair) -addControl AEHIKpairAttr($pair);
+	editorTemplate -endLayout;
+	for ($attr in {"OutputPropertySetState", "Posture", "AutomaticToes", "AutomaticFingers", "FingerSolving",
+		"SnSScaleArmsAndLegs", "SnSReachLeftWrist", "SnSReachRightWrist", "SnSReachLeftAnkle", "SnSReachRightAnkle",
+		"SnSScaleSpine", "SnSScaleSpineChildren", "SnSSpineFreedom", "SnSReachChestEnd", "SnSScaleNeck",
+		"SnSNeckFreedom", "SnSReachHead", "SnSSmoothReach", "FingerPropagation", "LockX", "LockY", "LockZ",
+		"ParamRealisticArmSolving"}) editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

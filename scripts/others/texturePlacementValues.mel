@@ -1,0 +1,14 @@
+// texturePlacementValues: show the placement tool's label-mapping mode.
+global proc texturePlacementValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "texturePlacement.png", "NURBSTexturePlacementTool")`);
+    if (`radioButtonGrp -exists texturePlacementModify`) {
+        int $lm = 0;
+        catchQuiet($lm = `texturePlacementContext -q -labelMapping $toolName`);
+        radioButtonGrp -e -select ($lm + 1)
+            -on1 ("texturePlacementContext -e -labelMapping off " + $toolName)
+            -on2 ("texturePlacementContext -e -labelMapping on " + $toolName) texturePlacementModify;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("texturePlacement")`);
+}

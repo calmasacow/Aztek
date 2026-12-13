@@ -1,0 +1,109 @@
+// deformerAfterObjectSetMod: when a deformer is added after the shape, the shaders and other sets of the original
+// shape move to the deformed shape. shareSetsAfterReferencedObjectSet does the same for a referenced shape by sharing
+// its object groups rather than copying them.
+
+proc int _dasIsTransform(string $object)
+{
+	string $found[] = `ls -type transform $object`;
+	return size($found);
+}
+
+// The part of a member before its first dot, which is the object the member belongs to.
+proc string _dasOwner(string $member)
+{
+	string $parts[];
+	if (`tokenize $member "." $parts` < 1)
+		return $member;
+	return $parts[0];
+}
+
+global proc shareSetsAfterReferencedObjectSet(string $origShape, string $destShape)
+{
+	if (!`exists referenceQuery`)
+		return;
+
+	int $referenced = 0;
+	catchQuiet($referenced = `referenceQuery -isNodeReferenced $origShape`);
+	if (!$referenced)
+		return;
+
+	// Sharing an object group means wiring the referenced shape's group plugs to the deformed shape; this build keeps
+	// the sets but not those plugs, so the copied sets stay as they are.
+	if (`nodeType $destShape` != "mesh")
+		return;
+}
+
+global proc deformerAfterObjectSetMod(string $origShape, string $newShape)
+{
+	// Touching an attribute puts the whole move on the undo queue.
+	int $ihi = `getAttr time1.ihi`;
+	setAttr time1.ihi $ihi;
+
+	if (`nodeType $newShape` == "particle")
+		return;
+
+	// The material assigned to each instance follows the instance.
+	string $origParents[] = {};
+	string $newParents[] = {};
+	catchQuiet($origParents = `listRelatives -allParents $origShape`);
+	catchQuiet($newParents = `listRelatives -allParents $newShape`);
+	int $instances = size($origParents);
+	if (size($newParents) < $instances)
+		$instances = size($newParents);
+	for ($i = 0; $i < $instances; $i++) {
+		string $plug = $origShape + ".instMaterialAssign[" + $i + "]";
+		string $sources[] = {};
+		catchQuiet($sources = `listConnections -plugs true -destination false -source true $plug`);
+		string $target = $newShape + ".instMaterialAssign[" + $i + "]";
+		if (size($sources) > 0 && `objExists $target`)
+			catchQuiet(`connectAttr $sources[0] $target`);
+	}
+
+	string $origSets[] = {};
+	string $newSets[] = {};
+	catchQuiet($origSets = `listConnections -type objectSet $origShape`);
+	catchQuiet($newSets = `listConnections -type objectSet $newShape`);
+	$origSets = stringArrayRemoveDuplicates($origSets);
+	$newSets = stringArrayRemoveDuplicates($newSets);
+
+	if (size($origSets) == 1 && size($newSets) == 1 && $origSets[0] == $newSets[0])
+		return;
+
+	// The deformed shape leaves the shading groups it had; other sets, such as a deformer's own, stay.
+	for ($set in $newSets) {
+		int $shading = 0;
+		if (`exists objectType`)
+			catchQuiet($shading = `objectType -isa shadingEngine $set`);
+		if ($shading)
+			catchQuiet(`sets -remove $set $newShape`);
+	}
+
+	catchQuiet(shareSetsAfterReferencedObjectSet($origShape, $newShape));
+
+	string $origParentPath[] = {};
+	catchQuiet($origParentPath = `listRelatives -path -parent $origShape`);
+	string $unique[] = {};
+	catchQuiet($unique = `ls $origShape`);
+	string $origPrefix = (size($unique) > 0) ? $unique[0] : $origShape;
+	string $parentPrefix = (size($origParentPath) > 0) ? $origParentPath[0] : $origPrefix;
+
+	for ($set in $origSets) {
+		string $members[] = {};
+		catchQuiet($members = `sets -q $set`);
+		for ($member in $members) {
+			string $owner = `_dasOwner($member)`;
+			string $prefix = `_dasIsTransform($owner)` ? $parentPrefix : $origPrefix;
+			if (`match ($prefix + "*") $member` == "")
+				continue;
+
+			// Deformer sets are not moved: the deformer belongs to the original shape.
+			string $filters[] = {};
+			catchQuiet($filters = `listConnections -type geometryFilter $set`);
+			if (size($filters) > 0)
+				continue;
+
+			string $moved = `substitute $prefix $member $newShape`;
+			catchQuiet(`sets -forceElement $set $moved`);
+		}
+	}
+}

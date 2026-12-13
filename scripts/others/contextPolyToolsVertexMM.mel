@@ -1,0 +1,58 @@
+// contextPolyToolsVertexMM: the vertex marking menu: extrude, chamfer, delete, normals, merge, average, multi-cut,
+// paint select, crease, connect, detach, transform, circularize, reorder, colour and display.
+
+global proc contextPolyToolsVertexMM()
+{
+	int $mtk = 0;
+	catchQuiet($mtk = `pluginInfo -query -loaded "modelingToolkit"`);
+	menuItem -label "Extrude Vertex" -command "performPolyExtrude 0" -radialPosition "S" -enableCommandRepeat true -image "polyExtrudeVertex.png";
+	menuItem -label "Extrude Vertex Options" -command "performPolyExtrude 1" -optionBox true -radialPosition "S" -enableCommandRepeat true;
+	menuItem -label "Chamfer Vertex" -command "ChamferVertex" -radialPosition "E" -enableCommandRepeat true -image "polyChamfer.png";
+	menuItem -label "Chamfer Vertex Options" -command "ChamferVertexOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+	menuItem -label "Delete Vertex" -command "DeleteVertex" -radialPosition "SW" -enableCommandRepeat true -image "polyDelVertex.png";
+	menuItem -label "Vertex Normals" -subMenu true -radialPosition "SE" -allowOptionBoxes true;
+		menuItem -label "Toggle Vertex Normal Display" -command "polyOptions -render -points -displayNormal on" -radialPosition "S" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Average Normals" -command "AveragePolygonNormals" -radialPosition "NE" -enableCommandRepeat true -image "polyNormalAverage.png";
+		menuItem -label "Average Normals Options" -command "AveragePolygonNormalsOptions" -optionBox true -radialPosition "NE" -enableCommandRepeat true;
+		menuItem -label "Vertex Normal Edit Tool" -command "PolygonNormalEditTool" -radialPosition "E" -enableCommandRepeat true -image "vertexNormalEdit.png";
+		menuItem -label "Set Normals to Face" -command "SetToFaceNormals" -radialPosition "SE" -enableCommandRepeat true -image "polyNormalSetToFace.png";
+		menuItem -label "Set Normals to Face Options" -command "SetToFaceNormalsOptions" -optionBox true -radialPosition "SE" -enableCommandRepeat true;
+		setParent -menu ..;
+	menuItem -label "Merge Vertices" -subMenu true -radialPosition "N" -allowOptionBoxes true;
+		menuItem -label "Merge Vertices" -command "performPolyMerge 0" -radialPosition "NE" -enableCommandRepeat true -image "polyMergeVertex.png";
+		menuItem -label "Merge Vertices Options" -command "performPolyMerge 1" -optionBox true -radialPosition "NE" -enableCommandRepeat true;
+		menuItem -label "Merge Vertices to Center" -command "MergeToCenter" -radialPosition "N" -enableCommandRepeat true;
+		menuItem -label "Merge Vertex Tool" -image "weld_NEX32.png" -radialPosition "S" -command "MergeVertexTool";
+		menuItem -optionBox true -image "weld_NEX32.png" -radialPosition "S" -command "MergeVertexToolOptions";
+		setParent -menu ..;
+	menuItem -label "Average Vertices" -command "AverageVertex" -radialPosition "NE" -enableCommandRepeat true -image "polyAverageVertex.png";
+	menuItem -version "2015" -label "Multi-Cut Tool" -command "dR_multiCutTool" -enable ($mtk != 0) -radialPosition "W" -allowOptionBoxes true;
+	menuItem -label "Multi-Cut Tool Options" -command "dR_multiCutTool; toolPropertyWindow;" -optionBox true -radialPosition "W" -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -label "Paint Select Vertices" -command "ArtPaintSelectTool" -radialPosition "NW" -enableCommandRepeat true -image "artSelect.png";
+	menuItem -label "Crease Tool" -command "PolyCreaseTool" -enableCommandRepeat true -image "polyCrease.png";
+	menuItem -label "Crease Tool Options" -command "PolyCreaseToolOptions" -optionBox true -enableCommandRepeat true -image "polyCrease.png";
+	menuItem -label "Connect Components" -image "polyConnectComponents.png" -enableCommandRepeat true -command "ConnectComponents";
+	menuItem -optionBox true -label "Connect Components Options" -image "polyConnectComponents.png" -enableCommandRepeat true -command "ConnectComponentsOptions";
+	menuItem -label "Detach" -image "polySplitVertex.png" -enableCommandRepeat true -command "DetachComponent";
+	menuItem -label "Transform Component" -command "MovePolygonComponent" -enableCommandRepeat true;
+	menuItem -label "Transform Component Options" -command "MovePolygonComponentOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -version "2015" -label "Connect Tool" -command "dR_connectTool" -enable ($mtk != 0);
+	menuItem -label "Connect Tool Options" -command "dR_connectTool; toolPropertyWindow;" -optionBox true -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -divider true;
+	menuItem -version "2018" -label "Circularize" -image "polyCircularize.png" -command "PolyCircularize";
+	menuItem -label "Circularize Options" -command "PolyCircularizeOptions" -optionBox true -enableCommandRepeat true;
+	if (`pluginInfo -query -loaded "meshReorder"`) {
+		menuItem -version "2017" -label "Reorder Vertex" -command "ReorderVertex" -enableCommandRepeat true -image "reorderIDs.png";
+		menuItem -divider true;
+	}
+	menuItem -label "Apply Color" -command "PolygonApplyColor" -enableCommandRepeat true -image "polyApplyColor.png";
+	menuItem -label "Apply Color Options" -command "PolygonApplyColorOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -divider true;
+	menuItem -label "Polygon Display" -subMenu true -allowOptionBoxes true;
+		menuItem -label "Toggle Backface Culling" -command "int $cond[1]=`polyOptions -query -backFaceCulling`; if ($cond[0]) polyOptions -backFaceCulling off; else polyOptions -backFaceCulling on;" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -divider true;
+		menuItem -label "Toggle Vertices" -command "polyOptions -render -displayVertex 1" -enableCommandRepeat true -image "menuIconDisplay.png";
+		menuItem -label "Toggle Vertex Normals" -command "polyOptions -render -points -displayNormal on" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Toggle Vertex Numbers" -command "polyOptions -activeObjects -render -displayNumbers 1" -enableCommandRepeat true -image "menuIconDisplay.png";
+		setParent -menu ..;
+}

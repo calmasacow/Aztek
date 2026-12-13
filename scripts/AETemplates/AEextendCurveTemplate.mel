@@ -1,0 +1,45 @@
+// AEextendCurveTemplate: the extendCurve history and method rows.
+
+global proc extendCurveMethodControls(string $nodeName)
+{
+	int $value = `getAttr ($nodeName + ".extendMethod")`;
+	if ($value == 0) {
+		editorTemplate -dimControl $nodeName "extensionType" false;
+		editorTemplate -dimControl $nodeName "distance" false;
+		editorTemplate -dimControl $nodeName "inputPoint" true;
+	} else if ($value == 1) {
+		editorTemplate -dimControl $nodeName "extensionType" false;
+		editorTemplate -dimControl $nodeName "distance" true;
+		editorTemplate -dimControl $nodeName "inputPoint" true;
+	} else {
+		editorTemplate -dimControl $nodeName "extensionType" true;
+		editorTemplate -dimControl $nodeName "distance" true;
+		editorTemplate -dimControl $nodeName "inputPoint" false;
+	}
+}
+
+global proc extendCurveJoinControls(string $nodeName)
+{
+	int $join = `getAttr ($nodeName + ".join")`;
+	editorTemplate -dimControl $nodeName "removeMultipleKnots" ($join == 0);
+}
+
+global proc AEextendCurveTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Extend Curve History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Curve\"" "AEinputReplace \"Input Curve\"" "inputCurve";
+	editorTemplate -addControl "extendMethod" "extendCurveMethodControls";
+	editorTemplate -addControl "extensionType";
+	editorTemplate -addControl "distance";
+	editorTemplate -addControl "inputPoint";
+	editorTemplate -addControl "start";
+	editorTemplate -addControl "removeMultipleKnots";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "join" "extendCurveJoinControls";
+	editorTemplate -suppress "inputCurve2";
+	editorTemplate -suppress "inputSurface";
+}

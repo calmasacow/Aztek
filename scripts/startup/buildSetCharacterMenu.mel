@@ -1,0 +1,14 @@
+// Character set menu.
+
+global proc buildSetCharacterMenu(string $menu)
+{
+    if (!`menu -exists $menu`)
+        return;
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    string $sets[] = `ls -type character`;
+    for ($set in $sets)
+        menuItem -label $set -command ("character -edit -select " + $set);
+    menuItem -divider true;
+    menuItem -label "Create Character Set" -command "character -create";
+}

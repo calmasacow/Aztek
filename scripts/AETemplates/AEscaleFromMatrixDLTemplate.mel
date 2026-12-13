@@ -1,0 +1,11 @@
+// AEscaleFromMatrixDLTemplate: Attribute Editor page.
+global proc AEscaleFromMatrixDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Scale From Matrix", {"input"});
+} else {
+    editorTemplate -beginLayout "Scale From Matrix" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

@@ -1,0 +1,5 @@
+// AEnegateTemplate: the Attribute Editor page of the AEnegateTemplate node, built from the shared page helper.
+global proc AEnegateTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "knegate", {"input"});
+}

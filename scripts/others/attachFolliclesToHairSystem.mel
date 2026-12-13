@@ -1,0 +1,31 @@
+// attachFolliclesToHairSystem: puts each follicle's hair output on the hair system at the first free input, and records
+// which constraint each one came from.
+global proc attachFolliclesToHairSystem(string $hsys, string $follicles[])
+{
+    if (size($follicles) == 0)
+        return;
+    if (!`objExists $hsys`) {
+        warning ("There is no hair system named " + $hsys + ".");
+        return;
+    }
+    int $index = 0;
+    catchQuiet($index = `getAttr -size ($hsys + ".inputHair")`);
+    int $made = 0;
+    for ($follicle in $follicles) {
+        string $shape = $follicle;
+        string $shapes[] = `listRelatives -shapes $follicle`;
+        if (size($shapes) > 0)
+            $shape = $shapes[0];
+        string $plug = $shape + ".outHair";
+        string $already[];
+        catchQuiet($already = `listConnections -source false -destination true -plugs true $plug`);
+        if (size($already) > 0)
+            continue;
+        catchQuiet(`connectAttr $plug ($hsys + ".inputHair[" + $index + "]")`);
+        optionVar -stringValue ("hairFollicleSystem_" + $follicle) $hsys;
+        $index++;
+        $made++;
+    }
+    if ($made == 0)
+        warning "No follicle was free to put on the hair system.";
+}

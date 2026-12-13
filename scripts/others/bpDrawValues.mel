@@ -1,0 +1,7 @@
+// Refresh the paint-effect draw sheet.
+
+global proc bpDrawValues(string $toolName)
+{
+    if (`exists bpUpdateValues`)
+        bpUpdateValues("bpDraw", $toolName);
+}

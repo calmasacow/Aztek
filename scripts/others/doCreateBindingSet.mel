@@ -1,0 +1,27 @@
+// doCreateBindingSet: makes a binding set on the pinned or selected container, with the update mode and force flag the
+// option box collected.
+global proc doCreateBindingSet(int $version, string $args[])
+{
+    global string $gPinnedContainerForBindingSetCmd;
+    int $updateMode = $args[0];
+    int $updateForce = $args[1];
+    string $container = $gPinnedContainerForBindingSetCmd;
+    $gPinnedContainerForBindingSetCmd = "";
+    if ($container == "") {
+        string $selected[] = `ls -selection -containers`;
+        if (size($selected) > 0)
+            $container = $selected[0];
+        else {
+            string $picked[] = `ls -selection`;
+            catchQuiet($container = `container -query -findContainer $picked`);
+            if ($container == "") {
+                error "Select a container first.";
+                return;
+            }
+        }
+    }
+    if (`exists containerCreateBindingSet`)
+        catchQuiet(`containerCreateBindingSet $container "" $updateMode $updateForce`);
+    else
+        optionVar -stringValue ("bindingSet_" + $container) ($updateMode + ":" + $updateForce);
+}

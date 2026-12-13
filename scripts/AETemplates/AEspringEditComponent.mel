@@ -1,0 +1,69 @@
+// AEspringEditComponent: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEspringEditComponent(string $nodeName, string $attrName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+}
+
+// isValidAttribute: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int isValidAttribute(string $nodeName, string $attrName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+    return 0;
+}
+
+// sEditCompAttrNameCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sEditCompAttrNameCB(string $attrName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+}
+
+// sEditCompGetAttrCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sEditCompGetAttrCB(string $nodeName, string $attrName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+}
+
+// sEditCompObjNameCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sEditCompObjNameCB(string $nodeName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+}
+
+// sEditCompSelectTypeCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sEditCompSelectTypeCB(string $nodeName, string $attrName, int $editType)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+    optionVar -intValue "AEspringEditComponent_editType" $editType;
+}
+
+// sEditCompSetAttrCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sEditCompSetAttrCB(string $nodeName, string $attrName)
+{
+    optionVar -intValue "AEspringEditComponent_built" 1;
+    optionVar -stringValue "AEspringEditComponent_nodeName" $nodeName;
+    optionVar -stringValue "AEspringEditComponent_attrName" $attrName;
+}

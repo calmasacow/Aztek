@@ -1,0 +1,38 @@
+// setComponentPickMask: turns on or off one group of component pick-mask buttons.
+
+global proc setComponentPickMask(string $maskType, int $state)
+{
+	string $flags[];
+	int $objectMode = 0;
+	catchQuiet($objectMode = `selectMode -query -object`);
+	string $prefix = $objectMode ? "selectType -ocm" : "selectType";
+	if ($maskType == "All") {
+		catchQuiet(`eval($prefix + " -allComponents " + $state)`);
+		string $buttons[] = { "compSelPointBtn", "compSelParmPointBtn", "compSelLineBtn",
+			"compSelFaceBtn", "compSelHullBtn", "compSelPivotBtn", "compSelHandleBtn" };
+		for ($button in $buttons)
+			catchQuiet(`iconTextCheckBox -edit -value $state $button`);
+		return;
+	} else if ($maskType == "Point")
+		$flags = { "cv", "polymeshVertex", "subdivMeshPoint", "latticePoint", "particle" };
+	else if ($maskType == "ParmPoint")
+		$flags = { "editPoint", "curveParameterPoint", "surfaceParameterPoint", "subdivMeshUV", "polymeshUV" };
+	else if ($maskType == "Line")
+		$flags = { "isoparm", "surfaceEdge", "polymeshEdge", "subdivMeshEdge", "springComponent" };
+	else if ($maskType == "Facet")
+		$flags = { "surfaceFace", "subdivMeshFace", "facet" };
+	else if ($maskType == "Hull")
+		$flags = { "hull" };
+	else if ($maskType == "Pivot")
+		$flags = { "rotatePivot", "scalePivot", "jointPivot" };
+	else if ($maskType == "Marker")
+		$flags = { "selectHandle" };
+	else if ($maskType == "Other")
+		$flags = { "imagePlane", "localRotationAxis" };
+	else
+		return;
+	string $command = $prefix;
+	for ($flag in $flags)
+		$command += " -" + $flag + " " + $state;
+	catchQuiet(`eval($command)`);
+}

@@ -1,0 +1,55 @@
+// createPolyConeValues: fills the createPolyConeCtx tool property sheet from its context.
+
+global proc createPolyConeValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyConeCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyConeCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyConeCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyConeCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyConeAxis`)
+		optionMenuGrp -edit -select $axis polyConeAxis;
+	if (`optionMenuGrp -exists polyConeUVSet`)
+		optionMenuGrp -edit -select $createUVs polyConeUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+// changeConeAxisSetting: sends one createPolyConeCtx setting change from the tool sheet to its context.
+
+global proc changeConeAxisSetting(string $toolName)
+{
+	if (true) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyConeAxis`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyConeAxis`);
+		catchQuiet(`createPolyConeCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyConeAxis`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyConeAxis`);
+		catchQuiet(`createPolyConeCtx -edit -createUVs $uv $toolName`);
+	}
+}
+
+// changeConeUVSettings: sends one createPolyConeCtx setting change from the tool sheet to its context.
+
+global proc changeConeUVSettings(string $toolName)
+{
+	if (false) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyConeUVSet`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyConeUVSet`);
+		catchQuiet(`createPolyConeCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyConeUVSet`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyConeUVSet`);
+		catchQuiet(`createPolyConeCtx -edit -createUVs $uv $toolName`);
+	}
+}

@@ -1,0 +1,8 @@
+// AEnonExtendedLightShapeNodeTemplate: the shadow, depth-map and ambient sections of an extended light.
+
+global proc AEnonExtendedLightShapeNodeTemplate(string $nodeName)
+{
+	AEtCall("AEnonExtendedLightShapeShadowAttr", $nodeName);
+	AEtCall("AEnonExtendedLightShapeDepthMapAttr", $nodeName);
+	AEnonAmbientLightShapeNodeTemplate($nodeName);
+}

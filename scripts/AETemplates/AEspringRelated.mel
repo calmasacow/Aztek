@@ -1,0 +1,10 @@
+// AEspringRelated: the active dynamics global and the spring node, for navigation.
+global proc string[] AEspringRelated(string $node)
+{
+    string $related[];
+    string $globals[] = `ls -type dynGlobals`;
+    if (size($globals) > 0)
+        $related[size($related)] = `dynGlobals -query -active`;
+    $related[size($related)] = $node;
+    return $related;
+}

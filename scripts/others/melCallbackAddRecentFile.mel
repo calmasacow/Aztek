@@ -1,0 +1,7 @@
+// melCallbackAddRecentFile: the callback a MEL file choice runs when it is added to the recent list.
+
+global proc melCallbackAddRecentFile(string $theFile)
+{
+	if (`exists addRecentFile` && $theFile != "")
+		catchQuiet(`addRecentFile $theFile`);
+}

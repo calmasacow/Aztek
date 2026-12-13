@@ -1,0 +1,82 @@
+// transplantHair: moves or copies hair follicles from one hair system onto another object. Aztek has no hair
+// systems, so the selection checks are kept and the transplant is refused.
+
+proc string hsysParent(string $hairSystem)
+{
+	string $type = `nodeType $hairSystem`;
+	if ($type == "transform")
+		return $hairSystem;
+	if ($type == "hairSystem") {
+		string $transforms[] = `listTransforms $hairSystem`;
+		return size($transforms) > 0 ? $transforms[0] : "";
+	}
+	warning ("The node " + $hairSystem + " is not a hair system.");
+	return "";
+}
+
+proc float convertToCmFactor()
+{
+	string $unit = "";
+	catchQuiet($unit = `currentUnit -query -linear`);
+	if ($unit == "mm")
+		return 0.1;
+	if ($unit == "cm")
+		return 1.0;
+	if ($unit == "m")
+		return 100.0;
+	if ($unit == "in")
+		return 2.54;
+	if ($unit == "ft")
+		return 30.48;
+	if ($unit == "yd")
+		return 91.44;
+	return 1.0;
+}
+
+proc string copyHairSystem(string $hairSystem)
+{
+	string $parent = hsysParent($hairSystem);
+	if ($parent == "")
+		return "";
+	string $copies[] = {};
+	catchQuiet($copies = `duplicate -name ($parent + "_tp") $parent`);
+	if (size($copies) == 0)
+		return "";
+	string $shapes[] = `ls -shapes -dag $copies[0]`;
+	return size($shapes) > 0 ? $shapes[0] : "";
+}
+
+proc string copyFollicle(string $follicle, string $hairSystem, string $follicleHairSystem,
+	string $hairSystemGroup, string $hairSystemOutGroup, int $endIndex[])
+{
+	return "";
+}
+
+proc int isConnectedToNucleus(string $hairSystem)
+{
+	return 0;
+}
+
+proc int doTransplant(string $follicles[], string $targetObject, int $doClosest, int $doCopy,
+	string $destinationHairSystem, string $sourceHairSystem)
+{
+	if ($targetObject == "" || !`objExists $targetObject`) {
+		warning ("The target " + $targetObject + " does not exist.");
+		return 0;
+	}
+	return 0;
+}
+
+global proc transplantHair(int $method, int $doCopy)
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) < 2) {
+		warning "Select a hair system and a target object.";
+		return;
+	}
+	string $hairSystem = $selection[0];
+	string $target = $selection[size($selection) - 1];
+	int $closest = $method == 2;
+	if (!doTransplant({}, $target, $closest, $doCopy, "", $hairSystem))
+		select -replace $selection;
+}

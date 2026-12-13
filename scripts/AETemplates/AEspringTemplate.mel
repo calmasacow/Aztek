@@ -1,0 +1,54 @@
+// AEspringTemplate: the spring page. The per-spring option variables decide whether the per-component
+// button is offered, and the per-spring arrays are edited in the component editor rather than here.
+
+global proc AEperSpringNew(string $nodeAttr)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	rowLayout -numberOfColumns 1;
+	button -label ("Component Editor") dynSpringCompEd;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	AEperSpringReplace($nodeAttr);
+}
+
+global proc AEperSpringReplace(string $nodeAttr)
+{
+	string $names[];
+	tokenize $nodeAttr "." $names;
+	if (!`button -exists dynSpringCompEd`)
+		return;
+	button -edit -command "if (`exists componentEditorWindow`) componentEditorWindow();" dynSpringCompEd;
+}
+
+global proc AEspringTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Attributes") -collapse 0;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -label ("Stiffness") -addControl "useStiffnessPS";
+	editorTemplate -label ("Damping") -addControl "useDampingPS";
+	editorTemplate -label ("Rest Length") -addControl "useRestLengthPS";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addControl "stiffness";
+	editorTemplate -addControl "damping";
+	editorTemplate -addControl "restLength";
+	editorTemplate -addControl "end1Weight";
+	editorTemplate -addControl "end2Weight";
+	editorTemplate -addControl "count";
+	editorTemplate -addControl "manageParticleDeath";
+	for ($attr in {"objectPositions", "objectVelocities", "objectMass", "deltaTime"})
+		editorTemplate -suppress $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout ("Per-Spring Attributes") -collapse 0;
+	editorTemplate -callCustom "AEperSpringNew" "AEperSpringReplace" "stiffnessPS";
+	editorTemplate -suppress "dampingPS";
+	editorTemplate -suppress "restLengthPS";
+	editorTemplate -endLayout;
+
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

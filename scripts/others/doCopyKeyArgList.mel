@@ -1,0 +1,5 @@
+// doCopyKeyArgList: copies keys through the shared cut/copy option box.
+global proc int doCopyKeyArgList(string $version, string $args[])
+{
+    return doCommonCutCopyKeyArgList("copyKey", "area", "There are no objects to copy keys from.", $version, $args);
+}

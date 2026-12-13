@@ -1,0 +1,16 @@
+// setRenderLayerSystemInModalPanel: switches the render layer system, warning that a scene reload is needed.
+
+global proc setRenderLayerSystemInModalPanel(int $newRenderLayerSystem)
+{
+	int $old = 0;
+	catchQuiet($old = `optionVar -query renderSetupEnable`);
+	if ($newRenderLayerSystem != $old)
+		catchQuiet(`confirmDialog -title "Render Layer System Change" -messageAlign "left"
+			-message "Changing the render layer system changes how render layers are stored."
+			-button "OK"`);
+	if (`optionMenuGrp -exists preferredRenderLayerSystemMenu`)
+		catchQuiet(`optionMenuGrp -edit -value ("" + $newRenderLayerSystem) preferredRenderLayerSystemMenu`);
+	if (`exists mayaHasRenderSetup`)
+		catchQuiet(`mayaHasRenderSetup`);
+	optionVar -intValue renderSetupEnable $newRenderLayerSystem;
+}

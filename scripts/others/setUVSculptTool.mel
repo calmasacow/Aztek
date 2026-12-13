@@ -1,0 +1,22 @@
+// setUVSculptTool: the UV sculpt tool and its modes.
+
+global proc string[] uvSculptToolModes()
+{
+	string $modes[] = { "Grab", "Smooth", "Pinch", "Relax", "Soft" };
+	return $modes;
+}
+
+global proc setUVSculptToolOptVars(string $tool, int $forceSet)
+{
+	string $modes[] = uvSculptToolModes();
+	for ($mode in $modes)
+		optionVar -init $forceSet -stringValue ("uvSculptMode_" + $mode) $mode;
+	optionVar -stringValue uvSculptCurrentTool $tool;
+}
+
+global proc initUVSculptTool()
+{
+	setUVSculptToolOptVars("uvSculptCtx", 0);
+	if (`exists setToolTo`)
+		catchQuiet(`setToolTo uvSculptCtx`);
+}

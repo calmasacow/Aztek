@@ -1,0 +1,185 @@
+// doImportClipArgList: clipEditorImportClip brings the clips of a scene file in, onto a character or into the unused
+// clips, and doImportClipArgList reads the option box and prepares the file browser for it.
+
+global int $gImportClipToCharacter = 0;
+global int $gScheduleClipOnCharacter = 0;
+global string $gImportToCharacter = "";
+global string $gImportClipArgs[];
+
+// The characters the imported clips go onto: the one named, or the selected ones.
+proc string[] _diclCharacters()
+{
+	global string $gImportToCharacter;
+	string $characters[];
+	if ($gImportToCharacter != "") {
+		$characters[0] = $gImportToCharacter;
+		return $characters;
+	}
+	if (`exists getCharactersForAction`)
+		catchQuiet($characters = getCharactersForAction());
+	if (size($characters) == 0)
+		catchQuiet($characters = `ls -selection -type character`);
+	return $characters;
+}
+
+// Every source clip of every character in the scene.
+proc string[] _diclSourceNames()
+{
+	string $names[] = {};
+	string $characters[] = {};
+	catchQuiet($characters = `ls -type character`);
+	for ($character in $characters) {
+		string $clips[] = {};
+		catchQuiet($clips = `clip -q -allSourceClips $character`);
+		for ($clip in $clips) {
+			if (!stringArrayContains($clip, $names))
+				$names[size($names)] = $clip;
+		}
+	}
+	return $names;
+}
+
+global proc int clipEditorImportClip(string $fileName, string $fileType)
+{
+	global int $gImportClipToCharacter;
+	global int $gScheduleClipOnCharacter;
+	global string $gImportToCharacter;
+	global string $gImportClipArgs[];
+
+	if ($fileName == "")
+		error("clipEditorImportClip: no file name was given.");
+
+	string $type = $fileType;
+	if ($type == "ma")
+		$type = "mayaAscii";
+	else if ($type == "mb")
+		$type = "mayaBinary";
+
+	int $there = 0;
+	catchQuiet($there = `file -q -exists $fileName`);
+	if (!$there)
+		error("clipEditorImportClip: there is no file " + $fileName + ".");
+
+	string $before[] = `_diclSourceNames()`;
+
+	catchQuiet(`file -import -type $type $fileName`);
+
+	// The clips the file brought in are the source clips the scene did not have before.
+	string $after[] = `_diclSourceNames()`;
+	string $broughtClips[] = {};
+	for ($clip in $after) {
+		if (!stringArrayContains($clip, $before))
+			$broughtClips[size($broughtClips)] = $clip;
+	}
+	int $brought = size($broughtClips);
+	if ($brought <= 0)
+		error("clipEditorImportClip: the file holds no clips the scene did not have.");
+
+	if ($gImportClipToCharacter) {
+		string $characters[] = `_diclCharacters()`;
+		if (size($characters) == 0)
+			error("clipEditorImportClip: there is no character to import the clips onto.");
+
+		int $version = 0;
+		catchQuiet($version = int($gImportClipArgs[0]));
+		int $track = -1;
+		string $group = "";
+		if ($version >= 1 && size($gImportClipArgs) > 1) {
+			catchQuiet($track = int($gImportClipArgs[1]));
+			if (size($gImportClipArgs) > 2)
+				$group = $gImportClipArgs[2];
+		}
+
+		for ($clip in $broughtClips) {
+			for ($character in $characters) {
+				catchQuiet(`clip -copy $clip`);
+				string $pasted[] = {};
+				catchQuiet($pasted = `clip -paste $character`);
+				if (size($pasted) == 0)
+					continue;
+
+				string $scheduler = "";
+				catchQuiet($scheduler = `character -q -scheduler $character`);
+				if (size($pasted) > 0 && $scheduler != "" && `exists ghostAppendedClip`)
+					catchQuiet(ghostAppendedClip($scheduler, {"", $pasted[0]}, 0));
+
+				// An option box can ask for the clip on one track, in one group, or both.
+				if (size($pasted) > 0 && $scheduler != "" && ($track != -1 || $group != "") && `exists getClipIndex`) {
+					int $index = getClipIndex($pasted[0], $scheduler);
+					if ($index >= 0) {
+						if ($group != "" && $track != -1)
+							catchQuiet(`clipSchedule -group true -groupIndex $index -track $track -groupName $group $scheduler`);
+						else if ($group != "")
+							catchQuiet(`clipSchedule -group true -groupIndex $index -groupName $group $scheduler`);
+						else if ($track != -1)
+							catchQuiet(`clipSchedule -clipIndex $index -track $track $scheduler`);
+					}
+				}
+			}
+		}
+	}
+
+	print ("// imported " + $brought + " clip(s) from " + $fileName + " //\n");
+	return 1;
+}
+
+global proc doImportClipArgList(string $version, string $args[])
+{
+	global int $gImportClipToCharacter;
+	global int $gScheduleClipOnCharacter;
+	global string $gImportToCharacter;
+	global string $gImportClipArgs[];
+
+	clear $gImportClipArgs;
+	$gImportClipArgs[0] = "0";
+
+	string $selection[] = `ls -selection`;
+	int $versionNo = int($version);
+
+	if ($versionNo > 1) {
+		$gImportClipToCharacter = int($args[0]);
+		if ($versionNo > 2)
+			$gScheduleClipOnCharacter = int($args[1]);
+		if ($versionNo > 3) {
+			if (size($args) > 2)
+				$gImportToCharacter = $args[2];
+			else
+				$gImportToCharacter = "";
+		}
+
+		int $track = -1;
+		string $group = "";
+		if ($versionNo >= 5 && size($args) > 4) {
+			$track = int($args[3]);
+			$group = $args[4];
+		}
+		$gImportClipArgs[0] = "1";
+		$gImportClipArgs[1] = string($track);
+		$gImportClipArgs[2] = $group;
+
+		if ($gImportClipToCharacter && $gImportToCharacter == "") {
+			string $characters[] = `_diclCharacters()`;
+			if (size($characters) == 0)
+				error("doImportClipArgList: select the characters to import the clips onto.");
+		}
+	} else {
+		$gImportClipToCharacter = 0;
+		$gScheduleClipOnCharacter = 0;
+		$gImportToCharacter = "";
+	}
+
+	string $clipsDir = "";
+	catchQuiet($clipsDir = `workspace -q -rd`);
+	$clipsDir += "clips/";
+	int $there = 0;
+	catchQuiet($there = `file -q -exists $clipsDir`);
+	if ($there)
+		catchQuiet(`workspace -dir $clipsDir`);
+
+	optionVar -stringValue importClipBrowserRequest "clipEditorImportClip Import Clip ma 5";
+	if (`exists fileBrowser`)
+		catchQuiet(`fileBrowser "clipEditorImportClip" "Import Clip" "ma" 5`);
+
+	if (size($selection) > 0)
+		select -replace $selection;
+}

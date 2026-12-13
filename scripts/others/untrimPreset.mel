@@ -1,0 +1,15 @@
+// untrimPreset: untrims the selected NURBS surfaces.
+
+global proc untrimPreset(int $doHistory, int $replaceOrig, int $doChanges, int $doAsScript)
+{
+	string $surfaces[] = `filterExpand -expand true -selectionMask 10`;
+	if (size($surfaces) == 0) {
+		error "Select NURBS surfaces to untrim.";
+		return;
+	}
+	for ($surface in $surfaces) {
+		string $command = "untrim -constructionHistory " + $doHistory
+			+ " -replaceOriginal " + $replaceOrig + " -all " + $doChanges + " " + $surface;
+		catchQuiet(`evalEcho($command)`);
+	}
+}

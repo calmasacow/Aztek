@@ -1,0 +1,15 @@
+// AEsnowTemplate: Attribute Editor page.
+global proc AEsnowTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Snow Attr" -collapse 0;
+string $controls1[] = {"snowColor", "surfaceColor", "threshold", "depthDecay", "thickness"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtexture3dCommon`) AEtexture3dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,42 @@
+// AEenvSkyTemplate: Attribute Editor page.
+global proc AEenvSkyTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Environment Sky Attributes" -collapse 0;
+editorTemplate -addControl "totalBrightness";
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Sun Attributes" -collapse 0;
+string $controls1[] = {"sunBrightness", "haloBrightness", "elevation", "azimuth", "size", "blur"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Atmospheric Settings";
+string $controls2[] = {"skyBrightness", "airDensity", "dustDensity", "skyThickness", "skyRadius"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Floor Attributes";
+string $controls3[] = {"hasFloor", "floorColor", "floorAltitude"};
+string $item3;
+for ($item3 in $controls3)
+    editorTemplate -addControl $item3;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Cloud Attributes";
+string $controls4[] = {"useTexture", "cloudTexture", "cloudBrightness", "sunsetBrightness", "density", "threshold", "power", "altitude", "haloSize"};
+string $item4;
+for ($item4 in $controls4)
+    editorTemplate -addControl $item4;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Calculation Quality";
+string $controls5[] = {"skySamples", "floorSamples", "cloudSamples"};
+string $item5;
+for ($item5 in $controls5)
+    editorTemplate -addControl $item5;
+editorTemplate -endLayout;
+if (`exists AEtextureEnvTemplate`) AEtextureEnvTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

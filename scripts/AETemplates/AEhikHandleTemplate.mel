@@ -1,0 +1,100 @@
+// AEhikHandleTemplate: the Humanoid IK control page: posture, pull, roll, stiffness, kill pitch and the
+// finger and toe tip sizes. The pull and stiffness rows are only editable in expert mode.
+
+// The rows expert mode leaves to the automatic solver.
+proc string hikExpertRows()
+{
+	return "headPull chestPull hipsPull pullIterationCount leftElbowPull leftHandPullChest leftHandPullHips "
+		+ "leftFingerBasePull rightElbowPull rightHandPullChest rightHandPullHips rightFingerBasePull "
+		+ "leftKneePull leftFootPull leftToeBasePull rightKneePull rightFootPull rightToeBasePull "
+		+ "neckStiffness chestStiffness spineStiffness hipsStiffness hipsEnforceGravity leftShoulderStiffness "
+		+ "leftArmStiffness leftElbowMaxExtension leftElbowCompressionFactor rightShoulderStiffness "
+		+ "rightArmStiffness rightElbowMaxExtension rightElbowCompressionFactor leftKneeCompressionFactor "
+		+ "leftKneeMaxExtension leftLegStiffness rightKneeCompressionFactor rightKneeMaxExtension rightLegStiffness";
+}
+
+proc hikHandleLayout(string $title, int $collapse, string $rows)
+{
+	editorTemplate -beginLayout $title -collapse $collapse;
+	for ($attr in stringToStringArray($rows, " "))
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+}
+
+global proc AEhikExpertModeEnable(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $expert = `getAttr ($nodeName + ".expertMode")` != 0;
+	string $rows[] = stringToStringArray(hikExpertRows(), " ");
+	for ($attr in $rows)
+		editorTemplate -dimControl $nodeName $attr (!$expert);
+}
+
+global proc AEhikHandleTemplate(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "HIK Handle Attributes" -collapse 0;
+	for ($attr in {"activate", "postureType", "hipTranslationMode", "realisticShoulderSolving", "solveFingers"})
+		editorTemplate -addControl $attr;
+
+	editorTemplate -beginLayout "Pull" -collapse 1;
+	editorTemplate -addControl "expertMode" "AEhikExpertModeEnable";
+	for ($attr in {"headPull", "chestPull", "hipsPull", "pullIterationCount"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	hikHandleLayout("Left Arm Pull", 1, "leftElbowPull leftHandPullChest leftHandPullHips leftFingerBasePull");
+	hikHandleLayout("Right Arm Pull", 1, "rightElbowPull rightHandPullChest rightHandPullHips rightFingerBasePull");
+	hikHandleLayout("Left Leg Pull", 1, "leftKneePull leftFootPull leftToeBasePull");
+	hikHandleLayout("Right Leg Pull", 1, "rightKneePull rightFootPull rightToeBasePull");
+
+	hikHandleLayout("Roll Attributes", 1,
+		"rollExtractionMode leftArmRollMode leftArmRoll leftForeArmRollMode leftForeArmRoll "
+		+ "rightArmRollMode rightArmRoll rightForeArmRollMode rightForeArmRoll leftUpLegRollMode leftUpLegRoll "
+		+ "leftLegRollMode leftLegRoll rightUpLegRollMode rightUpLegRoll rightLegRollMode rightLegRoll");
+
+	hikHandleLayout("Stiffness Attributes", 1, "neckStiffness chestStiffness spineStiffness");
+	hikHandleLayout("Left Arm Stiffness", 1, "leftShoulderStiffness leftArmStiffness leftElbowMaxExtension leftElbowCompressionFactor");
+	hikHandleLayout("Right Arm Stiffness", 1, "rightShoulderStiffness rightArmStiffness rightElbowMaxExtension rightElbowCompressionFactor");
+	hikHandleLayout("Hips Stiffness", 1, "hipsStiffness hipsEnforceGravity");
+	hikHandleLayout("Left Leg Stiffness", 1, "leftLegStiffness leftKneeMaxExtension leftKneeCompressionFactor");
+	hikHandleLayout("Right Leg Stiffness", 1, "rightLegStiffness rightKneeMaxExtension rightKneeCompressionFactor");
+	hikHandleLayout("Kill Pitch Attributes", 1, "leftElbowKillPitch rightElbowKillPitch leftKneeKillPitch rightKneeKillPitch");
+
+	hikHandleLayout("Finger Tip Sizes", 1,
+		"leftHandThumbTip leftHandIndexTip leftHandMiddleTip leftHandRingTip leftHandPinkyTip leftHandExtraFingerTip "
+		+ "rightHandThumbTip rightHandIndexTip rightHandMiddleTip rightHandRingTip rightHandPinkyTip rightHandExtraFingerTip");
+	hikHandleLayout("Toe Tips Size", 1,
+		"leftFootThumbTip leftFootIndexTip leftFootMiddleTip leftFootRingTip leftFootPinkyTip leftFootExtraFingerTip "
+		+ "rightFootThumbTip rightFootIndexTip rightFootMiddleTip rightFootRingTip rightFootPinkyTip rightFootExtraFingerTip");
+	editorTemplate -endLayout;
+
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+
+	for ($attr in {"ikBlend", "joints", "time", "effectors", "defaultMatrix", "mentalRayControls", "ikSolver",
+		"startJoint", "endEffector", "snapEnable", "stickiness", "priority", "weight", "poWeight", "poleVector",
+		"offset", "roll", "twist", "twistType", "rootOnCurve", "rootTwistMode", "dWorldUpType", "dWorldUpAxis",
+		"dWorldUpVector", "dWorldUpVectorEnd", "dWorldUpMatrix", "dWorldUpMatrixEnd", "dTwistValueType",
+		"dTwistStartEnd", "dTwistRamp", "dTwistRampMult", "ikFkManipulation", "dTwistControlEnable", "inCurve",
+		"renderLayerInfo", "stancePoseMatrix", "usingMB55Rig", "extra", "stiffness", "killPitch", "rollExtraction",
+		"solving", "floorContacts", "feetContactPosition", "contactsPosition", "propertyChanged",
+		"handsFloorContactSetup", "feetFloorContactSetup", "toesFloorContactSetup", "fingersFloorContactSetup",
+		"fingerTipsSizes", "toeTipsSizes", "head", "leftArm", "rightArm", "chest", "hips", "leftLeg", "rightLeg",
+		"handsFloorContact", "handsFloorPivot", "handsContactType", "handsContactStiffness", "handHeight",
+		"handBack", "handMiddle", "handFront", "handInSide", "handOutSide", "feetFloorContact", "feetFloorPivot",
+		"feetContactType", "feetContactStiffness", "footHeight", "footBack", "footMiddle", "footFront",
+		"footInSide", "footOutSide", "fingersFloorContact", "fingersContactType", "fingersContactRollStiffness",
+		"toesFloorContact", "toesContactType", "toesContactRollStiffness", "leftFootGroundPlane",
+		"rightFootGroundPlane", "leftHandGroundPlane", "rightHandGroundPlane", "rightFootOrientedGroundPlane",
+		"leftFootOrientedGroundPlane", "rightHandOrientedGroundPlane", "leftHandOrientedGroundPlane"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

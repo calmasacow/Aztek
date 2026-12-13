@@ -1,0 +1,29 @@
+// hideNodeTypeAEFilter: turns the Attribute Editor filter for a node's type off, adding the type first when
+// it is not in the filter list.
+
+global proc hideNodeTypeAEFilter(string $node)
+{
+	if (!`objExists $node`)
+		return;
+	string $type = `nodeType $node`;
+	string $types[];
+	if (`optionVar -exists activeAEShowFilterTypes`)
+		$types = `optionVar -query activeAEShowFilterTypes`;
+	if (!`stringArrayContains $type $types`) {
+		if (`exists addAEFilter`)
+			addAEFilter($type);
+		else
+			optionVar -stringValueAppend activeAEShowFilterTypes $type;
+	}
+	if (`exists toggleAEFilter`)
+		toggleAEFilter($type, 0, 0);
+	else {
+		string $kept[];
+		for ($entry in `optionVar -query activeAEShowFilterTypes`)
+			if ($entry != $type)
+				$kept[size($kept)] = $entry;
+		optionVar -clearArray activeAEShowFilterTypes;
+		for ($entry in $kept)
+			optionVar -stringValueAppend activeAEShowFilterTypes $entry;
+	}
+}

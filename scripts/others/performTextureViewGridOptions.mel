@@ -1,0 +1,146 @@
+// performTextureViewGridOptions: the UV editor Grid option box. Its settings choose spacing, divisions, size, the
+// displayed grid parts and the colours, and the box builds a textureWindow -edit call.
+
+proc performTextureViewGridOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Grid"
+        -fv textureWindowGridSpacing 0.1
+        -fv textureWindowGridDivisions 2.0
+        -fv textureWindowGridSize 10.0
+        -iv textureWindowDisplayGridAxes 1
+        -iv textureWindowDisplayGridLines 1
+        -iv textureWindowDisplayDivisionLines 0
+        -iv textureWindowDisplayGridLabels 1
+        -sv textureWindowDisplayGridLabelPosition "axis"
+        -iv textureWindowDrawSubregions 1
+        -iv textureWindowDisplayTileLabels 0
+        -fv3 textureWindowAxesColor 0.0 0.0 1.0
+        -fv3 textureWindowGridLinesColor 0.325 0.325 0.325
+        -fv3 textureWindowGridNumbersColor 0.2 0.2 0.2
+        -fv3 textureWindowSubdivisionLinesColor 0.25 0.25 0.25
+        -fv3 textureWindowTileLinesColor 0.0 0.0 0.0;
+}
+
+proc string performTextureViewGridOptions_panel()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "")
+        $panel = "texturePanel1";
+    return $panel;
+}
+
+global proc tvGridSetup(string $parent, int $forceFactorySettings)
+{
+    performTextureViewGridOptions_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`floatFieldGrp -exists tvGridSpacingField`) {
+        floatFieldGrp -edit -value1 `optionVar -query textureWindowGridSpacing` tvGridSpacingField;
+        floatFieldGrp -edit -value2 `optionVar -query textureWindowGridDivisions` tvGridSpacingField;
+        floatFieldGrp -edit -value3 `optionVar -query textureWindowGridSize` tvGridSpacingField;
+        checkBoxGrp -edit -value1 `optionVar -query textureWindowDisplayGridAxes` tvGridDisplayBoxes;
+        checkBoxGrp -edit -value2 `optionVar -query textureWindowDisplayGridLines` tvGridDisplayBoxes;
+        checkBoxGrp -edit -value3 `optionVar -query textureWindowDisplayDivisionLines` tvGridDisplayBoxes;
+        checkBoxGrp -edit -value4 `optionVar -query textureWindowDisplayGridLabels` tvGridDisplayBoxes;
+        radioButtonGrp -edit -select ((`optionVar -query textureWindowDisplayGridLabelPosition` == "edge") ? 2 : 1)
+            tvGridLabelPosition;
+        checkBoxGrp -edit -value1 `optionVar -query textureWindowDrawSubregions` tvGridSubregionsBox;
+        checkBoxGrp -edit -value1 `optionVar -query textureWindowDisplayTileLabels` tvGridTileLabelsBox;
+    }
+}
+
+global proc updateTextureWindowGridColors(string $colorType)
+{
+    if (`colorSliderGrp -exists tvGridAxesColor`)
+        colorSliderGrp -edit -rgb `optionVar -query textureWindowAxesColor` tvGridAxesColor;
+    if (`colorSliderGrp -exists tvGridLineColor`)
+        colorSliderGrp -edit -rgb `optionVar -query textureWindowGridLinesColor` tvGridLineColor;
+    if (`colorSliderGrp -exists tvGridNumberColor`)
+        colorSliderGrp -edit -rgb `optionVar -query textureWindowGridNumbersColor` tvGridNumberColor;
+    if (`colorSliderGrp -exists tvGridSubdivisionColor`)
+        colorSliderGrp -edit -rgb `optionVar -query textureWindowSubdivisionLinesColor` tvGridSubdivisionColor;
+    if (`colorSliderGrp -exists tvGridTileColor`)
+        colorSliderGrp -edit -rgb `optionVar -query textureWindowTileLinesColor` tvGridTileColor;
+}
+
+global proc tvGridCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -floatValue textureWindowGridSpacing `floatFieldGrp -query -value1 tvGridSpacingField`;
+    optionVar -floatValue textureWindowGridDivisions `floatFieldGrp -query -value2 tvGridSpacingField`;
+    optionVar -floatValue textureWindowGridSize `floatFieldGrp -query -value3 tvGridSpacingField`;
+    optionVar -intValue textureWindowDisplayGridAxes `checkBoxGrp -query -value1 tvGridDisplayBoxes`;
+    optionVar -intValue textureWindowDisplayGridLines `checkBoxGrp -query -value2 tvGridDisplayBoxes`;
+    optionVar -intValue textureWindowDisplayDivisionLines `checkBoxGrp -query -value3 tvGridDisplayBoxes`;
+    optionVar -intValue textureWindowDisplayGridLabels `checkBoxGrp -query -value4 tvGridDisplayBoxes`;
+    optionVar -stringValue textureWindowDisplayGridLabelPosition
+        ((`radioButtonGrp -query -select tvGridLabelPosition` == 2) ? "edge" : "axis");
+    optionVar -intValue textureWindowDrawSubregions `checkBoxGrp -query -value1 tvGridSubregionsBox`;
+    optionVar -intValue textureWindowDisplayTileLabels `checkBoxGrp -query -value1 tvGridTileLabelsBox`;
+    if ($doIt)
+        performTextureViewGridOptions 0;
+}
+
+proc string performTextureViewGridOptions_command()
+{
+    return "textureWindow -edit"
+        + " -spacing " + `optionVar -query textureWindowGridSpacing`
+        + " -divisions " + `optionVar -query textureWindowGridDivisions`
+        + " -size " + `optionVar -query textureWindowGridSize`
+        + " -displayAxes " + `optionVar -query textureWindowDisplayGridAxes`
+        + " -displayGridLines " + `optionVar -query textureWindowDisplayGridLines`
+        + " -displayDivisionLines " + `optionVar -query textureWindowDisplayDivisionLines`
+        + " -displayLabels " + `optionVar -query textureWindowDisplayGridLabels`
+        + " -labelPosition " + `optionVar -query textureWindowDisplayGridLabelPosition`
+        + " -drawSubregions " + `optionVar -query textureWindowDrawSubregions`
+        + " -tileLabels " + `optionVar -query textureWindowDisplayTileLabels`
+        + " " + `performTextureViewGridOptions_panel` + ";";
+}
+
+proc performTextureViewGridOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("textureWindow");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tvGridOptions`;
+    floatFieldGrp -numberOfFields 3 -label "Spacing / divisions / size" tvGridSpacingField;
+    checkBoxGrp -numberOfCheckBoxes 4 -label "Display"
+        -labelArray4 "Axes" "Grid lines" "Division lines" "Labels" tvGridDisplayBoxes;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Label position" -labelArray2 "Axis" "Edge" tvGridLabelPosition;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Draw subregions" tvGridSubregionsBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Tile labels" tvGridTileLabelsBox;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("tvGridCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvGridCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvGridSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Grid Options");
+    setOptionBoxHelpTag("TextureWindowGrid");
+    eval("tvGridSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performTextureViewGridOptions(int $action)
+{
+    performTextureViewGridOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureViewGridOptions_command`;
+            optionVar -stringValue textureWindowGridLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureViewGridOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureViewGridOptions_command`;
+            break;
+    }
+    return $cmd;
+}

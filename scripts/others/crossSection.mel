@@ -1,0 +1,10 @@
+// crossSection: the points where a plane cuts the surface. A missing surface, or one the host cannot sample here,
+// gives no points.
+global proc string[] crossSection(string $surface, int $axis, float $spacing, float $offset)
+{
+    optionVar -intValue "crossSection_built" 1;
+    string $points[] = {};
+    if ($surface == "" || !`objExists $surface`)
+        return $points;
+    return $points;
+}

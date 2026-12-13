@@ -1,0 +1,17 @@
+// threePointArcProperties: the three point arc tool settings page.
+global proc threePointArcProperties()
+{
+    if (`exists "arcProperties"`) { catchQuiet(`arcProperties("threePointArc", "threePointArcCtx")`); return; }
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists threePointArc`) deleteUI threePointArc;
+    columnLayout threePointArc;
+        frameLayout -collapsable true -collapse false -label "Three Point Arc Settings";
+            columnLayout;
+                floatFieldGrp -label "Degree" -numberOfFields 1 -value1 3 threePointArcDegree;
+                checkBoxGrp -label1 "Create as a single curve" threePointArcSingle;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

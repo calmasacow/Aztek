@@ -1,0 +1,8 @@
+// texMoveUVShellOptionsPopup: prevent-overlap switch for the Move UV Shell tool.
+global proc texMoveUVShellOptionsPopup()
+{
+    int $overlap = 0;
+    catchQuiet($overlap = `texMoveUVShellContext -q -mask texMoveUVShellCtx`);
+    menuItem -checkBox $overlap -label ("Prevent Overlap")
+        -command "texMoveUVShellContext -e -mask #1 texMoveUVShellCtx" -radialPosition "E";
+}

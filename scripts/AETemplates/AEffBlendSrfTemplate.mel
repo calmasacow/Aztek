@@ -1,0 +1,51 @@
+// AEffBlendSrfTemplate: the rail curves, orientation, anchors and quality of a free-form blend.
+
+global proc ffBlendAutoDirControls(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".autoNormal")`;
+	editorTemplate -dimControl $nodeName "flipLeftNormal" ($on != 0);
+	editorTemplate -dimControl $nodeName "flipRightNormal" ($on != 0);
+}
+
+global proc ffBlendAutoAnchorControls(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".autoAnchor")`;
+	editorTemplate -dimControl $nodeName "leftAnchor" ($on != 0);
+	editorTemplate -dimControl $nodeName "rightAnchor" ($on != 0);
+}
+
+global proc AEffBlendSrfTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Rail Curves") -collapse 1;
+	editorTemplate -callCustom "AEmultiInputNew \"Left Curve\"" "AEmultiInputReplace \"Left Curve\"" "leftCurve";
+	editorTemplate -callCustom "AEmultiInputNew \"Right Curve\"" "AEmultiInputReplace \"Right Curve\"" "rightCurve";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Orientation") -collapse 0;
+	editorTemplate -addControl "autoNormal" "ffBlendAutoDirControls";
+	editorTemplate -interruptOptimize;
+	editorTemplate -addControl "flipLeftNormal";
+	editorTemplate -addControl "flipRightNormal";
+	editorTemplate -addControl "reverseLeft";
+	editorTemplate -addControl "reverseRight";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Position") -collapse 0;
+	editorTemplate -addControl "autoAnchor" "ffBlendAutoAnchorControls";
+	editorTemplate -addControl "leftAnchor";
+	editorTemplate -addControl "leftStart";
+	editorTemplate -addControl "leftEnd";
+	editorTemplate -addControl "rightAnchor";
+	editorTemplate -addControl "rightStart";
+	editorTemplate -addControl "rightEnd";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Quality") -collapse 1;
+	editorTemplate -addControl "positionTolerance";
+	editorTemplate -addControl "tangentTolerance";
+	editorTemplate -addControl "multipleKnots";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+	editorTemplate -suppress "leftRail";
+	editorTemplate -suppress "rightRail";
+}

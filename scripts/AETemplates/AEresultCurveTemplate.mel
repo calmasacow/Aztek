@@ -1,0 +1,8 @@
+// AEresultCurveTemplate: Attribute Editor page.
+global proc AEresultCurveTemplate(string $nodeName)
+{
+editorTemplate -beginLayout "Result Curve Attributes" -collapse 0;
+if (`exists AEresultCurveCommon`) AEresultCurveCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEresultCurveInclude`) AEresultCurveInclude $nodeName;
+}

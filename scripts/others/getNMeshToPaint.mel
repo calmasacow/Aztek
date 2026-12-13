@@ -1,0 +1,42 @@
+// getNMeshToPaint: the mesh and cloth object a paint operation should use.
+
+global proc string[] getNMeshToPaint(string $useThisMesh, int $componentsOK)
+{
+	string $meshes[] = {};
+	if ($useThisMesh != "") {
+		$meshes[0] = $useThisMesh;
+	} else {
+		catchQuiet($meshes = `ls -sl -dag -type mesh -visible -noIntermediate`);
+		if (size($meshes) == 0 && $componentsOK) {
+			string $selection[] = {};
+			catchQuiet($selection = `ls -sl -visible -noIntermediate`);
+			for ($item in $selection) {
+				string $parts[];
+				if (`tokenize $item "." $parts` > 1) {
+					string $found[] = {};
+					catchQuiet($found = `ls -lf -dag -type mesh $parts[0]`);
+					if (size($found) > 0) {
+						int $seen = 0;
+						for ($m in $meshes)
+							if ($m == $parts[0]) { $seen = 1; break; }
+						if (!$seen)
+							$meshes[size($meshes)] = $parts[0];
+					}
+				}
+			}
+		}
+	}
+	string $result[] = {};
+	for ($mesh in $meshes) {
+		string $cloth = findTypeInHistory($mesh, "nBase", 1, 1);
+		if ($cloth == "")
+			continue;
+		if (size($result) > 0) {
+			warning "Select one nCloth mesh to paint.";
+			return {};
+		}
+		$result[0] = $mesh;
+		$result[1] = $cloth;
+	}
+	return $result;
+}

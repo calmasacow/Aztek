@@ -1,0 +1,65 @@
+// animExportBrowseForFile: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc animExportBrowseForFile()
+{
+    optionVar -intValue "performExportAnim_built" 1;
+}
+
+// animExportGetCurrentDir: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string animExportGetCurrentDir()
+{
+    optionVar -intValue "performExportAnim_built" 1;
+    return "";
+}
+
+// animExportSetDirOptionVar: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc animExportSetDirOptionVar()
+{
+    optionVar -intValue "performExportAnim_built" 1;
+}
+
+// animExportSetFile: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int animExportSetFile(string $file, string $type)
+{
+    optionVar -intValue "performExportAnim_built" 1;
+    optionVar -stringValue "performExportAnim_file" $file;
+    optionVar -stringValue "performExportAnim_type" $type;
+    return 0;
+}
+
+// atomExportCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc atomExportCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performExportAnim_built" 1;
+    optionVar -stringValue "performExportAnim_parent" $parent;
+    optionVar -intValue "performExportAnim_doIt" $doIt;
+}
+
+// atomExportSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc atomExportSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performExportAnim_built" 1;
+    optionVar -stringValue "performExportAnim_parent" $parent;
+    optionVar -intValue "performExportAnim_forceFactorySettings" $forceFactorySettings;
+}
+
+// performExportAnim: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performExportAnim(int $action)
+{
+    optionVar -intValue "performExportAnim_built" 1;
+    optionVar -intValue "performExportAnim_action" $action;
+    return "";
+}

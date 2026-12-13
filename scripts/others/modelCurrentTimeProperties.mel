@@ -1,0 +1,14 @@
+// modelCurrentTimeProperties: the Model Current Time tool's property sheet, which has no settings.
+
+global proc modelCurrentTimeProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true modelCurrentTime;
+	separator -style "none";
+	text -label "This tool has no settings." -align "left" text1;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

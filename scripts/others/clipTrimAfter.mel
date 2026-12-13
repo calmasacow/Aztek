@@ -1,0 +1,53 @@
+// clipTrimAfter: trims the end of a clip, shot or cache to a time.
+
+proc float clipTrimEndValue(string $clip)
+{
+	float $start = 0.0;
+	float $sourceStart = 0.0;
+	float $sourceEnd = 1.0;
+	float $scale = 1.0;
+	float $hold = 0.0;
+	float $postCycle = 0.0;
+	catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+	catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+	catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+	catchQuiet($scale = `getAttr ($clip + ".scale")`);
+	catchQuiet($hold = `getAttr ($clip + ".hold")`);
+	catchQuiet($postCycle = `getAttr ($clip + ".postCycle")`);
+	return $start + (($sourceEnd - $sourceStart) * $scale) + ($postCycle * ($sourceEnd - $sourceStart) * $scale) + $hold;
+}
+
+global proc clipTrimAfter(string $scheduler, int $clipIndex)
+{
+	string $clips[] = {};
+	catchQuiet($clips = `clipSchedule -clipIndex $clipIndex -query -clips $scheduler`);
+	if (size($clips) == 0)
+		return;
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	cacheClipTrimAfter($clips[0], $time);
+}
+
+global proc cacheClipTrimAfter(string $clip, float $time)
+{
+	if (!`objExists $clip`)
+		error ("The clip " + $clip + " was not found.");
+	float $sourceStart = 0.0;
+	float $sourceEnd = 1.0;
+	float $scale = 1.0;
+	catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+	catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+	catchQuiet($scale = `getAttr ($clip + ".scale")`);
+	float $start = 0.0;
+	catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+	float $end = $start + ($sourceEnd - $sourceStart) * $scale;
+	if ($time >= $end)
+		catchQuiet(`setAttr ($clip + ".hold") ($time - $end)`);
+	else if ($time > $start)
+		catchQuiet(`setAttr ($clip + ".sourceEnd") ($sourceStart + ($time - $start) / $scale)`);
+}
+
+global proc shotTrimAfter(string $clip, float $time)
+{
+	cacheClipTrimAfter($clip, $time);
+}

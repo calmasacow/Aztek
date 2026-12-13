@@ -1,0 +1,44 @@
+// AEmandelbrot3DTemplate: the 3D mandelbrot texture page: the fractal, line, box and colour controls.
+
+global proc AEmandelbrot3DimType(string $nodeName)
+{
+	// The type picks the shading rows on the page; nothing is hidden here.
+}
+
+global proc AEmandelbrot3DTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Mandelbrot 3D Attributes" -collapse 0;
+	editorTemplate -addControl "mandelbrotType" "AEmandelbrot3DimType";
+	for ($attr in {"mandelbrotShadeMethod", "mandelbrotInsideMethod", "zoomFactor", "centerX", "centerY",
+		"centerZ", "depth", "lobes", "escapeRadius", "leafEffect", "checker"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"points", "circles", "circleRadius", "circleSizeRatio", "stalksU", "stalksV", "lineOffsetU",
+		"lineOffsetV", "lineOffsetRatio", "lineFocus", "lineBlending"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"juliaU", "juliaV"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"boxRadius", "boxMinRadius", "boxRatio"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"focus", "shift", "amplitude", "wrapAmplitude"})
+		editorTemplate -addControl $attr;
+	if (`exists AEaddRampControl`) {
+		AEaddRampControl($nodeName + ".color");
+		AEaddRampControl($nodeName + ".value");
+	}
+	for ($attr in {"implode", "implodeCenter"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	if (`exists AEtexture3dCommon`)
+		AEtexture3dCommon($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

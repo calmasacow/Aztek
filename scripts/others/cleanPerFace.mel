@@ -1,0 +1,12 @@
+// cleanPerFace: runs the per-face assignment cleanup. The cleanup ships as a plug-in in the reference; Aztek has no
+// such plug-in or command, so the request is remembered and the scene is left alone (docs/SCRIPT_GAPS.md).
+
+global proc cleanPerFace()
+{
+	if (`exists cleanPerFaceAssignment`) {
+		cleanPerFaceAssignment;
+		return;
+	}
+	optionVar -intValue cleanPerFaceRequested 1;
+	warning "Per-face assignment cleanup needs the cleanPerFaceAssignment plug-in, which this build does not have.";
+}

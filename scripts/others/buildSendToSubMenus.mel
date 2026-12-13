@@ -1,0 +1,111 @@
+// buildSendToSubMenus: the File > Send To menus for the OneClick applications.
+global proc string getSendToCommandForApp(string $command, string $app)
+{
+    string $base = "";
+    if ($app == "Mudbox") $base = "Mudbox";
+    else if ($app == "Flame") $base = "Flame";
+    else if ($app == "Flare") $base = "Flare";
+    else if ($app == "MotionBuilder") $base = "MotionBuilder";
+    else if ($app == "3ds Max") $base = "3dsMax";
+    else return "";
+    if ($command == "Send") return ("SendAsNewScene" + $base);
+    if ($command == "Update") return ("UpdateCurrentScene" + $base);
+    if ($command == "Add") return ("AddToCurrentScene" + $base);
+    if ($command == "Select") return ("SelectPreviousObjects" + $base);
+    return "";
+}
+
+global proc updateSendToAppMenu(string $app)
+{
+    string $menu = "FileMenuSendTo" + `substituteAllString($app, " ", "")`;
+    if (!`menu -exists $menu`) return;
+    setParent -m $menu;
+    int $state = 0;
+    catchQuiet($state = `eval("OneClickGetState \"" + $app + "\"")`);
+    int $enable = ($state == 2 || $state == 4);
+    if (`menuItem -exists updateCurrentSceneMenuItem`)
+        catchQuiet(`menuItem -e -enable $enable updateCurrentSceneMenuItem`);
+    if (`menuItem -exists addToCurrentSceneMenuItem`)
+        catchQuiet(`menuItem -e -enable $enable addToCurrentSceneMenuItem`);
+    setParent -m ..;
+}
+
+global proc buildSendToAppMenu(string $app)
+{
+    string $menu = "FileMenuSendTo" + `substituteAllString($app, " ", "")`;
+    if (!`menu -exists $menu`) return;
+    menu -e -deleteAllItems $menu;
+    setParent -m $menu;
+    menuItem -label "Send as New Scene" -command (getSendToCommandForApp("Send", $app)) sendAsNewSceneMenuItem;
+    menuItem -label "Update Current Scene" -command (getSendToCommandForApp("Update", $app)) updateCurrentSceneMenuItem;
+    menuItem -label "Add to Current Scene" -command (getSendToCommandForApp("Add", $app)) addToCurrentSceneMenuItem;
+    menuItem -divider true;
+    menuItem -label "Select Previously Sent Objects" -command (getSendToCommandForApp("Select", $app)) selectPrevSentObjsMenuItem;
+    updateSendToAppMenu($app);
+    menu -e -postMenuCommand ("updateSendToAppMenu \"" + $app + "\"") $menu;
+}
+
+global proc updateSendToStatusDisplay(string $state, string $app)
+{
+    global string $gHelpLineForm;
+    string $parent = `setParent -q`;
+    if ($gHelpLineForm != "") setParent $gHelpLineForm;
+    string $text = "";
+    if ($state == "Connected" || $state == "PreparingToSend" || $state == "PreparingToReceive"
+        || $state == "FinishedReceiving" || $state == "ConnectedBusy") {
+        $text = ("Connected to " + $app);
+        if ($state == "PreparingToSend") $text = ("Sending to " + $app);
+        else if ($state == "PreparingToReceive") $text = ("Receiving from " + $app);
+        if (!`frameLayout -exists sendToStatusDisplayFrame`) {
+            frameLayout -labelVisible false -collapsable false -collapse false sendToStatusDisplayFrame;
+                formLayout sendToStatusDisplayForm;
+                    text -font "smallPlainLabelFont" -label $text sendToStatusDisplayText;
+                    button -height 18 -label "Update" sendToStatusDisplayButton;
+                setParent ..;
+            setParent ..;
+        } else {
+            catchQuiet(`text -e -label $text sendToStatusDisplayText`);
+        }
+        catchQuiet(`frameLayout -e -visible true sendToStatusDisplayFrame`);
+        if ($state == "Connected") catchQuiet(`button -e -command (getSendToCommandForApp("Update", $app)) sendToStatusDisplayButton`);
+    } else if (($state == "FinishedSending" || $state == "Disconnected") && `frameLayout -exists sendToStatusDisplayFrame`) {
+        catchQuiet(`frameLayout -e -visible false sendToStatusDisplayFrame`);
+    }
+    if ($parent != "") setParent $parent;
+}
+
+global proc setSendToStatusDisplayCallback()
+{
+    if (`exists "OneClickSetCallback"`) catchQuiet(`eval("OneClickSetCallback \"updateSendToStatusDisplay\"")`);
+}
+
+proc string sendToMenuName(string $app) { return ("FileMenuSendTo" + `substituteAllString($app, " ", "")`); }
+
+proc int sendToState(string $app)
+{
+    int $state = 0;
+    catchQuiet($state = `eval("OneClickGetState \"" + $app + "\"")`);
+    return $state;
+}
+
+global proc buildSendToSubMenus()
+{
+    global string $gMainFileMenu;
+    if ($gMainFileMenu != "") setParent -m $gMainFileMenu;
+    string $apps[] = {"Mudbox", "Flame", "Flare", "MotionBuilder", "3ds Max"};
+    int $any = 0;
+    for ($app in $apps) {
+        int $state = sendToState($app);
+        string $item = sendToMenuName($app);
+        if ($state > 0) {
+            if (!`menuItem -exists $item`)
+                menuItem -subMenu true -label ("Send to " + $app)
+                    -postMenuCommand ("buildSendToAppMenu \"" + $app + "\"") $item;
+            catchQuiet(`menuItem -e -enable ($state != 3) $item`);
+            $any = 1;
+        } else if (`menuItem -exists $item`) {
+            catchQuiet(`deleteUI -menuItem $item`);
+        }
+    }
+    if ($any) setSendToStatusDisplayCallback();
+}

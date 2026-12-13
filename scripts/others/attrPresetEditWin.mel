@@ -1,0 +1,38 @@
+// attrPresetEditWin: the attribute preset editor window.
+
+global proc deleteSelectedAttrPresets()
+{
+	string $presets[] = {};
+	if (`exists textScrollList`)
+		catchQuiet($presets = `textScrollList -query -selectItem presetList`);
+	for ($preset in $presets)
+		catchQuiet(`optionVar -remove $preset`);
+}
+
+global proc updateAPEWinNodetype(string $nodeType)
+{
+	if (`optionMenuGrp -exists apeNodeTypeMenu`) {
+		string $items[] = {};
+		catchQuiet($items = `optionMenuGrp -query -itemListLong apeNodeTypeMenu`);
+		if (!`stringArrayContains $nodeType $items`)
+			catchQuiet(`menuItem -label $nodeType`);
+		catchQuiet(`optionMenuGrp -edit -value $nodeType apeNodeTypeMenu`);
+	}
+	if (`textScrollList -exists presetList`)
+		catchQuiet(`textScrollList -edit -removeAll presetList`);
+}
+
+global proc attrPresetEditWin(string $nodeType)
+{
+	if (`window -exists attrPresetEditWin`)
+		catchQuiet(`deleteUI attrPresetEditWin`);
+	window -title "Edit Attribute Presets" -widthHeight 400 300 attrPresetEditWin;
+	columnLayout -adjustableColumn true;
+		optionMenuGrp -label "Node Type" apeNodeTypeMenu;
+			menuItem -label $nodeType;
+		textScrollList -numberOfRows 10 presetList;
+		button -label "Delete Selected" -command "deleteSelectedAttrPresets" deletePresetButton;
+	setParent ..;
+	updateAPEWinNodetype($nodeType);
+	showWindow attrPresetEditWin;
+}

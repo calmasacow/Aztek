@@ -1,0 +1,30 @@
+// Make the selected meshes collide with an nCloth effect.
+
+global proc string[] makeCollideEffect(string $effect)
+{
+    string $meshes[] = `ls -noIntermediate -selection -dag -type mesh`;
+    if (size($meshes) == 0)
+    {
+        warning "Select a mesh to make it collide.";
+        return {};
+    }
+    string $nucleus = "";
+    if (`exists getPublishedEffectNode`)
+        $nucleus = `getPublishedEffectNode $effect "nucleusSolver"`;
+    if ($nucleus == "")
+    {
+        warning "The effect has no nucleus solver.";
+        return {};
+    }
+    string $result[] = {};
+    for ($mesh in $meshes)
+    {
+        if (`exists createNode`)
+        {
+            string $collider = `createNode nRigid`;
+            connectAttr ($mesh + ".worldMesh[0]") ($collider + ".inputMesh");
+            $result[size($result)] = $collider;
+        }
+    }
+    return $result;
+}

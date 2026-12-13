@@ -1,0 +1,14 @@
+// AEapiDirectionalLightShapeTemplate: the Attribute Editor page of the AEapiDirectionalLightShapeTemplate node, built from the shared page helper.
+global proc AEapiDirectionalLightShapeTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("General Lighting", 0);
+	AEtRows({"color", "intensity", "exposure", "emitDiffuse", "emitSpecular"});
+	AEtPanelClose();
+	AEtPanelOpen("Shadows", 0);
+	AEtRows({"useDepthMapShadows", "useRayTraceShadows", "shadowColor", "dmapResolution"});
+	AEtPanelClose();
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtEndPage();
+}

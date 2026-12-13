@@ -1,0 +1,5 @@
+// AEmultiplyVectorByMatrixTemplate: the Attribute Editor page of the AEmultiplyVectorByMatrixTemplate node, built from the shared page helper.
+global proc AEmultiplyVectorByMatrixTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Vector Matrix Product", {"input", "matrix"});
+}

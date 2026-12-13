@@ -1,0 +1,37 @@
+// rampLight: a point light whose colour comes from a ramp indexed by the distance inside its render sphere.
+
+global proc rampLight()
+{
+	string $light = `shadingNode -asLight pointLight -name rampLight`;
+	string $range = "";
+	catchQuiet($range = `createNode renderSphere -parent $light`);
+	string $ramp = `shadingNode -asTexture ramp -name ($light + "Decay")`;
+	string $sampler = `shadingNode -asTexture -asUtility samplerInfo`;
+	string $matrix = `shadingNode -asTexture -asUtility vectorProduct -name matrixMult`;
+	string $dot = `shadingNode -asTexture -asUtility vectorProduct -name dot`;
+	string $root = `shadingNode -asTexture -asUtility multiplyDivide -name squareRoot`;
+	string $clamp = `shadingNode -asTexture -asUtility clamp`;
+
+	catchQuiet(`setAttr ($matrix + ".operation") 4`);
+	catchQuiet(`setAttr ($dot + ".operation") 1`);
+	catchQuiet(`setAttr ($root + ".operation") 3`);
+	catchQuiet(`setAttr ($root + ".input2X") 0.5`);
+	catchQuiet(`setAttr ($clamp + ".maxR") 1.0`);
+
+	catchQuiet(`removeMultiInstance -break true ($ramp + ".colorEntryList[2]")`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[0].color") -type double3 1 1 1`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[0].position") 0`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[1].color") -type double3 0 0 0`);
+	catchQuiet(`setAttr ($ramp + ".colorEntryList[1].position") 1`);
+	catchQuiet(`setAttr ($ramp + ".interpolation") 4`);
+
+	catchQuiet(`connectAttr -force ($sampler + ".pointWorld") ($matrix + ".input1")`);
+	catchQuiet(`connectAttr -force ($range + ".worldInverseMatrix[0]") ($matrix + ".matrix")`);
+	catchQuiet(`connectAttr -force ($matrix + ".output") ($dot + ".input1")`);
+	catchQuiet(`connectAttr -force ($matrix + ".output") ($dot + ".input2")`);
+	catchQuiet(`connectAttr -force ($dot + ".outputX") ($root + ".input1X")`);
+	catchQuiet(`connectAttr -force ($root + ".outputX") ($clamp + ".inputR")`);
+	catchQuiet(`connectAttr -force ($clamp + ".outputR") ($ramp + ".vCoord")`);
+	catchQuiet(`connectAttr -force ($ramp + ".outColor") ($light + ".color")`);
+	select -replace $light;
+}

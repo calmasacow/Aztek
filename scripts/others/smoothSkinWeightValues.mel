@@ -1,0 +1,12 @@
+// smoothSkinWeightValues: evens the skin weights of a mesh's clusters.
+
+global proc smoothSkinWeightValues(string $shape)
+{
+	if (`nodeType $shape` != "mesh")
+		return;
+	string $clusters[] = {};
+	if (`exists skinClusterChain`)
+		catchQuiet($clusters = `skinClusterChain $shape`);
+	for ($cluster in $clusters)
+		catchQuiet(`skinCluster -edit -smoothWeights 0.5 -smoothWeightsInfluence 2 $cluster`);
+}

@@ -1,0 +1,70 @@
+// setNClothRestShape: sets the nCloth rest shape to the selected mesh, the start shape or the input mesh.
+
+global proc setNClothRestShape(string $target)
+{
+	string $cloths[] = `ls -selection -dag -type nCloth`;
+	string $meshes[] = `ls -selection -dag -noIntermediate -type mesh`;
+	if ($target == "mesh") {
+		if (size($cloths) + size($meshes) != 2 || size($cloths) > 1) {
+			warning "Select one nCloth and one rest shape mesh.";
+			return;
+		}
+		string $cloth = "";
+		string $mesh = "";
+		if (size($cloths) == 1) {
+			$cloth = $cloths[0];
+			$mesh = $meshes[0];
+		} else {
+			string $first = "";
+			string $second = "";
+			if (`exists findTypeInHistory`) {
+				catchQuiet($first = findTypeInHistory($meshes[0], "nCloth", 1, 1));
+				catchQuiet($second = findTypeInHistory($meshes[1], "nCloth", 1, 1));
+			}
+			if (($first == "") == ($second == "")) {
+				warning "Select one nCloth and one rest shape mesh.";
+				return;
+			}
+			if ($first != "") {
+				$cloth = $first;
+				$mesh = $meshes[1];
+			} else {
+				$cloth = $second;
+				$mesh = $meshes[0];
+			}
+		}
+		string $inputs[] = {};
+		catchQuiet($inputs = `listConnections -shapes true -type mesh ($cloth + ".inputMesh")`);
+		if (size($inputs) > 0) {
+			int $inputVerts[] = {};
+			int $meshVerts[] = {};
+			catchQuiet($inputVerts = `polyEvaluate -vertex $inputs[0]`);
+			catchQuiet($meshVerts = `polyEvaluate -vertex $mesh`);
+			if (size($inputVerts) == 0 || $inputVerts[0] != $meshVerts[0]) {
+				warning "The rest shape mesh must match the nCloth input topology.";
+				return;
+			}
+		}
+		catchQuiet(`connectAttr -force ($mesh + ".worldMesh") ($cloth + ".restShapeMesh")`);
+		return;
+	}
+	for ($mesh in $meshes) {
+		string $cloth = "";
+		if (`exists findTypeInHistory`)
+			catchQuiet($cloth = findTypeInHistory($mesh, "nCloth", 1, 1));
+		if ($cloth == "")
+			continue;
+		string $rest = $cloth + ".restShapeMesh";
+		if ($target == "start") {
+			string $source = "";
+			catchQuiet($source = `connectionInfo -sourceFromDestination $rest`);
+			if ($source != "")
+				catchQuiet(`disconnectAttr $source $rest`);
+		} else if ($target == "input") {
+			string $source = "";
+			catchQuiet($source = `connectionInfo -sourceFromDestination ($cloth + ".inputMesh")`);
+			if ($source != "")
+				catchQuiet(`connectAttr -force $source $rest`);
+		}
+	}
+}

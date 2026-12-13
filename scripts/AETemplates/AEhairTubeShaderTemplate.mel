@@ -1,0 +1,52 @@
+// Hair-tube shader page: the material sections plus the optional hardware
+// texturing section when the legacy viewport is on.
+
+global proc AEhairTubeBumpNew(string $attrName)
+{
+    attrNavigationControlGrp -label "Bump Mapping" -attribute $attrName
+        -dragCallback "AEdragCallback" bumpControl;
+}
+
+global proc AEhairTubeBumpReplace(string $attrName)
+{
+    if (`attrNavigationControlGrp -exists bumpControl`)
+        attrNavigationControlGrp -edit -attribute $attrName bumpControl;
+}
+
+global proc AEhairTubeShaderTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -callCustom AEshaderTypeNew AEshaderTypeReplace "message";
+    editorTemplate -addControl "tubeDirection";
+    editorTemplate -beginLayout "Common Material Attributes" -collapse 0;
+        editorTemplate -addControl "color";
+        if (`exists AEaddRampControl`)
+            AEaddRampControl ($nodeName + ".colorScale");
+        for ($attr in {"transparency", "ambientColor", "incandescence"})
+            editorTemplate -addControl $attr;
+        editorTemplate -callCustom "AEhairTubeBumpNew" "AEhairTubeBumpReplace" "normalCamera";
+        for ($attr in {"diffuse", "translucence", "translucenceDepth", "translucenceFocus"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Specular Shading" -collapse 0;
+        for ($attr in {"specularPower", "specularShift", "scatter", "scatterPower"})
+            editorTemplate -addControl $attr;
+        if (`exists AEreflectCommonSpecularShading`)
+            AEreflectCommonSpecularShading $nodeName;
+    editorTemplate -endLayout;
+    if (`exists AEreflectCommon`)
+        AEreflectCommon $nodeName;
+    if (`exists isLegacyViewportEnabled` && `isLegacyViewportEnabled()`)
+    {
+        editorTemplate -beginLayout "Hardware Texturing" -collapse 1;
+            if (`exists AEhardwareTextureTemplate`)
+                AEhardwareTextureTemplate $nodeName
+                    "color transparency ambientColor incandescence normalCamera diffuse translucence";
+        editorTemplate -endLayout;
+    }
+    for ($attr in {"tangentUCamera", "tangentVCamera"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

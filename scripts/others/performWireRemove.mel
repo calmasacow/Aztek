@@ -1,0 +1,52 @@
+// performWireRemove: the Wire Remove option box, its callbacks and its action.
+
+proc wireRemoveSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Wire Remove" -intValue wireRemoveAllSelected 1;
+}
+
+proc string wireRemoveOptions()
+{
+	return " -allSelected " + (`optionVar -query wireRemoveAllSelected`);
+}
+
+proc string wireRemoveHelp()
+{
+	return "Wire Remove";
+}
+
+proc string wireRemoveAssembleCmd()
+{
+	return "wireRemove" + wireRemoveOptions();
+}
+
+global proc wireRemoveSetup(string $parent, int $forceFactorySettings)
+{
+	wireRemoveSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true wireRemoveLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query wireRemoveAllSelected` wireRemoveAllCB;
+	setParent ..;
+}
+
+global proc wireRemoveCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists wireRemoveAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 wireRemoveAllCB`);
+		optionVar -intValue wireRemoveAllSelected $all;
+	}
+}
+
+global proc string performWireRemove(int $action)
+{
+	wireRemoveSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = wireRemoveAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return wireRemoveOptions();
+}

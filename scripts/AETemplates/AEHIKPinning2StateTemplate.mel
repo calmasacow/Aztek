@@ -1,0 +1,25 @@
+// AEHIKPinning2StateTemplate: one pinned effector's state rows.
+
+global proc HIKPinning2StateAddControl(string $nodeName)
+{
+	editorTemplate -beginLayout $nodeName -collapse 1;
+	editorTemplate -label "Pin T" -addControl ($nodeName + "PinT");
+	editorTemplate -label "Pin R" -addControl ($nodeName + "PinR");
+	editorTemplate -label "Pull Override" -addControl ($nodeName + "PullOverride");
+	editorTemplate -label "Resist Override" -addControl ($nodeName + "ResistOverride");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKPinning2StateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -label "Manip Active" -addControl "manipActive";
+	if (`exists genericEffectorLayout`)
+		genericEffectorLayout("HIKPinning2StateAddControl");
+	editorTemplate -suppress "InputEffectorState";
+	editorTemplate -suppress "OutputEffectorState";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

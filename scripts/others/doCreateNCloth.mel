@@ -1,0 +1,10 @@
+// doCreateNCloth: turns the selected geometry into an nCloth, in world space when asked.
+global proc doCreateNCloth(int $worldSpace)
+{
+    if (`exists createNCloth`) {
+        catchQuiet(`eval("createNCloth " + $worldSpace)`);
+        return;
+    }
+    optionVar -intValue nClothWorldSpace $worldSpace;
+    warning "nCloth creation is not available.";
+}

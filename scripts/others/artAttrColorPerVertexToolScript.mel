@@ -1,0 +1,44 @@
+// artAttrColorPerVertexToolScript: the colour-per-vertex paint tool. It makes the two colour attributes paintable, makes
+// or edits the paint vertex context, turns on the shaded colour display when the preference asks for it, and puts the
+// tool up. It answers the context name.
+global proc string artAttrColorPerVertexToolScript(int $setToTool)
+{
+    string $tool = "artAttrColorPerVertexContext";
+    makePaintable -activateAll false;
+    makePaintable -activate true "mesh" "vertexFaceColorRGB";
+    makePaintable -activate true "mesh" "vertexColorRGB";
+
+    int $there = 0;
+    catchQuiet($there = `artAttrPaintVertexCtx -exists $tool`);
+    if (!$there) {
+        string $current = "";
+        catchQuiet($current = `currentCtx`);
+        if ($current != "")
+            catchQuiet(`rememberCtxSettings $current`);
+        catchQuiet(`artAttrPaintVertexCtx -image1 "paintVertexColour.png" -whichTool "colorPerVertex" $tool`);
+    }
+    int $autoShow = 0;
+    catchQuiet($autoShow = `optionVar -query polyAutoShowColorPerVertex`);
+    if ($autoShow) {
+        optionVar -intValue colorShadedDisplay 1;
+        optionVar -intValueAppend colorShadedDisplay 1;
+        catchQuiet(`polyOptions -colorShadedDisplay 1`);
+    }
+    catchQuiet(`artAttrPaintVertexCtx -edit -colorfeedback false -clamp "none" -alphaclamp "none" $tool`);
+    catchQuiet(`setToolTo $tool`);
+
+    if ($setToTool == 3)
+        catchQuiet(`toolPropertyWindow`);
+    else if ($setToTool != 4 && $setToTool != 5 && $setToTool != 6)
+        warning "artAttrColorPerVertexToolScript: the argument must be 3 to 6.";
+
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    if ($setToTool == 5)
+        catchQuiet(`artAttrPaintVertexCtx -edit -paintComponent 1 $context`);
+    else if ($setToTool == 6)
+        catchQuiet(`artAttrPaintVertexCtx -edit -paintComponent 2 $context`);
+    else if ($setToTool == 7)
+        catchQuiet(`artAttrPaintVertexCtx -edit -paintComponent 3 $context`);
+    return $tool;
+}

@@ -1,0 +1,31 @@
+// getSelectedHairSystems: the hair systems selected directly, or through a selected hair curve.
+
+proc int appendUniqueEntry(string $entry, string $array[])
+{
+	if ($entry == "" || `stringArrayContains $entry $array`)
+		return size($array);
+	$array[size($array)] = $entry;
+	return size($array);
+}
+
+global proc string[] getSelectedHairSystems()
+{
+	string $result[] = `ls -selection -dag -type hairSystem`;
+	string $pfx[] = `ls -selection -dag -type pfxHair`;
+	for ($hair in $pfx) {
+		string $system = "";
+		catchQuiet($system = sourceNodeNameFromConnection($hair + ".renderHairs"));
+		if ($system != "")
+			appendUniqueEntry($system, $result);
+	}
+	string $curves[] = getSelectedHairCurves();
+	for ($curve in $curves) {
+		string $plugs[] = `connectionInfo -dfs ($curve + ".outHair")`;
+		if (size($plugs) == 0)
+			continue;
+		string $parts[];
+		if (`tokenize $plugs[0] "." $parts` > 1 && `nodeType $parts[0]` == "hairSystem")
+			appendUniqueEntry($parts[0], $result);
+	}
+	return $result;
+}

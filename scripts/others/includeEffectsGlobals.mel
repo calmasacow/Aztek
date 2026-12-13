@@ -364,3 +364,102 @@ global proc string removeAllWhiteSpace(string $in)
     }
     return $out;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Object marks.
+
+global proc string addMarkingAttribute(string $object, string $attrName, int $multi)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	if (!`objExists $object`) {
+		warning("No object named " + $object + ".");
+		return "";
+	}
+	string $name = $attrName;
+	if ($name == "")
+		$name = "markingAttribute";
+	$name = getUniqueAttrName($object, $name);
+	if ($multi)
+		addAttr -attributeType message -multi -indexMatters 0 -longName $name $object;
+	else
+		addAttr -attributeType message -longName $name $object;
+	return $name;
+}
+
+global proc string markObjectWithAttribute(string $markedObject, string $markingObject, string $attribute)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	if ($markedObject == "" || $markingObject == "")
+		return "";
+	if (!`objExists $markedObject` || !`objExists $markingObject`) {
+		warning("Both objects must exist to mark one with the other.");
+		return "";
+	}
+	if (!`attributeQuery -node $markingObject -exists $attribute`)
+		$attribute = addMarkingAttribute($markingObject, $attribute, 0);
+	if (`attributeQuery -node $markingObject -multi $attribute`)
+		catchQuiet(eval("connectAttr -nextAvailable \"" + $markedObject + ".message\" \"" + $markingObject + "." + $attribute + "\""));
+	else
+		catchQuiet(eval("connectAttr -force \"" + $markedObject + ".message\" \"" + $markingObject + "." + $attribute + "\""));
+	return $attribute;
+}
+
+global proc string[] getMarkedObjects(string $object, string $attribute)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	string $result[];
+	if (!`objExists $object` || !`attributeQuery -node $object -exists $attribute`)
+		return $result;
+	catchQuiet($result = `listConnections -shapes true -source true -destination false ($object + "." + $attribute)`);
+	return $result;
+}
+
+global proc string superDuplicateCurve(string $curve)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	if (!`objExists $curve`)
+		return "";
+	string $shape = getShapeFromObject($curve, 0, 0);
+	if ($shape == "" || `objectType $shape` != "nurbsCurve")
+		return "";
+	string $dups[] = `duplicateCurve -constructionHistory false $shape`;
+	if (size($dups) == 0)
+		return "";
+	string $dup = $dups[0];
+	catchQuiet(eval("connectAttr -force \"" + $shape + ".local\" \"" + $dup + ".create\""));
+	catchQuiet(eval("connectAttr -force \"" + $shape + ".worldMatrix[0]\" \"" + $dup + ".translate\""));
+	select $dup;
+	return $dup;
+}
+
+global proc string superDuplicateSurface(string $surface)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	if (!`objExists $surface`)
+		return "";
+	string $shape = getShapeFromObject($surface, 0, 0);
+	if ($shape == "" || `objectType $shape` != "nurbsSurface")
+		return "";
+	string $dups[] = `duplicate -name "superDuplicatedSurface" $shape`;
+	if (size($dups) == 0)
+		return "";
+	string $dup = $dups[0];
+	catchQuiet(eval("connectAttr -force \"" + $shape + ".local\" \"" + $dup + ".create\""));
+	catchQuiet(eval("connectAttr -force \"" + $shape + ".worldMatrix[0]\" \"" + $dup + ".translate\""));
+	select $dup;
+	return $dup;
+}
+
+global proc saveEffectStateToFile(string $fileName)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	optionVar -stringValue includeEffectsGlobals_stateFile $fileName;
+	catchQuiet(eval("file -rename \"" + $fileName + "\""));
+}
+
+global proc breakExecution(string $out)
+{
+	optionVar -intValue includeEffectsGlobals_built 1;
+	if ($out != "")
+		print($out + "\n");
+}

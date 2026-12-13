@@ -1,0 +1,8 @@
+// AEdirectedDiscTemplate: Attribute Editor page.
+global proc AEdirectedDiscTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEgeometryShapeTemplate`) AEgeometryShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,84 @@
+// The #1885 batch through the bundled scripts: the manipulator sheets, the model output preferences, the
+// curve modifiers, the NURBS boxes and caps, the file option boxes, the render helpers and the OBJ options.
+
+string $files[] = {"makeUniformEndKnotsSurface", "manipMoveOptionsPopup", "manipMoveValues", "manipPivotReset",
+    "manipRotateOptionsPopup", "manipRotateValues", "manipScaleOptionsPopup", "manipScaleValues",
+    "matchPivotOrient", "materialTemplatesEnabled", "matrixNodesInitStrings", "mayaBatchRender",
+    "mayaBatchRenderProcedure", "mayaClockDemo", "mayaFileOptions", "mayaHIKInitStrings", "mayaPreviewRender",
+    "mayaRenderDiagnostics", "mayaRenderSequence", "mayaWantAnimInContext", "melCallbackAddRecentFile",
+    "melFileToOpen", "melFileToSave", "melFileToSource", "melProfilerInitStrings", "menuItemToShelf",
+    "mergeCharacters", "meshCompareInitStrings", "meshHeight", "meshRemapToolProperties", "meshRemapToolValues",
+    "meshReorderInitStrings", "meshReorderToolProperties", "meshReorderToolValues", "mirrorNurbsGeometry",
+    "mlDeformerInitStrings", "modelCurrentTimeProperties", "modelCurrentTimeValues", "modelNodeNameScheme",
+    "modelWithToolsAll", "modelWithType", "modelingTookitActive", "modelingToolkitPluginInitStrings",
+    "modelingToolkitValues", "modellingProperties", "modellingValues", "modifySelectedCurves",
+    "motionMakerInitStrings", "moveCacheToInput", "moveJointsToolScript", "moveKeyProperties",
+    "moveNurbsCurveSeam", "moveNurbsSurfaceSeam", "moveSetsPostCache", "mpBirailHistoryAttributes",
+    "mpBirailHistoryLink", "mpBirailHistoryReset", "mpBirailProperties", "mpBirailValues", "mtk_initToolOptions",
+    "mtk_saveToolOptions", "multiframeFormat", "nClothConvertOutput", "nClothTextureMapToVtxMap",
+    "nClothVtxMapToTextureMap", "nComponentTextureMapToVtxMap", "nearestPointOnMeshInitStrings",
+    "newToOldRotateOrder", "nodeTypeNiceName", "normalizeCurve", "normalizeCurves", "np_getCustomDataFileRules",
+    "np_getDefaultFileRuleWidgets", "np_getSecondaryProjectFileRules", "np_getTranslatorDataFileRules",
+    "np_getTranslatorIgnoreList", "np_resetBrowserPrefs", "numericalInput", "nurbsBooleanPreset",
+    "nurbsConvertMM", "nurbsCurveTightBox", "nurbsPrimitiveCap", "nurbsSurfaceTightBox",
+    "nurbsToggleEditUVMode", "nurbsViewDirectionVector", "objExportOptions", "objFileOptions",
+    "objectColorPalette", "objectMaterialDiagnostics", "objectMoveCommand", "obsoleteProc",
+    "offsetSurfaceUsingLoft", "oldToNewRotateOrder", "openEvaluationToolkit", "openFlightDeleteUI",
+    "openQuickRigUI", "optionsPopupFile", "orbitProperties", "orbitValues"};
+for ($file in $files) {
+    if (!(`exists $file`))
+        error ("the procedure is missing: " + $file);
+}
+
+if ((`newToOldRotateOrder(3)`) != 7895673)
+    error "newToOldRotateOrder lost a mapping";
+if ((`oldToNewRotateOrder(7895673)`) != 3)
+    error "oldToNewRotateOrder lost a mapping";
+if ((`multiframeFormat("iff")`) != 0 || (`multiframeFormat("qt")`) != 1)
+    error "multiframeFormat misreads a format";
+if ((`materialTemplatesEnabled()`) != 0)
+    error "materialTemplatesEnabled did not answer a flag";
+
+mtk_initToolOptions(1, "all");
+if ((`optionVar -q quadDrawAutoWeld`) != 1 || (`optionVar -q multiCutSnapStep`) != 10)
+    error "mtk_initToolOptions did not set the factory values";
+modelWithToolsAll(1);
+if ((`modelWithToolsAll(-1)`) != 1)
+    error "modelWithToolsAll did not agree on its value";
+modelWithType(1);
+if ((`modelWithType(-1)`) != 1)
+    error "modelWithType did not agree on its value";
+
+polyCube -n batchA;
+polyCube -n batchB;
+select -r batchA batchB;
+matchPivotOrient();
+character -n batchCharA batchA.tx;
+character -n batchCharB batchB.tx;
+select -r batchCharA batchCharB;
+if ((`mergeCharacters()`) != "batchCharB")
+    error "mergeCharacters did not merge into the last character";
+
+circle -n batchCurve;
+select -r batchCurve;
+modifySelectedCurves("smooth", 2, 0);
+select -r batchCurve;
+nurbsCurveTightBox(2);
+sphere -n batchSphere;
+select -r batchSphere;
+nurbsSurfaceTightBox(2);
+nurbsToggleEditUVMode();
+if (size(`nurbsViewDirectionVector(0)`) != 3)
+    error "nurbsViewDirectionVector did not answer three components";
+
+window batch1885Window;
+scrollLayout batch1885Scroll;
+if ((`mayaFileOptions("batch1885Scroll", "post", "v=0", "")`) != 1)
+    error "mayaFileOptions did not post";
+if ((`objExportOptions("batch1885Scroll", "post", "groups=1", "")`) != 1)
+    error "objExportOptions did not post";
+
+if ((`numericalInput("")`) != 0)
+    error "numericalInput accepted an empty value";
+if (size(`np_getPrimaryProjectFileRules(1)`) == 0)
+    error "the primary project rules are empty";

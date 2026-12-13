@@ -1,0 +1,56 @@
+// moveCacheToInput: moves a cloth's cache onto its input mesh. Aztek has no nCloth or cache files, so the
+// selection scan keeps the reference's messages and stops when no cloth is found.
+
+global proc moveCacheToInput(int $displayInput)
+{
+	string $selected[] = `ls -selection`;
+	if (size($selected) == 0)
+		error "Select a cloth object whose cache should move to its input.";
+	string $history[] = `listHistory`;
+	string $cloths[] = `ls -type nCloth $history`;
+	if (size($cloths) < 1) {
+		warning "No cloth was selected; the cache was left where it was.";
+		return;
+	}
+	for ($cloth in $cloths) {
+		string $caches[] = `listConnections ($cloth + ".playFromCache")`;
+		if (size($caches) < 1) {
+			warning ("The cloth " + $cloth + " has no cache.");
+			continue;
+		}
+		string $inputs[] = `listConnections -shapes true ($cloth + ".inputMesh")`;
+		if (size($inputs) < 1) {
+			warning ("The cloth " + $cloth + " has no input mesh.");
+			continue;
+		}
+		string $input = $inputs[0];
+		setAttr ($input + ".visibility") true;
+		setAttr ($input + ".intermediateObject") false;
+		if (`exists createHistorySwitch`) {
+			string $switch = createHistorySwitch($input, false);
+			if ($switch != "") {
+				$switch = `rename $switch "cacheSwitch#"`;
+				setAttr ($switch + ".ihi") 0;
+				string $positions[] = `listConnections -plugs true ($cloth + ".positions")`;
+				if (size($positions) != 1) {
+					warning ("The cloth " + $cloth + " has no cache data.");
+					continue;
+				}
+				connectAttr -force $positions[0] ($switch + ".inPositions[0]");
+				connectAttr -force ($caches[0] + ".inRange") ($switch + ".playFromCache");
+				disconnectAttr $positions[0] ($cloth + ".positions");
+				disconnectAttr ($caches[0] + ".inRange") ($cloth + ".playFromCache");
+				if ($displayInput) {
+					for ($attr in {"overrideEnabled", "overrideShading", "primaryVisibility", "castsShadows",
+						"visibleInReflections", "visibleInRefractions"})
+						if (`objExists ($input + "." + $attr)`)
+							setAttr ($input + "." + $attr) ($attr == "overrideEnabled" ? 1 : 0);
+				} else {
+					setAttr ($input + ".intermediateObject") true;
+				}
+			}
+		}
+		if (`objExists ($cloth + ".inputMeshAttract")`)
+			setAttr ($cloth + ".inputMeshAttract") 1.0;
+	}
+}

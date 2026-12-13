@@ -1,0 +1,13 @@
+// getFileSequenceFormats: the image sequence name patterns the file browsers accept, one # per frame
+// digit.
+
+global proc string[] getFileSequenceFormats()
+{
+	return {
+		"name#", "name.#.ext", "name.ext.#", "name#.ext", "name.#",
+		"name###", "name###.ext", "name##.ext", "name.###.ext", "name.ext.####",
+		"name.####.ext", "name####.ext", "name.####",
+		"name####", "name#####.ext", "name######.ext", "name.#####.ext",
+		"name.ext.#####", "name.######.ext", "name#######.ext", "name.#####"
+	};
+}

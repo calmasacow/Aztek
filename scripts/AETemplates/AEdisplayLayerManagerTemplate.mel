@@ -1,0 +1,9 @@
+// AEdisplayLayerManagerTemplate: Attribute Editor page.
+global proc AEdisplayLayerManagerTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEdisplayLayerManagerNoScroll`) AEdisplayLayerManagerNoScroll $nodeName;
+editorTemplate -suppress "displayLayerId";
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

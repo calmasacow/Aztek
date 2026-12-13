@@ -1,0 +1,101 @@
+// initChannelsLayers: the docked Channel Box / Layer Editor area and its visibility and pane-size helpers.
+
+global int $gIgnoreLEUpdate = false;
+global string $gChannelsLayersForm;
+global string $gChannelsForm;
+global string $gLayersForm;
+
+global proc setChannelsLayersVisible(int $visible)
+{
+    if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+        int $now = `isUIComponentVisible "Channel Box / Layer Editor"`;
+        if (($visible && !$now) || (!$visible && $now))
+            catchQuiet(`toggleUIComponentVisibility "Channel Box / Layer Editor"`);
+    }
+    optionVar -intValue channelsLayersVisible $visible;
+}
+
+global proc raiseChannelsLayers()
+{
+    if (`exists getUIComponentDockControl`) {
+        string $component = `getUIComponentDockControl "Channel Box / Layer Editor" false`;
+        catchQuiet(`workspaceControl -edit -restore $component`);
+    }
+    optionVar -intValue channelsLayersRaised 1;
+}
+
+global proc int isChannelsLayersRaised()
+{
+    if (`exists getUIComponentDockControl`) {
+        string $component = `getUIComponentDockControl "Channel Box / Layer Editor" false`;
+        int $raised = 0;
+        catchQuiet($raised = `workspaceControl -query -raise $component`);
+        return $raised;
+    }
+    if (`optionVar -exists channelsLayersRaised`)
+        return `optionVar -query channelsLayersRaised`;
+    return 0;
+}
+
+global proc showChannelsLayers(int $visible)
+{
+    global string $gChannelsLayersForm;
+    global string $gChannelsForm;
+    global string $gLayersForm;
+    if ($gChannelsLayersForm != "")
+        setParent $gChannelsLayersForm;
+    if (`formLayout -exists $gChannelsForm`)
+        formLayout -edit -parent $gChannelsLayersForm $gChannelsForm;
+    if (`formLayout -exists $gLayersForm`)
+        formLayout -edit -parent $gChannelsLayersForm $gLayersForm;
+    setChannelsLayersVisible($visible);
+}
+
+global proc createChannelsLayers(string $parent)
+{
+    global string $gChannelsLayersForm;
+    global string $gChannelsForm;
+    global string $gLayersForm;
+    if (`objectTypeUI $parent` != "formLayout") {
+        error "createChannelsLayers needs a form layout as its parent.";
+        return;
+    }
+    $gChannelsLayersForm = "ChannelsLayersForm";
+    formLayout -parent $parent $gChannelsLayersForm;
+    $gChannelsForm = "ChannelsForm";
+    $gLayersForm = "LayersForm";
+    formLayout -parent $gChannelsLayersForm $gChannelsForm;
+    formLayout -parent $gChannelsLayersForm $gLayersForm;
+    if (`exists createLayers`)
+        catchQuiet(eval("createLayers \"" + $gLayersForm + "\""));
+    optionVar -intValue channelsLayersCreated 1;
+}
+
+global proc updateChannelsLayers()
+{
+    if (`exists updateLayers`)
+        catchQuiet(eval("updateLayers"));
+    if (`exists updateChannelBox`)
+        catchQuiet(eval("updateChannelBox"));
+}
+
+global proc channelsLayersPaneSizeChanged(string $parent)
+{
+    global string $gChannelsForm;
+    global string $gLayersForm;
+    int $width = 230;
+    if (`optionVar -exists workspacesNarrowPanelInitialWidth`)
+        $width = `optionVar -query workspacesNarrowPanelInitialWidth`;
+    if (`formLayout -exists $gChannelsForm`)
+        catchQuiet(`formLayout -edit -width $width $gChannelsForm`);
+    optionVar -intValue channelsLayersPaneWidth $width;
+    optionVar -stringValue channelsLayersPaneParent $parent;
+}
+
+global proc channelsLayersPrefChange(int $separate)
+{
+    optionVar -intValue channelsLayersSeparate $separate;
+    global string $gChannelsLayersForm;
+    if ($separate && `exists createLayers` && $gChannelsLayersForm != "")
+        catchQuiet(eval("createLayers \"" + $gChannelsLayersForm + "\""));
+}

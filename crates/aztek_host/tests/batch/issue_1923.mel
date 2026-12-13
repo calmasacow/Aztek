@@ -1,0 +1,89 @@
+// The #1923 batch through the bundled scripts: the automatic/custom tangent box and the option boxes for
+// bake pivot, bend and curl curves, blend shape swap, closest point, composites, camera sets, image planes,
+// nCloth, render layers, caches, nCloth history and hardware conversion.
+
+string $files[] = {
+    "performAutoCustomTangents",
+    "performBakeCustomToolPivot",
+    "performBendCurves",
+    "performBlendShapeSwap",
+    "performClosestPointOn",
+    "performComposite",
+    "performCompositeTest",
+    "performCreateCameraSet",
+    "performCreateImagePlane",
+    "performCreateNCloth",
+    "performCreateRenderLayer",
+    "performCurlCurves",
+    "performDeleteGeometryCache",
+    "performDeleteNClothHistory",
+    "performDeleteNclothCache",
+    "performHwConvert"
+};
+for ($file in $files)
+    source $file;
+
+window batch1923Win;
+columnLayout batch1923Col;
+
+autoCustomTangentsSetup("batch1923Col", 1);
+autoCustomTangentsCallback("batch1923Col", 1);
+floatSliderGrp -edit -value 0.6 autoTangentCoeffSlider;
+autoCustomTangentsCallback("batch1923Col", 1);
+if ((`cubicCoeff()`) != 0.6)
+    error "autoCustomTangentsCallback lost the coefficient";
+performAutoCustomTangents(3, 0, "", "");
+
+performBakeCustomToolPivotSetup("batch1923Col", 1);
+performBakeCustomToolPivotCallback("batch1923Col", 1);
+if ((`performBakeCustomToolPivot(3)`) == "")
+    error "performBakeCustomToolPivot answered nothing";
+performBendCurvesSetup("batch1923Col", 1);
+performBendCurvesCallback("batch1923Col", 1);
+performBendCurves(3);
+performCurlCurvesSetup("batch1923Col", 1);
+performCurlCurvesCallback("batch1923Col", 1);
+performCurlCurves(3);
+
+blendShapeSwapSetup("batch1923Col", 1);
+blendShapeSwapCallback("batch1923Col", 1);
+performBlendShapeSwap(3);
+
+closestPointOnSetup("batch1923Col", 1);
+closestPointOnCallback("batch1923Col", 1);
+performClosestPointOn(3);
+compositeSetup("batch1923Col", 1);
+compositeCallback("batch1923Col", 1);
+performComposite(3);
+compositeTestSetup("batch1923Col", 1);
+compositeTestCallback("batch1923Col", 1);
+performCompositeTest(3);
+
+createCameraSetSetup("batch1923Col", 1);
+createCameraSetCallback("batch1923Col", 1);
+performCreateCameraSet(3);
+createImagePlaneSetup("batch1923Col", 1);
+createImagePlaneCallback("batch1923Col", 1);
+performCreateImagePlane(3);
+createRenderLayerSetup("batch1923Col", 1);
+createRenderLayerCallback("batch1923Col", 1);
+performCreateRenderLayer(3);
+
+performCreateNClothSetup("batch1923Col", 1);
+performCreateNClothCallback("batch1923Col", 1);
+performCreateNCloth(3);
+deleteGeomCacheSetup("batch1923Col", 1);
+deleteGeomCacheCallback("batch1923Col", 1);
+performDeleteGeometryCache(3);
+deleteNclothHistorySetup("batch1923Col", 1);
+deleteNclothHistoryCallback("batch1923Col", 1);
+performDeleteNClothHistory(3);
+deleteNclothCacheSetup("batch1923Col", 1);
+deleteNclothCacheCallback("batch1923Col", 1);
+performDeleteNclothCache(3);
+
+performHWConvertSetup("batch1923Col", 1);
+performHWConvertCallback("batch1923Col", 1);
+performHWConvert(3);
+
+polyCube -n batchConfirmed1923;

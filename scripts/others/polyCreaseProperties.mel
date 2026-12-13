@@ -1,0 +1,22 @@
+// polyCreaseProperties: the crease tool's settings page.
+global proc polyCreaseProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) if (`uiTemplate -exists ToolOptionBoxTemplate`) setUITemplate -pushTemplate ToolOptionBoxTemplate;
+    if (`columnLayout -exists polyCrease`) deleteUI polyCrease;
+    columnLayout polyCrease;
+        frameLayout -label "Description" -collapsable true -collapse false;
+            columnLayout;
+                text -label "Paint creases on edges by dragging across the mesh.";
+                text -label "Hold the modifier to add to the selection.";
+            setParent ..;
+        setParent ..;
+        frameLayout -label "Settings" -collapsable true -collapse false;
+            columnLayout polyCreaseOptions;
+                radioButtonGrp -nrb 2 -label "Mode" -label1 "Absolute" -label2 "Relative" polyCreaseModeGrp;
+                checkBoxGrp -ncb 1 -label "Selection" -label1 "Extend" polyCreaseSelectionGrp;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

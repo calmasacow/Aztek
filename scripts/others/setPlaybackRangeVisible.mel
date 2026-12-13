@@ -1,0 +1,11 @@
+// setPlaybackRangeVisible: shows or hides the playback range slider.
+
+global proc setPlaybackRangeVisible(int $visible)
+{
+	if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+		int $shown = 1;
+		catchQuiet($shown = isUIComponentVisible("Range Slider"));
+		if ($visible != $shown)
+			catchQuiet(`toggleUIComponentVisibility "Range Slider"`);
+	}
+}

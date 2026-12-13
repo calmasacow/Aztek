@@ -1,0 +1,31 @@
+// orbitValues: fills the Orbit tool's property sheet from its context.
+
+global proc orbitValues(string $toolName)
+{
+	string $icon = "yawPitch.png";
+	string $helpTag = "YawPitchTool";
+	int $local = 0;
+	catchQuiet($local = `orbitCtx -query -localOrbit $toolName`);
+	if ($local) {
+		$icon = "azimuthElevation.png";
+		$helpTag = "AzimuthElevationTool";
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, $helpTag);
+
+	string $parent = `toolPropertyWindow -query -location` + "|orbit";
+	catchQuiet(`setParent $parent`);
+	if (`floatSliderGrp -exists orbitScale`) {
+		float $scale = 1.0;
+		catchQuiet($scale = `orbitCtx -query -orbitScale $toolName`);
+		floatSliderGrp -edit -changeCommand ("orbitCtx -edit -orbitScale #1 " + $toolName)
+			-value $scale orbitScale;
+	}
+	if (`radioButtonGrp -exists localOrbit`)
+		radioButtonGrp -edit
+			-on1 ("orbitCtx -edit -localOrbit 0 " + $toolName)
+			-on2 ("orbitCtx -edit -localOrbit 1 " + $toolName)
+			-select ($local + 1) localOrbit;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("orbit");
+}

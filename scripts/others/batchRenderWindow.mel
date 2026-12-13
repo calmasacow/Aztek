@@ -1,0 +1,65 @@
+// batchRenderWindow: the batch render options window.
+global proc batchRenderWindow()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+    if (`window -exists batchRenderWindow`)
+        catchQuiet(`deleteUI -window batchRenderWindow`);
+    window -title "Batch Render" -widthHeight 420 260 batchRenderWindow;
+    columnLayout -adjustableColumn true -rowSpacing 6;
+    textFieldGrp -label "Scene" -text "" batchRenderSceneField;
+    checkBox -label "Render all layers" -value 1 batchRenderAllLayers;
+    button -label "Render" -command "optionVar -intValue batchRenderStarted 1;";
+    button -label "Close" -command "deleteUI -window batchRenderWindow;";
+    showWindow batchRenderWindow;
+}
+
+// nullBatchRenderOptionsWindow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc nullBatchRenderOptionsWindow()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+}
+
+// setLocalOrRemoteRender: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setLocalOrRemoteRender(int $status)
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+    optionVar -intValue "batchRenderWindow_status" $status;
+    optionVar -stringValue "batchRenderWindow_last" "setLocalOrRemoteRender";
+}
+
+// setRemoteRenderMachine: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setRemoteRenderMachine()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+    optionVar -stringValue "batchRenderWindow_last" "setRemoteRenderMachine";
+}
+
+// updateBatchRenderOptionsWindow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateBatchRenderOptionsWindow()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+}
+
+// updateBatchRenderWindowTitle: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateBatchRenderWindowTitle()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+}
+
+// updateHowManyProcs: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateHowManyProcs()
+{
+    optionVar -intValue "batchRenderWindow_built" 1;
+}

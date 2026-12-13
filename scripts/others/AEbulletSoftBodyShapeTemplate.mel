@@ -1,0 +1,69 @@
+// AEbulletSoftBodyShapeTemplate: the bullet soft body page: its construction, properties, air effects,
+// pose matching, contacts and solver.
+
+global proc callUpdateSoftbodyUI(string $nodeName)
+{
+	// The bullet Python UI updater is not bundled; the rows the page builds are the interface.
+}
+
+global proc AEbulletSoftBodyShapeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Soft Body Construction" -collapse 0;
+	if (`exists AEinputNew`)
+		editorTemplate -callCustom ("AEinputNew \"Input Mesh\"") ("AEinputReplace \"Input Mesh\"") "inWorldMesh";
+	else
+		editorTemplate -addControl "inWorldMesh";
+	editorTemplate -addControl "generateBendConstraints" "callUpdateSoftbodyUI";
+	editorTemplate -addControl "selfCollision";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Soft Body Properties" -collapse 0;
+	for ($attr in {"bendResistance", "linearStiffness", "friction", "damping", "mass"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Aerodynamics" -collapse 1;
+	for ($attr in {"pressure", "drag", "lift"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Pose Matching" -collapse 1;
+	editorTemplate -addControl "enableShapeMatching" "callUpdateSoftbodyUI";
+	editorTemplate -addControl "shapeCoefficient";
+	editorTemplate -addControl "enableVolumeMatching" "callUpdateSoftbodyUI";
+	editorTemplate -addControl "volumeCoefficient";
+	editorTemplate -addControl "maxVolumeRatio";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Contacts" -collapse 1;
+	for ($attr in {"rigidContactHardness", "kineticContactHardness", "softContactHardness",
+		"anchorContactHardness"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Soft Body Solver" -collapse 1;
+	editorTemplate -addControl "collisionMargin";
+	editorTemplate -addControl "positionIterations";
+	editorTemplate -endLayout;
+
+	if (`exists AEbulletShapeTemplate`)
+		AEbulletShapeTemplate($nodeName);
+
+	editorTemplate -beginLayout "Dynamics System" -collapse 1;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"Solved Mesh\"") ("AEinputReplace \"Solved Mesh\"") "outSolvedMesh";
+		editorTemplate -callCustom ("AEinputNew \"Solver\"") ("AEinputReplace \"Solver\"") "solverInitialized";
+	} else {
+		editorTemplate -addControl "outSolvedMesh";
+		editorTemplate -addControl "solverInitialized";
+	}
+	editorTemplate -endLayout;
+
+	for ($attr in {"solverInitialized", "solverUpdated", "startTime", "currentTime", "collisionFilterGroup",
+		"collisionFilterMask", "particleMass"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

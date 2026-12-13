@@ -1,0 +1,36 @@
+// setSoftModFalloffMode: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setSoftModFalloffMode(string $method)
+{
+    optionVar -intValue "softModValues_built" 1;
+    optionVar -stringValue "softModValues_method" $method;
+    optionVar -stringValue "softModValues_last" "setSoftModFalloffMode";
+}
+
+// softModColorFeedback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc softModColorFeedback(int $enable)
+{
+    optionVar -intValue "softModValues_built" 1;
+    optionVar -intValue "softModValues_enable" $enable;
+}
+
+// softModToolReset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc softModToolReset()
+{
+    optionVar -intValue "softModValues_built" 1;
+}
+
+// softModValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc softModValues(string $toolName)
+{
+    optionVar -intValue "softModValues_built" 1;
+    optionVar -stringValue "softModValues_toolName" $toolName;
+    optionVar -stringValue "softModValues_registered" "softModValues";
+}

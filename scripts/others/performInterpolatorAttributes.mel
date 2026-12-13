@@ -1,0 +1,11 @@
+// performInterpolatorAttributes: show the selected pose interpolator's attributes in the Attribute Editor.
+global proc int performInterpolatorAttributes()
+{
+    string $selected[];
+    if (`exists "getPoseEditorTreeviewSelection"`)
+        catchQuiet($selected = `getPoseEditorTreeviewSelection 1`);
+    if (size($selected) == 0) { error "Select a pose interpolator in the Pose Editor."; return 0; }
+    select -r $selected[0];
+    catchQuiet(`ToggleAttributeEditor`);
+    return 1;
+}

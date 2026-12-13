@@ -1,0 +1,78 @@
+// nurbsBooleanPreset: intersects, unions or subtracts the selected NURBS surfaces, splitting the selection
+// into the first and second operand at the given count.
+
+proc string booleanCommand(string $surfaces[], string $args[])
+{
+	string $command = "nurbsBoolean";
+	if (size($args) >= 3)
+		$command += " -ch " + $args[0] + " -nsf " + $args[1] + " -op " + $args[2];
+	for ($surface in $surfaces)
+		$command += " " + $surface;
+	return $command + " ";
+}
+
+proc string booleanDeleteCommand(string $items[], int $start, int $end)
+{
+	string $command = "delete ";
+	int $any = 0;
+	for ($i = $start; $i < $end; $i++) {
+		string $parents[] = `listRelatives -parent $items[$i]`;
+		if (size($parents) > 0) {
+			$command += $parents[0] + " ";
+			$any = 1;
+		}
+	}
+	return $any ? $command : "";
+}
+
+global proc nurbsBooleanPreset(string $version, string $args[])
+{
+	int $firstCount = $args[1];
+	string $surfaces[] = `filterExpand -expand true -selectionMask 34`;
+	int $count = size($surfaces);
+	if ($firstCount >= $count) {
+		error "The first selection set must be smaller than the whole selection.";
+		return;
+	}
+	string $second[];
+	for ($i = $firstCount; $i < $count; $i++)
+		$second[size($second)] = $surfaces[$i];
+
+	if (`exists collapseTo`) {
+		string $one = collapseTo($surfaces);
+		string $two = collapseTo($second);
+		if ($one != "") {
+			string $final[] = { $one };
+			if ($two != "")
+				$final[size($final)] = $two;
+			else
+				$final = stringArrayCatenate($final, $second);
+			$surfaces = $final;
+		} else if ($two != "") {
+			string $final[];
+			for ($i = 0; $i < $firstCount; $i++)
+				$final[size($final)] = $surfaces[$i];
+			$final[size($final)] = $two;
+			$surfaces = $final;
+		}
+	}
+
+	if (size($surfaces) < 2) {
+		error "Select at least two NURBS surfaces.";
+		return;
+	}
+	string $command = booleanCommand($surfaces, $args);
+	string $result[];
+	if (catch($result = `eval($command)`)) {
+		warning "The boolean operation failed.";
+		return;
+	}
+	if (!$args[0] && $args[3]) {
+		string $deleteFirst = booleanDeleteCommand($surfaces, 0, $args[1]);
+		string $deleteSecond = booleanDeleteCommand($surfaces, $args[1], size($surfaces));
+		if ($deleteFirst != "") catchQuiet(`eval($deleteFirst)`);
+		if ($deleteSecond != "") catchQuiet(`eval($deleteSecond)`);
+	}
+	if (size($result) > 0)
+		select -replace $result;
+}

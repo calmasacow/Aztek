@@ -1,0 +1,189 @@
+// buildRenderManipMenu: the marking menu for the selected camera or light. It shows the manipulator's own switch and the
+// handles it can show, and the callbacks read the menu items back into the manipulator's state.
+
+proc int renderManipState(string $object)
+{
+    int $on = 0;
+    if (`exists renderManip`)
+        catchQuiet($on = `renderManip -query -state $object`);
+    else if (`optionVar -exists ("renderManipState_" + $object)`)
+        $on = `optionVar -query ("renderManipState_" + $object)`;
+    return $on;
+}
+
+proc int[] renderManipHandles(string $kind, string $object)
+{
+    int $values[];
+    if (`exists renderManip`) {
+        if ($kind == "camera")
+            catchQuiet($values = `renderManip -query -camera $object`);
+        else if ($kind == "spotLight")
+            catchQuiet($values = `renderManip -query -spotLight $object`);
+        else
+            catchQuiet($values = `renderManip -query -light $object`);
+    }
+    if (!size($values)) {
+        string $var = "renderManip" + $kind + "_" + $object;
+        for (int $i = 0; $i < 7; $i++) {
+            int $v = 0;
+            if (`optionVar -exists ($var + $i)`)
+                $v = `optionVar -query ($var + $i)`;
+            $values[$i] = $v;
+        }
+    }
+    return $values;
+}
+
+proc renderManipSetState(string $object, int $state)
+{
+    if (`exists renderManip`)
+        catchQuiet(`renderManip -edit -state $state $object`);
+    optionVar -intValue ("renderManipState_" + $object) $state;
+}
+
+proc renderManipSetHandles(string $kind, string $object, int $values[])
+{
+    if (`exists renderManip`) {
+        if ($kind == "camera")
+            catchQuiet(`renderManip -edit -camera $values[0] $values[1] $values[2] $values[3] $values[4] $object`);
+        else if ($kind == "spotLight")
+            catchQuiet(`renderManip -edit -spotLight $values[0] $values[1] $values[2] $values[3] $values[4] $values[5] $values[6] $object`);
+        else
+            catchQuiet(`renderManip -edit -light $values[0] $values[1] $values[2] $object`);
+    }
+    string $var = "renderManip" + $kind + "_" + $object;
+    for (int $i = 0; $i < size($values); $i++)
+        optionVar -intValue ($var + $i) $values[$i];
+}
+
+// The first selected camera or light, its transform and its type: camera, spotLight or light.
+proc int renderManipTarget(string $parentName[], string $objectName[], string $kind[])
+{
+    string $picked[] = `ls -selection`;
+    for ($item in $picked) {
+        string $shapes[];
+        if (catchQuiet($shapes = `listRelatives -shapes $item`))
+            continue;
+        if (!size($shapes))
+            $shapes[0] = $item;
+        for ($shape in $shapes) {
+            string $type = `objectType $shape`;
+            int $isCamera = 0;
+            catchQuiet($isCamera = `objectType -isType "camera" $shape`);
+            if ($isCamera) {
+                $parentName[0] = $item;
+                $objectName[0] = $shape;
+                $kind[0] = "camera";
+                return 1;
+            }
+            if ($type == "spotLight" || $type == "pointLight" || $type == "volumeLight"
+                || $type == "ambientLight" || $type == "areaLight" || $type == "directionalLight") {
+                $parentName[0] = $item;
+                $objectName[0] = $shape;
+                $kind[0] = ($type == "spotLight") ? "spotLight" : "light";
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+global proc buildRenderManipMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+
+    string $parentName[], $objectName[], $kind[];
+    if (!`renderManipTarget $parentName $objectName $kind`) {
+        menuItem -label "Select a camera or light to show its manipulator." -enable false;
+        return;
+    }
+    string $object = $objectName[0];
+    int $state = `renderManipState $object`;
+    int $values[] = `renderManipHandles $kind[0] $object`;
+    string $callback = $kind[0] + "ManipMenuCB";
+
+    menuItem -label $parentName[0] -checkBox $state
+        -command ($callback + " true " + $parent + " " + $object) state;
+    menuItem -divider true;
+
+    string $labels[];
+    if ($kind[0] == "camera")
+        $labels = {"Center of Interest", "Pivot", "Clipping Planes", "Cycling Index"};
+    else if ($kind[0] == "spotLight")
+        $labels = {"Center of Interest", "Pivot", "Cone Angle", "Penumbra", "Look Through Barn Doors",
+            "Decay Regions", "Cycling Index"};
+    else
+        $labels = {"Center of Interest", "Pivot", "Cycling Index"};
+
+    int $count = size($labels);
+    for (int $i = 0; $i < $count; $i++) {
+        // The menu items are m0..m6 but the camera values put the cycling index first, so the
+        // callback reads them back in the menu's own order.
+        int $value = ($kind[0] == "camera")
+            ? (($i == 3) ? $values[0] : $values[$i + 1])
+            : (($i == $count - 1) ? $values[0] : $values[$i + 1]);
+        menuItem -label $labels[$i] -checkBox $value
+            -command ($callback + " false " + $parent + " " + $object) ("m" + $i);
+    }
+}
+
+global proc cameraManipMenuCB(int $stateChanged, string $parent, string $object)
+{
+    setParent -menu $parent;
+    if ($stateChanged) {
+        renderManipSetState($object, `menuItem -query -checkBox state`);
+    } else {
+        int $v[5] = {`menuItem -query -checkBox m3`, `menuItem -query -checkBox m0`,
+            `menuItem -query -checkBox m1`, `menuItem -query -checkBox m2`, 0};
+        renderManipSetHandles("camera", $object, $v);
+    }
+    int $state = `renderManipState $object`;
+    menuItem -edit -checkBox $state state;
+    int $values[] = `renderManipHandles "camera" $object`;
+    menuItem -edit -checkBox $values[0] m3;
+    menuItem -edit -checkBox $values[1] m0;
+    menuItem -edit -checkBox $values[2] m1;
+    menuItem -edit -checkBox $values[3] m2;
+}
+
+global proc spotManipMenuCB(int $stateChanged, string $parent, string $object)
+{
+    setParent -menu $parent;
+    if ($stateChanged) {
+        renderManipSetState($object, `menuItem -query -checkBox state`);
+    } else {
+        int $v[7] = {`menuItem -query -checkBox m6`, `menuItem -query -checkBox m0`,
+            `menuItem -query -checkBox m1`, `menuItem -query -checkBox m2`, `menuItem -query -checkBox m3`,
+            `menuItem -query -checkBox m4`, `menuItem -query -checkBox m5`};
+        renderManipSetHandles("spotLight", $object, $v);
+    }
+    int $state = `renderManipState $object`;
+    menuItem -edit -checkBox $state state;
+    int $values[] = `renderManipHandles "spotLight" $object`;
+    menuItem -edit -checkBox $values[0] m6;
+    menuItem -edit -checkBox $values[1] m0;
+    menuItem -edit -checkBox $values[2] m1;
+    menuItem -edit -checkBox $values[3] m2;
+    menuItem -edit -checkBox $values[4] m3;
+    menuItem -edit -checkBox $values[5] m4;
+    menuItem -edit -checkBox $values[6] m5;
+}
+
+global proc lightManipMenuCB(int $stateChanged, string $parent, string $object)
+{
+    setParent -menu $parent;
+    if ($stateChanged) {
+        renderManipSetState($object, `menuItem -query -checkBox state`);
+    } else {
+        int $v[3] = {`menuItem -query -checkBox m2`, `menuItem -query -checkBox m0`,
+            `menuItem -query -checkBox m1`};
+        renderManipSetHandles("light", $object, $v);
+    }
+    int $state = `renderManipState $object`;
+    menuItem -edit -checkBox $state state;
+    int $values[] = `renderManipHandles "light" $object`;
+    menuItem -edit -checkBox $values[0] m2;
+    menuItem -edit -checkBox $values[1] m0;
+    menuItem -edit -checkBox $values[2] m1;
+}

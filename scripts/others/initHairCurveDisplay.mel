@@ -1,0 +1,23 @@
+// Give a hair curve the override colour of its state.
+
+global proc initHairCurveDisplay(string $curve, string $type)
+{
+    if (!`objExists $curve` || $type == "start")
+        return;
+    if (`exists objectLayer`)
+    {
+        string $layer = `objectLayer $curve`;
+        if ($layer != "defaultLayer")
+            return;
+    }
+    if (!`attributeQuery -exists -node $curve overrideEnabled`)
+        return;
+    if (!`getAttr ($curve + ".overrideEnabled")`)
+        setAttr ($curve + ".overrideEnabled") true;
+    int $colour = 6;
+    if ($type == "rest")
+        $colour = 12;
+    else if ($type == "passive")
+        $colour = 23;
+    setAttr ($curve + ".overrideColor") $colour;
+}

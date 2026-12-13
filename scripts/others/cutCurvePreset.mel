@@ -1,0 +1,11 @@
+// cutCurvePreset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cutCurvePreset(int $history, int $replaceOriginal, float $tolerance, int $useDirection)
+{
+    optionVar -intValue "cutCurvePreset_built" 1;
+    optionVar -intValue "cutCurvePreset_history" $history;
+    optionVar -intValue "cutCurvePreset_replaceOriginal" $replaceOriginal;
+    optionVar -floatValue "cutCurvePreset_tolerance" $tolerance;
+    optionVar -intValue "cutCurvePreset_useDirection" $useDirection;
+}

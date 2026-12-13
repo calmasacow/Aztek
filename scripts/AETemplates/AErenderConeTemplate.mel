@@ -1,0 +1,12 @@
+// AErenderConeTemplate: Attribute Editor page.
+global proc AErenderConeTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Render Cone Attributes" -collapse 0;
+if (`exists AEimplicitConeCommon`) AEimplicitConeCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEimplicitConeInclude`) AEimplicitConeInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

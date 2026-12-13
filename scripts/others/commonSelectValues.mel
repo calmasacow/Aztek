@@ -1,0 +1,46 @@
+// commonSelectValues: fills the Selection preferences sheet from the selection settings.
+
+global proc commonSelectValues(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	int $autoDepth = 0;
+	catchQuiet($autoDepth = `selectPref -query -autoUseDepth`);
+	if (`checkBoxGrp -exists AutoCameraBasedSelectionChkBox`)
+		catchQuiet(`checkBoxGrp -edit -value1 $autoDepth AutoCameraBasedSelectionChkBox`);
+	if (`checkBoxGrp -exists CameraBasedSelectionChkBox`) {
+		int $useDepth = 0;
+		catchQuiet($useDepth = `selectPref -query -useDepth`);
+		catchQuiet(`checkBoxGrp -edit -value1 $useDepth -enable1 ($autoDepth == 0) CameraBasedSelectionChkBox`);
+	}
+	if (`checkBoxGrp -exists CameraBasedPaintSelectionChkBox`) {
+		int $paintDepth = 0;
+		catchQuiet($paintDepth = `selectPref -query -paintSelectWithDepth`);
+		catchQuiet(`checkBoxGrp -edit -value1 $paintDepth -enable1 ($autoDepth == 0) CameraBasedPaintSelectionChkBox`);
+	}
+	if (`checkBoxGrp -exists PreSelectBackfacesChkBox`) {
+		int $value = 0;
+		catchQuiet($value = `selectPref -query -preSelectBackfacing`);
+		catchQuiet(`checkBoxGrp -edit -value1 $value PreSelectBackfacesChkBox`);
+	}
+	if (`checkBoxGrp -exists PreSelectClosestChkBox`) {
+		int $value = 0;
+		catchQuiet($value = `selectPref -query -preSelectClosest`);
+		catchQuiet(`checkBoxGrp -edit -value1 $value PreSelectClosestChkBox`);
+	}
+	if (`checkBoxGrp -exists HighlightAffectedChkBox`) {
+		int $value = 0;
+		catchQuiet($value = `displayPref -query -displayAffected`);
+		catchQuiet(`checkBoxGrp -edit -value1 $value HighlightAffectedChkBox`);
+	}
+	int $paint = 0;
+	catchQuiet($paint = `selectPref -query -paintSelect`);
+	if (`radioButtonGrp -exists SelectionStyleRB1`)
+		catchQuiet(`radioButtonGrp -edit -select 1 SelectionStyleRB1`);
+	if (`radioButtonGrp -exists SelectionStyleRB2` && $paint)
+		catchQuiet(`radioButtonGrp -edit -select 1 SelectionStyleRB2`);
+	if (`exists texSelConstUpdate`)
+		catchQuiet(`texSelConstUpdate "texSelConstTextField"`);
+	if (`exists updateSelConstField`)
+		catchQuiet(`updateSelConstField`);
+}

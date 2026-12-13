@@ -1,0 +1,52 @@
+// settingsSnapshot: writes the environment, graphics, version, operating system and loaded plug-ins to a
+// text file beside the preferences.
+
+global proc settingsSnapshot()
+{
+	string $root = "";
+	catchQuiet($root = `getenv MAYA_APP_DIR`);
+	if ($root == "")
+		$root = ".";
+	string $version = "";
+	catchQuiet($version = `about -cutIdentifier`);
+	string $path = $root + "/mayaSettingsSnapshot_" + $version + ".txt";
+	if (`exists sysFile`)
+		catchQuiet(`sysFile -delete $path`);
+	string $lines[] = {};
+	string $os = "";
+	catchQuiet($os = `about -operatingSystem`);
+	$lines[size($lines)] = "--- Operating System";
+	$lines[size($lines)] = $os;
+	$lines[size($lines)] = "--- Graphics Card, Driver and Viewport 2.0 information";
+	string $viewport[] = {};
+	if (`exists ogs`)
+		catchQuiet($viewport = `ogs -deviceInformation`);
+	for ($line in $viewport)
+		$lines[size($lines)] = $line;
+	$lines[size($lines)] = "--- Maya information";
+	string $info = "";
+	catchQuiet($info = `about -product`);
+	string $other = "";
+	catchQuiet($other = `about -version`);
+	$lines[size($lines)] = $info + " " + $other + " " + $version;
+	$lines[size($lines)] = "--- Plug-ins currently loaded";
+	string $plugins[] = {};
+	catchQuiet($plugins = `pluginInfo -query -listPlugins`);
+	for ($plugin in $plugins)
+		$lines[size($lines)] = $plugin;
+	string $date = "";
+	catchQuiet($date = `about -currentDate`);
+	string $time = "";
+	catchQuiet($time = `about -currentTime`);
+	$lines[size($lines)] = $date + " " + $time;
+	int $file = 0;
+	catchQuiet($file = `fopen $path "w"`);
+	if ($file) {
+		for ($line in $lines)
+			catchQuiet(`fprint $file ($line + "\n")`);
+		catchQuiet(`fclose $file`);
+		print ("// Diagnostic information written to " + $path + "\n");
+	} else {
+		warning ("The settings snapshot could not be written to " + $path + ".");
+	}
+}

@@ -1,0 +1,11 @@
+// applyOnCameras: sets an attribute on every camera. A render layer adjustment on the attribute is removed first when
+// the host has the procedure for it.
+global proc applyOnCameras(string $attr, string $val)
+{
+    string $cameras[] = `ls -type "camera"`;
+    for ($camera in $cameras) {
+        if (`exists removeRenderLayerAdjustmentAndUnlock`)
+            catchQuiet(`removeRenderLayerAdjustmentAndUnlock ($camera + "." + $attr)`);
+        catchQuiet(`setAttr ($camera + "." + $attr) $val`);
+    }
+}

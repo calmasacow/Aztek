@@ -1,0 +1,21 @@
+// AElatticeTemplate: the lattice divisions and control-point rows.
+
+global proc AElatticeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Lattice History") -collapse 0;
+	editorTemplate -addControl "sDivisions";
+	editorTemplate -addControl "tDivisions";
+	editorTemplate -addControl "uDivisions";
+	editorTemplate -endLayout;
+	if (`exists AEcontrolPointTemplate`)
+		AEcontrolPointTemplate($nodeName);
+	editorTemplate -suppress "latticeInput";
+	editorTemplate -suppress "cached";
+	editorTemplate -suppress "displayControl";
+	editorTemplate -suppress "dispPoints";
+	editorTemplate -suppress "dispLattice";
+	editorTemplate -suppress "origin";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

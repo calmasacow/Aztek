@@ -1,0 +1,51 @@
+// doAlembicExportArgList: exports the scene or selection to an Alembic file with the settings the option box collected.
+// The job string is built from the option variables the exporter page keeps; the file comes from a file dialog.
+global proc doAlembicExportArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doAlembicExportArgList takes the export-all flag first.";
+        return;
+    }
+    if (!`exists captureAlembicExportOptionVars`)
+        catchQuiet(`source performAlembicExport`);
+    int $exportAll = $args[0];
+    string $backup[];
+    if (`exists captureAlembicExportOptionVars`)
+        catchQuiet($backup = captureAlembicExportOptionVars($version, $exportAll));
+    if (`exists syncOptionVars`)
+        catchQuiet(`syncOptionVars $version $args`);
+    else
+        optionVar -stringValue Alembic_exportArgList (stringArrayToString($args, " "));
+
+    string $result[];
+    catchQuiet($result = `fileDialog2 -returnFilter 1 -fileFilter "Alembic (*.abc);;All Files (*.*)"
+        -caption (($exportAll) ? "Export All" : "Export Selection") -fileMode 0
+        -okCaption (($exportAll) ? "Export All" : "Export Selection")`);
+    if (size($result) == 0 || $result[0] == "") {
+        if (`exists syncOptionVars` && size($backup) > 0)
+            catchQuiet(`syncOptionVars $version $backup`);
+        return;
+    }
+    global string $gAlembicExportLastDirectory;
+    $gAlembicExportLastDirectory = `dirname $result[0]`;
+
+    string $job = "";
+    string $names[] = {"Alembic_exportFrameRange", "Alembic_exportStartFrame", "Alembic_exportEndFrame",
+                       "Alembic_exportStep", "Alembic_exportUVs", "Alembic_exportNormals",
+                       "Alembic_exportMaterial", "Alembic_exportVisibleOnly", "Alembic_exportWorldSpace"};
+    for ($name in $names) {
+        if (`optionVar -exists $name`)
+            $job += "-" + `substring $name 17 (size($name))` + " " + `optionVar -query $name` + " ";
+    }
+    if (!$exportAll) {
+        string $selection[] = `ls -selection -long`;
+        for ($one in $selection)
+            $job += "-root " + $one + " ";
+    }
+    string $command = "AbcExport -j \"" + $job + "-file " + $result[0] + "\"";
+    if (!`pluginInfo -query -loaded AbcExport`) {
+        warning "The Alembic export plug-in is not loaded.";
+        return;
+    }
+    catchQuiet(`eval $command`);
+}

@@ -1,0 +1,25 @@
+// Place a camera according to the camera-set view option.
+
+global proc cameraSetLocation(string $camera, string $cameraView, string $selection[])
+{
+    if ($camera == "")
+    {
+        string $selected[] = `ls -selection`;
+        if (size($selected) == 0)
+            return;
+        $camera = $selected[0];
+    }
+    int $view = 0;
+    if (`optionVar -exists CreateCameraOptions_View`)
+        $view = `optionVar -q CreateCameraOptions_View`;
+    switch ($view)
+    {
+        case 2: viewFit -all $camera; break;
+        case 3: viewFit $camera $selection; break;
+        case 5: viewSet -viewX $camera; break;
+        case 6: viewSet -viewY $camera; break;
+        case 7: viewSet -viewZ $camera; break;
+        case 8: viewSet -persp $camera; break;
+        default: viewFit -all $camera;
+    }
+}

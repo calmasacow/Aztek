@@ -1,0 +1,7 @@
+// AEapplyAbsEnumOverrideTemplate: the Attribute Editor page of the AEapplyAbsEnumOverrideTemplate node, built from the shared page helper.
+global proc AEapplyAbsEnumOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"enabled", "original", "value"});
+	AEtEndPage();
+}

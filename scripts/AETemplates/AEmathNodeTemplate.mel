@@ -1,0 +1,14 @@
+// AEmathNodeTemplate: the page of a math node. A node lists its inputs; the page shows them in one section over the
+// dependency-node section.
+
+global proc AEmathNodeTemplate(string $nodeName, string $title, string $attributes[])
+{
+	AEtBeginPage();
+	if (size($attributes) > 0) {
+		AEtPanelOpen($title, 0);
+		AEtRows($attributes);
+		AEtPanelClose();
+	}
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

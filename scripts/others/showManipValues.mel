@@ -1,0 +1,90 @@
+// showManipValues: fills the show-manipulators sheet from its context.
+
+global proc showManipValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|showManip")`);
+	int $ui[] = {};
+	catchQuiet($ui = `showManipCtx -query -incSnapUI showManip3D`);
+	int $snap[] = {};
+	catchQuiet($snap = `showManipCtx -query -incSnap showManip3D`);
+	int $relative[] = {};
+	catchQuiet($relative = `showManipCtx -query -incSnapRelative showManip3D`);
+	float $values[] = {};
+	catchQuiet($values = `showManipCtx -query -incSnapValue showManip3D`);
+	int $translate = 0;
+	int $rotate = 0;
+	int $scale = 0;
+	for ($kind in $ui) {
+		if ($kind == 1)
+			$translate = 1;
+		else if ($kind == 2)
+			$rotate = 1;
+		else if ($kind == 3)
+			$scale = 1;
+	}
+	int $translateSnap = 0;
+	int $rotateSnap = 0;
+	int $scaleSnap = 0;
+	for ($kind in $snap) {
+		if ($kind == 1)
+			$translateSnap = 1;
+		else if ($kind == 2)
+			$rotateSnap = 1;
+		else if ($kind == 3)
+			$scaleSnap = 1;
+	}
+	int $translateRelative = 0;
+	int $rotateRelative = 0;
+	int $scaleRelative = 0;
+	for ($kind in $relative) {
+		if ($kind == 1)
+			$translateRelative = 1;
+		else if ($kind == 2)
+			$rotateRelative = 1;
+		else if ($kind == 3)
+			$scaleRelative = 1;
+	}
+	if (`frameLayout -exists showManipMoveFrame`)
+		frameLayout -edit -visible $translate showManipMoveFrame;
+	if ($translate) {
+		if (`checkBoxGrp -exists showManipMoveSnapCheck`)
+			checkBoxGrp -edit -value1 $translateSnap -changeCommand1 "showManipCtx -edit -incSnap 1 #1 showManip3D" showManipMoveSnapCheck;
+		if (`checkBoxGrp -exists showManipMoveSnapRelative`)
+			checkBoxGrp -edit -enable $translateSnap -value1 $translateRelative
+				-changeCommand1 "showManipCtx -edit -incSnapRelative 1 #1 showManip3D" showManipMoveSnapRelative;
+		if (`floatFieldGrp -exists showManipMoveSnapValue` && size($values) > 0)
+			floatFieldGrp -edit -enable $translateSnap -value1 $values[0]
+				-changeCommand "showManipCtx -edit -incSnapValue 1 #1 showManip3D" showManipMoveSnapValue;
+	}
+	if (`frameLayout -exists showManipRotateFrame`)
+		frameLayout -edit -visible $rotate showManipRotateFrame;
+	if ($rotate) {
+		if (`checkBoxGrp -exists showManipRotateSnapCheck`)
+			checkBoxGrp -edit -value1 $rotateSnap -changeCommand1 "showManipCtx -edit -incSnap 2 #1 showManip3D" showManipRotateSnapCheck;
+		if (`checkBoxGrp -exists showManipRotateSnapRelative`)
+			checkBoxGrp -edit -enable $rotateSnap -value1 $rotateRelative
+				-changeCommand1 "showManipCtx -edit -incSnapRelative 2 #1 showManip3D" showManipRotateSnapRelative;
+		if (`floatFieldGrp -exists showManipRotateSnapValue` && size($values) > 1)
+			floatFieldGrp -edit -enable $rotateSnap -value1 $values[1]
+				-changeCommand "showManipCtx -edit -incSnapValue 2 #1 showManip3D" showManipRotateSnapValue;
+	}
+	if (`frameLayout -exists showManipScaleFrame`)
+		frameLayout -edit -visible $scale showManipScaleFrame;
+	if ($scale) {
+		if (`checkBoxGrp -exists showManipScaleSnapCheck`)
+			checkBoxGrp -edit -value1 $scaleSnap -changeCommand1 "showManipCtx -edit -incSnap 3 #1 showManip3D" showManipScaleSnapCheck;
+		if (`checkBoxGrp -exists showManipScaleSnapRelative`)
+			checkBoxGrp -edit -enable $scaleSnap -value1 $scaleRelative
+				-changeCommand1 "showManipCtx -edit -incSnapRelative 3 #1 showManip3D" showManipScaleSnapRelative;
+		if (`floatFieldGrp -exists showManipScaleSnapValue` && size($values) > 2)
+			floatFieldGrp -edit -enable $scaleSnap -value1 $values[2]
+				-changeCommand "showManipCtx -edit -incSnapValue 3 #1 showManip3D" showManipScaleSnapValue;
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "showManip.png", "showManipTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("showManip");
+}

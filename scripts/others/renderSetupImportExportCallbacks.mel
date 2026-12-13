@@ -1,0 +1,48 @@
+// renderSetupImportExportCallbacks: the options pages the render setup window builds for import and export.
+proc rsCallPython(string $module, string $call)
+{
+    catchQuiet(python("import " + $module));
+    catchQuiet(python($call));
+}
+
+global proc importAllOptionsUIBuilder(string $parent)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.ImportAllUI.addOptions('" + $parent + "')");
+}
+
+global proc importAllOptionsUIContentBuilder(string $parent, string $selection)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.updateContent('" + $parent + "', '" + $selection + "', True)");
+}
+
+global proc exportOptionsUIContentBuilder(string $parent, string $selection)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.updateContent('" + $parent + "', '" + $selection + "', False)");
+}
+
+global proc exportAllOptionsUIBuilder(string $parent)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.ExportUI.addOptions('" + $parent + "', True)");
+}
+
+global proc exportSelectedOptionsUIBuilder(string $parent)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.ExportUI.addOptions('" + $parent + "', False)");
+}
+
+global proc importAOVsOptionsUIBuilder(string $parent)
+{
+    rsCallPython("maya.app.renderSetup.views.renderSetupWindow.importExportUI",
+        "maya.app.renderSetup.views.renderSetupWindow.importExportUI.ImportAOVsUI.addOptions('" + $parent + "')");
+}
+
+global proc importLightgroupOptionsUIBuilder(string $parent)
+{
+    rsCallPython("maya.app.renderSetup.lightEditor.views.editorUI",
+        "maya.app.renderSetup.lightEditor.views.editorUI.LightEditorView.addImportOptions('" + $parent + "')");
+}

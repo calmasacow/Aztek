@@ -1,0 +1,52 @@
+// selectVisibleIsoparms: appends a surface's visible U and V isoparms to a selection list.
+
+global proc int selectVisibleIsoparms(string $surfaceList[], string $curveList[], int $curveCount,
+	int $UorVorBoth, int $includeFirstAndLast)
+{
+	if ($UorVorBoth < 0 || $UorVorBoth > 2)
+		$UorVorBoth = 2;
+	int $ignoredTrims = 0;
+	for ($surface in $surfaceList) {
+		int $trims = 0;
+		catchQuiet($trims = `getAttr -size ($surface + ".tf")`);
+		if ($trims > 0)
+			$ignoredTrims++;
+		if ($UorVorBoth == 0 || $UorVorBoth == 2) {
+			float $min = 0.0;
+			float $max = 1.0;
+			int $spans = 1;
+			catchQuiet($min = `getAttr ($surface + ".minValueU")`);
+			catchQuiet($max = `getAttr ($surface + ".maxValueU")`);
+			catchQuiet($spans = `getAttr ($surface + ".spansU")`);
+			int $divisions = 0;
+			catchQuiet($divisions = `getAttr ($surface + ".divisionsU")`);
+			int $count = ($spans > 0 ? $spans : 1) * ($divisions + 1);
+			for ($i = 0; $i <= $count; $i++) {
+				if (!$includeFirstAndLast && $i == 0)
+					continue;
+				float $value = $min + ($max - $min) * $i / ($count == 0 ? 1 : $count);
+				$curveList[$curveCount] = $surface + ".u[" + $value + "]";
+				$curveCount++;
+			}
+		}
+		if ($UorVorBoth == 1 || $UorVorBoth == 2) {
+			float $min = 0.0;
+			float $max = 1.0;
+			int $spans = 1;
+			catchQuiet($min = `getAttr ($surface + ".minValueV")`);
+			catchQuiet($max = `getAttr ($surface + ".maxValueV")`);
+			catchQuiet($spans = `getAttr ($surface + ".spansV")`);
+			int $divisions = 0;
+			catchQuiet($divisions = `getAttr ($surface + ".divisionsV")`);
+			int $count = ($spans > 0 ? $spans : 1) * ($divisions + 1);
+			for ($i = 0; $i <= $count; $i++) {
+				if (!$includeFirstAndLast && $i == 0)
+					continue;
+				float $value = $min + ($max - $min) * $i / ($count == 0 ? 1 : $count);
+				$curveList[$curveCount] = $surface + ".v[" + $value + "]";
+				$curveCount++;
+			}
+		}
+	}
+	return $ignoredTrims;
+}

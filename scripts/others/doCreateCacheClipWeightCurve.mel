@@ -1,0 +1,37 @@
+// doCreateCacheClipWeightCurve: puts a weight curve on each named cache clip so the clip fades in where it starts and
+// out where it ends. The cache blend and combine commands belong to the cache system; where they are absent the clip
+// settings are kept in option variables.
+global proc doCreateCacheClipWeightCurve(string $clips[])
+{
+    if (size($clips) == 0)
+        return;
+    for ($clip in $clips) {
+        string $blends[];
+        if (`exists getSelectedCacheBlends`)
+            catchQuiet($blends = getSelectedCacheBlends($clip));
+        if (size($blends) == 0) {
+            optionVar -stringValue ("cacheClipWeight_" + $clip) "none";
+            warning ("There is no cache blend for the clip " + $clip + ".");
+            continue;
+        }
+        int $index = -1;
+        if (`exists cacheFileCombine`)
+            catchQuiet($index = `cacheFileCombine -cacheClip $clip -query -cacheIndex $blends[0]`);
+        if ($index == -1) {
+            optionVar -stringValue ("cacheClipWeight_" + $clip) $blends[0];
+            continue;
+        }
+        string $plug = $blends[0] + ".cacheData[" + $index + "].weight";
+        float $start = 0.0;
+        catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+        catchQuiet(`setKeyframe -attribute ("cacheData[" + $index + "].weight") -time $start -value 1.0 $blends[0]`);
+        float $sourceStart = 0.0;
+        float $sourceEnd = 1.0;
+        float $scale = 1.0;
+        catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+        catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+        catchQuiet($scale = `getAttr ($clip + ".scale")`);
+        float $end = $start + ($sourceEnd - $sourceStart) * $scale;
+        catchQuiet(`setKeyframe -attribute ("cacheData[" + $index + "].weight") -time $end -value 1.0 $blends[0]`);
+    }
+}

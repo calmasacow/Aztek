@@ -1,0 +1,15 @@
+// polyReFormSetTool: enter the re-form tool on a mesh that has a polyReForm node.
+global proc polyReFormSetTool()
+{
+    if (`currentCtx` == "polyReFormCtx1") return;
+    string $transforms[] = `ls -sl`;
+    if (size($transforms) == 0) { error "Select a mesh with a Re-Form node."; return; }
+    string $shapes[] = `listRelatives -c $transforms[0]`;
+    if (size($shapes) == 0) { error "The selected object has no shape."; return; }
+    string $nodes[] = `listConnections -d false ($shapes[0] + ".inMesh")`;
+    if (size($nodes) == 0 || `nodeType $nodes[0]` != "polyReForm") { error "The selected mesh has no Re-Form node."; return; }
+    if (`exists "polyReFormCtx"`) {
+        catchQuiet(`polyReFormCtx`);
+        catchQuiet(`setToolTo "polyReFormCtx1"`);
+    } else warning "The Re-Form tool is not available in this build.";
+}

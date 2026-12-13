@@ -1,0 +1,9 @@
+// stereoCameraCBwrapper: loads the stereo camera plug-in and runs one of its Python callbacks.
+
+global proc stereoCameraCBwrapper(string $module, string $callback)
+{
+	if (`exists loadPlugin`)
+		catchQuiet(`loadPlugin -quiet "stereoCamera"`);
+	catchQuiet(`python("from maya.app.stereo import " + $module)`);
+	catchQuiet(`python($module + "." + $callback)`);
+}

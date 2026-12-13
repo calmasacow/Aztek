@@ -1,0 +1,5 @@
+// AEacosTemplate: the Attribute Editor page of the AEacosTemplate node, built from the shared page helper.
+global proc AEacosTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Arc Cosine Attrs", {"input"});
+}

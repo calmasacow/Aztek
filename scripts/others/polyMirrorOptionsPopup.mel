@@ -1,0 +1,27 @@
+// polyMirrorOptionsPopup: axis, direction and merge mode entries for the mirror node.
+global proc polyMirrorOptionsPopup(string $node)
+{
+    int $axis = 0; int $dir = 0; int $merge = 3;
+    catchQuiet($axis = `getAttr ($node + ".axis")`);
+    catchQuiet($dir = `getAttr ($node + ".axisDirection")`);
+    catchQuiet($merge = `getAttr ($node + ".mergeMode")`);
+    menuItem -label "Direction" -subMenu 1 -radialPosition "E";
+        menuItem -label "+X" -radialPosition "N" -checkBox ($axis == 0 && $dir == 0)
+            -command ("setAttr " + $node + ".axis 0; setAttr " + $node + ".axisDirection 0;");
+        menuItem -label "-X" -radialPosition "NE" -checkBox ($axis == 0 && $dir == 1)
+            -command ("setAttr " + $node + ".axis 0; setAttr " + $node + ".axisDirection 1;");
+        menuItem -label "+Y" -radialPosition "E" -checkBox ($axis == 1 && $dir == 0)
+            -command ("setAttr " + $node + ".axis 1; setAttr " + $node + ".axisDirection 0;");
+        menuItem -label "-Y" -radialPosition "SE" -checkBox ($axis == 1 && $dir == 1)
+            -command ("setAttr " + $node + ".axis 1; setAttr " + $node + ".axisDirection 1;");
+        menuItem -label "+Z" -radialPosition "S" -checkBox ($axis == 2 && $dir == 0)
+            -command ("setAttr " + $node + ".axis 2; setAttr " + $node + ".axisDirection 0;");
+        menuItem -label "-Z" -radialPosition "SW" -checkBox ($axis == 2 && $dir == 1)
+            -command ("setAttr " + $node + ".axis 2; setAttr " + $node + ".axisDirection 1;");
+    setParent -m ..;
+    menuItem -label "Merge Mode" -subMenu 1 -radialPosition "W";
+        menuItem -label "Don't merge" -radialPosition "N" -checkBox ($merge == 3) -command ("setAttr " + $node + ".mergeMode 3");
+        menuItem -label "Merge vertices" -radialPosition "W" -checkBox ($merge == 1) -command ("setAttr " + $node + ".mergeMode 1");
+        menuItem -label "Connect border edges" -radialPosition "S" -checkBox ($merge == 2) -command ("setAttr " + $node + ".mergeMode 2");
+    setParent -m ..;
+}

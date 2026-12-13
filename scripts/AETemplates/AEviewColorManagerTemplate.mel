@@ -1,0 +1,38 @@
+// AEviewColorManagerTemplate: the colour profiles and LUT file rows.
+
+global proc AElutBrowser(string $lutAttribute)
+{
+	string $file = "";
+	if (`exists fileDialog2`)
+		catchQuiet($file = `fileDialog2 -caption "Open LUT" -fileMode 1 -fileFilter "lustre (*.3dl);;csp (*.csp);;iridas (*.look);;arricube (*.cube);;discreet (*.lut);;avid (*.lut);;All (*.*)"`);
+	setAttr $lutAttribute -type "string" $file;
+}
+
+global proc AElutFileNew(string $lutAttribute)
+{
+	rowLayout -nc 3 textureNameLayout;
+	text -label "LUT File";
+	textField lutFileField;
+	symbolButton -image "navButtonBrowse.png" browser;
+	setParent ..;
+	AElutFileReplace($lutAttribute);
+}
+
+global proc AElutFileReplace(string $lutAttribute)
+{
+	connectControl -fileName lutFileField $lutAttribute;
+	button -e -c ("AElutBrowser \"" + $lutAttribute + "\"") browser;
+}
+
+global proc AEviewColorManagerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "imageColorProfile";
+	editorTemplate -addControl "displayColorProfile";
+	editorTemplate -suppress "exposure";
+	editorTemplate -suppress "contrast";
+	editorTemplate -callCustom "AElutFileNew" "AElutFileReplace" "lutFile";
+	editorTemplate -suppress "contrastPivot";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,12 @@
+// AEpointOnCurveInfoTemplate: the Attribute Editor page of the AEpointOnCurveInfoTemplate node, built from the shared page helper.
+global proc AEpointOnCurveInfoTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputCurve = "Input Curve";
+	AEtPanelOpen("Point On Curve Info Attributes", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+	AEtRows({"parameter", "turnOnPercentage", "position", "normal", "tangent", "curvatureCenter", "curvatureRadius"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

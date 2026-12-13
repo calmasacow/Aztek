@@ -1,0 +1,77 @@
+// artUserPaintValues: fills the Script Paint tool page from its context. Each setup command reads the matching
+// context flag, and the last value is kept in an option variable for a context this build does not have.
+
+proc string artUserPaintRead(string $artCommand, string $flag, string $toolName)
+{
+	string $value = "__artUserPaintMissing__";
+	string $target = ($toolName != "") ? $toolName : "";
+	catchQuiet($value = `eval($artCommand + " -query -" + $flag + " " + $target)`);
+	string $option = "artUserPaint_" + $flag;
+	if ($value == "__artUserPaintMissing__") {
+		if (`optionVar -exists $option`)
+			$value = `optionVar -query $option`;
+		else
+			$value = "";
+	}
+	optionVar -stringValue $option $value;
+	return $value;
+}
+
+global proc artUserPaintSetupValues(string $artCommand, string $toolName)
+{
+	string $fields[] = {"toolSetupTextField", "toolCleanupTextField", "getSrfTextField", "initTextField",
+		"finalizeTextField", "setValueTextField", "getValueTextField", "getArrayAttrTextField"};
+	string $flags[] = {"tsc", "tcc", "gsc", "ic", "fc", "svc", "gvc", "gac"};
+	int $at;
+	for ($at = 0; $at < size($fields); $at++) {
+		if (`textFieldGrp -exists $fields[$at]`)
+			textFieldGrp -edit -text (artUserPaintRead($artCommand, $flags[$at], $toolName)) $fields[$at];
+	}
+	if (`checkBoxGrp -exists fullPathsChkBox`) {
+		// The context this build ships has no -fp flag, so the switch is kept in the option variable.
+		int $on = 0;
+		if (`optionVar -exists artUserPaint_fp`)
+			$on = `optionVar -query artUserPaint_fp`;
+		else
+			catchQuiet($on = `eval($artCommand + " -query -fp " + $toolName)`);
+		optionVar -intValue artUserPaint_fp $on;
+		checkBoxGrp -edit -value1 $on fullPathsChkBox;
+	}
+}
+
+global proc artUserPaintValues(string $toolName)
+{
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artAttrValues.mel";
+
+	string $artCommand = "artUserPaintCtx";
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "" && `columnLayout -exists ($parent + "|artUserPaint")`)
+		catchQuiet(`setParent ($parent + "|artUserPaint")`);
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "userPaint.png" "UserPaintTool"`);
+
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	if (`exists artAttrCommonValues`)
+		catchQuiet(`artAttrCommonValues $artCommand $currTool`);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanAttrMapValues`)
+		catchQuiet(`artisanAttrMapValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	artUserPaintSetupValues($artCommand, $toolName);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect "artUserPaint"`);
+}

@@ -1,0 +1,9 @@
+// spBirailHistoryAttributes: retired; the Birail history sheet is gone.
+
+global proc spBirailHistoryAttributes(string $parent, string $node)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("spBirailHistoryAttributes", "spBirailHistoryAttributes.mel");
+	else
+		warning "spBirailHistoryAttributes is obsolete.";
+}

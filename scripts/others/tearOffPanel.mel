@@ -1,0 +1,23 @@
+// tearOffPanel: tear a panel off its pane, or create it when no panel with that label exists.
+global proc string tearOffPanel(string $panelLabel, string $panelType, int $isScripted)
+{
+    string $window = "";
+    string $panel = `getPanel -withLabel $panelLabel`;
+    if ($panel != "") {
+        $window = $panel + "Window";
+        int $torn = 0;
+        catchQuiet($torn = `panel -q -tearOff $panel`);
+        if ($torn) {
+            if (`window -exists $window`) catchQuiet(`showWindow $window`);
+        } else if ($isScripted) {
+            catchQuiet(`scriptedPanel -e -to $panel`);
+        } else if (`exists $panelType`) {
+            catchQuiet(eval($panelType + " -e -to " + $panel));
+        }
+    } else if ($isScripted) {
+        catchQuiet(`scriptedPanel -l $panelLabel -type $panelType -to`);
+    } else if (`exists $panelType`) {
+        catchQuiet(eval($panelType + " -l \"" + $panelLabel + "\" -to"));
+    }
+    return $window;
+}

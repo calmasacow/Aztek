@@ -1,0 +1,27 @@
+// curveBezierValues: fills the Bezier Curve tool sheet from its context.
+
+global proc curveBezierValues(string $toolName)
+{
+	int $manipMode = 0;
+	int $selectionMode = 0;
+	catchQuiet($manipMode = `curveBezierCtx -query -manipMode $toolName`);
+	catchQuiet($selectionMode = `curveBezierCtx -query -degree $toolName`);
+	if (`radioButtonGrp -exists curveBezierManipModeGrp`)
+		radioButtonGrp -edit -select ($manipMode + 1) curveBezierManipModeGrp;
+	if (`radioButtonGrp -exists curveBezierSelectionModeGrp`)
+		radioButtonGrp -edit -select ($selectionMode + 1) curveBezierSelectionModeGrp;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "curveBezier.png", "BezierCurveTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("curveBezier");
+}
+
+global proc curveBezierManipModeCB(string $manipMode, string $toolName)
+{
+	catchQuiet(`curveBezierCtx -edit -manipMode $manipMode $toolName`);
+}
+
+global proc curveBezierSelectionModeCB(string $selMode, string $toolName)
+{
+	catchQuiet(`curveBezierCtx -edit -degree $selMode $toolName`);
+}

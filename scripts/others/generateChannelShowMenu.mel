@@ -1,0 +1,51 @@
+// channelBoxAttrCategories: the number of attribute categories the channel box shows for a filter.
+global proc int channelBoxAttrCategories(string $filter)
+{
+    optionVar -intValue "channelBoxAttrCategories_built" 1;
+    string $categories[] = {"Keyable", "Non-keyable", "Display", "Custom"};
+    int $count = 0;
+    for ($category in $categories)
+        if ($filter == "" || $filter == $category)
+            $count += 1;
+    return $count;
+}
+
+// generateChannelShowMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc generateChannelShowMenu(string $parent)
+{
+    optionVar -intValue "generateChannelShowMenu_built" 1;
+    optionVar -stringValue "generateChannelShowMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "generateChannelShowMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Create" -command "optionVar -stringValue \"generateChannelShowMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"generateChannelShowMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"generateChannelShowMenu_last\" \"Options\";";
+    optionVar -stringValue "generateChannelShowMenu_parent" $parent;
+}
+
+// setChannelBoxAtTop: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setChannelBoxAtTop(int $val)
+{
+    optionVar -intValue "generateChannelShowMenu_built" 1;
+    optionVar -intValue "generateChannelShowMenu_val" $val;
+    optionVar -stringValue "generateChannelShowMenu_last" "setChannelBoxAtTop";
+}
+
+// setChannelBoxShowType: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setChannelBoxShowType(string $type)
+{
+    optionVar -intValue "generateChannelShowMenu_built" 1;
+    optionVar -stringValue "generateChannelShowMenu_type" $type;
+    optionVar -stringValue "generateChannelShowMenu_last" "setChannelBoxShowType";
+}

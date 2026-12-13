@@ -1,0 +1,25 @@
+// performPolyReorderVertex: enter the reorder-vertex tool when the reorder plug-in is loaded.
+global proc int performPolyReorderVertex()
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded meshReorder`);
+    if (!$loaded) return 0;
+    if (`selectMode -q -object`) {
+        catchQuiet(`selectType -ocm -alc false`);
+        catchQuiet(`selectType -ocm -vertex true`);
+    } else {
+        catchQuiet(`selectType -alc false`);
+        catchQuiet(`selectType -vertex true`);
+    }
+    catchQuiet(`hilite`);
+    select -cl;
+    string $tool = "meshReorderCtx";
+    int $there = 0;
+    catchQuiet($there = `meshReorderContext -exists $tool`);
+    if (!$there && `exists "meshReorderContext"`) catchQuiet(`meshReorderContext $tool`);
+    if (`exists "meshReorderContext"`) {
+        catchQuiet($there = `meshReorderContext -exists $tool`);
+        if ($there) catchQuiet(`setToolTo $tool`);
+    }
+    return $there;
+}

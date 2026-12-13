@@ -1,0 +1,11 @@
+// storeCaddyAttribPreset: stores the node's attribute preset for the attribute editor caddy.
+
+global proc storeCaddyAttribPreset(string $node)
+{
+	global string $gCaddyAttrPreset;
+	global string $gCaddyAttrPresetNodeType;
+	$gCaddyAttrPresetNodeType = `nodeType $node`;
+	$gCaddyAttrPreset = "";
+	if (`exists createAttrPreset`)
+		catchQuiet($gCaddyAttrPreset = `createAttrPreset $node`);
+}

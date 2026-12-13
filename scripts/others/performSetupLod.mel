@@ -1,0 +1,52 @@
+// performSetupLod: the Setup LOD option box, its callbacks and its action.
+
+proc setupLodSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Setup LOD" -intValue setupLodAllSelected 1;
+}
+
+proc string setupLodOptions()
+{
+	return " -allSelected " + (`optionVar -query setupLodAllSelected`);
+}
+
+proc string setupLodHelp()
+{
+	return "Setup LOD";
+}
+
+proc string setupLodAssembleCmd()
+{
+	return "setupLod" + setupLodOptions();
+}
+
+global proc setupLodSetup(string $parent, int $forceFactorySettings)
+{
+	setupLodSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true setupLodLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query setupLodAllSelected` setupLodAllCB;
+	setParent ..;
+}
+
+global proc setupLodCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists setupLodAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 setupLodAllCB`);
+		optionVar -intValue setupLodAllSelected $all;
+	}
+}
+
+global proc string performSetupLod(int $action)
+{
+	setupLodSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = setupLodAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return setupLodOptions();
+}

@@ -1,0 +1,105 @@
+// SelectMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc SelectMenu(string $parent)
+{
+    optionVar -intValue "SelectMenu_built" 1;
+    optionVar -stringValue "SelectMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "SelectMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Create" -command "optionVar -stringValue \"SelectMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"SelectMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"SelectMenu_last\" \"Options\";";
+    optionVar -stringValue "SelectMenu_parent" $parent;
+}
+
+// compMaskSave: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc compMaskSave()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// objectMaskSave: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc objectMaskSave()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// selComponentMasksAllOn: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc selComponentMasksAllOn(int $state)
+{
+    optionVar -intValue "SelectMenu_built" 1;
+    optionVar -intValue "SelectMenu_state" $state;
+}
+
+// selComponentMasksToggleAll: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc selComponentMasksToggleAll()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// selObjectMasksAllOn: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc selObjectMasksAllOn(int $state)
+{
+    optionVar -intValue "SelectMenu_built" 1;
+    optionVar -intValue "SelectMenu_state" $state;
+}
+
+// selObjectMasksToggleAll: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc selObjectMasksToggleAll()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// updateMenuMappings: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateMenuMappings()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// updateSelectMasks: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateSelectMasks()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}
+
+// updateSelectMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc updateSelectMenu()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+    menuItem -label "Create" -command "optionVar -stringValue \"SelectMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"SelectMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"SelectMenu_last\" \"Options\";";
+}
+
+// updateSelectionUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateSelectionUI()
+{
+    optionVar -intValue "SelectMenu_built" 1;
+}

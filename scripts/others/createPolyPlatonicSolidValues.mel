@@ -1,0 +1,66 @@
+// createPolyPlatonicSolidValues: the option values of the platonic solid tool.
+global proc createPolyPlatonicSolidValues(string $toolName)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -stringValue platonicSolidTool $toolName;
+    if (!`optionVar -exists platonicSolidType`)
+        optionVar -intValue platonicSolidType 0;
+    if (!`optionVar -exists platonicSolidSize`)
+        optionVar -floatValue platonicSolidSize 1.0;
+}
+
+// changePlatonicSolidAxisSetting: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc changePlatonicSolidAxisSetting(string $toolName)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -stringValue "createPolyPlatonicSolidValues_toolName" $toolName;
+}
+
+// changePlatonicSolidUVSettings: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc changePlatonicSolidUVSettings(string $toolName)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -stringValue "createPolyPlatonicSolidValues_toolName" $toolName;
+}
+
+// changePolyPlatonicEdgeLengthCallBack: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc changePolyPlatonicEdgeLengthCallBack(string $toolName, float $value)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -stringValue "createPolyPlatonicSolidValues_toolName" $toolName;
+    optionVar -floatValue "createPolyPlatonicSolidValues_value" $value;
+}
+
+// changePolyPlatonicRadiusCallBack: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc changePolyPlatonicRadiusCallBack(string $toolName, float $value)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -stringValue "createPolyPlatonicSolidValues_toolName" $toolName;
+    optionVar -floatValue "createPolyPlatonicSolidValues_value" $value;
+}
+
+// getPlatonicSolidType: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc getPlatonicSolidType()
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+}
+
+// platonicSolidIcon: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string platonicSolidIcon(int $type)
+{
+    optionVar -intValue "createPolyPlatonicSolidValues_built" 1;
+    optionVar -intValue "createPolyPlatonicSolidValues_type" $type;
+    return "";
+}

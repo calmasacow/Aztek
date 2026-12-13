@@ -1,0 +1,8 @@
+// AEpluginShaderTemplate: the Attribute Editor page of the AEpluginShaderTemplate node, built from the shared page helper.
+global proc AEpluginShaderTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

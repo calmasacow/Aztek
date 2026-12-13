@@ -1,0 +1,60 @@
+// closestPointOn: adds the closest-point node for the selected shape, points a locator at the input and, with
+// doObjLocator, puts another locator on the result. The host has no closest-point node type, so when it cannot be
+// made the request is kept in option variables and the limitation is in docs/SCRIPT_GAPS.md.
+
+proc string cpoSelectedShape()
+{
+	string $shapes[] = `ls -selection -long -dagObjects -shapes`;
+	return (size($shapes) > 0) ? $shapes[0] : "";
+}
+
+global proc closestPointOn(int $doSpaceLocator, int $doObjLocator)
+{
+	string $shape = cpoSelectedShape();
+	if ($shape == "") {
+		warning "Select a mesh, NURBS curve or NURBS surface.";
+		return;
+	}
+	string $type = `nodeType $shape`;
+	string $shapeAttr = "";
+	string $inputAttr = "";
+	string $nodeType = "";
+	if ($type == "mesh") {
+		$shapeAttr = "worldMesh";
+		$inputAttr = "inMesh";
+		$nodeType = "closestPointOnMesh";
+	} else if ($type == "nurbsCurve" || $type == "bezierCurve") {
+		$shapeAttr = "worldSpace";
+		$inputAttr = "inputCurve";
+		$nodeType = "nearestPointOnCurve";
+	} else if ($type == "nurbsSurface") {
+		$shapeAttr = "worldSpace";
+		$inputAttr = "inputSurface";
+		$nodeType = "closestPointOnSurface";
+	}
+	if ($nodeType == "") {
+		warning "Select a mesh, NURBS curve or NURBS surface.";
+		return;
+	}
+	string $node = "";
+	catchQuiet($node = `createNode $nodeType`);
+	if ($node == "") {
+		optionVar -stringValue closestPointOnShape $shape;
+		optionVar -stringValue closestPointOnNodeType $nodeType;
+		optionVar -intValue closestPointOnSpaceLocator $doSpaceLocator;
+		optionVar -intValue closestPointOnObjectLocator $doObjLocator;
+		warning ("The " + $nodeType + " node type is not in this build.");
+		return;
+	}
+	connectAttr ($shape + "." + $shapeAttr) ($node + "." + $inputAttr);
+	if ($type == "mesh")
+		connectAttr ($shape + ".worldMatrix") ($node + ".inputMatrix");
+	if ($doSpaceLocator) {
+		string $locator[] = `spaceLocator -name cpConstraintIn`;
+		connectAttr ($locator[0] + ".translate") ($node + ".inPosition");
+	}
+	if ($doObjLocator) {
+		string $locator[] = `spaceLocator -name cpConstraintPos`;
+		connectAttr ($node + ".position") ($locator[0] + ".translate");
+	}
+}

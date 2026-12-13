@@ -1,0 +1,12 @@
+// AEreverseTemplate: Attribute Editor page.
+global proc AEreverseTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Reverse Attr" -collapse 0;
+editorTemplate -addControl "input";
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

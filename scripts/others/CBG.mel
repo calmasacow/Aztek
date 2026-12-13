@@ -1,0 +1,6 @@
+// CBG: builds the callback string a control runs, naming the procedure, its parent and the callback.
+
+global proc string CBG(string $callbackProc, string $parent, string $whichCallback)
+{
+	return $callbackProc + "Callback \"" + $parent + "\" \"" + $whichCallback + "\"";
+}

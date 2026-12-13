@@ -1,0 +1,17 @@
+// Replace the file token in a user command and run it.
+
+global proc launchUserAppCmd(string $fileName, int $sequence)
+{
+    string $template = `optionVar -q "UserAppCmd"`;
+    if ($template == "")
+        return;
+    string $path = $fileName;
+    if ($sequence)
+    {
+        string $parts[];
+        `tokenize $fileName "/" $parts`;
+        if (size($parts) > 0)
+            $path = dirname($fileName) + "/" + $parts[size($parts) - 1];
+    }
+    system(substituteAllString($template, "%f", "\"" + $path + "\""));
+}

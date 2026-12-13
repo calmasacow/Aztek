@@ -1,0 +1,36 @@
+// doPsdToIffConversion: converts the PSD behind a file texture to an image the renderer can read, and answers the
+// converted file. The export side is not run: only the read side that the renderer needs here.
+global proc string doPsdToIffConversion(string $node, int $isExport)
+{
+    string $file = "";
+    catchQuiet($file = `getAttr ($node + ".fileTextureName")`);
+    if ($file == "")
+        return "";
+    catchQuiet($file = `file -query -expandName $file`);
+    if (!`file -query -exists $file`)
+        return "";
+    if ($isExport) {
+        optionVar -stringValue psdExportLastFile $file;
+        return "";
+    }
+    string $directory = "";
+    catchQuiet($directory = `internalVar -userTmpDir`);
+    if ($directory == "")
+        $directory = `dirname $file`;
+    string $layerSet = "";
+    catchQuiet($layerSet = `getAttr ($node + ".layerSetName")`);
+    string $alpha = "Default";
+    catchQuiet($alpha = `getAttr ($node + ".alphaList")`);
+    string $name = `basename $file`;
+    string $out = $directory + "/" + $name + "." + $layerSet + "_" + $alpha + ".iff";
+    if (`file -query -exists $out`)
+        return $out;
+    string $command = "psdExport -psf \"" + $file + "\" -ofn \"" + $out + "\"";
+    if ($layerSet != "")
+        $command += " -lsn \"" + $layerSet + "\"";
+    catchQuiet(`eval $command`);
+    if (`file -query -exists $out`)
+        return $out;
+    optionVar -stringValue psdConversionLastFile $file;
+    return "";
+}

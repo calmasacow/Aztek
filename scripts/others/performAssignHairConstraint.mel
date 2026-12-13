@@ -1,0 +1,51 @@
+// performAssignHairConstraint: the Assign Hair Constraint option box, its callbacks and its action.
+
+proc performAssignHairConstraintSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Assign Hair Constraint" -intValue performAssignHairConstraintAllSelected 1;
+}
+
+proc string performAssignHairConstraintOptions()
+{
+	return " -allSelected " + (`optionVar -query performAssignHairConstraintAllSelected`);
+}
+
+proc string performAssignHairConstraintHelp()
+{
+	return "Assign Hair Constraint";
+}
+
+proc string performAssignHairConstraintAssembleCmd()
+{
+	return "assignHairConstraint" + performAssignHairConstraintOptions();
+}
+
+global proc performAssignHairConstraintSetup(string $parent, int $forceFactorySettings)
+{
+	performAssignHairConstraintSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true performAssignHairConstraintLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected" -value1 `optionVar -query performAssignHairConstraintAllSelected` performAssignHairConstraintAllCB;
+	setParent ..;
+}
+
+global proc performAssignHairConstraintCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists performAssignHairConstraintAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 performAssignHairConstraintAllCB`);
+		optionVar -intValue performAssignHairConstraintAllSelected $all;
+	}
+}
+
+global proc string performAssignHairConstraint(int $action)
+{
+	performAssignHairConstraintSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = performAssignHairConstraintAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return performAssignHairConstraintOptions();
+}

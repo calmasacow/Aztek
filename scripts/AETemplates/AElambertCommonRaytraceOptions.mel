@@ -1,0 +1,12 @@
+// AElambertCommonRaytraceOptions: the refraction and shadow attenuation rows.
+
+global proc AElambertCommonRaytraceOptions(string $nodeName)
+{
+	editorTemplate -addControl "refractions";
+	editorTemplate -addControl "refractiveIndex";
+	editorTemplate -addControl "refractionLimit";
+	editorTemplate -addControl "lightAbsorbance";
+	editorTemplate -addControl "surfaceThickness";
+	editorTemplate -addControl "shadowAttenuation";
+	editorTemplate -addControl "chromaticAberration";
+}

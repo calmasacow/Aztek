@@ -1,0 +1,15 @@
+// texGetPolyInfoNormalVector: the unit normal at the end of a polyInfo FACE_NORMAL line.
+global proc vector texGetPolyInfoNormalVector(string $vectorString)
+{
+    vector $normal = <<0.0, 0.0, 0.0>>;
+    string $tokens[];
+    int $count = `tokenize $vectorString " " $tokens`;
+    if ($count > 3 && $tokens[0] == "FACE_NORMAL") {
+        float $x = (float)$tokens[$count - 3];
+        float $y = (float)$tokens[$count - 2];
+        float $z = (float)$tokens[$count - 1];
+        $normal = << $x, $y, $z >>;
+        if (`mag $normal` > 0.0) $normal = `unit $normal`;
+    }
+    return $normal;
+}

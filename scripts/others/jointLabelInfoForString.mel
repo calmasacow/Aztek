@@ -1,0 +1,40 @@
+// Map a joint label to its side and type.
+
+proc int jlMultiMatch(string $name, string $match1, string $match2)
+{
+    return (`match($match1, $name)` != "" || `match($match2, $name)` != "");
+}
+
+global proc int[] jointLabelInfoForString(string $item)
+{
+    int $type = 0;
+    int $side = 0;
+    if (jlMultiMatch($item, "root", "Root") || jlMultiMatch($item, "pelvis", "Pelvis")
+        || jlMultiMatch($item, "hips", "Hips"))
+        $type = 1;
+    else if (jlMultiMatch($item, "hip", "Hip"))
+        $type = 2;
+    else if (jlMultiMatch($item, "knee", "Knee"))
+        $type = 3;
+    else if (jlMultiMatch($item, "ankle", "Ankle"))
+        $type = 4;
+    else if (jlMultiMatch($item, "spine", "Spine"))
+        $type = 5;
+    else if (jlMultiMatch($item, "neck", "Neck"))
+        $type = 6;
+    else if (jlMultiMatch($item, "head", "Head"))
+        $type = 7;
+    else if (jlMultiMatch($item, "shoulder", "Shoulder"))
+        $type = 8;
+    else if (jlMultiMatch($item, "elbow", "Elbow"))
+        $type = 9;
+    else if (jlMultiMatch($item, "wrist", "Wrist"))
+        $type = 10;
+    if (`match("^[Ll]|Left", $item)` != "")
+        $side = 1;
+    else if (`match("^[Rr]|Right", $item)` != "")
+        $side = 2;
+    else if (`match("^[Cc]|Center", $item)` != "")
+        $side = 3;
+    return {$type, $side};
+}

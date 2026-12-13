@@ -1,0 +1,8 @@
+// AEdynamicConstraintRelated: the nCloth, nRigid and nucleus nodes related to a dynamic constraint.
+global proc string[] AEdynamicConstraintRelated(string $dcNode)
+{
+    string $kinds[] = {"dynamicConstraint", "nCloth", "nRigid", "nucleus"};
+    if (`exists getNucleusRelated`)
+        return getNucleusRelated($dcNode, $kinds, $dcNode, 1);
+    return { $dcNode };
+}

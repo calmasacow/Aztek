@@ -1,0 +1,41 @@
+// createNurbsCircleValues: fills the NURBS circle tool sheet from the tool context, or from the stored defaults when
+// the context is not there.
+
+global proc createNurbsCircleValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "") {
+		string $sheet = $parent + "|createNurbsCircle";
+		if (`formLayout -exists $sheet`)
+			setParent $sheet;
+	}
+	int $axisType = 1;
+	float $sweep = 360.0;
+	int $degree = 3;
+	int $sections = 8;
+	float $tolerance = 0.01;
+	int $toleranceType = 0;
+	if (`exists createNurbsCircleCtx`) {
+		catchQuiet($axisType = `createNurbsCircleCtx -query -normalType $toolName`);
+		catchQuiet($sweep = `createNurbsCircleCtx -query -sweep $toolName`);
+		catchQuiet($degree = `createNurbsCircleCtx -query -degree $toolName`);
+		catchQuiet($sections = `createNurbsCircleCtx -query -sections $toolName`);
+		catchQuiet($tolerance = `createNurbsCircleCtx -query -tolerance $toolName`);
+		catchQuiet($toleranceType = `createNurbsCircleCtx -query -toleranceType $toolName`);
+	} else {
+		if (`optionVar -exists createNurbsCircleSweep`) $sweep = `optionVar -query createNurbsCircleSweep`;
+		if (`optionVar -exists createNurbsCircleDegree`) $degree = `optionVar -query createNurbsCircleDegree`;
+		if (`optionVar -exists createNurbsCircleSections`) $sections = `optionVar -query createNurbsCircleSections`;
+		if (`optionVar -exists createNurbsCircleTolerance`) $tolerance = `optionVar -query createNurbsCircleTolerance`;
+	}
+	if (`floatSliderGrp -exists createNurbsCircleSweepSlider`)
+		catchQuiet(`floatSliderGrp -edit -value $sweep createNurbsCircleSweepSlider`);
+	if (`radioButtonGrp -exists createNurbsCircleDegree`)
+		catchQuiet(`radioButtonGrp -edit -select (($degree == 1) ? 1 : 2) createNurbsCircleDegree`);
+	if (`intSliderGrp -exists createNurbsCircleSectionsSlider`)
+		catchQuiet(`intSliderGrp -edit -value $sections createNurbsCircleSectionsSlider`);
+	if (`radioButtonGrp -exists createNurbsCircleUseTolerance`)
+		catchQuiet(`radioButtonGrp -edit -select ($toleranceType + 1) createNurbsCircleUseTolerance`);
+	if (`floatSliderGrp -exists createNurbsCircleToleranceSlider`)
+		catchQuiet(`floatSliderGrp -edit -value $tolerance createNurbsCircleToleranceSlider`);
+}

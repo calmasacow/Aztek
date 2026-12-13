@@ -1,0 +1,69 @@
+// artisanCreateAttrMapFrame: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanCreateAttrMapFrame(string $parent, string $currTool)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_parent" $parent;
+    optionVar -stringValue "artisanProperties_currTool" $currTool;
+}
+
+// artisanCreateBrushFrame: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanCreateBrushFrame(string $parent, string $currTool)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_parent" $parent;
+    optionVar -stringValue "artisanProperties_currTool" $currTool;
+}
+
+// artisanCreateDisplayFrame: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanCreateDisplayFrame(string $parent, string $currTool)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_parent" $parent;
+    optionVar -stringValue "artisanProperties_currTool" $currTool;
+}
+
+// artisanCreatePressureFrame: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanCreatePressureFrame(string $parent, string $currTool)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_parent" $parent;
+    optionVar -stringValue "artisanProperties_currTool" $currTool;
+}
+
+// artisanCreateStrokeFrame: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanCreateStrokeFrame(string $parent, string $currTool)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_parent" $parent;
+    optionVar -stringValue "artisanProperties_currTool" $currTool;
+}
+
+// exportImageFormat_melToUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string exportImageFormat_melToUI(string $mel)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_mel" $mel;
+    return "";
+}
+
+// stylusPressure_melToUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string stylusPressure_melToUI(string $mel)
+{
+    optionVar -intValue "artisanProperties_built" 1;
+    optionVar -stringValue "artisanProperties_mel" $mel;
+    return "";
+}

@@ -1,0 +1,52 @@
+// performSelectSimilar: the Select Similar option box, its callbacks and its action.
+
+proc selectSimilarSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Select Similar" -intValue selectSimilarAllSelected 1;
+}
+
+proc string selectSimilarOptions()
+{
+	return " -allSelected " + (`optionVar -query selectSimilarAllSelected`);
+}
+
+proc string selectSimilarHelp()
+{
+	return "Select Similar";
+}
+
+proc string selectSimilarAssembleCmd()
+{
+	return "selectSimilar" + selectSimilarOptions();
+}
+
+global proc selectSimilarSetup(string $parent, int $forceFactorySettings)
+{
+	selectSimilarSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true selectSimilarLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query selectSimilarAllSelected` selectSimilarAllCB;
+	setParent ..;
+}
+
+global proc selectSimilarCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists selectSimilarAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 selectSimilarAllCB`);
+		optionVar -intValue selectSimilarAllSelected $all;
+	}
+}
+
+global proc string performSelectSimilar(int $action)
+{
+	selectSimilarSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = selectSimilarAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return selectSimilarOptions();
+}

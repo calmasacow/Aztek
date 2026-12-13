@@ -1,0 +1,200 @@
+// deleteHair: deletes the selected parts of a hair system, as the reference's Delete Hair does. A selected
+// system, follicle, start or output curve, or component is followed to its system through the system's own
+// connections; with delete in the host the selected node goes and the rest of the system stays. Only nodes the
+// connections prove belong to the system count as hair; a node that merely shares a group with it does not.
+
+proc string _dhSystemNamed(string $name)
+{
+    if ($name == "" || !`objExists $name`)
+        return "";
+    string $kind = "";
+    catchQuiet($kind = `nodeType $name`);
+    if ($kind == "hairSystem")
+        return $name;
+    string $shapes[] = `listRelatives -shapes $name`;
+    for ($shape in $shapes) {
+        catchQuiet($kind = `nodeType $shape`);
+        if ($kind == "hairSystem")
+            return $shape;
+    }
+    return "";
+}
+
+proc int _dhInList(string $list[], string $name)
+{
+    for ($each in $list)
+        if ($each == $name)
+            return 1;
+    return 0;
+}
+
+proc string _dhParentOf(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $parents[] = `listRelatives -parent $node`;
+    return (size($parents) > 0) ? $parents[0] : "";
+}
+
+proc int _dhIsShape(string $node)
+{
+    string $kinds[];
+    catchQuiet($kinds = `nodeType -inherited $node`);
+    for ($kind in $kinds)
+        if ($kind == "shape")
+            return 1;
+    return 0;
+}
+
+// The shape of a node: the node itself when it is a shape, else its first shape. Connections name a shape as its
+// transform unless asked for shapes, so normalizing here keeps the parent walk on the follicle or curve itself
+// rather than on the group holding it.
+proc string _dhShapeOf(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return "";
+    if (_dhIsShape($node))
+        return $node;
+    string $shapes[] = `listRelatives -shapes $node`;
+    return (size($shapes) > 0) ? $shapes[0] : "";
+}
+
+proc string _dhFollicleShape(string $node)
+{
+    string $shape = _dhShapeOf($node);
+    if ($shape == "")
+        return "";
+    string $kind = "";
+    catchQuiet($kind = `nodeType $shape`);
+    return ($kind == "follicle") ? $shape : "";
+}
+
+proc string[] _dhFolliclesOf(string $system)
+{
+    string $found[];
+    catchQuiet($found = `listConnections -source true -destination false -shapes true ($system + ".inputHair")`);
+    string $follicles[];
+    for ($node in $found) {
+        string $follicle = _dhFollicleShape($node);
+        if ($follicle != "" && !_dhInList($follicles, $follicle))
+            $follicles[size($follicles)] = $follicle;
+    }
+    return $follicles;
+}
+
+proc string[] _dhCurvesOf(string $follicle)
+{
+    string $found[];
+    catchQuiet($found = `listConnections -source false -destination true -shapes true ($follicle + ".outCurve")`);
+    string $curves[];
+    for ($node in $found) {
+        string $curve = _dhShapeOf($node);
+        if ($curve != "" && !_dhInList($curves, $curve))
+            $curves[size($curves)] = $curve;
+    }
+    return $curves;
+}
+
+// The follicles whose startPosition the given start curve drives, so selecting the start curve reaches its system.
+proc string[] _dhFolliclesDrivenBy(string $curve)
+{
+    string $follicles[];
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes -type "nurbsCurve" $curve`);
+    for ($shape in $shapes) {
+        string $found[];
+        catchQuiet($found = `listConnections -source false -destination true -shapes true ($shape + ".worldSpace")`);
+        for ($node in $found) {
+            string $follicle = _dhFollicleShape($node);
+            if ($follicle != "" && !_dhInList($follicles, $follicle))
+                $follicles[size($follicles)] = $follicle;
+        }
+    }
+    return $follicles;
+}
+
+// A node is the system's: the system or its transform, or a follicle, start curve, output curve, or the group
+// holding them, reached from the system's connections.
+proc int _dhOwns(string $system, string $name)
+{
+    if ($name == "")
+        return 0;
+    if ($name == $system)
+        return 1;
+    string $base = _dhParentOf($system);
+    if ($base == "")
+        $base = $system;
+    if ($name == $base)
+        return 1;
+    string $follicles[] = _dhFolliclesOf($system);
+    for ($follicle in $follicles) {
+        if ($name == $follicle)
+            return 1;
+        string $follicleParent = _dhParentOf($follicle);
+        if ($follicleParent == "")
+            continue;
+        if ($name == $follicleParent)
+            return 1;
+        string $follicleGroup = _dhParentOf($follicleParent);
+        if ($follicleGroup != "" && $name == $follicleGroup)
+            return 1;
+        string $curves[] = _dhCurvesOf($follicle);
+        for ($curve in $curves) {
+            if ($name == $curve)
+                return 1;
+            string $curveParent = _dhParentOf($curve);
+            if ($curveParent == "")
+                continue;
+            if ($name == $curveParent)
+                return 1;
+            string $curveGroup = _dhParentOf($curveParent);
+            if ($curveGroup != "" && $name == $curveGroup)
+                return 1;
+        }
+    }
+    // A start curve is the system's when one of its follicles reads its worldSpace.
+    string $driven[] = _dhFolliclesDrivenBy($name);
+    for ($follicle in $driven)
+        if (_dhInList($follicles, $follicle))
+            return 1;
+    return 0;
+}
+
+proc string _dhSystemOf(string $node)
+{
+    string $parts[];
+    tokenize $node "." $parts;
+    string $name = (size($parts) > 0) ? $parts[0] : $node;
+    string $system = _dhSystemNamed($name);
+    if ($system != "")
+        return $system;
+    string $systems[] = `ls -type "hairSystem"`;
+    for ($system in $systems)
+        if (_dhOwns($system, $name))
+            return $system;
+    return "";
+}
+
+global proc deleteHair()
+{
+    optionVar -intValue "deleteHair_built" 1;
+    string $picked[] = `ls -selection`;
+    string $handled[];
+    int $deleted = 0;
+    for ($node in $picked) {
+        string $parts[];
+        tokenize $node "." $parts;
+        string $stem = (size($parts) > 0) ? $parts[0] : $node;
+        if (_dhSystemOf($stem) == "")
+            continue;
+        if (`objExists $stem`) {
+            catchQuiet(`delete $stem`);
+            $deleted++;
+        }
+        if (!_dhInList($handled, $stem))
+            $handled[size($handled)] = $stem;
+    }
+    optionVar -stringValue "deleteHair_handled" (stringArrayToString($handled, "|"));
+    optionVar -intValue "deleteHair_removed" $deleted;
+    optionVar -stringValue "deleteHair_last" ("deleteHair " + stringArrayToString($handled, " "));
+}

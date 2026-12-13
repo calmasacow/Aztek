@@ -1,0 +1,20 @@
+// doMoveSkinInfluencesFromSelection: moves the selected influences on the skin clusters that drive them.
+global proc doMoveSkinInfluencesFromSelection()
+{
+    string $influences[] = `ls -selection -transforms`;
+    if (size($influences) == 0) {
+        error "Select the influence transforms first.";
+        return;
+    }
+    string $clusters[];
+    for ($transform in $influences) {
+        string $found[] = `listConnections -source false -destination true -type "skinCluster" $transform`;
+        if (size($found) == 0)
+            continue;
+        for ($cluster in $found) {
+            if (stringArrayFind($cluster, 0, $clusters) == -1)
+                $clusters[size($clusters)] = $cluster;
+        }
+    }
+    doMoveSkinInfluences($clusters, $influences);
+}

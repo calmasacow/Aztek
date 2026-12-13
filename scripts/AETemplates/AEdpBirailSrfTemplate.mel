@@ -1,0 +1,21 @@
+// AEdpBirailSrfTemplate: Attribute Editor page.
+global proc AEdpBirailSrfTemplate(string $nodeName)
+{
+string $inputProfile1 = "Input Profile One";
+string $inputProfile2 = "Input Profile Two";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Double Profile Birail" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputProfile1+"\"") ("AEinputReplace \""+$inputProfile1+"\"") "inputProfile1";
+editorTemplate -callCustom ("AEinputNew \""+$inputProfile2+"\"") ("AEinputReplace \""+$inputProfile2+"\"") "inputProfile2";
+if (`exists AEbirailSrfCommon`) AEbirailSrfCommon $nodeName;
+editorTemplate -addControl "tangentContinuityProfile1";
+editorTemplate -interruptOptimize;
+string $controls1[] = {"tangentContinuityProfile2", "blendFactor"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEbirailSrfInclude`) AEbirailSrfInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

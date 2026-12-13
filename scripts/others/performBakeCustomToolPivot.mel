@@ -1,0 +1,52 @@
+// performBakeCustomToolPivot: the Bake Custom Tool Pivot option box, its callbacks and its action.
+
+proc performBakeCustomToolPivotSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Bake Custom Tool Pivot" -intValue bakeCustomToolPivotAllSelected 1;
+}
+
+proc string bakeCustomToolPivotOptions()
+{
+	return " -allSelected " + (`optionVar -query bakeCustomToolPivotAllSelected`);
+}
+
+proc string bakeCustomToolPivotHelp()
+{
+	return "Bake Custom Tool Pivot";
+}
+
+proc string bakeCustomToolPivotAssembleCmd()
+{
+	return "bakeCustomToolPivot" + bakeCustomToolPivotOptions();
+}
+
+global proc performBakeCustomToolPivotSetup(string $parent, int $forceFactorySettings)
+{
+	performBakeCustomToolPivotSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true bakeCustomToolPivotLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query bakeCustomToolPivotAllSelected` bakeCustomToolPivotAllCB;
+	setParent ..;
+}
+
+global proc performBakeCustomToolPivotCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists bakeCustomToolPivotAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 bakeCustomToolPivotAllCB`);
+		optionVar -intValue bakeCustomToolPivotAllSelected $all;
+	}
+}
+
+global proc string performBakeCustomToolPivot(int $action)
+{
+	performBakeCustomToolPivotSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = bakeCustomToolPivotAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return bakeCustomToolPivotOptions();
+}

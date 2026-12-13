@@ -1,0 +1,16 @@
+// HotboxRecentMenu: one entry per recent command, newest first.
+
+global proc HotboxRecentMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		menu -e -deleteAllItems $parent;
+	string $labels[] = `repeatLast -q -cnl`;
+	int $i = 1;
+	for ($label in $labels) {
+		if (size($label) > 256)
+			$label = `substring $label 1 256`;
+		menuItem -label $label -command ("repeatLast -item " + $i);
+		$i++;
+	}
+}

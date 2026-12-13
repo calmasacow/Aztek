@@ -1,0 +1,22 @@
+// targetWeldContextValues: drive the Target Weld page from its tool context.
+global proc targetWeldContextValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "weld_NEX32.png", "targetWeldContextTool")`);
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`formLayout -exists targetWeldContext`) {
+        setParent ($parent + "|targetWeldContext");
+        int $center = 0;
+        catchQuiet($center = `targetWeldCtx -q -mergeToCenter $toolName`);
+        if (`radioButtonGrp -exists targetWeldContextModeGrp`)
+            radioButtonGrp -e -select ($center + 1)
+                -on1 ("targetWeldCtx -e -mergeToCenter 0 " + $toolName)
+                -on2 ("targetWeldCtx -e -mergeToCenter 1 " + $toolName) targetWeldContextModeGrp;
+        int $preserve = 0;
+        catchQuiet($preserve = `targetWeldCtx -q -preserveUV $toolName`);
+        if (`checkBoxGrp -exists targetWeldPreserveUVsGrp`)
+            checkBoxGrp -e -value1 $preserve
+                -cc ("targetWeldCtx -e -preserveUV #1 " + $toolName) targetWeldPreserveUVsGrp;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("targetWeldContext")`);
+}

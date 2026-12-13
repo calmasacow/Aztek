@@ -1,0 +1,23 @@
+// stitchSrfHistoryLink: links the stitch history controls to their node attributes.
+
+global proc stitchSrfHistoryLink(string $parent, string $node)
+{
+	if ($parent != "")
+		setParent $parent;
+	int $count = 0;
+	catchQuiet($count = `getAttr -size ($node + ".positionalContinuity")`);
+	if ($count <= 0)
+		return;
+	if (`checkBoxGrp -exists blendPtsPosition`)
+		catchQuiet(`connectControl -index 2 blendPtsPosition ($node + ".twistPointPosition")`);
+	if (`checkBoxGrp -exists blendPtsTangent`)
+		catchQuiet(`connectControl -index 2 blendPtsTangent ($node + ".twistPointTangent")`);
+	for ($i = 0; $i < $count; $i++) {
+		if (`intSliderGrp -exists ("samples" + $i)`)
+			catchQuiet(`connectControl ("samples" + $i) ($node + ".sampleCount[" + $i + "]")`);
+		if (`checkBoxGrp -exists ("PositionalContinuity" + $i)`)
+			catchQuiet(`connectControl -index 2 ("PositionalContinuity" + $i) ($node + ".positionalContinuity[" + $i + "]")`);
+		if (`checkBoxGrp -exists ("TangentContinuity" + $i)`)
+			catchQuiet(`connectControl -index 2 ("TangentContinuity" + $i) ($node + ".tangentContinuity[" + $i + "]")`);
+	}
+}

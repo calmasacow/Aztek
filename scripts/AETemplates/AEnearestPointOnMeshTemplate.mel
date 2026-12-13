@@ -1,0 +1,15 @@
+// AEnearestPointOnMeshTemplate: the Attribute Editor page of the AEnearestPointOnMeshTemplate node, built from the shared page helper.
+global proc AEnearestPointOnMeshTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputMesh = "Input Mesh";
+	AEtPanelOpen("NPOM Attributes", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputMesh+"\"") ("AEinputReplace \""+$inputMesh+"\"") "inMesh";
+	AEtRows({"inPosition"});
+	AEtPanelOpen("Result", 1);
+	AEtRows({"position", "normal", "parameterU", "parameterV", "nearestFaceIndex"});
+	AEtPanelClose();
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

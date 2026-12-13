@@ -1,0 +1,45 @@
+// AEjointTemplate: the joint radius, degrees of freedom, preferred angle and
+// labelling rows. Skin clusters on the joint add a weights section.
+
+global proc AEjointTemplate(string $nodeName)
+{
+	if (!`exists AEjointTypeNew`)
+		source "jointTemplateUtils";
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Joint") -collapse 0;
+	editorTemplate -addControl "drawStyle";
+	editorTemplate -addControl "radius";
+	editorTemplate -callCustom "AEjointTypeNew" "AEjointTypeReplace" "jointTypeX" "jointTypeY" "jointTypeZ";
+	editorTemplate -addControl "stiffness";
+	editorTemplate -addControl "preferredAngle";
+	editorTemplate -addControl "jointOrient";
+	editorTemplate -addControl "segmentScaleCompensate";
+	editorTemplate -beginLayout("Joint Labelling") -collapse 0;
+	editorTemplate -addControl "side";
+	editorTemplate -addControl "type" "checkPuppetPartOther";
+	editorTemplate -label "Other Type" -addControl "otherType";
+	editorTemplate -addControl "drawLabel";
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	editorTemplate -suppress "inverseScale";
+	editorTemplate -suppress "bindPose";
+	editorTemplate -suppress "bindRotation";
+	editorTemplate -suppress "bindJointOrient";
+	editorTemplate -suppress "bindScale";
+	editorTemplate -suppress "bindInverseScale";
+	editorTemplate -suppress "bindSegmentScaleCompensate";
+	editorTemplate -suppress "jointOrientType";
+	editorTemplate -suppress "jointType";
+	editorTemplate -suppress "dofMask";
+	editorTemplate -suppress "fkRotate";
+	editorTemplate -suppress "ikRotate";
+	editorTemplate -suppress "Character";
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	if (`exists AEtransformSkinCluster`)
+		AEtransformSkinCluster($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

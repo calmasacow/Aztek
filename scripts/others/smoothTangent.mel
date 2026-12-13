@@ -1,0 +1,54 @@
+// smoothTangent: smooths the tangents across the selected surface isoparms.
+
+global proc smoothTangent()
+{
+	int $history = 0;
+	catchQuiet($history = `constructionHistory -query -toggle`);
+	string $isoparms[] = `filterExpand -expand true -selectionMask 10 -selectionMask 15`;
+	if (size($isoparms) == 0) {
+		error "Select surface isoparms or parameter points to smooth.";
+		return;
+	}
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	int $direction = 0;
+	if (`curveEditorCtx -exists $context`)
+		catchQuiet($direction = `curveEditorCtx -query -direction $context`);
+	string $surfaces[] = {};
+	for ($isoparm in $isoparms) {
+		string $parts[];
+		tokenize $isoparm "." $parts;
+		if (size($parts) > 0 && !`stringArrayContains $parts[0] $surfaces`)
+			$surfaces[size($surfaces)] = $parts[0];
+	}
+	if (size($surfaces) == 0) {
+		error "The selection has no surface to smooth.";
+		return;
+	}
+	int $done = 0;
+	for ($surface in $surfaces) {
+		string $parameters[] = {};
+		for ($isoparm in $isoparms) {
+			string $parts[];
+			tokenize $isoparm "." $parts;
+			if (size($parts) == 0 || $parts[0] != $surface)
+				continue;
+			string $range[];
+			tokenize $parts[1] "[]" $range;
+			if (size($range) > 1)
+				$parameters[size($parameters)] = $range[1];
+		}
+		if (size($parameters) == 0)
+			continue;
+		string $command = "smoothTangentSurface -constructionHistory " + $history
+			+ " -replaceOriginal true -direction " + ($direction == 2 ? 0 : 1);
+		for ($parameter in $parameters)
+			$command += " -parameter " + $parameter;
+		$command += " " + $surface;
+		string $result[] = {};
+		if (!catchQuiet($result = `evalEcho($command)`))
+			$done++;
+	}
+	if (!$done)
+		error "Smooth tangent could not be applied to the selection.";
+}

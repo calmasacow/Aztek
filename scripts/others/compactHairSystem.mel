@@ -1,0 +1,83 @@
+// compactHairSystem: closes the gaps in a hair system's inputHair connections and moves the pin constraints with them,
+// warning when the output side does not match or a cache would go stale. Hair is XJEN's area here, so with no hair
+// system in the selection the request is recorded.
+
+proc int chsMaxConnected(string $attribute)
+{
+	string $plugs[] = `listAttr -multi $attribute`;
+	int $count = size($plugs);
+	if ($count == 0)
+		return 0;
+	string $bits[];
+	int $tokens = `tokenize $plugs[$count - 1] "[]" $bits`;
+	if ($tokens == 2)
+		return ((int)$bits[1]) + 1;
+	return 0;
+}
+
+proc chsMoveConstraint(string $constraint, int $oldIndex, int $newIndex)
+{
+	string $indices = $constraint + ".curveIndices";
+	float $values[] = `getAttr $indices`;
+	int $i;
+	for ($i = 0; $i < size($values); $i++) {
+		if ($oldIndex == (int)$values[$i]) {
+			catchQuiet(`setAttr ($indices + "[" + $i + "]") $newIndex`);
+			break;
+		}
+	}
+}
+
+global proc compactHairSystem()
+{
+	string $systems[];
+	if (`exists getSelectedHairSystems`)
+		catchQuiet($systems = getSelectedHairSystems());
+	if (size($systems) == 0) {
+		optionVar -intValue compactHairSystemRequest 1;
+		warning "Select a hair system to compact.";
+		return;
+	}
+	for ($system in $systems) {
+		int $inputs = chsMaxConnected($system + ".inputHair");
+		int $outputs = chsMaxConnected($system + ".outputHair");
+		int $doOutputs = ($outputs > 0);
+		if ($doOutputs && $outputs != $inputs)
+			warning ($system + ": the input and output hair counts differ.");
+		string $constraints[] = `listConnections ($system + ".inputHairPin")`;
+		int $gap = -1;
+		int $changed = 0;
+		int $i;
+		for ($i = 0; $i < $inputs; $i++) {
+			string $input = $system + ".inputHair[" + $i + "]";
+			string $output = $system + ".outputHair[" + $i + "]";
+			string $source = "";
+			catchQuiet($source = `connectionInfo -sourceFromDestination $input`);
+			if ($gap >= 0 && $source != "") {
+				string $gapInput = $system + ".inputHair[" + $gap + "]";
+				string $outputTarget = "";
+				if ($doOutputs)
+					catchQuiet($outputTarget = `connectionInfo -destinationFromSource $output`);
+				catchQuiet(`disconnectAttr $source $input`);
+				catchQuiet(`connectAttr $source $gapInput`);
+				if ($outputTarget != "") {
+					string $gapOutput = $system + ".outputHair[" + $gap + "]";
+					catchQuiet(`connectAttr $gapOutput $outputTarget`);
+				}
+				for ($constraint in $constraints)
+					chsMoveConstraint($constraint, $i, $gap);
+				$gap++;
+				$changed = 1;
+			} else if ($gap < 0 && $source == "") {
+				$gap = $i;
+			}
+		}
+		if ($changed) {
+			string $cache[] = `listConnections ($system + ".diskCache")`;
+			if (size($cache) > 0)
+				warning ($system + ": the disk cache no longer matches the compacted hair.");
+		} else {
+			print ($system + " is already compact.\n");
+		}
+	}
+}

@@ -1,0 +1,13 @@
+// AEsmoothStepDLTemplate: Attribute Editor page.
+global proc AEsmoothStepDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Smooth Step", {"input", "leftEdge", "rightEdge"});
+} else {
+    editorTemplate -beginLayout "Smooth Step" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -addControl "leftEdge";
+    editorTemplate -addControl "rightEdge";
+    editorTemplate -endLayout;
+}
+}

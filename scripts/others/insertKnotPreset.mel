@@ -1,0 +1,39 @@
+// Insert-knot preset: ignore the two end isoparms of a closed curve.
+
+proc string checkFirstAndLastKnot(string $crvPts)
+{
+    string $curveName[];
+    if (`tokenize $crvPts "." $curveName` == 0)
+        return "";
+    if (`getAttr ($curveName[0] + ".form")` != 2)
+        return "";
+    int $spans = `getAttr ($curveName[0] + ".spans")` - 1;
+    if ($spans < 3)
+        return "";
+    string $first = $curveName[0] + ".ep[0]";
+    string $last = $curveName[0] + ".ep[" + $spans + "]";
+    if (`match($first, $crvPts)` != "" && `match($last, $crvPts)` != "")
+        return "";
+    return $crvPts;
+}
+
+global proc insertKnotPreset(int $numberOfKnots, int $keepOriginal, int $parameter)
+{
+    string $selected[] = `ls -selection`;
+    for ($curve in $selected)
+    {
+        if (`nodeType $curve` != "nurbsCurve" && `nodeType $curve` != "transform")
+            continue;
+        string $shape = $curve;
+        if (`nodeType $curve` == "transform")
+        {
+            string $shapes[] = `listRelatives -shapes -type nurbsCurve $curve`;
+            if (size($shapes) == 0)
+                continue;
+            $shape = $shapes[0];
+        }
+        string $ep = $shape + ".ep[1]";
+        if (`objExists $ep`)
+            insertKnot -ch $keepOriginal $shape;
+    }
+}

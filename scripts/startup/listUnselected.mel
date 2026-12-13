@@ -1,0 +1,28 @@
+// The assemblies that currently have no selected node.
+
+global proc string[] listUnselected()
+{
+    string $selected[] = `ls -selection -type dagNode`;
+    if (size($selected) == 0)
+        return `ls -assemblies -visible`;
+    string $above[] = $selected;
+    string $parents[] = `listRelatives -parent -allParents $selected`;
+    while (size($parents) > 0)
+    {
+        for ($parent in $parents)
+            $above[size($above)] = $parent;
+        $parents = `listRelatives -parent -allParents $parents`;
+    }
+    string $result[] = {};
+    string $assemblies[] = `ls -assemblies -visible`;
+    for ($assembly in $assemblies)
+    {
+        int $found = 0;
+        for ($node in $above)
+            if ($node == $assembly)
+                $found = 1;
+        if (!$found)
+            $result[size($result)] = $assembly;
+    }
+    return $result;
+}

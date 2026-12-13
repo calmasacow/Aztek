@@ -1,0 +1,39 @@
+// AEcolorMathTemplate: the colour arithmetic inputs and operation.
+
+global proc AEcolorMathOperationNew(string $attr)
+{
+	columnLayout;
+	attrEnumOptionMenuGrp -label "Operation" -enumeratedItem 0 "Add" -enumeratedItem 1 "Subtract"
+		-enumeratedItem 2 "Multiply" -enumeratedItem 3 "Divide" -enumeratedItem 4 "Min"
+		-enumeratedItem 5 "Max" operation;
+	setParent ..;
+	AEcolorMathOperationReplace($attr);
+}
+
+global proc AEcolorMathOperationReplace(string $attr)
+{
+	attrEnumOptionMenuGrp -e -at $attr operation;
+}
+
+global proc AEcolorMathTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Input Layers") -collapse 0;
+	editorTemplate -label "Color A" -addControl "colorA";
+	editorTemplate -label "Alpha A" -addControl "alphaA";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Color B" -addControl "colorB";
+	editorTemplate -label "Alpha B" -addControl "alphaB";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Math Operation") -collapse 0;
+	editorTemplate -callCustom "AEcolorMathOperationNew" "AEcolorMathOperationReplace" "operation";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "operation";
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

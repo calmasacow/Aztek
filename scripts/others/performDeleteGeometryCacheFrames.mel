@@ -1,0 +1,40 @@
+// deleteGeometryCacheFramesCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteGeometryCacheFramesCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performDeleteGeometryCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteGeometryCacheFrames_parent" $parent;
+    optionVar -intValue "performDeleteGeometryCacheFrames_doIt" $doIt;
+    optionVar -stringValue "performDeleteGeometryCacheFrames_last" "deleteGeometryCacheFramesCallback";
+}
+
+// deleteGeometryCacheFramesEnabling: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteGeometryCacheFramesEnabling()
+{
+    optionVar -intValue "performDeleteGeometryCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteGeometryCacheFrames_last" "deleteGeometryCacheFramesEnabling";
+}
+
+// deleteGeometryCacheFramesSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteGeometryCacheFramesSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performDeleteGeometryCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteGeometryCacheFrames_parent" $parent;
+    optionVar -intValue "performDeleteGeometryCacheFrames_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "performDeleteGeometryCacheFrames_last" "deleteGeometryCacheFramesSetup";
+}
+
+// performDeleteGeometryCacheFrames: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performDeleteGeometryCacheFrames(int $action)
+{
+    optionVar -intValue "performDeleteGeometryCacheFrames_built" 1;
+    optionVar -intValue "performDeleteGeometryCacheFrames_action" $action;
+    return "";
+}

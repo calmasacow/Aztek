@@ -1,0 +1,11 @@
+// AEsumDLTemplate: Attribute Editor page.
+global proc AEsumDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Sum", {"input"});
+} else {
+    editorTemplate -beginLayout "Sum" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

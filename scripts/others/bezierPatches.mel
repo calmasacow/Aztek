@@ -1,0 +1,41 @@
+// Rebuild the selected surfaces into Bezier patches or a Bezier mesh.
+
+proc _bezierRemember(int $rebuild, int $mesh)
+{
+    global int $gBezierRebuild;
+    global int $gBezierMesh;
+    $gBezierRebuild = $rebuild;
+    $gBezierMesh = $mesh;
+}
+
+global proc bezierPatches(int $rebuild, int $mesh)
+{
+    string $surfaces[] = `ls -selection -type nurbsSurface`;
+    if (size($surfaces) == 0)
+        return;
+    _bezierRemember($rebuild, $mesh);
+    int $history = `constructionHistory -q -toggle`;
+    int $keepRebuild = `optionVar -q rebuildSurfaceKeepOriginal`;
+    int $keepDetach = `optionVar -q detachKeepOriginal`;
+    int $keepInsert = `optionVar -q insertKnotKeepOriginal`;
+    constructionHistory -toggle 0;
+    optionVar -iv rebuildSurfaceKeepOriginal 0;
+    optionVar -iv detachKeepOriginal 0;
+    optionVar -iv insertKnotKeepOriginal 0;
+    for ($surface in $surfaces)
+    {
+        if (!`objExists $surface`)
+            continue;
+        if ($rebuild)
+            catch(`rebuildSurface -rebuildType 0 -degreeU 2 -degreeV 2
+                -keepControlPoints 1 $surface`);
+        if ($mesh)
+            catch(`insertKnotSurface -numberOfKnots 2 $surface`);
+        else
+            catch(`detachSurface -parameter 0.5 -direction 0 $surface`);
+    }
+    constructionHistory -toggle $history;
+    optionVar -iv rebuildSurfaceKeepOriginal $keepRebuild;
+    optionVar -iv detachKeepOriginal $keepDetach;
+    optionVar -iv insertKnotKeepOriginal $keepInsert;
+}

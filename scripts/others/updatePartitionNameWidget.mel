@@ -1,0 +1,15 @@
+// updatePartitionNameWidget: enables the new partition name field when the user asks for a new partition.
+
+global proc updatePartitionNameWidget()
+{
+	if (!`optionMenuGrp -exists partitionListWidget`)
+		return;
+	string $value = "";
+	catchQuiet($value = `optionMenuGrp -query -value partitionListWidget`);
+	int $newPartition = $value == "Create New Partition";
+	int $exclusive = 0;
+	if (`checkBoxGrp -exists exclWidget`)
+		catchQuiet($exclusive = `checkBoxGrp -query -value1 exclWidget`);
+	if (`textFieldGrp -exists partitionNameWidget`)
+		textFieldGrp -edit -enable ($newPartition && $exclusive) partitionNameWidget;
+}

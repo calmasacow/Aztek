@@ -1,0 +1,11 @@
+// doRelaxInitialState: relaxes the selected simulation objects' initial state over the given steps.
+global proc doRelaxInitialState(int $steps, float $damp, int $ignoreGravity)
+{
+    optionVar -intValue relaxInitialSteps $steps;
+    optionVar -floatValue relaxInitialDamp $damp;
+    optionVar -intValue relaxInitialIgnoreGravity $ignoreGravity;
+    if (`exists relaxInitialState`)
+        catchQuiet(`eval("relaxInitialState " + $steps + " " + $damp + " " + $ignoreGravity)`);
+    else
+        warning "Relaxing the initial state is not available; the settings are kept.";
+}

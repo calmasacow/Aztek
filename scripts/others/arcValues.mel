@@ -1,0 +1,36 @@
+// arcValues: fills the arc tool's controls from the context: the degree choice and the section count, with the tool's
+// icon and help tag.
+global proc arcValues(string $toolName, string $type, string $ctxCmd)
+{
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    string $layout = $parent + "|" + $type;
+    if (`columnLayout -exists $layout`)
+        setParent $layout;
+    string $icon = "";
+    string $help = "";
+    if ($type == "threePointArc") {
+        if (`frameLayout -exists geometryOptions_F`)
+            catchQuiet(`frameLayout -edit -label "Three Point Arc Settings" geometryOptions_F`);
+        $icon = "threePointArc.png";
+        $help = "ThreePointCircularArc";
+    } else if ($type == "twoPointArc") {
+        if (`frameLayout -exists geometryOptions_F`)
+            catchQuiet(`frameLayout -edit -label "Two Point Arc Settings" geometryOptions_F`);
+        $icon = "twoPointArc.png";
+        $help = "TwoPointCircularArc";
+    }
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon($toolName, $icon, $help);
+
+    int $degree = 1;
+    catchQuiet($degree = eval($ctxCmd + " -query -degree " + $toolName));
+    if (`radioButtonGrp -exists arcDegreeRadio13`)
+        catchQuiet(`radioButtonGrp -edit -select (($degree == 3) ? 2 : 1) arcDegreeRadio13`);
+    int $sections = 8;
+    catchQuiet($sections = eval($ctxCmd + " -query -sections " + $toolName));
+    if (`intSliderGrp -exists arcSectionsSlider`)
+        catchQuiet(`intSliderGrp -edit -value $sections arcSectionsSlider`);
+    if (`exists toolPropertySelect`)
+        toolPropertySelect($type);
+}

@@ -1,0 +1,9 @@
+// Remember whether a new DAG or DG hypergraph opens expanded.
+
+global proc initializeOpenHyperGraphMode(string $type)
+{
+    if ($type != "DAG" && $type != "DG")
+        return;
+    int $value = ($type == "DG");
+    optionVar -default -category "Hypergraph" -iv ($type + "OpenHyperGraphMode") $value;
+}

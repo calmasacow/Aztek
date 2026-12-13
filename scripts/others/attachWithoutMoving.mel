@@ -1,0 +1,49 @@
+// attachWithoutMoving: attaches two selected isoparms without moving the surfaces: a lofted bridge is built, the two
+// surfaces are aligned to it, and the bridge and the second copy are removed.
+global proc attachWithoutMoving()
+{
+    string $picked[] = `ls -selection`;
+    global int $gSelectIsoparmsBit;
+    string $isoparms[];
+    if ($gSelectIsoparmsBit > 0)
+        $isoparms = `filterExpand -ex true -sm $gSelectIsoparmsBit`;
+    if (size($isoparms) == 0) {
+        string $pickedComponents[] = `ls -selection`;
+        for ($node in $pickedComponents) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $isoparms[size($isoparms)] = $node;
+        }
+    }
+    if (size($isoparms) != 2) {
+        error "Select two isoparms on two different surfaces.";
+        return;
+    }
+    string $parts1[];
+    tokenize $isoparms[0] "." $parts1;
+    string $parts2[];
+    tokenize $isoparms[1] "." $parts2;
+    string $surfaces1[1];
+    string $surfaces2[1];
+    $surfaces1[0] = $parts1[0];
+    $surfaces2[0] = $parts2[0];
+    if (size($surfaces1) == 0 || size($surfaces2) == 0 || $surfaces1[0] == $surfaces2[0]) {
+        error "Select isoparms on two different surfaces.";
+        return;
+    }
+    string $bridge[];
+    catchQuiet($bridge = `loft -constructionHistory false -u true -close false -autoReverse true -degree 3
+        -sectionSpans 1 -reverseSurfaceNormals true -polygon 0 $isoparms[0] $isoparms[1]`);
+    if (size($bridge) == 0) {
+        warning "The bridge surface could not be lofted from the two isoparms.";
+        return;
+    }
+    catchQuiet(`alignSurface -constructionHistory false -replaceOriginal true -attach true -keepMultipleKnots true
+        -parameterizationConvention 5 -tangentContinuity true -tangentContinuityType 2
+        -tangentScale1 1 -tangentScale2 1 -connectSurfaces false $surfaces1[0] $bridge[0]`);
+    catchQuiet(`alignSurface -constructionHistory false -replaceOriginal true -attach true -keepMultipleKnots true
+        -parameterizationConvention 5 -tangentContinuity true -tangentContinuityType 2
+        -tangentScale1 1 -tangentScale2 1 -connectSurfaces false $surfaces2[0] $surfaces1[0]`);
+    catchQuiet(`delete -constructionHistory $surfaces2[0]`);
+    catchQuiet(`delete $surfaces1[0] $bridge[0]`);
+}

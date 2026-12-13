@@ -1,0 +1,24 @@
+// art3dPaintSetPaintAttr: keeps the paint target a valid one. When the current target is not in the paintable list the
+// first valid target is put on the context and in the Attribute Editor's target menu.
+global proc art3dPaintSetPaintAttr()
+{
+    string $current = "";
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    catchQuiet($current = `art3dPaintCtx -query -painttxtattrname $context`);
+    string $valid = art3dPaintGetPaintableAttr();
+    string $attrs[];
+    tokenize $valid " " $attrs;
+    if (size($attrs) == 0)
+        return;
+    for ($attr in $attrs) {
+        if ($attr == $current)
+            return;
+    }
+    string $ctx = "";
+    catchQuiet($ctx = `currentCtx`);
+    if ($ctx != "" && `exists art3dPaintCtx`)
+        catchQuiet(`art3dPaintCtx -edit -painttxtattrname $attrs[0] $ctx`);
+    if (`optionMenuGrp -exists artPaintAttrOptionMenu`)
+        catchQuiet(`optionMenuGrp -edit -value $attrs[0] artPaintAttrOptionMenu`);
+}

@@ -1,0 +1,7 @@
+// unfold3DPluginInitStrings: registers the Unfold3D plug-in's localized strings.
+
+global proc unfold3DPluginInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("Unfold3D", "Unfold3D.pres.mel")`);
+}

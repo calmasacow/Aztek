@@ -1,0 +1,10 @@
+// appendToCmdPlaceHoldersForSelectionItems: appends a %0, %1 ... place holder for each selected item to a command, and
+// terminates it, so the command can be run once per item.
+global proc string appendToCmdPlaceHoldersForSelectionItems(string $cmd, int $nargs)
+{
+    string $result = $cmd;
+    for ($i = 0; $i < $nargs; $i++)
+        $result += " %" + $i;
+    $result += " ;";
+    return $result;
+}

@@ -1,0 +1,90 @@
+// performTextureViewBakeTextureOptions: the Bake Texture option box. The resolution exponent is kept in optionVars and
+// pushed to the UV editor's max resolution.
+
+proc performTextureViewBakeTextureOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Bake Texture" -iv tvImageResolution 9;
+}
+
+proc string performTextureViewBakeTextureOptions_panel()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "")
+        $panel = "texturePanel1";
+    return $panel;
+}
+
+global proc tvBakeTextureSetup(string $parent, int $forceFactorySettings)
+{
+    performTextureViewBakeTextureOptions_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists tvImageResolutionSlider`)
+        intSliderGrp -edit -value `optionVar -query tvImageResolution` tvImageResolutionSlider;
+}
+
+global proc tvBakeTextureCheckResolution()
+{
+    int $res = `intSliderGrp -query -value tvImageResolutionSlider`;
+    if ($res < 1) { $res = 1; intSliderGrp -edit -value 1 tvImageResolutionSlider; }
+    if ($res > 12) { $res = 12; intSliderGrp -edit -value 12 tvImageResolutionSlider; }
+    optionVar -intValue tvImageResolution $res;
+}
+
+global proc tvBakeTextureCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    tvBakeTextureCheckResolution();
+    if ($doIt)
+        performTextureViewBakeTextureOptions 0;
+}
+
+proc string performTextureViewBakeTextureOptions_command()
+{
+    int $res = `pow 2 (`optionVar -query tvImageResolution`)`;
+    return "textureWindow -edit -maxResolution " + $res + " " + `performTextureViewBakeTextureOptions_panel`;
+}
+
+proc performTextureViewBakeTextureOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("textureWindow");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tvBakeTextureOptions`;
+    intSliderGrp -label "Resolution exponent" -field true -minValue 1 -maxValue 12
+        -changeCommand "tvBakeTextureCheckResolution" tvImageResolutionSlider;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Bake" -command ("tvBakeTextureCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvBakeTextureCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvBakeTextureSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Bake Texture Options");
+    setOptionBoxHelpTag("BakeTexture");
+    eval("tvBakeTextureSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performTextureViewBakeTextureOptions(int $action)
+{
+    performTextureViewBakeTextureOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureViewBakeTextureOptions_command`;
+            optionVar -stringValue tvBakeTextureLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureViewBakeTextureOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureViewBakeTextureOptions_command`;
+            break;
+    }
+    return $cmd;
+}

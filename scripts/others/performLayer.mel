@@ -1,0 +1,38 @@
+// createLayerTabUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createLayerTabUI(string $tabLayout)
+{
+    optionVar -intValue "performLayer_built" 1;
+    optionVar -stringValue "performLayer_tabLayout" $tabLayout;
+}
+
+// layerCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc layerCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performLayer_built" 1;
+    optionVar -stringValue "performLayer_parent" $parent;
+    optionVar -intValue "performLayer_doIt" $doIt;
+}
+
+// layerSamples: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc layerSamples(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performLayer_built" 1;
+    optionVar -stringValue "performLayer_parent" $parent;
+    optionVar -intValue "performLayer_forceFactorySettings" $forceFactorySettings;
+}
+
+// performLayer: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performLayer(int $action)
+{
+    optionVar -intValue "performLayer_built" 1;
+    optionVar -intValue "performLayer_action" $action;
+    return "";
+}

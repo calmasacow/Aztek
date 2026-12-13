@@ -1,0 +1,83 @@
+// AErebuildCurveTemplate: the rebuild curve history page. Each rebuild type has its own fixed rows and
+// dims the rest; only the uniform type leaves the span count to the keep-control-points option.
+
+// The rows a rebuild type disables.
+proc string rebuildCurveDimmedRows(int $type)
+{
+	switch ($type) {
+	case 1:
+		return "spans degree smooth keepControlPoints keepEndPoints keepTangents";
+	case 2:
+		return "spans degree tolerance smooth";
+	case 3:
+	case 5:
+		return "spans degree tolerance smooth keepControlPoints keepEndPoints keepTangents";
+	case 4:
+		return "spans degree smooth keepControlPoints keepEndPoints keepTangents";
+	default:
+		return "tolerance";
+	}
+}
+
+global proc rebuildCurveKeepCVControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	if (`getAttr ($nodeName + ".rebuildType")` != 0)
+		return;
+	int $points = `getAttr ($nodeName + ".keepControlPoints")`;
+	int $keep = $points != 0;
+	editorTemplate -dimControl $nodeName "spans" $keep;
+}
+
+global proc rebuildCurveTypeControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $type = `getAttr ($nodeName + ".rebuildType")`;
+	string $dimmed[] = stringToStringArray(rebuildCurveDimmedRows($type), " ");
+	for ($attr in {"spans", "degree", "tolerance", "smooth", "endKnots", "keepControlPoints", "keepEndPoints", "keepTangents"})
+		editorTemplate -dimControl $nodeName $attr (`stringArrayContains $attr $dimmed` == 1);
+	rebuildCurveKeepCVControls($nodeName);
+}
+
+global proc AErebuildCurveTemplate(string $nodeName)
+{
+	string $inputCurve = "Input Curve";
+	string $matchCurve = "Match Curve";
+
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Rebuild Curve History") -collapse 0;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"" + $inputCurve + "\"")
+			("AEinputReplace \"" + $inputCurve + "\"") "inputCurve";
+		editorTemplate -callCustom ("AEinputNew \"" + $matchCurve + "\"")
+			("AEinputReplace \"" + $matchCurve + "\"") "matchCurve";
+	} else {
+		editorTemplate -addControl "inputCurve";
+		editorTemplate -addControl "matchCurve";
+	}
+	editorTemplate -addControl "rebuildType" "rebuildCurveTypeControls";
+	editorTemplate -addControl "spans";
+	editorTemplate -addControl "degree";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "smooth";
+	editorTemplate -addControl "endKnots";
+	editorTemplate -addControl "keepRange";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "keepControlPoints" "rebuildCurveKeepCVControls";
+	editorTemplate -addControl "keepEndPoints";
+	editorTemplate -addControl "keepTangents";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout ("Node Behavior");
+	editorTemplate -addControl "caching";
+	editorTemplate -addControl "frozen";
+	editorTemplate -addControl "nodeState";
+	editorTemplate -addControl "fitRebuild";
+	editorTemplate -endLayout;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

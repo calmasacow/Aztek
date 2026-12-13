@@ -1,0 +1,25 @@
+// Ask whether existing caches should be replaced rather than blended.
+
+global proc int cacheReplaceNotAdd(string $objsToCache[])
+{
+    int $replaceable = 0;
+    if (`exists getCacheCanBeReplaced`)
+        $replaceable = `getCacheCanBeReplaced $objsToCache`;
+    if (!$replaceable)
+        return 0;
+    for ($object in $objsToCache)
+    {
+        string $existing[] = {};
+        if (`exists findExistingCaches`)
+            $existing = `findExistingCaches $object`;
+        if (size($existing) != 1)
+            return 0;
+    }
+    string $replace = "Replace";
+    string $blend = "Add and Blend";
+    string $choice = `confirmDialog -title "Cached Playback"
+        -message "Replace the existing cache or add the new cache and blend them?"
+        -button $blend -button $replace -defaultButton $blend
+        -cancelButton $blend -dismissString $blend`;
+    return ($choice == $replace);
+}

@@ -1,0 +1,103 @@
+// showCurveColorWindow: the Graph Editor's Curve Colors window.
+
+global proc showCurveColorWindow(string $editor)
+{
+	if (`window -exists curveColorWindow`) deleteUI curveColorWindow;
+	window -title "Curve Colors" -mxb true -mnb true -s true curveColorWindow;
+	string $form = `formLayout`;
+	string $list = `textScrollList -allowMultiSelection off`;
+	string $column = `columnLayout -rowSpacing 10 -columnWidth 150 -columnAttach "both" 10`;
+		string $colorEd = `colorSliderGrp -columnWidth3 1 50 50 -label ""`;
+		string $buttonAdd = `button -label "Add"`;
+		string $buttonRemove = `button -label "Remove"`;
+		button -e -enable off $buttonRemove;
+	setParent ..;
+	formLayout -e -af $list "top" 10 -af $list "bottom" 10 -af $list "left" 10
+		-ac $list "right" 0 $column -af $column "top" 10 -af $column "bottom" 10 -af $column "right" 10 $form;
+	button -e -c ("curveColorWindowAdd " + $editor + " " + $list + " " + $colorEd + " " + $buttonRemove) $buttonAdd;
+	button -e -c ("curveColorWindowRemove " + $list + " " + $buttonRemove) $buttonRemove;
+	textScrollList -e -sc ("curveColorWindowSelect " + $list + " " + $colorEd + " " + $buttonRemove) $list;
+	colorSliderGrp -e -cc ("curveColorWindowColorChanged " + $colorEd) $colorEd;
+	string $names[] = `curveRGBColor -ln`;
+	$names = `sort $names`;
+	for ($name in $names) textScrollList -e -append $name $list;
+	curveColorWindowAdd($editor, $list, $colorEd, $buttonRemove);
+	scriptJob -protected -parent curveColorWindow -event "CurveRGBColorChanged"
+		("curveColorWindowUpdate " + $list + " " + $colorEd + " " + $buttonRemove);
+	showWindow curveColorWindow;
+}
+
+global proc curveColorWindowAdd(string $editor, string $list, string $colorEd, string $buttonRemove)
+{
+	if (`editor -exists $editor`) {
+		string $connection = `editor -query -selectionConnection $editor`;
+		if ($connection == "") $connection = "activeList";
+		string $selection[] = `selectionConnection -query -object $connection`;
+		string $items[] = `textScrollList -q -allItems $list`;
+		string $toSelect = "";
+		string $tokens[];
+		for ($item in $selection) {
+			if (tokenize($item, ".", $tokens) == 2) {
+				string $attr = $tokens[1];
+				int $found = 0;
+				for ($existing in $items) if ($existing == $attr) $found = 1;
+				if (!$found) {
+					$items[size($items)] = $attr;
+					curveRGBColor $attr 1 0 1;
+					$toSelect = $attr;
+				}
+			}
+		}
+		$items = `sort $items`;
+		textScrollList -e -removeAll $list;
+		for ($item in $items) textScrollList -e -append $item $list;
+		if ($toSelect != "") {
+			textScrollList -e -selectItem $toSelect $list;
+			curveColorWindowSelect($list, $colorEd, $buttonRemove);
+		}
+	}
+}
+
+global proc curveColorWindowRemove(string $list, string $buttonRemove)
+{
+	string $items[] = `textScrollList -q -selectItem $list`;
+	for ($item in $items) {
+		textScrollList -e -removeItem $item $list;
+		curveRGBColor -r $item;
+	}
+	button -e -enable off $buttonRemove;
+}
+
+global proc curveColorWindowSelect(string $list, string $colorEd, string $buttonRemove)
+{
+	string $items[] = `textScrollList -q -selectItem $list`;
+	if (size($items) > 0) {
+		float $rgb[] = `curveRGBColor -q $items[0]`;
+		colorSliderGrp -e -rgb $rgb[0] $rgb[1] $rgb[2] $colorEd;
+		colorSliderGrp -e -annotation $items[0] $colorEd;
+		button -e -enable on $buttonRemove;
+	}
+}
+
+global proc curveColorWindowColorChanged(string $colorEd)
+{
+	string $item = `colorSliderGrp -q -annotation $colorEd`;
+	float $rgb[] = `colorSliderGrp -q -rgb $colorEd`;
+	if ($item != "") curveRGBColor $item $rgb[0] $rgb[1] $rgb[2];
+}
+
+global proc curveColorWindowUpdate(string $list, string $colorEd, string $buttonRemove)
+{
+	string $selected[] = `textScrollList -q -selectItem $list`;
+	textScrollList -e -removeAll $list;
+	string $names[] = `curveRGBColor -ln`;
+	$names = `sort $names`;
+	for ($name in $names) textScrollList -e -append $name $list;
+	string $items[] = `textScrollList -q -allItems $list`;
+	for ($sel in $selected) {
+		int $found = 0;
+		for ($item in $items) if ($item == $sel) $found = 1;
+		if ($found) textScrollList -e -selectItem $sel $list;
+	}
+	curveColorWindowSelect($list, $colorEd, $buttonRemove);
+}

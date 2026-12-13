@@ -1,0 +1,9 @@
+// selectAllLayer: retired; the layer editor selects layer members now.
+
+global proc selectAllLayer()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("selectAllLayer", "selectAllLayer.mel");
+	else
+		warning "selectAllLayer is obsolete.";
+}

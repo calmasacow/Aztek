@@ -1,0 +1,7 @@
+// AEorthoGridTemplate: the Attribute Editor page of the AEorthoGridTemplate node, built from the shared page helper.
+global proc AEorthoGridTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEsketchPlaneTemplate", $nodeName);
+	AEtEndPage();
+}

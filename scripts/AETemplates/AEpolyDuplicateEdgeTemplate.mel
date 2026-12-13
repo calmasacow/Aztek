@@ -1,0 +1,32 @@
+// Poly duplicate edge page: the offset and split fields, plus the optional
+// edge flow adjustment.
+
+proc int aePolyDuplicateEdgeFlow(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName insertWithEdgeFlow`)
+        return 0;
+    return `getAttr ($nodeName + ".insertWithEdgeFlow")`;
+}
+
+global proc polyDuplicateEdgeControls(string $nodeName)
+{
+    int $edgeFlow = `aePolyDuplicateEdgeFlow($nodeName)`;
+    editorTemplate -dimControl $nodeName "adjustEdgeFlow" ($edgeFlow == 0);
+}
+
+global proc AEpolyDuplicateEdgeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Polygon Duplicate Edge Attributes" -collapse 0;
+    for ($attr in {"offset", "splitType", "startVertexOffset", "endVertexOffset", "deleteEdge"})
+        editorTemplate -addControl $attr;
+    editorTemplate -beginNoOptimize;
+    editorTemplate -addControl "insertWithEdgeFlow" "polyDuplicateEdgeControls";
+    editorTemplate -addControl "adjustEdgeFlow";
+    editorTemplate -endNoOptimize;
+    editorTemplate -endLayout;
+    AEpolyModifierInclude $nodeName;
+    editorTemplate -suppress "inputComponents";
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

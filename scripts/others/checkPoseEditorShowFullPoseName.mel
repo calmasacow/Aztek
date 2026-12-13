@@ -1,0 +1,11 @@
+// checkPoseEditorShowFullPoseName: the saved Pose Editor layout's ninth number is the full-pose-name switch.
+
+global proc int checkPoseEditorShowFullPoseName()
+{
+	if (!`optionVar -exists poseEditorLayoutLegacy`)
+		return 0;
+	int $layout[] = `optionVar -query poseEditorLayoutLegacy`;
+	if (size($layout) == 9)
+		return ($layout[8] > 0);
+	return 0;
+}

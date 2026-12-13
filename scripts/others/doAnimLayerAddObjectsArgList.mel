@@ -1,0 +1,53 @@
+// doAnimLayerAddObjectsArgList: adds the selected objects or their channel-box attributes to the selected animation
+// layers. The attribute list can exclude the transform groups and the boolean, enum and proxy attributes.
+global proc int doAnimLayerAddObjectsArgList(int $version, string $args[])
+{
+    int $which = $args[0];
+    int $excludeTranslate = $args[1];
+    int $excludeRotate = $args[2];
+    int $excludeScale = $args[3];
+    int $excludeDynamic = $args[4];
+    int $excludeBool = $args[5];
+    int $excludeEnum = $args[6];
+    int $excludeProxy = ($version >= 2 && size($args) > 7) ? $args[7] : 0;
+    global string $gSelectedAnimLayers[];
+    if (size($gSelectedAnimLayers) < 1) {
+        error "Select an animation layer first.";
+        return 0;
+    }
+    if ($which == 0 || $which == 2) {
+        for ($layer in $gSelectedAnimLayers) {
+            if (`objectType $layer` != "animLayer")
+                continue;
+            string $cmd = "animLayer -edit -addSelectedObjects ";
+            if ($which == 2) {
+                if ($excludeTranslate) $cmd += "-excludeTranslate ";
+                if ($excludeRotate) $cmd += "-excludeRotate ";
+                if ($excludeScale) $cmd += "-excludeScale ";
+                if ($excludeDynamic) $cmd += "-excludeDynamic ";
+                if ($excludeBool) $cmd += "-excludeBoolean ";
+                if ($excludeEnum) $cmd += "-excludeEnum ";
+                if ($excludeProxy) $cmd += "-excludeProxy ";
+            }
+            $cmd += $layer;
+            catchQuiet(`eval $cmd`);
+        }
+        return 0;
+    }
+
+    string $picked[] = `ls -selection`;
+    for ($object in $picked) {
+        string $attrs[] = `selectedChannelBoxPlugs`;
+        if (size($attrs) < 1) {
+            warning ("There are no channel-box attributes to add for " + $object + ".");
+            continue;
+        }
+        for ($layer in $gSelectedAnimLayers) {
+            if (`objectType $layer` != "animLayer")
+                continue;
+            for ($attr in $attrs)
+                catchQuiet(`eval("animLayer -edit -attribute " + $attr + " " + $layer)`);
+        }
+    }
+    return 0;
+}

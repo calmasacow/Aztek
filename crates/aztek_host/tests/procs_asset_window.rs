@@ -52,3 +52,14 @@ fn the_refresh_pass_drops_dead_forms() {
     assert_eq!(ok(&mut c, "global int $gNumAssetInfos; $gNumAssetInfos;"), json!(1));
     assert_eq!(ok(&mut c, "global string $gAssetInfos[]; $gAssetInfos[0];"), json!("assetInfo"));
 }
+
+#[test]
+fn the_refresh_pass_keeps_a_matching_editor_without_the_rebuild_helper() {
+    let mut c = Core::new();
+    make_info(&mut c);
+    ok(&mut c, "global string $gAssetInfos[]; global int $gNumAssetInfos;");
+    ok(&mut c, "$gAssetInfos[0] = \"assetInfo\"; $gNumAssetInfos = 1;");
+    ok(&mut c, "refreshAssetWindows(\"\", \"containerOne\");");
+    assert_eq!(ok(&mut c, "global int $gNumAssetInfos; $gNumAssetInfos;"), json!(1));
+    assert_eq!(ok(&mut c, "global string $gAssetInfos[]; $gAssetInfos[0];"), json!("assetInfo"));
+}

@@ -1,0 +1,15 @@
+// getClipIndex: a clip's place on its scheduler, or -1 when it is not scheduled.
+
+global proc int getClipIndex(string $clip, string $scheduler)
+{
+	if ($scheduler == "")
+		return -1;
+	string $entries[] = `clipSchedule $scheduler -query -clipIndex`;
+	for ($entry in $entries) {
+		string $fields[];
+		tokenize $entry "," $fields;
+		if (size($fields) > 1 && $fields[0] == $clip)
+			return int($fields[1]);
+	}
+	return -1;
+}

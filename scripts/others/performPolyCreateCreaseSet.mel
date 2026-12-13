@@ -1,0 +1,52 @@
+// performPolyCreateCreaseSet: the Create Crease Set option box, its callbacks and its action.
+
+proc polyCreateCreaseSetSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Create Crease Set" -intValue polyCreateCreaseSetAllSelected 1;
+}
+
+proc string polyCreateCreaseSetOptions()
+{
+	return " -allSelected " + (`optionVar -query polyCreateCreaseSetAllSelected`);
+}
+
+proc string polyCreateCreaseSetHelp()
+{
+	return "Create Crease Set";
+}
+
+proc string polyCreateCreaseSetAssembleCmd()
+{
+	return "polyCreateCreaseSet" + polyCreateCreaseSetOptions();
+}
+
+global proc performPolyCreateCreaseSetSetup(string $parent, int $forceFactorySettings)
+{
+	polyCreateCreaseSetSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyCreateCreaseSetLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyCreateCreaseSetAllSelected` polyCreateCreaseSetAllCB;
+	setParent ..;
+}
+
+global proc performPolyCreateCreaseSetCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyCreateCreaseSetAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyCreateCreaseSetAllCB`);
+		optionVar -intValue polyCreateCreaseSetAllSelected $all;
+	}
+}
+
+global proc string performPolyCreateCreaseSet(int $action)
+{
+	polyCreateCreaseSetSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyCreateCreaseSetAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyCreateCreaseSetOptions();
+}

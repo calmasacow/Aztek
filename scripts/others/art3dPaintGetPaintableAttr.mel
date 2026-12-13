@@ -1,0 +1,21 @@
+// art3dPaintGetPaintableAttr: the paint target names the 3D paint tool offers. It reads the attributes the selected
+// shapes and their shaders have; without shapes it answers with the shared colour set.
+global proc string art3dPaintGetPaintableAttr()
+{
+    string $attrs[];
+    string $picked[] = `ls -selection`;
+    for ($shape in $picked) {
+        string $shapes[] = `listRelatives -shapes $shape`;
+        if (size($shapes) == 0)
+            $shapes[0] = $shape;
+        for ($leaf in $shapes) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $leaf`);
+            if ($kind == "mesh" || $kind == "nurbsSurface" || $kind == "subdiv")
+                $attrs[size($attrs)] = "color";
+        }
+    }
+    if (size($attrs) == 0)
+        $attrs = {"color", "transparency", "incandescence", "diffuse", "specularColor", "normalCamera"};
+    return stringArrayToString(stringArrayRemoveDuplicates($attrs), " ");
+}

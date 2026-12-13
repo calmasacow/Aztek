@@ -19,6 +19,8 @@ proc string performMatchPivots_command()
         $flags += " -rotatePivot";
     if (`optionVar -query matchPivotsScale`)
         $flags += " -scalePivot";
+    if ($flags == "")
+        return "";
     return "matchTransform" + $flags;
 }
 
@@ -36,8 +38,7 @@ global proc performMatchPivotsCallback(string $parent, int $doIt)
     setParent $parent;
     optionVar -intValue matchPivotsRotate `checkBoxGrp -query -value1 matchPivotsChecks`;
     optionVar -intValue matchPivotsScale `checkBoxGrp -query -value2 matchPivotsChecks`;
-    if ($doIt) {
-        performMatchPivots 0;
+    if ($doIt && performMatchPivots(0) != "") {
         addToRecentCommandQueue "performMatchPivots 0" "Match Pivots";
     }
 }
@@ -51,7 +52,8 @@ proc performMatchPivots_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true matchPivotsOptions`;
-    checkBoxGrp -numberOfCheckBoxes 2 -label "Pivots:" -labelArray2 "Rotate pivot" "Scale pivot" matchPivotsChecks;
+    checkBoxGrp -numberOfCheckBoxes 2 -columnWidth 2 105 -columnWidth 3 105
+        -label "Pivots:" -labelArray2 "Rotate pivot" "Scale pivot" matchPivotsChecks;
 
     if ($template)
         setUITemplate -popTemplate;
@@ -75,11 +77,11 @@ global proc string performMatchPivots(int $action)
         return "";
     }
     string $cmd = performMatchPivots_command();
-    if ($action == 0) {
+    if ($action == 0 && $cmd != "") {
         string $sel[] = `ls -selection -transforms`;
         if (size($sel) < 2)
             warning "Select the objects to move, then the one to match.";
-        else if ($cmd != "matchTransform")
+        else
             evalEcho $cmd;
     }
     return $cmd;

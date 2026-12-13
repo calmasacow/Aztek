@@ -1,0 +1,107 @@
+// nClothVertexEditor: the per-vertex nCloth attribute editor.
+
+global int $gNCVEditSelectJob = 0;
+global int $gNCVEditChangeJob = 0;
+
+proc string nCVEditAttribute()
+{
+    if (!`optionMenuGrp -exists ncveAttrOptionMenu`)
+        return "";
+    string $label = `optionMenuGrp -query -value ncveAttrOptionMenu`;
+    if ($label == "Input Attract")
+        return "inputMeshAttract";
+    string $attr = `tolower $label`;
+    if ($attr == "mass")
+        return "pointMass";
+    if ($attr == "stretch" || $attr == "bend" || $attr == "deform")
+        return $attr + "Resistance";
+    return $attr;
+}
+
+global proc nCVEditSetSliderRange()
+{
+    string $attr = `optionMenuGrp -query -value ncveAttrOptionMenu`;
+    if (`floatSliderGrp -exists ncveValueSlider`)
+        floatSliderGrp -edit -min ($attr == "Wrinkle" ? -1.0 : 0.0) ncveValueSlider;
+}
+
+global proc nCVEditUpdate()
+{
+    if (!`floatSliderGrp -exists ncveValueSlider`)
+        return;
+    string $attr = `optionMenuGrp -query -value ncveAttrOptionMenu`;
+    float $value = 0.0;
+    if (`optionVar -exists nClothVertexEditValue`)
+        $value = `optionVar -query nClothVertexEditValue`;
+    floatSliderGrp -edit -enable true -value $value -label $attr ncveValueSlider;
+    if (`text -exists ncveNothingSelected`)
+        if (`text -exists ncveNothingSelected`)
+        text -edit -label "" ncveNothingSelected;
+}
+
+global proc nCVEditKillScriptJobs()
+{
+    global int $gNCVEditSelectJob;
+    global int $gNCVEditChangeJob;
+    if ($gNCVEditSelectJob != 0)
+        catchQuiet(`scriptJob -kill $gNCVEditSelectJob`);
+    if ($gNCVEditChangeJob != 0)
+        catchQuiet(`scriptJob -kill $gNCVEditChangeJob`);
+    $gNCVEditSelectJob = 0;
+    $gNCVEditChangeJob = 0;
+}
+
+global proc ncveUpdateAttribute()
+{
+    int $index = `optionMenuGrp -query -select ncveAttrOptionMenu`;
+    optionVar -intValue nClothVertexEditAttr $index;
+    nCVEditSetSliderRange();
+    nCVEditUpdate();
+}
+
+global proc ncveNewValue()
+{
+    float $value = `floatSliderGrp -query -value ncveValueSlider`;
+    optionVar -floatValue nClothVertexEditValue $value;
+    string $attr = nCVEditAttribute();
+    string $selected[] = `ls -selection -flatten`;
+    if ($attr != "") {
+        for ($item in $selected) {
+            string $plug = $item + "." + $attr + "PerVertex";
+            if (`attributeExists $attr "nCloth1"`)
+                catchQuiet(`setAttr $plug $value`);
+        }
+    }
+    nCVEditUpdate();
+}
+
+global proc nClothVertexEditor()
+{
+    global int $gNCVEditSelectJob;
+    global int $gNCVEditChangeJob;
+    if (`window -exists ncveWin`)
+        return;
+    window -title "nCloth Vertex Editor" -widthHeight 380 150 -menuBar true ncveWin;
+    scrollLayout ncveScroll;
+    columnLayout ncveCol;
+    optionVar -init false -category "Dynamics.nCloth.Vertex Editor" -iv nClothVertexEditAttr 1;
+    int $index = `optionVar -query nClothVertexEditAttr`;
+    optionMenuGrp -label "Vertex Attribute" -changeCommand "ncveUpdateAttribute" -columnWidth1 100 ncveAttrOptionMenu;
+    menuItem -label "Thickness"; menuItem -label "Bounce"; menuItem -label "Friction"; menuItem -label "Mass";
+    menuItem -label "Stretch"; menuItem -label "Bend"; menuItem -label "Wrinkle"; menuItem -label "Rigidity";
+    menuItem -label "Deform"; menuItem -label "Input Attract";
+    optionMenuGrp -edit -select $index ncveAttrOptionMenu;
+    floatSliderGrp -label "Value" -field 1 -columnWidth1 100 -min 0 -max 1 -changeCommand "ncveNewValue"
+        -precision 4 ncveValueSlider;
+    floatSliderGrp -label "Randomization" -field 1 -columnWidth1 100 -min 0 -max 1 -precision 4
+        ncveRandomizationSlider;
+    text ncveNothingSelected;
+    text ncveValueRange;
+    setParent ..;
+    setParent ..;
+    nCVEditSetSliderRange();
+    nCVEditUpdate();
+    if ($gNCVEditSelectJob == 0)
+        $gNCVEditSelectJob = `scriptJob -event "SelectionChanged" nCVEditUpdate`;
+    showWindow ncveWin;
+}

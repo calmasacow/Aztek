@@ -1,0 +1,25 @@
+// AEHIKEffector2StateTemplate: one effector's Humanoid IK state rows: its world matrix, pull and stiffness.
+
+global proc HIKEffector2StateAddControl(string $nodeName)
+{
+	editorTemplate -beginLayout $nodeName -collapse 1;
+	for ($attr in {"ReachT", "ReachR", "Pivot", "PivotX", "PivotY", "PivotZ"})
+		editorTemplate -suppress ($nodeName + $attr);
+	editorTemplate -label "World Matrix" -addControl ($nodeName + "GX");
+	editorTemplate -label "Pull" -addControl ($nodeName + "Pull");
+	editorTemplate -label "Stiffness" -addControl ($nodeName + "Stiffness");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKEffector2StateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericEffectorLayout`)
+		genericEffectorLayout("HIKEffector2StateAddControl");
+	for ($attr in {"OutputEffectorState", "leftHandFloorGX", "rightHandFloorGX", "leftFootFloorGX", "rightFootFloorGX"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,126 @@
+// buildPanelHypergraphSubMenu: the panel menu's Hypergraph list and the two commands that make a new Hypergraph
+// panel in the scene hierarchy or the dependency graph view.
+
+global string $gHyperGraphPanels[];
+
+proc int hpIndexOf(string $names[], string $name)
+{
+	int $at;
+	for ($at = 0; $at < size($names); $at++) {
+		if ($names[$at] == $name)
+			return $at;
+	}
+	return -1;
+}
+
+proc string[] hpPanelNames()
+{
+	global string $gHyperGraphPanels[];
+	string $names[];
+	if (`exists hyperGraphWindowList`) {
+		string $hierarchy[];
+		string $connections[];
+		catchQuiet(`hyperGraphWindowList $hierarchy $connections`);
+		for ($name in $hierarchy)
+			if (hpIndexOf($names, $name) < 0)
+				$names[size($names)] = $name;
+		for ($name in $connections)
+			if (hpIndexOf($names, $name) < 0)
+				$names[size($names)] = $name;
+	}
+	string $known[] = {"hyperGraphPanel1"};
+	for ($name in $known) {
+		if (hpIndexOf($names, $name) < 0 && `scriptedPanel -exists $name`)
+			$names[size($names)] = $name;
+	}
+	for ($name in $gHyperGraphPanels) {
+		if (hpIndexOf($names, $name) < 0 && `scriptedPanel -exists $name`)
+			$names[size($names)] = $name;
+	}
+	return $names;
+}
+
+proc string hpPanelView(string $name)
+{
+	string $type = hpPanelType($name);
+	if ($type != "")
+		return $type;
+	catchQuiet($type = `hyperGraph -query -graphType ($name + "HyperGraphEd")`);
+	return $type;
+}
+
+proc string hpPanelType(string $name)
+{
+	string $key = "hyperGraphPanelType_" + $name;
+	if (`optionVar -exists $key`)
+		return `optionVar -query $key`;
+	return "";
+}
+
+global proc showNewHyperGraphPanel(string $panelName, string $type)
+{
+	global string $gHyperGraphPanels[];
+	string $label = "";
+	catchQuiet($label = `hyperGraphGenerateNewPanelLabel $type`);
+	if ($label == "")
+		$label = "Hypergraph " + $type;
+
+	int $number = 2;
+	while (`scriptedPanel -exists ("hyperGraphPanel" + $number)`)
+		$number++;
+	string $newName = "hyperGraphPanel" + $number;
+	string $whichPanel = "";
+	catchQuiet($whichPanel = `scriptedPanel -label $label -type hyperGraphPanel -replacePanel $panelName $newName`);
+	if ($whichPanel == "") {
+		optionVar -stringValue "hyperGraph_requestedPanel" $panelName;
+		optionVar -stringValue "hyperGraph_requestedType" $type;
+		warning("showNewHyperGraphPanel: this build has no hyperGraphPanel type; the request is kept in option variables.");
+		return;
+	}
+	optionVar -stringValue ("hyperGraphPanelType_" + $whichPanel) $type;
+	if (hpIndexOf($gHyperGraphPanels, $whichPanel) < 0)
+		$gHyperGraphPanels[size($gHyperGraphPanels)] = $whichPanel;
+
+	string $editor = $whichPanel + "HyperGraphEd";
+	if ($type == "DG")
+		catchQuiet(`showDGLevel $editor`);
+	else if ($type == "DAG")
+		catchQuiet(`showDAGLevel $editor`);
+}
+
+global proc buildPanelHypergraphSubMenu(string $parentMenu, string $panelName)
+{
+	string $panels[] = hpPanelNames();
+
+	setParent -menu $parentMenu;
+	menu -edit -deleteAllItems $parentMenu;
+
+	string $dagPanels[];
+	string $dgPanels[];
+	for ($panel in $panels) {
+		string $type = hpPanelView($panel);
+		if ($type == "DG")
+			$dgPanels[size($dgPanels)] = $panel;
+		else
+			$dagPanels[size($dagPanels)] = $panel;
+	}
+
+	for ($panel in $dagPanels) {
+		string $label = $panel;
+		catchQuiet($label = `scriptedPanel -query -label $panel`);
+		menuItem -label $label -command ("hyperGraphReplacePanel \"" + $panelName + "\" \"" + $panel + "\"");
+	}
+	if (size($dgPanels) > 0)
+		menuItem -divider true;
+	for ($panel in $dgPanels) {
+		string $label = $panel;
+		catchQuiet($label = `scriptedPanel -query -label $panel`);
+		menuItem -label $label -command ("hyperGraphReplacePanel \"" + $panelName + "\" \"" + $panel + "\"");
+	}
+
+	menuItem -divider true;
+	menuItem -label "New Hypergraph with Scene Hierarchy" newHyperGraphDAGItem
+		-command ("showNewHyperGraphPanel \"" + $panelName + "\" \"DAG\"");
+	menuItem -label "New Hypergraph with Input and Output Connections" newHyperGraphDGItem
+		-command ("showNewHyperGraphPanel \"" + $panelName + "\" \"DG\"");
+}

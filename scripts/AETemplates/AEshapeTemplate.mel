@@ -1,0 +1,20 @@
+// AEshapeTemplate: the Object Display section of a shape, plus the Python-defined pages the shape offers.
+
+global proc AEshapeTemplate(string $nodeName)
+{
+	AEtPanelOpen("Object Display", 0);
+	AEtCall("AEdagNodeCommon", $nodeName);
+	AEtPanelClose();
+
+	int $tagged[];
+	if (`exists deformableShape`)
+		catchQuiet($tagged = `deformableShape -sct $nodeName`);
+	if (size($tagged) == 1 && $tagged[0]) {
+		AEpythonDefinedTemplate("componenttags", $nodeName);
+		if (`exists materialTemplatesEnabled` && materialTemplatesEnabled())
+			AEpythonDefinedTemplate("shapematerials", $nodeName);
+		AEpythonDefinedTemplate("deformerchain", $nodeName);
+	}
+
+	AEtCall("AEdagNodeInclude", $nodeName);
+}

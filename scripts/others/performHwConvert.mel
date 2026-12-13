@@ -1,0 +1,52 @@
+// performHWConvert: the Hardware Convert option box, its callbacks and its action.
+
+proc performHWConvertSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Hardware Convert" -intValue hwConvertAllSelected 1;
+}
+
+proc string hwConvertOptions()
+{
+	return " -allSelected " + (`optionVar -query hwConvertAllSelected`);
+}
+
+proc string hwConvertHelp()
+{
+	return "Hardware Convert";
+}
+
+proc string hwConvertAssembleCmd()
+{
+	return "hwConvert" + hwConvertOptions();
+}
+
+global proc performHWConvertSetup(string $parent, int $forceFactorySettings)
+{
+	performHWConvertSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true hwConvertLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query hwConvertAllSelected` hwConvertAllCB;
+	setParent ..;
+}
+
+global proc performHWConvertCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists hwConvertAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 hwConvertAllCB`);
+		optionVar -intValue hwConvertAllSelected $all;
+	}
+}
+
+global proc string performHWConvert(int $action)
+{
+	performHWConvertSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = hwConvertAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return hwConvertOptions();
+}

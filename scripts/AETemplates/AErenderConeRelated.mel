@@ -1,0 +1,7 @@
+// AErenderConeRelated: a render cone navigates the same related nodes as a render sphere.
+global proc string[] AErenderConeRelated(string $node)
+{
+    if (`exists AErenderSphereRelated`)
+        return AErenderSphereRelated($node);
+    return { $node };
+}

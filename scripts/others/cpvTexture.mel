@@ -1,0 +1,270 @@
+// cpvTexture: bakes per-vertex colours into UV sets and a shader network so a software render can show them. RG holds
+// red and green, BA blue and alpha; each mesh gets two UV choosers, and either a new surface shader or a layered texture
+// on the shaders it already has.
+
+global proc string[] getAssignedMaterials(string $mesh)
+{
+    string $result[];
+    string $plugs[] = `listConnections -source false -destination true $mesh`;
+    for ($plug in $plugs) {
+        string $type = "";
+        catchQuiet($type = `nodeType $plug`);
+        if ($type != "shadingEngine")
+            continue;
+        string $shader[] = `listConnections ($plug + ".surfaceShader")`;
+        if (size($shader) && $shader[0] != "")
+            $result[size($result)] = $shader[0];
+    }
+    return `stringArrayRemoveDuplicates $result`;
+}
+
+proc int cpvNodeExists(string $name)
+{
+    int $there = 0;
+    catchQuiet($there = `objExists $name`);
+    return $there;
+}
+
+global proc createCPVtexturesImp(int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2,
+    string $cpvShader, string $channel)
+{
+    string $picked[] = `ls -selection`;
+    string $shapes[] = `listRelatives -shapes $picked`;
+    string $meshes[] = `ls -type "mesh" $shapes`;
+    if (!size($meshes))
+        $meshes = $shapes;
+
+    for ($mesh in $meshes) {
+        if ($noHistory)
+            catchQuiet(`delete -constructionHistory $mesh`);
+
+        string $savedSet = "";
+        catchQuiet($savedSet = `polyUVSet -query -currentUVSet $mesh`);
+        int $vertexCount = 0;
+        catchQuiet($vertexCount = `polyEvaluate -vertex $mesh`);
+
+        string $sets[] = `polyUVSet -query -allUVSets $mesh`;
+        int $rg = -1;
+        int $ba = -1;
+        for (int $i = 0; $i < size($sets); $i++) {
+            if ($sets[$i] == "RG")
+                $rg = $i;
+            if ($sets[$i] == "BA")
+                $ba = $i;
+        }
+        if ($rg < 0) {
+            catchQuiet(`polyUVSet -create -uvSet "RG" $mesh`);
+            catchQuiet(`polyProjection -type planar -insertBeforeDeformers true -mapDirection x -uvSetName "RG" $mesh`);
+            $sets = `polyUVSet -query -allUVSets $mesh`;
+            for (int $i = 0; $i < size($sets); $i++)
+                if ($sets[$i] == "RG")
+                    $rg = $i;
+        }
+        if ($ba < 0) {
+            catchQuiet(`polyUVSet -create -uvSet "BA" $mesh`);
+            catchQuiet(`polyProjection -type planar -insertBeforeDeformers true -mapDirection x -uvSetName "BA" $mesh`);
+            $sets = `polyUVSet -query -allUVSets $mesh`;
+            for (int $i = 0; $i < size($sets); $i++)
+                if ($sets[$i] == "BA")
+                    $ba = $i;
+        }
+
+        for (int $v = 0; $v < $vertexCount; $v++) {
+            string $vertex = $mesh + ".vtx[" + $v + "]";
+            string $uvs[];
+            if (!catchQuiet($uvs = `polyListComponentConversion -fromVertex -toUV $vertex`))
+                continue;
+
+            catchQuiet(`polyUVSet -currentUVSet -uvSet "RG" $mesh`);
+            float $colourRG[] = {};
+            if (!catchQuiet($colourRG = `polyColorPerVertex -query -colorR -colorG $vertex`) && size($colourRG) >= 2) {
+                if ($cpvPS2) {
+                    if ($colourRG[0] > 0.5) $colourRG[0] = 3 * $colourRG[0] - 1;
+                    if ($colourRG[1] > 0.5) $colourRG[1] = 3 * $colourRG[1] - 1;
+                }
+                catchQuiet(`polyEditUV -relative false -u $colourRG[0] -v $colourRG[1] $uvs`);
+            }
+
+            catchQuiet(`polyUVSet -currentUVSet -uvSet "BA" $mesh`);
+            float $colourBA[] = {};
+            if (!catchQuiet($colourBA = `polyColorPerVertex -query -colorB -alpha $vertex`) && size($colourBA) >= 2) {
+                if ($cpvPS2 && $colourBA[0] > 0.5)
+                    $colourBA[0] = 3 * $colourBA[0] - 1;
+                if ($cpvTrsp && $cpvShader == "cpvNew")
+                    $colourBA[1] = 1 - $colourBA[1];
+                catchQuiet(`polyEditUV -relative false -u $colourBA[0] -v $colourBA[1] $uvs`);
+            }
+        }
+
+        string $rgChooser = $mesh + "RGchooser";
+        string $baChooser = $mesh + "BAchooser";
+        // The host has no uvChooser node; a network of the same name keeps the network reachable.
+        if (!`cpvNodeExists $rgChooser`) {
+            if (catchQuiet(`createNode uvChooser -name ($mesh + "RGchooser")`))
+                catchQuiet(`createNode network -name ($mesh + "RGchooser")`);
+            $rgChooser = $mesh + "RGchooser";
+        }
+        if (!`cpvNodeExists $baChooser`) {
+            if (catchQuiet(`createNode uvChooser -name ($mesh + "BAchooser")`))
+                catchQuiet(`createNode network -name ($mesh + "BAchooser")`);
+            $baChooser = $mesh + "BAchooser";
+        }
+        if (`cpvNodeExists $rgChooser` && $rg >= 0)
+            catchQuiet(`connectAttr -force ($mesh + ".uvSet[" + $rg + "].uvSetName") ($rgChooser + ".uvSets[0]")`);
+        if (`cpvNodeExists $baChooser` && $ba >= 0)
+            catchQuiet(`connectAttr -force ($mesh + ".uvSet[" + $ba + "].uvSetName") ($baChooser + ".uvSets[0]")`);
+
+        if ($cpvShader == "cpvNew") {
+            string $shader = $mesh + "CPVshader";
+            if (!`cpvNodeExists $shader`) {
+                string $made = `shadingNode -asShader surfaceShader`;
+                catchQuiet($made = `rename $made ($mesh + "CPVshader")`);
+                $shader = $made;
+            }
+            string $group = $shader + "SG";
+            if (!`cpvNodeExists $group`) {
+                catchQuiet(`sets -renderable true -noSurfaceShader true -empty -name ($shader + "SG")`);
+                catchQuiet(`connectAttr -force ($shader + ".outColor") ($shader + "SG.surfaceShader")`);
+            }
+            if (`cpvNodeExists $group`) {
+                select -r $mesh;
+                catchQuiet(`sets -edit -forceElement ($shader + "SG")`);
+            }
+
+            string $rgPlace = $shader + "RGplacement";
+            string $baPlace = $shader + "BAplacement";
+            if (!`cpvNodeExists $rgPlace`)
+                catchQuiet(`createNode place2dTexture -name $rgPlace`);
+            if (!`cpvNodeExists $baPlace`)
+                catchQuiet(`createNode place2dTexture -name $baPlace`);
+            if (`cpvNodeExists $rgPlace` && `cpvNodeExists $rgChooser`)
+                catchQuiet(`connectAttr -force ($rgChooser + ".outUv") ($rgPlace + ".uvCoord")`);
+            if (`cpvNodeExists $baPlace` && `cpvNodeExists $baChooser`)
+                catchQuiet(`connectAttr -force ($baChooser + ".outUv") ($baPlace + ".uvCoord")`);
+
+            if (`cpvNodeExists $shader`) {
+                catchQuiet(`connectAttr -force ($rgPlace + ".outU") ($shader + ".outColorR")`);
+                catchQuiet(`connectAttr -force ($rgPlace + ".outV") ($shader + ".outColorG")`);
+                catchQuiet(`connectAttr -force ($baPlace + ".outU") ($shader + ".outColorB")`);
+                if ($cpvTrsp) {
+                    catchQuiet(`connectAttr -force ($baPlace + ".outV") ($shader + ".outTransparencyR")`);
+                    catchQuiet(`connectAttr -force ($baPlace + ".outV") ($shader + ".outTransparencyG")`);
+                    catchQuiet(`connectAttr -force ($baPlace + ".outV") ($shader + ".outTransparencyB")`);
+                }
+            }
+            print ("Created " + $shader + " for " + $mesh + "\n");
+        } else {
+            for ($material in `getAssignedMaterials $mesh`) {
+                string $texture = $material + "cpvTexture";
+                if (!`cpvNodeExists $texture`)
+                    catchQuiet($texture = `createNode layeredTexture -name ($material + "cpvTexture")`);
+                string $rgPlace = $material + "RGplacement";
+                string $baPlace = $material + "BAplacement";
+                if (!`cpvNodeExists $rgPlace`)
+                    catchQuiet(`createNode place2dTexture -name $rgPlace`);
+                if (!`cpvNodeExists $baPlace`)
+                    catchQuiet(`createNode place2dTexture -name $baPlace`);
+
+                string $rgSwitch = $material + "RGswitch";
+                string $baSwitch = $material + "BAswitch";
+                if (!`cpvNodeExists $rgSwitch`) {
+                    catchQuiet($rgSwitch = `createNode doubleShadingSwitch -name ($material + "RGswitch")`);
+                    catchQuiet(`addAttr -keyable true -longName counter -attributeType short -defaultValue 0 $rgSwitch`);
+                }
+                if (!`cpvNodeExists $baSwitch`) {
+                    catchQuiet($baSwitch = `createNode doubleShadingSwitch -name ($material + "BAswitch")`);
+                    catchQuiet(`addAttr -keyable true -longName counter -attributeType short -defaultValue 0 $baSwitch`);
+                }
+
+                if (`cpvNodeExists $rgSwitch` && `cpvNodeExists $baSwitch`) {
+                    int $count = 0;
+                    catchQuiet($count = `getAttr ($rgSwitch + ".counter")`);
+                    catchQuiet(`connectAttr -force ($mesh + ".instObjGroups[0]") ($rgSwitch + ".input[" + $count + "].inShape")`);
+                    catchQuiet(`connectAttr -force ($mesh + ".instObjGroups[0]") ($baSwitch + ".input[" + $count + "].inShape")`);
+                    catchQuiet(`connectAttr -force ($rgChooser + ".outUv") ($rgSwitch + ".input[" + $count + "].inDouble")`);
+                    catchQuiet(`connectAttr -force ($baChooser + ".outUv") ($baSwitch + ".input[" + $count + "].inDouble")`);
+                    catchQuiet(`setAttr ($rgSwitch + ".counter") ($count + 1)`);
+                    catchQuiet(`connectAttr -force ($rgSwitch + ".output") ($rgPlace + ".uvCoord")`);
+                    catchQuiet(`connectAttr -force ($baSwitch + ".output") ($baPlace + ".uvCoord")`);
+                }
+
+                if (`cpvNodeExists $texture`) {
+                    catchQuiet(`connectAttr -force ($rgPlace + ".outU") ($texture + ".inputs[0].colorR")`);
+                    catchQuiet(`connectAttr -force ($rgPlace + ".outV") ($texture + ".inputs[0].colorG")`);
+                    catchQuiet(`connectAttr -force ($baPlace + ".outU") ($texture + ".inputs[0].colorB")`);
+                    if ($cpvTrsp)
+                        catchQuiet(`connectAttr -force ($baPlace + ".outV") ($texture + ".inputs[0].alpha")`);
+                    int $has = 0;
+                    catchQuiet($has = `attributeQuery -exists -node $material $channel`);
+                    if ($has)
+                        catchQuiet(`connectAttr -force ($texture + ".outColor") ($material + "." + $channel)`);
+                }
+                print ("Created " + $texture + "\n");
+            }
+        }
+
+        if ($savedSet != "")
+            catchQuiet(`polyUVSet -currentUVSet -uvSet $savedSet $mesh`);
+        if ($noHistory)
+            catchQuiet(`delete -constructionHistory $mesh`);
+    }
+    print "Vertex colour copying finished.\n";
+    if ($deleteUnused && `exists MLdeleteUnused`)
+        catchQuiet(`MLdeleteUnused`);
+}
+
+global proc createCPVtextures(int $undo, int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2,
+    string $cpvShader, string $channel)
+{
+    if ($channel == "cpvInc")
+        $channel = "incandescence";
+    else
+        $channel = "ambientColor";
+    $cpvTrsp = 1 - $cpvTrsp;
+
+    if ($deleteUnused && `exists MLdeleteUnused`)
+        catchQuiet(`MLdeleteUnused`);
+    if ($undo)
+        catchQuiet(`undoInfo -state off`);
+    createCPVtexturesImp($noHistory, $deleteUnused, $cpvTrsp, $cpvPS2, $cpvShader, $channel);
+    if ($undo)
+        catchQuiet(`undoInfo -state on`);
+}
+
+global proc cpvTexture()
+{
+    if (`window -exists "cpvWindow"`)
+        deleteUI -window "cpvWindow";
+
+    window -widthHeight 300 325 -sizeable false -title "CPV Texture" "cpvWindow";
+        frameLayout -labelVisible false;
+        columnLayout -columnOffset "both" 10 -adjustableColumn true;
+            text -label " ";
+            checkBox -label "Disable Undo (requires less memory)" -value 0
+                -onCommand "text -edit -label \"CAUTION: flushes the undo queue!\" cpvTxt" cpvUndo;
+            checkBox -label "Delete History on Mesh (faster)" -value 0
+                -onCommand "text -edit -label \"CAUTION: deleting history destroys skinning!\" cpvTxt" cpvHist;
+            checkBox -label "Delete Unused Shading Nodes" -value 0
+                -onCommand "text -edit -label \"CAUTION: deletes all unassigned shading nodes!\" cpvTxt" cpvUnus;
+            text -label " ";
+            radioCollection cpvShaders;
+                radioButton -label "Create and Assign New CPV Shader"
+                    -onCommand "columnLayout -edit -visible 0 cpvDimmer; text -edit -label \"CAUTION: unassigns all existing shaders!\" cpvTxt" cpvNew;
+                radioButton -label "Auto-connect Vertex Color to Existing Shader" -select true
+                    -onCommand "columnLayout -edit -visible 1 cpvDimmer" cpvConnect;
+                columnLayout -columnAlign "left" -columnOffset "left" 50 cpvDimmer;
+                radioCollection cpvChannel;
+                    radioButton -select true -label "to Incandescence" cpvInc;
+                    radioButton -label "to Ambient" cpvAmb;
+                setParent ..;
+            text -label " ";
+            checkBox -label "No Transparency" -value 0 cpvTrsp;
+            checkBox -label "Simulate PS2 Color Values" -value 0 cpvPS2;
+            text -label " ";
+            button -label "Create Texture" cpvBtn
+                -command "button -edit -label \"wait ...\" cpvBtn; createCPVtextures `checkBox -query -value cpvUndo` `checkBox -query -value cpvHist` `checkBox -query -value cpvUnus` `checkBox -query -value cpvTrsp` `checkBox -query -value cpvPS2` `radioCollection -query -select cpvShaders` `radioCollection -query -select cpvChannel`; deleteUI -window \"cpvWindow\";";
+            text -label " ";
+            text -label " " cpvTxt;
+        setParent ..;
+    showWindow "cpvWindow";
+}

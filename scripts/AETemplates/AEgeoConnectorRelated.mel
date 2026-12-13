@@ -1,0 +1,27 @@
+// AEgeoConnectorRelated: the particles whose collision friction this connector
+// drives, and the emitters whose owner positions it drives. The connector is
+// repeated at the end so its own tab opens.
+
+proc string geoConnectorOwner(string $plug)
+{
+	string $parts[];
+	tokenize($plug, ".", $parts);
+	return $parts[0];
+}
+
+global proc string[] AEgeoConnectorRelated(string $node)
+{
+	string $related[];
+	string $friction[] = `listConnections -type "particle" -plugs true -source false -destination true $node`;
+	for ($plug in $friction)
+		if (`match "collisionFriction" $plug` == "collisionFriction")
+			$related[size($related)] = geoConnectorOwner($plug);
+	string $owner[] = `listConnections -type "pointEmitter" -plugs true -source false -destination true $node`;
+	for ($plug in $owner)
+		if (`match "ownerPosData" $plug` == "ownerPosData")
+			$related[size($related)] = geoConnectorOwner($plug);
+	int $n = size($related);
+	$related[$n] = $node;
+	$related[$n + 1] = $node;
+	return $related;
+}

@@ -1,0 +1,52 @@
+// performPaintGrid: the Paint Grid option box, its callbacks and its action.
+
+proc paintGridSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Paint Grid" -intValue paintGridAllSelected 1;
+}
+
+proc string paintGridOptions()
+{
+	return " -allSelected " + (`optionVar -query paintGridAllSelected`);
+}
+
+proc string paintGridHelp()
+{
+	return "Paint Grid";
+}
+
+proc string paintGridAssembleCmd()
+{
+	return "paintGrid" + paintGridOptions();
+}
+
+global proc paintGridSetup(string $parent, int $forceFactorySettings)
+{
+	paintGridSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true paintGridLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query paintGridAllSelected` paintGridAllCB;
+	setParent ..;
+}
+
+global proc paintGridCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists paintGridAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 paintGridAllCB`);
+		optionVar -intValue paintGridAllSelected $all;
+	}
+}
+
+global proc string performPaintGrid(int $action)
+{
+	paintGridSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = paintGridAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return paintGridOptions();
+}

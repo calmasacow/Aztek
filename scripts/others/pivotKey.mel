@@ -1,0 +1,17 @@
+// pivotKey: move the rotate pivot of the selected transform and key its pivot channels.
+global proc pivotKey(float $px, float $py, float $pz)
+{
+    string $sel[] = `ls -sl -transforms`;
+    if (size($sel) == 0) { error "Select a transform to key its pivot."; return; }
+    string $o = $sel[0];
+    catchQuiet(`setAttr ($o + ".rotatePivotX") $px`);
+    catchQuiet(`setAttr ($o + ".rotatePivotY") $py`);
+    catchQuiet(`setAttr ($o + ".rotatePivotZ") $pz`);
+    string $channels[] = {"rotatePivotX", "rotatePivotY", "rotatePivotZ",
+        "rotatePivotTranslateX", "rotatePivotTranslateY", "rotatePivotTranslateZ"};
+    for ($c in $channels) {
+        catchQuiet(`setAttr -k 1 ($o + "." + $c)`);
+        catchQuiet(`setKeyframe ($o + "." + $c)`);
+        catchQuiet(`keyTangent -e -ott step -attribute $c $o`);
+    }
+}

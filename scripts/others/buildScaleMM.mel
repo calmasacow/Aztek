@@ -1,0 +1,10 @@
+// Marking menu for the scale tool.
+
+global proc buildScaleMM()
+{
+    menuItem -label "Scale" -command "setToolTo scaleContext" -radialPosition "N";
+    menuItem -label "Scale X" -command "manipScaleContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Scale Y" -command "manipScaleContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Scale Z" -command "manipScaleContext -e -mode 2" -radialPosition "W";
+    menuItem -label "Tool Settings" -command "ScaleToolOptions" -radialPosition "N";
+}

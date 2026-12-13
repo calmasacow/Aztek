@@ -1,0 +1,27 @@
+// performCameraAimUp: create the three-node camera arrangement with a separate up node.
+proc string performCameraUpBuild(int $count, int $action)
+{
+    string $targets[] = `ls -sl -type transform`;
+    string $made[];
+    for ($t in $targets) {
+        string $cam[] = `camera -name ($t + "_cam")`;
+        string $camTransform[] = `listRelatives -parent $cam[0]`;
+        string $group = (size($camTransform) > 0) ? $camTransform[0] : $cam[0];
+        string $aim[] = `createNode "transform" -n ($t + "_aim")`;
+        string $up[] = `createNode "transform" -n ($t + "_up")`;
+        catchQuiet(`pointConstraint -w1 1 $aim[0] $group`);
+        catchQuiet(`orientConstraint -w1 1 $up[0] $group`);
+        $made[size($made)] = $group;
+        $made[size($made)] = $aim[0];
+        $made[size($made)] = $up[0];
+    }
+    if (size($made) > 0) select -r $made;
+    if ($action == 1 && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    return "camera";
+}
+
+global proc string performCameraAimUp(int $action)
+{
+    optionVar -intValue cameraNodeCount 3;
+    return `performCameraUpBuild(3, $action)`;
+}

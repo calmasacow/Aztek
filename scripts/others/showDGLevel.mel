@@ -1,0 +1,11 @@
+// showDGLevel: moves a hypergraph editor down to its DG view.
+
+global proc showDGLevel(string $editor)
+{
+	if (`exists hyperGraph`)
+		catchQuiet(`hyperGraph -edit -down $editor`);
+	if (`exists checkHGControls`)
+		catchQuiet(`checkHGControls $editor`);
+	if (`exists checkHGLabel`)
+		catchQuiet(`checkHGLabel $editor`);
+}

@@ -1,0 +1,68 @@
+// 2D placement page: the wrap and mirror switches plus the UV transform.
+
+global proc PPwrapU(string $plug, string $attr, string $label)
+{
+    if (!`objExists $plug`)
+        return;
+    int $value = `getAttr $plug`;
+    setAttr $plug (!$value);
+    if (`checkBoxGrp -exists ($attr + "Check")`)
+        checkBoxGrp -edit -value1 $value ($attr + "Check");
+}
+
+global proc PPwrapV(string $plug, string $attr, string $label)
+{
+    PPwrapU($plug, $attr, $label);
+}
+
+global proc PPmirrorU(string $plug, string $attr, string $label)
+{
+    PPwrapU($plug, $attr, $label);
+}
+
+global proc PPmirrorV(string $plug, string $attr, string $label)
+{
+    PPwrapU($plug, $attr, $label);
+}
+
+global proc PPstagger(string $plug, string $attr, string $label)
+{
+    if (!`objExists $plug`)
+        return;
+    float $value = `getAttr ($plug + "[0]")`;
+    setAttr ($plug + "[0]") (1.0 - $value);
+    setAttr ($plug + "[1]") (1.0 - `getAttr ($plug + "[1]")`);
+}
+
+global proc AEnewPlace2dTxContext(string $attrNodeName)
+{
+    columnLayout place2dContextColumn;
+        checkBoxGrp -numberOfCheckBoxes 2 -label1 "Wrap U" -label2 "Wrap V"
+            -onCommand1 ("PPwrapU \"" + $attrNodeName + ".wrapU\" \"wrapU\" \"Wrap U\"")
+            -onCommand2 ("PPwrapV \"" + $attrNodeName + ".wrapV\" \"wrapV\" \"Wrap V\"")
+            place2dWrap;
+        checkBoxGrp -numberOfCheckBoxes 2 -label1 "Mirror U" -label2 "Mirror V"
+            place2dMirror;
+    setParent ..;
+}
+
+global proc AEreplacePlace2dTxContext(string $attrNodeName)
+{
+    if (!`columnLayout -exists place2dContextColumn`)
+        AEnewPlace2dTxContext($attrNodeName);
+}
+
+global proc AEplace2dTextureTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "2D Placement" -collapse 0;
+        for ($attr in {"coverage", "translateFrame", "rotateFrame"})
+            editorTemplate -addControl $attr;
+        editorTemplate -callCustom "AEnewPlace2dTxContext" "AEreplacePlace2dTxContext" ($nodeName + ".uvCoord");
+        for ($attr in {"mirrorU", "mirrorV", "wrapU", "wrapV", "stagger",
+                       "repeatUV", "offset", "rotateUV", "noiseUV", "fast"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

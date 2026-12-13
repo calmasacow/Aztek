@@ -1,0 +1,23 @@
+// AEcolorConditionTemplate: Attribute Editor page.
+global proc AEcolorConditionTemplate(string $node)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $node;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginNoOptimize;
+editorTemplate -beginLayout "Inputs" -collapse 0;
+editorTemplate -label "Color A" -addControl "colorA";
+editorTemplate -label "Alpha A" -addControl "alphaA";
+editorTemplate -addSeparator;
+editorTemplate -label "Color B" -addControl "colorB";
+editorTemplate -label "Alpha B" -addControl "alphaB";
+editorTemplate -addSeparator;
+editorTemplate -label "Condition" -addControl "condition";
+editorTemplate -endLayout;
+editorTemplate -addExtraControls;
+string $hidden1[] = {"caching", "nodeState"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -endNoOptimize;
+editorTemplate -endScrollLayout;
+}

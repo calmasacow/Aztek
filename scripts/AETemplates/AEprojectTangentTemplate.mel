@@ -1,0 +1,66 @@
+// AEprojectTangentTemplate: the project tangent history page. The tangent direction decides which rows are
+// live; a curvature of zero dims the scale it would otherwise set.
+
+global proc checkProjectTangentCurvature(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	float $curvature = `getAttr ($nodeName + ".curvature")`;
+	editorTemplate -dimControl $nodeName "curvatureScale" ($curvature == 0);
+}
+
+global proc checkProjectTangentTangentDirection(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $direction = `getAttr ($nodeName + ".tangentDirection")`;
+	if ($direction == 3) {
+		editorTemplate -dimControl $nodeName "curvature" true;
+		editorTemplate -dimControl $nodeName "curvatureScale" true;
+		editorTemplate -dimControl $nodeName "rotate" true;
+		return;
+	}
+	editorTemplate -dimControl $nodeName "curvature" false;
+	editorTemplate -dimControl $nodeName "rotate" false;
+	checkProjectTangentCurvature($nodeName);
+}
+
+global proc AEprojectTangentTemplate(string $nodeName)
+{
+	string $inputCrv = "Input Curve to Project";
+	string $inputCurve1 = "Input Curve 1";
+	string $inputCurve2 = "Input Curve 2";
+	string $inputSurface = "Input Surface";
+
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Project Tangent History") -collapse 0;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"" + $inputCrv + "\"")
+			("AEinputReplace \"" + $inputCrv + "\"") "inputCurveToProject";
+		editorTemplate -callCustom ("AEinputNew \"" + $inputCurve1 + "\"")
+			("AEinputReplace \"" + $inputCurve1 + "\"") "inputCurve1ToProjectTo";
+		editorTemplate -callCustom ("AEinputNew \"" + $inputCurve2 + "\"")
+			("AEinputReplace \"" + $inputCurve2 + "\"") "inputCurve2ToProjectTo";
+		editorTemplate -callCustom ("AEinputNew \"" + $inputSurface + "\"")
+			("AEinputReplace \"" + $inputSurface + "\"") "inputSurfaceToProjectTo";
+	} else {
+		for ($attr in {"inputCurveToProject", "inputCurve1ToProjectTo", "inputCurve2ToProjectTo", "inputSurfaceToProjectTo"})
+			editorTemplate -addControl $attr;
+	}
+
+	editorTemplate -addControl "curvature" "checkProjectTangentCurvature";
+	editorTemplate -addControl "curvatureScale";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "tangentDirection" "checkProjectTangentTangentDirection";
+	editorTemplate -addControl "reverseTangent";
+	editorTemplate -addControl "tangentScale";
+	editorTemplate -addControl "rotate";
+	editorTemplate -addControl "ignoreEdges";
+	editorTemplate -endLayout;
+
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

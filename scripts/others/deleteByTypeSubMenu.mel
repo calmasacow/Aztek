@@ -1,0 +1,19 @@
+// deleteByTypeSubMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc deleteByTypeSubMenu(string $version)
+{
+    optionVar -intValue "deleteByTypeSubMenu_built" 1;
+    optionVar -stringValue "deleteByTypeSubMenu_version" $version;
+    if ($version == "" || !`menu -exists $version`) {
+        optionVar -stringValue "deleteByTypeSubMenu_parent" $version;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $version`);
+    setParent -menu $version;
+    menuItem -label "Create" -command "optionVar -stringValue \"deleteByTypeSubMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"deleteByTypeSubMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"deleteByTypeSubMenu_last\" \"Options\";";
+    optionVar -stringValue "deleteByTypeSubMenu_parent" $version;
+}
