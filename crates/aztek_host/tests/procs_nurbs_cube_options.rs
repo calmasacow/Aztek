@@ -11,6 +11,11 @@ fn ok(c: &mut Core, src: &str) -> Value {
 fn nurbs_cube_option_box_uses_dimensions() {
     let mut c = Core::new();
     ok(&mut c, "performNurbsCube 1; nurbsCubeSetup nurbsCubeOptions 1;");
+    for (field, min) in [("nurbsCubeWidth", 0.0001), ("nurbsCubeLengthRatio", 0.0), ("nurbsCubeHeightRatio", 0.0)] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fieldMinValue {field};")).as_f64(), Some(min));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fieldMaxValue {field};")).as_f64(), Some(1000.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -maxValue {field};")).as_f64(), Some(100.0));
+    }
     ok(&mut c, "floatSliderGrp -e -v 2 nurbsCubeWidth; floatSliderGrp -e -v 3 nurbsCubeLengthRatio; floatSliderGrp -e -v 4 nurbsCubeHeightRatio;");
     ok(&mut c, "intSliderGrp -e -v 2 nurbsCubePatchesU; intSliderGrp -e -v 3 nurbsCubePatchesV; nurbsCubeCallback nurbsCubeOptions 1;");
     assert_eq!(ok(&mut c, "ls -sl;").as_array().unwrap().len(), 1);

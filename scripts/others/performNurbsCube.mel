@@ -77,9 +77,9 @@ proc performNurbsCube_optionBox()
 
     string $parent = `columnLayout -adjustableColumn true nurbsCubeOptions`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsCubeAxis;
-    floatSliderGrp -label "Width:" -field true -minValue 0.0001 -maxValue 10 -fieldMinValue 0.0001 -fieldMaxValue 100000 nurbsCubeWidth;
-    floatSliderGrp -label "Length:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeLengthRatio;
-    floatSliderGrp -label "Height:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeHeightRatio;
+    floatSliderGrp -label "Width:" -field true -minValue 0.0001 -maxValue 100 -fieldMinValue 0.0001 -fieldMaxValue 1000 nurbsCubeWidth;
+    floatSliderGrp -label "Length:" -field true -minValue 0 -maxValue 100 -fieldMinValue 0 -fieldMaxValue 1000 nurbsCubeLengthRatio;
+    floatSliderGrp -label "Height:" -field true -minValue 0 -maxValue 100 -fieldMinValue 0 -fieldMaxValue 1000 nurbsCubeHeightRatio;
     radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsCubeDegree;
     intSliderGrp -label "U patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesU;
     intSliderGrp -label "V patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesV;
