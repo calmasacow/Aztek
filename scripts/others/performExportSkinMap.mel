@@ -1,0 +1,127 @@
+// performExportSkinMap: the Export Skin Weight Map option box. It shares the skin-cluster list and keeps the image size
+// and aspect in optionVars.
+
+proc performExportSkinMap_options(int $force)
+{
+    if (`exists setSkinClusterOptionVars`)
+        eval("setSkinClusterOptionVars \"exportMap\" " + $force);
+    optionVar -init $force -category "Deform.Export Skin Weight Map"
+        -iv exportSkinMapSizeX 512 -iv exportSkinMapSizeY 512 -fv exportSkinMapAspect 1.0;
+    if ($force && `exists artAttrSkinPaintCtx`)
+        catchQuiet(`artAttrSkinPaintCtx -edit -exportfilemode "luminance" -exportfilesizex 512 -exportfilesizey 512 -exportaspectratio 1 -exportfiletype "IFF" artAttrSkinContext`);
+}
+
+global proc adjustSkinMapSizeSlider(string $whichSlider)
+{
+    if (`intSliderGrp -exists exportSkinMapWidthSlider`) {
+        if ($whichSlider == "width")
+            optionVar -intValue exportSkinMapSizeX `intSliderGrp -query -value exportSkinMapWidthSlider`;
+        else
+            optionVar -intValue exportSkinMapSizeY `intSliderGrp -query -value exportSkinMapHeightSlider`;
+    }
+    setSkinMapAspectRatio();
+}
+
+global proc setSkinMapAspectRatio()
+{
+    int $x = `optionVar -query exportSkinMapSizeX`;
+    int $y = `optionVar -query exportSkinMapSizeY`;
+    if ($y == 0)
+        $y = 1;
+    optionVar -floatValue exportSkinMapAspect ($x / (float)$y);
+}
+
+global proc exportSkinMapSetup(string $parent, int $forceFactorySettings)
+{
+    performExportSkinMap_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`exists skinClusterListRefresh`)
+        eval("skinClusterListRefresh \"exportMap\" " + $forceFactorySettings);
+    if (`intSliderGrp -exists exportSkinMapWidthSlider`)
+        intSliderGrp -edit -value `optionVar -query exportSkinMapSizeX` exportSkinMapWidthSlider;
+    if (`intSliderGrp -exists exportSkinMapHeightSlider`)
+        intSliderGrp -edit -value `optionVar -query exportSkinMapSizeY` exportSkinMapHeightSlider;
+}
+
+global proc exportSkinMapCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists skinClusterListUpdateOptionVars`)
+        eval("skinClusterListUpdateOptionVars \"exportMap\"");
+    if (`intSliderGrp -exists exportSkinMapWidthSlider`)
+        optionVar -intValue exportSkinMapSizeX `intSliderGrp -query -value exportSkinMapWidthSlider`;
+    if (`intSliderGrp -exists exportSkinMapHeightSlider`)
+        optionVar -intValue exportSkinMapSizeY `intSliderGrp -query -value exportSkinMapHeightSlider`;
+    setSkinMapAspectRatio();
+    if ($doIt)
+        performExportSkinMap 0;
+}
+
+proc exportSkinMapWidgets(string $parent)
+{
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true`;
+    intSliderGrp -label "Width" -field true -minValue 16 -maxValue 4096
+        -changeCommand "adjustSkinMapSizeSlider width" exportSkinMapWidthSlider;
+    intSliderGrp -label "Height" -field true -minValue 16 -maxValue 4096
+        -changeCommand "adjustSkinMapSizeSlider height" exportSkinMapHeightSlider;
+    return $layout;
+}
+
+proc string performExportSkinMap_command()
+{
+    performExportSkinMap_options(0);
+    return "artAttrSkinPaintCtx -edit -exportfilesizex " + `optionVar -query exportSkinMapSizeX`
+        + " -exportfilesizey " + `optionVar -query exportSkinMapSizeY`
+        + " -exportaspectratio " + `optionVar -query exportSkinMapAspect` + " artAttrSkinContext";
+}
+
+proc performExportSkinMap_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("exportSkinMap");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+    string $parent = `columnLayout -adjustableColumn true exportSkinMapOptions`;
+    if (`exists skinClusterList`)
+        eval("skinClusterList \"exportMap\"");
+    exportSkinMapWidgets($parent);
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Export" -command ("exportSkinMapCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("exportSkinMapCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("exportSkinMapSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Export Skin Weight Map Options");
+    setOptionBoxHelpTag("MultipleSkinClusterOptions");
+    eval("exportSkinMapSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+global proc exportSkinMapOptions()
+{
+    performExportSkinMap_UI();
+}
+
+// 0 exports, 1 opens the option box, 2 only returns the command.
+global proc string performExportSkinMap(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performExportSkinMap_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performExportSkinMap_UI();
+            break;
+        case 2:
+            $cmd = `performExportSkinMap_command`;
+            break;
+    }
+    return $cmd;
+}

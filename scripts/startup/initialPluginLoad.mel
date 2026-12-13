@@ -1,0 +1,24 @@
+// Load the plug-ins that every session starts with.
+
+global proc initialPluginLoad()
+{
+    string $plugins[] = {};
+    if (`getenv "NO_INITIAL_AUTOLOAD_MT"` == "")
+        $plugins[0] = "modelingToolkit";
+    if (!`optionVar -exists oneTimeUnlimitedPluginLoad30`)
+    {
+        optionVar -category "Plugins" -iv oneTimeUnlimitedPluginLoad30 1;
+        if (!`optionVar -exists oneTimeUnlimitedPluginLoad`)
+        {
+            string $defaults[] = {"rotateHelper", "ik2Bsolver"};
+            for ($plugin in $defaults)
+                $plugins[size($plugins)] = $plugin;
+            optionVar -category "Plugins" -iv oneTimeUnlimitedPluginLoad 1;
+        }
+    }
+    for ($plugin in $plugins)
+    {
+        if (`exists loadPlugin`)
+            catch(`loadPlugin -quiet $plugin`);
+    }
+}

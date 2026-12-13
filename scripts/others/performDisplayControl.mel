@@ -1,0 +1,131 @@
+// Custom NURBS display control: seven switches per scope, applied to the
+// active, all or new objects.
+
+global int $displayControlScopeCount = 5;
+
+proc _displayControlDefaults(int $factory)
+{
+    string $category = "Display.NURBS.Custom";
+    optionVar -init $factory -category $category
+        -iv displayControlScope 1
+        -iv displayControlAllON 0
+        -iv displayControlAllOFF 0;
+    string $attrs[] = {"displayControlEditPoints", "displayControlHulls",
+        "displayControlCVs", "displayControlNormals", "displayControlSurfaceFace",
+        "displayControlOrigin", "displayControlSelectHandles"};
+    if ($factory)
+        for ($attr in $attrs)
+        {
+            optionVar -clearArray $attr;
+            for ($i = 0; $i < 5; $i++)
+                optionVar -intValueAppend $attr 0;
+        }
+}
+
+global proc displayControlSetUpHelper(string $parent, int $index)
+{
+    setParent $parent;
+    string $names[] = {"editPointsCheck", "hullsCheck", "CVsCheck", "normalsCheck",
+        "SurfaceFaceCheck", "originCheck", "selectHandlesCheck"};
+    string $attrs[] = {"displayControlEditPoints", "displayControlHulls",
+        "displayControlCVs", "displayControlNormals", "displayControlSurfaceFace",
+        "displayControlOrigin", "displayControlSelectHandles"};
+    int $values[] = `optionVar -q $attrs[$index]`;
+    if (`checkBoxGrp -exists $names[$index]`)
+        checkBoxGrp -edit -value1 $values[`optionVar -q displayControlScope` - 1] $names[$index];
+}
+
+global proc displayControlBuild(string $parent)
+{
+    columnLayout -adjustableColumn true;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Edit Points" editPointsCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Hulls" hullsCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "CVs" CVsCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Normals" normalsCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Face Centers" SurfaceFaceCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Surface Origins" originCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Selection Handles" selectHandlesCheck;
+    setParent ..;
+}
+
+global proc displayControlBuildButtons(string $parent)
+{
+    setParent $parent;
+    displayControlBuild($parent);
+    rowLayout -numberOfColumns 3;
+        text -label "All Options";
+        button -label "On" -width 50 -command ("displayControlOnButtonPressed \"" + $parent + "\"") onButton;
+        button -label "Off" -width 50 -command ("displayControlOffButtonPressed \"" + $parent + "\"") offButton;
+    setParent ..;
+    setParent ..;
+}
+
+global proc displayControlEditOptions()
+{
+    if (`optionMenuGrp -exists scopePopup`)
+        optionVar -iv displayControlScope (`optionMenuGrp -q -value scopePopup`);
+}
+
+global proc displayControlOnButtonPressed(string $parent)
+{
+    string $names[] = {"editPointsCheck", "hullsCheck", "CVsCheck", "normalsCheck",
+        "SurfaceFaceCheck", "originCheck", "selectHandlesCheck"};
+    setParent $parent;
+    for ($name in $names)
+        if (`checkBoxGrp -exists $name`)
+            checkBoxGrp -edit -value1 1 $name;
+    optionVar -iv displayControlAllON 1;
+    displayControlCallback($parent, 0);
+}
+
+global proc displayControlOffButtonPressed(string $parent)
+{
+    string $names[] = {"editPointsCheck", "hullsCheck", "CVsCheck", "normalsCheck",
+        "SurfaceFaceCheck", "originCheck", "selectHandlesCheck"};
+    setParent $parent;
+    for ($name in $names)
+        if (`checkBoxGrp -exists $name`)
+            checkBoxGrp -edit -value1 0 $name;
+    optionVar -iv displayControlAllOFF 1;
+    displayControlCallback($parent, 0);
+}
+
+global proc displayControlSetup(string $parent, int $forceFactorySettings)
+{
+    _displayControlDefaults($forceFactorySettings);
+    setParent $parent;
+    if (`optionMenuGrp -exists scopePopup`)
+        optionMenuGrp -edit -select (`optionVar -q displayControlScope`) scopePopup;
+    displayControlBuild($parent);
+}
+
+global proc displayControlCallback(string $parent, int $doIt)
+{
+    displayControlEditOptions();
+    setParent $parent;
+    if (`columnLayout -exists active_tab`)
+        displayControlSetUpHelper("active_tab", 0);
+    if ($doIt)
+        performDisplayControl(0);
+}
+
+global proc string performDisplayControl(int $action)
+{
+    _displayControlDefaults(0);
+    int $scope = `optionVar -q displayControlScope`;
+    string $flags[] = {"-cv", "-ep", "-hull", "-normal", "-sf", "-origin", "-selectHandle"};
+    string $attrs[] = {"displayControlCVs", "displayControlEditPoints",
+        "displayControlHulls", "displayControlNormals", "displayControlSurfaceFace",
+        "displayControlOrigin", "displayControlSelectHandles"};
+    string $cmd = "";
+    int $index = $scope - 1;
+    if ($index < 0)
+        $index = 0;
+    for ($i = 0; $i < size($flags); $i++)
+    {
+        int $values[] = `optionVar -q $attrs[$i]`;
+        if ($index < size($values))
+            $cmd += "toggle " + $flags[$i] + " -state " + $values[$index] + ";";
+    }
+    return $cmd;
+}

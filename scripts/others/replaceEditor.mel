@@ -1,0 +1,33 @@
+// replaceEditor: puts a new editor in place of the panel under the pointer, keeping a torn-off window's place.
+
+global proc replaceEditor(string $replacementEditor, string $windowCommand)
+{
+	string $panel = `getPanel -underPointer`;
+	string $window = $panel + "Window";
+	int $inWindow = 0;
+	if (`exists workspaceControl`)
+		catchQuiet($inWindow = `workspaceControl -query -exists $window`);
+	if ($inWindow) {
+		string $newWindow = $replacementEditor + "Window";
+		if (`exists workspaceControlState` && `workspaceControlState -exists $newWindow`) {
+			int $height = 0;
+			int $width = 0;
+			catchQuiet($height = `workspaceControl -query -height $window`);
+			catchQuiet($width = `workspaceControl -query -width $window`);
+			catchQuiet(`workspaceControlState -edit -widthHeight $width $height $newWindow`);
+		}
+		catchQuiet(`eval($windowCommand)`);
+		return;
+	}
+	if ($panel == "")
+		return;
+	if (`exists scriptedPanelType` && `exists scriptedPanel`) {
+		string $editor = `scriptedPanel -query -type $panel` + "Editor";
+		if (`exists $replacementEditor`) {
+			catchQuiet(`scriptedPanel -edit -replacePanel $panel $replacementEditor`);
+			if (`exists scriptedPanelType`)
+				catchQuiet(`scriptedPanel -edit -label $replacementEditor $panel`);
+		} else if (`exists $windowCommand`)
+			catchQuiet(`eval($windowCommand)`);
+	}
+}

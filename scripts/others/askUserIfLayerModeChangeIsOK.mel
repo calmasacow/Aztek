@@ -1,0 +1,20 @@
+// askUserIfLayerModeChangeIsOK: asks before an animation layer changes between additive and override while it has
+// attributes on it, and answers whether the change may go ahead.
+global proc int askUserIfLayerModeChangeIsOK(string $animLayer, int $overrideMode)
+{
+    int $current = 0;
+    catchQuiet($current = `animLayer -query -override $animLayer`);
+    if ($current == $overrideMode)
+        return 1;
+    string $plugs[];
+    catchQuiet($plugs = `animLayer -query -attribute $animLayer`);
+    if (size($plugs) == 0)
+        return 1;
+
+    string $message = $overrideMode
+        ? "The layer has attributes on it. Changing it to an override layer replaces what they animate. Change it?"
+        : "The layer has attributes on it. Changing it to an additive layer adds to what they animate. Change it?";
+    string $answer = `confirmDialog -title "Change Layer Mode" -message $message
+        -button "Yes" -button "No" -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
+    return ($answer == "Yes");
+}

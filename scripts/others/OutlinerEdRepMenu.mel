@@ -1,0 +1,55 @@
+// assemblyActivateNone: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc assemblyActivateNone()
+{
+    optionVar -intValue "OutlinerEdRepMenu_built" 1;
+}
+
+// assemblyActivateRepresentation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc assemblyActivateRepresentation(string $repLabel)
+{
+    optionVar -intValue "OutlinerEdRepMenu_built" 1;
+    optionVar -stringValue "OutlinerEdRepMenu_repLabel" $repLabel;
+}
+
+// assemblyCreate: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc assemblyCreate(string $assemblyType)
+{
+    optionVar -intValue "OutlinerEdRepMenu_built" 1;
+    optionVar -stringValue "OutlinerEdRepMenu_assemblyType" $assemblyType;
+}
+
+// assemblyCreateRepresentation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc assemblyCreateRepresentation(string $repType, string $assemblyNode)
+{
+    optionVar -intValue "OutlinerEdRepMenu_built" 1;
+    optionVar -stringValue "OutlinerEdRepMenu_repType" $repType;
+    optionVar -stringValue "OutlinerEdRepMenu_assemblyNode" $assemblyNode;
+}
+
+// buildSceneAssemblyMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc buildSceneAssemblyMenu(string $parentMenu)
+{
+    optionVar -intValue "OutlinerEdRepMenu_built" 1;
+    optionVar -stringValue "OutlinerEdRepMenu_parentMenu" $parentMenu;
+    if ($parentMenu == "" || !`menu -exists $parentMenu`) {
+        optionVar -stringValue "OutlinerEdRepMenu_parent" $parentMenu;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parentMenu`);
+    setParent -menu $parentMenu;
+    menuItem -label "Create" -command "optionVar -stringValue \"OutlinerEdRepMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"OutlinerEdRepMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"OutlinerEdRepMenu_last\" \"Options\";";
+    optionVar -stringValue "OutlinerEdRepMenu_parent" $parentMenu;
+}

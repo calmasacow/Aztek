@@ -1,0 +1,50 @@
+// normalizeCurve: scales an animation curve's keys so its largest value over its range is 1. Aztek has no
+// curve normalizer node, so the keys themselves are scaled and the normalizer is left out.
+
+global proc normalizeCurve(string $curveName)
+{
+	if (!`objExists $curveName`)
+		return;
+	if (!`exists isAnimCurve` || !isAnimCurve($curveName))
+		return;
+	int $referenced = 0;
+	catchQuiet($referenced = `reference -isNodeReferenced $curveName`);
+	if ($referenced)
+		return;
+	if (`nodeType $curveName` == "animCurveTA") {
+		int $interpolation = 0;
+		catchQuiet($interpolation = `getAttr ($curveName + ".rotationInterpolation")`);
+		if ($interpolation == 3) {
+			warning "The curve uses quaternion interpolation, which cannot be normalized here.";
+			return;
+		}
+	}
+
+	int $keys = `keyframe -query -keyframeCount $curveName`;
+	if ($keys < 2)
+		return;
+	float $times[] = `keyframe -query -timeChange $curveName`;
+	float $minTime = 1000000000.0;
+	float $maxTime = -1000000000.0;
+	for ($time in $times) {
+		$minTime = min($minTime, $time);
+		$maxTime = max($maxTime, $time);
+	}
+	float $maxValue = 0.0;
+	for ($time = $minTime; $time <= $maxTime; $time++) {
+		float $value[] = `keyframe -absolute -time $time -query -eval $curveName`;
+		if (size($value) > 0)
+			$maxValue = max(`abs $maxValue`, `abs $value[0]`);
+	}
+	if ($maxValue <= 0.000001)
+		return;
+
+	string $selection[] = `ls -selection`;
+	scaleKey -valueScale (1.0 / $maxValue) $curveName;
+	if (`bufferCurve -exists $curveName`) {
+		bufferCurve -swap $curveName;
+		scaleKey -valueScale (1.0 / $maxValue) $curveName;
+		bufferCurve -swap $curveName;
+	}
+	select -replace $selection;
+}

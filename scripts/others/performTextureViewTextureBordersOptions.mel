@@ -1,0 +1,52 @@
+// performTextureViewTextureBordersOptions: the Texture Borders option box, its callbacks and its action.
+
+proc tvTextureBordersSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Texture Borders" -intValue tvTextureBordersAllSelected 1;
+}
+
+proc string tvTextureBordersOptions()
+{
+	return " -allSelected " + (`optionVar -query tvTextureBordersAllSelected`);
+}
+
+proc string tvTextureBordersHelp()
+{
+	return "Texture Borders";
+}
+
+proc string tvTextureBordersAssembleCmd()
+{
+	return "tvTextureBorders" + tvTextureBordersOptions();
+}
+
+global proc tvTextureBordersSetup(string $parent, int $forceFactorySettings)
+{
+	tvTextureBordersSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true tvTextureBordersLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query tvTextureBordersAllSelected` tvTextureBordersAllCB;
+	setParent ..;
+}
+
+global proc tvTextureBordersCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists tvTextureBordersAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 tvTextureBordersAllCB`);
+		optionVar -intValue tvTextureBordersAllSelected $all;
+	}
+}
+
+global proc string performTextureViewTextureBordersOptions(int $action)
+{
+	tvTextureBordersSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = tvTextureBordersAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return tvTextureBordersOptions();
+}

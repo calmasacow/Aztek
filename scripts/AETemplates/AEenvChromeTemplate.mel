@@ -1,0 +1,33 @@
+// AEenvChromeTemplate: Attribute Editor page.
+global proc AEenvChromeTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Environment Chrome Attributes" -collapse 0;
+string $controls1[] = {"lightWidth", "lightWidthGain", "lightWidthOffset", "lightDepth", "lightDepthGain", "lightDepthOffset"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Sky Attributes";
+string $controls2[] = {"skyColor", "zenithColor", "lightColor"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Floor Attributes";
+string $controls3[] = {"floorColor", "horizonColor", "gridColor", "realFloor", "floorAltitude"};
+string $item3;
+for ($item3 in $controls3)
+    editorTemplate -addControl $item3;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Grid Placement";
+string $controls4[] = {"gridWidth", "gridWidthGain", "gridWidthOffset", "gridDepth", "gridDepthGain", "gridDepthOffset"};
+string $item4;
+for ($item4 in $controls4)
+    editorTemplate -addControl $item4;
+editorTemplate -endLayout;
+if (`exists AEtextureEnvTemplate`) AEtextureEnvTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

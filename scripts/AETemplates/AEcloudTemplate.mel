@@ -1,0 +1,15 @@
+// AEcloudTemplate: Attribute Editor page.
+global proc AEcloudTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Cloud Attr" -collapse 0;
+string $controls1[] = {"color1", "color2", "contrast", "amplitude", "depth", "ripples", "softEdges", "edgeThresh", "centerThresh", "transpRange", "ratio"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtexture3dCommon`) AEtexture3dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

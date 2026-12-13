@@ -1,0 +1,17 @@
+// Choose an image and open it in FCheck.
+
+global proc launchFcheck(int $sequence)
+{
+    if (!`optionVar -exists launchFcheckPath`)
+    {
+        string $workspace = `workspace -query -directory`;
+        optionVar -category "Files/Projects" -sv launchFcheckPath ($workspace + "*.*");
+    }
+    string $path = `optionVar -q launchFcheckPath`;
+    string $file = `fileDialog -directoryMask $path`;
+    if ($file == "")
+        return;
+    if (`exists launchFcheckCmd`)
+        launchFcheckCmd $file $sequence;
+    optionVar -sv launchFcheckPath (dirname($file) + "/*.*");
+}

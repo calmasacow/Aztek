@@ -1,0 +1,66 @@
+// AEfilletCurveTemplate: the fillet curve page, switching between circular and freeform construction.
+global proc AEcircularNew(string $isCircular)
+{
+    string $parts[]; tokenize($isCircular, ".", $parts);
+    columnLayout ($parts[1] + "Column");
+        radioButtonGrp -label "Construction" -numberOfRadioButtons 2
+            -label1 "Circular" -label2 "Freeform" filletCurveTypeBtn;
+    setParent ..;
+    AEcircularReplace($isCircular);
+}
+
+global proc AEcircularReplace(string $isCircular)
+{
+    string $parts[]; tokenize($isCircular, ".", $parts);
+    int $type = 0;
+    catchQuiet($type = `getAttr $isCircular`);
+    if ($type == 0) $type = 2;
+    if (`radioButtonGrp -exists filletCurveTypeBtn`)
+        radioButtonGrp -e -select $type
+            -on1 ("editorTemplate -dimControl " + $parts[0] + " \"radius\" false")
+            -on2 ("editorTemplate -dimControl " + $parts[0] + " \"radius\" true") filletCurveTypeBtn;
+}
+
+global proc AEfreeformBlendNew(string $isFreeformBlend)
+{
+    string $parts[]; tokenize($isFreeformBlend, ".", $parts);
+    columnLayout ($parts[1] + "Column");
+        radioButtonGrp -label "Freeform type" -numberOfRadioButtons 2
+            -label1 "Tangent" -label2 "Blend" filletCurveFreeFormTypeBtn;
+    setParent ..;
+    AEfreeformBlendReplace($isFreeformBlend);
+}
+
+global proc AEfreeformBlendReplace(string $isFreeformBlend)
+{
+    string $parts[]; tokenize($isFreeformBlend, ".", $parts);
+    int $type = 0;
+    catchQuiet($type = `getAttr $isFreeformBlend`);
+    if (`radioButtonGrp -exists filletCurveFreeFormTypeBtn`)
+        radioButtonGrp -e -select ($type + 1) filletCurveFreeFormTypeBtn;
+}
+
+global proc blendOptionControls(string $nodeName)
+{
+    int $blend = 0;
+    catchQuiet($blend = `getAttr ($nodeName + ".blendControl")`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "depth" ($blend == 0)`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "bias" ($blend == 0)`);
+}
+
+global proc AEfilletCurveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Curve Fillet History" -collapse false;
+            editorTemplate -addControl "radius";
+            editorTemplate -callCustom "AEcircularNew" "AEcircularReplace" "circular";
+            editorTemplate -callCustom "AEfreeformBlendNew" "AEfreeformBlendReplace" "freeformBlend";
+            editorTemplate -addControl "blendControl" "blendOptionControls";
+            editorTemplate -addControl "depth";
+            editorTemplate -addControl "bias";
+            editorTemplate -addControl "curveParameter1";
+            editorTemplate -addControl "curveParameter2";
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

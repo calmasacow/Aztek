@@ -1,0 +1,36 @@
+// Poly boolean page: the operation and its thresholds. The threshold fields
+// only apply when thresholds are enabled.
+
+proc int aePolyBoolThresholds(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName useThresholds`)
+        return 0;
+    return `getAttr ($nodeName + ".useThresholds")`;
+}
+
+proc aePolyBoolDimThresholds(string $nodeName, int $used)
+{
+    for ($attr in {"vertexDistanceThreshold", "faceAreaThreshold"})
+        editorTemplate -dimControl $nodeName $attr (!$used);
+}
+
+global proc polyBoolOpControl(string $nodeName)
+{
+    aePolyBoolDimThresholds($nodeName, `aePolyBoolThresholds($nodeName)`);
+}
+
+global proc AEpolyBoolOpTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Boolean History" -collapse 0;
+    editorTemplate -addControl "operation";
+    editorTemplate -addControl "useThresholds" "polyBoolOpControl";
+    for ($attr in {"vertexDistanceThreshold", "faceAreaThreshold", "preserveColor"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    for ($attr in {"inputPoly", "inputMat", "mergeUVSets"})
+        editorTemplate -suppress $attr;
+    AEpolyCreatorTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,31 @@
+// AEhikEffectorTemplate: the HumanIK effector rows.
+
+global proc AEhikEffectorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	editorTemplate -beginLayout("HIK Effector Attributes") -collapse 0;
+	editorTemplate -addControl "pinning";
+	editorTemplate -addControl "reachTranslation";
+	editorTemplate -addControl "reachRotation";
+	editorTemplate -label "HIK Pull" -addControl "pull";
+	editorTemplate -label "HIK Stiffness" -addControl "stiffness";
+	editorTemplate -addControl "pivotOffset";
+	editorTemplate -addControl "radius";
+	editorTemplate -addControl "markerLook";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "joint";
+	editorTemplate -suppress "nodeID";
+	editorTemplate -suppress "handle";
+	editorTemplate -suppress "fkjoint";
+	editorTemplate -suppress "mentalRayControls";
+	editorTemplate -suppress "renderLayerInfo";
+	editorTemplate -suppress "color";
+	editorTemplate -suppress "alpha";
+	editorTemplate -suppress "preRotation";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

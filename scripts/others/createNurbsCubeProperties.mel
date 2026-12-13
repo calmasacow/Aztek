@@ -1,0 +1,37 @@
+// createNurbsCubeProperties: the tool settings for the NURBS cube tool: degree, patches, drag edit and size.
+
+global proc createNurbsCubeProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate ToolOptionBoxTemplate`);
+	formLayout createNurbsCube;
+		frameLayout -label "Description";
+			text -label "Create a NURBS cube at the drag point.";
+		setParent ..;
+		frameLayout -label "Create Settings";
+			columnLayout;
+				radioButtonGrp -numberOfRadioButtons 3 -label "Surface Degree" -label1 "Linear" -label2 "2" -label3 "Cubic"
+					-select 3 createNurbsCubeSurfaceDegree1RadioButtonGrp;
+				intSliderGrp -field true -label "U Patches" -minValue 1 -maxValue 100 -value 1 createNurbsCubeUPatchesSlider;
+				intSliderGrp -field true -label "V Patches" -minValue 1 -maxValue 100 -value 1 createNurbsCubeVPatchesSlider;
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Adjustment After Create";
+			columnLayout;
+				checkBoxGrp -label1 "Drag Edit" -value1 false createNurbsCubeDragEditCheckBox;
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Settings";
+			columnLayout;
+				floatSliderGrp -field true -label "Width" -minValue 0.01 -maxValue 10.0 -fieldMaxValue 10000 -value 1.0 createNurbsCubeWidthSlider;
+				floatSliderGrp -field true -label "Height" -minValue 0.01 -maxValue 10.0 -fieldMaxValue 10000 -value 1.0 createNurbsCubeHeightSlider;
+				floatSliderGrp -field true -label "Depth" -minValue 0.01 -maxValue 10.0 -fieldMaxValue 10000 -value 1.0 createNurbsCubeDepthSlider;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	optionVar -intValue createNurbsCubePropertiesBuilt 1;
+}

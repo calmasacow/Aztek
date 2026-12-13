@@ -1,0 +1,52 @@
+// performPolyPinSelectionUVOptions: the Pin UVs option box, its callbacks and its action.
+
+proc polyPinUVSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Pin UVs" -intValue polyPinUVAllSelected 1;
+}
+
+proc string polyPinUVOptions()
+{
+	return " -allSelected " + (`optionVar -query polyPinUVAllSelected`);
+}
+
+proc string polyPinUVHelp()
+{
+	return "Pin UVs";
+}
+
+proc string polyPinUVAssembleCmd()
+{
+	return "polyPinUV" + polyPinUVOptions();
+}
+
+global proc polyPinUVSetup(string $parent, int $forceFactorySettings)
+{
+	polyPinUVSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyPinUVLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyPinUVAllSelected` polyPinUVAllCB;
+	setParent ..;
+}
+
+global proc polyPinUVCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyPinUVAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyPinUVAllCB`);
+		optionVar -intValue polyPinUVAllSelected $all;
+	}
+}
+
+global proc string performPolyPinSelectionUVOptions(int $action)
+{
+	polyPinUVSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyPinUVAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyPinUVOptions();
+}

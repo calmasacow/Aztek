@@ -1,0 +1,44 @@
+// texGetTargetShell: choose the lone shell on one side of the others and how far to move it.
+global proc string[] texGetTargetShell(string $shellList[])
+{
+    string $ret[];
+    int $count = size($shellList);
+    if ($count < 3) return $ret;
+    float $minU = 999999.0; float $maxU = -999999.0; float $minV = 999999.0; float $maxV = -999999.0;
+    float $cu[]; float $cv[];
+    for ($shell in $shellList) {
+        float $box[] = eval("polyEvaluate -boundingBoxComponent2d " + $shell);
+        float $u = 0.5 * ($box[0] + $box[1]);
+        float $v = 0.5 * ($box[2] + $box[3]);
+        $cu[size($cu)] = $u; $cv[size($cv)] = $v;
+        if ($u < $minU) $minU = $u;
+        if ($u > $maxU) $maxU = $u;
+        if ($v < $minV) $minV = $v;
+        if ($v > $maxV) $maxV = $v;
+    }
+    float $midU = 0.5 * ($minU + $maxU);
+    float $midV = 0.5 * ($minV + $maxV);
+    int $axis = (($maxU - $minU) >= ($maxV - $minV)) ? 0 : 1;
+    int $low[]; int $high[];
+    for ($i = 0; $i < $count; $i++) {
+        float $c = ($axis == 0) ? $cu[$i] : $cv[$i];
+        float $m = ($axis == 0) ? $midU : $midV;
+        if ($c < $m) $low[size($low)] = $i; else $high[size($high)] = $i;
+    }
+    int $target = -1;
+    if (size($low) == 1 && size($high) > 1) $target = $low[0];
+    else if (size($high) == 1 && size($low) > 1) $target = $high[0];
+    if ($target < 0) return $ret;
+    string $ordered[] = $shellList;
+    string $tmp[] = {$ordered[$target]};
+    $ordered = stringArrayRemove($tmp, $ordered);
+    stringArrayInsertAtIndex(0, $ordered, $shellList[$target]);
+    float $spacing = (($axis == 0) ? ($maxU - $minU) : ($maxV - $minV)) / ($count - 1);
+    int $dir = ($axis == 0) ? (($cu[$target] < $midU) ? 2 : 1) : (($cv[$target] < $midV) ? 4 : 3);
+    if ($dir == 2 || $dir == 4) $spacing = -$spacing;
+    $ret[0] = $shellList[$target];
+    $ret[1] = stringArrayToString($ordered, "%");
+    $ret[2] = (string)$spacing;
+    $ret[3] = (string)$axis;
+    return $ret;
+}

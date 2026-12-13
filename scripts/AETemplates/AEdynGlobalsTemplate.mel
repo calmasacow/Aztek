@@ -1,0 +1,29 @@
+// AEdynGlobalsTemplate: the dynamics globals page, with the particle disk cache rows that the cache switch
+// turns on.
+
+global proc useParticleDiskCacheCallback(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".useParticleDiskCache")` != 0;
+	for ($attr in {"cacheDirectory", "minFrameCached", "maxFrameCached"})
+		editorTemplate -dimControl $nodeName $attr (!$on);
+}
+
+global proc AEdynGlobalsTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Oversampling" -collapse 0;
+	editorTemplate -addControl "overSamples";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout "Particle Disk Cache" -collapse 0;
+	editorTemplate -addControl "useParticleDiskCache" "useParticleDiskCacheCallback";
+	editorTemplate -addControl "cacheDirectory";
+	editorTemplate -addControl "minFrameCached";
+	editorTemplate -addControl "maxFrameCached";
+	editorTemplate -endLayout;
+	for ($attr in {"nodeState", "caching", "pathVerified", "confirmSceneName"})
+		editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

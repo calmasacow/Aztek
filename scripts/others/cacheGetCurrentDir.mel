@@ -1,0 +1,22 @@
+// Resolve the directory where a cache should be written or read.
+
+global proc string cacheGetCurrentDir(string $filerule, string $optionVarName,
+                                     string $gCacheCurrentProject, int $import)
+{
+    string $rule = "";
+    catch($rule = `workspace -q -fileRuleEntry $filerule`);
+    string $directory = "";
+    if ($rule != "")
+        catch($directory = `workspace -expandName $rule`);
+    if ($directory == "")
+        catch($directory = `workspace -q -directory`);
+    if (`optionVar -exists $optionVarName`)
+    {
+        string $preference = `optionVar -q $optionVarName`;
+        if ($preference != $gCacheCurrentProject)
+            $directory = $preference;
+    }
+    if ($directory != "" && `substring $directory (size($directory)) (size($directory))` != "/")
+        $directory += "/";
+    return $directory;
+}

@@ -1,0 +1,6 @@
+// The feedback line is always part of the status line.
+
+global proc int isFeedbackLineVisible()
+{
+    return 0;
+}

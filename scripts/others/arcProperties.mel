@@ -1,0 +1,22 @@
+// arcProperties: the arc tool's property section: the degree choice and the section count. The controls are added to the
+// Tool Settings window when there is one.
+global proc arcProperties(string $type, string $ctxCmd)
+{
+    catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true $type;
+    frameLayout -borderVisible true -collapsable true -collapse false -label "Arc Settings" geometryOptions_F;
+    columnLayout geometryOptions_L;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Arc Degree" -label1 "Linear" -label2 "Cubic" arcDegreeRadio13;
+    intSliderGrp -label "Sections" -field true -minValue 8 -maxValue 100 -fieldMinValue 4 -fieldMaxValue 200
+        -value 8 arcSectionsSlider;
+    setParent ..;
+    setParent ..;
+    setParent ..;
+    if (`exists arcCallback`)
+        arcCallback($parent, $ctxCmd);
+    catchQuiet(`setUITemplate -popTemplate`);
+}

@@ -1,0 +1,22 @@
+// AEfieldDistance: the distance part of a field page: a limit and the falloff curve it uses.
+
+global proc checkFieldUseMaxDistance(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".useMaxDistance")` != 0;
+	editorTemplate -dimControl $nodeName "maxDistance" (!$on);
+	editorTemplate -dimControl $nodeName "falloffCurve" (!$on);
+}
+
+global proc AEfieldDistance(string $nodeName)
+{
+	editorTemplate -beginLayout "Distance";
+	editorTemplate -addControl "useMaxDistance" "checkFieldUseMaxDistance";
+	editorTemplate -addControl "maxDistance";
+	if (`exists AEaddRampControl`)
+		AEaddRampControl($nodeName + ".falloffCurve");
+	else
+		editorTemplate -addControl "falloffCurve";
+	editorTemplate -endLayout;
+}

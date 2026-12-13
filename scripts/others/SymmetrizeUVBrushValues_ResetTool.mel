@@ -1,0 +1,19 @@
+// SymmetrizeUVBrushValues_ResetTool: puts the symmetrize UV brush back to its defaults, in the option variables and in
+// the context when it is there.
+global proc SymmetrizeUVBrushValues_ResetTool(string $toolName)
+{
+    optionVar -intValue polySymmetrizeUVAxis 0;
+    optionVar -floatValue polySymmetrizeUVAxisOffset 0.5;
+    optionVar -floatValue polySymmetrizeUVAxisIncrement 0.1;
+    optionVar -intValue polySymmetrizeUVFloodShells 0;
+    optionVar -floatValue polySymmetrizeUVSize 0.1;
+    if (`exists SymmetrizeUVContext`) {
+        catchQuiet(`SymmetrizeUVContext -edit -a 0 $toolName`);
+        catchQuiet(`SymmetrizeUVContext -edit -ap 0.5 $toolName`);
+        catchQuiet(`SymmetrizeUVContext -edit -ai 0.1 $toolName`);
+        catchQuiet(`SymmetrizeUVContext -edit -fs 0 $toolName`);
+        catchQuiet(`SymmetrizeUVContext -edit -sizeuv 0.1 $toolName`);
+    }
+    if (`exists SymmetrizeUVBrushValues`)
+        SymmetrizeUVBrushValues($toolName);
+}

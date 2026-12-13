@@ -1,0 +1,28 @@
+// assumeRetargetRestPose: takes the selected root transforms as the rest pose for retargeting. The pose is stored per
+// node in the retarget option variables; the hip and knee helpers set it when they are loaded.
+global proc assumeRetargetRestPose()
+{
+    string $roots[] = `ls -selection -type transform`;
+    if (size($roots) == 0)
+        error "Select the root node of the character first.";
+    int $count = 0;
+    for ($root in $roots) {
+        if (`exists assumeTheRestPose`) {
+            int $done = 0;
+            catchQuiet($done = assumeTheRestPose($root));
+            $count += $done;
+        } else {
+            float $translate[] = `getAttr ($root + ".translate")`;
+            float $rotate[] = `getAttr ($root + ".rotate")`;
+            optionVar -floatValue ("retargetRestTranslateX_" + $root) $translate[0];
+            optionVar -floatValue ("retargetRestTranslateY_" + $root) $translate[1];
+            optionVar -floatValue ("retargetRestTranslateZ_" + $root) $translate[2];
+            optionVar -floatValue ("retargetRestRotateX_" + $root) $rotate[0];
+            optionVar -floatValue ("retargetRestRotateY_" + $root) $rotate[1];
+            optionVar -floatValue ("retargetRestRotateZ_" + $root) $rotate[2];
+            $count++;
+        }
+    }
+    if ($count == 0)
+        error "Select the root node of the character first.";
+}

@@ -1,0 +1,14 @@
+// batchRenderOptions: opens the current renderer's batch render options. A renderer without the procedure warns.
+global proc batchRenderOptions()
+{
+    string $renderer = "";
+    catchQuiet($renderer = currentRenderer());
+    string $command = "";
+    if ($renderer != "")
+        catchQuiet($command = `renderer -query -batchRenderOptionsProcedure $renderer`);
+    if ($command == "") {
+        warning ("The renderer \"" + $renderer + "\" has no batch render options.");
+        return;
+    }
+    catchQuiet(`eval $command`);
+}

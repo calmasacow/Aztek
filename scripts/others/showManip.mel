@@ -1,0 +1,13 @@
+// showManip: selects the given node and shows its manipulator or its Attribute Editor.
+
+global proc showManip(string $what)
+{
+	int $hasManip = 0;
+	if (`exists canCreateManip`)
+		catchQuiet($hasManip = canCreateManip($what));
+	catchQuiet(`select -add $what`);
+	if ($hasManip)
+		catchQuiet(`setToolTo ShowManips`);
+	else if (`exists showEditor`)
+		catchQuiet(`showEditor $what`);
+}

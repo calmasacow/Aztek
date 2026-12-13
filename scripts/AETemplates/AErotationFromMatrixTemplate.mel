@@ -1,0 +1,11 @@
+// AErotationFromMatrixTemplate: Attribute Editor page.
+global proc AErotationFromMatrixTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Rotation From Matrix", {"input"});
+} else {
+    editorTemplate -beginLayout "Rotation From Matrix" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

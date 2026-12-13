@@ -1,0 +1,31 @@
+// restoreMainWindowComponents: shows the main window's toolbox, status line, shelf, time slider, playback range,
+// command line and help line as they were last saved.
+
+global proc restoreMainWindowComponents()
+{
+	global int $gUIElementsRestored;
+	global string $gMainPane;
+	if ($gMainPane != "")
+		catchQuiet(`paneLayout -edit -manage false $gMainPane`);
+	if (`exists setToolboxVisible`)
+		catchQuiet(`setToolboxVisible (`optionVar -query LastStateToolboxVisibility`)`);
+	if (`exists setStatusLineVisible`)
+		catchQuiet(`setStatusLineVisible (`optionVar -query LastStateStatusLineVisibility`)`);
+	if (`exists setShelfVisible`)
+		catchQuiet(`setShelfVisible (`optionVar -query LastStateShelfVisibility`)`);
+	if (`exists setTimeSliderVisible`)
+		catchQuiet(`setTimeSliderVisible (`optionVar -query LastStateTimeSliderVisibility`)`);
+	if (`exists setPlaybackRangeVisible`)
+		catchQuiet(`setPlaybackRangeVisible (`optionVar -query LastStatePlaybackRangeVisibility`)`);
+	if (`exists setCommandLineVisible`)
+		catchQuiet(`setCommandLineVisible (`optionVar -query LastStateCommandLineVisibility`)`);
+	if (`exists setHelpLineVisible`)
+		catchQuiet(`setHelpLineVisible (`optionVar -query LastStateHelpLineVisibility`)`);
+	if ($gMainPane != "")
+		catchQuiet(`paneLayout -edit -manage true $gMainPane`);
+	if (`exists restoreLastPanelWithFocus`)
+		catchQuiet(`restoreLastPanelWithFocus`);
+	if (`exists updatePrefsMenu`)
+		catchQuiet(`updatePrefsMenu`);
+	$gUIElementsRestored = 1;
+}

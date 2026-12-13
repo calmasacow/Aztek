@@ -1,0 +1,12 @@
+// Categories shown by the panel popup.
+
+global proc string[] listPanelCategories()
+{
+    string $items[] = {"Perspective", "Orthographic", "Look Through Selected"};
+    if (`getenv "ENABLE_DEFAULT_VIEWPORT_CAMERA_SETS"` == "1")
+        $items[size($items)] = "Camera Set";
+    for ($item in {"Panel", "Layouts", "Saved Layouts", "Tear Off",
+                   "Tear Off Copy", "Panel Editor"})
+        $items[size($items)] = $item;
+    return $items;
+}

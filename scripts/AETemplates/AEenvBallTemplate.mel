@@ -1,0 +1,21 @@
+// AEenvBallTemplate: Attribute Editor page.
+global proc AEenvBallTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Environment Ball Attr" -collapse 0;
+string $controls1[] = {"image", "inclination", "elevation", "eyeSpace", "reflect"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Projection Geometry";
+string $controls2[] = {"skyRadius", "bottom", "top", "left", "right", "front", "back"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+if (`exists AEtextureEnvTemplate`) AEtextureEnvTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,11 @@
+// convert: the path in the platform's own form. On a host with the same separators this is the path unchanged.
+
+global proc string convert(string $strFile)
+{
+	if (`exists fromNativePath`) {
+		string $out = $strFile;
+		catchQuiet($out = fromNativePath($strFile));
+		return $out;
+	}
+	return $strFile;
+}

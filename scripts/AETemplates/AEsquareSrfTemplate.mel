@@ -1,0 +1,52 @@
+// AEsquareSrfTemplate: the four curves, rebuild and continuity rows of squareSrf.
+
+global proc AEcontinuityPassedNew(string $plug)
+{
+	for (int $i = 1; $i <= 4; $i++)
+		checkBoxGrp -editable false -ncb 1 -label "" -label1 ("Continuity Passed " + $i) ("contPassedChecks" + $i);
+	AEcontinuityPassedReplace($plug);
+}
+
+global proc AEcontinuityPassedReplace(string $plug)
+{
+	for (int $i = 1; $i <= 4; $i++) {
+		string $name = "contPassedChecks" + $i;
+		connectControl -in 2 $name ($plug + $i);
+		int $passed = `getAttr ($plug + $i)`;
+		checkBoxGrp -e -v1 $passed $name;
+	}
+}
+
+global proc curveFitCheckpointsControls(string $nodeName)
+{
+	int $continuity = 0;
+	for (int $i = 1; $i <= 4; $i++)
+		if (`getAttr ($nodeName + ".continuityType" + $i)` == 2)
+			$continuity = 1;
+	editorTemplate -dimControl $nodeName "curveFitCheckpoints" ($continuity == 0);
+}
+
+global proc AEsquareSrfTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Square Surface History") -collapse 0;
+	for (int $i = 1; $i <= 4; $i++)
+		editorTemplate -callCustom "AEinputNew \"Input Curve " + $i + "\"" "AEinputReplace \"Input Curve " + $i + "\"" ("inputCurve" + $i);
+	editorTemplate -addControl "endPointTolerance";
+	editorTemplate -beginLayout("Rebuild Curve");
+	for (int $i = 1; $i <= 4; $i++) editorTemplate -addControl ("rebuildCurve" + $i);
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Continuity");
+	editorTemplate -beginLayout("Continuity Type");
+	for (int $i = 1; $i <= 4; $i++) editorTemplate -label ("Continuity Type " + $i) -addControl ("continuityType" + $i);
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Continuity Passed");
+	editorTemplate -callCustom "AEcontinuityPassedNew" "AEcontinuityPassedReplace" "continuityPassed";
+	editorTemplate -endLayout;
+	editorTemplate -addControl "curveFitCheckpoints" "curveFitCheckpointsControls";
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

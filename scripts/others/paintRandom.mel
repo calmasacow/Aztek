@@ -1,0 +1,52 @@
+// paintRandom: scatter short random strokes over the selected surfaces for a randomised brush.
+global proc paintRandom(int $udensity, int $vdensity, float $strokeLength, float $randOffset,
+    float $sampleDensity, int $arcLengthDensity, float $surfaceOffsetMin, float $surfaceOffsetMax,
+    int $doClip, int $shareOneBrush)
+{
+    string $targets[] = `ls -sl -dag -type nurbsSurface`;
+    string $meshes[] = `ls -sl -dag -type mesh`;
+    for ($m in $meshes) $targets[size($targets)] = $m;
+    if (size($targets) == 0) { warning "Select a surface to paint on."; return; }
+    if ($udensity < 1) $udensity = 1;
+    if ($vdensity < 1) $vdensity = 1;
+    string $strokes[];
+    for ($surface in $targets) {
+        float $u0 = 0.0; float $v0 = 0.0; float $ur = 1.0; float $vr = 1.0;
+        if (`objectType -isType "nurbsSurface" $surface`) {
+            $u0 = `getAttr ($surface + ".minValueU")`;
+            $v0 = `getAttr ($surface + ".minValueV")`;
+            $ur = `getAttr ($surface + ".maxValueU")` - $u0;
+            $vr = `getAttr ($surface + ".maxValueV")` - $v0;
+        }
+        for ($i = 0; $i < $udensity; $i++) {
+            for ($j = 0; $j < $vdensity; $j++) {
+                float $u = ($i + 0.5) / $udensity + (rand(1.0) - 0.5) * $randOffset / $udensity;
+                float $v = ($j + 0.5) / $vdensity + (rand(1.0) - 0.5) * $randOffset / $vdensity;
+                float $du = (rand(2.0) - 1.0) * $strokeLength / $udensity;
+                float $dv = (rand(2.0) - 1.0) * $strokeLength / $vdensity;
+                float $u2 = $u + $du; float $v2 = $v + $dv;
+                if ($doClip) {
+                    $u = clamp(0.0, 1.0, $u); $v = clamp(0.0, 1.0, $v);
+                    $u2 = clamp(0.0, 1.0, $u2); $v2 = clamp(0.0, 1.0, $v2);
+                }
+                string $cmd = "curveOnSurface -d 1 -uv " + ($u0 + $u * $ur) + " " + ($v0 + $v * $vr)
+                    + " -uv " + ($u0 + $u2 * $ur) + " " + ($v0 + $v2 * $vr) + " " + $surface;
+                string $made[];
+                if (`exists "curveOnSurface"`) catchQuiet($made = `eval($cmd)`);
+                if (size($made) > 0 && `exists "convertCurvesToStrokes"`)
+                    catchQuiet(`convertCurvesToStrokes`);
+            }
+        }
+        string $newStrokes[] = `ls -sl -dag -type stroke`;
+        for ($s in $newStrokes) {
+            catchQuiet(`setAttr ($s + ".sampleDensity") $sampleDensity`);
+            float $off = $surfaceOffsetMin + rand($surfaceOffsetMax - $surfaceOffsetMin);
+            catchQuiet(`setAttr ($s + ".surfaceOffset") $off`);
+            $strokes[size($strokes)] = $s;
+        }
+    }
+    if (size($strokes) > 0) {
+        select -r $strokes;
+        if ($shareOneBrush && `exists "useSameBrush"`) catchQuiet(`useSameBrush`);
+    }
+}

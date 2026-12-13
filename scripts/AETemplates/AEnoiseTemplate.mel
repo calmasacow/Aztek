@@ -1,0 +1,18 @@
+// AEnoiseTemplate: the Attribute Editor page of the AEnoiseTemplate node, built from the shared page helper.
+global proc AEnoiseTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Noise Attributes", 0);
+	AEtRows({"threshold", "amplitude", "ratio", "frequencyRatio", "depthMax", "inflection"});
+	editorTemplate -addSeparator;
+	AEtRows({"time", "frequency"});
+	editorTemplate -addSeparator;
+	AEtRows({"implode", "implodeCenter"});
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "noiseType" "checkVTNoiseType";
+	AEtRows({"density", "spottyness", "sizeRand", "randomness", "falloff", "numWaves"});
+	AEtPanelClose();
+	AEtCall("AEtexture2dCommon", $nodeName);
+	AEtEndPage();
+}

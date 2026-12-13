@@ -1,0 +1,22 @@
+// cleanUp_StartProgress: opens the main progress bar for $count steps, sets its status from $uiString and marks it
+// cancellable when $interruptable is set.
+
+global proc cleanUp_StartProgress(int $count, string $uiString, int $interruptable)
+{
+	global string $gMainProgressBar;
+	if ($gMainProgressBar == "")
+		return;
+	int $max = ($count < 2) ? 2 : $count;
+	catchQuiet(`progressBar -edit -beginProgress $gMainProgressBar`);
+	catchQuiet(`progressBar -edit -isInterruptable ($interruptable != 0) $gMainProgressBar`);
+	catchQuiet(`progressBar -edit -minValue 1 -maxValue $max $gMainProgressBar`);
+	string $status = $uiString;
+	if ($count >= 0) {
+		string $form = "^1s: ^2s nodes";
+		catchQuiet($status = `format -s $uiString -s $count $form`);
+	} else {
+		string $form = "^1s";
+		catchQuiet($status = `format -s $uiString $form`);
+	}
+	catchQuiet(`progressBar -edit -status $status $gMainProgressBar`);
+}

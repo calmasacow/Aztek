@@ -1,0 +1,11 @@
+// AEbulgeTemplate: the Attribute Editor page of the AEbulgeTemplate node, built from the shared page helper.
+global proc AEbulgeTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Bulge Attributes", 0);
+	AEtRows({"uWidth", "vWidth"});
+	AEtPanelClose();
+	AEtCall("AEtexture2dCommon", $nodeName);
+	AEtEndPage();
+}

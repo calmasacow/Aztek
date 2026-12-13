@@ -1,0 +1,52 @@
+// AniKeyMenu: the Animation menu set's Key menu and its character selection submenus.
+
+global proc AniKeyMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Key Set";
+	for ($command in { "SetKey", "SetKeyAnimated", "SetKeyTranslate", "SetKeyRotate", "SetKeyScale", "SetBreakdownKey" })
+		catchQuiet(`menuItem -runTimeCommand $command`);
+	menuItem -divider true -dividerLabel "Insert Key";
+	for ($command in { "InsertKey", "InsertKeyTranslate", "InsertKeyRotate", "InsertKeyScale" })
+		catchQuiet(`menuItem -runTimeCommand $command`);
+	menuItem -divider true -dividerLabel "Key Edit";
+	for ($command in { "CutKeys", "CopyKeys", "PasteKeys", "DeleteKeys", "ScaleKeys", "SnapKeys" })
+		catchQuiet(`menuItem -runTimeCommand $command`);
+	menuItem -divider true -dividerLabel "Key Character Set";
+	menuItem -label "Select Character" -subMenu true selectAniCharSMItem;
+		menu -edit -postMenuCommand "createSelectCharMenu selectAniCharSMItem" selectAniCharSMItem;
+		setParent -menu ..;
+	menuItem -label "Select Character Members" -subMenu true selectAniCharNodesSMItem;
+		menu -edit -postMenuCommand "createSelectCharNodesMenu selectAniCharNodesSMItem" selectAniCharNodesSMItem;
+		setParent -menu ..;
+}
+
+global proc createSelectCharNodesMenu(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $characters[] = `ls -type character`;
+	if (size($characters) == 0) {
+		menuItem -label "No character sets" -enable false;
+	} else {
+		for ($character in $characters)
+			menuItem -label $character -annotation ("Select the nodes in " + $character)
+				-command ("select -clear; selectNodesInCharacter(\"" + $character + "\")");
+	}
+}
+
+global proc createSelectCharMenu(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $characters[] = `ls -type character`;
+	if (size($characters) == 0) {
+		menuItem -label "No character sets" -enable false;
+	} else {
+		for ($character in $characters)
+			menuItem -label $character -annotation ("Select " + $character)
+				-command ("select -replace \"" + $character + "\"");
+	}
+}

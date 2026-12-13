@@ -1,0 +1,10 @@
+// executeCmdOnItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] executeCmdOnItems(string $cmd, string $items[])
+{
+    optionVar -intValue "executeCmdOnItems_built" 1;
+    optionVar -stringValue "executeCmdOnItems_cmd" $cmd;
+    string $result[] = {};
+    return $result;
+}

@@ -1,0 +1,149 @@
+// performImportAnim: the Import Animation option box. It remembers the ATOM file and turns it into a file -import call.
+
+proc performImportAnim_options(int $force)
+{
+    optionVar -init $force -category "File.ATOM.Import Animation"
+        -sv animImportDirName "CurrentProject" -sv animImportFileName "";
+}
+
+proc string performImportAnim_currentDir()
+{
+    string $dir = "";
+    if (`optionVar -exists animImportDirName`)
+        $dir = `optionVar -query animImportDirName`;
+    if ($dir == "" || $dir == "CurrentProject") {
+        string $rule = `workspace -fileRuleEntry "scene"`;
+        if ($rule != "")
+            catchQuiet($dir = `workspace -expandName $rule`);
+        if ($dir == "")
+            $dir = `workspace -query -rd`;
+        if (!`endsWith $dir "/"`)
+            $dir += "/";
+    }
+    return $dir;
+}
+
+global proc animImportSetDirOptionVar()
+{
+    if (`textFieldGrp -exists animImportFileField`) {
+        string $file = `textFieldGrp -query -text animImportFileField`;
+        string $parts[];
+        tokenize $file "/" $parts;
+        if (size($parts) > 1) {
+            optionVar -stringValue animImportFileName $parts[size($parts) - 1];
+            string $dir = `substring $file 1 (size($file) - size($parts[size($parts) - 1]))`;
+            optionVar -stringValue animImportDirName $dir;
+        } else {
+            optionVar -stringValue animImportFileName $file;
+        }
+    }
+}
+
+global proc animImportGetCurrentDir()
+{
+    return `performImportAnim_currentDir`;
+}
+
+global proc int animImportSetFile(string $file, string $type)
+{
+    if ($file == "")
+        return 0;
+    optionVar -stringValue animImportFileName $file;
+    if (`textFieldGrp -exists animImportFileField`)
+        textFieldGrp -edit -text $file animImportFileField;
+    return 1;
+}
+
+global proc animImportBrowseForFile()
+{
+    string $dir = `performImportAnim_currentDir`;
+    string $picked[] = `fileDialog2 -caption "Import Animation" -fileMode 1 -fileFilter "ATOM (*.atom)"
+        -startingDirectory $dir`;
+    if (size($picked) > 0 && $picked[0] != "")
+        animImportSetFile($picked[0], "atom");
+}
+
+global proc animImportSetup(string $parent, int $forceFactorySettings)
+{
+    performImportAnim_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`textFieldGrp -exists animImportFileField`)
+        textFieldGrp -edit -text `optionVar -query animImportFileName` animImportFileField;
+}
+
+global proc animImportCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    animImportSetDirOptionVar();
+    if ($doIt)
+        performImportAnim 0;
+}
+
+global proc animImportAtomFileCallBack()
+{
+    animImportBrowseForFile();
+}
+
+proc string performImportAnim_command()
+{
+    performImportAnim_options(0);
+    animImportSetDirOptionVar();
+    string $file = `optionVar -query animImportFileName`;
+    if ($file == "")
+        error "Name the ATOM file to import.";
+    string $path = $file;
+    if (!`filetest -r $path`) {
+        string $dir = `performImportAnim_currentDir`;
+        $path = $dir + $file;
+    }
+    if (!`filetest -r $path`)
+        error ("The animation file was not found: " + $path);
+    string $name = `basename $path ".atom"`;
+    return "file -import -type \"atomImport\" -ra true -namespace \"" + $name + "\" \""
+        + $path + "\"";
+}
+
+proc performImportAnim_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("performImportAnim");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true animImportOptions`;
+    rowLayout -numberOfColumns 2;
+        textFieldGrp -label "ATOM file" animImportFileField;
+        symbolButton -image "navButtonBrowse.png" -command "animImportBrowseForFile" animImportBrowseButton;
+    setParent ..;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Import" -command ("animImportCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("animImportCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("animImportSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Import Animation Options");
+    setOptionBoxHelpTag("ImportAnimation");
+    eval("animImportSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 imports, 1 opens the option box, 2 only returns the command.
+global proc string performImportAnim(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performImportAnim_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performImportAnim_UI();
+            break;
+        case 2:
+            $cmd = `performImportAnim_command`;
+            break;
+    }
+    return $cmd;
+}

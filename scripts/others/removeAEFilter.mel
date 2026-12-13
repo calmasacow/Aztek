@@ -1,0 +1,46 @@
+// removeAEFilter: removes one Attribute Editor type filter, or every filter when no type is given.
+
+global proc removeAEFilter(string $nodeType)
+{
+	if (!`optionVar -exists activeAEShowFilterTypes`) {
+		warning "There is no Attribute Editor filter list to remove from.";
+		return;
+	}
+	if ($nodeType == "") {
+		string $answer = "";
+		catchQuiet($answer = `confirmDialog -message "Remove every Attribute Editor filter?"
+			-button "Yes" -button "Cancel" -defaultButton "Yes"`);
+		if ($answer == "Yes") {
+			optionVar -stringArray activeAEShowFilterTypes;
+			if (`optionVar -exists activeAEShowFilterStates`)
+				optionVar -intArray activeAEShowFilterStates;
+		}
+	} else {
+		string $types[] = `optionVar -query activeAEShowFilterTypes`;
+		if (!`stringArrayContains $nodeType $types`) {
+			warning ("The type " + $nodeType + " is not an Attribute Editor filter.");
+			return;
+		}
+		int $states = 0;
+		if (`optionVar -exists activeAEShowFilterStates`)
+			catchQuiet($states = `optionVar -arraySize activeAEShowFilterStates`);
+		for ($i = 1; $i < size($types); $i++) {
+			if ($types[$i] != $nodeType)
+				continue;
+			optionVar -removeFromArray activeAEShowFilterTypes $i;
+			if ($i < $states)
+				optionVar -removeFromArray activeAEShowFilterStates $i;
+			if (size($types) == 2) {
+				optionVar -removeFromArray activeAEShowFilterTypes 0;
+				if ($states > 0)
+					optionVar -removeFromArray activeAEShowFilterStates 0;
+			}
+			break;
+		}
+	}
+	if (`exists updateAEshowAllButton`)
+		catchQuiet(`updateAEshowAllButton`);
+	global string $gAEFocusNode;
+	if ($gAEFocusNode != "" && `exists updateAE`)
+		catchQuiet(`updateAE $gAEFocusNode`);
+}

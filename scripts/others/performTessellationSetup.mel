@@ -1,0 +1,158 @@
+// performTessellationSetup: the Set NURBS Tessellation option box. Its settings choose the surface scope, the
+// tessellation type and the divisions, and the box builds a tessellationSetup call.
+
+proc performTessellationSetup_options(int $force)
+{
+    optionVar -init $force -category "Rendering.Render.Set NURBS Tesselation"
+        -iv tessellationSetupSurfaces 0 -iv tessellationSetupType 0
+        -iv tessellationSetupFrame 0 -iv tessellationSetupCamera 0 -iv tessellationSetupCurvature 2
+        -fv tessellationSetupDivisionU 1.5 -fv tessellationSetupDivisionV 1.5
+        -iv tessellationSetupModeU 2 -iv tessellationSetupNumberU 3
+        -iv tessellationSetupModeV 2 -iv tessellationSetupNumberV 3
+        -iv tessellationSetupUseChordHeight 0 -fv tessellationSetupChordHeight 0.010
+        -iv tessellationSetupUseChordHeightRatio 1 -fv tessellationSetupChordHeightRatio 0.99
+        -iv tessellationSetupUseMinScreen 0 -fv tessellationSetupMinScreen 14.0
+        -iv tessellationSetupUseSmoothEdge 0 -fv tessellationSetupSmoothEdge 0.99
+        -iv tessellationSetupEdgeSwap 0;
+}
+
+global proc tessellationSetupSetup(string $parent, int $forceFactorySettings)
+{
+    performTessellationSetup_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query tessellationSetupSurfaces` + 1) tessellationScopeRadio;
+    radioButtonGrp -edit -select (`optionVar -query tessellationSetupType` + 1) tessellationTypeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query tessellationSetupDivisionU` tessellationDivisionField;
+    floatFieldGrp -edit -value2 `optionVar -query tessellationSetupDivisionV` tessellationDivisionField;
+    intFieldGrp -edit -value1 `optionVar -query tessellationSetupNumberU` tessellationNumberField;
+    intFieldGrp -edit -value2 `optionVar -query tessellationSetupNumberV` tessellationNumberField;
+    checkBoxGrp -edit -value1 `optionVar -query tessellationSetupUseChordHeight` tessellationChordHeightBox;
+    floatSliderGrp -edit -value `optionVar -query tessellationSetupChordHeight` tessellationChordHeightSlider;
+    checkBoxGrp -edit -value1 `optionVar -query tessellationSetupUseChordHeightRatio` tessellationChordRatioBox;
+    floatSliderGrp -edit -value `optionVar -query tessellationSetupChordHeightRatio` tessellationChordRatioSlider;
+    checkBoxGrp -edit -value1 `optionVar -query tessellationSetupUseMinScreen` tessellationMinScreenBox;
+    floatFieldGrp -edit -value1 `optionVar -query tessellationSetupMinScreen` tessellationMinScreenField;
+    checkBoxGrp -edit -value1 `optionVar -query tessellationSetupEdgeSwap` tessellationEdgeSwapBox;
+}
+
+global proc tessellationSetupCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue tessellationSetupSurfaces (`radioButtonGrp -query -select tessellationScopeRadio` - 1);
+    optionVar -intValue tessellationSetupType (`radioButtonGrp -query -select tessellationTypeRadio` - 1);
+    optionVar -floatValue tessellationSetupDivisionU `floatFieldGrp -query -value1 tessellationDivisionField`;
+    optionVar -floatValue tessellationSetupDivisionV `floatFieldGrp -query -value2 tessellationDivisionField`;
+    optionVar -intValue tessellationSetupNumberU `intFieldGrp -query -value1 tessellationNumberField`;
+    optionVar -intValue tessellationSetupNumberV `intFieldGrp -query -value2 tessellationNumberField`;
+    optionVar -intValue tessellationSetupUseChordHeight `checkBoxGrp -query -value1 tessellationChordHeightBox`;
+    optionVar -floatValue tessellationSetupChordHeight `floatSliderGrp -query -value tessellationChordHeightSlider`;
+    optionVar -intValue tessellationSetupUseChordHeightRatio `checkBoxGrp -query -value1 tessellationChordRatioBox`;
+    optionVar -floatValue tessellationSetupChordHeightRatio `floatSliderGrp -query -value tessellationChordRatioSlider`;
+    optionVar -intValue tessellationSetupUseMinScreen `checkBoxGrp -query -value1 tessellationMinScreenBox`;
+    optionVar -floatValue tessellationSetupMinScreen `floatFieldGrp -query -value1 tessellationMinScreenField`;
+    optionVar -intValue tessellationSetupEdgeSwap `checkBoxGrp -query -value1 tessellationEdgeSwapBox`;
+    if ($doIt) {
+        performTessellationSetup 0;
+        addToRecentCommandQueue "performTessellationSetup 0" "TessellationSetup";
+    }
+}
+
+global proc tessellationSetupCB(string $value)
+{
+    optionVar -stringValue tessellationSetupLastChange $value;
+    if ($value == "chordHeight") {
+        int $on = `checkBoxGrp -query -value1 tessellationChordHeightBox`;
+        if (`floatSliderGrp -exists tessellationChordHeightSlider`)
+            floatSliderGrp -edit -enable $on tessellationChordHeightSlider;
+    } else if ($value == "chordHeightRatio") {
+        int $on = `checkBoxGrp -query -value1 tessellationChordRatioBox`;
+        if (`floatSliderGrp -exists tessellationChordRatioSlider`)
+            floatSliderGrp -edit -enable $on tessellationChordRatioSlider;
+    } else if ($value == "minScreen") {
+        int $on = `checkBoxGrp -query -value1 tessellationMinScreenBox`;
+        if (`floatFieldGrp -exists tessellationMinScreenField`)
+            floatFieldGrp -edit -enable $on tessellationMinScreenField;
+    }
+}
+
+proc string performTessellationSetup_command()
+{
+    performTessellationSetup_options(0);
+    return "tessellationSetup "
+        + `optionVar -query tessellationSetupSurfaces` + " "
+        + `optionVar -query tessellationSetupType` + " "
+        + `optionVar -query tessellationSetupFrame` + " "
+        + `optionVar -query tessellationSetupCamera` + " "
+        + `optionVar -query tessellationSetupCurvature` + " "
+        + `optionVar -query tessellationSetupDivisionU` + " "
+        + `optionVar -query tessellationSetupDivisionV` + " "
+        + (`optionVar -query tessellationSetupModeU` + 1) + " "
+        + `optionVar -query tessellationSetupNumberU` + " "
+        + (`optionVar -query tessellationSetupModeV` + 1) + " "
+        + `optionVar -query tessellationSetupNumberV` + " "
+        + `optionVar -query tessellationSetupUseChordHeight` + " "
+        + `optionVar -query tessellationSetupChordHeight` + " "
+        + `optionVar -query tessellationSetupUseChordHeightRatio` + " "
+        + `optionVar -query tessellationSetupChordHeightRatio` + " "
+        + `optionVar -query tessellationSetupUseMinScreen` + " "
+        + `optionVar -query tessellationSetupMinScreen` + " "
+        + `optionVar -query tessellationSetupUseSmoothEdge` + " "
+        + `optionVar -query tessellationSetupSmoothEdge` + " "
+        + `optionVar -query tessellationSetupEdgeSwap`;
+}
+
+proc performTessellationSetup_optionsUI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("tessellationSetup");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tessellationOptions`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Apply to" -labelArray2 "All surfaces" "Selected surfaces"
+        tessellationScopeRadio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Type" -labelArray2 "Automatic" "Manual" tessellationTypeRadio;
+    floatFieldGrp -numberOfFields 2 -label "Divisions U/V" tessellationDivisionField;
+    intFieldGrp -numberOfFields 2 -label "Number U/V" tessellationNumberField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Chord height" -changeCommand "tessellationSetupCB chordHeight"
+        tessellationChordHeightBox;
+    floatSliderGrp -label "Chord height value" -field true -minValue 0 -maxValue 1 tessellationChordHeightSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Chord height ratio" -changeCommand "tessellationSetupCB chordHeightRatio"
+        tessellationChordRatioBox;
+    floatSliderGrp -label "Ratio value" -field true -minValue 0 -maxValue 1 tessellationChordRatioSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Min screen" -changeCommand "tessellationSetupCB minScreen"
+        tessellationMinScreenBox;
+    floatFieldGrp -numberOfFields 1 -label "Min screen value" tessellationMinScreenField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Edge swap" tessellationEdgeSwapBox;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Tessellate" -command ("tessellationSetupCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tessellationSetupCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tessellationSetupSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set NURBS Tessellation Options");
+    setOptionBoxHelpTag("TessellationSetup");
+    eval("tessellationSetupSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 tessellates, 1 opens the option box, 2 only returns the command.
+global proc string performTessellationSetup(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTessellationSetup_command`;
+            eval($cmd);
+            break;
+        case 1:
+            performTessellationSetup_optionsUI();
+            break;
+        case 2:
+            $cmd = `performTessellationSetup_command`;
+            break;
+    }
+    return $cmd;
+}

@@ -1,0 +1,13 @@
+// Open the renderer's IPR options.
+
+global proc iprOptions()
+{
+    string $renderer = `currentRenderer`;
+    string $procedure = `renderer -q -iprOptionsProcedure $renderer`;
+    if ($procedure == "")
+    {
+        warning ("The renderer " + $renderer + " has no IPR options.");
+        return;
+    }
+    eval($procedure);
+}

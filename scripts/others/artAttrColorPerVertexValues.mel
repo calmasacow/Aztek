@@ -1,0 +1,207 @@
+// artAttrColorPerVertexValues: the Color Per Vertex paint tool's settings. It follows the current colour set's
+// representation, enables the channels it has, and copies the tool's colour, operation and clamp settings into the
+// widgets.
+
+global string $gLastColorSetRepr = "";
+
+proc int cpvChannel()
+{
+    if (`radioButtonGrp -exists artAttrColorChannelChoices`)
+        return `radioButtonGrp -query -select artAttrColorChannelChoices`;
+    int $channel = 1;
+    catchQuiet($channel = `optionVar -query artAttrColorChannel`);
+    return $channel;
+}
+
+proc string cpvRepresentation()
+{
+    string $repr = "";
+    catchQuiet($repr = `polyColorSet -query -currentColorSet -representation`);
+    return $repr;
+}
+
+global proc syncColorPerVertexTool()
+{
+    global string $gLastColorSetRepr;
+
+    string $tool = `currentCtx`;
+    string $repr = `cpvRepresentation`;
+    if ($repr == "")
+        $repr = "RGBA";
+    $gLastColorSetRepr = $repr;
+
+    if ($repr == "A") {
+        if (`radioButtonGrp -exists artAttrColorChannelChoices`) {
+            radioButtonGrp -edit -select 3 artAttrColorChannelChoices;
+            radioButtonGrp -edit -enable1 false -enable2 false -enable3 true artAttrColorChannelChoices;
+        }
+        if (`radioButtonGrp -exists artAttrColorChannelChoices1`)
+            radioButtonGrp -edit -enable1 false -enable2 false -enable3 false artAttrColorChannelChoices1;
+        if (`colorSliderGrp -exists colorPerVertexColor`)
+            colorSliderGrp -edit -enable false colorPerVertexColor;
+        if (`floatSliderGrp -exists colorPerVertexAlpha`)
+            floatSliderGrp -edit -enable true colorPerVertexAlpha;
+    } else if ($repr == "RGB") {
+        if (`radioButtonGrp -exists artAttrColorChannelChoices`) {
+            radioButtonGrp -edit -select 1 artAttrColorChannelChoices;
+            radioButtonGrp -edit -enable1 true -enable2 false -enable3 false artAttrColorChannelChoices;
+        }
+        if (`radioButtonGrp -exists artAttrColorChannelChoices1`)
+            radioButtonGrp -edit -enable1 true -enable2 true -enable3 true artAttrColorChannelChoices1;
+        if (`colorSliderGrp -exists colorPerVertexColor`)
+            colorSliderGrp -edit -enable true colorPerVertexColor;
+        if (`floatSliderGrp -exists colorPerVertexAlpha`)
+            floatSliderGrp -edit -enable false colorPerVertexAlpha;
+    } else {
+        if (`radioButtonGrp -exists artAttrColorChannelChoices`)
+            radioButtonGrp -edit -enable1 true -enable2 true -enable3 true artAttrColorChannelChoices;
+        if (`radioButtonGrp -exists artAttrColorChannelChoices1`)
+            radioButtonGrp -edit -enable1 true -enable2 true -enable3 true artAttrColorChannelChoices1;
+        if (`colorSliderGrp -exists colorPerVertexColor`)
+            colorSliderGrp -edit -enable true colorPerVertexColor;
+        if (`floatSliderGrp -exists colorPerVertexAlpha`)
+            floatSliderGrp -edit -enable ((`cpvChannel` == 2 || `cpvChannel` == 3)) colorPerVertexAlpha;
+    }
+}
+
+proc string cpvPaintChannel(int $channel)
+{
+    if ($channel == 1) return "RGB";
+    if ($channel == 2) return "RGBA";
+    if ($channel == 3) return "A";
+    if ($channel == 4) return "R";
+    if ($channel == 5) return "G";
+    return "B";
+}
+
+global proc artColorPerVertexPaintValues(string $artCommand, string $currTool)
+{
+    syncColorPerVertexTool();
+    string $tool = `currentCtx`;
+    string $repr = `cpvRepresentation`;
+    string $paintChannel = `cpvPaintChannel (`cpvChannel`)`;
+    catchQuiet(`eval($artCommand + " -e -paintChannel " + $paintChannel + " " + $tool)`);
+
+    if ($repr == "RGBA") {
+        float $rgba[] = {};
+        catchQuiet($rgba = `eval($artCommand + " -q -colorRGBAValue " + $tool)`);
+        if (size($rgba) == 4) {
+            colorSliderGrp -edit -rgb $rgba[0] $rgba[1] $rgba[2] colorPerVertexColor;
+            catchQuiet(`artAttrPaintVertexCtx -e -colorRGBAValue $rgba[0] $rgba[1] $rgba[2] $rgba[3] $tool`);
+        }
+    } else if ($repr == "RGB") {
+        float $rgb[] = {};
+        catchQuiet($rgb = `eval($artCommand + " -q -colorRGBValue " + $tool)`);
+        if (size($rgb) == 3) {
+            colorSliderGrp -edit -rgb $rgb[0] $rgb[1] $rgb[2] colorPerVertexColor;
+            catchQuiet(`artAttrPaintVertexCtx -e -colorRGBValue $rgb[0] $rgb[1] $rgb[2] $tool`);
+        }
+    } else if ($repr == "A") {
+        float $alpha[] = {};
+        catchQuiet($alpha = `eval($artCommand + " -q -colorAlphaValue " + $tool)`);
+        if (size($alpha) == 1)
+            catchQuiet(`artAttrPaintVertexCtx -e -colorAlphaValue $alpha[0] $tool`);
+    }
+
+    int $vertexFace = 1;
+    catchQuiet($vertexFace = `eval($artCommand + " -q -paintComponent " + $tool)`);
+    if (`radioButtonGrp -exists artAttrColorPaintChoices`)
+        radioButtonGrp -edit -select $vertexFace artAttrColorPaintChoices;
+    if (`columnLayout -exists artExportFrameLayout`)
+        columnLayout -edit -enable ($vertexFace == 1) artExportFrameLayout;
+
+    string $operation = "absolute";
+    catchQuiet($operation = `eval($artCommand + " -q -selectedattroper " + $tool)`);
+    if ($operation == "smooth") {
+        if (`radioButtonGrp -exists artAttrColorOperationChoices0`)
+            radioButtonGrp -edit -select 2 artAttrColorOperationChoices0;
+    } else if ($operation == "remove") {
+        if (`radioButtonGrp -exists artAttrColorOperationChoices0`)
+            radioButtonGrp -edit -select 3 artAttrColorOperationChoices0;
+    } else if ($operation == "additive") {
+        if (`radioButtonGrp -exists artAttrColorOperationChoices1`)
+            radioButtonGrp -edit -select 1 artAttrColorOperationChoices1;
+    } else if ($operation == "subtract") {
+        if (`radioButtonGrp -exists artAttrColorOperationChoices1`)
+            radioButtonGrp -edit -select 2 artAttrColorOperationChoices1;
+    } else if ($operation == "scale") {
+        if (`radioButtonGrp -exists artAttrColorOperationChoices1`)
+            radioButtonGrp -edit -select 3 artAttrColorOperationChoices1;
+    } else if (`radioButtonGrp -exists artAttrColorOperationChoices0`) {
+        radioButtonGrp -edit -select 1 artAttrColorOperationChoices0;
+    }
+
+    string $clampMode = "";
+    catchQuiet($clampMode = `eval($artCommand + " -q -clamp " + $tool)`);
+    int $lower = ($clampMode == "both" || $clampMode == "lower");
+    int $upper = ($clampMode == "both" || $clampMode == "upper");
+    if (`checkBoxGrp -exists artAttrClampChkBox`)
+        checkBoxGrp -edit -value1 $lower -value2 $upper artAttrClampChkBox;
+
+    updateColorPerVertexToolControls($paintChannel);
+}
+
+global proc updateColorPerVertexToolControls(string $paintChannel)
+{
+    int $alpha = ($paintChannel == "A" || $paintChannel == "RGBA");
+    int $rgb = ($paintChannel != "A");
+
+    if (`colorSliderGrp -exists colorPerVertexColor`)
+        colorSliderGrp -edit -enable $rgb colorPerVertexColor;
+    if (`symbolButton -exists artAttrColorPick`)
+        symbolButton -edit -enable $rgb artAttrColorPick;
+    if (`floatSliderGrp -exists colorPerVertexAlpha`)
+        floatSliderGrp -edit -enable $alpha colorPerVertexAlpha;
+    if (`floatFieldGrp -exists colorPerVertexMinMaxAlphaValue`)
+        floatFieldGrp -edit -enable $alpha colorPerVertexMinMaxAlphaValue;
+
+    if (`checkBoxGrp -exists artAttrClampChkBox`)
+        checkBoxGrp -edit -enable $rgb artAttrClampChkBox;
+    if (`floatFieldGrp -exists artAttrClampField`)
+        floatFieldGrp -edit -enable $rgb artAttrClampField;
+    if (`checkBoxGrp -exists artAttrAlphaClampChkBox`)
+        checkBoxGrp -edit -enable $alpha artAttrAlphaClampChkBox;
+    if (`floatFieldGrp -exists artAttrAlphaClampField`)
+        floatFieldGrp -edit -enable $alpha artAttrAlphaClampField;
+}
+
+global proc artAttrColorPerVertexValues(string $toolName)
+{
+    global string $gLastColorSetRepr;
+
+    string $repr = `cpvRepresentation`;
+    string $last = $gLastColorSetRepr;
+    string $parent = `toolPropertyWindow -query -location` + "|artAttrColorPerVertex";
+
+    if ($parent != "|artAttrColorPerVertex") {
+        string $command = "artAttrPaintVertexCtx";
+        string $context = `currentCtx`;
+        string $tool = `contextInfo -class $context`;
+        catchQuiet(`artAttrCtx -e -colorfeedback false $toolName`);
+
+        if (`optionVar -exists polyAutoShowColorPerVertex` && `optionVar -query polyAutoShowColorPerVertex`) {
+            optionVar -intValue colorShadedDisplay 1 -intValueAppend colorShadedDisplay 1;
+            if (`exists DisplaySmoothShaded`) DisplaySmoothShaded;
+            if (`exists polyOptions`) catchQuiet(`polyOptions -colorShadedDisplay 1`);
+        }
+
+        if (`exists toolPropertySetCommon`)
+            catchQuiet(`toolPropertySetCommon $toolName "paintVertexColour.png" "PaintVertexColorTool"`);
+        if (`exists artisanBrushValues`)
+            catchQuiet(`artisanBrushValues $command $tool`);
+        artColorPerVertexPaintValues($command, $tool);
+        if (`exists artisanStrokeValues`)
+            catchQuiet(`artisanStrokeValues $command $tool`);
+        if (`exists artisanPressureValues`)
+            catchQuiet(`artisanPressureValues $command $tool`);
+        if (`exists artisanAttrMapValues`)
+            catchQuiet(`artisanAttrMapValues $command $tool`);
+        if (`exists artisanDisplayValues`)
+            catchQuiet(`artisanDisplayValues $command $tool`);
+        if (`exists toolPropertySelect`)
+            catchQuiet(`toolPropertySelect artAttrColorPerVertex`);
+
+        if ($repr != $last && `exists artAttrColorPerVertexChannels`)
+            catchQuiet(`artAttrColorPerVertexChannels $command`);
+    }
+}

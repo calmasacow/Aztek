@@ -1,0 +1,122 @@
+// performTargetShapeAddSelection: the Shape Editor's Add Selection as Target option box. It adds the selected object as
+// a target, optionally checking the topology first.
+
+proc performTargetShapeAddSelection_options(int $force)
+{
+    optionVar -init $force -category "Shape Editor.Add Selection as Target"
+        -fv seAddSelAsTgtTgtType 1 -iv seAddSelAsTgtCheckTop 1 -sv seAddSelAsTgtTransformName "";
+}
+
+proc string performTargetShapeAddSelection_blendShape()
+{
+    if (`exists getBlendShapeForAddTarget`)
+        return eval("getBlendShapeForAddTarget");
+    string $shapes[] = `ls -selection -type blendShape`;
+    if (size($shapes) > 0)
+        return $shapes[0];
+    return "";
+}
+
+global proc BlendShapeAddSelectionAsTargetSetup(string $parent, int $forceFactorySettings)
+{
+    performTargetShapeAddSelection_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query seAddSelAsTgtTgtType` seAddSelAsTgtTypeRadio;
+    checkBoxGrp -edit -value1 `optionVar -query seAddSelAsTgtCheckTop` seAddSelAsTgtCheckTopBox;
+    textFieldGrp -edit -text `optionVar -query seAddSelAsTgtTransformName` seAddSelAsTgtTransformField;
+    seAddSelAsTgtDeformerModeCallBack();
+}
+
+global proc seAddSelAsTgtDeformerModeCallBack()
+{
+    int $type = `optionVar -query seAddSelAsTgtTgtType`;
+    if (`radioButtonGrp -exists seAddSelAsTgtTypeRadio`)
+        $type = `radioButtonGrp -query -select seAddSelAsTgtTypeRadio`;
+    if (`textFieldGrp -exists seAddSelAsTgtTransformField`)
+        textFieldGrp -edit -enable ($type == 4) seAddSelAsTgtTransformField;
+}
+
+global proc seAddSelAsTgtTransformCallBack(string $textFieldName)
+{
+    string $value = "";
+    if (`textFieldGrp -exists $textFieldName`)
+        $value = `textFieldGrp -query -text $textFieldName`;
+    optionVar -stringValue seAddSelAsTgtTransformName $value;
+}
+
+global proc BlendShapeAddSelectionAsTargetCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue seAddSelAsTgtTgtType `radioButtonGrp -query -select seAddSelAsTgtTypeRadio`;
+    optionVar -intValue seAddSelAsTgtCheckTop `checkBoxGrp -query -value1 seAddSelAsTgtCheckTopBox`;
+    optionVar -stringValue seAddSelAsTgtTransformName `textFieldGrp -query -text seAddSelAsTgtTransformField`;
+    if ($doIt)
+        performTargetShapeAddSelection 0;
+}
+
+proc string performTargetShapeAddSelection_command()
+{
+    performTargetShapeAddSelection_options(0);
+    string $shape = performTargetShapeAddSelection_blendShape();
+    if ($shape == "")
+        return "";
+    int $type = `optionVar -query seAddSelAsTgtTgtType`;
+    string $transform = "\"\"";
+    if ($type == 4) {
+        $transform = `optionVar -query seAddSelAsTgtTransformName`;
+        if ($transform == "") {
+            warning "Select the transform to use for the target.";
+            return "";
+        }
+    }
+    return "doBlendShapeAddSelectionAsTarget " + $shape + " " + `optionVar -query seAddSelAsTgtCheckTop`
+        + " " + $type + " " + $transform + " 1 0 {}";
+}
+
+proc performTargetShapeAddSelection_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("targetShapeAddSelection");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true seAddSelAsTgtOptions`;
+    radioButtonGrp -numberOfRadioButtons 4 -label "Target type"
+        -labelArray4 "Object" "World" "Local" "Transform"
+        -changeCommand "seAddSelAsTgtDeformerModeCallBack" seAddSelAsTgtTypeRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Check topology" seAddSelAsTgtCheckTopBox;
+    textFieldGrp -label "Transform" -changeCommand "seAddSelAsTgtTransformCallBack seAddSelAsTgtTransformField"
+        seAddSelAsTgtTransformField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Add" -command ("BlendShapeAddSelectionAsTargetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("BlendShapeAddSelectionAsTargetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("BlendShapeAddSelectionAsTargetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Selection as Target Options");
+    setOptionBoxHelpTag("BlendShapeAddSelectionAsTarget");
+    eval("BlendShapeAddSelectionAsTargetSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 adds, 1 opens the option box, 2 only returns the command.
+global proc string performTargetShapeAddSelection(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTargetShapeAddSelection_command`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            performTargetShapeAddSelection_UI();
+            break;
+        case 2:
+            $cmd = `performTargetShapeAddSelection_command`;
+            break;
+    }
+    return $cmd;
+}

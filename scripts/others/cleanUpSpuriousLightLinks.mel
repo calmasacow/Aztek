@@ -1,0 +1,30 @@
+// cleanUpSpuriousLightLinks: drops light links that only the hypergraph layout and the default light set made, on
+// linkers that are not referenced. The link attributes are read when the scene has them.
+
+global proc cleanUpSpuriousLightLinks()
+{
+	string $linkers[] = `ls -type lightLinker`;
+	for ($linker in $linkers) {
+		int $referenced = 0;
+		catchQuiet($referenced = `reference -query -isNodeReferenced $linker`);
+		if ($referenced)
+			continue;
+		int $links = 0;
+		catchQuiet($links = `getAttr -size ($linker + ".lnk")`);
+		int $i = $links;
+		while ($i-- > 0) {
+			string $objectLink = $linker + ".lnk[" + $i + "].object";
+			string $lightLink = $linker + ".lnk[" + $i + "].light";
+			string $fromObject = "";
+			string $fromLight = "";
+			catchQuiet($fromObject = `connectionInfo -sourceFromDestination $objectLink`);
+			if ($fromObject != "hyperGraphLayout.message")
+				continue;
+			catchQuiet($fromLight = `connectionInfo -sourceFromDestination $lightLink`);
+			if ($fromLight != "defaultLightSet.message")
+				continue;
+			catchQuiet(`disconnectAttr $fromObject $objectLink`);
+			catchQuiet(`disconnectAttr $fromLight $lightLink`);
+		}
+	}
+}

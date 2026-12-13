@@ -1,0 +1,22 @@
+// Create hair colliders from the selected surfaces or meshes.
+
+global proc makeCollideHair()
+{
+    int $tessellation = 200;
+    if (`optionVar -exists tessellationFactor`)
+        $tessellation = `optionVar -q tessellationFactor`;
+    string $selected[] = `ls -selection`;
+    string $surfaces[] = `listRelatives -noIntermediate -shapes -type "nurbsSurface" $selected`;
+    string $meshes[] = `listRelatives -noIntermediate -shapes -type "mesh" $selected`;
+    if (size($surfaces) + size($meshes) == 0)
+    {
+        error "Select a NURBS surface or a mesh for hair collisions.";
+        return;
+    }
+    string $hairs[] = {};
+    if (`exists getSelectedHairSystems`)
+        $hairs = `getSelectedHairSystems`;
+    for ($hair in $hairs)
+        if (`exists makeCollide`)
+            makeCollide $hair $surfaces $meshes;
+}

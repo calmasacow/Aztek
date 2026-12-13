@@ -1,0 +1,14 @@
+// AEcurveFromSurfaceCoSTemplate: Attribute Editor page.
+global proc AEcurveFromSurfaceCoSTemplate(string $nodeName)
+{
+string $inputSurface = "Input Surface";
+string $curveOnSurface = "Curve On Surface";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Curve From Surface COS" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+editorTemplate -callCustom ("AEinputNew \""+$curveOnSurface+"\"") ("AEinputReplace \""+$curveOnSurface+"\"") "curveOnSurface";
+editorTemplate -endLayout;
+if (`exists AEcurveFromSurfaceTemplate`) AEcurveFromSurfaceTemplate($nodeName); else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

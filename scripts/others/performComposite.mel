@@ -1,0 +1,52 @@
+// performComposite: the Composite option box, its callbacks and its action.
+
+proc compositeSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Composite" -intValue compositeAllSelected 1;
+}
+
+proc string compositeOptions()
+{
+	return " -allSelected " + (`optionVar -query compositeAllSelected`);
+}
+
+proc string compositeHelp()
+{
+	return "Composite";
+}
+
+proc string compositeAssembleCmd()
+{
+	return "composite" + compositeOptions();
+}
+
+global proc compositeSetup(string $parent, int $forceFactorySettings)
+{
+	compositeSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true compositeLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query compositeAllSelected` compositeAllCB;
+	setParent ..;
+}
+
+global proc compositeCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists compositeAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 compositeAllCB`);
+		optionVar -intValue compositeAllSelected $all;
+	}
+}
+
+global proc string performComposite(int $action)
+{
+	compositeSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = compositeAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return compositeOptions();
+}

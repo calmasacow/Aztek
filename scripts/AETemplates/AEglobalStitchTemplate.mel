@@ -1,0 +1,73 @@
+// Global-stitch page: the stitched inputs and the per-surface lock boxes.
+
+global proc AEglobalStitchLockSurfaceNew(string $inputSrfs, string $inputLock)
+{
+    string $parts[];
+    tokenize($inputSrfs, ".", $parts);
+    string $node = $parts[0];
+    string $surfaceAttr = $parts[1];
+    tokenize($inputLock, ".", $parts);
+    string $lockAttr = $parts[1];
+    string $nice = "Lock";
+    if (`objExists ($node + ".lockSurface")`)
+        $nice = `attributeName -nice ($node + ".lockSurface")`;
+
+    string $inputs[] = {};
+    if (`objExists $inputSrfs`)
+        $inputs = `listConnections -destination false -shapes true $inputSrfs`;
+    string $column = $surfaceAttr + "StitchColumn";
+    if (!`columnLayout -exists $column`)
+        columnLayout $column;
+    for ($i = 0; $i < size($inputs); $i += 2)
+    {
+        int $box = $i / 2;
+        string $name = $lockAttr + $box;
+        if (`checkBoxGrp -exists $name`)
+            deleteUI $name;
+        if ($i + 1 < size($inputs))
+            checkBoxGrp -label "" -numberOfCheckBoxes 2
+                -label1 ($nice + " " + ($i + 1)) -label2 ($nice + " " + ($i + 2)) $name;
+        else
+            checkBoxGrp -label "" -numberOfCheckBoxes 1
+                -label1 ($nice + " " + ($i + 1)) $name;
+        connectControl -index 2 $name ($inputLock + "[" + $i + "]");
+        if ($i + 1 < size($inputs))
+            connectControl -index 3 $name ($inputLock + "[" + ($i + 1) + "]");
+    }
+    setParent ..;
+}
+
+global proc AEglobalStitchLockSurfaceReplace(string $inputSrfs, string $inputLock)
+{
+    string $parts[];
+    tokenize($inputLock, ".", $parts);
+    string $lockAttr = $parts[1];
+    for ($i = 0; `checkBoxGrp -exists ($lockAttr + $i)`; $i++)
+        deleteUI ($lockAttr + $i);
+    AEglobalStitchLockSurfaceNew($inputSrfs, $inputLock);
+}
+
+global proc AEglobalStitchTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Global Stitch History" -collapse 0;
+        editorTemplate -callCustom "AEmultiInputNew \"Input Surface\"" "AEmultiInputReplace \"Input Surface\"" "inputSurface";
+        editorTemplate -addControl "stitchCorners";
+        editorTemplate -addControl "stitchEdges";
+        editorTemplate -addControl "stitchSmoothness";
+        editorTemplate -addControl "stitchPartialEdges";
+        editorTemplate -addControl "maxSeparation";
+        editorTemplate -addControl "modificationResistance";
+        editorTemplate -addControl "sampling";
+        editorTemplate -beginLayout "Lock Surfaces" -collapse 1;
+            editorTemplate -callCustom "AEglobalStitchLockSurfaceNew" "AEglobalStitchLockSurfaceReplace"
+                "inputSurface" "lockSurface";
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+    if (`exists AEabstractBaseCreateTemplate`)
+        AEabstractBaseCreateTemplate $nodeName;
+    for ($attr in {"topology", "updateSampling"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

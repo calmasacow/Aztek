@@ -1,0 +1,22 @@
+// panZoomProperties: the Pan/Zoom tool settings page.
+source getOptionBox;
+
+global proc panZoomProperties()
+{
+    string $parent = "";
+    if (`exists "toolPropertyWindow"`) $parent = `toolPropertyWindow -q -location`;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if ($parent != "") setParent $parent;
+    if (`columnLayout -exists panZoom`) deleteUI panZoom;
+    columnLayout panZoom;
+        frameLayout -collapsable true -collapse false -label ("Pan Zoom Settings") panZoomFrame;
+            columnLayout panZoomOptions;
+                floatSliderGrp -field true -label ("Zoom Scale")
+                    -min 0.01 -max 100 -value 1.0 zoomScale;
+                radioButtonGrp -nrb 2 -label ("Mode")
+                    -label1 ("Pan")
+                    -label2 ("Zoom") panZoomMode;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

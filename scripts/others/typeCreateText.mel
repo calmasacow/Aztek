@@ -1,0 +1,13 @@
+// typeCreateText: loads the Type plug-in and makes its text tool.
+
+global proc typeCreateText()
+{
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded "Type"`);
+	if (!$loaded)
+		return;
+	if (`exists typeInitPlugin`)
+		catchQuiet(`typeInitPlugin`);
+	catchQuiet(`python("import maya.app.type.typeToolSetup")`);
+	catchQuiet(`python("maya.app.type.typeToolSetup.createTypeTool()")`);
+}

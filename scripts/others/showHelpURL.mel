@@ -1,0 +1,9 @@
+// showHelpURL: retired; the help system opens its own pages now.
+
+global proc showHelpURL(string $URL)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("showHelpURL", "showHelpURL.mel");
+	else
+		warning "showHelpURL is obsolete.";
+}

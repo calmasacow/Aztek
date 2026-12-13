@@ -1,0 +1,57 @@
+// artSelectProperties: the paint selection tool's property page: brush, paint operations, stroke, pressure, attribute
+// maps and display rows.
+global proc artSelectProperties()
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true artSelect;
+
+    frameLayout -label "Brush" -collapsable true -collapse false artSelectBrushFrame;
+    if (`exists artisanCreateBrushFrame`)
+        catchQuiet(`artisanCreateBrushFrame "artSelectBrushFrame" $tool`);
+    else
+        catchQuiet(`floatSliderGrp -label "Brush Size" -minValue 0 -maxValue 10 -value 1 brushSizeSlider`);
+    setParent ..;
+
+    frameLayout -label "Paint Operations" -collapsable true -collapse false artSelectOperationFrame;
+    if (`exists artSelectCreateOperFrame`)
+        catchQuiet(`artSelectCreateOperFrame "artSelectOperationFrame" $tool`);
+    else {
+        catchQuiet(`optionMenuGrp -label "Operation" artSelectOperationMenu`);
+        catchQuiet(`menuItem -label "Select"`);
+        catchQuiet(`menuItem -label "Unselect"`);
+        catchQuiet(`menuItem -label "Toggle"`);
+    }
+    setParent ..;
+
+    frameLayout -label "Stroke" -collapsable true -collapse true artSelectStrokeFrame;
+    if (`exists artisanCreateStrokeFrame`)
+        catchQuiet(`artisanCreateStrokeFrame "artSelectStrokeFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Stylus Pressure" -collapsable true -collapse true artSelectPressureFrame;
+    if (`exists artisanCreatePressureFrame`)
+        catchQuiet(`artisanCreatePressureFrame "artSelectPressureFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Attribute Maps" -collapsable true -collapse true artSelectAttrMapFrame;
+    if (`exists artisanCreateAttrMapFrame`)
+        catchQuiet(`artisanCreateAttrMapFrame "artSelectAttrMapFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Display" -collapsable true -collapse true artSelectDisplayFrame;
+    if (`exists artisanCreateDisplayFrame`)
+        catchQuiet(`artisanCreateDisplayFrame "artSelectDisplayFrame" $tool`);
+    setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    if (`exists artSelectCallback`)
+        catchQuiet(`artSelectCallback "artSelectCtx"`);
+}

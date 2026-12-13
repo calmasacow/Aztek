@@ -1,0 +1,17 @@
+// AErelOverrideTemplate: Attribute Editor page.
+global proc AErelOverrideTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Override Properties" -collapse false;
+editorTemplate -label "Enabled" -addControl "enabled";
+editorTemplate -label "Multiply" -addControl "multiply";
+editorTemplate -label "Offset" -addControl "offset";
+editorTemplate -suppress "attribute";
+editorTemplate -endLayout;
+string $hidden1[] = {"parentList", "previous", "selfEnabled", "parentEnabled", "parentNumIsolatedChildren", "localRender"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

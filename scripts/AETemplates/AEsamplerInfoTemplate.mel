@@ -1,0 +1,16 @@
+// AEsamplerInfoTemplate: Attribute Editor page.
+global proc AEsamplerInfoTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Sampler Info Attr" -collapse 0;
+string $controls1[] = {"pointWorld", "pointObj", "pointCamera", "normalCamera", "uvCoord", "rayDirection", "tangentUCamera", "tangentVCamera", "pixelCenter", "facingRatio", "flippedNormal"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -suppress "matrixEyeToWorld";
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

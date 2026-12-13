@@ -1,0 +1,34 @@
+// AEvolumeNoiseTemplate: the volume noise page.
+
+global proc AEvolumeNoiseTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Volume Noise Attributes") -collapse 0;
+	editorTemplate -addControl "threshold";
+	editorTemplate -addControl "amplitude";
+	editorTemplate -addControl "ratio";
+	editorTemplate -addControl "frequencyRatio";
+	editorTemplate -addControl "depthMax";
+	editorTemplate -addControl "inflection";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "time";
+	editorTemplate -addControl "frequency";
+	editorTemplate -addControl "scale";
+	editorTemplate -addControl "origin";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "implode";
+	editorTemplate -addControl "implodeCenter";
+	editorTemplate -addControl "noiseType" "checkVTNoiseType";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "density";
+	editorTemplate -addControl "spottyness";
+	editorTemplate -addControl "sizeRand";
+	editorTemplate -addControl "randomness";
+	editorTemplate -addControl "falloff";
+	editorTemplate -addControl "numWaves";
+	editorTemplate -endLayout;
+	if (`exists AEtexture3dCommon`)
+		AEtexture3dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

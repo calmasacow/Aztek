@@ -1,0 +1,18 @@
+// Open an image in the user's image editor or viewer.
+
+global proc launchImageApp(string $fileName, int $sequence, int $editImage)
+{
+    string $editor = `optionVar -q "PhotoshopDir"`;
+    if (`match("*.[pP][sS][dD]", $fileName)` == "")
+        $editor = `optionVar -q "EditImageDir"`;
+    string $viewer = `optionVar -q "ViewImageDir"`;
+    if ($editImage && $editor != "")
+    {
+        system("open -a \"" + $editor + "\" \"" + $fileName + "\"");
+        return;
+    }
+    if ($viewer != "")
+        system("open -a \"" + $viewer + "\" \"" + $fileName + "\"");
+    else if (`exists launchImageViewer`)
+        launchImageViewer($sequence);
+}

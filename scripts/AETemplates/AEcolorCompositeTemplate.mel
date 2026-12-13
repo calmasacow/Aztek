@@ -1,0 +1,39 @@
+// AEcolorCompositeTemplate: the two colour inputs and the compositing operation.
+
+global proc AEcolorCompositeOperationNew(string $attr)
+{
+	columnLayout;
+	attrEnumOptionMenuGrp -label "Operation" -enumeratedItem 0 "Add" -enumeratedItem 1 "Subtract"
+		-enumeratedItem 2 "Mix" -enumeratedItem 3 "Multiply" -enumeratedItem 4 "Screen"
+		-enumeratedItem 5 "Overlay" -enumeratedItem 6 "Difference" -enumeratedItem 7 "Dodge"
+		-enumeratedItem 8 "Burn" operation;
+	setParent ..;
+	AEcolorCompositeOperationReplace($attr);
+}
+
+global proc AEcolorCompositeOperationReplace(string $attr)
+{
+	attrEnumOptionMenuGrp -e -at $attr operation;
+}
+
+global proc AEcolorCompositeTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Input Layers") -collapse 0;
+	editorTemplate -label "Color A" -addControl "colorA";
+	editorTemplate -label "Alpha A" -addControl "alphaA";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Color B" -addControl "colorB";
+	editorTemplate -label "Alpha B" -addControl "alphaB";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Layer Operation") -collapse 0;
+	editorTemplate -callCustom "AEcolorCompositeOperationNew" "AEcolorCompositeOperationReplace" "operation";
+	editorTemplate -addControl "factor";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "operation";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

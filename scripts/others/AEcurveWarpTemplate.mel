@@ -1,0 +1,65 @@
+// AEcurveWarpTemplate: the curve warp node page, with its input and aim curve controls.
+global proc CurveWarpCheckControls(string $nodeName)
+{
+    if (!`objExists $nodeName`) return;
+    int $aim = 0;
+    catchQuiet($aim = `getAttr ($nodeName + ".aimMode")`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "aimCurveMode" ($aim != 3)`);
+}
+
+global proc MASHcurveWarpSingleInputBuildQt(string $nodeName)
+{
+    string $parts[]; tokenize($nodeName, ".", $parts);
+    rowLayout -numberOfColumns 2 -columnWidth 2 250 inCurveLay;
+        text -width 105 -height 20 -label "Curve" -align "right";
+        text -label $parts[0] -align "left";
+    setParent ..;
+}
+
+global proc MASHcurveWarpInputUpdateQt(string $nodeName) {}
+
+global proc MASHcurveWarpAimCurveSingleInputBuildQt(string $nodeName)
+{
+    string $parts[]; tokenize($nodeName, ".", $parts);
+    rowLayout -numberOfColumns 2 -columnWidth 2 250 aimCurveLay;
+        text -width 105 -height 20 -label "Aim Curve" -align "right";
+        text -label $parts[0] -align "left";
+    setParent ..;
+}
+
+global proc MASHcurveWarpAimCurveInputUpdateQt(string $nodeName) {}
+
+global proc AEcurveWarpTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Curve Warp" -collapse false;
+            editorTemplate -callCustom "MASHcurveWarpSingleInputBuildQt" "MASHcurveWarpInputUpdateQt" "";
+            editorTemplate -suppress "inputCurve";
+            editorTemplate -callCustom "MASHcurveWarpAimCurveSingleInputBuildQt" "MASHcurveWarpAimCurveInputUpdateQt" "";
+            editorTemplate -addControl "aimMode" "CurveWarpCheckControls";
+            editorTemplate -addControl "aimCurveMode";
+            editorTemplate -addControl "alignmentMode";
+            editorTemplate -addControl "flipAxis";
+            editorTemplate -addControl "envelope";
+            editorTemplate -addControl "offset";
+            editorTemplate -addControl "extendCurve";
+            editorTemplate -addControl "keepLength";
+            editorTemplate -addControl "loopClosedCurves";
+            editorTemplate -addControl "samplingAccuracy";
+            editorTemplate -beginLayout "Mesh Scaling" -collapse true;
+                editorTemplate -addControl "lengthScale";
+                editorTemplate -addControl "maxScale";
+            editorTemplate -endLayout;
+            editorTemplate -beginLayout "Curve Rotation" -collapse true;
+                editorTemplate -addControl "rotation";
+                editorTemplate -addControl "twistRotation";
+            editorTemplate -endLayout;
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    editorTemplate -suppress "caching";
+    editorTemplate -suppress "nodeState";
+    editorTemplate -suppress "aimCurve";
+    editorTemplate -suppress "input";
+    editorTemplate -suppress "originalGeometry";
+}

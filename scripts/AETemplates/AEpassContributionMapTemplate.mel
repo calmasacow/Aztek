@@ -1,0 +1,37 @@
+// AEpassContributionMapTemplate: the pass contribution map page, whose only control is a shortcut to the
+// render settings' Passes tab.
+
+global proc AEpassContributionMapOptionsNew()
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	rowLayout -numberOfColumns 2;
+	text -label "";
+	button -label ("Open Render Settings")
+		-command "unifiedRenderGlobalsWindow; setCurrentTabInRenderGlobalsWindow(\"Passes\");"
+		renderSettingsButton;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEpassContributionMapOptionsReplace()
+{
+}
+
+global proc AEpassContributionMapTemplate(string $node)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Pass Contribution Map Options") -collapse 0;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "active";
+	editorTemplate -addSeparator;
+	editorTemplate -callCustom "AEpassContributionMapOptionsNew"
+		"AEpassContributionMapOptionsReplace";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($node);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

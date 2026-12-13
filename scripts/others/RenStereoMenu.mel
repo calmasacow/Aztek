@@ -1,0 +1,19 @@
+// RenStereoMenu: the stereo render menu. Aztek has no stereo plug-in, so the menu holds the rig creation and view rows
+// that act when the stereo commands are there and warn otherwise.
+global proc RenStereoMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Create Stereo Camera" -command "stereoCamera -createRig";
+    menuItem -label "Create Stereo HMD Camera" -command "stereoCamera -createHmdRig";
+    menuItem -label "Stereo Rig Display" -subMenu true;
+    menuItem -label "Show Left and Right Cameras" -command "stereoCamera -showRig true";
+    menuItem -label "Hide the Rig" -command "stereoCamera -showRig false";
+    setParent -menu ..;
+    menuItem -divider true;
+    menuItem -label "Stereo View" -command "stereoCamera -toggleStereoDrawMode";
+    menuItem -label "Stereo Display Options" -command "stereoCameraOptions";
+    setParent -menu ..;
+}

@@ -1,0 +1,86 @@
+// AEairFieldTemplate: the air field presets and spread rows.
+
+global proc AEairPresets(string $nodeName, int $whichPreset)
+{
+	if ($whichPreset == 1) {
+		setAttr ($nodeName + ".inheritVelocity") 0.0;
+		setAttr ($nodeName + ".speed") 0.5;
+		setAttr ($nodeName + ".magnitude") 5.0;
+		setAttr ($nodeName + ".inheritRotation") true;
+		setAttr ($nodeName + ".componentOnly") false;
+		setAttr ($nodeName + ".enableSpread") false;
+		setAttr ($nodeName + ".maxDistance") 20.0;
+	} else if ($whichPreset == 2) {
+		setAttr ($nodeName + ".inheritVelocity") 1.0;
+		setAttr ($nodeName + ".speed") 0.5;
+		setAttr ($nodeName + ".magnitude") 0.0;
+		setAttr ($nodeName + ".inheritRotation") false;
+		setAttr ($nodeName + ".componentOnly") true;
+		setAttr ($nodeName + ".enableSpread") false;
+		setAttr ($nodeName + ".maxDistance") 2.0;
+	} else if ($whichPreset == 3) {
+		setAttr ($nodeName + ".inheritVelocity") 1.0;
+		setAttr ($nodeName + ".speed") 0.5;
+		setAttr ($nodeName + ".magnitude") 5.0;
+		setAttr ($nodeName + ".inheritRotation") true;
+		setAttr ($nodeName + ".componentOnly") false;
+		setAttr ($nodeName + ".enableSpread") true;
+		setAttr ($nodeName + ".spread") 0.5;
+		setAttr ($nodeName + ".maxDistance") 20.0;
+	}
+}
+
+global proc AEairPresetsNew(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	catchQuiet(`setUITemplate -pst attributeEditorTemplate`);
+	rowLayout -numberOfColumns 4;
+		text -label "";
+		button -label "Wind" -command ("AEairPresets " + $parts[0] + " 1") dynAirPreset1;
+		button -label "Wake" -command ("AEairPresets " + $parts[0] + " 2") dynAirPreset2;
+		button -label "Fan" -command ("AEairPresets " + $parts[0] + " 3") dynAirPreset3;
+		setParent ..;
+	catchQuiet(`setUITemplate -ppt`);
+}
+
+global proc AEairPresetsReplace(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	if (`button -exists dynAirPreset1`) button -e -c ("AEairPresets " + $parts[0] + " 1") dynAirPreset1;
+	if (`button -exists dynAirPreset2`) button -e -c ("AEairPresets " + $parts[0] + " 2") dynAirPreset2;
+	if (`button -exists dynAirPreset3`) button -e -c ("AEairPresets " + $parts[0] + " 3") dynAirPreset3;
+}
+
+global proc checkEnableSpread(string $nodeName)
+{
+	int $enabled = `getAttr ($nodeName + ".enableSpread")`;
+	editorTemplate -dimControl $nodeName "spread" ($enabled == 0);
+}
+
+global proc AEairFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Predefined Settings");
+		editorTemplate -callCustom "AEairPresetsNew" "AEairPresetsReplace" "speed";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Air Field Attributes") -collapse 0;
+		if (`exists AEfieldCommon`) AEfieldCommon($nodeName);
+		editorTemplate -addControl "direction";
+		editorTemplate -addControl "speed";
+		editorTemplate -addControl "inheritVelocity";
+		editorTemplate -beginNoOptimize;
+		editorTemplate -addControl "inheritRotation";
+		editorTemplate -addControl "componentOnly";
+		editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Spread");
+		editorTemplate -addControl "enableSpread" "checkEnableSpread";
+		editorTemplate -addControl "spread";
+	editorTemplate -endLayout;
+	if (`exists AEfieldNoScroll`) AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

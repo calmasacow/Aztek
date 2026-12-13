@@ -1,0 +1,19 @@
+// Menu of the UV sets that the current UVs can be copied into.
+
+global proc buildCopyUVsToUVSetMenu(string $parentMenu, string $prefix,
+                                    int $hasStaticItems, string $inputObj)
+{
+    if (!`menu -exists $parentMenu`)
+        return;
+    setParent -menu $parentMenu;
+    if (!$hasStaticItems)
+        menu -edit -deleteAllItems $parentMenu;
+    string $sets[] = {};
+    if (`objExists $inputObj`)
+        $sets = `polyUVSet -query -allUVSets $inputObj`;
+    for ($set in $sets)
+    {
+        menuItem -label ($prefix + $set)
+            -command ("polyCopyUV -uvSetName " + $set + " " + $inputObj);
+    }
+}

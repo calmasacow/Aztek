@@ -1,0 +1,22 @@
+// getClipAbsState: whether a clip's channels are all relative (0), all absolute (1) or mixed (2).
+// Aztek's clip schedule keeps the relative state per clip but does not expose the per-clip query the
+// reference uses, so a clip is reported as mixed unless the host grows the query.
+
+global proc int getClipAbsState(string $clipName)
+{
+	string $scheduler = getClipScheduler($clipName);
+	if ($scheduler == "")
+		return 2;
+	int $index = getClipIndex($clipName, $scheduler);
+	if ($index < 0)
+		return 2;
+	int $relative = -1;
+	catchQuiet($relative = `clipSchedule $scheduler -clipIndex $index -query -allRelative`);
+	if ($relative == 1)
+		return 0;
+	int $absolute = -1;
+	catchQuiet($absolute = `clipSchedule $scheduler -clipIndex $index -query -allAbsolute`);
+	if ($absolute == 1)
+		return 1;
+	return 2;
+}

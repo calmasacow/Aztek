@@ -1,0 +1,123 @@
+// performTextureViewUVStatisticsHUDOptions: the UV Statistics HUD settings.
+source getOptionBox;
+
+proc uvsHUDsetOptionVars(int $force)
+{
+	optionVar -init $force -category "UV Editor.UV Statistics"
+		-iv texUVSttHUDUVShellCount 1 -iv texUVSttHUDOverlappingUVCount 1
+		-iv texUVSttHUDReversedUVCount 1 -iv texUVSttHUDPercentageOfUsedUVSpace 0
+		-fv texUVSttHUDUsedPercentageRangeMinU 0 -fv texUVSttHUDUsedPercentageRangeMaxU 1
+		-fv texUVSttHUDUsedPercentageRangeMinV 0 -fv texUVSttHUDUsedPercentageRangeMaxV 1;
+}
+
+global proc textureViewUVStatisticsHUDSetOptionVars(int $forceFactorySettings)
+{
+	uvsHUDsetOptionVars($forceFactorySettings);
+}
+
+global proc string textureViewUVStatisticsHUDOptionsUI()
+{
+	catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+	string $layout = `columnLayout -adjustableColumn true`;
+		frameLayout -collapsable false -label "Settings";
+			checkBoxGrp -vertical true -numberOfCheckBoxes 4 -label "Display"
+				-label1 "UV Shell Count" -label2 "Overlapping UV Count"
+				-label3 "Reversed UV Count" -label4 "Percentage Of Used UV Space"
+				texUVSttHUDSettingsCheckBoxGrp;
+			rowLayout -numberOfColumns 3 -columnWidth3 220 40 40 -columnAlign 1 "right"
+				-columnAttach 1 "both" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0;
+				text -label "U";
+				floatField -precision 2 -width 40 texUVSttHUDUsedPercentageRangeMinUField;
+				floatField -precision 2 -width 40 texUVSttHUDUsedPercentageRangeMaxUField;
+			setParent ..;
+			rowLayout -numberOfColumns 3 -columnWidth3 220 40 40 -columnAlign 1 "right"
+				-columnAttach 1 "both" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0;
+				text -label "V";
+				floatField -precision 2 -width 40 texUVSttHUDUsedPercentageRangeMinVField;
+				floatField -precision 2 -width 40 texUVSttHUDUsedPercentageRangeMaxVField;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	return $layout;
+}
+
+global proc textureViewUVStatisticsHUDOptions()
+{
+	if (`exists getOptionBox`) {
+		string $layout = `getOptionBox`;
+		setOptionBoxCommandName("TextureViewUVStatisticsHUD");
+		setParent $layout;
+		string $parent = textureViewUVStatisticsHUDOptionsUI();
+		setParent ..;
+		if (`exists getOptionBoxApplyAndCloseBtn`) button -e -command ("TextureViewUVStatisticsHUDCallback " + $parent + " 1; hideOptionBox;") `getOptionBoxApplyAndCloseBtn`;
+		if (`exists getOptionBoxApplyBtn`) button -e -command ("TextureViewUVStatisticsHUDCallback " + $parent + " 1") `getOptionBoxApplyBtn`;
+		if (`exists getOptionBoxResetBtn`) button -e -command ("TextureViewUVStatisticsHUDSetup " + $parent + " 1") `getOptionBoxResetBtn`;
+		if (`exists getOptionBoxSaveBtn`) button -e -command ("TextureViewUVStatisticsHUDCallback " + $parent + " 0; hideOptionBox;") `getOptionBoxSaveBtn`;
+		setOptionBoxTitle "UV Statistics HUD Options";
+		setOptionBoxHelpTag "TextureViewUVStatisticsHUD";
+		TextureViewUVStatisticsHUDSetup($parent, 0);
+		showOptionBox();
+		return;
+	}
+	if (`window -exists uvStatsHUDWin`) deleteUI uvStatsHUDWin;
+	window -title "UV Statistics HUD Options" uvStatsHUDWin;
+	string $parent = textureViewUVStatisticsHUDOptionsUI();
+	button -label "Apply" -command ("TextureViewUVStatisticsHUDCallback(\"" + $parent + "\", 1)");
+	TextureViewUVStatisticsHUDSetup($parent, 0);
+	showWindow uvStatsHUDWin;
+}
+
+global proc TextureViewUVStatisticsHUDCallback(string $parent, int $doIt)
+{
+	textureViewUVStatisticsHUDSetOptionVars(false);
+	setParent $parent;
+	if (`checkBoxGrp -q -exists texUVSttHUDSettingsCheckBoxGrp`) {
+		optionVar -iv texUVSttHUDUVShellCount (`checkBoxGrp -q -value1 texUVSttHUDSettingsCheckBoxGrp`);
+		optionVar -iv texUVSttHUDOverlappingUVCount (`checkBoxGrp -q -value2 texUVSttHUDSettingsCheckBoxGrp`);
+		optionVar -iv texUVSttHUDReversedUVCount (`checkBoxGrp -q -value3 texUVSttHUDSettingsCheckBoxGrp`);
+		optionVar -iv texUVSttHUDPercentageOfUsedUVSpace (`checkBoxGrp -q -value4 texUVSttHUDSettingsCheckBoxGrp`);
+	}
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMinUField`) optionVar -fv texUVSttHUDUsedPercentageRangeMinU `floatField -q -value texUVSttHUDUsedPercentageRangeMinUField`;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMaxUField`) optionVar -fv texUVSttHUDUsedPercentageRangeMaxU `floatField -q -value texUVSttHUDUsedPercentageRangeMaxUField`;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMinVField`) optionVar -fv texUVSttHUDUsedPercentageRangeMinV `floatField -q -value texUVSttHUDUsedPercentageRangeMinVField`;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMaxVField`) optionVar -fv texUVSttHUDUsedPercentageRangeMaxV `floatField -q -value texUVSttHUDUsedPercentageRangeMaxVField`;
+	if ($doIt) performTextureViewUVStatisticsHUDOptions 0;
+}
+
+global proc TextureViewUVStatisticsHUDSetup(string $parent, int $forceFactorySettings)
+{
+	textureViewUVStatisticsHUDSetOptionVars($forceFactorySettings);
+	setParent $parent;
+	if (`checkBoxGrp -q -exists texUVSttHUDSettingsCheckBoxGrp`)
+		checkBoxGrp -e -value1 `optionVar -q texUVSttHUDUVShellCount` -value2 `optionVar -q texUVSttHUDOverlappingUVCount` -value3 `optionVar -q texUVSttHUDReversedUVCount` -value4 `optionVar -q texUVSttHUDPercentageOfUsedUVSpace` texUVSttHUDSettingsCheckBoxGrp;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMinUField`) floatField -e -value `optionVar -q texUVSttHUDUsedPercentageRangeMinU` texUVSttHUDUsedPercentageRangeMinUField;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMaxUField`) floatField -e -value `optionVar -q texUVSttHUDUsedPercentageRangeMaxU` texUVSttHUDUsedPercentageRangeMaxUField;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMinVField`) floatField -e -value `optionVar -q texUVSttHUDUsedPercentageRangeMinV` texUVSttHUDUsedPercentageRangeMinVField;
+	if (`floatField -q -exists texUVSttHUDUsedPercentageRangeMaxVField`) floatField -e -value `optionVar -q texUVSttHUDUsedPercentageRangeMaxV` texUVSttHUDUsedPercentageRangeMaxVField;
+}
+
+proc string uvsHUDAssembleCmd()
+{
+	textureViewUVStatisticsHUDSetOptionVars(false);
+	string $panels[] = `getPanel -sty polyTexturePlacementPanel`;
+	string $cmd = "textureWindow -e -displayUVShellCountHUD " + `optionVar -q texUVSttHUDUVShellCount`
+		+ " -displayOverlappingUVCountHUD " + `optionVar -q texUVSttHUDOverlappingUVCount`
+		+ " -displayReversedUVCountHUD " + `optionVar -q texUVSttHUDReversedUVCount`
+		+ " -displayUsedPercentageHUD " + `optionVar -q texUVSttHUDPercentageOfUsedUVSpace`
+		+ " -usedPercentageHUDRange " + `optionVar -q texUVSttHUDUsedPercentageRangeMinU` + " "
+		+ `optionVar -q texUVSttHUDUsedPercentageRangeMinV` + " "
+		+ `optionVar -q texUVSttHUDUsedPercentageRangeMaxU` + " "
+		+ `optionVar -q texUVSttHUDUsedPercentageRangeMaxV`;
+	if (size($panels) > 0) $cmd += " " + $panels[0];
+	return $cmd;
+}
+
+global proc string performTextureViewUVStatisticsHUDOptions(int $action)
+{
+	string $cmd = "";
+	if ($action == 0) { $cmd = uvsHUDAssembleCmd(); eval($cmd); }
+	else if ($action == 1) textureViewUVStatisticsHUDOptions();
+	else if ($action == 2) $cmd = uvsHUDAssembleCmd();
+	return $cmd;
+}

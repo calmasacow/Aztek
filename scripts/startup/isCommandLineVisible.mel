@@ -1,0 +1,6 @@
+// Whether the command line is shown.
+
+global proc int isCommandLineVisible()
+{
+    return `isUIComponentVisible "Command Line"`;
+}

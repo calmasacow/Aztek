@@ -1,0 +1,13 @@
+// selectKeyRegionValues: the region key selection tool property values: its icon and common page.
+
+global proc selectKeyRegionValues(string $context)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($context, "dopeSheetSelect.png", "DopeSheetManip");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("selectKeyRegion");
+}

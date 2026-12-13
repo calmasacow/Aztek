@@ -1,0 +1,25 @@
+// Turn the selected rigid bodies active or passive.
+
+global proc int makeRigidActive(int $cmdType)
+{
+    string $selected[] = `ls -selection`;
+    int $changed = 0;
+    for ($object in $selected)
+    {
+        string $leaves[] = `ls -dag -leaf -showType $object`;
+        for ($i = 0; $i + 1 < size($leaves); $i += 2)
+        {
+            if ($leaves[$i + 1] != "rigidBody")
+                continue;
+            if (`exists rigidBody`)
+            {
+                if ($cmdType)
+                    rigidBody -edit -active $leaves[$i];
+                else
+                    rigidBody -edit -passive $leaves[$i];
+                $changed++;
+            }
+        }
+    }
+    return $changed;
+}

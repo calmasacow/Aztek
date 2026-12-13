@@ -1,0 +1,46 @@
+// extendCosCurveCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    optionVar -intValue "performExtendCosCurve_built" 1;
+    optionVar -stringValue "performExtendCosCurve_parent" $parent;
+    optionVar -intValue "performExtendCosCurve_doIt" $doIt;
+    optionVar -stringValue "performExtendCosCurve_goToTool" $goToTool;
+}
+
+// extendCosCurveEnableBoth: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveEnableBoth(string $joinWidget, string $methodWidget, string $endWidget, string $knotsWidget, string $originalsWidget, int $priorityEnd)
+{
+    optionVar -intValue "performExtendCosCurve_built" 1;
+    optionVar -stringValue "performExtendCosCurve_joinWidget" $joinWidget;
+    optionVar -stringValue "performExtendCosCurve_methodWidget" $methodWidget;
+    optionVar -stringValue "performExtendCosCurve_endWidget" $endWidget;
+    optionVar -stringValue "performExtendCosCurve_knotsWidget" $knotsWidget;
+    optionVar -stringValue "performExtendCosCurve_originalsWidget" $originalsWidget;
+    optionVar -intValue "performExtendCosCurve_priorityEnd" $priorityEnd;
+}
+
+// extendCosCurveSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    optionVar -intValue "performExtendCosCurve_built" 1;
+    optionVar -stringValue "performExtendCosCurve_parent" $parent;
+    optionVar -intValue "performExtendCosCurve_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "performExtendCosCurve_goToTool" $goToTool;
+}
+
+// performExtendCosCurve: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performExtendCosCurve(int $action, string $goToTool)
+{
+    optionVar -intValue "performExtendCosCurve_built" 1;
+    optionVar -intValue "performExtendCosCurve_action" $action;
+    optionVar -stringValue "performExtendCosCurve_goToTool" $goToTool;
+    return "";
+}

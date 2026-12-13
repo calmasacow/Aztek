@@ -1,0 +1,5 @@
+// AEsoftModInclude: includes the weight filter rows for a soft modification.
+global proc AEsoftModInclude(string $nodeName)
+{
+    if (`exists AEweightGeometryFilterTemplate`) AEweightGeometryFilterTemplate $nodeName;
+}

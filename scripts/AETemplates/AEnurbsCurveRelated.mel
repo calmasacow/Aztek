@@ -1,0 +1,39 @@
+// AEnurbsCurveRelated: a NURBS curve, the nodes the navigator reaches and any follicle and hair system on it.
+
+proc int aecIsThere(string $name, string $list[])
+{
+	string $one;
+	for ($one in $list)
+		if ($one == $name)
+			return 1;
+	return 0;
+}
+
+global proc string[] AEnurbsCurveRelated(string $node)
+{
+	string $related[];
+	$related[0] = $node;
+	string $navigated[];
+	catchQuiet($navigated = `defaultNavigation -relatedNodes -destination $node`);
+	string $preferred = "";
+	catchQuiet($preferred = `defaultNavigation -down -destination $node`);
+	string $one;
+	for ($one in $navigated)
+		if (!aecIsThere($one, $related))
+			$related[size($related)] = $one;
+	string $plugs[] = `listConnections -source true -destination true -shapes true $node`;
+	for ($one in $plugs) {
+		if (`nodeType $one` == "follicle") {
+			if (!aecIsThere($one, $related))
+				$related[size($related)] = $one;
+			string $hair = "";
+			catchQuiet($hair = `destinationNodeNameFromConnection ($one + ".outHair")`);
+			if ($hair != "" && !aecIsThere($hair, $related))
+				$related[size($related)] = $hair;
+			break;
+		}
+	}
+	if ($preferred != "" && !aecIsThere($preferred, $related))
+		$related[size($related)] = $preferred;
+	return $related;
+}

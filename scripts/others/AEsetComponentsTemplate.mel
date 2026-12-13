@@ -1,0 +1,23 @@
+// AEsetComponentsTemplate: the set-component page and its selection button.
+
+global proc sc_setSelectionToInputCompnents(string $attr)
+{
+	setAttr -type "componentList" $attr 2 "f[10]" "f[20]";
+}
+
+global proc sc_aeLayout(string $attr)
+{
+	button -c ("sc_setSelectionToInputCompnents(\"" + $attr + "\")") -label "Set Selection" sc_setSelectionButtonAE;
+}
+
+global proc sc_aeLayoutReplace(string $attr)
+{
+}
+
+global proc AEsetComponentsTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -callCustom "sc_aeLayout" "sc_aeLayoutReplace" "inputComponents";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

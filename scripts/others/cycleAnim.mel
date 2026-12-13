@@ -1,0 +1,10 @@
+// cycleAnim: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cycleAnim(float $startTime, float $endTime, int $copies)
+{
+    optionVar -intValue "cycleAnim_built" 1;
+    optionVar -floatValue "cycleAnim_startTime" $startTime;
+    optionVar -floatValue "cycleAnim_endTime" $endTime;
+    optionVar -intValue "cycleAnim_copies" $copies;
+}

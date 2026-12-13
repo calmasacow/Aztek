@@ -1,0 +1,142 @@
+// uvTkBuildUnfoldOptions: the UV Toolkit unfold and straighten options.
+
+global proc string uvTkBuildUnfoldOptions(string $parentForm)
+{
+	global int $gUVTkTwinBtnWth;
+	global int $gUVTkTwinBtnHgt;
+	if ($gUVTkTwinBtnWth <= 0) $gUVTkTwinBtnWth = 160;
+	if ($gUVTkTwinBtnHgt <= 0) $gUVTkTwinBtnHgt = 26;
+
+	uvTkSetUnfoldOptionVars(0);
+	string $layout = `frameLayout -p $parentForm -collapsable true -collapse true -lv false`;
+	string $form = `formLayout`;
+
+	string $labels[] = {"Optimize", "Optimize Tool", "Unfold UV", "Unfold Tool", "Unfold Along", "Straighten UVs", "Straighten Shell"};
+	string $commands[] = {"performPolyOptimizeUV 0",
+		"Unfold3DContext -e -optimize -i1 \"UV_Optimize_BrushLarge.png\" texUnfoldUVContext;setToolTo texUnfoldUVContext;",
+		"UnfoldUV",
+		"Unfold3DContext -e -unfold -i1 \"UV_Unfold_BrushLarge.png\" texUnfoldUVContext;setToolTo texUnfoldUVContext;",
+		"uvTkDoUnfoldAlong(0)", "uvTkDoStraightenUVs", "uvTkDoStraightenShell"};
+	string $shiftCommands[] = {"performPolyOptimizeUV 1",
+		"Unfold3DContext -e -optimize -i1 \"UV_Optimize_BrushLarge.png\" texUnfoldUVContext;setToolTo texUnfoldUVContext;toolPropertyWindow;",
+		"UnfoldUVOptions",
+		"Unfold3DContext -e -unfold -i1 \"UV_Unfold_BrushLarge.png\" texUnfoldUVContext;setToolTo texUnfoldUVContext;toolPropertyWindow;",
+		"", "", ""};
+	string $images[] = {"polyOptimizeUV.png", "optimizeUVTool.png", "polyUnfoldUV.png", "unfoldUVTool.png",
+		"polyUnfoldUV.png", "polyStraightenUV.png", "polyStraightenUVShell.png"};
+	string $buttons[] = {"OptimizeUVBtn", "OptimizeUVToolBtn", "UnfoldUVBtn", "UnfoldUVToolBtn",
+		"UnfoldUVAlongBtn", "StraightenUVBtn", "StraightenUVShellBtn"};
+
+	for (int $i = 0; $i < size($labels); $i++) {
+		if ($shiftCommands[$i] != "")
+			$commands[$i] = "if(`getModifiers`%2){" + $shiftCommands[$i] + ";}else{evalDeferred\"" + $commands[$i] + "\";}";
+		iconTextButton -p $form -flat false -st "iconAndTextHorizontal"
+			-w $gUVTkTwinBtnWth -h $gUVTkTwinBtnHgt -i $images[$i] -l $labels[$i]
+			-c $commands[$i] -rpt 1 $buttons[$i];
+	}
+
+	iconTextRadioCollection uvTkUnfoldDirectionCollection;
+	iconTextRadioButton -ebg 1 -nbg 0 -st "textOnly" -label "U"
+		-w ($gUVTkTwinBtnWth / 4) -h $gUVTkTwinBtnHgt
+		-onc "optionVar -intValue uvTkUnfoldDirection 2" uvTkUnfoldAlongUBtn;
+	iconTextRadioButton -ebg 1 -nbg 0 -st "textOnly" -label "V"
+		-w ($gUVTkTwinBtnWth / 4) -h $gUVTkTwinBtnHgt
+		-onc "optionVar -intValue uvTkUnfoldDirection 1" uvTkUnfoldAlongVBtn;
+	floatField -w ($gUVTkTwinBtnWth / 2) -h $gUVTkTwinBtnHgt
+		-cc "uvTkUpdateStraightenTolerance" -pre 2 uvTkStraightenUVToleranceField;
+
+	iconTextCheckBox -p $form -ebg 1 -st "textOnly"
+		-w ($gUVTkTwinBtnWth / 4) -h $gUVTkTwinBtnHgt -l "Straighten U"
+		-onc "uvTkToggleStraightenDirection(\"U\", 1);" -ofc "uvTkToggleStraightenDirection(\"U\", 0);"
+		uvTkStraightenUBtn;
+	iconTextCheckBox -p $form -ebg 1 -st "textOnly"
+		-w ($gUVTkTwinBtnWth / 4) -h $gUVTkTwinBtnHgt -l "Straighten V"
+		-onc "uvTkToggleStraightenDirection(\"V\", 1);" -ofc "uvTkToggleStraightenDirection(\"V\", 0);"
+		uvTkStraightenVBtn;
+
+	formLayout -e
+		-af $buttons[0] top 5 -af $buttons[0] left 5
+		-af $buttons[1] top 5 -ac $buttons[1] left 1 $buttons[0]
+		-ac $buttons[2] top 1 $buttons[0] -af $buttons[2] left 5
+		-ac $buttons[3] top 1 $buttons[0] -ac $buttons[3] left 1 $buttons[2]
+		-ac $buttons[4] top 1 $buttons[3] -af $buttons[4] left 5
+		-ac uvTkUnfoldAlongUBtn top 1 $buttons[3] -ac uvTkUnfoldAlongUBtn left 1 $buttons[4]
+		-ac uvTkUnfoldAlongVBtn top 1 $buttons[3] -ac uvTkUnfoldAlongVBtn left 1 uvTkUnfoldAlongUBtn
+		-ac $buttons[5] top 5 $buttons[4] -af $buttons[5] left 5
+		-ac $buttons[6] top 1 $buttons[5] -af $buttons[6] left 5 -af $buttons[6] bottom 5
+		-ac uvTkStraightenUVToleranceField top 5 $buttons[4] -ac uvTkStraightenUVToleranceField left 1 $buttons[5]
+		-ac uvTkStraightenUBtn top 5 $buttons[4] -ac uvTkStraightenUBtn left 1 uvTkStraightenUVToleranceField
+		-ac uvTkStraightenVBtn top 5 $buttons[4] -ac uvTkStraightenVBtn left 1 uvTkStraightenUBtn
+		$form;
+	setParent ..;
+	setParent ..;
+	uvTkUpdateUnfoldOptions();
+	return $layout;
+}
+
+global proc uvTkSetUnfoldOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "UV Editor.Unfold"
+		-iv uvTkUnfoldDirection 2
+		-fv uvTkStraightenTolerance 30
+		-iv uvTkStraightenDirection 0;
+}
+
+global proc uvTkUpdateUnfoldOptions()
+{
+	uvTkSetUnfoldOptionVars(0);
+	int $direction = `optionVar -q uvTkUnfoldDirection`;
+	if ($direction == 2 && `iconTextRadioButton -q -exists uvTkUnfoldAlongUBtn`)
+		iconTextRadioButton -e -select uvTkUnfoldAlongUBtn;
+	if ($direction == 1 && `iconTextRadioButton -q -exists uvTkUnfoldAlongVBtn`)
+		iconTextRadioButton -e -select uvTkUnfoldAlongVBtn;
+	if (`floatField -q -exists uvTkStraightenUVToleranceField`)
+		floatField -e -v `optionVar -q uvTkStraightenTolerance` uvTkStraightenUVToleranceField;
+	int $straight = `optionVar -q uvTkStraightenDirection`;
+	if (`iconTextCheckBox -q -exists uvTkStraightenUBtn`)
+		iconTextCheckBox -e -v ($straight == 0 || $straight == 1) uvTkStraightenUBtn;
+	if (`iconTextCheckBox -q -exists uvTkStraightenVBtn`)
+		iconTextCheckBox -e -v ($straight == 0 || $straight == 2) uvTkStraightenVBtn;
+}
+
+global proc uvTkToggleStraightenDirection(string $direction, int $status)
+{
+	if ($status) optionVar -iv uvTkStraightenDirection 0;
+	else optionVar -iv uvTkStraightenDirection ($direction == "U" ? 2 : 1);
+	uvTkUpdateUnfoldOptions();
+}
+
+global proc uvTkUpdateStraightenTolerance()
+{
+	if (`floatField -q -exists uvTkStraightenUVToleranceField`)
+		optionVar -fv uvTkStraightenTolerance `floatField -q -v uvTkStraightenUVToleranceField`;
+}
+
+global proc uvTkDoUnfoldAlong(int $direction)
+{
+	if ($direction != 1 && $direction != 2) $direction = `optionVar -q uvTkUnfoldDirection`;
+	string $selection[] = `ls -sl`;
+	string $uvs[] = `polyListComponentConversion -tuv $selection`;
+	if (size($uvs) == 0) return;
+	string $command = "unfold -i 5000 -ss 0.001 -gb 0 -gmb 0.5 -pub 0 -ps 0 -oa " + $direction + " -us off";
+	for ($uv in $uvs) $command += " " + $uv;
+	evalEcho($command);
+}
+
+global proc uvTkDoStraightenUVs()
+{
+	uvTkSetUnfoldOptionVars(0);
+	uvTkUpdateStraightenTolerance();
+	int $direction = `optionVar -q uvTkStraightenDirection`;
+	float $tolerance = `optionVar -q uvTkStraightenTolerance`;
+	string $command = "texStraightenUVs -angle " + $tolerance;
+	if ($direction == 1) $command += " -u 1 -v 0";
+	else if ($direction == 2) $command += " -u 0 -v 1";
+	else $command += " -u 1 -v 1";
+	evalEcho($command);
+}
+
+global proc uvTkDoStraightenShell()
+{
+	evalEcho("texStraightenShell");
+}

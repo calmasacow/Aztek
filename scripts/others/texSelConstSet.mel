@@ -1,0 +1,16 @@
+// texSelConstSet: put the UV editor's selection constraint into one named state.
+global string $gPrevTexSelConsType = "off";
+
+global proc texSelConstSet(string $selType)
+{
+    if ($selType != "off") $gPrevTexSelConsType = $selType;
+    int $border = 0; int $uv = 0; int $loop = 0; int $ring = 0; int $shell = 0; int $face = 0;
+    if ($selType == "geometryBorder") $border = 1;
+    else if ($selType == "textureBorder") $shell = 1;
+    else if ($selType == "uvEdgeLoop") $loop = 1;
+    else if ($selType == "uvEdgeRing") $ring = 1;
+    else if ($selType == "uvShell") $uv = 1;
+    else if ($selType == "backFacing") $face = 2;
+    else if ($selType == "frontFacing") $face = 1;
+    catchQuiet(`polySelectConstraint -bo $border -uv $uv -ulp $loop -urp $ring -ubs $shell -ufo $face -m 1`);
+}

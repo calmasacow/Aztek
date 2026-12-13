@@ -1,0 +1,13 @@
+// File menu items for the hypergraph editor.
+
+global proc buildHypergraphFilePopupMenuItems(string $editor, string $menu, string $filePath)
+{
+    if (!`menu -exists $menu`)
+        return;
+    setParent -menu $menu;
+    menuItem -label "New" -command ("hyperGraph -edit -new " + $editor);
+    menuItem -label "Open" -command ("hyperGraph -edit -open " + $editor);
+    menuItem -label "Save" -command ("hyperGraph -edit -save " + $editor);
+    menuItem -divider true;
+    menuItem -label "Import" -command ("hyperGraph -edit -import \"" + $filePath + "\" " + $editor);
+}

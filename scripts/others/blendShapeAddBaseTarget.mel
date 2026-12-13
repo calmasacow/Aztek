@@ -1,0 +1,31 @@
+// Add a target that is a copy of the current base shape.
+
+proc int bsMultiIndexForTarget(string $bs, int $weight)
+{
+    if (!`objExists $bs` || !`attributeQuery -exists -node $bs inputTarget`)
+        return -1;
+    int $count = `getAttr -size ($bs + ".inputTarget[0].inputTargetGroup")`;
+    for ($i = 0; $i < $count; $i++)
+        if (`connectionInfo -sourceFromDestination ($bs + ".w[" + $i + "]")` == "")
+            return $i;
+    return -1;
+}
+
+global proc blendShapeAddBaseTarget(string $bsNode)
+{
+    if (`nodeType $bsNode` != "blendShape")
+    {
+        error "The base target must be added to a blendShape node.";
+        return;
+    }
+    string $selected[] = `ls -selection -transforms`;
+    if (size($selected) != 1)
+    {
+        error "Select exactly one base shape.";
+        return;
+    }
+    string $copy[] = `duplicate $selected[0]`;
+    if (size($copy) == 0)
+        return;
+    blendShape -edit -target $selected[0] 0 $copy[0] 1 $bsNode;
+}

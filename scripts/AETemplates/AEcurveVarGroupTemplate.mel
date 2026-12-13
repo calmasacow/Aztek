@@ -1,0 +1,9 @@
+// AEcurveVarGroupTemplate: Attribute Editor page.
+global proc AEcurveVarGroupTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -suppress "create";
+if (`exists AEbaseGeometryVarGroupTemplate`) AEbaseGeometryVarGroupTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

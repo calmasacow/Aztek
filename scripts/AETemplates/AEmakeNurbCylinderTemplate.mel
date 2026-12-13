@@ -1,0 +1,10 @@
+// AEmakeNurbCylinderTemplate: the Attribute Editor page of the AEmakeNurbCylinderTemplate node, built from the shared page helper.
+global proc AEmakeNurbCylinderTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Cylinder History", 0);
+	AEtCall("AErevolvedPrimitiveCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AErevolvedPrimitiveInclude", $nodeName);
+	AEtEndPage();
+}

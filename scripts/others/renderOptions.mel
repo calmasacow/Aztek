@@ -1,0 +1,16 @@
+// renderOptions: opens the current renderer's render options.
+
+global proc renderOptions()
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = "";
+	catchQuiet($renderer = currentRenderer());
+	string $procedure = "";
+	catchQuiet($procedure = `renderer -query -renderOptionsProcedure $renderer`);
+	if ($procedure == "") {
+		warning ("The renderer " + $renderer + " has no render options.");
+		return;
+	}
+	catchQuiet(`eval($procedure)`);
+}

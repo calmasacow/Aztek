@@ -1,0 +1,25 @@
+// Center the pivot of a reference group and place its locator there.
+
+global proc centerReferencePivot(string $refNode)
+{
+    if (!`objExists $refNode`)
+        return;
+    string $nodes[] = `listConnections ($refNode + ".associatedNode")`;
+    if (size($nodes) == 0)
+    {
+        select -clear;
+        return;
+    }
+    string $group = $nodes[0];
+    select -replace $group;
+    catch(`xform -centerPivot $group`);
+    if (size($nodes) > 1)
+    {
+        string $locators[] = `listRelatives -type locator $nodes[1]`;
+        if (size($locators) > 0)
+        {
+            float $pivot[] = `xform -q -rotatePivot $group`;
+            catch(`xform -absolute -translation $pivot[0] $pivot[1] $pivot[2] ($locators[0])`);
+        }
+    }
+}

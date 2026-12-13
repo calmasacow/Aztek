@@ -1,0 +1,22 @@
+// getMayaPanelTypes: the panel types the panel menus offer, scripted or built in, with obsolete and
+// retired ones left out.
+
+global proc string[] getMayaPanelTypes(int $isScripted)
+{
+	string $types[];
+	if ($isScripted)
+		$types = `getPanel -allScriptedTypes`;
+	else
+		$types = `getPanel -allTypes`;
+
+	string $result[];
+	for ($type in $types) {
+		if ($type == "hyperPanel" || $type == "dynRelEdPanel" || $type == "lightListPanel"
+			|| $type == "rendRelPanel" || $type == "hardwareRenderPanel" || $type == "devicePanel")
+			continue;
+		if (`scriptedPanelType -query -exists $type` && `scriptedPanelType -query -obsolete $type`)
+			continue;
+		$result[size($result)] = $type;
+	}
+	return $result;
+}

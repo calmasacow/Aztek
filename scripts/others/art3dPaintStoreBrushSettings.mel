@@ -1,0 +1,33 @@
+// art3dPaintStoreBrushSettings: remembers the default brush a paint, smear or blur mode uses, so the mode can be put back
+// after another one changed the brush.
+global proc art3dPaintStoreBrushSettings()
+{
+    global string $gArt3dPaintLastPaintBrush;
+    global string $gArt3dPaintLastBlurBrush;
+    global string $gArt3dPaintLastSmearBrush;
+    global string $gArt3dPaintLastPaintBrushName;
+    global string $gArt3dPaintLastBlurBrushName;
+    global string $gArt3dPaintLastSmearBrushName;
+    string $brush = "";
+    catchQuiet($brush = `getDefaultBrush`);
+    int $mode = 0;
+    catchQuiet($mode = `getAttr ($brush + ".brushType")`);
+    if ($mode == 0 || $mode == 4 || $mode == 5) {
+        art3dPaintCheckDefaultBrush("Paint");
+        if ($brush != "")
+            $gArt3dPaintLastPaintBrushName = $brush;
+        optionVar -stringValue art3dPaintStoredBrushPaint $brush;
+    } else if ($mode == 1) {
+        art3dPaintCheckDefaultBrush("Smear");
+        if ($brush != "")
+            $gArt3dPaintLastSmearBrushName = $brush;
+        optionVar -stringValue art3dPaintStoredBrushSmear $brush;
+    } else if ($mode == 2) {
+        art3dPaintCheckDefaultBrush("Blur");
+        if ($brush != "")
+            $gArt3dPaintLastBlurBrushName = $brush;
+        optionVar -stringValue art3dPaintStoredBrushBlur $brush;
+    } else {
+        error "art3dPaintStoreBrushSettings: the current brush type cannot be saved.";
+    }
+}

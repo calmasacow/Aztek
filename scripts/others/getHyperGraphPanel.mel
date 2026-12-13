@@ -1,0 +1,30 @@
+// getHyperGraphPanel: an existing hypergraph panel of the wanted view, or a new one, following the
+// OpenHyperGraphMode preference.
+
+global proc string getHyperGraphPanel(string $type)
+{
+	if ($type != "DAG" && $type != "DG") {
+		warning "The hypergraph view type is DAG or DG; using DAG.";
+		$type = "DAG";
+	}
+	string $mode = $type + "OpenHyperGraphMode";
+	if (!`optionVar -exists $mode`) {
+		optionVar -intValue $mode 0;
+	}
+	if (`optionVar -query $mode` == 0) {
+		string $panels[] = `getPanel -scriptType hyperGraphPanel`;
+		for ($panel in $panels) {
+			if ($panel == "")
+				continue;
+			string $editor = $panel + "HyperGraphEd";
+			int $graphType = 0;
+			catchQuiet($graphType = `hyperGraph -query -graphType $editor`);
+			if ($graphType == $type)
+				return $panel;
+		}
+	}
+	string $label = hyperGraphGenerateNewPanelLabel($type);
+	string $panel = "";
+	catchQuiet($panel = `scriptedPanel -label $label -type hyperGraphPanel -unParent`);
+	return $panel;
+}

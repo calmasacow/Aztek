@@ -1,0 +1,7 @@
+// AEimplicitBoxInclude: the implicit shape tail of a box page.
+
+global proc AEimplicitBoxInclude(string $nodeName)
+{
+	if (`exists AEimplicitShapeTemplate`)
+		AEimplicitShapeTemplate($nodeName);
+}

@@ -1,0 +1,11 @@
+// Whether one target is visible.
+
+global proc int blendShapeTargetIsVisible(string $bsdName, int $targetIndex)
+{
+    if (!`blendShapeIsVisible($bsdName)`)
+        return 0;
+    string $attr = $bsdName + ".targetVisibility[" + $targetIndex + "]";
+    if (!`objExists $attr` || !`getAttr $attr`)
+        return 0;
+    return `getAttr ($bsdName + ".targetParentVisibility[" + $targetIndex + "]")`;
+}

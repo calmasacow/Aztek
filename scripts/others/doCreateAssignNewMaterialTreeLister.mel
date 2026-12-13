@@ -1,0 +1,12 @@
+// doCreateAssignNewMaterialTreeLister: opens the create-and-assign material tree on the given item.
+global proc doCreateAssignNewMaterialTreeLister(string $item)
+{
+    if (!`exists createAssignNewMaterialTreeLister`) {
+        if (`exists buildShaderMenus`)
+            catchQuiet(`source buildShaderMenus`);
+    }
+    if (`exists createAssignNewMaterialTreeLister`)
+        catchQuiet(`createAssignNewMaterialTreeLister $item`);
+    else
+        warning "The create-and-assign material tree is not available.";
+}

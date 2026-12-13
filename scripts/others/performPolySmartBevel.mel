@@ -1,0 +1,129 @@
+// performPolySmartBevel: the Smart Bevel option box. Its settings choose the width, segments, depth and filters, and
+// the box builds a polySmartBevel call.
+
+proc performPolySmartBevel_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.SmartBevel"
+        -fv polySmartBevelWidth 0.2 -iv polySmartBevelSegments 1 -fv polySmartBevelDepth 0.5
+        -iv polySmartBevelSelectedEdgesOn 1 -iv polySmartBevelHardEdgesOn 0
+        -iv polySmartBevelFilterAngleOn 0 -fv polySmartBevelFilterAngle 30.0
+        -iv polySmartBevelSetPerimeterHard 0 -fv polySmartBevelSmoothingThreshold 30.0
+        -iv polySmartBevelAutoWidthOn 1 -iv polySmartBevelAlongEdgeSequenceSmoothing 1;
+}
+
+global proc performPolySmartBevelSetup(string $parent, int $forceFactorySettings)
+{
+    performPolySmartBevel_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query polySmartBevelWidth` smartBevelWidthField;
+    intFieldGrp -edit -value1 `optionVar -query polySmartBevelSegments` smartBevelSegmentsField;
+    floatFieldGrp -edit -value1 `optionVar -query polySmartBevelDepth` smartBevelDepthField;
+    checkBoxGrp -edit -value1 `optionVar -query polySmartBevelSelectedEdgesOn` smartBevelSelectedBox;
+    checkBoxGrp -edit -value1 `optionVar -query polySmartBevelHardEdgesOn` smartBevelHardBox;
+    checkBoxGrp -edit -value1 `optionVar -query polySmartBevelFilterAngleOn` smartBevelFilterAngleBox;
+    floatFieldGrp -edit -value1 `optionVar -query polySmartBevelFilterAngle` smartBevelFilterAngleField;
+    checkBoxGrp -edit -value1 `optionVar -query polySmartBevelAutoWidthOn` smartBevelAutoWidthBox;
+    checkBoxGrp -edit -value1 `optionVar -query polySmartBevelAlongEdgeSequenceSmoothing` smartBevelSequenceBox;
+    polySmartBevelAutoWidthChanged();
+}
+
+global proc polySmartBevelAngleChanged()
+{
+    int $on = `checkBoxGrp -query -value1 smartBevelFilterAngleBox`;
+    if (`floatFieldGrp -exists smartBevelFilterAngleField`)
+        floatFieldGrp -edit -enable $on smartBevelFilterAngleField;
+}
+
+global proc polySmartBevelAutoWidthChanged()
+{
+    int $on = `checkBoxGrp -query -value1 smartBevelAutoWidthBox`;
+    if (`floatFieldGrp -exists smartBevelWidthField`)
+        floatFieldGrp -edit -enable (!$on) smartBevelWidthField;
+}
+
+global proc performPolySmartBevelCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -floatValue polySmartBevelWidth `floatFieldGrp -query -value1 smartBevelWidthField`;
+    optionVar -intValue polySmartBevelSegments `intFieldGrp -query -value1 smartBevelSegmentsField`;
+    optionVar -floatValue polySmartBevelDepth `floatFieldGrp -query -value1 smartBevelDepthField`;
+    optionVar -intValue polySmartBevelSelectedEdgesOn `checkBoxGrp -query -value1 smartBevelSelectedBox`;
+    optionVar -intValue polySmartBevelHardEdgesOn `checkBoxGrp -query -value1 smartBevelHardBox`;
+    optionVar -intValue polySmartBevelFilterAngleOn `checkBoxGrp -query -value1 smartBevelFilterAngleBox`;
+    optionVar -floatValue polySmartBevelFilterAngle `floatFieldGrp -query -value1 smartBevelFilterAngleField`;
+    optionVar -intValue polySmartBevelAutoWidthOn `checkBoxGrp -query -value1 smartBevelAutoWidthBox`;
+    optionVar -intValue polySmartBevelAlongEdgeSequenceSmoothing `checkBoxGrp -query -value1 smartBevelSequenceBox`;
+    if ($doIt) {
+        performPolySmartBevel 0;
+        addToRecentCommandQueue "performPolySmartBevel 0" "SmartBevel";
+    }
+}
+
+proc string performPolySmartBevel_command()
+{
+    performPolySmartBevel_options(0);
+    return "polySmartBevel"
+        + " -width " + `optionVar -query polySmartBevelWidth`
+        + " -segments " + `optionVar -query polySmartBevelSegments`
+        + " -depth " + `optionVar -query polySmartBevelDepth`
+        + " -filterEdgesBySelection " + `optionVar -query polySmartBevelSelectedEdgesOn`
+        + " -filterHardEdges " + `optionVar -query polySmartBevelHardEdgesOn`
+        + " -filterEdgesByAngle " + `optionVar -query polySmartBevelFilterAngleOn`
+        + " -filterAngle " + `optionVar -query polySmartBevelFilterAngle`
+        + " -setPerimeterHard " + `optionVar -query polySmartBevelSetPerimeterHard`
+        + " -smoothingThreshold " + `optionVar -query polySmartBevelSmoothingThreshold`
+        + " -alongEdgeSequenceSmoothing " + `optionVar -query polySmartBevelAlongEdgeSequenceSmoothing`
+        + " -constructionHistory " + `constructionHistory -query -toggle` + ";";
+}
+
+proc performPolySmartBevel_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("polySmartBevel");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true smartBevelOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Auto width" -changeCommand "polySmartBevelAutoWidthChanged"
+        smartBevelAutoWidthBox;
+    floatFieldGrp -numberOfFields 1 -label "Width" smartBevelWidthField;
+    intFieldGrp -numberOfFields 1 -label "Segments" smartBevelSegmentsField;
+    floatFieldGrp -numberOfFields 1 -label "Depth" smartBevelDepthField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Filter by selected edges" smartBevelSelectedBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Filter hard edges" smartBevelHardBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Filter by angle" -changeCommand "polySmartBevelAngleChanged"
+        smartBevelFilterAngleBox;
+    floatFieldGrp -numberOfFields 1 -label "Angle" smartBevelFilterAngleField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Along edge sequence smoothing" smartBevelSequenceBox;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Bevel" -command ("performPolySmartBevelCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolySmartBevelCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolySmartBevelSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Smart Bevel Options");
+    setOptionBoxHelpTag("PolySmartBevel");
+    eval("performPolySmartBevelSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 bevels, 1 opens the option box, 2 only returns the command.
+global proc string performPolySmartBevel(int $option)
+{
+    string $cmd = "";
+    switch ($option) {
+        case 0:
+            $cmd = `performPolySmartBevel_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performPolySmartBevel_UI();
+            break;
+        case 2:
+            $cmd = `performPolySmartBevel_command`;
+            break;
+    }
+    return $cmd;
+}

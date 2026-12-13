@@ -1,0 +1,9 @@
+// mpBirailHistoryLink: retired; the Birail history is edited through its node now.
+
+global proc mpBirailHistoryLink(string $parent, string $node)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("mpBirailHistoryLink", "mpBirailHistoryLink.mel");
+	else
+		warning "mpBirailHistoryLink is obsolete.";
+}

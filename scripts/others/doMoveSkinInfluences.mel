@@ -1,0 +1,24 @@
+// doMoveSkinInfluences: moves the named influences on each skin cluster to the origin, so their weights can be painted
+// from a new position.
+global proc doMoveSkinInfluences(string $clusters[], string $influences[])
+{
+    if (size($clusters) == 0) {
+        error "There are no skin clusters to move influences on.";
+        return;
+    }
+    int $found = 0;
+    for ($cluster in $clusters) {
+        string $existing[] = `skinCluster -query -influence $cluster`;
+        string $command = "skinPercent";
+        for ($influence in $influences) {
+            if (stringArrayFind($influence, 0, $existing) == -1)
+                continue;
+            $command += " -transformMoveWeights " + $influence;
+            $found = 1;
+        }
+        if ($command != "skinPercent")
+            catchQuiet(`eval($command + " " + $cluster)`);
+    }
+    if (!$found)
+        error "None of the selected objects is an influence of the clusters.";
+}

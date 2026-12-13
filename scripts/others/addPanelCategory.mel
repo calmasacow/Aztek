@@ -1,0 +1,18 @@
+// addPanelCategory: registers a panel category and the command that fills it. The three parallel arrays are the list.
+global proc int addPanelCategory(string $name, string $insertAfter, string $cmd)
+{
+    global string $gCategoryName[];
+    global string $gCategoryInsertAfter[];
+    global string $gCategoryCmd[];
+    for ($existing in $gCategoryName) {
+        if ($existing == $name) {
+            error ("The panel category \"" + $name + "\" is already defined.");
+            return 0;
+        }
+    }
+    int $at = size($gCategoryName);
+    $gCategoryName[$at] = $name;
+    $gCategoryInsertAfter[$at] = $insertAfter;
+    $gCategoryCmd[$at] = $cmd;
+    return 1;
+}

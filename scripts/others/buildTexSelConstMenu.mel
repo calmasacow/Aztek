@@ -1,0 +1,15 @@
+// Constrain-to menu for the texture selection tool.
+
+global proc buildTexSelConstMenu(string $theMenu)
+{
+    if (!`menu -exists $theMenu`)
+        return;
+    setParent -menu $theMenu;
+    menu -edit -deleteAllItems $theMenu;
+    string $modes[] = {"off", "backFacing", "frontFacing", "geometryBorder",
+                       "textureBorder", "uvEdgeLoop", "uvEdgeRing", "uvShell"};
+    string $labels[] = {"Off", "Back Facing", "Front Facing", "Geometry Borders",
+                        "Texture Borders", "UV Edge Loop", "UV Edge Ring", "UV Shell"};
+    for ($i = 0; $i < size($modes); $i++)
+        menuItem -label $labels[$i] -command ("texSelConstSet \"" + $modes[$i] + "\"");
+}

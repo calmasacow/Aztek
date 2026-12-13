@@ -1,0 +1,38 @@
+// Cap the selected open NURBS surfaces with a revolved surface.
+
+proc string capDummyCurve(string $parent)
+{
+    string $curve = `createNode nurbsCurve -parent $parent`;
+    if ($curve == "")
+        return "";
+    setAttr ($curve + ".visibility") false;
+    return $curve;
+}
+
+proc string capSurface(string $maker, string $curve, string $parent)
+{
+    if (!`objExists $maker` || !`objExists $curve`)
+        return "";
+    string $revolve = `createNode revolve -parent $parent`;
+    connectAttr ($curve + ".local") ($revolve + ".inputCurve");
+    connectAttr ($maker + ".p") ($revolve + ".point");
+    connectAttr ($maker + ".ax") ($revolve + ".axis");
+    return $revolve;
+}
+
+global proc capNurbsPrimitive()
+{
+    string $surfaces[] = `ls -selection -type nurbsSurface`;
+    if (size($surfaces) == 0)
+        return;
+    for ($surface in $surfaces)
+    {
+        int $form = `getAttr ($surface + ".formU")`;
+        if ($form != 0)
+            continue;
+        string $parent = `listRelatives -parent $surface`;
+        string $curve = capDummyCurve($parent[0]);
+        if ($curve != "")
+            capSurface($surface, $curve, $parent[0]);
+    }
+}

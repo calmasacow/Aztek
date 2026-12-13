@@ -1,0 +1,108 @@
+// Alembic import option box: remembers the merge and file options, then runs
+// the import with the current selection or a chosen file.
+
+proc _alembicImportDefaults(int $factory)
+{
+    optionVar -init $factory
+        -iv Alembic_importAddMergeSelection 1
+        -iv Alembic_importConnectOrReparent 1
+        -iv Alembic_importCreateIfNotFound 0
+        -iv Alembic_importDebug 0
+        -sv Alembic_importFileContent ""
+        -iv Alembic_importFitTimeRange 0
+        -iv Alembic_importInsertUnderCurrentSelection 0
+        -iv Alembic_importRemoveIfNoUpdate 1
+        -iv Alembic_importSetCurrentTimeToStartFrame 0;
+}
+
+global proc string[] captureAlembicImportOptionVars(int $version, int $mode)
+{
+    _alembicImportDefaults(0);
+    string $values[] = {
+        `optionVar -q Alembic_importFileContent`,
+        `optionVar -q Alembic_importAddMergeSelection`,
+        `optionVar -q Alembic_importConnectOrReparent`,
+        `optionVar -q Alembic_importCreateIfNotFound`,
+        `optionVar -q Alembic_importDebug`,
+        `optionVar -q Alembic_importFitTimeRange`,
+        `optionVar -q Alembic_importInsertUnderCurrentSelection`,
+        `optionVar -q Alembic_importRemoveIfNoUpdate`,
+        `optionVar -q Alembic_importSetCurrentTimeToStartFrame`
+    };
+    return $values;
+}
+
+global proc Alembic_importSetup(string $parent, int $forceFactorySettings)
+{
+    _alembicImportDefaults($forceFactorySettings);
+    setParent $parent;
+    if (`columnLayout -exists alembicImportColumn`)
+        deleteUI alembicImportColumn;
+    columnLayout alembicImportColumn;
+        textFieldGrp -label "File" -text (`optionVar -q Alembic_importFileContent`)
+            -columnWidth2 80 260 alembicImportFile;
+        checkBoxGrp -numberOfCheckBoxes 2 -label1 "Merge" -label2 "Connect"
+            -value1 (`optionVar -q Alembic_importAddMergeSelection`)
+            -value2 (`optionVar -q Alembic_importConnectOrReparent`) alembicImportMerge;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Create If Missing"
+            -value1 (`optionVar -q Alembic_importCreateIfNotFound`) alembicImportCreate;
+        checkBoxGrp -numberOfCheckBoxes 2 -label1 "Fit Range" -label2 "Insert Under Selection"
+            -value1 (`optionVar -q Alembic_importFitTimeRange`)
+            -value2 (`optionVar -q Alembic_importInsertUnderCurrentSelection`) alembicImportRange;
+    setParent ..;
+}
+
+global proc Alembic_importFileContentChanged(string $parent)
+{
+    if (`textFieldGrp -exists alembicImportFile`)
+        optionVar -sv Alembic_importFileContent (`textFieldGrp -q -text alembicImportFile`);
+}
+
+global proc Alembic_importAddMergeSelectionChanged(string $parent)
+{
+    if (`checkBoxGrp -exists alembicImportMerge`)
+    {
+        optionVar -iv Alembic_importAddMergeSelection (`checkBoxGrp -q -v1 alembicImportMerge`);
+        optionVar -iv Alembic_importConnectOrReparent (`checkBoxGrp -q -v2 alembicImportMerge`);
+    }
+}
+
+global proc Alembic_importFileOptionsUICreate(string $parent)
+{
+    Alembic_importSetup($parent, 0);
+}
+
+global proc Alembic_importFileOptionsUIInit(string $parent, string $filter)
+{
+    Alembic_importFileContentChanged($parent);
+}
+
+global proc Alembic_importFileOptionsUICommit(string $parent)
+{
+    Alembic_importFileContentChanged($parent);
+    Alembic_importAddMergeSelectionChanged($parent);
+}
+
+global proc Alembic_importCallback(string $parent, int $doIt)
+{
+    Alembic_importFileOptionsUICommit($parent);
+    if ($doIt)
+        performAlembicImport(0, 1);
+}
+
+global proc string performAlembicImport(int $action, int $mode)
+{
+    _alembicImportDefaults(0);
+    string $path = `optionVar -q Alembic_importFileContent`;
+    if ($path == "" || !`filetest -e $path`)
+        return $path;
+    string $result = $path;
+    if (`exists AbcImport`)
+    {
+        if (!catch($result = `AbcImport -mode "import" $path`))
+            return $result;
+    }
+    if (`exists file` && !catch($result = `file -import -type "Alembic" $path`))
+        return $result;
+    return $path;
+}

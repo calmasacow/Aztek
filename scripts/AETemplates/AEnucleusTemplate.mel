@@ -1,0 +1,77 @@
+// AEnucleusTemplate: the nucleus solver page: gravity and wind, the ground plane, the solver and its time and
+// scale settings, with the inherited transform rows limited to the transform rows themselves.
+
+global proc AEnucleusUpdateUsePlane(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".usePlane")` != 0;
+	for ($attr in {"planeOrigin", "planeNormal", "planeBounce", "planeFriction", "planeStickiness"})
+		editorTemplate -dimControl $nodeName $attr (!$on);
+}
+
+// A titled layout whose rows are the ones named, read from a space-separated list.
+proc nucleusLayout(string $title, int $collapse, string $rows)
+{
+	editorTemplate -beginLayout $title -collapse $collapse;
+	for ($attr in stringToStringArray($rows, " "))
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+}
+
+global proc AEnucleusTemplate(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "enable";
+	editorTemplate -addControl "visibility";
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+
+	editorTemplate -beginLayout "Gravity and Wind" -collapse 0;
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"gravity", "gravityDirection"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"airDensity", "windSpeed", "windDirection", "windNoise"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Ground Plane" -collapse 0;
+	editorTemplate -label "Use Plane" -addControl "usePlane" "AEnucleusUpdateUsePlane";
+	for ($attr in {"planeOrigin", "planeNormal", "planeBounce", "planeFriction", "planeStickiness"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Solver Attributes" -collapse 0;
+	for ($attr in {"subSteps", "maxCollisionIterations", "collisionLayerRange", "timingOutput", "useTransform"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+
+	nucleusLayout("Time Attributes", 1, "currentTime startFrame frameJumpLimit");
+	nucleusLayout("Scale Attributes", 1, "timeScale spaceScale");
+	nucleusLayout("Node Behavior", 0, "caching frozen nodeState");
+
+	for ($attr in {"inputActive", "inputPassive", "inputCurrent", "inputActiveStart", "inputPassiveStart",
+		"inputStart", "outputObjects", "drag", "dragOffset", "numAirEffectIterations", "lift", "maxIterations",
+		"crossoverCheck", "numPlaneCollisionIterations", "numObjectCollisionSubcycles",
+		"numObjectCollisionIterations", "numIterations", "numSubcycles", "collisionDrag", "collisionFlag",
+		"selfCollisionFlag", "trappedCheck", "mentalRayControls", "renderLayerInfo", "useObjectColor",
+		"objectColor", "objectColorRGB", "rotatePivot", "rotatePivotTranslate", "scalePivot",
+		"scalePivotTranslate", "minTransLimit", "maxTransLimit", "minRotLimit", "maxRotLimit", "minScaleLimit",
+		"maxScaleLimit", "displayHandle", "displayRotatePivot", "displayScalePivot", "displayLocalAxis",
+		"dynamics", "showManipDefault", "geometry", "instObjGroups", "selectHandle", "minTransLimitEnable",
+		"minRotLimitEnable", "minScaleLimitEnable", "maxTransLimitEnable", "maxRotLimitEnable",
+		"maxScaleLimitEnable", "renderInfo", "template", "lodVisibility", "intermediateObject", "drawOverride",
+		"ghosting", "ghostingMode", "ghostCustomSteps", "ghostFrames", "ghostColorPre", "ghostColorPost",
+		"ghostAlphaRange", "ghostDriver"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+
+	if (`exists AEcontainerNodeSuppress`)
+		AEcontainerNodeSuppress($nodeName);
+}

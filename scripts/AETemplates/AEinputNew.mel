@@ -1,0 +1,40 @@
+// AEinputNew: the custom control that names the node connected to an input attribute, with a way to open it.
+// The new callback builds one row; the replace callback refreshes the name after the connection changes.
+
+global proc AEinputReplace(string $attributeUIName, string $input)
+{
+	string $connections[] = `listConnections -plugs true $input`;
+	string $source = "";
+	if (size($connections) > 0)
+		$source = $connections[0];
+	string $parts[];
+	tokenize($source, ".", $parts);
+	string $node = "";
+	if (size($parts) > 0)
+		$node = $parts[0];
+	if (`exists text`)
+		text -edit -label $attributeUIName inputName;
+	if (`exists textField`)
+		textField -edit -text $node inputConnected;
+	if (`exists symbolButton`) {
+		int $enable = 0;
+		if ($node != "")
+			$enable = 1;
+		symbolButton -edit -enable $enable goToConnectedInput;
+	}
+}
+
+global proc AEinputNew(string $attributeUIName, string $input)
+{
+	if (`exists rowLayout`)
+		rowLayout -nc 3;
+	if (`exists text`)
+		text -label $attributeUIName inputName;
+	if (`exists textField`)
+		textField -editable 0 inputConnected;
+	if (`exists symbolButton`)
+		symbolButton -enable 0 goToConnectedInput;
+	if (`exists setParent`)
+		setParent ..;
+	AEinputReplace($attributeUIName, $input);
+}

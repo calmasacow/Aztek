@@ -1,0 +1,31 @@
+// ModCurvesMenu: the curve creation tools and the curve operations that follow them.
+
+global proc ModCurvesMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -label "CV Curve Tool" -command "if (`exists setToolTo`) setToolTo curveContextCV;";
+	menuItem -label "CV Curve Tool Options" -command "if (`exists setToolTo`) { setToolTo curveContextCV; toolPropertyWindow; }";
+	menuItem -label "EP Curve Tool" -command "if (`exists setToolTo`) setToolTo curveContextEP;";
+	menuItem -label "EP Curve Tool Options" -command "if (`exists setToolTo`) { setToolTo curveContextEP; toolPropertyWindow; }";
+	menuItem -label "Pencil Curve Tool" -command "if (`exists setToolTo`) setToolTo pencilContext;";
+	menuItem -label "Pencil Curve Tool Options" -command "if (`exists setToolTo`) { setToolTo pencilContext; toolPropertyWindow; }";
+	menuItem -divider true;
+	menuItem -label "Three Point Circular Arc" -command "if (`exists setToolTo`) setToolTo threePointArcContext;";
+	menuItem -label "Three Point Arc Options" -command "if (`exists setToolTo`) { setToolTo threePointArcContext; toolPropertyWindow; }";
+	menuItem -label "Two Point Circular Arc" -command "if (`exists setToolTo`) setToolTo twoPointArcContext;";
+	menuItem -label "Two Point Arc Options" -command "if (`exists setToolTo`) { setToolTo twoPointArcContext; toolPropertyWindow; }";
+	menuItem -divider true;
+	menuItem -label "Offset Curve" -command "if (`exists performOffsetCurve`) performOffsetCurve 0;";
+	menuItem -label "Offset Curve Options" -command "if (`exists performOffsetCurve`) performOffsetCurve 1;";
+	menuItem -label "Offset Curve On Surface" -command "if (`exists performOffsetCos`) performOffsetCos 0;";
+	menuItem -label "Offset Curve On Surface Options" -command "if (`exists performOffsetCos`) performOffsetCos 1;";
+	menuItem -label "Fillet Curve" -command "if (`exists performFilletCurve`) performFilletCurve 0;";
+	menuItem -label "Fillet Curve Options" -command "if (`exists performFilletCurve`) performFilletCurve 1;";
+	menuItem -divider true;
+	menuItem -label "Duplicate Curves" -command "if (`exists performDuplicateCurve`) performDuplicateCurve 0;";
+	menuItem -label "Duplicate Curves Options" -command "if (`exists performDuplicateCurve`) performDuplicateCurve 1;";
+	menuItem -label "Fit B-Spline" -command "if (`exists performFitBspline`) performFitBspline 0;";
+	menuItem -label "Fit B-Spline Options" -command "if (`exists performFitBspline`) performFitBspline 1;";
+}

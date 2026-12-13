@@ -1,0 +1,19 @@
+// AEblackHoleControl: the matte opacity rows every surface shader page shares. In black hole mode the
+// opacity value has nothing to set.
+
+global proc AEblackHoleDimControl(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $mode = `getAttr ($nodeName + ".matteOpacityMode")`;
+	int $blackHole = $mode == 0;
+	editorTemplate -dimControl $nodeName "matteOpacity" $blackHole;
+}
+
+global proc AEblackHoleControl(string $nodeName)
+{
+	editorTemplate -beginLayout "Matte Opacity";
+	editorTemplate -addControl "matteOpacityMode" "AEblackHoleDimControl";
+	editorTemplate -addControl "matteOpacity";
+	editorTemplate -endLayout;
+}

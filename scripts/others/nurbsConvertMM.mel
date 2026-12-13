@@ -1,0 +1,20 @@
+// nurbsConvertMM: the marking menu for converting and growing a NURBS control-vertex selection.
+
+global proc nurbsConvertMM(string $parent)
+{
+	if (!`popupMenu -query -exists $parent`)
+		return;
+	popupMenu -edit -deleteAllItems $parent;
+	setParent -menu $parent;
+	menuItem -label "Shrink CV Selection" -command "nurbsSelect -ss 1" -radialPosition "NW"
+		-annotation "Shrink the selected control vertices";
+	menuItem -label "Selected Surface Border" -command "performSelectNurbsBorder 0" -radialPosition "SE"
+		-annotation "Select every control vertex on the surface border";
+	menuItem -label "Select CV Selection Boundary" -command "nurbsSelect -bs" -radialPosition "SW"
+		-annotation "Select the boundary of the control-vertex selection";
+	menuItem -label "Grow CV Selection" -command "nurbsSelect -gs 1" -radialPosition "NE"
+		-annotation "Grow the selected control vertices";
+	menuItem -label "Surface Border Option Box" -command "performSelectNurbsBorder 1"
+		-annotation "Select the surface border and show its options";
+	setParent -menu ..;
+}

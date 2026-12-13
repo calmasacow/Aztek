@@ -1,0 +1,43 @@
+// doCutClipArgList: copies the selected clips and then removes them from their scheduler. A clip on a cache blend has no
+// clipboard, so those stop the cut.
+global proc doCutClipArgList(string $version, string $args[])
+{
+    string $clips[];
+    if ($version >= 2 && size($args) > 1 && $args[1] != "")
+        $clips[0] = $args[1];
+    else
+        catchQuiet($clips = `ls -type "clip" -selection`);
+    string $blends[];
+    catchQuiet($blends = `ls -type "cacheBlend" -selection`);
+    if (size($blends) > 0) {
+        error "Clips on cache blends cannot be cut.";
+        return;
+    }
+    if (size($clips) == 0) {
+        error "Select the clips to cut.";
+        return;
+    }
+    string $scheduler = "";
+    for ($clip in $clips) {
+        string $found = "";
+        catchQuiet($found = `listConnections -type "clipScheduler" $clip`);
+        if ($scheduler == "")
+            $scheduler = $found;
+        else if ($found != $scheduler) {
+            error "All the clips must be in one scheduler to cut them.";
+            return;
+        }
+    }
+    string $copy = ($version >= 2 && size($args) > 1 && $args[1] != "")
+        ? ("doCopyClipArgList 2 {\"" + $args[1] + "\"}")
+        : "doCopyClipArgList 1 { }";
+    int $failed = catch(`eval $copy`);
+    if ($failed)
+        return;
+    for ($clip in $clips) {
+        string $index = "";
+        catchQuiet($index = `getAttr ($clip + ".clipIndex")`);
+        if ($index != "")
+            catchQuiet(`eval("clipSchedule -remove -clipIndex " + $index + " " + $scheduler)`);
+    }
+}

@@ -1,0 +1,10 @@
+// paintAttrOnObjectCleanup: run and clear the pending 3D-paint cleanup command once the paint callback has gone.
+global proc paintAttrOnObjectCleanup()
+{
+    global string $gPaintAttrOnObjCleanupCmd;
+    if (!`exists "paintAttrOnObjCleanupCallback"`)
+        return;
+    if (size($gPaintAttrOnObjCleanupCmd) > 0)
+        eval $gPaintAttrOnObjCleanupCmd;
+    $gPaintAttrOnObjCleanupCmd = "";
+}

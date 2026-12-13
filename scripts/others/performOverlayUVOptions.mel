@@ -1,0 +1,206 @@
+// performOverlayUVOptions: UV Editor > View > Color Shade Options. It sets the UV overlay's colour mode, seed, alpha and
+// front/back colours on the texture window.
+
+proc string overlayTexturePanel()
+{
+    string $panels[] = `getPanel -type "polyTexturePlacementPanel"`;
+    if (size($panels))
+        return $panels[0];
+    string $all[] = `getPanel -all`;
+    for ($panel in $all) {
+        string $kind = "";
+        catchQuiet($kind = `scriptedPanel -query -type $panel`);
+        if ($kind == "polyTexturePlacementPanel")
+            return $panel;
+    }
+    return "";
+}
+
+proc string overlayUVCommand()
+{
+    string $panel = `overlayTexturePanel`;
+    if ($panel == "")
+        error "Color Shade Options: no UV Texture Editor is open.";
+
+    int $mode = 1;
+    if (`radioButtonGrp -exists uvShadeColorMode`)
+        $mode = `radioButtonGrp -query -select uvShadeColorMode`;
+    int $seed = 1;
+    if (`intSliderGrp -exists uvShadeMultiColorSeed`)
+        $seed = `intSliderGrp -query -value uvShadeMultiColorSeed`;
+    float $alpha = 0.25;
+    if (`floatSliderGrp -exists uvShadeMultiColorAlpha`)
+        $alpha = `floatSliderGrp -query -value uvShadeMultiColorAlpha`;
+    float $front[] = {0.0, 0.0, 1.0};
+    if (`colorSliderGrp -exists uvShadeFrontColor`)
+        $front = `colorSliderGrp -query -rgb uvShadeFrontColor`;
+    float $frontAlpha = 0.25;
+    if (`floatSliderGrp -exists uvShadeFrontAlpha`)
+        $frontAlpha = `floatSliderGrp -query -value uvShadeFrontAlpha`;
+    float $back[] = {1.0, 0.0, 0.0};
+    if (`colorSliderGrp -exists uvShadeBackColor`)
+        $back = `colorSliderGrp -query -rgb uvShadeBackColor`;
+    float $backAlpha = 0.25;
+    if (`floatSliderGrp -exists uvShadeBackAlpha`)
+        $backAlpha = `floatSliderGrp -query -value uvShadeBackAlpha`;
+    int $in3d = 1;
+    if (`checkBoxGrp -exists uvShadeIn3dViewport`)
+        $in3d = `checkBoxGrp -query -value1 uvShadeIn3dViewport`;
+    int $onTop = 1;
+    if (`checkBoxGrp -exists uvShadeActiveSelectionOnTop`)
+        $onTop = `checkBoxGrp -query -value1 uvShadeActiveSelectionOnTop`;
+
+    return "textureWindow -edit -solidMapPerShell " + (2 - $mode)
+        + " -solidMapColorSeed " + $seed + " -multiColorAlpha " + $alpha
+        + " -frontFacingColor " + $front[0] + " " + $front[1] + " " + $front[2] + " " + $frontAlpha
+        + " -backFacingColor " + $back[0] + " " + $back[1] + " " + $back[2] + " " + $backAlpha
+        + " -solidMap3dView " + $in3d + " -activeSelectionOnTop " + $onTop + " " + $panel;
+}
+
+global proc mapShadeOptionsCallback(string $parent, int $doIt)
+{
+    if ($doIt) {
+        string $cmd = `overlayUVCommand`;
+        catchQuiet(`eval $cmd`);
+    }
+    mapShadeOptionsRefresh($parent);
+}
+
+global proc mapShadeOptionsRefresh(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $panel = `overlayTexturePanel`;
+    if ($panel == "")
+        return;
+
+    int $mode = 0;
+    catchQuiet($mode = `textureWindow -query -solidMapPerShell $panel`);
+    if (`radioButtonGrp -exists uvShadeColorMode`)
+        radioButtonGrp -edit -select (2 - $mode) uvShadeColorMode;
+    if (`intSliderGrp -exists uvShadeMultiColorSeed`) {
+        int $seed = 1;
+        catchQuiet($seed = `textureWindow -query -solidMapColorSeed $panel`);
+        intSliderGrp -edit -enable $mode -value $seed uvShadeMultiColorSeed;
+    }
+    if (`floatSliderGrp -exists uvShadeMultiColorAlpha`) {
+        float $alpha = 0.25;
+        catchQuiet($alpha = `textureWindow -query -multiColorAlpha $panel`);
+        floatSliderGrp -edit -enable $mode -value $alpha uvShadeMultiColorAlpha;
+    }
+    if (`colorSliderGrp -exists uvShadeFrontColor`) {
+        float $front[] = {0.0, 0.0, 1.0};
+        catchQuiet($front = `textureWindow -query -frontFacingColor $panel`);
+        if (size($front) >= 3)
+            colorSliderGrp -edit -enable (!$mode) -rgb $front[0] $front[1] $front[2] uvShadeFrontColor;
+        if (size($front) >= 4 && `floatSliderGrp -exists uvShadeFrontAlpha`)
+            floatSliderGrp -edit -enable (!$mode) -value $front[3] uvShadeFrontAlpha;
+    }
+    if (`colorSliderGrp -exists uvShadeBackColor`) {
+        float $back[] = {1.0, 0.0, 0.0};
+        catchQuiet($back = `textureWindow -query -backFacingColor $panel`);
+        if (size($back) >= 3)
+            colorSliderGrp -edit -enable (!$mode) -rgb $back[0] $back[1] $back[2] uvShadeBackColor;
+        if (size($back) >= 4 && `floatSliderGrp -exists uvShadeBackAlpha`)
+            floatSliderGrp -edit -enable (!$mode) -value $back[3] uvShadeBackAlpha;
+    }
+    if (`checkBoxGrp -exists uvShadeIn3dViewport`) {
+        int $in3d = 1;
+        catchQuiet($in3d = `textureWindow -query -solidMap3dView $panel`);
+        checkBoxGrp -edit -value1 $in3d uvShadeIn3dViewport;
+    }
+    if (`checkBoxGrp -exists uvShadeActiveSelectionOnTop`) {
+        int $onTop = 1;
+        catchQuiet($onTop = `textureWindow -query -activeSelectionOnTop $panel`);
+        checkBoxGrp -edit -value1 $onTop uvShadeActiveSelectionOnTop;
+    }
+}
+
+global proc mapShadeOptionsSetup(string $parent, int $forceFactorySettings)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $panel = `overlayTexturePanel`;
+    if ($forceFactorySettings && $panel != "") {
+        catchQuiet(`textureWindow -edit -solidMapPerShell 0 -solidMapColorSeed 1 -multiColorAlpha 0.25
+            -frontFacingColor 0.0 0.0 1.0 0.25 -backFacingColor 1.0 0.0 0.0 0.25
+            -solidMap3dView 1 -activeSelectionOnTop 1 $panel`);
+    }
+    mapShadeOptionsCallback($parent, false);
+}
+
+global proc mapShaderColorModePresets()
+{
+    if (!`radioButtonGrp -exists uvShadeColorMode`)
+        return;
+    int $frontBack = `radioButtonGrp -query -select uvShadeColorMode` - 1;
+    if (`colorSliderGrp -exists uvShadeFrontColor`)
+        colorSliderGrp -edit -enable $frontBack uvShadeFrontColor;
+    if (`floatSliderGrp -exists uvShadeFrontAlpha`)
+        floatSliderGrp -edit -enable $frontBack uvShadeFrontAlpha;
+    if (`colorSliderGrp -exists uvShadeBackColor`)
+        colorSliderGrp -edit -enable $frontBack uvShadeBackColor;
+    if (`floatSliderGrp -exists uvShadeBackAlpha`)
+        floatSliderGrp -edit -enable $frontBack uvShadeBackAlpha;
+    if (`intSliderGrp -exists uvShadeMultiColorSeed`)
+        intSliderGrp -edit -enable (!$frontBack) uvShadeMultiColorSeed;
+    if (`floatSliderGrp -exists uvShadeMultiColorAlpha`)
+        floatSliderGrp -edit -enable (!$frontBack) uvShadeMultiColorAlpha;
+}
+
+proc overlayUVOptionsUI()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("mapShadeOptions");
+    setUITemplate -pushTemplate OptionBoxTemplate;
+    tabLayout -tabsVisible false -scrollable true;
+    string $parent = `columnLayout -adjustableColumn true`;
+
+    frameLayout -collapsable true -collapse false -label "Color Settings" texShadeSettingFrame;
+        columnLayout textureSmudgeDeformOptions;
+            separator -style "none";
+            radioButtonGrp -numberOfRadioButtons 2 -vertical true -label "Color mode"
+                -label1 "Multi Color" -label2 "Front/Back Facing"
+                -changeCommand "mapShaderColorModePresets" uvShadeColorMode;
+            intSliderGrp -label "UV shade multi color seed" -minValue 1 -maxValue 100
+                -fieldMaxValue 10000 uvShadeMultiColorSeed;
+            floatSliderGrp -label "UV shade multi color alpha" uvShadeMultiColorAlpha;
+            colorSliderGrp -label "UV shade front color" uvShadeFrontColor;
+            floatSliderGrp -label "UV shade front alpha" uvShadeFrontAlpha;
+            colorSliderGrp -label "UV shade back color" uvShadeBackColor;
+            floatSliderGrp -label "UV shade back alpha" uvShadeBackAlpha;
+        setParent ..;
+    setParent ..;
+    frameLayout -label "Display Settings" -collapsable true -collapse false;
+        columnLayout;
+            separator -style "none";
+            checkBoxGrp -label1 "UV shade in 3d viewport" -numberOfCheckBoxes 1 uvShadeIn3dViewport;
+            checkBoxGrp -label1 "UV shade active selection on top" -numberOfCheckBoxes 1 uvShadeActiveSelectionOnTop;
+        setParent ..;
+    setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+
+    button -edit -command ("mapShadeOptionsCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("mapShadeOptionsCallback \"" + $parent + "\" 1; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("mapShadeOptionsSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Color Shade Options");
+    setOptionBoxHelpTag("UVOverlay");
+    mapShadeOptionsSetup($parent, 0);
+    showOptionBox();
+}
+
+// 0 applies the settings, 1 opens the option box, 2 only returns the command.
+global proc string performOverlayUVOptions(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        overlayUVOptionsUI();
+    } else {
+        $cmd = `overlayUVCommand`;
+        if ($action == 0)
+            catchQuiet(`eval $cmd`);
+    }
+    return $cmd;
+}

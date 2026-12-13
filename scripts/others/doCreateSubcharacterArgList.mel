@@ -1,0 +1,79 @@
+// doCreateSubcharacterArgList: makes a subcharacter of a character from the selected attributes, with the channel groups
+// the option box excludes. It answers the new or existing subcharacter.
+global proc string doCreateSubcharacterArgList(string $version, string $args[])
+{
+    if (size($args) < 7) {
+        error "doCreateSubcharacterArgList has too few settings.";
+        return "";
+    }
+    string $name = $args[0];
+    int $excludeTranslate = $args[1];
+    int $excludeRotate = $args[2];
+    int $excludeScale = $args[3];
+    int $excludeVisibility = $args[4];
+    int $excludeDynamic = $args[5];
+    int $useChannelBox = $args[6];
+    string $root = ($version >= 3 && size($args) > 7) ? $args[7] : "";
+    if ($root == "") {
+        string $characters[] = `ls -selection -type "character"`;
+        if (size($characters) == 0 && `exists currentCharacters`)
+            catchQuiet($characters = currentCharacters());
+        if (size($characters) == 0) {
+            error "There is no current character to make a subcharacter of.";
+            return "";
+        }
+        if (size($characters) > 1) {
+            error "Make one character current first.";
+            return "";
+        }
+        $root = $characters[0];
+    }
+
+    string $attrs[];
+    if ($useChannelBox) {
+        $attrs = `selectedChannelBoxPlugs`;
+        if (size($attrs) == 0) {
+            error "Select the attributes to put in the subcharacter.";
+            return "";
+        }
+    } else {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $channels[] = `listAttr -keyable -multi -leaf $node`;
+            for ($attr in $channels) {
+                string $long = $node + "." + $attr;
+                if (stringArrayContains($long, $attrs))
+                    continue;
+                if ($excludeTranslate && `match "*translate*" $attr` != "")
+                    continue;
+                if ($excludeRotate && `match "*rotate*" $attr` != "")
+                    continue;
+                if ($excludeScale && `match "*scale*" $attr` != "")
+                    continue;
+                if ($excludeVisibility && `match "*visibility*" $attr` != "")
+                    continue;
+                $attrs[size($attrs)] = $long;
+            }
+        }
+    }
+    if (size($attrs) == 0) {
+        error "There are no attributes to put in the subcharacter.";
+        return "";
+    }
+    catchQuiet(`select -replace $attrs`);
+    string $command = "character -name \"" + $name + "\" -subcharacter";
+    if ($excludeVisibility) $command += " -excludeVisibility";
+    if ($excludeScale) $command += " -excludeScale";
+    if ($excludeTranslate) $command += " -excludeTranslate";
+    if ($excludeRotate) $command += " -excludeRotate";
+    if ($excludeDynamic) $command += " -excludeDynamic";
+    string $character = "";
+    catchQuiet($character = `evalEcho $command`);
+    if ($character == "") {
+        optionVar -stringValue ("subcharacter_" + $name) (stringArrayToString($attrs, " "));
+        warning "Subcharacters are not available; the attributes are kept.";
+    } else if ($root != "") {
+        catchQuiet(`character -edit -add $root $character`);
+    }
+    return $character;
+}

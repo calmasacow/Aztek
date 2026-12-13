@@ -1,0 +1,9 @@
+// uvSetMakeSelectCmd: the selected and highlighted objects, one each, for a UV set command.
+
+global proc string[] uvSetMakeSelectCmd()
+{
+	string $objects[] = `ls -selection`;
+	string $highlighted[] = `ls -hilite`;
+	$objects = stringArrayCatenate($objects, $highlighted);
+	return stringArrayRemoveDuplicates($objects);
+}

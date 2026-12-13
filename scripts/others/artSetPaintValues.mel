@@ -1,0 +1,83 @@
+// artSetPaintValues: fills the Paint Set Membership page from its context. The set name, the set list and the
+// operation fall back to option variables when the context command is not registered.
+
+proc string artSetPaintText(string $command, string $flag, string $option, string $fallback)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $value = "__artSetPaintMissing__";
+	if ($context != "")
+		catchQuiet($value = `eval($command + " -query " + $flag + " " + $context)`);
+	if ($value == "__artSetPaintMissing__" || $value == "" || $value == "0") {
+		if (`optionVar -exists $option`) {
+			string $stored = `optionVar -query $option`;
+			if ($stored != "")
+				$value = $stored;
+			else
+				$value = $fallback;
+		} else {
+			$value = $fallback;
+		}
+	}
+	optionVar -stringValue $option $value;
+	return $value;
+}
+
+global proc artisanSetOperationValues(string $artCommand, string $currTool)
+{
+	string $operation = artSetPaintText($artCommand, "-setopertype", "artSetPaint_operation", "add");
+	if (`radioButtonGrp -exists artSetPaintOperationRadio`) {
+		int $radio = 1;
+		if ($operation == "transfer")
+			$radio = 2;
+		else if ($operation == "remove")
+			$radio = 3;
+		radioButtonGrp -edit -select $radio artSetPaintOperationRadio;
+	}
+
+	string $setListStr = artSetPaintText($artCommand, "-objectsetnames", "artSetPaint_sets", "");
+	if (`textScrollList -exists artSetPaintScrollList`) {
+		textScrollList -edit -removeAll artSetPaintScrollList;
+		string $sets[];
+		tokenize($setListStr, " ", $sets);
+		for ($setName in $sets)
+			textScrollList -edit -append $setName artSetPaintScrollList;
+	}
+
+	string $modify = artSetPaintText($artCommand, "-settomodify", "artSetPaint_set", "");
+	if (`textFieldGrp -exists objectSetNameField`)
+		textFieldGrp -edit -text $modify objectSetNameField;
+}
+
+global proc artSetPaintValues(string $toolName)
+{
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artAttrValues.mel";
+
+	string $artCommand = "artSetPaintCtx";
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "" && `columnLayout -exists ($parent + "|artSetPaint")`)
+		catchQuiet(`setParent ($parent + "|artSetPaint")`);
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "paintSetMembership.png" "SetPaintTool"`);
+
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	artisanSetOperationValues($artCommand, $currTool);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect "artSetPaint"`);
+}

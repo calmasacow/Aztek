@@ -1,0 +1,54 @@
+// editNormalizationGroups: the blend shape normalization group editor.
+
+proc int[] getItgIndices(string $blendShape, int $multiIndex)
+{
+	int $indices[] = {};
+	catchQuiet($indices = `getAttr -multiIndices ($blendShape + ".inputTarget[" + $multiIndex + "].inputTargetGroup")`);
+	return $indices;
+}
+
+proc int[] getGroups(string $blendShape, int $multiIndex, int $indices[])
+{
+	int $groups[];
+	for ($index in $indices) {
+		int $group = -1;
+		catchQuiet($group = `getAttr ($blendShape + ".inputTarget[" + $multiIndex + "].inputTargetGroup[" + $index + "].normalizationGroupId")`);
+		if ($group >= 0)
+			$groups[size($groups)] = $group;
+	}
+	return $groups;
+}
+
+global proc editNormalizationGroupsEditId(string $blendShape, int $multiIndex, string $attribute,
+	string $control)
+{
+	int $value = 0;
+	catchQuiet($value = `intFieldGrp -query -value1 $control`);
+	int $indices[] = {};
+	catchQuiet($indices = `getAttr -multiIndices ($blendShape + ".inputTarget[" + $multiIndex + "].inputTargetGroup")`);
+	if (size($indices) > 0)
+		catchQuiet(`setAttr ($blendShape + ".inputTarget[" + $multiIndex + "].inputTargetGroup[" + $indices[0] + "].normalizationGroupId") $value`);
+}
+
+global proc editNormalizationGroupsRefreshGroups(string $blendShape, int $multiIndex)
+{
+	if (!`textScrollList -exists normalizationGroupList`)
+		return;
+	catchQuiet(`textScrollList -edit -removeAll normalizationGroupList`);
+	int $indices[] = getItgIndices($blendShape, $multiIndex);
+	int $groups[] = getGroups($blendShape, $multiIndex, $indices);
+	for ($group in $groups)
+		catchQuiet(`textScrollList -edit -append ("Group " + $group) normalizationGroupList`);
+}
+
+global proc editNormalizationGroups()
+{
+	if (`window -exists editNormalizationGroupsWin`)
+		catchQuiet(`deleteUI editNormalizationGroupsWin`);
+	window -title "Edit Normalization Groups" -widthHeight 300 240 editNormalizationGroupsWin;
+	columnLayout -adjustableColumn true;
+		textScrollList -numberOfRows 8 normalizationGroupList;
+		intFieldGrp -numberOfFields 1 -label "Group Id" normalizationGroupIdField;
+	setParent ..;
+	showWindow editNormalizationGroupsWin;
+}

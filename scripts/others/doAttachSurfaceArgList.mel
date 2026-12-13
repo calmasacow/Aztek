@@ -1,0 +1,80 @@
+// doAttachSurfaceArgList: attaches the last two selected surfaces or isoparms with the settings the option box collected.
+proc string _dasuCmd(string $version, string $args[])
+{
+    int $need = ($version == "2") ? 9 : 3;
+    if (size($args) < $need) {
+        error "doAttachSurfaceArgList has too few settings for its version.";
+        return "";
+    }
+    string $cmd = "attachSurface -ch " + $args[0] + " -rpo " + $args[1] + " -kmk " + $args[2];
+    if ($version == "2")
+        $cmd += " -m " + $args[3] + " -bb " + $args[4] + " -bki " + $args[5] + " -p " + $args[6] + " -sd " + $args[7] + " -dir " + $args[8];
+    return $cmd;
+}
+
+global proc doAttachSurfaceArgList(string $version, string $args[])
+{
+    string $cmd = _dasuCmd($version, $args);
+    if ($cmd == "")
+        return;
+    int $history = $args[0];
+    int $replaceOriginal = $args[1];
+    global int $gSelectNurbsSurfacesBit;
+    global int $gSelectIsoparmsBit;
+    string $surfaces[];
+    if ($gSelectNurbsSurfacesBit > 0)
+        catchQuiet($surfaces = `filterExpand -ex true -sm $gSelectNurbsSurfacesBit -sm $gSelectIsoparmsBit`);
+    if (size($surfaces) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $surfaces[size($surfaces)] = $node;
+        }
+    }
+    if (size($surfaces) == 0) {
+        error "Select two surfaces or isoparms to attach.";
+        return;
+    }
+    if (size($surfaces) == 1) {
+        error "Attach needs two surfaces.";
+        return;
+    }
+    if (size($surfaces) > 2)
+        warning "Only the last two selected surfaces are attached.";
+    string $pair[2];
+    $pair[0] = $surfaces[size($surfaces) - 2];
+    $pair[1] = $surfaces[size($surfaces) - 1];
+    if ($history == 0 && $replaceOriginal == 1) {
+        for ($one in $pair) {
+            string $parts[];
+            tokenize $one "." $parts;
+            string $nodes[];
+            catchQuiet($nodes = `listHistory -pruneDagObjects true $parts[0]`);
+            if (size($nodes) > 0) {
+                warning ("The construction history of " + $parts[0] + " is removed because the original is replaced.");
+                catchQuiet(`eval("delete -constructionHistory " + $parts[0])`);
+            }
+        }
+    }
+    string $results[];
+    string $line = appendToCmdPlaceHoldersForSelectionItems($cmd, 2);
+    $line = `substitute "%0" $line $pair[0]`;
+    $line = `substitute "%1" $line $pair[1]`;
+    catchQuiet($results = `eval($line)`);
+    if (size($results) == 0)
+        return;
+    catchQuiet(`select -clear`);
+    if ($replaceOriginal) {
+        if ($history == 0 && size($results) > 1)
+            catchQuiet(`delete $results[1]`);
+        else if (size($results) > 1) {
+            string $shapes[] = `listRelatives -shapes $results[1]`;
+            if (size($shapes) > 0)
+                catchQuiet(`setAttr ($shapes[0] + ".intermediateObject") true`);
+        }
+        catchQuiet(`select -replace $results[0]`);
+    } else {
+        catchQuiet(`select -replace $results`);
+    }
+}

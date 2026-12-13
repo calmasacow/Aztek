@@ -1,0 +1,21 @@
+// connectClipAndClipToGhost: ties a clip's source range and cycles to the matching slot of its clip-to-ghost node.
+// The slot is the clip's position in the scheduler's clip list.
+
+proc ccgConnect(string $src, string $dst)
+{
+	if (!`isConnected $src $dst`)
+		catchQuiet(`connectAttr $src $dst`);
+}
+
+global proc connectClipAndClipToGhost(string $clip, string $clipToGhost, string $scheduler)
+{
+	string $clips[];
+	catchQuiet($clips = `clipSchedule -query -name $scheduler`);
+	int $index = stringArrayFind($clip, 0, $clips);
+	if ($index < 0)
+		error (`format -s $clip -s $scheduler "Clip ^1s is not managed by schedule ^2s."`);
+	ccgConnect($clip + ".sourceStart") ($clipToGhost + ".clipSourceStart[" + $index + "]");
+	ccgConnect($clip + ".sourceEnd") ($clipToGhost + ".clipSourceEnd[" + $index + "]");
+	ccgConnect($clip + ".preCycle") ($clipToGhost + ".clipPreCycle[" + $index + "]");
+	ccgConnect($clip + ".postCycle") ($clipToGhost + ".clipPostCycle[" + $index + "]");
+}

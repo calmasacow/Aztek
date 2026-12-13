@@ -1,0 +1,59 @@
+// gameVertexCountUtils: the evaluator names and scripts the vertex count menu uses.
+proc string[] gvcEvals()
+{
+    string $evals[];
+    if (`exists "gameVertexCount"`) catchQuiet($evals = `gameVertexCount -listEvaluators`);
+    return $evals;
+}
+
+global proc string gameVertexCount_evalOptScript(string $eval)
+{
+    string $opts[] = `gameVertexCount -listEvalOptions $eval`;
+    return (size($opts) > 0) ? $opts[0] : "";
+}
+
+global proc string gameVertexCount_evalOptPrefix(string $eval)
+{
+    string $opts[] = `gameVertexCount -listEvalOptions $eval`;
+    return (size($opts) > 1) ? $opts[1] : "";
+}
+
+global proc string gameVertexCount_evalOptScriptActive()
+{
+    int $index = `optionVar -q gameVertexCountEvaluator` - 1;
+    string $evals[] = gvcEvals();
+    if ($index >= size($evals)) $index = size($evals) - 1;
+    if ($index < 0) return "";
+    return gameVertexCount_evalOptScript($evals[$index]);
+}
+
+global proc string gameVertexCount_evalOptPrefixActive()
+{
+    int $index = `optionVar -q gameVertexCountEvaluator` - 1;
+    string $evals[] = gvcEvals();
+    if ($index >= size($evals)) $index = size($evals) - 1;
+    if ($index < 0) return "";
+    return gameVertexCount_evalOptPrefix($evals[$index]);
+}
+
+global proc string[] gameVertexCount_evalOptScriptsAll()
+{
+    string $out[];
+    string $evals[] = gvcEvals();
+    for ($e in $evals) {
+        string $s = gameVertexCount_evalOptScript($e);
+        if ($s != "") $out[size($out)] = $s;
+    }
+    return $out;
+}
+
+global proc string[] gameVertexCount_evalOptPrefixesAll()
+{
+    string $out[];
+    string $evals[] = gvcEvals();
+    for ($e in $evals) {
+        string $s = gameVertexCount_evalOptPrefix($e);
+        if ($s != "") $out[size($out)] = $s;
+    }
+    return $out;
+}

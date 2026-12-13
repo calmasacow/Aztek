@@ -1,0 +1,7 @@
+// AEapplyAbs2FloatsOverrideTemplate: the Attribute Editor page of the AEapplyAbs2FloatsOverrideTemplate node, built from the shared page helper.
+global proc AEapplyAbs2FloatsOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"enabled", "original", "value"});
+	AEtEndPage();
+}

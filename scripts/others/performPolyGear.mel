@@ -1,0 +1,52 @@
+// performPolyGear: the Polygon Gear option box, its callbacks and its action.
+
+proc polyGearSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Gear" -intValue polyGearAllSelected 1;
+}
+
+proc string polyGearOptions()
+{
+	return " -allSelected " + (`optionVar -query polyGearAllSelected`);
+}
+
+proc string polyGearHelp()
+{
+	return "Polygon Gear";
+}
+
+proc string polyGearAssembleCmd()
+{
+	return "polyGear" + polyGearOptions();
+}
+
+global proc polyGearSetup(string $parent, int $forceFactorySettings)
+{
+	polyGearSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyGearLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyGearAllSelected` polyGearAllCB;
+	setParent ..;
+}
+
+global proc polyGearCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyGearAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyGearAllCB`);
+		optionVar -intValue polyGearAllSelected $all;
+	}
+}
+
+global proc string performPolyGear(int $action)
+{
+	polyGearSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyGearAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyGearOptions();
+}

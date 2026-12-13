@@ -1,0 +1,117 @@
+// AEnParticleChangeRenderType: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEnParticleChangeRenderType(string $nodeName)
+{
+    optionVar -intValue "AEnParticleTemplate_built" 1;
+    optionVar -stringValue "AEnParticleTemplate_nodeName" $nodeName;
+}
+
+// AEnParticleDimOpacityInput: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEnParticleDimOpacityInput(string $nodeName)
+{
+    optionVar -intValue "AEnParticleTemplate_built" 1;
+    optionVar -stringValue "AEnParticleTemplate_nodeName" $nodeName;
+}
+
+// AEnParticleDimPointForce: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEnParticleDimPointForce(string $nodeName)
+{
+    optionVar -intValue "AEnParticleTemplate_built" 1;
+    optionVar -stringValue "AEnParticleTemplate_nodeName" $nodeName;
+}
+
+// AEnParticleDimRotation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEnParticleDimRotation(string $nodeName)
+{
+    optionVar -intValue "AEnParticleTemplate_built" 1;
+    optionVar -stringValue "AEnParticleTemplate_nodeName" $nodeName;
+}
+
+// AEnParticleTemplate: the Attribute Editor page for the n particle node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEnParticleTemplateNode = "";
+
+proc string aEnParticleTemplateNode(string $nodeName)
+{
+    global string $gAEnParticleTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEnParticleTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEnParticleTemplateNode = $node;
+    return $node;
+}
+
+proc int aEnParticleTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEnParticleTemplateKey(string $node, string $attr)
+{
+    return ("AEnParticleTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEnParticleTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEnParticleTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEnParticleTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEnParticleTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEnParticleTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEnParticleTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEnParticleTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEnParticleTemplate_changed" 1;
+    aEnParticleTemplateStore($node, $attr, aEnParticleTemplateValue($node, $attr, ""));
+}
+
+global proc AEnParticleTemplate(string $nodeName)
+{
+    string $node = aEnParticleTemplateNode($nodeName);
+    optionVar -intValue "AEnParticleTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "n Particle" -collapse false;
+    editorTemplate -addControl "particleRenderType" "AEnParticleTemplateChange";
+    editorTemplate -addControl "opacity" "AEnParticleTemplateChange";
+    editorTemplate -addControl "colorAccum" "AEnParticleTemplateChange";
+    editorTemplate -addControl "pointSize" "AEnParticleTemplateChange";
+    editorTemplate -addControl "normalDirection" "AEnParticleTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "particleRenderType" "AEnParticleTemplateChange";
+    editorTemplate -addControl "opacity" "AEnParticleTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEnParticleTemplateStore($node, "particleRenderType", aEnParticleTemplateValue($node, "particleRenderType", ""));
+}

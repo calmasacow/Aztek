@@ -1,0 +1,65 @@
+// AEparticleSeedNew: one seed slider per emitter feeding a particle shape.
+
+global proc string[] getParticleSeedAttributes(string $nodeAttr)
+{
+	string $parts[];
+	tokenize($nodeAttr, ".", $parts);
+	string $seeds[];
+	string $links[] = `listConnections -c true $parts[0]`;
+	for ($link in $links)
+		if (`match $nodeAttr $link` == $nodeAttr)
+			$seeds[size($seeds)] = $link;
+	return $seeds;
+}
+
+global proc string[] getParticleSeedEmitters(string $nodeName, string $seedAttrs[])
+{
+	string $emitters[];
+	string $links[] = `listConnections -c true $nodeName`;
+	for (int $i = 0; $i < size($seedAttrs); $i++)
+		for (int $j = 0; $j < size($links) - 1; $j++)
+			if ($links[$j] == $seedAttrs[$i]) {
+				$emitters[$i] = $links[$j + 1];
+				break;
+			}
+	return $emitters;
+}
+
+global proc AEparticleSeedNew(string $nodeAttr)
+{
+	string $parts[];
+	tokenize($nodeAttr, ".", $parts);
+	columnLayout ($parts[1] + "Column");
+	setParent ..;
+	AEparticleSeedReplace($nodeAttr);
+}
+
+global proc AEparticleSeedReplace(string $nodeAttr)
+{
+	string $parts[];
+	tokenize($nodeAttr, ".", $parts);
+	string $nodeName = $parts[0];
+	string $attrName = $parts[1];
+	string $seeds[] = getParticleSeedAttributes($nodeAttr);
+	string $emitters[] = getParticleSeedEmitters($nodeName, $seeds);
+	int $values[];
+	for (int $i = 0; $i < size($seeds); $i++)
+		$values[$i] = `getAttr $seeds[$i]`;
+	string $column = $attrName + "Column";
+	if (!`columnLayout -ex $column`)
+		columnLayout $column;
+	setParent $column;
+	string $layout = `setParent -q`;
+	int $old = `columnLayout -q -nch $layout`;
+	for (int $i = 0; $i < size($values); $i++) {
+		string $slider = "seed" + $i;
+		if (`attrFieldSliderGrp -ex $slider`)
+			attrFieldSliderGrp -e -l $emitters[$i] -min 0 -max 100 -s 1 -pre 0 -at $seeds[$i] $slider;
+		else
+			attrFieldSliderGrp -l $emitters[$i] -min 0 -max 100 -s 1 -at $seeds[$i] $slider;
+	}
+	for (int $i = size($values); $i < $old; $i++)
+		if (`attrFieldSliderGrp -ex ("seed" + $i)`)
+			deleteUI ("seed" + $i);
+	setParent ..;
+}

@@ -1,0 +1,34 @@
+// rearrangeSelection: groups a component selection by the shape that owns each component.
+
+global proc string[] rearrangeSelection(string $selected[])
+{
+	string $owners[];
+	string $result[];
+	for ($item in $selected) {
+		string $parts[];
+		tokenize $item "." $parts;
+		string $nodeName = $parts[0];
+		string $shapes[] = `ls -shapes $nodeName`;
+		if (size($shapes) == 0)
+			$shapes = `listRelatives -shapes -children $nodeName`;
+		if (size($shapes) == 0)
+			$shapes = `listRelatives -shapes -parent $nodeName`;
+		if (size($shapes) == 0)
+			continue;
+		string $owner = $shapes[0];
+		int $index = -1;
+		for ($i = 0; $i < size($owners); $i++)
+			if ($owners[$i] == $owner) {
+				$index = $i;
+				break;
+			}
+		int $wildcard = size($parts) > 1 && `endsWith $parts[1] "[*]"`;
+		if ($index < 0) {
+			$owners[size($owners)] = $owner;
+			$result[size($result)] = $wildcard ? ("\"" + $item + "\"") : $item;
+		} else {
+			$result[$index] += " " + ($wildcard ? ("\"" + $item + "\"") : $item);
+		}
+	}
+	return $result;
+}

@@ -1,0 +1,60 @@
+// addSelectTypeItem: adds a select-type row to one of the marking-menu groups. The label and the filter type are kept in
+// two parallel global arrays per group.
+proc int _addSelectTypeToGroup(string $type, string $label, string $filters[], string $labels[])
+{
+    for ($i = 0; $i < size($filters); $i++) {
+        if ($filters[$i] == $type) {
+            $labels[$i] = $label;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+global proc addSelectTypeItem(string $maskGroup, string $selTypeName, string $menuLabel)
+{
+    global string $gSelMarkerMenuLabelList[];
+    global string $gSelMarkerFilterTypeList[];
+    global string $gSelJointMenuLabelList[];
+    global string $gSelJointFilterTypeList[];
+    global string $gSelCurveMenuLabelList[];
+    global string $gSelCurveFilterTypeList[];
+    global string $gSelSurfaceMenuLabelList[];
+    global string $gSelSurfaceFilterTypeList[];
+    global string $gSelDeformerMenuLabelList[];
+    global string $gSelDeformerFilterTypeList[];
+    global string $gSelDynamicMenuLabelList[];
+    global string $gSelDynamicFilterTypeList[];
+    global string $gSelRenderingMenuLabelList[];
+    global string $gSelRenderingFilterTypeList[];
+    global string $gSelOtherMenuLabelList[];
+    global string $gSelOtherFilterTypeList[];
+
+    if ($maskGroup == "Marker") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelMarkerFilterTypeList, $gSelMarkerMenuLabelList))
+            $gSelMarkerMenuLabelList[size($gSelMarkerMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Joint") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelJointFilterTypeList, $gSelJointMenuLabelList))
+            $gSelJointMenuLabelList[size($gSelJointMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Curve") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelCurveFilterTypeList, $gSelCurveMenuLabelList))
+            $gSelCurveMenuLabelList[size($gSelCurveMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Surface") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelSurfaceFilterTypeList, $gSelSurfaceMenuLabelList))
+            $gSelSurfaceMenuLabelList[size($gSelSurfaceMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Deformer") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelDeformerFilterTypeList, $gSelDeformerMenuLabelList))
+            $gSelDeformerMenuLabelList[size($gSelDeformerMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Dynamic") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelDynamicFilterTypeList, $gSelDynamicMenuLabelList))
+            $gSelDynamicMenuLabelList[size($gSelDynamicMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Rendering") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelRenderingFilterTypeList, $gSelRenderingMenuLabelList))
+            $gSelRenderingMenuLabelList[size($gSelRenderingMenuLabelList)] = $menuLabel;
+    } else if ($maskGroup == "Other") {
+        if (_addSelectTypeToGroup($selTypeName, $menuLabel, $gSelOtherFilterTypeList, $gSelOtherMenuLabelList))
+            $gSelOtherMenuLabelList[size($gSelOtherMenuLabelList)] = $menuLabel;
+    }
+    if (`exists updateSelectTypeItemState`)
+        catchQuiet(`updateSelectTypeItemState $maskGroup $selTypeName`);
+}

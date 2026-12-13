@@ -1,0 +1,42 @@
+// shellWnd: the MEL command shell window.
+
+global string $gShellWindow = "shellWnd";
+
+global proc cmdShellPrompt()
+{
+	string $command = "";
+	if (`textFieldGrp -exists shellCommandField`)
+		catchQuiet($command = `textFieldGrp -query -text shellCommandField`);
+	if ($command == "")
+		return;
+	catchQuiet(`eval($command)`);
+	string $history[] = {};
+	catchQuiet($history = `optionVar -query shellHistory`);
+	$history[size($history)] = $command;
+	optionVar -stringArray shellHistory;
+	for ($entry in $history)
+		optionVar -stringValueAppend shellHistory $entry;
+}
+
+global proc historyLengthPrompt()
+{
+	int $length = 20;
+	int $value = 0;
+	catchQuiet($value = `optionVar -query shellHistoryLength`);
+	if ($value == 0)
+		optionVar -intValue shellHistoryLength $length;
+}
+
+global proc shellWnd()
+{
+	global string $gShellWindow;
+	if (`window -exists $gShellWindow`)
+		catchQuiet(`deleteUI $gShellWindow`);
+	window -title "Script Editor Shell" -widthHeight 460 220 $gShellWindow;
+	columnLayout -adjustableColumn true;
+		textFieldGrp -label "Command" shellCommandField;
+		button -label "Run" -command "cmdShellPrompt" shellRunButton;
+	setParent ..;
+	historyLengthPrompt();
+	showWindow $gShellWindow;
+}

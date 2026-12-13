@@ -366,7 +366,7 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
                 b("multiCamNamingMode", "mcnm", false),
                 s("bufferName", "bfn", ""),
                 b("composite", "cpt", false),
-                i("hyperShadeBinList", "hsbl", 0),
+                s("hyperShadeBinList", "hsbl", ""),
                 hidden(i("renderVersion", "rv", 0)),
                 message(),
             ],

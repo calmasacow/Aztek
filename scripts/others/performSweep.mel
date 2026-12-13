@@ -1,0 +1,151 @@
+// performSweep: the Sweep option box. Its settings choose the extrusion style, direction, pivot and output, and the box
+// builds a performSweepPreset call.
+
+proc performSweep_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Sweep"
+        -iv sweepUseComponentPivot 0 -fv sweepUsePivotX 0 -fv sweepUsePivotY 0 -fv sweepUsePivotZ 0
+        -iv sweepStyle 2 -iv sweepPathFixed 0 -iv sweepUseProfileNormal 1
+        -iv sweepDirectionType 0 -fv sweepDirectionX 0 -fv sweepDirectionY 1 -fv sweepDirectionZ 0
+        -fv sweepLength 1.0 -fv sweepRotation 0.0 -fv sweepScale 1.0
+        -iv sweepCurveRangePartial 0 -iv sweepOutputPolygons 0;
+}
+
+global proc sweepVisibility(string $parent, int $vector, int $style)
+{
+    if ($parent != "")
+        setParent $parent;
+    if ($vector < 0)
+        $vector = `optionVar -query sweepDirectionType`;
+    if ($style < 0)
+        $style = `optionVar -query sweepStyle`;
+    int $custom = ($vector == 3);
+    if (`floatFieldGrp -exists sweepDirectionField`)
+        floatFieldGrp -edit -enable $custom sweepDirectionField;
+    if (`floatFieldGrp -exists sweepLengthField`)
+        floatFieldGrp -edit -enable ($style == 0) sweepLengthField;
+}
+
+global proc sweepSetup(string $parent, int $forceFactorySettings)
+{
+    performSweep_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query sweepStyle` sweepStyleRadio;
+    radioButtonGrp -edit -select `optionVar -query sweepDirectionType` sweepDirectionRadio;
+    checkBoxGrp -edit -value1 `optionVar -query sweepPathFixed` sweepPathFixedBox;
+    checkBoxGrp -edit -value1 `optionVar -query sweepUseProfileNormal` sweepProfileNormalBox;
+    checkBoxGrp -edit -value1 `optionVar -query sweepCurveRangePartial` sweepRangePartialBox;
+    checkBoxGrp -edit -value1 `optionVar -query sweepOutputPolygons` sweepOutputPolyBox;
+    checkBoxGrp -edit -value1 `optionVar -query sweepUseComponentPivot` sweepUsePivotBox;
+    floatFieldGrp -edit -value1 `optionVar -query sweepLength` sweepLengthField;
+    floatSliderGrp -edit -value `optionVar -query sweepRotation` sweepRotationSlider;
+    floatSliderGrp -edit -value `optionVar -query sweepScale` sweepScaleSlider;
+    sweepVisibility($parent, -1, -1);
+}
+
+global proc sweepCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue sweepStyle `radioButtonGrp -query -select sweepStyleRadio`;
+    optionVar -intValue sweepDirectionType `radioButtonGrp -query -select sweepDirectionRadio`;
+    optionVar -intValue sweepPathFixed `checkBoxGrp -query -value1 sweepPathFixedBox`;
+    optionVar -intValue sweepUseProfileNormal `checkBoxGrp -query -value1 sweepProfileNormalBox`;
+    optionVar -intValue sweepCurveRangePartial `checkBoxGrp -query -value1 sweepRangePartialBox`;
+    optionVar -intValue sweepOutputPolygons `checkBoxGrp -query -value1 sweepOutputPolyBox`;
+    optionVar -intValue sweepUseComponentPivot `checkBoxGrp -query -value1 sweepUsePivotBox`;
+    optionVar -floatValue sweepLength `floatFieldGrp -query -value1 sweepLengthField`;
+    optionVar -floatValue sweepRotation `floatSliderGrp -query -value sweepRotationSlider`;
+    optionVar -floatValue sweepScale `floatSliderGrp -query -value sweepScaleSlider`;
+    optionVar -floatValue sweepDirectionX `floatFieldGrp -query -value1 sweepDirectionField`;
+    optionVar -floatValue sweepDirectionY `floatFieldGrp -query -value2 sweepDirectionField`;
+    optionVar -floatValue sweepDirectionZ `floatFieldGrp -query -value3 sweepDirectionField`;
+    optionVar -floatValue sweepUsePivotX `floatFieldGrp -query -value1 sweepPivotField`;
+    optionVar -floatValue sweepUsePivotY `floatFieldGrp -query -value2 sweepPivotField`;
+    optionVar -floatValue sweepUsePivotZ `floatFieldGrp -query -value3 sweepPivotField`;
+    if ($doIt) {
+        performSweep 0;
+        addToRecentCommandQueue "performSweep 0" "Sweep";
+    }
+}
+
+proc string performSweep_command()
+{
+    performSweep_options(0);
+    int $dir = `optionVar -query sweepDirectionType`;
+    float $x = 1.0;
+    float $y = 0.0;
+    float $z = 0.0;
+    if ($dir == 1) { $x = 0.0; $y = 1.0; $z = 0.0; }
+    else if ($dir == 2) { $x = 0.0; $y = 0.0; $z = 1.0; }
+    else if ($dir == 3) {
+        $x = `optionVar -query sweepDirectionX`;
+        $y = `optionVar -query sweepDirectionY`;
+        $z = `optionVar -query sweepDirectionZ`;
+    }
+    return "performSweepPreset(" + `constructionHistory -query -tgl` + ","
+        + `optionVar -query sweepCurveRangePartial` + ","
+        + `optionVar -query sweepOutputPolygons` + ","
+        + `optionVar -query sweepStyle` + ","
+        + `optionVar -query sweepUseComponentPivot` + ","
+        + `optionVar -query sweepPathFixed` + ","
+        + `optionVar -query sweepUseProfileNormal` + ","
+        + $x + "," + $y + "," + $z + ","
+        + `optionVar -query sweepLength` + ","
+        + `optionVar -query sweepRotation` + ","
+        + `optionVar -query sweepScale` + ")";
+}
+
+proc performSweep_optionsUI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("sweep");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true sweepOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Style" -labelArray3 "Distance" "Flat" "Tube"
+        -changeCommand ("sweepVisibility " + $parent + " -1 -1") sweepStyleRadio;
+    radioButtonGrp -numberOfRadioButtons 4 -label "Direction" -labelArray4 "X" "Y" "Z" "Custom"
+        -changeCommand ("sweepVisibility " + $parent + " -1 -1") sweepDirectionRadio;
+    floatFieldGrp -numberOfFields 3 -label "Custom direction" sweepDirectionField;
+    floatFieldGrp -numberOfFields 1 -label "Length" sweepLengthField;
+    floatSliderGrp -label "Rotation" -field true -minValue -360 -maxValue 360 sweepRotationSlider;
+    floatSliderGrp -label "Scale" -field true -minValue 0 -maxValue 10 sweepScaleSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Path fixed" sweepPathFixedBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use profile normal" sweepProfileNormalBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Partial curve range" sweepRangePartialBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Output polygons" sweepOutputPolyBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use component pivot" sweepUsePivotBox;
+    floatFieldGrp -numberOfFields 3 -label "Pivot" sweepPivotField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Sweep" -command ("sweepCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("sweepCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("sweepSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Sweep Options");
+    setOptionBoxHelpTag("Sweep");
+    eval("sweepSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 sweeps, 1 opens the option box, 2 only returns the command.
+global proc string performSweep(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performSweep_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performSweep_optionsUI();
+            break;
+        case 2:
+            $cmd = `performSweep_command`;
+            break;
+    }
+    return $cmd;
+}

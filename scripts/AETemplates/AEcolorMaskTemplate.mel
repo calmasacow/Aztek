@@ -1,0 +1,23 @@
+// AEcolorMaskTemplate: Attribute Editor page.
+global proc AEcolorMaskTemplate(string $node)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $node;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginNoOptimize;
+editorTemplate -beginLayout "Input Layers" -collapse 0;
+editorTemplate -label "Color" -addControl "inColor";
+editorTemplate -label "Alpha" -addControl "inAlpha";
+editorTemplate -label "Perserve Color" -addControl "preserveColor";
+editorTemplate -addSeparator;
+editorTemplate -label "Mask" -addControl "mask";
+editorTemplate -label "Mask Alpha" -addControl "maskAlpha";
+editorTemplate -label "Mask Alpha Is Luminance" -addControl "maskAlphaIsLuminance";
+editorTemplate -endLayout;
+editorTemplate -addExtraControls;
+string $hidden1[] = {"operation", "caching", "nodeState"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -endNoOptimize;
+editorTemplate -endScrollLayout;
+}

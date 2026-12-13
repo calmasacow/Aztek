@@ -1,0 +1,12 @@
+// AEreflectCommon: the ray-trace section of a reflective material.
+
+global proc AEreflectCommon(string $nodeName)
+{
+	AEtCall("AElambertCommon2", $nodeName);
+	AEtPanelOpen("Raytrace Options", 1);
+	AEtCall("AElambertCommonRaytraceOptions", $nodeName);
+	editorTemplate -addSeparator;
+	AEtRows({"reflectionLimit", "reflectionSpecularity"});
+	AEtPanelClose();
+	AEtCall("AElambertCommonInclude", $nodeName);
+}

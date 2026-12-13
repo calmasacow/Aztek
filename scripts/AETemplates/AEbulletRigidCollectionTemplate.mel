@@ -1,0 +1,9 @@
+// AEbulletRigidCollectionTemplate: the Attribute Editor page of the AEbulletRigidCollectionTemplate node, built from the shared page helper.
+global proc AEbulletRigidCollectionTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEsurfaceShapeTemplate", $nodeName);
+	AEtHide({"solver", "initialState", "outMesh"});
+	AEtEndPage();
+	AEtHide({"collisionOffsetVelocityIncrement", "collisionDepthVelocityIncrement", "collisionOffsetVelocityMultiplier", "collisionDepthVelocityMultiplier"});
+}

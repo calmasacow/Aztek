@@ -1,0 +1,13 @@
+// setNClothMapType: sets an nCloth or nRigid map type on the selected or named mesh. Aztek has no nCloth.
+
+global proc setNClothMapType(string $attr, string $meshParam, int $mapType)
+{
+	string $meshes[] = {};
+	if (`exists getNMeshToPaint`)
+		catchQuiet($meshes = `getNMeshToPaint $meshParam 0`);
+	if (size($meshes) < 2) {
+		warning "Select an nCloth or nRigid to set its map type.";
+		return;
+	}
+	catchQuiet(`setAttr ($meshes[1] + "." + $attr + "MapType") $mapType`);
+}

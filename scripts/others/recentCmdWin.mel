@@ -1,0 +1,41 @@
+// recentCmdWin: the recent commands window and the command runner.
+
+global string $gRecentCmdWindow = "recentCmdWin";
+
+global proc updateRecentCmdWin()
+{
+	global string $gRecentCmdWindow;
+	if (!`window -exists $gRecentCmdWindow`)
+		return;
+	string $commands[] = {};
+	catchQuiet($commands = `optionVar -query recentCommandList`);
+	if (`textScrollList -exists recentCmdList`) {
+		catchQuiet(`textScrollList -edit -removeAll recentCmdList`);
+		for ($command in $commands)
+			catchQuiet(`textScrollList -edit -append $command recentCmdList`);
+	}
+}
+
+global proc doRecentCmd()
+{
+	string $selected[] = {};
+	catchQuiet($selected = `textScrollList -query -selectItem recentCmdList`);
+	if (size($selected) == 0)
+		return;
+	catchQuiet(`eval($selected[0])`);
+}
+
+global proc recentCmdWin()
+{
+	global string $gRecentCmdWindow;
+	if (`window -exists $gRecentCmdWindow`)
+		catchQuiet(`deleteUI $gRecentCmdWindow`);
+	window -title "Recent Commands" -widthHeight 420 260 $gRecentCmdWindow;
+	columnLayout -adjustableColumn true;
+		textScrollList -numberOfRows 12 recentCmdList;
+		button -label "Run Selected" -command "doRecentCmd" recentCmdRunButton;
+		button -label "Close" -command ("deleteUI " + $gRecentCmdWindow) recentCmdCloseButton;
+	setParent ..;
+	updateRecentCmdWin();
+	showWindow $gRecentCmdWindow;
+}

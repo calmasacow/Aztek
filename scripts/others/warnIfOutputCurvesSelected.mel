@@ -1,0 +1,19 @@
+// warnIfOutputCurvesSelected: warns or errors when a follicle output curve is selected.
+
+global proc int warnIfOutputCurvesSelected(int $isError)
+{
+	string $curves[] = `ls -selection -objectsOnly -dag -type nurbsCurve`;
+	for ($curve in $curves) {
+		string $sources[] = {};
+		catchQuiet($sources = `listConnections -shapes true ($curve + ".create")`);
+		for ($source in $sources)
+			if (`nodeType $source` == "follicle") {
+				if ($isError)
+					error "A follicle output curve cannot be edited.";
+				else
+					warning "A follicle output curve is selected; it is usually not edited.";
+				return 1;
+			}
+	}
+	return 0;
+}

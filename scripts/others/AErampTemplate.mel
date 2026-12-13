@@ -1,0 +1,90 @@
+// AErampTemplate: the ramp texture page and its colour ramp editor window.
+global string $gEditColorWidgetName = "";
+
+global proc AEmakeRampInteractiveNew(string $c1, string $c2, string $c3, string $c4, string $c5)
+{
+    string $parts[]; tokenize($c1, ".", $parts);
+    rowLayout -nc 3 -columnWidth3 5 320 20;
+        text -label "";
+        string $port = "";
+        catchQuiet($port = `rampColorPort -n $parts[0] -verticalLayout false rampColorPort`);
+        catchQuiet(`button -label ">" -width 25 -height 75 -command ("editRampNode " + $parts[0]) ($parts[1] + "RampEdit")`);
+    setParent ..;
+    catchQuiet(`attrColorSliderGrp -label "Selected Color" scc`);
+    catchQuiet(`attrFieldSliderGrp -label "Selected Position" spc`);
+    if ($port != "") {
+        catchQuiet(`rampColorPort -e -selectedColor scc $port`);
+        catchQuiet(`rampColorPort -e -selectedPosition spc $port`);
+    }
+}
+
+global proc AEmakeRampInteractiveReplace(string $c1, string $c2, string $c3, string $c4, string $c5)
+{
+    string $parts[]; tokenize($c1, ".", $parts);
+    if (`button -exists ($parts[1] + "RampEdit")`)
+        catchQuiet(`button -e -command ("editRampNode " + $parts[0]) ($parts[1] + "RampEdit")`);
+    if (`window -exists rampNodeAttributeEditor` && $gEditColorWidgetName != "") {
+        catchQuiet(`rampColorPort -e -node $parts[0] $gEditColorWidgetName`);
+        catchQuiet(`window -e -title $parts[0] rampNodeAttributeEditor`);
+    }
+}
+
+global proc editRampNodeSetVertical(string $rampWidget, string $win, int $vertical)
+{
+    int $v = 0;
+    catchQuiet($v = `rampColorPort -q -verticalLayout $rampWidget`);
+    if ($v != $vertical) {
+        catchQuiet(`rampColorPort -e -verticalLayout $vertical $rampWidget`);
+        if (`window -exists $win`) catchQuiet(`window -e -widthHeight ($vertical ? 250 : 640) ($vertical ? 640 : 250) $win`);
+    }
+    optionVar -iv "editRampIsVertical" $vertical;
+}
+
+global proc editRampNodeAttributeDeleted(string $winName)
+{
+    if (`window -exists $winName`) catchQuiet(`evalDeferred("deleteUI \"" + $winName + "\"")`);
+}
+
+global proc editRampNode(string $nodeAttr)
+{
+    global string $gEditColorWidgetName;
+    optionVar -init false -category "Attribute Editor" -iv "editRampIsVertical" 0;
+    int $vertical = `optionVar -q "editRampIsVertical"`;
+    string $win = "rampNodeAttributeEditor";
+    if (`window -exists $win`) {
+        if ($gEditColorWidgetName != "") catchQuiet(`rampColorPort -e -node $nodeAttr $gEditColorWidgetName`);
+        catchQuiet(`window -e -title $nodeAttr $win`);
+    } else {
+        window -widthHeight ($vertical ? 250 : 640) ($vertical ? 640 : 250) -title $nodeAttr $win;
+        formLayout rampForm;
+            string $port = "";
+            catchQuiet($port = `rampColorPort -n $nodeAttr -verticalLayout $vertical`);
+            $gEditColorWidgetName = $port;
+            checkBox -label "Vertical" -width 70 -value $vertical
+                -onCommand ("editRampNodeSetVertical " + $port + " " + $win + " true")
+                -offCommand ("editRampNodeSetVertical " + $port + " " + $win + " false") rampVertical;
+            catchQuiet(`attrColorSliderGrp -label "Selected Color" rampColor`);
+            catchQuiet(`attrFieldSliderGrp -label "Selected Position" rampPosition`);
+        setParent ..;
+    }
+    showWindow $win;
+}
+
+global proc AErampTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Ramp Attributes" -collapse false;
+            editorTemplate -addControl "type";
+            editorTemplate -addControl "interpolation";
+            editorTemplate -callCustom "AEmakeRampInteractiveNew" "AEmakeRampInteractiveReplace"
+                "colorEntry1" "colorEntry2" "colorEntry3" "colorEntry4" "colorEntry5";
+            for ($a in {"uWave", "vWave", "noise", "noiseFreq", "fast"}) editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "HSV Color Noise";
+            for ($a in {"hueNoise", "satNoise", "valNoise", "hueNoiseFreq", "satNoiseFreq", "valNoiseFreq"})
+                editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -suppress "colorEntryList";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

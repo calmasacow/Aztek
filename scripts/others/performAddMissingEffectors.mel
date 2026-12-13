@@ -1,0 +1,51 @@
+// performAddMissingEffectors: the Add Missing Effectors option box, its callbacks and its action.
+
+proc performAddMissingEffectorsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Add Missing Effectors" -intValue performAddMissingEffectorsAllSelected 1;
+}
+
+proc string performAddMissingEffectorsOptions()
+{
+	return " -allSelected " + (`optionVar -query performAddMissingEffectorsAllSelected`);
+}
+
+proc string performAddMissingEffectorsHelp()
+{
+	return "Add Missing Effectors";
+}
+
+proc string performAddMissingEffectorsAssembleCmd()
+{
+	return "hikAddMissingEffectors" + performAddMissingEffectorsOptions();
+}
+
+global proc addMissingEffectorsSetup(string $parent, int $forceFactorySettings)
+{
+	performAddMissingEffectorsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true performAddMissingEffectorsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected" -value1 `optionVar -query performAddMissingEffectorsAllSelected` performAddMissingEffectorsAllCB;
+	setParent ..;
+}
+
+global proc addMissingEffectorsCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists performAddMissingEffectorsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 performAddMissingEffectorsAllCB`);
+		optionVar -intValue performAddMissingEffectorsAllSelected $all;
+	}
+}
+
+global proc string performAddMissingEffectors(int $action)
+{
+	performAddMissingEffectorsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = performAddMissingEffectorsAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return performAddMissingEffectorsOptions();
+}

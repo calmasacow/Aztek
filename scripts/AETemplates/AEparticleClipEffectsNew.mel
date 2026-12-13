@@ -1,0 +1,20 @@
+// Particle clip effects page. The effect fields themselves are the fireworks
+// page; this page gives them a named column so the editor can refresh it in
+// place without rebuilding the surrounding layout.
+
+global proc AEparticleClipEffectsNew(string $nodeAttr)
+{
+    string $column = "ClipEffectsColumn";
+    if (!`columnLayout -exists $column`)
+        columnLayout $column;
+    setParent ..;
+    if (`exists AEparticleFireworksNew`)
+        AEparticleFireworksNew($nodeAttr);
+}
+
+global proc AEparticleClipEffectsReplace(string $nodeAttr)
+{
+    if (`exists AEparticleFireworksReplace`)
+        AEparticleFireworksReplace($nodeAttr);
+    setParent ..;
+}

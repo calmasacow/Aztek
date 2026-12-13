@@ -1,0 +1,14 @@
+// surfaceFlowActualSurface: the actual surface a flow rides on.
+proc string sfNodeOf(string $object)
+{
+    string $found = "";
+    if (!`objExists $object`) return "";
+    string $links[] = `listConnections -type "nurbsSurface" -d 1 -s 0 $object`;
+    if (size($links) > 0) return $links[0];
+    return "";
+}
+
+global proc string surfaceFlowActualSurface(string $object)
+{
+    return `sfNodeOf $object`;
+}

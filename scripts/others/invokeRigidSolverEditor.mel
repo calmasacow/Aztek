@@ -1,0 +1,19 @@
+// Show the editor for the current rigid-body solver.
+
+global proc invokeRigidSolverEditor()
+{
+    string $solvers[] = `ls -type rigidSolver`;
+    if (size($solvers) == 0)
+    {
+        warning "There is no rigid-body solver in the scene.";
+        return;
+    }
+    for ($solver in $solvers)
+    {
+        if (`getAttr ($solver + ".current")`)
+        {
+            eval("showEditor " + $solver);
+            return;
+        }
+    }
+}

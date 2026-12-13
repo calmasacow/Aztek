@@ -1,0 +1,57 @@
+// AEsimplexNoiseTemplate: the simplex noise page, whose noise type menu drives the rest of the controls.
+
+global proc AEsimplexNoiseOperationNew(string $attr)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	if (!`attrEnumOptionMenuGrp -exists operation`)
+		attrEnumOptionMenuGrp -label ("Noise Type")
+			-enumeratedItem 0 ("Fractal")
+			-enumeratedItem 1 ("Cellular")
+			-enumeratedItem 2 ("Ridged")
+			"operation";
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	AEsimplexNoiseOperationReplace($attr);
+}
+
+global proc AEsimplexNoiseOperationReplace(string $attr)
+{
+	if (!`objExists $attr`)
+		return;
+	if (`attrEnumOptionMenuGrp -exists operation`)
+		attrEnumOptionMenuGrp -edit -attribute $attr operation;
+}
+
+global proc AEsimplexNoiseTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+
+	editorTemplate -beginLayout ("Noise") -collapse 0;
+	editorTemplate -label ("Scale") -addControl "scale";
+	editorTemplate -addSeparator;
+	editorTemplate -label ("Amplitude") -addControl "amplitude";
+	editorTemplate -label ("Threshold") -addControl "threshold";
+	editorTemplate -label ("Ratio") -addControl "ratio";
+	editorTemplate -label ("Octaves") -addControl "octaves";
+	editorTemplate -addSeparator;
+	editorTemplate -label ("Frequency") -addControl "frequency";
+	editorTemplate -label ("Frequency Ratio") -addControl "frequencyRatio";
+	editorTemplate -addSeparator;
+	editorTemplate -label ("Distortion U") -addControl "distortionU";
+	editorTemplate -label ("Distortion V") -addControl "distortionV";
+	editorTemplate -label ("Distortion Ratio") -addControl "distortionRatio";
+	editorTemplate -addSeparator;
+	editorTemplate -label ("Gamma") -addControl "gamma";
+	editorTemplate -addSeparator;
+	editorTemplate -callCustom "AEsimplexNoiseOperationNew" "AEsimplexNoiseOperationReplace" "noiseType";
+	editorTemplate -endLayout;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "noiseType";
+
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

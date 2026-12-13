@@ -1,0 +1,9 @@
+// spBirailValues: retired; the Birail tool sheet is gone.
+
+global proc spBirailValues(string $toolName)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("spBirailValues", "spBirailValues.mel");
+	else
+		warning "spBirailValues is obsolete.";
+}

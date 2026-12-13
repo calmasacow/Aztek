@@ -1,0 +1,14 @@
+// surfaceFlowCurves: the curves a flow follows.
+proc string[] sfNodesOf(string $object)
+{
+    string $out[];
+    if (!`objExists $object`) return $out;
+    string $links[] = `listConnections -type "nurbsCurve" -d 1 -s 0 $object`;
+    for ($l in $links) $out[size($out)] = $l;
+    return $out;
+}
+
+global proc string[] surfaceFlowCurves(string $object)
+{
+    return `sfNodesOf $object`;
+}

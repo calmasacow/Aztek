@@ -1,0 +1,87 @@
+// deleteCacheFile: deletes the cache files of the selected objects, or of the cache nodes named in the option box. The
+// files on disk go with the nodes unless the option box asked to keep them.
+
+proc _dcfDeleteFiles(string $cacheNode)
+{
+	string $files[] = {};
+	catchQuiet($files = `cacheFile -q -file $cacheNode`);
+	for ($file in $files)
+		catchQuiet(`sysFile -delete $file`);
+
+	string $folder = "";
+	catchQuiet($folder = `getAttr ($cacheNode + ".cachePath")`);
+	if ($folder != "")
+		catchQuiet(`sysFile -removeEmptyDir $folder`);
+}
+
+global proc int deleteCacheFileOnObj(string $obj, int $deleteFiles)
+{
+	string $there[] = `ls $obj`;
+	if (size($there) == 0)
+		return 0;
+
+	int $count = 0;
+	string $history[] = {};
+	catchQuiet($history = `listHistory -pdo true $obj`);
+	for ($node in $history) {
+		if (`nodeType $node` != "cacheFile")
+			continue;
+		$count++;
+		if ($deleteFiles) {
+			// Off first, so deleting it does not complain about the files going away.
+			catchQuiet(`setAttr ($node + ".enable") 0`);
+			`_dcfDeleteFiles($node)`;
+		}
+		catchQuiet(`delete $node`);
+	}
+	return $count;
+}
+
+global proc deleteCacheFile(int $version, string $args[])
+{
+	string $selected[] = `ls -selection`;
+
+	int $deleteFiles = 1;
+	if (size($args) > 0 && $args[0] == "keep")
+		$deleteFiles = 0;
+
+	// Version 2 lists the cache nodes; version 3 also narrows the types that are searched for.
+	string $caches[];
+	if ($version > 1 && size($args) > 1) {
+		string $named[] = stringToStringArray($args[1], ",");
+		$caches = stringArrayRemoveDuplicates($named);
+	}
+
+	int $count = 0;
+	catchQuiet(`waitCursor -state 1`);
+	if (size($caches) > 0) {
+		for ($cache in $caches) {
+			$count++;
+			if ($deleteFiles) {
+				catchQuiet(`setAttr ($cache + ".enable") 0`);
+				`_dcfDeleteFiles($cache)`;
+			}
+			catchQuiet(`delete $cache`);
+		}
+	} else {
+		string $typeList = "nCloth,geometry";
+		if ($version > 2 && size($args) > 2)
+			$typeList = $args[2];
+		string $types[] = stringToStringArray($typeList, ",");
+
+		if (stringArrayContains("nCloth", $types) && `exists getNclothObjectsToCache`) {
+			string $objects[] = {};
+			catchQuiet($objects = `getNclothObjectsToCache 0`);
+			for ($object in $objects)
+				$count += deleteCacheFileOnObj($object, $deleteFiles);
+		}
+		if (stringArrayContains("geometry", $types)) {
+			for ($object in $selected)
+				$count += deleteCacheFileOnObj($object, $deleteFiles);
+		}
+	}
+	catchQuiet(`waitCursor -state 0`);
+
+	if ($count == 0)
+		error("deleteCacheFile: there is no cache to delete on the selected objects.");
+}

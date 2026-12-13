@@ -1,0 +1,90 @@
+// viewportShowMenuPresets: the viewport Show menu's display-preset items and the save/reset/delete actions.
+
+proc viewportPresetDeselectMenus(string $items[], int $start, int $end)
+{
+    int $i;
+    for ($i = $start + 1; $i < $end; $i++)
+        if (`menuItem -exists $items[$i]`)
+            menuItem -edit -radioButton false $items[$i];
+}
+
+global proc updateViewportFilterMenuStates(string $menu, string $editor)
+{
+    if ($menu == "" || !`menu -exists $menu`)
+        return;
+    if ($editor == "" || !`modelEditor -exists $editor`)
+        return;
+    if (`exists updateShowMenu`) {
+        // The editor rebuilds the menu items; nothing more to do here.
+        return;
+    }
+    optionVar -stringValue viewportShowMenuLastEditor $editor;
+    if (`modelEditor -query -excludeObjectPreset $editor` == "")
+        optionVar -stringValue viewportShowMenuCurrentPreset "";
+}
+
+global proc resetCurrentViewportFilter(string $menu, string $editor, string $panel, string $playBlastMenu)
+{
+    if ($editor == "" || !`modelEditor -exists $editor`)
+        return;
+    string $preset = `modelEditor -query -excludeObjectPreset $editor`;
+    if ($preset != "")
+        catchQuiet(`modelEditor -edit -excludeObjectPreset $preset $editor`);
+    if (`exists updateShowMenu`)
+        catchQuiet(eval("updateShowMenu \"" + $menu + "\" \"" + $editor + "\" \"" + $panel + "\" \"" + $playBlastMenu + "\""));
+}
+
+global proc rebuildViewportFilterMenu(string $menu, string $editor, string $panel, string $playBlastMenu)
+{
+    if ($menu == "" || !`menu -exists $menu`)
+        return;
+    if ($editor == "" || !`modelEditor -exists $editor`)
+        return;
+    string $presets[];
+    if (`exists excludeObjectDisplayPreset`)
+        catchQuiet($presets = `excludeObjectDisplayPreset -query -listPresets`);
+    optionVar -stringArray viewportShowMenuPresets;
+    for ($preset in $presets)
+        optionVar -stringValueAppend viewportShowMenuPresets $preset;
+    optionVar -stringValue viewportShowMenuLastEditor $editor;
+}
+
+global proc deleteCurrentViewportFilter(string $menu, string $editor, string $panel, string $playBlastMenu)
+{
+    if (!`modelEditor -exists $editor`)
+        return;
+    string $preset = `modelEditor -query -excludeObjectPreset $editor`;
+    if ($preset == "")
+        return;
+    if (`exists excludeObjectDisplayPreset`)
+        catchQuiet(`excludeObjectDisplayPreset -preset $preset -delete`);
+    catchQuiet(`modelEditor -edit -excludeObjectPreset "" $editor`);
+    rebuildViewportFilterMenu($menu, $editor, $panel, $playBlastMenu);
+}
+
+global proc saveCurrentViewportFilter(string $menu, string $editor, string $panel, string $playBlastMenu)
+{
+    if (!`modelEditor -exists $editor`)
+        return;
+    int $mask = `modelEditor -query -excludeObjectMask $editor`;
+    string $plugins[];
+    catchQuiet($plugins = `modelEditor -query -excludePluginList $editor`);
+    string $label = "Save Show Preset";
+    string $cancel = "Close";
+    string $result = `promptDialog -title $label -message "Preset name" -button $label
+        -button $cancel -defaultButton $label -cancelButton $cancel -dismissString $cancel`;
+    if ($result != $label)
+        return;
+    string $name = `promptDialog -query`;
+    $name = `match "[a-zA-Z].*" $name`;
+    if ($name == "") {
+        warning "The preset name must start with a letter.";
+        return;
+    }
+    optionVar -intValue ("viewportPresetMask_" + $name) $mask;
+    optionVar -stringValue ("viewportPresetPlugins_" + $name) `stringArrayToString $plugins ","`;
+    optionVar -stringValue viewportShowMenuCurrentPreset $name;
+    if (`exists excludeObjectDisplayPreset`)
+        catchQuiet(`excludeObjectDisplayPreset -preset $name -mask $mask`);
+    rebuildViewportFilterMenu($menu, $editor, $panel, $playBlastMenu);
+}

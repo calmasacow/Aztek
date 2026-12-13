@@ -1,0 +1,29 @@
+// AEflowTemplate: the page for the flow deformer. Its curve and matrix plugs are
+// hidden because the deformer owns them.
+
+global proc AEflowTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Flow Attributes") -collapse 0;
+	editorTemplate -addControl "latticeOnObject";
+	editorTemplate -addControl "motionPath";
+	editorTemplate -addControl "parmValue";
+	editorTemplate -addControl "sDivisions";
+	editorTemplate -addControl "tDivisions";
+	editorTemplate -addControl "uDivisions";
+	editorTemplate -addControl "setFrontAxis";
+	editorTemplate -addControl "setUpAxis";
+	editorTemplate -addControl "allCoords";
+	editorTemplate -addControl "bbCenter";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "curve";
+	editorTemplate -suppress "inBaseMatrix";
+	editorTemplate -suppress "defMatrixInv";
+	editorTemplate -suppress "orientMatrix";
+	editorTemplate -suppress "objectWorldMatrix";
+	editorTemplate -suppress "center";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,105 @@
+// doBlendShapeAddTargetPostDeformer: add the selected shape as a blend shape target, before or after deformers.
+proc int isShapeNode(string $node)
+{
+    string $type = `nodeType $node`;
+    if ($type == "mesh") {
+        int $intermediate = 0;
+        catchQuiet($intermediate = `getAttr ($node + ".intermediateObject")`);
+        return !$intermediate;
+    }
+    string $shapes[] = `listRelatives -children -shapes -fullPath -ni $node`;
+    return size($shapes) > 0;
+}
+
+proc int bsBaseIndex(string $bsn, string $shape)
+{
+    string $bases[] = `blendShape -q -geometry $bsn`;
+    for ($i = 0; $i < size($bases); $i++) {
+        if ($bases[$i] == $shape) return $i;
+        string $p[] = `listRelatives -parent -path $bases[$i]`;
+        if (size($p) > 0 && $p[0] == $shape) return $i;
+    }
+    return -1;
+}
+
+global proc postDeformerModeCB()
+{
+    if (!`optionMenuGrp -exists bsPostDeformerModeList`) return;
+    int $sel = `optionMenuGrp -q -select bsPostDeformerModeList`;
+    if (`textFieldButtonGrp -exists bsTransformNameFBGrp`)
+        textFieldButtonGrp -e -enable ($sel == 2) bsTransformNameFBGrp;
+}
+
+global proc transformNameButtonCB(string $textFieldName)
+{
+    string $sel[] = `ls -sl -type "transform"`;
+    if (size($sel) > 0) catchQuiet(`textFieldButtonGrp -e -text $sel[0] -forceChangeCommand $textFieldName`);
+    else warning "Select a transform first.";
+}
+
+global proc doBlendShapeAddNormalTarget(string $bsn)
+{
+    string $sel[] = `ls -sl`;
+    if (size($sel) != 1 || !isShapeNode($sel[0])) {
+        error "Select one base shape to add as a target.";
+        return;
+    }
+    string $tgt[] = `duplicate $sel[0]`;
+    int $wc = `blendShape -q -wc $bsn`;
+    catchQuiet(`blendShape -e -t $sel[0] $wc $tgt[0] 1 -w $wc 1 $bsn`);
+    catchQuiet(`delete $tgt`);
+    select $sel[0];
+}
+
+global proc doBlendShapeAddTargetPostDeformer(string $bsn, int $top, int $bsPostDeformer, string $transformName)
+{
+    if ($bsn == "" || $bsn == "\"\"") { error "Specify a blend shape node."; return; }
+    string $sel[] = `ls -sl`;
+    if ($bsPostDeformer == 1) {
+        if (!`objExists $transformName`) { error "The transform name does not exist."; return; }
+    }
+    if (size($sel) != 1 || !isShapeNode($sel[0])) {
+        if ($bsPostDeformer == 1) {
+            string $clusters[] = `listConnections -type "skinCluster" -source true ($transformName + ".worldMatrix")`;
+            if (size($clusters) == 0) { error "Select the base shape or a skinned joint."; return; }
+            string $geo[] = `skinCluster -q -geometry $clusters[0]`;
+            if (size($geo) != 1) { error "The skin cluster does not drive one shape."; return; }
+            $sel[0] = $geo[0];
+        } else { error "Select one base shape to add as a target."; return; }
+    }
+    int $wc = `blendShape -q -wc $bsn`;
+    string $tgt[] = `duplicate $sel[0]`;
+    string $cmd = "blendShape -e ";
+    if (!$top) $cmd += (" -tc " + $top);
+    $cmd += (" -t " + $sel[0] + " " + $wc + " " + $tgt[0] + " 1");
+    if ($bsPostDeformer == 1) $cmd += (" -transform " + $transformName);
+    else $cmd += " -tangentSpace";
+    $cmd += (" -w " + $wc + " 1 " + $bsn);
+    catchQuiet(`evalEcho($cmd)`);
+    catchQuiet(`delete $tgt`);
+    int $base = bsBaseIndex($bsn, $sel[0]);
+    if ($base != -1) catchQuiet(`evalEcho("blendShape -e -rtd " + $base + " " + $wc + " " + $bsn)`);
+    select $sel[0];
+}
+
+global proc AddTransformNameWindow(string $bsNodeName)
+{
+    if (`window -exists transformWindow`) { showWindow transformWindow; return; }
+    window -title "Blend Shape Transform" transformWindow;
+    if (`uiTemplate -exists DefaultTemplate`) setUITemplate -pushTemplate DefaultTemplate;
+    columnLayout -adjustableColumn true -rowSpacing 0;
+        text -label "Add a transform target to the blend shape" -height 35 -align "center";
+        text -label "The target follows the chosen transform after deformation." -align "center";
+    setParent ..;
+    textFieldButtonGrp -label "" -text "" -editable true -buttonLabel "Use Selected"
+        -adjustableColumn 2 -width 400 -columnWidth3 50 150 100
+        -textChangedCommand "button -e -enable true selectButton"
+        -buttonCommand "transformNameButtonCB(\"bsEditorTransformNameFBGrp\")" bsEditorTransformNameFBGrp;
+    formLayout -width 430 transformButtons;
+        button -label "Add Target" -enable false
+            -command ("string $t = `textFieldButtonGrp -q -text bsEditorTransformNameFBGrp`; doBlendShapeAddTargetPostDeformer " + $bsNodeName + " 1 1 $t; deleteUI transformWindow") selectButton;
+        button -label "Cancel" -command "deleteUI transformWindow" cancleButton;
+    setParent ..;
+    if (`uiTemplate -exists DefaultTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+    showWindow transformWindow;
+}

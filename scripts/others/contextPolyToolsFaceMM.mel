@@ -1,0 +1,63 @@
+// contextPolyToolsFaceMM: the face marking menu: extrude, wedge, poke, bevel, normals, multi-cut, paint selection,
+// smooth, subdivide, circularize, connect, detach, triangulate, quadrangulate, reduce, bridge, mirror, extract,
+// duplicate, transform and the component tools.
+
+global proc contextPolyToolsFaceMM()
+{
+	int $mtk = 0;
+	catchQuiet($mtk = `pluginInfo -query -loaded "modelingToolkit"`);
+	menuItem -label "Merge Faces to Center" -command "MergeToCenter" -radialPosition "N";
+	menuItem -label "Extrude Face" -command "performPolyExtrude 0" -radialPosition "S" -enableCommandRepeat true -image "polyExtrudeFacet.png";
+	menuItem -label "Extrude Face Options" -command "performPolyExtrude 1" -optionBox true -radialPosition "S" -enableCommandRepeat true;
+	menuItem -version "2017" -label "Wedge Face" -command "WedgePolygon" -radialPosition "SW" -enableCommandRepeat true -image "polyWedgeFace.png";
+	menuItem -label "Wedge Face Options" -command "WedgePolygonOptions" -optionBox true -radialPosition "SW" -enableCommandRepeat true;
+	menuItem -label "Poke Face" -command "PokePolygon" -radialPosition "NE" -enableCommandRepeat true -image "polyPoke.png";
+	menuItem -label "Poke Face Options" -command "PokePolygonOptions" -optionBox true -radialPosition "NE" -enableCommandRepeat true;
+	menuItem -label "Bevel Face" -command "performPolyBevel 3" -radialPosition "E" -enableCommandRepeat true -image "polyBevel.png";
+	menuItem -label "Bevel Face Options" -command "BevelPolygonOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+	menuItem -label "Face Normals" -subMenu true -radialPosition "SE" -allowOptionBoxes true;
+		menuItem -label "Toggle Face Normal Display" -command "polyOptions -render -faces -displayNormal on" -radialPosition "S" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Reverse and Propagate" -command "polyNormal -normalMode 4 -constructionHistory 1" -radialPosition "NE" -enableCommandRepeat true -image "polyNormal.png";
+		menuItem -label "Conform Normals" -command "ConformPolygonNormals" -radialPosition "SE" -enableCommandRepeat true -image "polyNormalsConform.png";
+		menuItem -label "Reverse Normals" -command "ReversePolygonNormals" -radialPosition "E" -enableCommandRepeat true -image "polyNormal.png";
+		menuItem -label "Reverse Normals Options" -command "ReversePolygonNormalsOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+		setParent -menu ..;
+	menuItem -version "2015" -label "Multi-Cut Tool" -command "dR_multiCutTool" -enable ($mtk != 0) -radialPosition "W" -allowOptionBoxes true;
+	menuItem -label "Multi-Cut Tool Options" -command "dR_multiCutTool; toolPropertyWindow;" -optionBox true -radialPosition "W" -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -label "Paint Select Faces" -command "ArtPaintSelectTool" -radialPosition "NW" -enableCommandRepeat true -image "artSelect.png";
+	menuItem -divider true;
+	menuItem -version "2025" -label "Smart Extrude" -command "SmartExtrude";
+	menuItem -label "Smooth Faces" -command "SmoothPolygon" -enableCommandRepeat true;
+	menuItem -label "Smooth Faces Options" -command "SmoothPolygonOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Assign Invisible Faces" -enableCommandRepeat true -image "polyAssignSubdivHole.png" -command "PolyAssignSubdivHole";
+	menuItem -optionBox true -enableCommandRepeat false -image "polyAssignSubdivHole.png" -command "PolyAssignSubdivHoleOptions";
+	menuItem -label "Add Divisions to Faces" -command "SubdividePolygon" -enableCommandRepeat true -image "polySubdFacet.png";
+	menuItem -label "Add Divisions Options" -command "SubdividePolygonOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -version "2018" -label "Circularize" -command "PolyCircularize" -enableCommandRepeat true -image "polyCircularize.png";
+	menuItem -label "Circularize Options" -command "PolyCircularizeOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Connect Components" -image "polyConnectComponents.png" -enableCommandRepeat true -command "ConnectComponents";
+	menuItem -optionBox true -label "Connect Components Options" -image "polyConnectComponents.png" -enableCommandRepeat true -command "ConnectComponentsOptions";
+	menuItem -label "Detach" -image "polySplitVertex.png" -enableCommandRepeat true -command "DetachComponent";
+	menuItem -label "Triangulate Faces" -command "Triangulate" -enableCommandRepeat true -image "polyTriangulate.png";
+	menuItem -label "Quadrangulate Faces" -command "Quadrangulate" -enableCommandRepeat true -image "polyQuad.png";
+	menuItem -label "Quadrangulate Faces Options" -command "QuadrangulateOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Reduce Faces" -command "ReducePolygon" -enableCommandRepeat true -image "polyReduce.png";
+	menuItem -label "Reduce Faces Options" -command "ReducePolygonOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -version "2020" -enableCommandRepeat true -label "Remesh" -command "PolyRemesh";
+	menuItem -optionBox true -enableCommandRepeat false -label "Remesh Options" -command "PolyRemeshOptions";
+	menuItem -label "Bridge Faces" -command "BridgeEdge" -enableCommandRepeat true;
+	menuItem -label "Bridge Faces Options" -command "BridgeEdgeOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -divider true;
+	menuItem -label "Mirror Polygon" -version "2017" -command "MirrorPolygonGeometry" -image "polyMirrorGeometry.png";
+	menuItem -optionBox true -command "MirrorPolygonGeometryOptions";
+	menuItem -label "Extract Faces" -command "ExtractFace" -enableCommandRepeat true -image "polyChipOff.png";
+	menuItem -label "Extract Faces Options" -command "ExtractFaceOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Duplicate Face" -command "DuplicateFace" -enableCommandRepeat true -image "polyDuplicateFacet.png";
+	menuItem -label "Duplicate Face Options" -command "DuplicateFaceOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Transform Component" -command "MovePolygonComponent" -enableCommandRepeat true;
+	menuItem -label "Transform Component Options" -command "MovePolygonComponentOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -version "2015" -enable ($mtk != 0) -label "Connect Tool" -command "dR_connectTool";
+	menuItem -label "Connect Tool Options" -command "dR_connectTool; toolPropertyWindow;" -optionBox true -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -version "2015" -enable ($mtk != 0) -label "Target Weld Tool" -command "dR_targetWeldTool";
+	menuItem -label "Target Weld Tool Options" -command "dR_targetWeldTool; toolPropertyWindow;" -optionBox true -enableCommandRepeat true -enable ($mtk != 0);
+}

@@ -1,0 +1,11 @@
+// AEdeterminantTemplate: Attribute Editor page.
+global proc AEdeterminantTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Determinant", {"input"});
+} else {
+    editorTemplate -beginLayout "Determinant" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

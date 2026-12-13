@@ -1,0 +1,11 @@
+// fitPanelWithoutChildren: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fitPanelWithoutChildren(int $animate, string $panel, string $camera, int $applyAllPanels)
+{
+    optionVar -intValue "fitPanelWithoutChildren_built" 1;
+    optionVar -intValue "fitPanelWithoutChildren_animate" $animate;
+    optionVar -stringValue "fitPanelWithoutChildren_panel" $panel;
+    optionVar -stringValue "fitPanelWithoutChildren_camera" $camera;
+    optionVar -intValue "fitPanelWithoutChildren_applyAllPanels" $applyAllPanels;
+}

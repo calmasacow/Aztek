@@ -1,0 +1,41 @@
+// numericalInputChangeCommand: the numeric input field's transform commands.
+
+global proc string getValuesForCommand(string $x, string $y, string $z, int $movePivot, string $curTool, string $mode)
+{
+	return " -x " + $x + " -y " + $y + " -z " + $z;
+}
+
+global proc int localContextTransform(string $mode, string $x, string $y, string $z)
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0)
+		return 0;
+	for ($object in $selection) {
+		if ($mode == "move")
+			catchQuiet(`move -relative $x $y $z $object`);
+		else if ($mode == "rotate")
+			catchQuiet(`rotate -relative $x $y $z $object`);
+		else if ($mode == "scale")
+			catchQuiet(`scale -relative $x $y $z $object`);
+	}
+	return 1;
+}
+
+global proc superContextTransform(string $mode, string $curTool, string $x, string $y, string $z)
+{
+	localContextTransform($mode, $x, $y, $z);
+}
+
+global proc setTransformCoordMT(string $x, string $y, string $z)
+{
+	localContextTransform("move", $x, $y, $z);
+}
+
+global proc numericalInputChangeCommand(string $mode)
+{
+	string $values[] = {};
+	if (`exists numericalInput`)
+		catchQuiet($values = numericalInput(""));
+	if (size($values) >= 3)
+		localContextTransform($mode, $values[0], $values[1], $values[2]);
+}

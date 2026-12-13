@@ -1,0 +1,24 @@
+// AEsnapshotTemplate: Attribute Editor page.
+global proc AEsnapshotTemplate(string $nodeName)
+{
+global string $snapshotTemplateName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Snapshot Attributes" -collapse 0;
+string $controls1[] = {"startTime", "endTime", "increment"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -suppress "update";
+string $obj = "Motion Obj";
+string $snapGeom = "Snap Geom";
+editorTemplate -callCustom ( "AEinputNew \"" + $obj + "\"" ) ( "AEinputReplace \"" + $obj+ "\"" ) "inputMatrix";
+editorTemplate -callCustom ( "AEinputNew \"" + $snapGeom + "\"" ) ( "AEinputReplace \"" + $snapGeom + "\"" ) "inputGeom";
+editorTemplate -endLayout;
+string $hidden2[] = {"animCurveChanged", "frames", "points", "localPosition", "keyframes", "keyframeTimes", "keyframeFlags"};
+string $item2;
+for ($item2 in $hidden2)
+    editorTemplate -suppress $item2;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

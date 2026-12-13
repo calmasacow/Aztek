@@ -1,0 +1,35 @@
+// AEHIKFK2StateTemplate: one body part's FK state row. Old roll bones are hidden where the skeleton utilities
+// can tell them apart; without those, the row keeps the attribute's own name.
+
+global proc HIKFK2StateAddControl(string $attrName)
+{
+	string $label = $attrName;
+	if (`exists hikNiceLabel`)
+		$label = hikNiceLabel($attrName);
+	if (`exists isOldRollBone` && isOldRollBone($attrName)) {
+		editorTemplate -suppress $attrName;
+		editorTemplate -suppress ($attrName + "GX");
+		return;
+	}
+	editorTemplate -beginLayout $label -collapse 1;
+	if ($label == $attrName)
+		editorTemplate -addControl $attrName;
+	else
+		editorTemplate -label $label -addControl $attrName;
+	editorTemplate -label "World Matrix" -addControl ($attrName + "GX");
+	editorTemplate -endLayout;
+}
+
+global proc AEHIKFK2StateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists genericHIKLayout`)
+		genericHIKLayout("HIKFK2StateAddControl");
+	for ($attr in {"OutputCharacterState", "InputCharacterDefinition", "HipsTranslationGX",
+		"LeftShoulderExtraGX", "RightShoulderExtraGX"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

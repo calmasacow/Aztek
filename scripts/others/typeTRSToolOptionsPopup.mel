@@ -1,0 +1,27 @@
+// typeTRSToolOptionsPopup: the Type plug-in transform tool's marking menu.
+
+global proc typeTRSToolOptionsPopup()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0 || !`objExists $selection[0]`)
+		return;
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections ($selection[0] + ".message")`);
+	string $typeNode = "";
+	for ($node in $connections)
+		if (`nodeType $node` == "type") {
+			$typeNode = $node;
+			break;
+		}
+	if ($typeNode == "")
+		return;
+	int $mode = 0;
+	catchQuiet($mode = `getAttr ($typeNode + ".manipulatorMode")`);
+	string $labels[] = { "Character", "Word", "Line" };
+	string $positions[] = { "W", "N", "E" };
+	for ($i = 0; $i < 3; $i++)
+		menuItem -label $labels[$i] -radialPosition $positions[$i] -checkBox ($mode == $i)
+			-command ("setAttr " + $typeNode + ".manipulatorMode " + $i);
+	menuItem -label "Reset All Manipulations" -radialPosition "S" -command "typeTRSTool_ResetAllCurrent;";
+	menuItem -label "Reset Current Manipulations" -radialPosition "SW" -command "typeTRSTool_ResetCurrent;";
+}

@@ -1,0 +1,52 @@
+// ghostReorderConnections: reconnects the ghost network in the scheduler's clip order after clips move.
+// The ghost node type is not in this build, so the procedure returns after checking for it.
+
+global proc ghostReorderConnections(string $scheduler)
+{
+	if ($scheduler == "")
+		return;
+	string $lines[] = `clipSchedule $scheduler -query -name`;
+	string $clips[];
+	for ($line in $lines) {
+		string $fields[];
+		tokenize $line "," $fields;
+		if (size($fields) > 0)
+			$clips[size($clips)] = $fields[0];
+	}
+	if (size($clips) == 0)
+		return;
+	string $ghostTo = getClipToGhostForScheduler($scheduler);
+	if ($ghostTo == "")
+		return;
+
+	for ($attr in {"clipSourceStart", "clipSourceEnd", "clipPreCycle", "clipPostCycle", "clipIntermediatePoses"}) {
+		string $incoming[] = `listConnections -source true -plugs true ($ghostTo + "." + $attr)`;
+		for ($plug in $incoming) {
+			string $dest[] = `listConnections -source false -destination true -plugs true $plug`;
+			if (size($dest) > 0)
+				disconnectAttr $plug $dest[0];
+		}
+	}
+	string $outgoing[] = `listConnections -destination true -plugs true ($ghostTo + ".clipGhostData")`;
+	for ($plug in $outgoing) {
+		string $source[] = `listConnections -source true -destination false -plugs true $plug`;
+		if (size($source) > 0)
+			disconnectAttr $source[0] $plug;
+	}
+
+	for ($i = 0; $i < size($clips); $i++) {
+		if (`exists connectClipAndClipToGhost`)
+			connectClipAndClipToGhost($clips[$i], $ghostTo, $scheduler);
+		string $ghost = getGhostShapeForClip($clips[$i]);
+		if ($ghost == "")
+			continue;
+		string $pairs[] = {
+			$ghostTo + ".clipGhostData[" + $i + "]", $ghost + ".clipGhostData",
+			$ghost + ".clipData", $clips[$i] + ".clipData",
+			$ghost + ".intermediatePoses", $ghostTo + ".clipIntermediatePoses[" + $i + "]"
+		};
+		for ($j = 0; $j + 1 < size($pairs); $j += 2)
+			if (!`isConnected $pairs[$j] $pairs[$j + 1]`)
+				connectAttr $pairs[$j] $pairs[$j + 1];
+	}
+}

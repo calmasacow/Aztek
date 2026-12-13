@@ -1,0 +1,6 @@
+// cleanUp_RegisterUserCleanUps: the hook where a user setup adds its own cleanup operations. Aztek registers none
+// here; cleanUp_AddUserCleanUp fills the table a caller reads.
+
+global proc cleanUp_RegisterUserCleanUps()
+{
+}

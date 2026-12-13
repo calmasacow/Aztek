@@ -1,0 +1,41 @@
+// AlembicCreateUI: the Alembic cache menu and its runtime commands.
+
+global proc AlembicCreateUI()
+{
+	catchQuiet(`source performAlembicExport`);
+	catchQuiet(`source performAlembicImport`);
+	if (!`pluginInfo -q -loaded AbcImport`) catchQuiet(`loadPlugin -quiet AbcImport`);
+	if (!`pluginInfo -q -loaded AbcExport`) catchQuiet(`loadPlugin -quiet AbcExport`);
+	string $names[] = {"AlembicOpen", "AlembicReference", "AlembicImport", "AlembicImportOptions", "AlembicReplace", "AlembicExportAll", "AlembicExportAllOptions", "AlembicExportSelection", "AlembicExportSelectionOptions", "AlembicHelp"};
+	string $labels[] = {"Open Alembic", "Create Reference", "Import Alembic", "", "Replace Alembic", "Export All to Alembic", "", "Export Selection to Alembic", "", "About Alembic"};
+	string $commands[] = {"performAlembicImport 0 1", "projectViewer AlembicReference;", "performAlembicImport 0 2", "performAlembicImport 1 2", "performAlembicImport 0 3", "performAlembicExport 0 1", "performAlembicExport 1 1", "performAlembicExport 0 0", "performAlembicExport 1 0", "performAlembicHelp"};
+	for (int $i = 0; $i < size($names); $i++) {
+		if (`runTimeCommand -exists $names[$i]`) continue;
+		string $args = "-default true -category \"Menu items.Cache.Alembic Cache\" -command \"" + $commands[$i] + "\"";
+		if ($labels[$i] != "") $args += " -label \"" + $labels[$i] + "\"";
+		eval("runTimeCommand " + $args + " " + $names[$i]);
+	}
+	if (`exists insertPipelineSubMenu`)
+		catchQuiet(`insertPipelineSubMenu "alembicCacheMenu" "Alembic Cache" "buildAlembicCacheMenu"`);
+}
+
+global proc buildAlembicCacheMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -numberOfItems $parent` != 0) return;
+	for ($name in {"AlembicOpen", "AlembicReference", "AlembicImport", "AlembicReplace",
+		"AlembicExportAll", "AlembicExportSelection", "AlembicHelp"})
+		menuItem -rtc $name;
+}
+
+global proc performAlembicHelp()
+{
+	showHelp -absolute "http://code.google.com/p/alembic/";
+}
+
+global proc AlembicDeleteUI()
+{
+	if (!`pluginInfo -q -loaded AbcImport` && !`pluginInfo -q -loaded AbcExport`)
+		if (`exists deletePipelineSubMenu`)
+			catchQuiet(`deletePipelineSubMenu "alembicCacheMenu"`);
+}

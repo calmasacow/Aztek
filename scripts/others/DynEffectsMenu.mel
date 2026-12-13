@@ -1,0 +1,43 @@
+// DynEffectsMenu: the Dynamics menu set's Effects menu.
+
+global proc DynCreateApplyEffectMenu(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $effects[] = {};
+	if (`exists getEffectsAssets`)
+		catchQuiet($effects = `getEffectsAssets`);
+	for ($effect in $effects)
+		menuItem -label $effect -command ("applyEffect " + $effect);
+	setParent -menu ..;
+}
+
+global proc DynCreateCollideEffectMenu(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $effects[] = {};
+	if (`exists getEffectsAssets`)
+		catchQuiet($effects = `getEffectsAssets`);
+	for ($effect in $effects)
+		menuItem -label $effect -command ("makeCollideEffect " + $effect);
+	setParent -menu ..;
+}
+
+global proc DynEffectsMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Effects Assets";
+	catchQuiet(`menuItem -runTimeCommand "nucleusGetEffectsAsset"`);
+	menuItem -label "Apply Effect" -subMenu true nucleusApplyEffectItem;
+		menu -edit -postMenuCommand "DynCreateApplyEffectMenu nucleusApplyEffectItem" nucleusApplyEffectItem;
+		setParent -menu ..;
+	menuItem -label "Collide with Effect" -subMenu true nucleusCollideEffectItem;
+		menu -edit -postMenuCommand "DynCreateCollideEffectMenu nucleusCollideEffectItem" nucleusCollideEffectItem;
+		setParent -menu ..;
+	menuItem -divider true -dividerLabel "Effects Create";
+	for ($command in { "Fire", "Fireworks", "CurveFlow", "SurfaceFlow", "Lightning", "Shatter", "Smoke" })
+		catchQuiet(`menuItem -runTimeCommand $command`);
+}

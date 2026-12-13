@@ -1,0 +1,37 @@
+// Poly axis page: the frame type decides which of the shaft fields apply.
+
+proc int aePolyAxisType(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName frameType`)
+        return 0;
+    return `getAttr ($nodeName + ".frameType")`;
+}
+
+global proc AEpolyAxisEnableType(string $nodeName)
+{
+    // Frame type 0 is a cross, 2 a locator; neither draws a shaft.
+    int $type = `aePolyAxisType($nodeName)`;
+    int $shaft = !($type == 0 || $type == 2);
+    editorTemplate -dimControl $nodeName "radius" (!$shaft);
+    editorTemplate -dimControl $nodeName "subdivisionsAxis" ($type == 0);
+    editorTemplate -dimControl $nodeName "arrowType" ($type == 0);
+}
+
+global proc AEpolyAxisTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Axis History" -collapse 0;
+    editorTemplate -addControl "frameType" "AEpolyAxisEnableType";
+    for ($attr in {"scale", "lengthX", "lengthY", "lengthZ", "rightHanded"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addSeparator;
+    for ($attr in {"radius", "subdivisionsAxis", "subdivisionsHeight", "subdivisionsCaps", "arrowType"})
+        editorTemplate -addControl $attr;
+    for ($attr in {"texture", "heightBaseline"})
+        editorTemplate -suppress $attr;
+    editorTemplate -endLayout;
+
+    AEpolyPrimitiveTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

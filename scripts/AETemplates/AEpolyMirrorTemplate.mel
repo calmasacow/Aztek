@@ -1,0 +1,44 @@
+// Poly mirror page: the cut, axis and merge settings of a mirror operation.
+
+proc int aePolyMirrorAttr(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc checkPolyMirrorMergeMode(string $nodeName)
+{
+    if (!`objExists $nodeName`)
+        return;
+    // Merge mode 1 is the border mode; every other mode welds a band, so the
+    // threshold and smoothing angle decide the weld.
+    int $value = `aePolyMirrorAttr($nodeName, "mergeMode")`;
+    int $band = ($value == 1);
+    editorTemplate -dimControl $nodeName "mergeThreshold" (!$band);
+    editorTemplate -dimControl $nodeName "smoothingAngle" (!$band);
+}
+
+global proc AEpolyMirrorTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Polygon Mirror Attributes" -collapse 0;
+    editorTemplate -suppress "pivot";
+    editorTemplate -label "Mirror Cut Geometry" -addControl "cutMesh";
+    editorTemplate -label "Mirror Axis Position" -addControl "mirrorAxis";
+    editorTemplate -label "Mirror Offset" -addControl "mirrorPosition";
+    editorTemplate -label "Mirror Axis" -addControl "axis";
+    editorTemplate -label "Mirror Axis Direction" -addControl "axisDirection";
+    editorTemplate -label "Merge Vertices Type" -addControl "mergeMode" "checkPolyMirrorMergeMode";
+    editorTemplate -label "Merge Threshold" -addControl "mergeThreshold";
+    for ($attr in {"smoothingAngle", "flipUVs"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    AEpolyModifierInclude $nodeName;
+    for ($attr in {"inputComponents", "direction", "cutMesh", "userSpecifiedPivot",
+            "mergeThresholdType", "worldSpace", "mirrorPlaneCenter", "mirrorPlaneRotate",
+            "firstNewFace", "lastNewFace", "keepVertexIDs"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,11 @@
+// AEremoveLegacyPhotonFogAttrs: hides the photon and legacy fog rows a modern fog page does not show.
+global proc AEremoveLegacyPhotonFogAttrs()
+{
+    string $rows[] = {"mentalRayControls", "miScatterPhotons", "miColor", "miColorR", "miColorG", "miColorB",
+        "miColorBasedTransparency", "miSaturationDistance", "miUseLayer", "miLayer", "miForwardScatter",
+        "miBackwardScatter", "miScatterDirection", "miMinimumReflections", "miMinimumRefractions",
+        "miCausticPhotonsOnly", "miExitingPhotonsOnly", "miVolumeSamples", "miDepthJitter"};
+    string $row;
+    for ($row in $rows)
+        editorTemplate -suppress $row;
+}

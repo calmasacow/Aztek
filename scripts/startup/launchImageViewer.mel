@@ -1,0 +1,20 @@
+// Choose an image or sequence for the image viewer.
+
+global proc launchImageViewer(int $sequence)
+{
+    string $name = "browserLocation";
+    $name += ($sequence ? "ForSequence" : "ForImage");
+    if (!`optionVar -exists $name`)
+    {
+        string $rule = `workspace -q -fileRuleEntry images`;
+        string $path = `workspace -expandName $rule`;
+        optionVar -category "Files/Projects" -sv $name ($path + "/*.*");
+    }
+    string $path = `optionVar -q $name`;
+    string $file = `fileDialog -directoryMask $path`;
+    if ($file == "")
+        return;
+    optionVar -sv $name (dirname($file) + "/*.*");
+    if (`exists launchImageViewerCmd`)
+        launchImageViewerCmd $file $sequence;
+}

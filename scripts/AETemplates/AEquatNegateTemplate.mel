@@ -1,0 +1,15 @@
+// AEquatNegateTemplate: the Attribute Editor page for the quaternion negate node.
+global proc AEquatNegateTemplate(string $nodeName)
+{
+    if (`exists quatUnaryTemplate`) {
+        quatUnaryTemplate();
+    } else {
+        editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Input and Output" -collapse 0;
+        editorTemplate -addControl "inputQuat";
+        editorTemplate -addControl "outputQuat";
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+        editorTemplate -endScrollLayout;
+    }
+}

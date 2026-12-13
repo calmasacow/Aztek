@@ -1,0 +1,32 @@
+// shelfButtonPMO: adds the shelf button's right-click menu items: open, edit, edit popup and delete.
+
+global proc shelfButtonPMO(string $popupMenu, int $wantPython, string $shelfButton,
+	string $shelfMagicString)
+{
+	if (`shelfLayout -exists textureCustomShelf`) {
+		string $uvShelf = "";
+		catchQuiet($uvShelf = `shelfLayout -query -fullPathName textureCustomShelf`);
+		string $parent = "";
+		catchQuiet($parent = `shelfButton -query -parent $shelfButton`);
+		if ($parent == $uvShelf && `exists textureWindowShelfButtonPMO`) {
+			catchQuiet(`textureWindowShelfButtonPMO($popupMenu, $shelfButton, $shelfMagicString)`);
+			return;
+		}
+	}
+	setParent -menu $popupMenu;
+	string $labels[] = { "Open", "Edit", "Edit Popup", "Delete" };
+	string $annotations[] = { "Open this button's tool.", "Edit this shelf button.",
+		"Edit this button's popup menu.", "Delete this shelf button." };
+	int $count = size($labels);
+	if (`popupMenu -query -numberOfItems $popupMenu` > 0)
+		menuItem -divider true;
+	int $first = $wantPython ? 0 : 3;
+	for ($i = $first; $i < $count; $i++) {
+		string $command = "";
+		if ($i == 3)
+			$command = $shelfMagicString + "deleteUI -control " + $shelfButton + "; shelfTabRefresh;";
+		else
+			$command = $shelfMagicString + "warning \"The shelf editor is not in this build.\";";
+		catchQuiet(`menuItem -label $labels[$i] -command $command -annotation $annotations[$i]`);
+	}
+}

@@ -1,0 +1,22 @@
+// Report and optionally delete unknown nodes in the scene.
+
+proc unlockAndDeleteNode(string $nodeName)
+{
+    int $locked[] = `lockNode -query -lock $nodeName`;
+    if (size($locked) > 0 && $locked[0])
+        lockNode -lock false $nodeName;
+    delete $nodeName;
+}
+
+global proc int checkForUnknownNodes()
+{
+    string $unknown[] = `ls -type unknown -type unknownDag -type unknownTransform`;
+    int $count = size($unknown);
+    if ($count == 0)
+        return 0;
+    print ("Unknown nodes: " + $count + "\n");
+    for ($node in $unknown)
+        if (`objExists $node`)
+            catch(unlockAndDeleteNode($node));
+    return $count;
+}

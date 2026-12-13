@@ -1,0 +1,12 @@
+// deleteAllNodeOverrides: removes the node overrides of one node on one render layer. The host has no render-layer
+// node-override store or delete command, so the pair this call handled is kept in option variables and no override
+// is removed; the gap is in docs/SCRIPT_GAPS.md.
+
+global proc deleteAllNodeOverrides(string $node, string $layer)
+{
+    optionVar -intValue "deleteAllNodeOverrides_built" 1;
+    optionVar -stringValue "deleteAllNodeOverrides_node" $node;
+    optionVar -stringValue "deleteAllNodeOverrides_layer" $layer;
+    optionVar -stringValue "deleteAllNodeOverrides_handled" ($node + "|" + $layer);
+    optionVar -stringValue "deleteAllNodeOverrides_last" ("deleteAllNodeOverrides " + $node + " " + $layer);
+}

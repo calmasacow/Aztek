@@ -1,0 +1,37 @@
+// artAttrSkinSetInfluenceAsCurrent: makes a skin influence the current one and remembers the cluster it belongs to.
+global proc artAttrSkinSetInfluenceAsCurrent(string $infl)
+{
+    global string $gAartSkinCurrentInfluence;
+    if (!`exists artAttrSelectSkinClusterForInfluence`) {
+        if (`exists artAttrSkinJointMenu`)
+            catchQuiet(`source artAttrSkinJointMenu`);
+    }
+    if (`exists artAttrSelectSkinClusterForInfluence`)
+        catchQuiet(`artAttrSelectSkinClusterForInfluence $infl`);
+    $gAartSkinCurrentInfluence = $infl;
+
+    global string $gArtSkinClusterList;
+    if (!`textScrollList -exists $gArtSkinClusterList`)
+        return;
+    global string $gAartSkinClusters[];
+    global string $gAartSkinClusterInfluences[];
+    string $selected[];
+    catchQuiet($selected = `textScrollList -query -selectUniqueTagItem $gArtSkinClusterList`);
+    if (size($selected) == 0)
+        return;
+    string $cluster = $selected[0];
+    int $index = -1;
+    for ($i = 0; $i < size($gAartSkinClusters); $i++) {
+        if ($gAartSkinClusters[$i] == $cluster)
+            $index = $i;
+    }
+    if ($index < 0) {
+        if (size($gAartSkinClusters) >= 10) {
+            stringArrayRemoveAtIndex(0, $gAartSkinClusters);
+            stringArrayRemoveAtIndex(0, $gAartSkinClusterInfluences);
+        }
+        $index = size($gAartSkinClusters);
+        $gAartSkinClusters[$index] = $cluster;
+    }
+    $gAartSkinClusterInfluences[$index] = $infl;
+}

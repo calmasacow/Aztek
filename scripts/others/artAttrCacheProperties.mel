@@ -1,0 +1,55 @@
+// artAttrCacheProperties: the cache weights paint tool's property page: brush, cache, paint weights, stroke and pressure.
+global proc artAttrCacheProperties()
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true artAttrCache;
+
+    frameLayout -label "Brush" -collapsable true -collapse false artAttrCacheBrushFrame;
+    if (`exists artisanCreateBrushFrame`)
+        catchQuiet(`artisanCreateBrushFrame "artAttrCacheBrushFrame" $tool`);
+    else
+        catchQuiet(`floatSliderGrp -label "Brush Size" -minValue 0 -maxValue 10 -value 1 brushSizeSlider`);
+    setParent ..;
+
+    frameLayout -label "Cache" -collapsable true -collapse false artCacheOperationFrame;
+    if (`exists artCacheCreateOperFrame`)
+        catchQuiet(`artCacheCreateOperFrame "artCacheOperationFrame" $tool`);
+    else
+        catchQuiet(`floatSliderGrp -label "Weight" -minValue 0 -maxValue 1 -value 1 cacheWeightSlider`);
+    setParent ..;
+
+    string $common = `frameLayout -label "Paint Weights" -collapsable true -collapse false artCommonOperationFrame`;
+    catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+    setParent $common;
+    columnLayout;
+    if (`exists artAttrCreateCommonProperties`)
+        catchQuiet(`artAttrCreateCommonProperties`);
+    else
+        catchQuiet(`floatSliderGrp -label "Value" -minValue 0 -maxValue 1 -value 1 paintValueSlider`);
+    if (`exists artisanCreateRamp`)
+        catchQuiet(`artisanCreateRamp $common 0`);
+    catchQuiet(`setUITemplate -popTemplate`);
+    setParent ..;
+
+    frameLayout -label "Stroke" -collapsable true -collapse true artAttrCacheStrokeFrame;
+    if (`exists artisanCreateStrokeFrame`)
+        catchQuiet(`artisanCreateStrokeFrame "artAttrCacheStrokeFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Stylus Pressure" -collapsable true -collapse true artAttrCachePressureFrame;
+    if (`exists artisanCreatePressureFrame`)
+        catchQuiet(`artisanCreatePressureFrame "artAttrCachePressureFrame" $tool`);
+    setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    if (`exists artAttrCacheCallback`)
+        catchQuiet(`artAttrCacheCallback "artAttrCtx"`);
+}

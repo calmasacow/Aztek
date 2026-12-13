@@ -1,0 +1,9 @@
+// clearcoatInitStrings: asks the clearcoat shader plug-in to register its display strings. The request is remembered
+// whether or not the resource loader is there (docs/SCRIPT_GAPS.md).
+
+global proc clearcoatInitStrings()
+{
+	optionVar -intValue aztekClearcoatInitStrings 1;
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources "clearcoat" "clearcoat.pres.mel"`);
+}

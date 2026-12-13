@@ -1,0 +1,8 @@
+// AEresultCurveCommon: the time range and sampling rows a result-curve page shares.
+global proc AEresultCurveCommon(string $nodeName)
+{
+    editorTemplate -addControl "start";
+    editorTemplate -addControl "end";
+    editorTemplate -addControl "sampleBy";
+    if (`exists AEanimCurveCommon`) AEanimCurveCommon $nodeName;
+}

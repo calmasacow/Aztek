@@ -1,0 +1,28 @@
+// textureLatticeDeformProperties: the UV lattice tool settings page.
+global proc textureLatticeDeformProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists textureLatticeDeform`) deleteUI textureLatticeDeform;
+    columnLayout textureLatticeDeform;
+        frameLayout -collapsable true -collapse false -label ("Lattice Settings") textureLatticeDeformFrame;
+            columnLayout textureLatticeDeformOptions;
+                intSliderGrp -label ("Columns") -field true
+                    -minValue 2 -maxValue 20 -fieldMinValue 2 -fieldMaxValue 20 texLatticeDeformColumns;
+                intSliderGrp -label ("Rows") -field true
+                    -minValue 2 -maxValue 20 -fieldMinValue 2 -fieldMaxValue 20 texLatticeDeformRows;
+                floatSliderGrp -label ("Falloff") -field true
+                    -minValue 0.0 -maxValue 1.0 -fieldMinValue 0.0 -fieldMaxValue 1.0 texLatticeDeformEnvelope;
+                checkBoxGrp -label1 ("Use Bounding Rectangle") -label "" texLatticeDeformUseBoundRect;
+            setParent ..;
+        setParent ..;
+        frameLayout -collapsable true -collapse false -label ("Snap Settings") texLatSnapFrame;
+            columnLayout texLatSnapOptions;
+                radioButtonGrp -nrb 2 -label ("Placement")
+                    -label1 ("Snap Corner")
+                    -label2 ("Snap Center") texLatSnapMode;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

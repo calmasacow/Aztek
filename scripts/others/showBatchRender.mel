@@ -1,0 +1,16 @@
+// showBatchRender: runs the current renderer's batch render window procedure.
+
+global proc showBatchRender()
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = "";
+	catchQuiet($renderer = currentRenderer());
+	string $procedure = "";
+	catchQuiet($procedure = `renderer -query -showBatchRenderProcedure $renderer`);
+	if ($procedure == "") {
+		warning ("The renderer " + $renderer + " has no batch render window.");
+		return;
+	}
+	catchQuiet(`eval($procedure)`);
+}

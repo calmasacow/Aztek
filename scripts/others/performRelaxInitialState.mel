@@ -1,0 +1,52 @@
+// performRelaxInitialState: the Relax Initial State option box, its callbacks and its action.
+
+proc relaxInitialStateSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Relax Initial State" -intValue relaxInitialStateAllSelected 1;
+}
+
+proc string relaxInitialStateOptions()
+{
+	return " -allSelected " + (`optionVar -query relaxInitialStateAllSelected`);
+}
+
+proc string relaxInitialStateHelp()
+{
+	return "Relax Initial State";
+}
+
+proc string relaxInitialStateAssembleCmd()
+{
+	return "relaxInitialState" + relaxInitialStateOptions();
+}
+
+global proc performRelaxInitialStateSetup(string $parent, int $forceFactorySettings)
+{
+	relaxInitialStateSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true relaxInitialStateLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query relaxInitialStateAllSelected` relaxInitialStateAllCB;
+	setParent ..;
+}
+
+global proc performRelaxInitialStateCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists relaxInitialStateAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 relaxInitialStateAllCB`);
+		optionVar -intValue relaxInitialStateAllSelected $all;
+	}
+}
+
+global proc string performRelaxInitialState(int $action)
+{
+	relaxInitialStateSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = relaxInitialStateAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return relaxInitialStateOptions();
+}

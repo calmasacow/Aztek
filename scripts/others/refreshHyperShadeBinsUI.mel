@@ -1,0 +1,54 @@
+// refreshHyperShadeBinsUI: rebuilds or marks the Hypershade bin buttons.
+
+proc markSelectedBins(string $gridLayout)
+{
+	global string $gHyperShadeSelectedBinList[];
+	if (size($gHyperShadeSelectedBinList) == 0)
+		return;
+	for ($bin in $gHyperShadeSelectedBinList)
+		if (`exists markOneBinUI`)
+			catchQuiet(`markOneBinUI $bin $gridLayout true`);
+}
+
+global proc refreshHyperShadeBinsUI(string $parentForm, int $forceRebuild)
+{
+	global int $gNoHyperShadeRefreshForBinRename;
+	if ($gNoHyperShadeRefreshForBinRename) {
+		$gNoHyperShadeRefreshForBinRename = 0;
+		return;
+	}
+	string $oldParent = `setParent -query`;
+	if ($parentForm != "")
+		catchQuiet(`setParent $parentForm`);
+	if (!`gridLayout -exists binsGridLayout`) {
+		if (`exists hyperShadeBinsUI`)
+			catchQuiet(`hyperShadeBinsUI($parentForm)`);
+		if ($oldParent != "")
+			catchQuiet(`setParent $oldParent`);
+		return;
+	}
+	if (`exists updateHyperShadeBinList`)
+		catchQuiet(`updateHyperShadeBinList`);
+	catchQuiet(`setParent "binsGridLayout"`);
+	string $grid = `setParent -query`;
+	string $buttons[] = `gridLayout -query -childArray $grid`;
+	if ($forceRebuild) {
+		for ($button in $buttons)
+			catchQuiet(`deleteUI $button`);
+		if (`exists addNewBinUI`) {
+			catchQuiet(`addNewBinUI "Master Bin" $grid true`);
+			string $list = "";
+			catchQuiet($list = `getAttr defaultRenderGlobals.hyperShadeBinList`);
+			string $bins[];
+			tokenize $list ";" $bins;
+			for ($bin in $bins)
+				if ($bin != "")
+					catchQuiet(`addNewBinUI $bin $grid false`);
+		}
+		markSelectedBins($grid);
+	} else if (size($buttons) == 0 && `exists addNewBinUI`) {
+		catchQuiet(`addNewBinUI "Master Bin" $grid true`);
+	}
+	if ($oldParent != "")
+		catchQuiet(`setParent $oldParent`);
+}

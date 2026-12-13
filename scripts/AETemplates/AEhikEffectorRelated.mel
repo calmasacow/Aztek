@@ -1,0 +1,12 @@
+// AEhikEffectorRelated: the handle connected to an effector and the floor contact
+// markers in the scene.
+
+global proc string[] AEhikEffectorRelated(string $node)
+{
+	string $related[] = `listConnections ($node + ".handle")`;
+	string $markers[] = `listRelatives -type hikFloorContactMarker`;
+	for ($marker in $markers)
+		$related[size($related)] = $marker;
+	$related[size($related)] = $node;
+	return $related;
+}

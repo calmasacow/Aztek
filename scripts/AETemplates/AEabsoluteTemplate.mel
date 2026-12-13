@@ -1,0 +1,5 @@
+// AEabsoluteTemplate: the Attribute Editor page of the AEabsoluteTemplate node, built from the shared page helper.
+global proc AEabsoluteTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kabsolute", {"input"});
+}

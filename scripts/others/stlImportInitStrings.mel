@@ -1,0 +1,7 @@
+// stlImportInitStrings: registers the STL importer plug-in's localized strings.
+
+global proc stlImportInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("stlImport", "stlImport.pres.mel")`);
+}

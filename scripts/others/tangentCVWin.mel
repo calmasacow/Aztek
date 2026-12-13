@@ -1,0 +1,62 @@
+// tangentCVWin: a small window that makes the selected CVs tangent to their neighbours.
+global proc tangentCVWin()
+{
+    if (`window -exists tangentCVWindow`) deleteUI tangentCVWindow;
+    window -title "Make CVs Tangent" tangentCVWindow;
+    columnLayout;
+        textScrollList -numberOfRows 8 -allowMultiSelection true cvList;
+        button -label "Load Selected CVs" -command "loadCVs cvList";
+        button -label "Make Tangent" -command "makeCVsTangent";
+        button -label "Close" -command "deleteUI tangentCVWindow";
+    setParent ..;
+    showWindow tangentCVWindow;
+}
+
+global proc buildTangentCVWindow(string $win)
+{
+    if (`window -exists $win`) deleteUI $win;
+    window -title "Make CVs Tangent" $win;
+    columnLayout;
+        textScrollList -numberOfRows 8 -allowMultiSelection true cvList;
+    setParent ..;
+    showWindow $win;
+}
+
+global proc createCallBacksCVWindow()
+{
+    catchQuiet(`button -e -command "loadCVs cvList" cvLoadButton`);
+    catchQuiet(`button -e -command "makeCVsTangent" cvMakeButton`);
+}
+
+global proc string[] cvSel()
+{
+    string $cvs[] = `filterExpand -sm 28 -sm 30`;
+    return $cvs;
+}
+
+global proc loadCVs(string $scrollList)
+{
+    string $cvs[] = cvSel();
+    catchQuiet(`textScrollList -e -removeAll $scrollList`);
+    for ($cv in $cvs) catchQuiet(`textScrollList -e -append $cv $scrollList`);
+}
+
+global proc makeTangent(string $moveCvs[], string $tangentCvs[])
+{
+    for ($i = 0; $i < size($moveCvs) && $i < size($tangentCvs); $i++) {
+        float $a[] = `pointPosition $moveCvs[$i]`;
+        float $b[] = `pointPosition $tangentCvs[$i]`;
+        catchQuiet(`move ($b[0] - $a[0]) ($b[1] - $a[1]) ($b[2] - $a[2]) $moveCvs[$i]`);
+    }
+}
+
+global proc makeCVsTangent()
+{
+    string $cvs[] = `textScrollList -q -si cvList`;
+    if (size($cvs) < 3) { warning "Select at least three CVs."; return; }
+    for ($i = 1; $i < size($cvs) - 1; $i++) {
+        string $move[] = {$cvs[$i]};
+        string $around[] = {$cvs[$i-1], $cvs[$i+1]};
+        makeTangent($move, $around);
+    }
+}

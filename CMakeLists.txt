@@ -121,6 +121,7 @@ add_executable(aztek WIN32
   app/src/hypershade.cpp
   app/src/toolsettings.cpp
   app/src/dopesheet.cpp
+  app/src/traxeditor.cpp
   app/src/nodeeditor.cpp
   app/src/shapeeditor.cpp
   app/src/relationship.cpp

@@ -1,0 +1,7 @@
+// AEbaseGeometryVarGroupTemplate: the Attribute Editor page of the AEbaseGeometryVarGroupTemplate node, built from the shared page helper.
+global proc AEbaseGeometryVarGroupTemplate(string $nodeName)
+{
+	AEtCall("AEtransformMain", $nodeName);
+	AEtCall("AEtransformNoScroll", $nodeName);
+	AEtHide({"maxCreated"});
+}

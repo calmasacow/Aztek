@@ -1,0 +1,52 @@
+// performShowBufferCurves: the Show Buffer Curves option box, its callbacks and its action.
+
+proc bufferCurvesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Animation.Show Buffer Curves" -intValue bufferCurvesAllSelected 1;
+}
+
+global proc string bufferCurvesOptions(string $graphEd)
+{
+	return " -allSelected " + (`optionVar -query bufferCurvesAllSelected`) + " -graphEd " + $graphEd;
+}
+
+global proc string bufferCurvesWidgets(string $tabLayout)
+{
+	return "bufferCurvesLayout";
+}
+
+global proc string bufferCurvesAssembleCmd(string $graphEd)
+{
+	return "ShowBufferCurves" + bufferCurvesOptions($graphEd);
+}
+
+global proc bufferCurvesSetup(string $parent, int $forceFactorySettings)
+{
+	bufferCurvesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true bufferCurvesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query bufferCurvesAllSelected` bufferCurvesAllCB;
+	setParent ..;
+}
+
+global proc bufferCurvesCallback(string $parent, int $doIt, string $graphEd)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists bufferCurvesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 bufferCurvesAllCB`);
+		optionVar -intValue bufferCurvesAllSelected $all;
+	}
+}
+
+global proc string performShowBufferCurves(int $action, string $graphEd)
+{
+	bufferCurvesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = bufferCurvesAssembleCmd($graphEd);
+		catchQuiet(`eval($command)`);
+	}
+	return bufferCurvesOptions($graphEd);
+}

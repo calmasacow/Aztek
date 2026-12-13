@@ -1,0 +1,56 @@
+// AEalembicNodeTemplate: the Attribute Editor layout of an Alembic cache node.
+
+global proc AEAlembicFileBrowser(string $fileNameAttr)
+{
+    string $filter = "Alembic (*.abc);;All Files (*.*)";
+    if (size(`workspace -fileRuleEntry alembicCache`) == 0) {
+        catchQuiet(`workspace -fileRule alembicCache "cache/alembic"`);
+        catchQuiet(`workspace -saveWorkspace true`);
+    }
+    string $dir = `workspace -fileRuleEntry alembicCache`;
+    catchQuiet($dir = `workspace -expandName $dir`);
+    string $result[] = `fileDialog2 -returnFilter 1 -fileFilter $filter -dialogStyle 2
+        -caption "Assign Cache File" -startingDirectory $dir -fileMode 1`;
+    if (size($result) == 0 || $result[0] == "")
+        return;
+    setAttr $fileNameAttr -type "string" $result[0];
+    currentTime `currentTime -query`;
+}
+
+global proc AEAlembicNodeFileNameNew(string $fileNameAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    columnLayout -adjustableColumn true;
+        rowLayout -numberOfColumns 3;
+            text -label "Alembic file" fileNameText;
+            textField fileNameField;
+            symbolButton -image "navButtonBrowse.png" browser;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+    AEAlembicNodeFileNameReplace($fileNameAttr);
+}
+
+global proc AEAlembicNodeFileNameReplace(string $fileNameAttr)
+{
+    catchQuiet(`connectControl -fileName fileNameField $fileNameAttr`);
+    button -edit -command ("AEAlembicFileBrowser " + $fileNameAttr) browser;
+}
+
+global proc AEAlembicNodeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Alembic Attributes" -collapse 0;
+            editorTemplate -callCustom AEAlembicNodeFileNameNew AEAlembicNodeFileNameReplace "abc_File";
+            editorTemplate -addControl "startFrame";
+            editorTemplate -addControl "endFrame";
+            editorTemplate -addControl "time";
+            editorTemplate -addControl "speed";
+            editorTemplate -addControl "offset";
+            editorTemplate -addControl "cycleType";
+        editorTemplate -endLayout;
+        if (`exists AEdependNodeTemplate`)
+            catchQuiet(`AEdependNodeTemplate $nodeName`);
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

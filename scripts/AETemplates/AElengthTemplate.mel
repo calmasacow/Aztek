@@ -1,0 +1,13 @@
+// AElengthTemplate: the Length utility page.
+
+global proc AElengthTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Length") -collapse 0;
+	editorTemplate -addControl "input";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

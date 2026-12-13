@@ -1,0 +1,14 @@
+// polyExtrudeEdgeOptionsPopup: keep-faces and softness entries for the extrude edge node.
+global proc polyExtrudeEdgeOptionsPopup(string $node)
+{
+    int $keep = 0;
+    catchQuiet($keep = `getAttr ($node + ".keepFacesTogether")`);
+    menuItem -label "Keep Faces Together" -radialPosition "S"
+        -command ("setAttr " + $node + ".keepFacesTogether " + (!$keep));
+    menuItem -label "Soften/Harden Edges" -radialPosition "SE" -subMenu 1;
+        menuItem -label "Soften" -radialPosition "SE" -enableCommandRepeat 1
+            -command ("setAttr " + $node + ".smoothingAngle 180");
+        menuItem -label "Harden" -radialPosition "NE" -enableCommandRepeat 1
+            -command ("setAttr " + $node + ".smoothingAngle 0");
+    setParent -m ..;
+}

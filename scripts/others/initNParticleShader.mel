@@ -1,0 +1,34 @@
+// initNParticleShader: gives an nParticle or fluid a simple surface shader.
+
+global proc setupFluidShaderForParticles(string $fluid)
+{
+	if (!`objExists $fluid`)
+		return;
+	string $shader = "";
+	catchQuiet($shader = `shadingNode -asShader lambert -name ($fluid + "Shader")`);
+	string $engine = "";
+	catchQuiet($engine = `sets -renderable true -noSurfaceShader true -empty -name ($fluid + "SG")`);
+	if ($shader != "" && $engine != "")
+		catchQuiet(`connectAttr -force ($shader + ".outColor") ($engine + ".surfaceShader")`);
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes $fluid`);
+	for ($shape in $shapes)
+		if ($engine != "")
+			catchQuiet(`sets -edit -forceElement $engine $shape`);
+}
+
+global proc setupWaterShaderForParticles(string $blinn)
+{
+	if (!`objExists $blinn`)
+		return;
+	catchQuiet(`setAttr ($blinn + ".color") -type double3 0.2 0.5 0.8`);
+	catchQuiet(`setAttr ($blinn + ".transparency") -type double3 0.2 0.2 0.2`);
+}
+
+global proc initNParticleShader(string $nParticle, string $style)
+{
+	if ($style == "water")
+		setupWaterShaderForParticles($nParticle);
+	else
+		setupFluidShaderForParticles($nParticle);
+}

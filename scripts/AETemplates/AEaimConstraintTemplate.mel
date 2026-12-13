@@ -1,0 +1,93 @@
+// AEaimConstraintTemplate: the aim and up vectors, world up choice and rest rotation.
+
+global string $gAEaimConstraintWorldUpWidgets[];
+
+global proc AEenableRestAimCallback(string $nodeName)
+{
+	editorTemplate -dimControl $nodeName "restRotate" (`getAttr ($nodeName + ".enableRestPosition")` == 0);
+}
+
+proc AEaimWorldUpState(string $nodeName, int $state)
+{
+	global string $gAEaimConstraintWorldUpWidgets[];
+	for (int $i = 0; $i < size($gAEaimConstraintWorldUpWidgets); $i += 3)
+		if ($gAEaimConstraintWorldUpWidgets[$i] == $nodeName) {
+			string $widget = $gAEaimConstraintWorldUpWidgets[$i + 2];
+			if (`textFieldGrp -exists $widget`) textFieldGrp -e -enable $state $widget;
+		}
+}
+
+global proc AEaimConstraintWorldUpControls(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".worldUpType")`;
+	editorTemplate -dimControl $nodeName "worldUpVector" ($type == 0 || $type == 1 || $type == 4);
+	AEaimWorldUpState($nodeName, ($type == 1 || $type == 2));
+}
+
+global proc AEaimConstraintWorldUpObjectControlProc(string $nodeName, string $widget)
+{
+	string $value = `textFieldGrp -q -text $widget`;
+	aimConstraint -edit -worldUpObject $value $nodeName;
+}
+
+global proc AEaimConstraintWorldUpObjectScriptJobProc(string $nodeName, string $widget)
+{
+	textFieldGrp -e -text `aimConstraint -q -worldUpObject $nodeName` $widget;
+}
+
+proc AEaimWorldUpUpdate(string $nodeName, string $plug, string $widget)
+{
+	textFieldGrp -e -text `aimConstraint -q -worldUpObject $nodeName`
+		-cc ("AEaimConstraintWorldUpObjectControlProc " + $nodeName + " " + $widget) $widget;
+	scriptJob -rp -p $widget -ac $plug ("AEaimConstraintWorldUpObjectScriptJobProc " + $nodeName + " " + $widget);
+}
+
+global proc AEaimConstraintWorldUpObjectNew(string $plug)
+{
+	global string $gAEaimConstraintWorldUpWidgets[];
+	string $parts[];
+	tokenize($plug, ".|", $parts);
+	int $i = size($gAEaimConstraintWorldUpWidgets);
+	$gAEaimConstraintWorldUpWidgets[$i] = $parts[0];
+	$gAEaimConstraintWorldUpWidgets[$i + 1] = `setParent -q`;
+	string $widget = `textFieldGrp -label "World Up Object" AEaimConstraintWorldUpObjectField`;
+	$gAEaimConstraintWorldUpWidgets[$i + 2] = $widget;
+	AEaimWorldUpUpdate($parts[0], $plug, $widget);
+}
+
+global proc AEaimConstraintWorldUpObjectReplace(string $plug)
+{
+	global string $gAEaimConstraintWorldUpWidgets[];
+	string $parts[];
+	tokenize($plug, ".|", $parts);
+	string $parent = `setParent -q`;
+	string $widget = "AEaimConstraintWorldUpObjectField";
+	for (int $i = 0; $i < size($gAEaimConstraintWorldUpWidgets); $i += 3)
+		if ($gAEaimConstraintWorldUpWidgets[$i + 1] == $parent) {
+			$gAEaimConstraintWorldUpWidgets[$i] = $parts[0];
+			$widget = $gAEaimConstraintWorldUpWidgets[$i + 2];
+			break;
+		}
+	AEaimWorldUpUpdate($parts[0], $plug, $widget);
+}
+
+global proc AEaimConstraintTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Aim Constraint Attributes") -collapse 0;
+	for ($attr in {"lockOutput", "aimVector", "upVector"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "worldUpType" "AEaimConstraintWorldUpControls";
+	editorTemplate -addControl "worldUpVector";
+	editorTemplate -callCustom "AEaimConstraintWorldUpObjectNew" "AEaimConstraintWorldUpObjectReplace" "worldUpMatrix";
+	editorTemplate -addSeparator;
+	for ($attr in {"constraintRotate", "constraintVector"}) editorTemplate -addControl $attr;
+	editorTemplate -addControl "enableRestPosition" "AEenableRestAimCallback";
+	editorTemplate -addControl "restRotate";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`) AEtransformNoScroll($nodeName);
+	for ($attr in {"constraintRotateOrder", "constraintTranslate", "constraintRotatePivot", "constraintJointOrient",
+		"constraintParentInverseMatrix", "worldUpType", "target", "constraintRotateTranslate"}) editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,35 @@
+// Find the localised version of a resource file.
+
+proc string getSubFolderForResourceType(string $resourceFile)
+{
+    if (`match("pres.mel$", $resourceFile)` != "")
+        return "/plug-ins";
+    if (`match("mel$", $resourceFile)` != "" || `match("py$", $resourceFile)` != "")
+        return "/scripts";
+    if (`match("xpm$", $resourceFile)` != "" || `match("png$", $resourceFile)` != "")
+        return "/icons";
+    return "";
+}
+
+proc string getEnvironmentVariableSeparator()
+{
+    if (`about -win`)
+        return ";";
+    return ":";
+}
+
+global proc string languageResourcePath(string $file)
+{
+    string $language = `about -uiLanguage`;
+    if ($language == "" || $language == "en_US")
+        return $file;
+    string $folder = getSubFolderForResourceType($file);
+    if ($folder == "")
+        return $file;
+    string $location = `getenv "MAYA_LOCATION"`;
+    string $separator = getEnvironmentVariableSeparator();
+    string $candidate = $location + "/resources/l10n/" + $language + $folder + "/" + $file;
+    if (`filetest -e $candidate`)
+        return $candidate;
+    return $file;
+}

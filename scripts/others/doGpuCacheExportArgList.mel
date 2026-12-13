@@ -1,0 +1,48 @@
+// doGpuCacheExportArgList: the GPU cache export confirmation dialog and export call.
+
+proc syncOptionVars(string $version, string $args[])
+{
+	for ($argument in $args) {
+		string $parts[];
+		tokenize $argument "=" $parts;
+		if (size($parts) == 2)
+			catchQuiet(`optionVar -stringValue $parts[0] $parts[1]`);
+	}
+}
+
+global string $gGpuCacheExportFile = "";
+
+global proc buildGpuCacheExportConfirmDialogUI(string $file)
+{
+	global string $gGpuCacheExportFile;
+	$gGpuCacheExportFile = $file;
+	if (`window -exists gpuCacheExportConfirm`)
+		catchQuiet(`deleteUI gpuCacheExportConfirm`);
+	window -title "GPU Cache Export" -widthHeight 400 120 gpuCacheExportConfirm;
+	columnLayout -adjustableColumn true;
+		text -label ("Export the selection to " + $file + "?");
+		button -label "Export" -command "doGpuCacheExportArgList(\"1\", {})" exportButton;
+		button -label "Cancel" -command "deleteUI gpuCacheExportConfirm" cancelButton;
+	setParent ..;
+}
+
+global proc string showGpuCacheExportConfirmDialog(string $file)
+{
+	buildGpuCacheExportConfirmDialogUI($file);
+	showWindow gpuCacheExportConfirm;
+	return $file;
+}
+
+global proc doGpuCacheExportArgList(string $version, string $args[])
+{
+	global string $gGpuCacheExportFile;
+	syncOptionVars($version, $args);
+	if (!`exists gpuCache`) {
+		warning "GPU cache export is not in this build.";
+		return;
+	}
+	if ($gGpuCacheExportFile == "")
+		catchQuiet($gGpuCacheExportFile = `optionVar -query gpuCacheExportFile`);
+	if ($gGpuCacheExportFile != "")
+		catchQuiet(`gpuCache -export $gGpuCacheExportFile`);
+}

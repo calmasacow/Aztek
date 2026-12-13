@@ -1,0 +1,52 @@
+// performPolyRotateUVsAboutVertex: the Rotate UVs About Vertex option box, its callbacks and its action.
+
+proc polyRotateUVsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Rotate UVs About Vertex" -intValue polyRotateUVsAllSelected 1;
+}
+
+proc string polyRotateUVsOptions()
+{
+	return " -allSelected " + (`optionVar -query polyRotateUVsAllSelected`);
+}
+
+proc string polyRotateUVsHelp()
+{
+	return "Rotate UVs About Vertex";
+}
+
+proc string polyRotateUVsAssembleCmd()
+{
+	return "polyRotateUVs" + polyRotateUVsOptions();
+}
+
+global proc performPolyRotateUVsAboutVertexSetup(string $parent, int $forceFactorySettings)
+{
+	polyRotateUVsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyRotateUVsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyRotateUVsAllSelected` polyRotateUVsAllCB;
+	setParent ..;
+}
+
+global proc performPolyRotateUVsAboutVertexCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyRotateUVsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyRotateUVsAllCB`);
+		optionVar -intValue polyRotateUVsAllSelected $all;
+	}
+}
+
+global proc string performPolyRotateUVsAboutVertex(int $action)
+{
+	polyRotateUVsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyRotateUVsAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyRotateUVsOptions();
+}

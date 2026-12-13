@@ -1,0 +1,52 @@
+// performCreateCameraSet: the Create Camera Set option box, its callbacks and its action.
+
+proc createCameraSetSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Create Camera Set" -intValue createCameraSetAllSelected 1;
+}
+
+proc string createCameraSetOptions()
+{
+	return " -allSelected " + (`optionVar -query createCameraSetAllSelected`);
+}
+
+proc string createCameraSetHelp()
+{
+	return "Create Camera Set";
+}
+
+proc string createCameraSetAssembleCmd()
+{
+	return "createCameraSet" + createCameraSetOptions();
+}
+
+global proc createCameraSetSetup(string $parent, int $forceFactorySettings)
+{
+	createCameraSetSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true createCameraSetLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query createCameraSetAllSelected` createCameraSetAllCB;
+	setParent ..;
+}
+
+global proc createCameraSetCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists createCameraSetAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 createCameraSetAllCB`);
+		optionVar -intValue createCameraSetAllSelected $all;
+	}
+}
+
+global proc string performCreateCameraSet(int $action)
+{
+	createCameraSetSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = createCameraSetAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return createCameraSetOptions();
+}

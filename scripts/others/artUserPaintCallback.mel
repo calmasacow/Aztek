@@ -1,0 +1,42 @@
+// artUserPaintCallback: the Script Paint tool page callbacks. The setup fields and the full-path switch are wired to
+// the script context flags; the Artisan sections are refreshed only when their helpers are loaded.
+
+global proc artUserPaintSetupCallback(string $jasperCommand)
+{
+	string $fields[] = {"toolSetupTextField", "toolCleanupTextField", "getSrfTextField", "initTextField",
+		"finalizeTextField", "setValueTextField", "getValueTextField", "getArrayAttrTextField"};
+	string $flags[] = {"tsc", "tcc", "gsc", "ic", "fc", "svc", "gvc", "gac"};
+	int $at;
+	for ($at = 0; $at < size($fields); $at++) {
+		if (`textFieldGrp -exists $fields[$at]`)
+			textFieldGrp -edit -changeCommand ($jasperCommand + " -edit -" + $flags[$at] + " \"#1\" `currentCtx`")
+				$fields[$at];
+	}
+	if (`checkBoxGrp -exists fullPathsChkBox`)
+		checkBoxGrp -edit -changeCommand1 ($jasperCommand + " -edit -fp #1 `currentCtx`") fullPathsChkBox;
+}
+
+global proc artUserPaintCallback(string $artCommand)
+{
+	source "artisanCallback.mel";
+	source "artAttrCallback.mel";
+
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	if (`exists artisanBrushCallback`)
+		catchQuiet(`artisanBrushCallback $artCommand $currTool`);
+	if (`exists artAttrCommonCallback`)
+		catchQuiet(`artAttrCommonCallback $artCommand $currTool`);
+	if (`exists artisanStrokeCallback`)
+		catchQuiet(`artisanStrokeCallback $artCommand $currTool`);
+	if (`exists artisanPressureCallback`)
+		catchQuiet(`artisanPressureCallback $artCommand $currTool`);
+	if (`exists artisanAttrMapCallback`)
+		catchQuiet(`artisanAttrMapCallback $artCommand $currTool`);
+	if (`exists artisanDisplayCallback`)
+		catchQuiet(`artisanDisplayCallback $artCommand $currTool`);
+	artUserPaintSetupCallback($artCommand);
+}

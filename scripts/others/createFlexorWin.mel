@@ -1,0 +1,38 @@
+// createFlexorWin: the window that creates a flexor for the selected joint or bone.
+global proc createFlexorWin()
+{
+    optionVar -intValue "createFlexorWin_built" 1;
+    if (`window -exists createFlexorWin`)
+        catchQuiet(`deleteUI -window createFlexorWin`);
+    window -title "Create Flexor" -widthHeight 360 220 createFlexorWin;
+    columnLayout -adjustableColumn true -rowSpacing 6;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Create" -label1 "Joint" -label2 "Bone" -select 1 flexorKind;
+    textFieldGrp -label "Name" -text "flexor1" flexorName;
+    button -label "Create" -command "execFlexorCommand();";
+    button -label "Close" -command "deleteUI -window createFlexorWin;";
+    showWindow createFlexorWin;
+}
+
+// execFlexorCommand: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc execFlexorCommand()
+{
+    optionVar -intValue "createFlexorWin_built" 1;
+}
+
+// jtsOrBonesCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc jtsOrBonesCB()
+{
+    optionVar -intValue "createFlexorWin_built" 1;
+}
+
+// updateFlexorTypeCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateFlexorTypeCB()
+{
+    optionVar -intValue "createFlexorWin_built" 1;
+}

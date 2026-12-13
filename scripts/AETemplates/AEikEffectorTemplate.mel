@@ -1,0 +1,14 @@
+// AEikEffectorTemplate: an IK effector reuses the transform pages.
+
+global proc AEikEffectorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "hideDisplay";
+	editorTemplate -suppress "handlePath";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

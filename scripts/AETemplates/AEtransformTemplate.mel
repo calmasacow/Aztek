@@ -1,0 +1,14 @@
+// AEtransformTemplate: the transform page: transform, display and skin rows.
+
+global proc AEtransformTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	if (`exists AEtransformSkinCluster`)
+		AEtransformSkinCluster($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

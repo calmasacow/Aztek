@@ -1,0 +1,50 @@
+// selectAllInputOutput: selects the history (input) or the future (output) of the last selected object.
+
+proc string needTheLead()
+{
+	string $all[] = {};
+	catchQuiet($all = `ls -selection -tail 1 -type dagNode`);
+	if (size($all) == 0)
+		catchQuiet($all = `ls -selection -tail 1`);
+	return size($all) > 0 ? $all[0] : "";
+}
+
+proc string fillOutSection(string $chain[])
+{
+	string $command = "";
+	for ($item in $chain) {
+		string $parts[];
+		tokenize $item "|" $parts;
+		if (size($parts) == 1)
+			$command += " \"" + $item + "\"";
+		else
+			for ($part in $parts)
+				$command += " \"" + $part + "\"";
+	}
+	return $command;
+}
+
+proc string selectInputOutputGiven(string $lead, int $future)
+{
+	string $command = "";
+	if ($lead == "")
+		return $command;
+	if (`nodeType $lead` == "transform") {
+		string $before[] = {};
+		catchQuiet($before = `listHistory -groupLevels true -pruneDagObjects true -leaf false
+			-future $future -interestLevel 2 $lead`);
+		$command = fillOutSection($before);
+	}
+	string $after[] = {};
+	catchQuiet($after = `listHistory -groupLevels true -pruneDagObjects true -leaf true
+		-future $future -interestLevel 2 $lead`);
+	$command += fillOutSection($after);
+	if ($command != "")
+		catchQuiet(`eval("select -add " + $command)`);
+	return $command;
+}
+
+global proc string selectAllInputOutput(int $future)
+{
+	return selectInputOutputGiven(needTheLead(), $future);
+}

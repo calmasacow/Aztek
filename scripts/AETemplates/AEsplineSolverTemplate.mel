@@ -1,0 +1,9 @@
+// AEsplineSolverTemplate: Attribute Editor page.
+global proc AEsplineSolverTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEikSolverCommon`) AEikSolverCommon $nodeName;
+if (`exists AEikSolverInclude`) AEikSolverInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

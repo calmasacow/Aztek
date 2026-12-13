@@ -1,0 +1,76 @@
+// Hardware-texturing section: the per-channel texture assignment, filter and
+// quality controls.
+
+proc int _aeHardwareQuality()
+{
+    if (`optionVar -exists hardwareTextureQuality`)
+        return `optionVar -q hardwareTextureQuality`;
+    return 1;
+}
+
+global proc AEhardwareTextureChangedCB(string $attrTokens, string $messagePlug)
+{
+    if (`optionMenuGrp -exists hardwareTextureMenu`)
+        AEhardwareTextureReplace($attrTokens, $messagePlug);
+}
+
+global proc AEhardwareTextureChannelCB(string $attrTokens, string $messagePlug)
+{
+    AEhardwareTextureChangedCB($attrTokens, $messagePlug);
+}
+
+global proc AEhardwareTextureFilterCB(string $attrTokens, string $messagePlug)
+{
+    if (`optionMenuGrp -exists hardwareFilterMenu`)
+        optionVar -iv hardwareTextureFilter (`optionMenuGrp -q -value hardwareFilterMenu`);
+}
+
+global proc AEhardwareTextureQualityCB(string $attrTokens, string $messagePlug)
+{
+    if (`optionMenuGrp -exists hardwareQualityMenu`)
+        optionVar -iv hardwareTextureQuality (`optionMenuGrp -q -value hardwareQualityMenu`);
+}
+
+global proc AEhardwareTextureMaterialChangedCB(string $menuItem, string $channelPlug, string $messagePlug)
+{
+    if (`optionMenuGrp -exists hardwareTextureMenu`)
+        AEhardwareTextureReplace($channelPlug, $messagePlug);
+}
+
+global proc AEhardwareTextureNew(string $attrTokens, string $attrTokensAsNiceNames, string $messagePlug)
+{
+    columnLayout hardwareTextureColumn;
+        text -label "Hardware Texturing";
+        optionMenuGrp -label "Material" -changeCommand
+            ("AEhardwareTextureChangedCB \"" + $attrTokens + "\" \"" + $messagePlug + "\"")
+            hardwareTextureMenu;
+            menuItem -label $attrTokensAsNiceNames;
+        optionMenuGrp -label "Filter" -changeCommand
+            ("AEhardwareTextureFilterCB \"" + $attrTokens + "\" \"" + $messagePlug + "\"")
+            hardwareFilterMenu;
+            menuItem -label "Bilinear";
+            menuItem -label "Mipmap";
+        optionMenuGrp -label "Quality" -changeCommand
+            ("AEhardwareTextureQualityCB \"" + $attrTokens + "\" \"" + $messagePlug + "\"")
+            hardwareQualityMenu;
+            menuItem -label "Default";
+            menuItem -label "High";
+        int $quality = `_aeHardwareQuality` + 1;
+        optionMenuGrp -edit -select $quality hardwareQualityMenu;
+    setParent ..;
+}
+
+global proc AEhardwareTextureReplace(string $attrTokens, string $messagePlug)
+{
+    if (!`columnLayout -exists hardwareTextureColumn`)
+        AEhardwareTextureNew($attrTokens, $attrTokens, $messagePlug);
+}
+
+global proc AEhardwareTextureTemplate(string $nodeName, string $attrTokens)
+{
+    editorTemplate -callCustom
+        ("AEhardwareTextureNew \"" + $attrTokens + "\" \"" + $attrTokens + "\" \"\"")
+        ("AEhardwareTextureReplace \"" + $attrTokens + "\" \"\"")
+        "hardwareTextureInfo";
+    editorTemplate -addControl "materialAlphaGain";
+}

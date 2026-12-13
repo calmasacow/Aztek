@@ -1,0 +1,19 @@
+// AEsoftModCommon: the falloff and cluster rows a soft modification page shares.
+global proc AEsoftModCommon(string $nodeName)
+{
+    editorTemplate -beginLayout "Falloff Attributes" -collapse false;
+    editorTemplate -addControl "falloffCenter";
+    editorTemplate -addControl "falloffRadius";
+    editorTemplate -addControl "falloffMode";
+    if (`exists AEaddRampControl`) AEaddRampControl($nodeName + ".falloffCurve");
+    editorTemplate -addControl "falloffInX";
+    editorTemplate -addControl "falloffInY";
+    editorTemplate -addControl "falloffInZ";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Cluster Attributes" -collapse true;
+    if (`exists AEclusterCommon`) AEclusterCommon $nodeName;
+    editorTemplate -endLayout;
+    editorTemplate -suppress "angleInterpolation";
+    editorTemplate -suppress "softModXforms";
+    editorTemplate -suppress "influenceMatrix";
+}

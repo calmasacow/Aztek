@@ -1,0 +1,21 @@
+// Poly blind data page: the type identifier a blind data record is stored
+// under. The identifier is always shown disabled because it is read back from
+// the record rather than typed.
+
+global proc checkpolyBlindDataEnable(string $nodeName)
+{
+    editorTemplate -dimControl $nodeName "typeId" true;
+}
+
+global proc AEpolyBlindDataTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Blind Data Attributes" -collapse 0;
+    editorTemplate -addControl "typeId" "checkpolyBlindDataEnable";
+    editorTemplate -endLayout;
+    AEpolyBaseTemplate $nodeName;
+    for ($attr in {"inMesh", "outMesh"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

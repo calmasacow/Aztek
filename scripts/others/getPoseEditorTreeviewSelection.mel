@@ -1,0 +1,29 @@
+// getPoseEditorTreeviewSelection: the pose editor tree view's selected pose items.
+
+global proc string[] getPoseEditorTreeviewSelection(int $scope)
+{
+	string $selection[] = {};
+	string $tree = "poseEditorTreeView";
+	if (!`treeView -exists $tree`)
+		return $selection;
+	catchQuiet($selection = `treeView -query -selectItem $tree`);
+	return $selection;
+}
+
+global proc int isPoseEditorPIRefItemSelected()
+{
+	string $selection[] = getPoseEditorTreeviewSelection(0);
+	for ($item in $selection)
+		if (`match "PIRef" $item` != "")
+			return 1;
+	return 0;
+}
+
+global proc int isPoseEditorPoseRefItemSelected()
+{
+	string $selection[] = getPoseEditorTreeviewSelection(0);
+	for ($item in $selection)
+		if (`match "PoseRef" $item` != "")
+			return 1;
+	return 0;
+}

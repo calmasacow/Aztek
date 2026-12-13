@@ -1,0 +1,14 @@
+// surfaceFlowManips: the flow manipulators.
+proc string[] sfNodesOf(string $object)
+{
+    string $out[];
+    if (!`objExists $object`) return $out;
+    string $links[] = `listConnections -type "manipulator" -d 1 -s 0 $object`;
+    for ($l in $links) $out[size($out)] = $l;
+    return $out;
+}
+
+global proc string[] surfaceFlowManips(string $object)
+{
+    return `sfNodesOf $object`;
+}

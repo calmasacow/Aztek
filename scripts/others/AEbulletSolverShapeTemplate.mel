@@ -1,0 +1,89 @@
+// Bullet solver page: the solver fields, its display options and the
+// collision-filter list.
+
+global proc callUpdateUseMayaFields(string $nodeName)
+{
+    int $maya = 0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName useMayaFields`)
+        $maya = `getAttr ($nodeName + ".useMayaFields")`;
+    for ($attr in {"gravity", "windMagnitude", "windDirection"})
+        editorTemplate -dimControl $nodeName $attr (!$maya);
+}
+
+global proc AEcollisionFilterValueChanged(string $attrName, string $control, int $idx)
+{
+    if (`attrFieldGrp -exists $control`)
+        attrFieldGrp -edit -attribute ($attrName + "[" + $idx + "]") $control;
+}
+
+global proc AEcollisionFiltersDeleteControls()
+{
+    for ($i = 0; `attrFieldGrp -exists ("collisionFilter" + $i)`; $i++)
+        deleteUI ("collisionFilter" + $i);
+}
+
+global proc AEcollisionFiltersNew(string $attrName)
+{
+    columnLayout collisionFilterColumn;
+    int $count = 0;
+    if (`objExists $attrName`)
+    {
+        int $indices[] = `getAttr -multiIndices $attrName`;
+        $count = size($indices);
+    }
+    for ($i = 0; $i < $count; $i++)
+    {
+        string $control = "collisionFilter" + $i;
+        attrFieldGrp -attribute ($attrName + "[" + $i + "]")
+            -label ("Filter " + ($i + 1)) $control;
+        connectControl -index 1 $control ($attrName + "[" + $i + "]");
+    }
+    setParent ..;
+}
+
+global proc AEcollisionFiltersReplace(string $attrName)
+{
+    AEcollisionFiltersDeleteControls();
+    AEcollisionFiltersNew($attrName);
+}
+
+global proc AEsolverDisplayOptionsNew(string $attrName)
+{
+    columnLayout solverDisplayColumn;
+    checkBoxGrp -numberOfCheckBoxes 2 -label1 "Draw Solver" -label2 "Draw Colliders"
+        solverDisplayOptions;
+    setParent ..;
+}
+
+global proc AEsolverDisplayOptionsReplace(string $attrName)
+{
+    if (`checkBoxGrp -exists solverDisplayOptions`)
+        checkBoxGrp -edit -value1 1 solverDisplayOptions;
+}
+
+global proc AEbulletSolverShapeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Bullet Solver" -collapse 0;
+        for ($attr in {"enableSimulation", "startTime", "splitImpulse",
+                       "solverAcceleration", "internalFixedFrameRate",
+                       "maxNumIterations", "groundPlane", "useMayaFields"})
+            editorTemplate -addControl $attr;
+        editorTemplate -addControl "useMayaFields" "callUpdateUseMayaFields";
+        for ($attr in {"gravity", "windMagnitude", "windDirection"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Display Options" -collapse 1;
+        editorTemplate -callCustom "AEsolverDisplayOptionsNew"
+            "AEsolverDisplayOptionsReplace" "solverDisplayOptions";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Collision Filters" -collapse 1;
+        editorTemplate -callCustom "AEcollisionFiltersNew"
+            "AEcollisionFiltersReplace" "collisionFilters";
+    editorTemplate -endLayout;
+    for ($attr in {"debugDraw", "rigidBodies", "softBodies", "softConstraints",
+                   "rigidBodyConstraints"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

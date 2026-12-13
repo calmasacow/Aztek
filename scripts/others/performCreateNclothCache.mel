@@ -1,0 +1,105 @@
+// nCloth cache option box: the cache location, name and time range.
+
+proc _nclothCacheDefaults(int $factory)
+{
+    optionVar -init $factory
+        -sv nclothCacheDirName ""
+        -sv nclothCacheName "cache"
+        -iv nclothCacheFormat 0
+        -iv nclothCacheUsePrefix 1
+        -iv nclothCacheAsFloats 0
+        -iv nclothCacheDistrib 0
+        -iv nclothCacheInheritModifications 1
+        -iv nclothCacheMergeDelete 0
+        -iv nclothCacheSampleMultiplier 1
+        -iv nclothCacheTimeRange 0
+        -fv nclothCacheStartTime 1.0
+        -fv nclothCacheEndTime 120.0
+        -fv nclothCacheSimulationRate 1.0;
+}
+
+global proc setNclothCacheName()
+{
+    if (`textFieldGrp -exists nclothCacheNameField`)
+        optionVar -sv nclothCacheName (`textFieldGrp -q -text nclothCacheNameField`);
+}
+
+global proc nclothCacheNameChanged()
+{
+    setNclothCacheName();
+}
+
+global proc nclothCacheSetDirOptionVar()
+{
+    if (`textFieldGrp -exists nclothCacheDirField`)
+        optionVar -sv nclothCacheDirName (`textFieldGrp -q -text nclothCacheDirField`);
+}
+
+global proc nclothCacheFormatChanged()
+{
+    if (`optionMenuGrp -exists nclothCacheFormatMenu`)
+        optionVar -iv nclothCacheFormat (`optionMenuGrp -q -value nclothCacheFormatMenu`);
+}
+
+global proc nclothDistributionChanged()
+{
+    if (`radioButtonGrp -exists nclothCacheDistribRadio`)
+        optionVar -iv nclothCacheDistrib (`radioButtonGrp -q -select nclothCacheDistribRadio`);
+}
+
+global proc disableNclothDiskCacheAttrs(string $parent)
+{
+    setParent $parent;
+    int $disk = `checkBoxGrp -q -v1 nclothCacheDiskCheck`;
+    for ($control in {"nclothCacheDirField", "nclothCacheNameField", "nclothCacheFormatMenu"})
+        if (`control -exists $control`)
+            control -edit -enable $disk $control;
+}
+
+global proc nclothCacheSetup(string $parent, int $forceFactorySettings)
+{
+    _nclothCacheDefaults($forceFactorySettings);
+    setParent $parent;
+    if (`columnLayout -exists nclothCacheColumn`)
+        deleteUI nclothCacheColumn;
+    columnLayout nclothCacheColumn;
+        textFieldGrp -label "Directory" -text (`optionVar -q nclothCacheDirName`)
+            -columnWidth2 90 250 nclothCacheDirField;
+        textFieldGrp -label "Name" -text (`optionVar -q nclothCacheName`)
+            -columnWidth2 90 250 -changeCommand "nclothCacheNameChanged" nclothCacheNameField;
+        optionMenuGrp -label "Format" -changeCommand "nclothCacheFormatChanged" nclothCacheFormatMenu;
+            menuItem -label "mcc";
+            menuItem -label "mcx";
+        radioButtonGrp -numberOfRadioButtons 2 -label "Distribution"
+            -labelArray2 "One File" "Per Frame" -select (`optionVar -q nclothCacheDistrib`)
+            -changeCommand "nclothDistributionChanged" nclothCacheDistribRadio;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Disk Cache" -value1 1
+            -onCommand "disableNclothDiskCacheAttrs \"" + $parent + "\"" nclothCacheDiskCheck;
+    setParent ..;
+}
+
+global proc nclothCacheCallback(string $parent, int $doIt, string $action)
+{
+    nclothCacheSetDirOptionVar();
+    setNclothCacheName();
+    nclothCacheFormatChanged();
+    nclothDistributionChanged();
+    if ($doIt)
+        performCreateNclothCache(0, $action);
+}
+
+global proc string performCreateNclothCache(int $action, string $createMode)
+{
+    _nclothCacheDefaults(0);
+    string $dir = `optionVar -q nclothCacheDirName`;
+    string $name = `optionVar -q nclothCacheName`;
+    if ($name == "")
+        $name = "cache";
+    string $path = $name;
+    if ($dir != "")
+        $path = $dir + "/" + $name;
+    string $result = $path;
+    if (`exists cacheFile` && !catch($result = `cacheFile -fileName $path`))
+        return $result;
+    return $path;
+}

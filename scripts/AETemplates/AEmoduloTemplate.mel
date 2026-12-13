@@ -1,0 +1,5 @@
+// AEmoduloTemplate: the Attribute Editor page of the AEmoduloTemplate node, built from the shared page helper.
+global proc AEmoduloTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kmodulo", {"input", "modulus"});
+}

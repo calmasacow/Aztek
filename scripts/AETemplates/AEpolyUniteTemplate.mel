@@ -1,0 +1,33 @@
+// AEpolyUniteTemplate: the poly unite history page, with a custom row that dims the merge option while the
+// page is being built.
+
+global proc AEpolyUniteTemplateNew(string $attr)
+{
+	AEpolyUniteTemplateReplace($attr);
+}
+
+global proc AEpolyUniteTemplateReplace(string $attr)
+{
+	string $parts[];
+	tokenize $attr "." $parts;
+	if (size($parts) > 1)
+		editorTemplate -dimControl $parts[0] $parts[1] true;
+}
+
+global proc AEpolyUniteTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Poly Unite Attributes") -collapse 0;
+	editorTemplate -addControl "mergeUVSets";
+	editorTemplate -addControl "componentTagName";
+	editorTemplate -callCustom "AEpolyUniteTemplateNew" "AEpolyUniteTemplateReplace" "mergeUVSets";
+	editorTemplate -endLayout;
+
+	if (`exists AEpolyCreatorTemplate`)
+		AEpolyCreatorTemplate($nodeName);
+
+	editorTemplate -suppress "inputPoly";
+	editorTemplate -suppress "inputMat";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

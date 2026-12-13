@@ -1,0 +1,43 @@
+// prefsHoldCurrentState: stashes the preference option vars on "save", restores them on "restore" and drops
+// the stashes on any other mode. Aztek keeps no list of preference names, so every option var is stashed.
+
+global string $gPrefsHeldOptionVars[] = {};
+
+global proc prefsHoldCurrentState(string $mode)
+{
+	global string $gPrefsHeldOptionVars[];
+	if (`exists colorManagementPrefsHoldCurrentState`)
+		catchQuiet(`colorManagementPrefsHoldCurrentState($mode)`);
+	if ($mode == "save") {
+		$gPrefsHeldOptionVars = `optionVar -list`;
+		for ($name in $gPrefsHeldOptionVars)
+			if (`substring $name 1 2` != "__")
+				catchQuiet(`optionVar -stash $name`);
+		optionVar -intValue modelWithTypeHold `modelWithType(-1)`;
+		optionVar -intValue modelWithToolsHold `modelWithToolsAll(-1)`;
+	} else if ($mode == "restore") {
+		for ($name in $gPrefsHeldOptionVars)
+			catchQuiet(`optionVar -unstash $name`);
+		if (`optionVar -exists modelWithTypeHold`) {
+			int $type = `optionVar -query modelWithTypeHold`;
+			if ($type != -1 && `exists modelWithType`)
+				modelWithType($type);
+		}
+		if (`optionVar -exists modelWithToolsHold`) {
+			int $tools = `optionVar -query modelWithToolsHold`;
+			if ($tools != -1 && `exists modelWithToolsAll`)
+				modelWithToolsAll($tools);
+		}
+	} else {
+		for ($name in $gPrefsHeldOptionVars)
+			catchQuiet(`optionVar -clearStash $name`);
+		$gPrefsHeldOptionVars = {};
+		optionVar -remove modelWithTypeHold;
+		optionVar -remove modelWithToolsHold;
+	}
+	if (`exists prefsHoldOptionVars`) {
+		string $nodeEdKeys[];
+		catchQuiet($nodeEdKeys = `optionVar -query gNodeEdGlobalOptionsKeys`);
+		prefsHoldOptionVars($nodeEdKeys, $mode);
+	}
+}

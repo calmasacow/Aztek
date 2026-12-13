@@ -1,0 +1,20 @@
+// Fill the object popup with the current selection's actions.
+
+global proc buildObjectMenuItemsNow(string $parentName)
+{
+    if (!`popupMenu -exists $parentName`)
+        popupMenu $parentName;
+    setParent -menu $parentName;
+    popupMenu -edit -deleteAllItems $parentName;
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+    {
+        menuItem -label "Select All" -command "select -all";
+        return;
+    }
+    menuItem -label "Rename" -command ("rename " + $selected[0]);
+    menuItem -label "Delete" -command ("delete " + $selected[0]);
+    menuItem -divider true;
+    menuItem -label "Hide" -command ("hide " + $selected[0]);
+    menuItem -label "Show" -command ("showHidden " + $selected[0]);
+}

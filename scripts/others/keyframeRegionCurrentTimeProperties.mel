@@ -1,0 +1,18 @@
+// Property sheet for the current time region tool.
+
+global proc keyframeRegionCurrentTimeProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout keyframeRegionCurrentTime;
+        frameLayout -collapsable true -collapse false -label "Current Time Settings" keyframeRegionCurrentTimeFrame;
+            columnLayout keyframeRegionCurrentTimeOptions;
+                separator -style "none";
+                checkBoxGrp -label "Current Time Breakdowns" -numberOfCheckBoxes 1
+                    -value1 false -label1 "" keyframeRegionCurrentTimeBreakdown;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

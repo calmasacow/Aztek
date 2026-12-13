@@ -1,0 +1,86 @@
+// createSuitesInteractionModeDialog: the suite interaction-mode dialog and its saved setting.
+global string $gSuitesInteractionMode = "undefined";
+global string $gSuitesInteractionModeChange = "none";
+
+global proc createSuitesInteractionModeDialog()
+{
+    string $form = `setParent -q`;
+    text -label "Set interaction to:";
+    int $complete = 0;
+    catchQuiet($complete = `suitePrefs -q -isCompleteSuite`);
+    if ($complete) {
+        optionMenu -width 90 -changeCommand "updateSuitesSelectInteractionModeOptions" SuitesSelectInteractionModeOptionMenu;
+            menuItem -label "Native";
+            menuItem -label "3ds Max";
+        setParent -m ..;
+    } else {
+        text -width 90 -label "Native" -align "center" SuitesSelectInteractionModeOptionLabel;
+    }
+    optionMenu -width 220 SuitesApplyInteractionModeToOptionMenu;
+        menuItem -label "For Native" SuitesApplyInteractionModeToMayaMenuItem;
+    setParent -m ..;
+    separator;
+    button -label "OK" -width 75 -command "updateSuitesInteractionModeSettings; layoutDialog -dismiss \"OK\";" suiteOkButton;
+}
+
+global proc updateSuitesInteractionModeSettings()
+{
+    global string $gSuitesInteractionMode;
+    if (!`optionMenu -exists SuitesApplyInteractionModeToOptionMenu`) return;
+    if (`optionMenu -exists SuitesSelectInteractionModeOptionMenu`) {
+        if (`optionMenu -q -select SuitesSelectInteractionModeOptionMenu` == 1) {
+            $gSuitesInteractionMode = (`optionMenu -q -select SuitesApplyInteractionModeToOptionMenu` == 1) ? "Maya" : "undefined";
+        } else $gSuitesInteractionMode = "3dsMax";
+    } else if (`text -exists SuitesSelectInteractionModeOptionLabel`) {
+        int $suite = 0;
+        catchQuiet($suite = `suitePrefs -q -installedAsSuite`);
+        $gSuitesInteractionMode = ($suite && `optionMenu -q -select SuitesApplyInteractionModeToOptionMenu` == 1) ? "Maya" : "undefined";
+    }
+}
+
+global proc string getSuitesInteractionModeSettings()
+{
+    global string $gSuitesInteractionMode;
+    return $gSuitesInteractionMode;
+}
+
+global proc initializeSuitesInteractionModeSettings()
+{
+    global string $gSuitesInteractionMode = "undefined";
+    global string $gSuitesInteractionModeChange = "none";
+}
+
+global proc restoreSuitesInteractionModeSettings(int $updateInteractionMode)
+{
+    global string $gSuitesInteractionMode;
+    int $suite = 0;
+    catchQuiet($suite = `suitePrefs -q -installedAsSuite`);
+    if ($suite) {
+        if ($updateInteractionMode) {
+            string $mode = "";
+            catchQuiet($mode = `suitePrefs -q -applyToSuite`);
+            int $complete = 0;
+            catchQuiet($complete = `suitePrefs -q -isCompleteSuite`);
+            if (!$complete && $mode == "3dsMax") $mode = "undefined";
+            optionVar -sv interactionModeToSuite $mode;
+        }
+        if (`optionVar -exists interactionModeToSuite`)
+            $gSuitesInteractionMode = `optionVar -q interactionModeToSuite`;
+    }
+}
+
+global proc updateSuitesSelectInteractionModeOptions()
+{
+    if (!`optionMenu -exists SuitesSelectInteractionModeOptionMenu`) return;
+    if (`optionMenu -q -select SuitesSelectInteractionModeOptionMenu` == 1) {
+        if (`menuItem -exists SuitesApplyInteractionModeToSuiteMenuItem`)
+            catchQuiet(`menuItem -e -label "For the Suite" SuitesApplyInteractionModeToSuiteMenuItem`);
+        if (!`menuItem -exists SuitesApplyInteractionModeToMayaMenuItem` && `optionMenu -exists SuitesApplyInteractionModeToOptionMenu`)
+            catchQuiet(`menuItem -parent SuitesApplyInteractionModeToOptionMenu -label "For Maya Only" SuitesApplyInteractionModeToMayaMenuItem`);
+    } else {
+        if (`menuItem -exists SuitesApplyInteractionModeToSuiteMenuItem`)
+            catchQuiet(`menuItem -e -label "For the Suite Except Maya" SuitesApplyInteractionModeToSuiteMenuItem`);
+        if (`menuItem -exists SuitesApplyInteractionModeToMayaMenuItem`)
+            catchQuiet(`deleteUI -menuItem SuitesApplyInteractionModeToMayaMenuItem`);
+    }
+}

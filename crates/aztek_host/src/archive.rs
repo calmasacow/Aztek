@@ -68,6 +68,13 @@ pub fn register(s: &mut Session) {
             |s, a| archive(s, a.get("file").and_then(Value::as_str)),
         )
         .undoable(false)
-        .flag(FlagDef::new("file", "f", ArgType::String, Value::Null, "Where the zip goes.")),
+        .flag(FlagDef::new("file", "f", ArgType::String, Value::Null, "Where the zip goes."))
+        .flag(FlagDef::new(
+            "allSelected",
+            "all",
+            ArgType::Bool,
+            Value::Null,
+            "Archive every file, as the Archive Scene option box asks; Aztek archives all of them either way.",
+        )),
     );
 }

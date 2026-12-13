@@ -1,0 +1,13 @@
+// checkVTNoiseType: the volume noise page dims the rows a noise type does not use. Density, spottyness, size
+// randomness, randomness and falloff belong to the volume types; the wave count belongs to the wave type.
+
+global proc checkVTNoiseType(string $nodeName)
+{
+	int $type = 0;
+	catchQuiet($type = `getAttr ($nodeName + ".noiseType")`);
+	int $solid = ($type == 1);
+	int $waves = ($type == 2);
+	for ($attribute in {"density", "spottyness", "sizeRand", "randomness", "falloff"})
+		editorTemplate -dimControl $nodeName $attribute (!$solid);
+	editorTemplate -dimControl $nodeName "numWaves" (!$waves);
+}

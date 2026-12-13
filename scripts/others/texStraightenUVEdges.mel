@@ -1,0 +1,32 @@
+// texStraightenUVEdges: straighten each chain of selected UV edges along U or V.
+global proc texStraightenUVEdges(string $axis, string $uvEdgeList[])
+{
+    string $work[] = $uvEdgeList;
+    while (size($work) > 0) {
+        string $pair[] = stringToStringArray($work[0], " ");
+        string $loop[] = {"", ""};
+        if (size($pair) > 0) $loop[0] = $pair[0];
+        if (size($pair) > 1) $loop[1] = $pair[1];
+        stringArrayRemoveAtIndex(0, $work);
+        int $added = 1;
+        while ($added) {
+            $added = 0;
+            for ($i = size($work) - 1; $i >= 0; $i--) {
+                string $edge[] = stringToStringArray($work[$i], " ");
+                int $touches = 0;
+                for ($uv in $edge) if (stringArrayContains($uv, $loop)) $touches = 1;
+                if (!$touches) continue;
+                for ($uv in $edge) if (!stringArrayContains($uv, $loop)) {
+                    $loop[size($loop)] = $uv;
+                    $added = 1;
+                }
+                stringArrayRemoveAtIndex($i, $work);
+            }
+        }
+        catchQuiet(`select $loop`);
+        if (`exists "alignUV"`) {
+            if ($axis == "U") catchQuiet(`alignUV("avgV")`);
+            else catchQuiet(`alignUV("avgU")`);
+        }
+    }
+}

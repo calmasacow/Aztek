@@ -888,6 +888,14 @@ fn intersector(s: &mut Session, a: &Args) -> CmdResult {
 // ---------------------------------------------------------------------------------------------------------------------
 // makePaintable and uvLink
 
+/// The attribute makePaintable entries are compared by: a plug-in deformer's per-point map by its full long name, so
+/// bulgeWeights, bwl.bw and bulgeWeightList.bulgeWeights are one entry; anything else as given.
+fn paintable_key(ty: &str, attr: &str) -> String {
+    crate::node::types::find(ty)
+        .and_then(|t| crate::deform_paint::plugin_map(&t, attr).map(|(i, _)| t.attrs[i].name.clone()))
+        .unwrap_or_else(|| attr.to_string())
+}
+
 fn make_paintable(s: &mut Session, a: &Args) -> CmdResult {
     let list = &mut s.extras.more.paintable;
     if a.bool("clearAll") {
@@ -900,16 +908,21 @@ fn make_paintable(s: &mut Session, a: &Args) -> CmdResult {
     }
     let names = a.named();
     if a.bool("query") {
-        let out: Vec<Value> = list.iter().filter(|p| names.first().is_none_or(|t| *t == p.node_type) && names.get(1).is_none_or(|t| *t == p.attr)).flat_map(|p| [json!(p.node_type), json!(p.attr), json!(p.attr_type), json!(p.ui_name)]).collect();
+        let out: Vec<Value> = list
+            .iter()
+            .filter(|p| names.first().is_none_or(|t| *t == p.node_type) && names.get(1).is_none_or(|t| paintable_key(&p.node_type, t) == paintable_key(&p.node_type, &p.attr)))
+            .flat_map(|p| [json!(p.node_type), json!(p.attr), json!(p.attr_type), json!(p.ui_name)]).collect();
         return Ok(Value::Array(out));
     }
     let [ty, attr, ..] = names.as_slice() else { fail!("makePaintable: give the node type and the attribute") };
+    let key = paintable_key(ty, attr);
+    let same = |p: &Paintable| p.node_type == *ty && paintable_key(ty, &p.attr) == key;
     if a.bool("remove") {
-        list.retain(|p| !(p.node_type == *ty && p.attr == *attr));
+        list.retain(|p| !same(p));
         return Ok(Value::Null);
     }
     let active = a.get("activate").map_or(true, truth);
-    match list.iter_mut().find(|p| p.node_type == *ty && p.attr == *attr) {
+    match list.iter_mut().find(|p| same(p)) {
         Some(p) => {
             p.active = active;
             if a.has("attrType") {
@@ -1076,7 +1089,7 @@ pub fn register(c: &mut Commands<Session>) {
         .undoable(false),
     );
     c.register(
-        q_flags(Cmd::new("makePaintable", "Held for scripts: registers node type and attribute as paintable. -at, -ui, -ac, -aca, -rm, -ca; -q lists type, attribute, kind and name for each. The Paint Attributes tool does not read this list: it paints deformer weights only.", make_paintable))
+        q_flags(Cmd::new("makePaintable", "Registers a node type's attribute as paintable. -at, -ui, -ac, -aca, -rm, -ca; -q lists type, attribute, kind and name for each. The Paint Attributes tool reads the list for plug-in deformers: an active multiFloat entry offers that deformer's per-point map, named by its full long or short name or by a last part that no other map has and that is not weights or baseWeights, and every spelling of one map is one entry. For other types the list is held for scripts.", make_paintable))
             .positional("node type and attribute")
             .flag(f("activate", "ac", B, "Turn it on or off."))
             .flag(f("activateAll", "aca", B, "Turn all on or off."))

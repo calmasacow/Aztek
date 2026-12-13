@@ -1,0 +1,31 @@
+// doMaxInfluencesArgList: limits each skin cluster on the selected objects to the maximum number of influences.
+global proc doMaxInfluencesArgList(int $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doMaxInfluencesArgList takes the maximum first.";
+        return;
+    }
+    int $maximum = $args[0];
+    int $filterSelected = ($version > 1 && size($args) > 1) ? $args[1] : 0;
+    string $selection[] = `ls -selection -objectsOnly`;
+    if (size($selection) == 0) {
+        error "Select the skinned geometry first.";
+        return;
+    }
+    for ($object in $selection) {
+        string $clusters[];
+        catchQuiet($clusters = `listConnections -type "skinCluster" $object`);
+        if (size($clusters) == 0) {
+            string $history[];
+            catchQuiet($history = `listHistory $object`);
+            for ($node in $history) {
+                string $kind = "";
+                catchQuiet($kind = `nodeType $node`);
+                if ($kind == "skinCluster")
+                    $clusters[size($clusters)] = $node;
+            }
+        }
+        for ($cluster in $clusters)
+            catchQuiet(`skinCluster -edit -maxInfluences $maximum $cluster`);
+    }
+}

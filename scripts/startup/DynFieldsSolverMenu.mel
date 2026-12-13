@@ -1,0 +1,102 @@
+// DynFieldsSolverMenu: the Dynamics > Fields/Solvers menu.
+
+global proc string createRigidSolverList(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $solvers[] = `ls -type rigidSolver`;
+	radioMenuItemCollection;
+	if (size($solvers) > 0) {
+		for ($solver in $solvers) {
+			int $current = 0;
+			catchQuiet($current = `getAttr ($solver + ".current")`);
+			menuItem -label $solver -radioButton $current -command ("setAttr " + $solver + ".current 1") ("menu" + $solver);
+		}
+	} else {
+		menuItem -label "No solvers";
+	}
+	return "1";
+}
+
+proc DynLegacyRigidBodyItems()
+{
+	menuItem -divider true -dividerLabel "Legacy Rigid Bodies";
+	string $labels[] = {"Active Rigid Body", "Passive Rigid Body", "Nail Constraint", "Pin Constraint", "Hinge Constraint", "Spring Constraint", "Barrier Constraint"};
+	string $commands[] = {"performDynamics 2 ActiveRigid 2", "performDynamics 2 PassiveRigid 2", "optionVar -iv constrainTypesOM 1;performDynamics 2 Constrain 2", "optionVar -iv constrainTypesOM 2;performDynamics 2 Constrain 2", "optionVar -iv constrainTypesOM 3;performDynamics 2 Constrain 2", "optionVar -iv constrainTypesOM 4;performDynamics 2 Constrain 2", "optionVar -iv constrainTypesOM 5;performDynamics 2 Constrain 2"};
+	string $options[] = {"CreateActiveRigidBodyOptions", "CreatePassiveRigidBodyOptions", "CreateNailConstraintOptions", "CreatePinConstraintOptions", "CreateHingeConstraintOptions", "CreateSpringConstraintOptions", "CreateBarrierConstraintOptions"};
+	for (int $i = 0; $i < size($labels); $i++) {
+		menuItem -label $labels[$i] -command $commands[$i] -dragMenuCommand $commands[$i];
+		menuItem -optionBox true -command $options[$i];
+	}
+	menuItem -divider true;
+	menuItem -label "Set Active Key" -command "SetActiveKey";
+	menuItem -label "Set Passive Key" -command "SetPassiveKey";
+	menuItem -divider true;
+	menuItem -label "Break Rigid Body Connection" -command "BreakRigidBodyConnection";
+	menuItem -label "Set Interpenetration" -command "SetRigidBodyInterpenetration";
+	menuItem -label "Set Collision" -command "SetRigidBodyCollision";
+	menuItem -divider true;
+	menuItem -label "Rigid Body Solver" -command "RigidBodySolver";
+	string $current = `menuItem -label "Current Rigid Solver" -subMenu true -tearOff false`;
+	menuItem -edit -postMenuCommand ("createRigidSolverList " + $current) $current;
+	setParent -menu ..;
+	menuItem -label "Create Rigid Body Solver" -command "CreateRigidBodySolver";
+}
+
+global proc DynCreateAssignNSolverMenu(string $parent)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	menuItem -label "Create New Solver" -command "assignNSolver \"\"" -annotation "Assign a new nucleus solver";
+	string $solvers[] = `ls -type "nucleus"`;
+	for ($solver in $solvers) menuItem -label $solver -command ("assignNSolver " + $solver);
+	setParent -menu ..;
+}
+
+global proc DynCreateStartStateMenu(string $parent)
+{
+	setParent -menu $parent;
+	menuItem -label "Set Start State" -command "setDynStartState" setDynStartStateItem;
+	menuItem -label "Save Initial State All" -command "SaveInitialStateAll" saveStateAll;
+	menuItem -label "Clear Start State" -command "clearDynStartState" clearDynStartStateItem;
+	menuItem -divider true -dividerLabel "Solver Initial State (Nucleus)";
+	menuItem -label "Set nCloth Start From Mesh" -command "SetNClothStartFromMesh" setNClothStartFromMeshItem;
+	menuItem -label "Relax Initial State" -command "RelaxInitialState" relaxInitialStateItem;
+	menuItem -optionBox true -command "RelaxInitialStateOptions" -enable true relaxInitialStateOptionItem;
+	menuItem -label "Resolve Interpenetration" -command "ResolveInterpenetration" resolveInterpenetrationItem;
+	menuItem -optionBox true -enable true -command "ResolveInterpenetrationOptions" resolveInterpenetrationOptionItem;
+	menuItem -divider true -dividerLabel "Solver Initial State (Fluids)";
+	menuItem -label "Set Initial State" -command "SetInitialState" -dragMenuCommand "performSetFluidState 2"
+		-dragDoubleClickCommand "SetInitialStateOptions";
+	menuItem -optionBox true -command "SetInitialStateOptions";
+	menuItem -label "Save Fluid State As" -command "SaveFluidStateAs";
+	setParent -menu ..;
+}
+
+global proc DynFieldsSolverMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) return;
+	menuItem -divider true -dividerLabel "Create";
+	string $fields[] = {"Air", "Drag", "Gravity", "Newton", "Radial", "Turbulence", "Uniform", "Vortex", "Volume Axis"};
+	string $fieldOptions[] = {"AirOptions", "DragOptions", "GravityOptions", "NewtonOptions", "RadialOptions", "TurbulenceOptions", "UniformOptions", "VortexOptions", "VolumeAxisOptions"};
+	for (int $i = 0; $i < size($fields); $i++) {
+		menuItem -label $fields[$i] -command $fields[$i] -dragMenuCommand ("performDynamics 1 " + $fields[$i] + " 2");
+		menuItem -optionBox true -command $fieldOptions[$i];
+	}
+	menuItem -divider true -dividerLabel "Fields: Volume";
+	menuItem -label "Create Curve Field" -command "CreateCurveField" -dragMenuCommand "performDynamics 1 VolumeCurve 2" createVolumeCurveItem;
+	menuItem -divider true -dividerLabel "Fields: Connect";
+	menuItem -label "Attach Selected As Source Field" -command "AttachSelectedAsSourceField" addDynamicItem;
+	menuItem -label "Affect Selected Object" -command "AffectSelectedObject" connFieldItem;
+	menuItem -divider true -dividerLabel "Solvers";
+	menuItem -label "Connect To Time" -command "ConnectToTime" connectToTimeItem;
+	string $start = `menuItem -label "Initial State" -subMenu true -tearOff true -allowOptionBoxes true nucleusStartStateItem`;
+	DynCreateStartStateMenu($start);
+	menuItem -label "Interactive Playback" -command "InteractivePlayback" interactivePlaybackItem;
+	menuItem -divider true -dividerLabel "Solver: Nucleus";
+	string $assign = `menuItem -label "Assign Solver" -subMenu true -tearOff true -allowOptionBoxes false nucleusAssignSolverItem`;
+	menuItem -edit -postMenuCommand ("DynCreateAssignNSolverMenu " + $assign) nucleusAssignSolverItem;
+	setParent -menu ..;
+	if (`getenv "MAYA_ENABLE_LEGACY_RIGID"` != "0") DynLegacyRigidBodyItems();
+}

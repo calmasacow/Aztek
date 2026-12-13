@@ -1,0 +1,26 @@
+// interactiveShadingOptions: the interactive viewport shading mode.
+
+global proc updateInteractiveShadingOptions(string $arguments[])
+{
+	optionVar -stringArray interactiveShadingOptions;
+	for ($argument in $arguments)
+		optionVar -stringValueAppend interactiveShadingOptions $argument;
+}
+
+global proc updateHWRendererInteractiveSubOptions(string $editor, int $isHighQualityMode)
+{
+	int $mode = $isHighQualityMode ? 1 : 0;
+	optionVar -intValue hwRendererHighQualityMode $mode;
+	if (`exists modelEditor`)
+		catchQuiet(`modelEditor -edit -displayAppearance ($mode ? "smoothShaded" : "wireframe") $editor`);
+}
+
+global proc interactiveShadingOptions(string $editor)
+{
+	string $options[] = {};
+	catchQuiet($options = `optionVar -query interactiveShadingOptions`);
+	if (size($options) > 0)
+		updateHWRendererInteractiveSubOptions($editor, 1);
+	else
+		updateHWRendererInteractiveSubOptions($editor, 0);
+}

@@ -1,0 +1,52 @@
+// createTextureToGeom: turns a texture's colour into per-vertex colours on a mesh copy.
+
+global proc int hasInGroupConnection(string $conversion, int $index)
+{
+	int $connected = 0;
+	catchQuiet($connected = `connectionInfo -isDestination ($conversion + ".inGroup[" + $index + "]")`);
+	return $connected;
+}
+
+global proc string[] assignGroupIds(string $baseName, string $conversion, string $mesh)
+{
+	string $groups[];
+	string $components[] = {};
+	catchQuiet($components = `filterExpand -expand true -selectionMask 12 $mesh`);
+	int $index = 0;
+	for ($component in $components) {
+		if (!hasInGroupConnection($conversion, $index)) {
+			$groups[size($groups)] = $component;
+			$index++;
+		}
+	}
+	return $groups;
+}
+
+proc string fitToSelection(string $conversion)
+{
+	string $mesh = "";
+	catchQuiet($mesh = `getAttr ($conversion + ".inputMesh")`);
+	return $mesh;
+}
+
+global proc string[] createTextureToGeom(string $inputFile, string $name, string $valueAssign,
+	int $fitToSelection)
+{
+	string $result[];
+	if (!`exists textureToGeom`) {
+		warning "Texture to geometry is not in this build.";
+		return $result;
+	}
+	string $node = "";
+	catchQuiet($node = `createNode textureToGeom -name $name`);
+	if ($node == "")
+		return $result;
+	catchQuiet(`setAttr -type "string" ($node + ".fileTextureName") $inputFile`);
+	if ($fitToSelection) {
+		string $mesh = fitToSelection($node);
+		if ($mesh != "")
+			assignGroupIds($name, $node, $mesh);
+	}
+	$result[0] = $node;
+	return $result;
+}

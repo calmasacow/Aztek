@@ -1,0 +1,11 @@
+// Build a command that restores the excluded curves after an operation.
+
+global proc string buildRestoreCmd(string $excludedCurves[], int $execute)
+{
+    string $command = "";
+    for ($curve in $excludedCurves)
+        $command += "showHidden \"" + $curve + "\";";
+    if ($execute && $command != "")
+        eval($command);
+    return $command;
+}

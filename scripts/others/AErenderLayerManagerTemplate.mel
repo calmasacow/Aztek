@@ -1,0 +1,7 @@
+// AErenderLayerManagerTemplate: Attribute Editor page.
+global proc AErenderLayerManagerTemplate(string $nodeName)
+{
+editorTemplate -suppress currentRenderLayer;
+editorTemplate -suppress renderLayerId;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+}

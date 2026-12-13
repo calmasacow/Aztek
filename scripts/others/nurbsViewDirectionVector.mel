@@ -1,0 +1,34 @@
+// nurbsViewDirectionVector: the look-through camera's view direction as a normalized vector, or the up axis
+// when it cannot be read.
+
+global proc float[] nurbsViewDirectionVector(int $onlyOrtho)
+{
+	string $axis = "";
+	catchQuiet($axis = `upAxis -query -axis`);
+	float $result[] = $axis == "z" ? {0.0, 0.0, 1.0} : {0.0, 1.0, 0.0};
+
+	string $camera = "";
+	if (catch($camera = `lookThru -query`))
+		return $result;
+	if ($onlyOrtho) {
+		int $ortho = 0;
+		catchQuiet($ortho = `camera -query -orthographic $camera`);
+		if (!$ortho)
+			return $result;
+	}
+	float $coi = 0.0;
+	if (catch($coi = `camera -query -centerOfInterest $camera`))
+		return $result;
+
+	float $matrix[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+	catchQuiet($matrix = `getAttr ($camera + ".worldMatrix[0]")`);
+	float $direction[] = {
+		-$matrix[8] * $coi, -$matrix[9] * $coi, -$matrix[10] * $coi
+	};
+	float $length = sqrt($direction[0] * $direction[0] + $direction[1] * $direction[1]
+		+ $direction[2] * $direction[2]);
+	if ($length > 0.000001)
+		for ($i = 0; $i < 3; $i++)
+			$result[$i] = -$direction[$i] / $length;
+	return $result;
+}

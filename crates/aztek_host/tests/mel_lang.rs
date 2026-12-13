@@ -595,7 +595,7 @@ fn eval_and_source() {
     assert!(c.mel_checked("helper();").unwrap_err().contains("Cannot find procedure"));
     assert!(c.mel_checked("$fileLocal;").is_err());
     assert_eq!(c.mel("global int $fromFileGlobal; $fromFileGlobal;"), json!(11));
-    assert!(c.mel(r#"whatIs "fromFile";"#).as_str().unwrap().starts_with("Mel procedure found in:"));
+    assert!(c.mel(r#"whatIs "fromFile";"#).as_str().unwrap().starts_with("Procedure found in:"));
     assert!(c.mel_checked(r#"source "no/such/file.mel";"#).unwrap_err().contains("no/such/file.mel"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -607,7 +607,7 @@ fn introspection() {
     assert_eq!(c.mel(r#"whatIs "nothingAtAll";"#), json!("Unknown"));
     assert_eq!(c.mel(r#"whatIs "GraphEditor";"#), json!("Run Time Command"));
     c.mel("global proc gp() { }");
-    assert_eq!(c.mel(r#"whatIs "gp";"#), json!("Mel procedure entered interactively."));
+    assert_eq!(c.mel(r#"whatIs "gp";"#), json!("Procedure entered interactively."));
     c.mel("int $n; string $l[];");
     assert_eq!(c.mel(r#"whatIs "$n";"#), json!("int variable"));
     assert_eq!(c.mel(r#"whatIs "$l";"#), json!("string[] variable"));

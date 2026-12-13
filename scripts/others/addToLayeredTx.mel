@@ -1,0 +1,41 @@
+// addToLayeredTx: adds a texture to a layered texture at the first free input and returns the layered texture, making
+// one when none was given. The previous colour layer can be kept, and the alpha is connected as well when asked.
+global proc string addToLayeredTx(string $layeredTx, string $newTexture, int $blendMode, int $killColorLayer, int $connectAlpha)
+{
+    if ($newTexture == "")
+        error "addToLayeredTx: no texture name was given.";
+    if ($layeredTx == "")
+        $layeredTx = `shadingNode -asTexture layeredTexture`;
+
+    int $count = 0;
+    catchQuiet($count = `getAttr -size ($layeredTx + ".inputs")`);
+    int $index = $count;
+    if ($killColorLayer && $count > 0) {
+        string $last[];
+        catchQuiet($last = `listConnections -source true ($layeredTx + ".inputs[" + ($count - 1) + "].color")`);
+        if (size($last) == 0)
+            $index = $count - 1;
+    }
+    if ($index < 0)
+        $index = 0;
+
+    int $colorIndex = -1;
+    int $tries = 0;
+    while ($tries < 64) {
+        string $plug = $layeredTx + ".inputs[" + ($index + $tries) + "].color";
+        int $failed = catch(`connectAttr ($newTexture + ".outColor") $plug`);
+        if (!$failed) {
+            $colorIndex = $index + $tries;
+            break;
+        }
+        $tries++;
+    }
+
+    if ($connectAlpha && $colorIndex >= 0) {
+        string $plug = $layeredTx + ".inputs[" + $colorIndex + "].alpha";
+        catch(`connectAttr ($newTexture + ".outAlpha") $plug`);
+    }
+    if ($colorIndex > 0)
+        catchQuiet(`setAttr ($layeredTx + ".inputs[" + $colorIndex + "].blendMode") $blendMode`);
+    return $layeredTx;
+}

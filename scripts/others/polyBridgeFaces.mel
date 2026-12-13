@@ -1,0 +1,15 @@
+// polyBridgeFaces: bridge the selected faces on the two sides of one mesh.
+global proc polyBridgeFaces()
+{
+    string $objects[] = `ls -sl -o`;
+    if (size($objects) != 1) { error "Select the faces of one mesh to bridge."; return; }
+    string $faces[] = `filterExpand -sm 34 -ex 1`;
+    if (size($faces) == 0) { error "Select faces to bridge."; return; }
+    if (`exists "BridgeEdge"`) catchQuiet(`BridgeEdge`);
+    else {
+        select -r $faces;
+        catchQuiet(`polyBridgeEdge -divisions 1`);
+    }
+    catchQuiet(`selectMode -co`);
+    catchQuiet(`selectType -fc true`);
+}
