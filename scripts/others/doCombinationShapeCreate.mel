@@ -1,0 +1,47 @@
+// doCombinationShapeCreate: makes a combination shape from the selected Shape Editor targets, optionally adding a new
+// driven target first, and puts the selected targets in as its drivers.
+proc int _dcscLastTargetIndex()
+{
+    if (`exists getLastSelectedTargetIndex`)
+        return `getLastSelectedTargetIndex`;
+    return -1;
+}
+
+global proc doCombinationShapeCreate(int $createNewTarget, int $combineMethod, int $targetType, string $transformName)
+{
+    string $targets[];
+    if (`exists getShapeEditorTreeviewSelection`)
+        catchQuiet($targets = getShapeEditorTreeviewSelection(24));
+    int $count = size($targets);
+    if ($count == 0 || ($count == 1 && !$createNewTarget))
+        return;
+    string $blendShape = "";
+    int $drivers[];
+    for ($target in $targets) {
+        string $parts[];
+        if (`tokenize $target "." $parts` < 2)
+            return;
+        if ($blendShape == "")
+            $blendShape = $parts[0];
+        if ($blendShape != $parts[0])
+            return;
+        intArrayInsertAtIndex(0, $drivers, $parts[1]);
+    }
+    int $driven = -1;
+    if ($createNewTarget) {
+        int $created[] = doBlendShapeAddTarget($blendShape, 1, $targetType, $transformName, 1, 0, {});
+        if (size($created) == 0)
+            return;
+        $driven = $created[0];
+    } else {
+        $driven = _dcscLastTargetIndex();
+        if ($driven < 0)
+            return;
+    }
+    string $cmd = "combinationShape -bs " + $blendShape + " -cti " + $driven + " -cm " + $combineMethod;
+    for ($driver in $drivers) {
+        if ($driver != $driven)
+            $cmd += " -dti " + $driver;
+    }
+    catchQuiet(`eval $cmd`);
+}

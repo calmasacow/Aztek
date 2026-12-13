@@ -1,0 +1,15 @@
+// artSelectOptionsPopup: the paint selection tool's marking menu: toggle, select, unselect and select all, then the
+// shared reflection and select rows.
+global proc artSelectOptionsPopup()
+{
+    menuItem -radialPosition "NW" -label "Toggle" -command "artSelectCtx -edit -selectionOperation \"toggle\" `currentCtx`;";
+    menuItem -radialPosition "SW" -label "Select" -command "artSelectCtx -edit -selectionOperation \"select\" `currentCtx`;";
+    menuItem -radialPosition "NE" -label "Unselect" -command "artSelectCtx -edit -selectionOperation \"unselect\" `currentCtx`;";
+    menuItem -radialPosition "SE" -label "Select All" -command "artSelectCtx -edit -selectAll `currentCtx`;";
+    if (`exists artisanReflectionMenu`)
+        artisanReflectionMenu();
+    if (`exists commonReflectionOptionsPopup`)
+        commonReflectionOptionsPopup();
+    if (`exists commonSelectOptionsPopup`)
+        commonSelectOptionsPopup();
+}

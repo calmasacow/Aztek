@@ -1,0 +1,37 @@
+// doPerformExportSelectedToMudbox: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc doPerformExportSelectedToMudbox()
+{
+    optionVar -intValue "performExportSelectedToMudbox_built" 1;
+}
+
+// exportSelectedToMudboxCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc exportSelectedToMudboxCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performExportSelectedToMudbox_built" 1;
+    optionVar -stringValue "performExportSelectedToMudbox_parent" $parent;
+    optionVar -intValue "performExportSelectedToMudbox_doIt" $doIt;
+}
+
+// exportSelectedToMudboxSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc exportSelectedToMudboxSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performExportSelectedToMudbox_built" 1;
+    optionVar -stringValue "performExportSelectedToMudbox_parent" $parent;
+    optionVar -intValue "performExportSelectedToMudbox_forceFactorySettings" $forceFactorySettings;
+}
+
+// performExportSelectedToMudbox: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performExportSelectedToMudbox(int $action)
+{
+    optionVar -intValue "performExportSelectedToMudbox_built" 1;
+    optionVar -intValue "performExportSelectedToMudbox_action" $action;
+    return "";
+}

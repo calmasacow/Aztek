@@ -1,0 +1,11 @@
+// AEpairBlendTemplate: the Attribute Editor page of the AEpairBlendTemplate node, built from the shared page helper.
+global proc AEpairBlendTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Pair Blend", 0);
+	AEtRows({"translateXMode", "translateYMode", "translateZMode", "rotateMode", "rotInterpolation", "currentDriver", "weight", "inTranslate1", "inRotate1", "inTranslate2", "inRotate2"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtHide({"rotateOrder", "outTranslate", "outRotate"});
+	AEtEndPage();
+}

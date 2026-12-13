@@ -1,0 +1,15 @@
+// AEnearestPointOnCurveTemplate: the Attribute Editor page of the AEnearestPointOnCurveTemplate node, built from the shared page helper.
+global proc AEnearestPointOnCurveTemplate(string $nodeName)
+{
+	string $inputCurve = "Input Curve";
+	AEtBeginPage();
+	AEtPanelOpen("Nearest Point On Curve Attributes", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+	AEtRows({"inPosition"});
+	AEtPanelOpen("Result", 1);
+	AEtRows({"position", "parameter"});
+	AEtPanelClose();
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

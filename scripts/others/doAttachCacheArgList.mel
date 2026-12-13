@@ -1,0 +1,24 @@
+// doAttachCacheArgList: attaches a cache to the selected fluid or geometry objects, through the import that fits the
+// selection. A mixed selection of fluids and geometry is refused.
+global proc doAttachCacheArgList(int $version, string $args[])
+{
+    string $fluids[];
+    if (`exists getFluidObjectsToCache`)
+        catchQuiet($fluids = getFluidObjectsToCache(0));
+    string $geometry[];
+    if (`exists getGeometriesToCache`)
+        catchQuiet($geometry = getGeometriesToCache());
+    string $geometryOnly[] = stringArrayRemove($fluids, $geometry);
+    if (size($fluids) > 0 && size($geometryOnly) == 0) {
+        if (`exists doImportFluidCacheArgList`)
+            catchQuiet(`doImportFluidCacheArgList("0", {})`);
+        else
+            warning "The fluid cache import is not available.";
+        return;
+    }
+    if (size($geometryOnly) > 0 && size($fluids) == 0) {
+        doImportCacheFile("0", {});
+        return;
+    }
+    error "Select fluid or geometry objects, not both.";
+}

@@ -1,0 +1,7 @@
+// cleanUp_ShouldReportProgress: whether the current cleanup run shows progress at all.
+
+global proc int cleanUp_ShouldReportProgress()
+{
+	global int $gCleanUpProgressReporting;
+	return $gCleanUpProgressReporting;
+}

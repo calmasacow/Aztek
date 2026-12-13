@@ -1,0 +1,25 @@
+// createModelEditorMenu: fills a model panel's editor menu with the panel's subsets and the extra items. The panel
+// menu builder is used when it is loaded; otherwise the menu gets the common view and shading entries.
+
+global proc createModelEditorMenu(string $panel, string $editor, string $subset[], string $extra[], string $extraCmd[])
+{
+	if (`exists createModelPanelMenuDoIt`) {
+		createModelPanelMenuDoIt($panel, $editor, $subset, $extra, $extraCmd);
+		return;
+	}
+	if ($panel == "")
+		return;
+	setParent -menu $panel;
+	for ($label in $subset) {
+		if ($label == "")
+			continue;
+		menuItem -label $label -command ("modelEditor -edit -displayAppearance \"smoothShaded\" \"" + $editor + "\"");
+	}
+	int $i = 0;
+	for ($label in $extra) {
+		string $command = ($i < size($extraCmd)) ? $extraCmd[$i] : "";
+		if ($label != "")
+			menuItem -label $label -command $command;
+		$i++;
+	}
+}

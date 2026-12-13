@@ -1,0 +1,12 @@
+// AEabsOverrideTemplate: the Attribute Editor page of the AEabsOverrideTemplate node, built from the shared page helper.
+global proc AEabsOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Override Properties", 0);
+	AEtRow("Enabled", "enabled");
+	AEtRow("Attr Value", "attrValue");
+	AEtHide({"attribute"});
+	AEtPanelClose();
+	AEtHide({"parentList", "previous", "selfEnabled", "parentEnabled", "parentNumIsolatedChildren", "localRender"});
+	AEtEndPage();
+}

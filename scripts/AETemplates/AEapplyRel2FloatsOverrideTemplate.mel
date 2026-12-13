@@ -1,0 +1,7 @@
+// AEapplyRel2FloatsOverrideTemplate: the Attribute Editor page of the AEapplyRel2FloatsOverrideTemplate node, built from the shared page helper.
+global proc AEapplyRel2FloatsOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"enabled", "original", "multiply", "offset"});
+	AEtEndPage();
+}

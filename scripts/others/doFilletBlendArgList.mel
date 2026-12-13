@@ -1,0 +1,59 @@
+// doFilletBlendArgList: blends the selected curves or isoparms with the fillet settings the option box collected.
+proc string _dfbCmd(string $version, string $args[])
+{
+    int $need = 9;
+    if (size($args) < $need) {
+        error "doFilletBlendArgList has too few settings.";
+        return "";
+    }
+    if ($version == "1") {
+        return "blend -ch " + $args[0] + " -createCurve " + $args[1] + " -autoDirection " + $args[2]
+            + " -flip " + $args[3] + " -flipReverse " + $args[4] + " -multipleKnots " + $args[5]
+            + " -positionTolerance " + $args[6] + " -tangentTolerance " + $args[7] + " -polynomial " + $args[8];
+    }
+    if (size($args) < 18) {
+        error "doFilletBlendArgList version 2 needs eighteen settings.";
+        return "";
+    }
+    return "blend2 -ch " + $args[0] + " -createCurve " + $args[1] + " -autoNormal " + $args[2]
+        + " -flipNormal " + $args[3] + " -flipReverse " + $args[4] + " -multipleKnots " + $args[5]
+        + " -positionTolerance " + $args[6] + " -tangentTolerance " + $args[7] + " -polynomial " + $args[8]
+        + " -autoAnchor " + $args[9] + " -linear " + $args[10] + " -leftStart " + $args[11]
+        + " -leftEnd " + $args[12] + " -rightStart " + $args[13] + " -rightEnd " + $args[14]
+        + " -reverseLeft " + $args[15] + " -reverseRight " + $args[16];
+}
+
+global proc doFilletBlendArgList(string $version, string $args[])
+{
+    global int $gSelectIsoparmsBit;
+    global int $gSelectCurvesOnSurfacesBit;
+    global int $gSelectSurfaceEdgeBit;
+    string $curves[];
+    int $mask = $gSelectIsoparmsBit + $gSelectCurvesOnSurfacesBit + $gSelectSurfaceEdgeBit;
+    if ($mask > 0)
+        catchQuiet($curves = `filterExpand -ex true -sm $gSelectIsoparmsBit -sm $gSelectCurvesOnSurfacesBit -sm $gSelectSurfaceEdgeBit`);
+    if (size($curves) < 2) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $curves[size($curves)] = $node;
+        }
+    }
+    if (size($curves) < 2) {
+        error "Select two curves or isoparms to blend.";
+        return;
+    }
+    string $cmd = _dfbCmd($version, $args);
+    if ($cmd == "")
+        return;
+    string $results[];
+    for ($i = 0; $i + 1 < size($curves); $i++) {
+        string $made[];
+        catchQuiet($made = `eval($cmd + " " + $curves[$i] + " " + $curves[$i + 1])`);
+        for ($one in $made)
+            $results[size($results)] = $one;
+    }
+    if (size($results) > 0)
+        catchQuiet(`select -replace $results`);
+}

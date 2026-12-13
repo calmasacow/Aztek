@@ -1,0 +1,73 @@
+// artAttrCreateMenuItems: builds the paint-target menu from a list of "type|node.attr" paint names. The names are grouped
+// by node type in submenus, thirty to a submenu, and each item makes its plug the context's selected attribute.
+global proc artAttrCreateMenuItems(string $parent, string $paintAttr, string $excludeTypes[])
+{
+    if (!`exists getNodeNameFromAbsolutePath`)
+        catchQuiet(`source artisanUtilities`);
+    string $items[];
+    tokenize $paintAttr " " $items;
+    if (size($items) == 0)
+        return;
+
+    string $currentType = "";
+    int $openLevels = 0;
+    int $count = 0;
+    for ($item in $items) {
+        if ($item == "")
+            continue;
+        string $parts[];
+        int $countParts = `tokenize $item "|" $parts`;
+        string $type = "";
+        string $path = "";
+        string $attr = "";
+        if ($countParts >= 3) {
+            $type = $parts[0];
+            $path = $parts[1];
+            $attr = $parts[2];
+        } else {
+            string $dots[];
+            int $countDots = `tokenize $item "." $dots`;
+            if ($countDots < 3)
+                continue;
+            $type = $dots[0];
+            $attr = $dots[$countDots - 1];
+            $path = "";
+            for ($i = 1; $i < $countDots - 1; $i++)
+                $path += (($i > 1) ? "." : "") + $dots[$i];
+        }
+        int $excluded = 0;
+        for ($skip in $excludeTypes) {
+            if ($type == $skip)
+                $excluded = 1;
+        }
+        if ($excluded)
+            continue;
+
+        if ($type != $currentType) {
+            for ($i = 0; $i < $openLevels; $i++)
+                setParent -menu ..;
+            $openLevels = 0;
+            $count = 0;
+            if ($currentType != "")
+                setParent -menu $parent;
+            setParent -menu $parent;
+            menuItem -subMenu true -label $type;
+            $openLevels = 1;
+            $currentType = $type;
+        }
+        if ($count == 30) {
+            menuItem -subMenu true -label "More";
+            $openLevels++;
+            $count = 0;
+        }
+        string $label = getNodeNameFromAbsolutePath($path) + "." + $attr;
+        string $plug = $path + "." + $attr;
+        if ($path == "")
+            $plug = $attr;
+        menuItem -label $label
+            -command ("artAttrCtx -edit -attrSelected \"" + $plug + "\" `currentCtx`;");
+        $count++;
+    }
+    for ($i = 0; $i < $openLevels; $i++)
+        setParent -menu ..;
+}

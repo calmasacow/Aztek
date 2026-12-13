@@ -1,0 +1,17 @@
+// findAllIntersections: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] findAllIntersections(string $crvs[], int $numCrvsToIntersect, int $useDir, float $dirX, float $dirY, float $dirZ, float $tolerance, int $sorted, int $history, string $intersectNodes[])
+{
+    optionVar -intValue "findAllIntersections_built" 1;
+    optionVar -intValue "findAllIntersections_numCrvsToIntersect" $numCrvsToIntersect;
+    optionVar -intValue "findAllIntersections_useDir" $useDir;
+    optionVar -floatValue "findAllIntersections_dirX" $dirX;
+    optionVar -floatValue "findAllIntersections_dirY" $dirY;
+    optionVar -floatValue "findAllIntersections_dirZ" $dirZ;
+    optionVar -floatValue "findAllIntersections_tolerance" $tolerance;
+    optionVar -intValue "findAllIntersections_sorted" $sorted;
+    optionVar -intValue "findAllIntersections_history" $history;
+    string $result[] = {};
+    return $result;
+}

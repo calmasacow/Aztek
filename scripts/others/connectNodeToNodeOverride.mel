@@ -1,0 +1,11 @@
+// connectNodeToNodeOverride: asks every listener of the connect-node-to-node hook whether it handled the drop. Any
+// listener answering 0 claims it; otherwise the normal connection runs.
+
+global proc int connectNodeToNodeOverride(string $srcNode, string $dstNode)
+{
+	int $answers[] = `callbacks -executeCallbacks -hook "connectNodeToNodeOverrideCallback" $srcNode $dstNode`;
+	for ($answer in $answers)
+		if ($answer == 0)
+			return 0;
+	return 1;
+}

@@ -1,0 +1,29 @@
+// assignShadingGroups: assigns a shading group, or makes one from the named node, to each listed object. A named node
+// that is not a shading group is wrapped in one when the user agrees.
+global proc assignShadingGroups(string $thisNode[], string $toThisNode)
+{
+    string $type = "";
+    catchQuiet($type = `nodeType $toThisNode`);
+    string $group = $toThisNode;
+    string $answer = "OK";
+    if ($type != "shadingEngine") {
+        $answer = `confirmDialog -title "Assign Shading Group"
+            -message ("Only a shading group can be assigned. Make a shading group from " + $toThisNode + "?")
+            -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+        if ($answer == "OK") {
+            string $made = "";
+            catchQuiet($made = `sets -renderable true -noSurfaceShader true -name ($toThisNode + "SG") -empty`);
+            if ($made == "") {
+                warning "The shading group could not be made.";
+                return;
+            }
+            $group = $made;
+            catchQuiet(`defaultNavigation -force true -connectToExisting -source $toThisNode -destination $group`);
+        }
+    }
+    if ($answer != "OK")
+        return;
+    if (size($thisNode) == 0)
+        return;
+    catchQuiet(`sets -edit -forceElement $group $thisNode`);
+}

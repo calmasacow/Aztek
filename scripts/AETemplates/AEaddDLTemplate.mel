@@ -1,0 +1,10 @@
+// AEaddDLTemplate: the Attribute Editor page of the AEaddDLTemplate node, built from the shared page helper.
+global proc AEaddDLTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Add Double Linear Attributes", 0);
+	AEtRows({"input1", "input2"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

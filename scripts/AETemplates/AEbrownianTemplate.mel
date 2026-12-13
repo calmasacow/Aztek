@@ -1,0 +1,11 @@
+// AEbrownianTemplate: the Attribute Editor page of the AEbrownianTemplate node, built from the shared page helper.
+global proc AEbrownianTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Brownian Attributes", 0);
+	AEtRows({"lacunarity", "increment", "octaves", "weight3d"});
+	AEtPanelClose();
+	AEtCall("AEtexture3dCommon", $nodeName);
+	AEtEndPage();
+}

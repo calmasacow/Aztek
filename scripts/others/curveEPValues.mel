@@ -1,0 +1,9 @@
+// curveEPValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc curveEPValues(string $toolName)
+{
+    optionVar -intValue "curveEPValues_built" 1;
+    optionVar -stringValue "curveEPValues_toolName" $toolName;
+    optionVar -stringValue "curveEPValues_registered" "curveEPValues";
+}

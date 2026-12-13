@@ -1,0 +1,23 @@
+// createNSystem: the nucleus shared by the selected nCloth and nRigid nodes, or a new one. A new nucleus follows
+// the scene's up axis.
+
+global proc string createNSystem()
+{
+	string $selected[] = `ls -selection`;
+	string $systems[] = `listRelatives -type "nucleus" $selected`;
+	if (size($systems) > 0)
+		return $systems[0];
+	string $nucleus = "";
+	catchQuiet($nucleus = `createNode nucleus`);
+	if ($nucleus == "") {
+		optionVar -intValue createNSystemRequest 1;
+		return "";
+	}
+	catchQuiet(`connectAttr time1.outTime ($nucleus + ".currentTime")`);
+	string $axis = "";
+	catchQuiet($axis = `upAxis -query -axis`);
+	if ($axis == "z")
+		catchQuiet(`setAttr ($nucleus + ".gravityDirection") 0 0 -1`);
+	optionVar -stringValue createNSystemLast $nucleus;
+	return $nucleus;
+}

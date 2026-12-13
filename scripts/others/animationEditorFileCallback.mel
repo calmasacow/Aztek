@@ -1,0 +1,32 @@
+// animationEditorFileCallback: re-points the Outliner beside a Graph Editor or Dope Sheet at that editor's list when a
+// scene file is read. The Outliner is edited only when the panel has one.
+global proc animationEditorFileCallback()
+{
+    string $panels[] = `getPanel -type scriptedPanel`;
+    for ($panel in $panels) {
+        string $type = "";
+        catchQuiet($type = `scriptedPanel -query -type $panel`);
+        string $outline = $panel + "OutlineEd";
+        if (!`outlinerEditor -exists $outline`)
+            continue;
+        if ($type == "graphEditor") {
+            catchQuiet(`outlinerEditor -edit -mainListConnection graphEditorList -highlightConnection keyframeList $outline`);
+        } else if ($type == "dopeSheetPanel") {
+            catchQuiet(`outlinerEditor -edit -mainListConnection animationList -highlightConnection keyframeList
+                -showAnimCurvesOnly true -autoExpand true -showCompounds false $outline`);
+        }
+    }
+    if (!`itemFilter -exists defaultSetFilter`)
+        return;
+    string $outliners[] = `getPanel -type outlinerPanel`;
+    for ($panel in $outliners) {
+        string $editor = "";
+        catchQuiet($editor = `outlinerPanel -query -outlinerEditor $panel`);
+        if ($editor == "" || !`outlinerEditor -exists $editor`)
+            continue;
+        string $filter = "";
+        catchQuiet($filter = `outlinerEditor -query -setFilter $editor`);
+        if ($filter == "0")
+            catchQuiet(`outlinerEditor -edit -setFilter defaultSetFilter $editor`);
+    }
+}

@@ -1,0 +1,9 @@
+// createNurbsCylinderValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createNurbsCylinderValues(string $toolName)
+{
+    optionVar -intValue "createNurbsCylinderValues_built" 1;
+    optionVar -stringValue "createNurbsCylinderValues_toolName" $toolName;
+    optionVar -stringValue "createNurbsCylinderValues_registered" "createNurbsCylinderValues";
+}

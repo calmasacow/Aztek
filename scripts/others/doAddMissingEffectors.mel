@@ -1,0 +1,21 @@
+// doAddMissingEffectors: adds the effectors a character is missing, keeping the stance pose while the character is edited
+// and putting the character back on its own pose afterwards.
+global proc doAddMissingEffectors(string $typeFlag)
+{
+    string $stance = "";
+    catchQuiet($stance = `characterize -query -stancePose`);
+    string $temporary = "";
+    if ($stance != "") {
+        string $members[] = `dagPose -query -members $stance`;
+        catchQuiet($temporary = `dagPose -save $members`);
+        if ($temporary != "")
+            catchQuiet(`dagPose -restore -global -name $stance`);
+    }
+    int $result = 0;
+    catchQuiet($result = `eval("characterize -edit -addMissingEffectors " + $typeFlag)`);
+    print ("Added " + $result + " missing effectors.\n");
+    if ($temporary != "") {
+        catchQuiet(`dagPose -restore -global -name $temporary`);
+        catchQuiet(`delete $temporary`);
+    }
+}

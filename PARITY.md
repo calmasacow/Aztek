@@ -7107,7 +7107,7 @@ network. The host has no 3D paint context or image writer, so no pixels are pain
 
 ## Model panel menus
 
-09/12/2026. `createModelPanelMenu.mel` is complete: the 46 procedures declare the reference's names and arguments. The
+12/12/2026. `createModelPanelMenu.mel` is complete: the 46 procedures declare the reference's names and arguments. The
 shading, show, lighting, camera, isolate and renderer menus build their items with the current panel's state, the
 panel switches change `modelEditor`, `isolateSelect` and the panel's camera, the camera lock, line width and textured
 option boxes keep their state, and the isolate-select auto-add list adds selected objects to each isolated view. The
@@ -7220,6 +7220,32 @@ query-colour canvas have no host feature, so the script keeps their state and te
 records. The test is `crates/aztek_host/tests/procs_03_12_blind_data_editor.rs` with the batch script
 `crates/aztek_host/tests/batch/blind_data_editor.mel`.
 
+## Attribute Editor A–C templates
+
+12/12/2026. The first Attribute Editor template page batch (100 procedures): the HIK solver, Unfold3D, override,
+absolute, arc-cosine and other math nodes, the alignment and dimension pages, animation-curve pages, the API light
+shapes, the override apply nodes, the array mapper, tessellation, average curve and surface pages, the bezier curve,
+birail, blend, blinn, bone lattice, boolean, brownian, bulge, bullet, bump, button-manip and checker pages. The pages
+share a small page writer that opens the scroll layout, sections, rows, hidden attributes and custom controls, so the
+reference's page structure is kept while each file stays a short description of its node. The math pages show their
+inputs over the dependency-node section, the swatch and dependency-node helpers are bundled, and the light page keeps
+its own ambient rows instead of the standalone light page. The one page that needs the control-point shape section
+writes its own rows because the bundled shape helper opens a fresh layout; that and the character list are in
+`docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1870.rs`. Unchecked against the reference.
+
+## Attribute Editor L–P templates
+
+12/12/2026. The second Attribute Editor template page batch (100 procedures): the light group, info, item, linker,
+list and generic light pages, the locator and LOD threshold pages, the look-at and luminance pages, the NURBS primitive
+makers, marble, material facade, matrix and math pages, mesh and NURBS related-node lists, motion trail, mountain and
+movie pages, the nearest-point, network, newton-field, noise, nCloth and nParticle related lists, non-ambient light
+pages, NURBS curve and surface pages, and the object-set, offset, orientation-marker, pair-blend, particle-mapper and
+point-on-curve pages. The pages share the page writer, the math and base helpers, the revolved-primitive rows and the
+nucleus relation walk built for this batch. The light page keeps its own display section, the locator page writes its
+own position rows, and the relation procedures return the node last; the shared geometry page's own scroll reset and
+the navigation differences are in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1873.rs`.
+Unchecked against the reference.
+
 ## Attribute Editor A–L templates
 
 11/12/2026. The A–L Attribute Editor template batch (100 procedures): field, filter, flexor, float and floor pages,
@@ -7234,3 +7260,36 @@ are `crates/aztek_host/tests/procs_issue_1872.rs`. Unchecked against the referen
 ## A–P Attribute Editor templates
 
 11/12/2026. The A–P template batch: the anisotropic shader, basic selector, camera filmback, image-plane, view, expression, extrude, field special-effects and volume, GPU cache, implicit shape, loft, text-curve, material-info and particle-seed pages and their callbacks. The filmback menu sets the camera aperture, the expression and seed custom controls follow their attributes, the volume and implicit-shape callbacks dim their rows, and the selector scroll field writes its attribute. Tests are `crates/aztek_host/tests/procs_issue_1905.rs`. The camera-set page lists its camera layers through the host's cameraSet node. Unchecked against the reference.
+
+
+### Single-procedure `others` scripts, batch 8 (11/12/2026, #1877)
+
+`scripts/others/` gains the 100 single-procedure scripts of batch 8: the polygon, render and stereo menus, the 3D paint
+and Artisan callbacks and property pages, the Attribute Editor filter helpers, the hair, solver and shading assignments,
+the curve and surface attach helpers, the layer, shelf, panel and camera helpers and the option rows, from
+`PolygonsBuildToolsMenu` to `bestPlaneTexturingValues`. Each procedure runs against the host's commands and keeps what the
+host lacks in option variables or a guarded call; the menus carry the reference's rows, and the paint, hair and attach
+limits are in `docs/SCRIPT_GAPS.md`. The tests are `crates/aztek_host/tests/procs_others_batch08.rs` with the batch
+script `crates/aztek_host/tests/batch/others_batch08.mel`.
+
+- 11/12/2026: the cleanup, clip, conversion, common-menu, context-menu and create-tool batch (100 procedures): the
+  Optimize Scene Size progress and summary helpers, the particle start state, the clip editor time, graph, properties
+  and weight entry points, the per-face and spurious-light cleanups, the circular fillet preset and closest-point
+  locator, the membrane collision and hair compaction, the image composite and test, the drag-and-drop connection
+  hooks and IK/FK connection, the common selection/symmetry/constraint popups, the poly and UV marking menus, the
+  context dispatch, and the batch render, colour-management, hair, motion-field, history-switch, NURBS create-tool and
+  option-variable builders. Missing plug-ins and node types keep their state in option variables, and the limitations
+  are in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_cleanup_context_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/mel_cleanup_context_menus.mel`. Unchecked against the reference.
+
+
+
+### Single-procedure `others` scripts, batch 12 (11/12/2026, #1881)
+
+`scripts/others/` gains the 100 single-procedure scripts of batch 12: the clip, key, cache, hair, dynamics, constraint,
+deformer, character, publishing, playblast, PSD and geometry arg-list entry points, from `doActivateClipArgList` to
+`doResampleArgList`. Each procedure validates the option-box settings and runs the host's command for them; where the
+host has no cache, hair, jiggle, particle, GPU cache, container-binding or clip-source system, the settings and objects
+are kept in option variables and a command is called only when it is registered, as `docs/SCRIPT_GAPS.md` records. The
+tests are `crates/aztek_host/tests/procs_others_batch12.rs` with the batch script
+`crates/aztek_host/tests/batch/others_batch12.mel`.

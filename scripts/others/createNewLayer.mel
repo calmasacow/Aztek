@@ -1,0 +1,14 @@
+// createNewLayer: kept for old scripts. Making a layer is the layer editor's own New Layer button now.
+
+global proc createNewLayer()
+{
+	if (`exists obsoleteProc`) {
+		obsoleteProc("createNewLayer", "createNewLayer.mel");
+		return;
+	}
+	warning "createNewLayer is obsolete; use the Layer Editor's New Layer button.";
+	string $layer = "";
+	catchQuiet($layer = `createNode displayLayer`);
+	if ($layer != "")
+		optionVar -stringValue createNewLayerLast $layer;
+}

@@ -1,0 +1,29 @@
+// convertSelectionToFrozen: switches to the freeze sculpt tool and freezes the selected vertices, then selects the
+// objects the vertices belong to. The sculpt tool is used when it is loaded.
+
+global proc convertSelectionToFrozen()
+{
+	string $selection[] = `ls -long -selection`;
+	if (size($selection) == 0) {
+		error "There is no active selection.";
+		return;
+	}
+	string $tool = "sculptMeshCacheContext";
+	if (`currentCtx` == $tool)
+		return;
+	if (`exists ConvertSelectionToVertices`)
+		ConvertSelectionToVertices;
+	string $vertices[] = `ls -selection`;
+	if (`exists setMeshSculptTool`)
+		setMeshSculptTool("Freeze");
+	if (`exists sculptMeshCacheCtx`) {
+		catchQuiet(`sculptMeshCacheCtx -edit -freezeSelection $tool`);
+	} else {
+		optionVar -intValue convertSelectionToFrozenRequest 1;
+	}
+	if (size($vertices) > 0)
+		select $vertices;
+	string $objects[] = `listRelatives -parent $selection`;
+	if (size($objects) > 0)
+		select -replace $objects;
+}

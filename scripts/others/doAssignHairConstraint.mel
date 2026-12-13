@@ -1,0 +1,8 @@
+// doAssignHairConstraint: puts the selected hair curves into the selected hair constraint.
+global proc doAssignHairConstraint(int $append)
+{
+    if (`exists assignHairConstraint`)
+        catchQuiet(`assignHairConstraint $append`);
+    else
+        warning "The hair constraint assignment is not available.";
+}

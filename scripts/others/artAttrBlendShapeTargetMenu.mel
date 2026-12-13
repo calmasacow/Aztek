@@ -1,0 +1,50 @@
+// artAttrBlendShapeTargetMenu: fills the blend shape paint tool's target list with the targets of the selected blend
+// shape node and the weight plugs a paint target can name.
+global proc artAttrBlendShapeTargetMenu(string $parent, string $artCommand)
+{
+    global string $artBlendShapeCurrentTarget;
+    string $picked[] = `ls -selection`;
+    if (size($picked) == 0) {
+        if (`textScrollList -exists blendShapeTargetList`)
+            catchQuiet(`textScrollList -edit -removeAll blendShapeTargetList`);
+        warning "Select a blend shape node first.";
+        return;
+    }
+    if (!`textScrollList -exists blendShapeTargetList`)
+        return;
+    catchQuiet(`textScrollList -edit -removeAll blendShapeTargetList`);
+
+    string $node = $picked[size($picked) - 1];
+    string $kind = "";
+    catchQuiet($kind = `nodeType $node`);
+    if ($kind != "blendShape") {
+        string $shapes[] = `listRelatives -shapes $node`;
+        for ($shape in $shapes) {
+            string $shapeKind = "";
+            catchQuiet($shapeKind = `nodeType $shape`);
+            if ($shapeKind == "blendShape")
+                $node = $shape;
+        }
+    }
+    if (`nodeType $node` != "blendShape") {
+        warning "Select a blend shape node or a deformer chain with one.";
+        return;
+    }
+
+    string $targets[];
+    catchQuiet($targets = `listAttr -multi -string $node.weight`);
+    string $aliases[];
+    catchQuiet($aliases = `aliasAttr -query ($node + ".weight[0]")`);
+    if (size($aliases) == 0) {
+        int $count = 0;
+        catchQuiet($count = `getAttr -size ($node + ".weight")`);
+        for ($i = 0; $i < $count; $i++)
+            $targets[size($targets)] = "weight[" + $i + "]";
+    }
+    for ($target in $targets) {
+        catchQuiet(`textScrollList -edit -append $target blendShapeTargetList`);
+        catchQuiet(`textScrollList -edit -appendTag $node $target blendShapeTargetList`);
+    }
+    if (size($targets) > 0)
+        $artBlendShapeCurrentTarget = $node;
+}

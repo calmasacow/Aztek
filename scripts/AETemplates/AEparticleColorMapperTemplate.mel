@@ -1,0 +1,11 @@
+// AEparticleColorMapperTemplate: the Attribute Editor page of the AEparticleColorMapperTemplate node, built from the shared page helper.
+global proc AEparticleColorMapperTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Color Mapper Attributes", 0);
+	AEtRows({"particleColor"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

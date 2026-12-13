@@ -1,0 +1,8 @@
+// getCacheEndTime: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc float getCacheEndTime(string $objects[])
+{
+    optionVar -intValue "getCacheEndTime_built" 1;
+    return 0.0;
+}

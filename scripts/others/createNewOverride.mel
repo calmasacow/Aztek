@@ -1,0 +1,33 @@
+// createNewOverride: the drag-and-drop hook that lets a special destination claim a drop. A dx11 shader's texture
+// slot and the mental-ray contour options claim it; everything else returns 1 for the normal connection.
+
+global proc int createNewOverride(string $dest, int $force)
+{
+	string $parts[];
+	int $count = `tokenize $dest "." $parts`;
+	if ($count != 2)
+		return 1;
+	string $node = $parts[0];
+	string $attribute = $parts[1];
+	if (`nodeType $node` == "dx11Shader" && `attributeExists ($attribute + "_Type") $node`) {
+		string $type = "";
+		catchQuiet($type = `getAttr ($node + "." + $attribute + "_Type")`);
+		if ($type == "texture") {
+			string $command = "defaultNavigation -force true -connectToExisting -source %node -destination " + $dest;
+			if (`exists createRenderNodeCB`)
+				catchQuiet(`createRenderNodeCB -as2DTexture "" file $command`);
+			else
+				optionVar -stringValue createNewOverrideRequest $dest;
+			return 0;
+		}
+	}
+	if ($attribute == "contourContrast" || $attribute == "contourStore") {
+		string $command = "defaultNavigation -connectToExisting -destination " + $dest + " -source %node";
+		if (`exists createRenderNode`)
+			catchQuiet(`createRenderNode -allWithMentalRay $command ""`);
+		else
+			optionVar -stringValue createNewOverrideRequest $dest;
+		return 0;
+	}
+	return 1;
+}

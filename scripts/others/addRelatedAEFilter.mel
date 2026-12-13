@@ -1,0 +1,6 @@
+// addRelatedAEFilter: adds the node types of the related nodes to the Attribute Editor's show filter.
+global proc addRelatedAEFilter()
+{
+    global string $gRelatedNodes[];
+    addAEFilters($gRelatedNodes);
+}

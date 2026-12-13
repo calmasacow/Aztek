@@ -1,0 +1,30 @@
+// clipEditorCurrentTimeValues: fills the current-time tool sheet with the current tool's icon and help tag, using the
+// tool property helpers when they are loaded.
+
+global proc clipEditorCurrentTimeValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	string $tool = `currentCtx`;
+	string $icon = "";
+	int $hasTool = 0;
+	catchQuiet($hasTool = `contextInfo -query -exists $tool`);
+	if ($hasTool)
+		catchQuiet($icon = `contextInfo -query -image1 $tool`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "");
+	else {
+		optionVar -stringValue clipEditorCurrentTimeIcon $icon;
+		optionVar -stringValue clipEditorCurrentTimeTool $toolName;
+	}
+	if (`exists toolPropertySelect`) {
+		toolPropertySelect "clipEditorCurrentTime";
+	} else {
+		if (`columnLayout -exists clipEditorCurrentTime`)
+			columnLayout -edit -visible true clipEditorCurrentTime;
+		if ($parent != "")
+			setParent $parent;
+	}
+}

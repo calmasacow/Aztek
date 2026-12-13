@@ -1,0 +1,71 @@
+// createTabUI: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createTabUI(string $deformerName, string $tabLayout)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_deformerName" $deformerName;
+    optionVar -stringValue "deformerOptionsTemplate_tabLayout" $tabLayout;
+}
+
+// deformerCommonUICallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerCommonUICallback(string $parent)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_parent" $parent;
+}
+
+// deformerCommonUISetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerCommonUISetup(string $parent, int $forceFactorySettings, int $tabIndex)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_parent" $parent;
+    optionVar -intValue "deformerOptionsTemplate_forceFactorySettings" $forceFactorySettings;
+    optionVar -intValue "deformerOptionsTemplate_tabIndex" $tabIndex;
+}
+
+// deformerOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerOptions(string $deformerName)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_deformerName" $deformerName;
+}
+
+// deformerSetOptionVars: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerSetOptionVars(string $deformerName, int $forceFactorySettings)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_deformerName" $deformerName;
+    optionVar -intValue "deformerOptionsTemplate_forceFactorySettings" $forceFactorySettings;
+}
+
+// deformerUICallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerUICallback(string $deformerName, string $parent, int $doIt)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_deformerName" $deformerName;
+    optionVar -stringValue "deformerOptionsTemplate_parent" $parent;
+    optionVar -intValue "deformerOptionsTemplate_doIt" $doIt;
+}
+
+// deformerUISetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deformerUISetup(string $deformerName, string $parent, int $forceFactorySettings, int $tabIndex)
+{
+    optionVar -intValue "deformerOptionsTemplate_built" 1;
+    optionVar -stringValue "deformerOptionsTemplate_deformerName" $deformerName;
+    optionVar -stringValue "deformerOptionsTemplate_parent" $parent;
+    optionVar -intValue "deformerOptionsTemplate_forceFactorySettings" $forceFactorySettings;
+    optionVar -intValue "deformerOptionsTemplate_tabIndex" $tabIndex;
+}

@@ -1,0 +1,10 @@
+// AEmakeNurbPlaneTemplate: the Attribute Editor page of the AEmakeNurbPlaneTemplate node, built from the shared page helper.
+global proc AEmakeNurbPlaneTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Plane History", 0);
+	AEtRows({"degree", "patchesU", "patchesV", "width", "lengthRatio"});
+	AEtPanelClose();
+	AEtCall("AEprimitiveTemplate", $nodeName);
+	AEtEndPage();
+}

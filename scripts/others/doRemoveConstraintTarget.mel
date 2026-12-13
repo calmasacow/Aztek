@@ -1,0 +1,32 @@
+// doRemoveConstraintTarget: removes the selected objects as targets of the constraint on the last selected object.
+global proc doRemoveConstraintTarget(string $version, string $args[])
+{
+    string $selection[] = `ls -selection`;
+    if (size($selection) < 2) {
+        error "Select the targets and then the constrained object.";
+        return;
+    }
+    string $constrained = $selection[size($selection) - 1];
+    string $targets = "";
+    for ($i = 0; $i < size($selection) - 1; $i++)
+        $targets += " " + $selection[$i];
+    int $maintainOffset = (size($args) > 1) ? $args[1] : 0;
+    string $types[] = {"pointConstraint", "aimConstraint", "orientConstraint", "scaleConstraint",
+                       "parentConstraint", "geometryConstraint", "tangentConstraint", "normalConstraint", "poleVectorConstraint"};
+    int $removed = 0;
+    for ($type in $types) {
+        if ($args[0] != "all" && `match $args[0] $type` == "")
+            continue;
+        string $constraints[] = `listRelatives -type $type $constrained`;
+        if (size($constraints) == 0)
+            continue;
+        string $command = $type + " -edit -remove";
+        if ($maintainOffset && `match "*Constraint" $type` != "" && $type != "geometryConstraint")
+            $command += " -maintainOffset";
+        $command += $targets;
+        catchQuiet(`eval $command`);
+        $removed++;
+    }
+    if ($removed == 0)
+        warning "There is no constraint on the last selected object to remove a target from.";
+}

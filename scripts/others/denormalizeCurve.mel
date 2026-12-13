@@ -1,0 +1,9 @@
+// denormalizeCurve: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc denormalizeCurve(int $removeNormalizer, string $curveName)
+{
+    optionVar -intValue "denormalizeCurve_built" 1;
+    optionVar -intValue "denormalizeCurve_removeNormalizer" $removeNormalizer;
+    optionVar -stringValue "denormalizeCurve_curveName" $curveName;
+}

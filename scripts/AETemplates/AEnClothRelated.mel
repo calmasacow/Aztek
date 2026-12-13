@@ -1,0 +1,7 @@
+// AEnClothRelated: an nCloth and the nucleus nodes around it.
+
+global proc string[] AEnClothRelated(string $nNode)
+{
+	string $types[] = {"nCloth", "nucleus", "dynamicConstraint", "cacheFile", "cacheBlend"};
+	return getNucleusRelated($nNode, $types, $nNode, 1);
+}

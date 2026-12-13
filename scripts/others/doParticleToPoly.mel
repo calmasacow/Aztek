@@ -1,0 +1,8 @@
+// doParticleToPoly: turns the selected particles into a polygon mesh.
+global proc doParticleToPoly()
+{
+    if (`exists particleToPoly`)
+        catchQuiet(`particleToPoly`);
+    else
+        warning "Particle to polygon conversion is not available.";
+}

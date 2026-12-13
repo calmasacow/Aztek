@@ -1,0 +1,43 @@
+// AEmultiInputNew: the custom control that lists every node feeding a multi-input attribute, one row each. The new
+// callback builds the rows and the replace callback rebuilds them when the connections change.
+
+global proc AEmultiInputReplace(string $attributeUIName, string $input)
+{
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	string $parts[];
+	tokenize($input, ".", $parts);
+	string $attribute = $input;
+	if (size($parts) > 1)
+		$attribute = $parts[1];
+	if (`exists columnLayout` && `columnLayout -exists ($attribute + "Column")`)
+		catchQuiet(eval("deleteUI " + $attribute + "Column"));
+	AEmultiInputNew($attributeUIName, $input);
+}
+
+global proc AEmultiInputNew(string $attributeUIName, string $input)
+{
+	string $connections[] = `listConnections -destination false -shapes true $input`;
+	string $parts[];
+	tokenize($input, ".", $parts);
+	string $attribute = $input;
+	if (size($parts) > 1)
+		$attribute = $parts[1];
+	if (`exists columnLayout`)
+		columnLayout ($attribute + "Column");
+	int $i = 0;
+	while ($i < size($connections)) {
+		if (`exists rowLayout`)
+			rowLayout -nc 3;
+		if (`exists text`)
+			text -label ($attributeUIName + " " + ($i + 1)) inputName;
+		if (`exists textField`)
+			textField -editable 0 -text $connections[$i];
+		if (`exists symbolButton`)
+			symbolButton -enable 1 goToConnectedInput;
+		if (`exists setParent`)
+			setParent ..;
+		$i++;
+	}
+	if (`exists setParent`)
+		setParent ..;
+}

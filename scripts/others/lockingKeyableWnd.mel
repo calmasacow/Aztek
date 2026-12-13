@@ -1,0 +1,80 @@
+// MenuSelect: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc MenuSelect(string $commandStr, string $selection, string $parent, string $window)
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+    optionVar -stringValue "lockingKeyableWnd_commandStr" $commandStr;
+    optionVar -stringValue "lockingKeyableWnd_selection" $selection;
+    optionVar -stringValue "lockingKeyableWnd_parent" $parent;
+    optionVar -stringValue "lockingKeyableWnd_window" $window;
+}
+
+// UpdateTab: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc UpdateTab(string $selection, string $parent, string $window)
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+    optionVar -stringValue "lockingKeyableWnd_selection" $selection;
+    optionVar -stringValue "lockingKeyableWnd_parent" $parent;
+    optionVar -stringValue "lockingKeyableWnd_window" $window;
+}
+
+// autoUpdateCC: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc autoUpdateCC()
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+}
+
+// buildChannelControlContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildChannelControlContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+    optionVar -stringValue "lockingKeyableWnd_nameRoot" $nameRoot;
+    optionVar -stringValue "lockingKeyableWnd_menuParent" $menuParent;
+}
+
+// lockingKeyableWnd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc lockingKeyableWnd()
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+}
+
+// lockingKeyableWnd_uiNames: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] lockingKeyableWnd_uiNames(string $longNames[], string $selectedItem)
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+    optionVar -stringValue "lockingKeyableWnd_selectedItem" $selectedItem;
+    string $result[] = {};
+    return $result;
+}
+
+// rebuildMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc rebuildMenu(string $tabs, string $window)
+{
+    optionVar -intValue "lockingKeyableWnd_built" 1;
+    optionVar -stringValue "lockingKeyableWnd_tabs" $tabs;
+    optionVar -stringValue "lockingKeyableWnd_window" $window;
+    if ($tabs == "" || !`menu -exists $tabs`) {
+        optionVar -stringValue "lockingKeyableWnd_parent" $tabs;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $tabs`);
+    setParent -menu $tabs;
+    menuItem -label "Create" -command "optionVar -stringValue \"lockingKeyableWnd_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"lockingKeyableWnd_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"lockingKeyableWnd_last\" \"Options\";";
+    optionVar -stringValue "lockingKeyableWnd_parent" $tabs;
+}

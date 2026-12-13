@@ -1,0 +1,14 @@
+// createExtruderGroupIds: adds $nbGroupId shared group ids to an extruder, each connected to its charGroupId.
+
+global proc createExtruderGroupIds(string $extruder, int $nbGroupId)
+{
+	int $i;
+	for ($i = 0; $i < $nbGroupId; $i++) {
+		string $group = "";
+		catchQuiet($group = `createNode -shared groupId`);
+		if ($group == "")
+			continue;
+		catchQuiet(`connectAttr -nextAvailable ($group + ".groupId") ($extruder + ".charGroupId")`);
+	}
+	optionVar -intValue ("createExtruderGroupIds_" + $extruder) $nbGroupId;
+}

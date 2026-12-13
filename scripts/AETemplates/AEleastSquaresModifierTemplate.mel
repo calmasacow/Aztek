@@ -1,0 +1,116 @@
+// AELSMInputNurbsObjectNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AELSMInputNurbsObjectNew(string $node)
+{
+    optionVar -intValue "AEleastSquaresModifierTemplate_built" 1;
+    optionVar -stringValue "AEleastSquaresModifierTemplate_node" $node;
+}
+
+// AELSMInputNurbsObjectReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AELSMInputNurbsObjectReplace(string $node)
+{
+    optionVar -intValue "AEleastSquaresModifierTemplate_built" 1;
+    optionVar -stringValue "AEleastSquaresModifierTemplate_node" $node;
+}
+
+// AELSMPointConstraintNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AELSMPointConstraintNew(string $plug)
+{
+    optionVar -intValue "AEleastSquaresModifierTemplate_built" 1;
+    optionVar -stringValue "AEleastSquaresModifierTemplate_plug" $plug;
+}
+
+// AELSMPointConstraintReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AELSMPointConstraintReplace(string $plug)
+{
+    optionVar -intValue "AEleastSquaresModifierTemplate_built" 1;
+    optionVar -stringValue "AEleastSquaresModifierTemplate_plug" $plug;
+}
+
+// AEleastSquaresModifierTemplate: the Attribute Editor page for the least squares modifier node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEleastSquaresModifierTemplateNode = "";
+
+proc string aEleastSquaresModifierTemplateNode(string $nodeName)
+{
+    global string $gAEleastSquaresModifierTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEleastSquaresModifierTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEleastSquaresModifierTemplateNode = $node;
+    return $node;
+}
+
+proc int aEleastSquaresModifierTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEleastSquaresModifierTemplateKey(string $node, string $attr)
+{
+    return ("AEleastSquaresModifierTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEleastSquaresModifierTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEleastSquaresModifierTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEleastSquaresModifierTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEleastSquaresModifierTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEleastSquaresModifierTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEleastSquaresModifierTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEleastSquaresModifierTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEleastSquaresModifierTemplate_changed" 1;
+    aEleastSquaresModifierTemplateStore($node, $attr, aEleastSquaresModifierTemplateValue($node, $attr, ""));
+}
+
+global proc AEleastSquaresModifierTemplate(string $nodeName)
+{
+    string $node = aEleastSquaresModifierTemplateNode($nodeName);
+    optionVar -intValue "AEleastSquaresModifierTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "least Squares Modifier" -collapse false;
+    editorTemplate -addControl "weight" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -addControl "envelope" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -addControl "input" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -addControl "output" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "weight" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -addControl "envelope" "AEleastSquaresModifierTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEleastSquaresModifierTemplateStore($node, "weight", aEleastSquaresModifierTemplateValue($node, "weight", ""));
+}

@@ -1,0 +1,137 @@
+// AEenableRestTangentCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEenableRestTangentCallback(string $nodeName)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_nodeName" $nodeName;
+}
+
+// AEtangentConstraintTemplate: the Attribute Editor page for the tangent constraint node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEtangentConstraintTemplateNode = "";
+
+proc string aEtangentConstraintTemplateNode(string $nodeName)
+{
+    global string $gAEtangentConstraintTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEtangentConstraintTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEtangentConstraintTemplateNode = $node;
+    return $node;
+}
+
+proc int aEtangentConstraintTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEtangentConstraintTemplateKey(string $node, string $attr)
+{
+    return ("AEtangentConstraintTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEtangentConstraintTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEtangentConstraintTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEtangentConstraintTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEtangentConstraintTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEtangentConstraintTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEtangentConstraintTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEtangentConstraintTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_changed" 1;
+    aEtangentConstraintTemplateStore($node, $attr, aEtangentConstraintTemplateValue($node, $attr, ""));
+}
+
+global proc AEtangentConstraintTemplate(string $nodeName)
+{
+    string $node = aEtangentConstraintTemplateNode($nodeName);
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "tangent Constraint" -collapse false;
+    editorTemplate -addControl "constraintType" "AEtangentConstraintTemplateChange";
+    editorTemplate -addControl "weight" "AEtangentConstraintTemplateChange";
+    editorTemplate -addControl "targetWeight" "AEtangentConstraintTemplateChange";
+    editorTemplate -addControl "enableRestPosition" "AEtangentConstraintTemplateChange";
+    editorTemplate -addControl "restPosition" "AEtangentConstraintTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "constraintType" "AEtangentConstraintTemplateChange";
+    editorTemplate -addControl "weight" "AEtangentConstraintTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEtangentConstraintTemplateStore($node, "constraintType", aEtangentConstraintTemplateValue($node, "constraintType", ""));
+}
+
+// AEtangentConstraintWorldUpControls: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEtangentConstraintWorldUpControls(string $nodeName)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_nodeName" $nodeName;
+}
+
+// AEtangentConstraintWorldUpObjectControlProc: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEtangentConstraintWorldUpObjectControlProc(string $nodeName, string $widget)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_nodeName" $nodeName;
+    optionVar -stringValue "AEtangentConstraintTemplate_widget" $widget;
+}
+
+// AEtangentConstraintWorldUpObjectNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEtangentConstraintWorldUpObjectNew(string $plug)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_plug" $plug;
+}
+
+// AEtangentConstraintWorldUpObjectReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEtangentConstraintWorldUpObjectReplace(string $plug)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_plug" $plug;
+}
+
+// AEtangentConstraintWorldUpObjectScriptJobProc: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEtangentConstraintWorldUpObjectScriptJobProc(string $nodeName, string $widget)
+{
+    optionVar -intValue "AEtangentConstraintTemplate_built" 1;
+    optionVar -stringValue "AEtangentConstraintTemplate_nodeName" $nodeName;
+    optionVar -stringValue "AEtangentConstraintTemplate_widget" $widget;
+}

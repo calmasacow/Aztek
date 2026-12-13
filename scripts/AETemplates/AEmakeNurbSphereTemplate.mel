@@ -1,0 +1,11 @@
+// AEmakeNurbSphereTemplate: the Attribute Editor page of the AEmakeNurbSphereTemplate node, built from the shared page helper.
+global proc AEmakeNurbSphereTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Sphere History", 0);
+	AEtCall("AErevolvedPrimitiveCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AErevolvedPrimitiveInclude", $nodeName);
+	AEtEndPage();
+	AEtHide({"caching", "nodeState"});
+}

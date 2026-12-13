@@ -1,0 +1,22 @@
+// addPassiveToNSystem: connects an nRigid or nCloth object into a nucleus as a passive object, at the first free index
+// of the input arrays, and turns its active flag off.
+global proc int addPassiveToNSystem(string $passive, string $nucleus)
+{
+    if (!`attributeExists "inputPassive" $nucleus`) {
+        string $key = "nSystemPassive_" + $nucleus;
+        int $index = 0;
+        if (`optionVar -exists $key`)
+            $index = `optionVar -query $key`;
+        optionVar -stringValue ($key + "_" + $index) $passive;
+        optionVar -intValue $key ($index + 1);
+        catchQuiet(`setAttr ($passive + ".active") 0`);
+        return $index;
+    }
+    string $state = $nucleus + ".inputPassive";
+    string $start = $nucleus + ".inputPassiveStart";
+    int $index = getNextFreeMultiIndex($state, 0);
+    connectAttr ($passive + ".currentState") ($state + "[" + $index + "]");
+    connectAttr ($passive + ".startState") ($start + "[" + $index + "]");
+    setAttr ($passive + ".active") 0;
+    return $index;
+}

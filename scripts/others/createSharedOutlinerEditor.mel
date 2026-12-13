@@ -1,0 +1,7 @@
+// createSharedOutlinerEditor: the panel name shared by outliner editors that show the same scene.
+global proc string createSharedOutlinerEditor(string $outliner)
+{
+    optionVar -intValue "createSharedOutlinerEditor_built" 1;
+    optionVar -stringValue "createSharedOutlinerEditor_name" $outliner;
+    return $outliner == "" ? "outlinerPanel1" : $outliner;
+}

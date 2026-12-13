@@ -1,0 +1,13 @@
+// AEavgSurfacePointsTemplate: the Attribute Editor page of the AEavgSurfacePointsTemplate node, built from the shared page helper.
+global proc AEavgSurfacePointsTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Average Surface Points History", 0);
+	string $input = "Input";
+	editorTemplate -callCustom ("AEmultiInputNew \"" + $input + "\"") ("AEmultiInputReplace \"" + $input + "\"") "inputSurfaces";
+	AEtRows({"turnOnPercentage", "parameterU", "parameterV", "weight"});
+	AEtPanelClose();
+	AEtHide({"parameterU", "parameterV", "weight"});
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

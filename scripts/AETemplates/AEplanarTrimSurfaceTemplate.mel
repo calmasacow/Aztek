@@ -1,0 +1,12 @@
+// AEplanarTrimSurfaceTemplate: the Attribute Editor page of the AEplanarTrimSurfaceTemplate node, built from the shared page helper.
+global proc AEplanarTrimSurfaceTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputCurve = "Input Surface";
+	AEtPanelOpen("Planar Trim Surface History", 0);
+	editorTemplate -callCustom ("AEmultiInputNew \""+$inputCurve+"\"") ("AEmultiInputReplace \""+$inputCurve+"\"") "inputCurve";
+	AEtRows({"degree", "keepOutside", "tolerance"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

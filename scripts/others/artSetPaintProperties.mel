@@ -1,0 +1,48 @@
+// artSetPaintProperties: the set membership paint tool's property page: brush, paint operation, stroke, pressure and
+// display rows.
+global proc artSetPaintProperties()
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true artSetPaint;
+
+    frameLayout -label "Brush" -collapsable true -collapse false artSetPaintBrushFrame;
+    if (`exists artisanCreateBrushFrame`)
+        catchQuiet(`artisanCreateBrushFrame "artSetPaintBrushFrame" $tool`);
+    else
+        catchQuiet(`floatSliderGrp -label "Brush Size" -minValue 0 -maxValue 10 -value 1 brushSizeSlider`);
+    setParent ..;
+
+    frameLayout -label "Paint Operations" -collapsable true -collapse false artSetPaintFrame;
+    if (`exists artSetPaintOperationFrame`)
+        catchQuiet(`artSetPaintOperationFrame "artSetPaintFrame"`);
+    else
+        catchQuiet(`textFieldGrp -label "Set" -text "" objectSetNameField`);
+    setParent ..;
+
+    frameLayout -label "Stroke" -collapsable true -collapse false artSetPaintStrokeFrame;
+    if (`exists artisanCreateStrokeFrame`)
+        catchQuiet(`artisanCreateStrokeFrame "artSetPaintStrokeFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Stylus Pressure" -collapsable true -collapse true artSetPaintPressureFrame;
+    if (`exists artisanCreatePressureFrame`)
+        catchQuiet(`artisanCreatePressureFrame "artSetPaintPressureFrame" $tool`);
+    setParent ..;
+
+    frameLayout -label "Display" -collapsable true -collapse true artSetPaintDisplayFrame;
+    if (`exists artisanCreateDisplayFrame`)
+        catchQuiet(`artisanCreateDisplayFrame "artSetPaintDisplayFrame" $tool`);
+    setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    if (`exists artSetPaintCallback`)
+        catchQuiet(`artSetPaintCallback "artSetPaintCtx"`);
+}

@@ -1,0 +1,28 @@
+// doCacheAttach: attaches a cache file to the switch nodes and answers the cache file node. The cache file command is not
+// in the host, so the request is kept in an option variable and the procedure answers empty.
+global proc string doCacheAttach(string $switchNodes[], string $fileDirFlag, string $attributes[], string $channels[])
+{
+    string $command = "cacheFile -attachFile " + $fileDirFlag;
+    for ($channel in $channels)
+        $command += " -cnm \"" + $channel + "\"";
+    for ($attr in $attributes)
+        $command += " -inAttr " + $attr;
+    if (!`exists cacheFile`) {
+        optionVar -stringValue cacheAttachCommand $command;
+        optionVar -stringValue cacheAttachNodes (stringArrayToString($switchNodes, " "));
+        warning "The cache file command is not available.";
+        return "";
+    }
+    string $cacheFile = "";
+    catchQuiet($cacheFile = `evalEcho $command`);
+    if ($cacheFile == "")
+        return "";
+    for ($node in $switchNodes) {
+        catchQuiet(`connectAttr ($cacheFile + ".inRange") ($node + ".playFromCache")`);
+        string $kind = "";
+        catchQuiet($kind = `nodeType $node`);
+        if ($kind == "nParticle")
+            catchQuiet(`connectAttr ($cacheFile + ".outCacheArrayData") ($node + ".cacheArrayData")`);
+    }
+    return $cacheFile;
+}

@@ -1,0 +1,39 @@
+// copyCachedClipData: copies the instanced clips of one clip library into a character, then removes the library. The
+// clip command does the copy; without it the library and clips are recorded for a later pass.
+
+global proc copyCachedClipData(string $cache[], string $destChar)
+{
+	if (size($cache) == 0)
+		return;
+	string $library = $cache[0];
+	if (`nodeType $library` != "clipLibrary") {
+		error "The first item must be a clip library.";
+		return;
+	}
+	string $clips[];
+	int $i;
+	for ($i = 1; $i < size($cache); $i++) {
+		if (`nodeType $cache[$i]` == "animClip") {
+			int $instanced = 0;
+			catchQuiet($instanced = `getAttr ($cache[$i] + ".clipInstance")`);
+			if ($instanced)
+				$clips[size($clips)] = $cache[$i];
+		}
+	}
+	if (size($clips) == 0) {
+		optionVar -stringValue copyCachedClipDataRequest ($library + ":" + $destChar);
+		return;
+	}
+	if (`exists clip`) {
+		string $copy = "clip -copy";
+		for ($clip in $clips)
+			$copy += (" -name " + $clip);
+		$copy += (" " + $library);
+		catchQuiet(eval($copy));
+		string $paste = "clip -pasteInstance -matchByName \"byNodeName\" -startTime 1 " + $destChar;
+		catchQuiet(eval($paste));
+		catchQuiet(`delete $library`);
+	} else {
+		optionVar -stringValue copyCachedClipDataRequest ($library + ":" + $destChar);
+	}
+}

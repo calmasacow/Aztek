@@ -1,0 +1,21 @@
+// connectWindowWith: opens the connection window with two nodes, in the order the Connect Window's left-to-right
+// preference asks for.
+
+global proc connectWindowWith(string $fromNode, string $toNode)
+{
+	optionVar -intValue connectWindowOpen 1;
+	int $leftToRight = 1;
+	if (`optionVar -exists "connectWindowLeftToRight"`)
+		$leftToRight = `optionVar -query "connectWindowLeftToRight"`;
+	else
+		optionVar -intValue "connectWindowLeftToRight" $leftToRight;
+	string $left = ($leftToRight != 0) ? $fromNode : $toNode;
+	string $right = ($leftToRight != 0) ? $toNode : $fromNode;
+	if (`exists connectWindowReplaceLeft`) {
+		connectWindowReplaceLeft $left;
+		connectWindowReplaceRight $right;
+	} else {
+		optionVar -stringValue connectWindowLeft $left;
+		optionVar -stringValue connectWindowRight $right;
+	}
+}
