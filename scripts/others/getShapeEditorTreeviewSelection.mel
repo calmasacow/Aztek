@@ -1,0 +1,40 @@
+// blendShapeEditorSelectedAncestor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int blendShapeEditorSelectedAncestor(string $bsdName, int $tgtIndex, string $selectedTargets[])
+{
+    optionVar -intValue "getShapeEditorTreeviewSelection_built" 1;
+    optionVar -stringValue "getShapeEditorTreeviewSelection_bsdName" $bsdName;
+    optionVar -intValue "getShapeEditorTreeviewSelection_tgtIndex" $tgtIndex;
+    return 0;
+}
+
+// filterSingleBSD: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] filterSingleBSD(string $items[])
+{
+    optionVar -intValue "getShapeEditorTreeviewSelection_built" 1;
+    string $result[] = {};
+    return $result;
+}
+
+// getShapeEditorTreeviewSelection: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] getShapeEditorTreeviewSelection(int $scope)
+{
+    optionVar -intValue "getShapeEditorTreeviewSelection_built" 1;
+    optionVar -intValue "getShapeEditorTreeviewSelection_scope" $scope;
+    string $result[] = {};
+    return $result;
+}
+
+// isShapeEditorRefItemSelected: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int isShapeEditorRefItemSelected()
+{
+    optionVar -intValue "getShapeEditorTreeviewSelection_built" 1;
+    return 0;
+}

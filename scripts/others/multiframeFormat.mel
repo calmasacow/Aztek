@@ -1,0 +1,7 @@
+// multiframeFormat: whether an image format holds more than one frame.
+
+global proc int multiframeFormat(string $format)
+{
+	return $format == "qt" || $format == "avi" || $format == "mv" || $format == "swf"
+		|| $format == "svg" || $format == "swft";
+}

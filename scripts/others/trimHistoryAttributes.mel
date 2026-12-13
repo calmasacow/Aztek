@@ -1,0 +1,9 @@
+// trimHistoryAttributes: retired; the trim history sheet is gone.
+
+global proc trimHistoryAttributes(string $parent, string $node)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("trimHistoryAttributes", "trimHistoryAttributes.mel");
+	else
+		warning "trimHistoryAttributes is obsolete.";
+}

@@ -1,0 +1,9 @@
+// writeAnimationScriptNode: retired; the playback range is part of the scene now.
+
+global proc writeAnimationScriptNode()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("writeAnimationScriptNode", "writeAnimationScriptNode.mel");
+	else
+		warning "writeAnimationScriptNode is obsolete.";
+}

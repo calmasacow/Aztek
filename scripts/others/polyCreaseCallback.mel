@@ -1,0 +1,16 @@
+// polyCreaseCallback: constrain the selection to creases while the crease tool button is held.
+global string $savePolySelectConstraintState = "";
+
+global proc polyCreaseCallback(string $tool, string $action)
+{
+    if ($action == "press") {
+        catchQuiet($savePolySelectConstraintState = `polySelectConstraint -q -stateString`);
+        int $extend = 0;
+        catchQuiet($extend = `polyCreaseCtx -q -extendSelection $tool`);
+        catchQuiet(`polySelectConstraint -shell off -border off -crease $extend`);
+    } else if ($action == "release") {
+        if ($savePolySelectConstraintState != "") catchQuiet(eval($savePolySelectConstraintState));
+    } else {
+        error "polyCreaseCallback takes press or release.";
+    }
+}

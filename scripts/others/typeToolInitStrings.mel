@@ -1,0 +1,33 @@
+// typeToolInitStrings: registers the Type plug-in's string resources.
+
+proc registerTypeString(string $key, string $value)
+{
+	catchQuiet(`registerPluginResource("Type", $key, $value)`);
+}
+
+global proc typeToolInitStrings()
+{
+	string $keys[] = {
+		"kSetSelectionLbl:Set Selection", "kTransformLbl:Transform", "kStepLbl:Step",
+		"kPivotsLbl:Pivots", "kExtrudeLbl:Extrude", "kBevelLbl:Bevel",
+		"kSelectTypeError:Please select a Type node.",
+		"kSnapToGrid:Snap to grid", "kCurveEditorLbl:Curve Editor",
+		"kSelectTypeOrSVGError:Please select a Type or SVG node",
+		"kSelectOnlyTypeOrSVGError:Please only select a Type and/or SVG nodes",
+		"kWarningLabel:Warning: ",
+		"kAnimWarning:Type Manipulation works best when Animation mode is deactivated.",
+		"kTypeManipPropLbl:Type Manipulator Properties", "kTranslateLbl:Translate",
+		"kScaleLbl:Scale", "kManipModeLbl:Manipulator Mode",
+		"kResetManipsLbl:Reset Manipulations", "kResetManipsAnn:Reset current manipulations",
+		"kResetAllManipsAnn:Reset all manipulations", "kCurrentLbl:Current", "kAllLbl:All",
+		"kTypeToolCharacterLbl:Character", "kTypeToolWordLbl:Word", "kTypeToolLineLbl:Line"
+	};
+	for ($entry in $keys) {
+		string $parts[];
+		tokenize $entry ":" $parts;
+		if (size($parts) == 2)
+			registerTypeString($parts[0], $parts[1]);
+	}
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("Type", "Type.pres.mel")`);
+}

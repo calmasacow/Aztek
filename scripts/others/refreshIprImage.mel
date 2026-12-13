@@ -1,0 +1,14 @@
+// refreshIprImage: runs the current renderer's IPR refresh procedure.
+
+global proc refreshIprImage()
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = "";
+	catchQuiet($renderer = currentRenderer());
+	string $procedure = "";
+	catchQuiet($procedure = `renderer -query -refreshIprRenderProcedure $renderer`);
+	if ($procedure == "")
+		return;
+	catchQuiet(`eval($procedure)`);
+}

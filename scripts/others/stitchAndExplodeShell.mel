@@ -1,0 +1,52 @@
+// stitchAndExplodeShell: stitches the selected NURBS surfaces as a shell and explodes them into trimmed
+// surface pieces under a surface variable group.
+
+global proc string[] stitchAndExplodeShell()
+{
+	string $group[] = {};
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select the NURBS surfaces to stitch and explode.";
+		return $group;
+	}
+	string $surfaces[] = `filterExpand -expand true -selectionMask 10 $selection`;
+	if (size($surfaces) == 0) {
+		error "Select at least one NURBS surface.";
+		return $group;
+	}
+	string $stitch = "";
+	if (catchQuiet($stitch = `createNode stitchAsNurbsShell`)) {
+		error "Could not make a stitchAsNurbsShell node.";
+		return $group;
+	}
+	for ($i = 0; $i < size($surfaces); $i++)
+		catchQuiet(`connectAttr ($surfaces[$i] + ".worldSpace[0]") ($stitch + ".inputSurface[" + $i + "]")`);
+	string $explode = "";
+	if (catchQuiet($explode = `createNode explodeNurbsShell`)) {
+		error "Could not make an explodeNurbsShell node.";
+		delete $stitch;
+		return $group;
+	}
+	catchQuiet(`connectAttr ($stitch + ".outputSurface") ($explode + ".inputSurface")`);
+	string $variableGroup = "";
+	if (catchQuiet($variableGroup = `createNode surfaceVarGroup`)) {
+		error "Could not make a surfaceVarGroup node.";
+		delete $stitch;
+		delete $explode;
+		return $group;
+	}
+	catchQuiet(`connectAttr ($explode + ".outputSurface") ($variableGroup + ".create")`);
+	string $temporary = `createNode nurbsSurface`;
+	catchQuiet(`connectAttr ($variableGroup + ".local[0]") ($temporary + ".create")`);
+	catchQuiet(`getAttr ($temporary + ".degreeU")`);
+	int $count = 0;
+	catchQuiet($count = `getAttr ($variableGroup + ".memberCount")`);
+	delete $temporary;
+	if ($count > 0) {
+		$group[0] = $variableGroup;
+		select -replace $variableGroup;
+	} else {
+		error "The surfaces could not be stitched and exploded.";
+	}
+	return $group;
+}

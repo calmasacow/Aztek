@@ -1,0 +1,32 @@
+// selectedChannels: whether the Channel Box has both an object and one of its channels selected.
+
+proc int channelBoxSelection(string $objectsFlag, string $attributesFlag)
+{
+	string $objects[] = {};
+	string $attributes[] = {};
+	catchQuiet($objects = `channelBox -query $objectsFlag mainChannelBox`);
+	catchQuiet($attributes = `channelBox -query $attributesFlag mainChannelBox`);
+	return size($objects) > 0 && size($attributes) > 0;
+}
+
+global proc int selectedChannels()
+{
+	if (`optionVar -query channelsLayersSeparate`) {
+		global string $gChannelsForm;
+		if ($gChannelsForm != "")
+			catchQuiet(`setParent $gChannelsForm`);
+	} else {
+		global string $gChannelsLayersForm;
+		if ($gChannelsLayersForm != "")
+			catchQuiet(`setParent $gChannelsLayersForm`);
+	}
+	if (channelBoxSelection("-mainObjectList", "-selectedMainAttributes"))
+		return 1;
+	if (channelBoxSelection("-shapeObjectList", "-selectedShapeAttributes"))
+		return 1;
+	if (channelBoxSelection("-historyObjectList", "-selectedHistoryAttributes"))
+		return 1;
+	if (channelBoxSelection("-outputObjectList", "-selectedOutputAttributes"))
+		return 1;
+	return 0;
+}

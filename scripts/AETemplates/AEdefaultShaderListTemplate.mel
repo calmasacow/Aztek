@@ -1,0 +1,9 @@
+// AEdefaultShaderListTemplate: Attribute Editor page.
+global proc AEdefaultShaderListTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

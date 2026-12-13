@@ -1,0 +1,21 @@
+// removeRenderLayerAdjustmentAndUnlock: unlocks an attribute and takes it off every render layer's
+// adjustment, remembering it for the batch render.
+
+global string $gRenderLayersForCmdLineRender[] = {};
+global string $gMayaBatchRenderIgnoreOverridesForAttributes[] = {};
+
+global proc removeRenderLayerAdjustmentAndUnlock(string $plug)
+{
+	global string $gRenderLayersForCmdLineRender[];
+	global string $gMayaBatchRenderIgnoreOverridesForAttributes[];
+	$gMayaBatchRenderIgnoreOverridesForAttributes[size($gMayaBatchRenderIgnoreOverridesForAttributes)] = $plug;
+	if (`getAttr -lock $plug`)
+		catchQuiet(`setAttr -lock false $plug`);
+	if (size($gRenderLayersForCmdLineRender) == 0 && `objExists renderLayerManager`)
+		catchQuiet($gRenderLayersForCmdLineRender = `listConnections renderLayerManager.renderLayerId`);
+	if (size($gRenderLayersForCmdLineRender) == 0)
+		$gRenderLayersForCmdLineRender = `ls -type renderLayer`;
+	for ($layer in $gRenderLayersForCmdLineRender)
+		if ($layer != "defaultRenderLayer" && `exists editRenderLayerAdjustment`)
+			catchQuiet(`editRenderLayerAdjustment -layer $layer -remove $plug`);
+}

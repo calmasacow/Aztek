@@ -1,0 +1,82 @@
+// contextXGenDensityToolMM: the XGen density brush marking menu. The three global procedures toggle the brush's
+// interpolation, choose where it interpolates from and run a flood; the menu builder lays out the radial items.
+
+proc int xgmDensityGet(string $flag, int $default)
+{
+    int $value = $default;
+    if (`exists xgmDensityBrushContext`)
+        catchQuiet($value = `xgmDensityBrushContext -query -$flag xgmDensityBrushTool`);
+    else if (`optionVar -exists ("xgmDensity_" + $flag)`)
+        $value = `optionVar -query ("xgmDensity_" + $flag)`;
+    return $value;
+}
+
+proc xgmDensitySet(string $flag, int $value)
+{
+    if (`exists xgmDensityBrushContext`)
+        catchQuiet(`xgmDensityBrushContext -edit -$flag $value xgmDensityBrushTool`);
+    optionVar -intValue ("xgmDensity_" + $flag) $value;
+}
+
+global proc xgmToggleDensityInterpolate()
+{
+    xgmDensitySet("interpolate", !`xgmDensityGet "interpolate" 0`);
+}
+
+global proc xgmSwitchDensityInterpolateFrom(int $interpFrom)
+{
+    xgmDensitySet("interpolateFrom", $interpFrom);
+}
+
+global proc xgmDensityFlood(int $currentFloodMode)
+{
+    xgmDensitySet("floodMode", $currentFloodMode);
+    if (`exists xgmDensityBrushContext`)
+        catchQuiet(`xgmDensityBrushContext -edit -flood xgmDensityBrushTool`);
+}
+
+global proc contextXGenDensityToolMM()
+{
+    menuItem -label "Increase Density" -radialPosition "N" -enableCommandRepeat true
+        -command "if (`exists xgmDensityBrushContext`) xgmDensityBrushContext -e -po 2 xgmDensityBrushTool";
+    menuItem -label "Flood All" -radialPosition "NE" -enableCommandRepeat true -command "xgmDensityFlood(1)";
+    menuItem -label "Flood Selected" -radialPosition "E" -enableCommandRepeat true -command "xgmDensityFlood(2)";
+
+    int $paintOp = `xgmDensityGet "po" 0`;
+    int $interpolate = `xgmDensityGet "interpolate" 0`;
+    int $from = `xgmDensityGet "interpolateFrom" 1`;
+    int $canInterpolate = ($paintOp != 3);
+
+    menuItem -label "Interpolate From" -subMenu true -enable ($canInterpolate && $interpolate)
+        -radialPosition "SE" -enableCommandRepeat true;
+        if ($canInterpolate && $interpolate) {
+            radioMenuItemCollection;
+            menuItem -label "Current Description" -command "xgmSwitchDensityInterpolateFrom(1)"
+                -radioButton ($from == 1) -radialPosition "E" -enableCommandRepeat true;
+            menuItem -label "Interpolation Source" -command "xgmSwitchDensityInterpolateFrom(2)"
+                -radioButton ($from == 2) -radialPosition "S" -enableCommandRepeat true;
+        }
+    setParent -menu ..;
+
+    menuItem -label "Interpolate" -checkBox $interpolate -enable $canInterpolate -radialPosition "S"
+        -enableCommandRepeat true -command "xgmToggleDensityInterpolate";
+    menuItem -label "Smooth" -radialPosition "SW" -enableCommandRepeat true
+        -command "if (`exists xgmDensityBrushContext`) xgmDensityBrushContext -e -po 4 xgmDensityBrushTool";
+    menuItem -label "Set Density" -radialPosition "W" -enableCommandRepeat true
+        -command "if (`exists xgmDensityBrushContext`) xgmDensityBrushContext -e -po 1 xgmDensityBrushTool";
+    menuItem -label "Decrease Density" -radialPosition "NW" -enableCommandRepeat true
+        -command "if (`exists xgmDensityBrushContext`) xgmDensityBrushContext -e -po 3 xgmDensityBrushTool";
+
+    menuItem -label "Adjust Brush Falloff Curve" -enableCommandRepeat true
+        -command "if (`exists xgmMarkingMenuAdjustFalloffCurve`) xgmMarkingMenuAdjustFalloffCurve(\"xgmDensityBrushContext\", \"xgmDensityBrushTool\", \"-brushFalloffCurve\", \"-defaultBrushFalloffCurve\")";
+
+    menuItem -label "Symmetry" -subMenu true -enableCommandRepeat true;
+        radioMenuItemCollection;
+        int $symmetry = `xgmDensityGet "brushSymmetryType" 0`;
+        string $symLabels[] = {"Off", "Object X", "Object Y", "Object Z", "World X", "World Y", "World Z"};
+        for (int $s = 0; $s < 7; $s++)
+            menuItem -label $symLabels[$s] -radioButton ($symmetry == $s) -enableCommandRepeat true
+                -command ("if (`exists xgmSwitchSymmetryType`) xgmSwitchSymmetryType(\"xgmDensityBrushContext\", \"xgmDensityBrushTool\", " + $s + ")");
+    setParent -menu ..;
+    setParent -menu ..;
+}

@@ -1,0 +1,5 @@
+// AEminDLTemplate: the Attribute Editor page of the AEminDLTemplate node, built from the shared page helper.
+global proc AEminDLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kmin", {"input"});
+}

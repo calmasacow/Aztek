@@ -1,0 +1,5 @@
+// AEatan2DLTemplate: the Attribute Editor page of the AEatan2DLTemplate node, built from the shared page helper.
+global proc AEatan2DLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "katan 2", {"input1", "input2"});
+}

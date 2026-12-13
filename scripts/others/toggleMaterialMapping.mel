@@ -1,0 +1,41 @@
+// toggleMaterialMapping: turns texture mapping on or off for the shaders of the selected objects.
+
+global proc toggleMaterialMapping(int $state)
+{
+	string $selection[] = {};
+	catchQuiet($selection = `selectedNodes -dagObjects`);
+	for ($object in $selection) {
+		string $engines[] = {};
+		catchQuiet($engines = `listSets -type 1 -exactType shadingEngine -object $object`);
+		for ($engine in $engines) {
+			string $shaders[] = {};
+			catchQuiet($shaders = `listConnections -destination false ($engine + ".surfaceShader")`);
+			if (size($shaders) == 0)
+				continue;
+			string $shader = $shaders[0];
+			if (`nodeType $shader` == "layeredShader") {
+				string $layers[] = {};
+				catchQuiet($layers = `listConnections -destination false ($shader + ".inputs")`);
+				int $count = 0;
+				for ($layer in $layers) {
+					if (`exists shadingConnection`)
+						catchQuiet(`shadingConnection -edit -connectionState $state ($shader + ".inputs[" + $count + "].color")`);
+					$count++;
+				}
+				continue;
+			}
+			if (`exists shadingConnection`)
+				catchQuiet(`shadingConnection -edit -connectionState $state ($shader + ".color")`);
+			int $exists = 0;
+			string $attrs[] = {};
+			catchQuiet($attrs = `listAttr -userDefined $shader`);
+			for ($attribute in $attrs)
+				if ($attribute == "ignoredShadingConnections")
+					$exists = 1;
+			if (!$exists)
+				catchQuiet(`addAttr -multi -attributeType long -shortName "isc" -longName "ignoredShadingConnections" $shader`);
+			for ($i = 0; $i < 3; $i++)
+				catchQuiet(`setAttr ($shader + ".ignoredShadingConnections[" + $i + "]") ($state ? 0 : 1065268659)`);
+		}
+	}
+}

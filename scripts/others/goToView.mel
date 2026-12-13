@@ -1,0 +1,55 @@
+// goToView: takes the focused panel to its previous (-1) or next (1) view.
+
+global proc goToView(int $direction)
+{
+	string $panel = `getPanel -withFocus`;
+	if ($panel == "")
+		$panel = `getPanel -underPointer`;
+	if ($panel == "") {
+		warning "There is no panel to move to another view.";
+		return;
+	}
+
+	string $type = `getPanel -typeOf $panel`;
+	if ($type == "modelPanel") {
+		if (`exists hotkeyCurrentCamera`) {
+			int $animate = `optionVar -query animateRollNextLastCameraView`;
+			if ($direction == -1)
+				viewSet -animate $animate -previousView `hotkeyCurrentCamera $panel`;
+			else
+				viewSet -animate $animate -nextView `hotkeyCurrentCamera $panel`;
+		}
+		return;
+	}
+
+	if ($type != "scriptedPanel")
+		return;
+	string $scripted = `scriptedPanel -query -type $panel`;
+	if (`scriptedPanelType -query -customView $scripted`) {
+		if (`exists hotkeyCurrentCamera`) {
+			int $animate = `optionVar -query animateRollNextLastCameraView`;
+			if ($direction == -1)
+				viewSet -animate $animate -previousView `hotkeyCurrentCamera $panel`;
+			else
+				viewSet -animate $animate -nextView `hotkeyCurrentCamera $panel`;
+		}
+		return;
+	}
+	if ($scripted == "hyperShadePanel" && `exists hyperShadePanelGraphCommand`) {
+		hyperShadePanelGraphCommand($panel, $direction == -1 ? "showPreviousGraph" : "showNextGraph");
+		return;
+	}
+	if ($scripted == "polyTexturePlacementPanel") {
+		if ($direction == -1)
+			textureWindow -edit -previousView $panel;
+		else
+			textureWindow -edit -nextView $panel;
+		return;
+	}
+	if ($scripted == "graphEditor" && `exists animView`) {
+		if ($direction == -1)
+			animView -edit -previousView ($panel + "GraphEd");
+		else
+			animView -edit -nextView ($panel + "GraphEd");
+	}
+}

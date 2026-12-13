@@ -1,0 +1,13 @@
+// stereoCameraSimpleRig: makes a left and a right camera under one root and answers the root, left shape and
+// root shape.
+
+global proc string[] stereoCameraSimpleRig()
+{
+	string $base = "stereoCameraSimple";
+	string $root[] = `camera -name $base`;
+	string $left[] = `camera -name ($base + "Left")`;
+	catchQuiet(`setAttr ($left[0] + ".translateX") -6.32`);
+	catchQuiet(`parent $left[0] $root[0]`);
+	catchQuiet(`select -replace $root[0]`);
+	return { $root[0], $left[1], $root[1] };
+}

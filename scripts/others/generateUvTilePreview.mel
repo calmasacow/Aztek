@@ -1,0 +1,26 @@
+// generateUvTilePreview: builds the UV tile preview for a file texture.
+
+global proc generateUvTilePreview(string $fileNode)
+{
+	if (!`objExists $fileNode`)
+		return;
+	string $file = "";
+	catchQuiet($file = `getAttr ($fileNode + ".fileTextureName")`);
+	if ($file == "")
+		return;
+	catchQuiet(`setAttr -type "string" ($fileNode + ".fileTextureName") $file`);
+	if (`exists uvTilePreview`)
+		catchQuiet(`uvTilePreview $fileNode`);
+}
+
+global proc generateAllUvTilePreviews()
+{
+	string $files[] = `ls -type file`;
+	for ($file in $files)
+		generateUvTilePreview($file);
+}
+
+global proc generateUvTilePreviewsPostSceneReadCB()
+{
+	generateAllUvTilePreviews();
+}

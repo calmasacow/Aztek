@@ -1,0 +1,23 @@
+// createNewShelf: asks for a shelf name and adds the shelf tab. An empty or duplicate name is refused instead of
+// asking again, so a scripted run cannot loop on the dialog.
+
+global proc int createNewShelf()
+{
+	string $ok = "OK";
+	string $cancel = "Cancel";
+	string $answer = `promptDialog -title "Create New Shelf" -message "New shelf name"
+		-button $ok -button $cancel -defaultButton $ok -cancelButton $cancel -dismissString $cancel`;
+	if ($answer != $ok)
+		return 0;
+	string $name = `promptDialog -query -text`;
+	if ($name == "" || (`exists validateShelfName` && !validateShelfName($name))) {
+		warning "A shelf needs a unique name.";
+		return 0;
+	}
+	if (`exists addNewShelfTab`) {
+		addNewShelfTab($name);
+		return 1;
+	}
+	optionVar -stringValue createNewShelfRequest $name;
+	return 1;
+}

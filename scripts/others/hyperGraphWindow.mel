@@ -9,3 +9,19 @@ global proc hyperGraphWindow(string $whichPanel, string $type)
     else
         warning "hyperGraphWindow: the Hypergraph is only there when Aztek runs with its interface.";
 }
+
+// hyperGraphWindowClosed: called when the window holding a hypergraph panel closes. The default panel
+// stays; another panel is removed unless the close is part of moving it into a display panel.
+global proc hyperGraphWindowClosed(string $whichPanel)
+{
+	global int $gKeepHyperGraphWhileClosingWindow;
+	if (`optionVar -exists gKeepHyperGraphWhileClosingWindow`)
+		$gKeepHyperGraphWhileClosingWindow = `optionVar -query gKeepHyperGraphWhileClosingWindow`;
+	if ($gKeepHyperGraphWhileClosingWindow) {
+		$gKeepHyperGraphWhileClosingWindow = 0;
+		optionVar -intValue gKeepHyperGraphWhileClosingWindow 0;
+		return;
+	}
+	if ($whichPanel != "" && $whichPanel != "hyperGraphPanel1" && `scriptedPanel -exists $whichPanel`)
+		deleteUI -panel $whichPanel;
+}

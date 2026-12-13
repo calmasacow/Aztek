@@ -1,0 +1,16 @@
+// polyCutOptionsPopup: cut node choices in the marking menu.
+global proc polyCutOptionsPopup(string $node)
+{
+    int $delete = 0; int $extract = 0;
+    catchQuiet($delete = `getAttr ($node + ".deleteFaces")`);
+    catchQuiet($extract = `getAttr ($node + ".extractFaces")`);
+    menuItem -label "Simple" -radialPosition "SE" -checkBox (!$delete && !$extract)
+        -command ("setAttr " + $node + ".deleteFaces 0; setAttr " + $node + ".extractFaces 0;");
+    menuItem -label "Delete Faces" -radialPosition "S" -checkBox $delete
+        -command ("setAttr " + $node + ".deleteFaces 1");
+    menuItem -label "Extract Faces" -radialPosition "SW" -checkBox $extract
+        -command ("setAttr " + $node + ".extractFaces 1");
+    menuItem -label "YZ Plane" -radialPosition "NE" -command ("setAttr " + $node + ".cutPlaneRotate 0 90 0");
+    menuItem -label "ZX Plane" -radialPosition "N" -command ("setAttr " + $node + ".cutPlaneRotate -90 0 0");
+    menuItem -label "XY Plane" -radialPosition "NW" -command ("setAttr " + $node + ".cutPlaneRotate 0 0 0");
+}

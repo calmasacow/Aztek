@@ -1,0 +1,49 @@
+// Layered shader page: the ports drive the selected layer's color and alpha.
+
+global proc AElayeredShaderInteractivePortNew(string $inputs)
+{
+    string $parts[];
+    tokenize($inputs, ".", $parts);
+    string $node = $parts[0];
+    string $port = $node + "LayeredPort";
+    if (`exists layeredShaderPort`)
+        $port = `layeredShaderPort -node $node layeredPort`;
+    string $color = `attrColorSliderGrp -label "Color" selectedColorControl`;
+    string $transparency = `attrColorSliderGrp -label "Transparency" selectedTransparencyControl`;
+    if (`exists layeredShaderPort`)
+    {
+        layeredShaderPort -edit -scc $color $port;
+        layeredShaderPort -edit -stc $transparency $port;
+    }
+}
+
+global proc AElayeredShaderInteractivePortReplace(string $inputs)
+{
+    string $parts[];
+    tokenize($inputs, ".", $parts);
+    if (`exists layeredShaderPort`)
+        layeredShaderPort -edit -node $parts[0] layeredPort;
+}
+
+global proc AElayeredShaderTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -callCustom AEshaderTypeNew AEshaderTypeReplace "message";
+    editorTemplate -beginLayout "Layered Shader Attributes" -collapse 0;
+        editorTemplate -callCustom "AElayeredShaderInteractivePortNew"
+            "AElayeredShaderInteractivePortReplace" "inputs";
+        editorTemplate -addControl "compositingFlag";
+        editorTemplate -addControl "renderPassMode";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Hardware Shading" -collapse 1;
+        editorTemplate -addControl "hardwareColor";
+        editorTemplate -suppress "hardwareShader";
+    editorTemplate -endLayout;
+    if (`exists AEblackHoleControl`)
+        AEblackHoleControl $nodeName;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

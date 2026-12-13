@@ -1,0 +1,17 @@
+// performPolyShellSeparate: split the selected faces into separate shells.
+global proc performPolyShellSeparate()
+{
+    string $faces[] = `filterExpand -sm 12 -sm 34`;
+    if (size($faces) == 0) { error "Select faces or a mesh with more than one shell."; return; }
+    string $onlyFaces[] = `filterExpand -sm 34`;
+    string $objects[] = `ls -sl -o`;
+    if (size($onlyFaces) != 0 && size($objects) != 1) {
+        error "Select the faces of one mesh only.";
+        return;
+    }
+    int $shells[] = `polyEvaluate -activeShells`;
+    if (size($onlyFaces) != 0 && size($objects) == 1) select -r $objects[0];
+    string $cmd = "polySeparate";
+    for ($s in $shells) $cmd += (" -sss " + $s);
+    catchQuiet(`polySeparate -sss $shells`);
+}

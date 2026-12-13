@@ -1,0 +1,9 @@
+// AEdagPoseTemplate: Attribute Editor page.
+global proc AEdagPoseTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -addControl "bindPose";
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

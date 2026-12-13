@@ -1,0 +1,11 @@
+// deleteAllRenderSettingOverrides: removes every render-setting override on one render layer. The host has no
+// render-layer override store or delete command, so the layer this call handled is kept in option variables and no
+// setting is removed; the gap is in docs/SCRIPT_GAPS.md.
+
+global proc deleteAllRenderSettingOverrides(string $layer)
+{
+    optionVar -intValue "deleteAllRenderSettingOverrides_built" 1;
+    optionVar -stringValue "deleteAllRenderSettingOverrides_layer" $layer;
+    optionVar -stringValue "deleteAllRenderSettingOverrides_handled" $layer;
+    optionVar -stringValue "deleteAllRenderSettingOverrides_last" ("deleteAllRenderSettingOverrides " + $layer);
+}

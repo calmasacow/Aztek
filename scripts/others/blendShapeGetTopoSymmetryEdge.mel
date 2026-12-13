@@ -1,0 +1,12 @@
+// The symmetry edge of the selected topology.
+
+global proc string blendShapeGetTopoSymmetryEdge()
+{
+    string $selected[] = `ls -selection -type mesh`;
+    if (size($selected) == 0)
+        return "";
+    string $edges[] = `filterExpand -selectionMask 32 $selected`;
+    if (size($edges) == 0)
+        return "";
+    return $edges[0];
+}

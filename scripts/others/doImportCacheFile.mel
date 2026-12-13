@@ -1,0 +1,45 @@
+// doImportCacheFile: imports a geometry cache file and connects it to the selected shapes. The host has no cache file
+// command, so the chosen file and the channel names are kept in option variables.
+proc string _dicChannelFor(string $channels[], string $object)
+{
+    if (size($channels) == 1)
+        return $channels[0];
+    for ($channel in $channels) {
+        string $parts[];
+        if (`tokenize $channel "_" $parts` >= 2 && `match ("*" + $object + "*") $channel` != "")
+            return $channel;
+    }
+    return $channels[0];
+}
+
+global proc doImportCacheFile(string $version, string $args[])
+{
+    string $filter = "Geometry Cache (*.xml);;All Files (*.*)";
+    string $result[];
+    catchQuiet($result = `fileDialog2 -returnFilter 1 -fileFilter $filter -caption "Import Cache" -fileMode 1 -okCaption "Import"`);
+    if (size($result) == 0 || $result[0] == "") {
+        warning "No cache file was chosen.";
+        return;
+    }
+    string $file = $result[0];
+    string $objects[] = `ls -selection`;
+    if (size($objects) == 0) {
+        warning "Select the geometry to attach the cache to.";
+        return;
+    }
+    string $channels[];
+    catchQuiet($channels = `getAttr ($file + ".channel")`);
+    if (size($channels) == 0)
+        $channels = {"positions"};
+    optionVar -stringValue cacheImportLastFile $file;
+    optionVar -stringValue cacheImportChannels (stringArrayToString($channels, " "));
+    optionVar -stringValue cacheImportObjects (stringArrayToString($objects, " "));
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available; the import is kept.";
+        return;
+    }
+    string $command = "cacheFile -attachFile -fileName \"" + $file + "\"";
+    for ($object in $objects)
+        $command += " -cnm \"" + _dicChannelFor($channels, $object) + "\"";
+    catchQuiet(`eval $command`);
+}

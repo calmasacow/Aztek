@@ -1,0 +1,131 @@
+// performHairDiskCache: Dynamics > Hair > Create Cache for classic hair. The time range and sampling are optionVars and
+// the command hands them to doHairDiskCache.
+
+proc hairDiskCacheOptions(int $force)
+{
+    optionVar -init $force -category "Dynamics.nHair.Classic Hair.Create Cache"
+        -iv hairDiskCacheTimeRange 2
+        -fv hairDiskCacheStartTime 1
+        -fv hairDiskCacheEndTime 10
+        -iv hairDiskCacheSampling 1
+        -iv hairDiskCacheSamplingRate 1;
+}
+
+global proc disableHairDiskCacheAttrs(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $startEnd = 0;
+    if (`radioButtonGrp -exists hairDiskCacheTimeRange3`)
+        catchQuiet($startEnd = `radioButtonGrp -query -select hairDiskCacheTimeRange3`);
+    if (`floatFieldGrp -exists hairDiskCacheStartEndTime`)
+        floatFieldGrp -edit -enable $startEnd hairDiskCacheStartEndTime;
+}
+
+global proc hairDiskCacheSetup(string $parent, int $forceFactorySettings)
+{
+    hairDiskCacheOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    int $range = `optionVar -query hairDiskCacheTimeRange`;
+    for (int $i = 1; $i <= 3; $i++) {
+        if (`radioButtonGrp -exists ("hairDiskCacheTimeRange" + $i)`)
+            radioButtonGrp -edit -select ($range == $i) ("hairDiskCacheTimeRange" + $i);
+    }
+    if (`floatFieldGrp -exists hairDiskCacheStartEndTime`)
+        floatFieldGrp -edit -value1 `optionVar -query hairDiskCacheStartTime`
+            -value2 `optionVar -query hairDiskCacheEndTime` hairDiskCacheStartEndTime;
+    if (`radioButtonGrp -exists hairDiskCacheSampling`)
+        radioButtonGrp -edit -select `optionVar -query hairDiskCacheSampling` hairDiskCacheSampling;
+    if (`intSliderGrp -exists hairDiskCacheSamplingRate`)
+        intSliderGrp -edit -value `optionVar -query hairDiskCacheSamplingRate` hairDiskCacheSamplingRate;
+    disableHairDiskCacheAttrs($parent);
+}
+
+global proc hairDiskCacheUICallback(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $mode = 1;
+    for (int $i = 1; $i <= 3; $i++) {
+        if (`radioButtonGrp -exists ("hairDiskCacheTimeRange" + $i)`
+            && `radioButtonGrp -query -select ("hairDiskCacheTimeRange" + $i)`)
+            $mode = $i;
+    }
+    optionVar -intValue hairDiskCacheTimeRange $mode;
+    if (`floatFieldGrp -exists hairDiskCacheStartEndTime`) {
+        optionVar -floatValue hairDiskCacheStartTime `floatFieldGrp -query -value1 hairDiskCacheStartEndTime`;
+        optionVar -floatValue hairDiskCacheEndTime `floatFieldGrp -query -value2 hairDiskCacheStartEndTime`;
+    }
+    if (`radioButtonGrp -exists hairDiskCacheSampling`)
+        optionVar -intValue hairDiskCacheSampling `radioButtonGrp -query -select hairDiskCacheSampling`;
+    if (`intSliderGrp -exists hairDiskCacheSamplingRate`)
+        optionVar -intValue hairDiskCacheSamplingRate `intSliderGrp -query -value hairDiskCacheSamplingRate`;
+}
+
+global proc hairDiskCacheCallback(string $parent)
+{
+    hairDiskCacheUICallback($parent);
+    performHairDiskCache(0);
+}
+
+proc hairDiskCacheOptionBox()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("hairDiskCache");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable true -tabsVisible false;
+    string $parent = `columnLayout -adjustableColumn true`;
+
+    radioButtonGrp -label "Cache time range" -numberOfRadioButtons 1 -label1 "Render Settings"
+        -changeCommand ("disableHairDiskCacheAttrs \"" + $parent + "\"") hairDiskCacheTimeRange1;
+    radioButtonGrp -label "" -numberOfRadioButtons 1 -shareCollection hairDiskCacheTimeRange1
+        -changeCommand ("disableHairDiskCacheAttrs \"" + $parent + "\"") -label1 "Time Slider"
+        hairDiskCacheTimeRange2;
+    radioButtonGrp -label "" -numberOfRadioButtons 1 -shareCollection hairDiskCacheTimeRange1
+        -changeCommand ("disableHairDiskCacheAttrs \"" + $parent + "\"") -label1 "Start/End"
+        hairDiskCacheTimeRange3;
+    floatFieldGrp -label "Start/End value" -numberOfFields 2 hairDiskCacheStartEndTime;
+    separator -style "none" -height 5;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Sampling" -label1 "Over" -label2 "Under"
+        hairDiskCacheSampling;
+    intSliderGrp -label "Rate" -minValue 1 -maxValue 5 -fieldMinValue 1 -fieldMaxValue 100
+        -value 1 hairDiskCacheSamplingRate;
+    setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("hairDiskCacheCallback \"" + $parent + "\"") (getOptionBoxApplyBtn());
+    button -edit -command ("hairDiskCacheUICallback \"" + $parent + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("hairDiskCacheSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Cache Options");
+    setOptionBoxHelpTag("CreateHairCache");
+    hairDiskCacheSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string hairDiskCacheCommand()
+{
+    return "doHairDiskCache 1 { \"" + `optionVar -query hairDiskCacheTimeRange` + "\", "
+        + `optionVar -query hairDiskCacheSampling` + ", "
+        + `optionVar -query hairDiskCacheStartTime` + ", "
+        + `optionVar -query hairDiskCacheEndTime` + ", "
+        + `optionVar -query hairDiskCacheSamplingRate` + " }";
+}
+
+global proc string performHairDiskCache(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        hairDiskCacheOptionBox();
+    } else {
+        hairDiskCacheOptions(0);
+        $cmd = `hairDiskCacheCommand`;
+        if ($action == 0) {
+            if (`exists doHairDiskCache`)
+                evalEcho $cmd;
+            else
+                print ("// doHairDiskCache is not available; the command is: " + $cmd + "\n");
+        }
+    }
+    return $cmd;
+}

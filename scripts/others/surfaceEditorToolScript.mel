@@ -1,0 +1,15 @@
+// surfaceEditorToolScript: select the Surface Editing tool and return its context name.
+global proc string surfaceEditorToolScript(int $setToTool)
+{
+    string $tool = "surfaceEditorContext";
+    if (`exists "curveEditorCtx"`) {
+        int $there = 0;
+        catchQuiet($there = `curveEditorCtx -exists $tool`);
+        if (!$there) catchQuiet(`curveEditorCtx -i1 "surfaceEditor.png"
+            -title ("Surface Editing Tool") $tool`);
+    }
+    catchQuiet(`setToolTo $tool`);
+    if ($setToTool == 3 && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    else if ($setToTool != 4) warning "surfaceEditorToolScript takes 3 or 4.";
+    return $tool;
+}

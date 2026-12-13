@@ -1,0 +1,13 @@
+// templateLayer: the old layer template entry point, kept so old shelves still call something.
+global proc templateLayer(string $state, int $setting)
+{
+    if (`exists "obsoleteProc"`) {
+        obsoleteProc("templateLayer", "templateLayer.mel");
+        return;
+    }
+    string $layers[] = `ls -type "displayLayer"`;
+    for ($layer in $layers) {
+        int $template = ($state == "template");
+        catchQuiet(`setAttr ($layer + ".visibility") (!$template)`);
+    }
+}

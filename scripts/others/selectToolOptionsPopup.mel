@@ -1,0 +1,13 @@
+// selectToolOptionsPopup: the Select tool's marking menu options.
+
+global proc selectToolOptionsPopup()
+{
+	menuItem -radialPosition "W" -label "Paint Select" -command "ArtPaintSelectTool";
+	menuItem -radialPosition "E" -label "Lasso Select" -command "LassoTool";
+	if (`exists commonSelectionConstraintsOptionsPopup`)
+		catchQuiet(`commonSelectionConstraintsOptionsPopup`);
+	if (`exists commonReflectionOptionsPopup`)
+		catchQuiet(`commonReflectionOptionsPopup`);
+	if (`exists commonSelectOptionsPopup`)
+		catchQuiet(`commonSelectOptionsPopup`);
+}

@@ -1,0 +1,40 @@
+// renderWindowMakeResolutionItem: fills a menu with the render view's camera, render settings and percentage
+// resolution choices.
+
+proc int[] getGlobalsResolution()
+{
+	string $globals[] = {};
+	catchQuiet($globals = `ls -renderGlobals`);
+	int $resolution[] = {640, 480};
+	if (size($globals) > 0) {
+		string $resolutions[] = {};
+		catchQuiet($resolutions = `listConnections ($globals[0] + ".resolution")`);
+		if (size($resolutions) > 0) {
+			catchQuiet($resolution[0] = `getAttr ($resolutions[0] + ".width")`);
+			catchQuiet($resolution[1] = `getAttr ($resolutions[0] + ".height")`);
+		}
+	}
+	return $resolution;
+}
+
+global int $gRenderViewResolutions[] = {0, 100, 25, 50, 75, 100, 125, 150, 200, 400};
+
+global proc renderWindowMakeResolutionItem(string $subMenuName, string $panelName)
+{
+	global int $gRenderViewResolutions[];
+	catchQuiet(`popupMenu -edit -deleteAllItems $subMenuName`);
+	setParent -menu $subMenuName;
+	int $test = 0;
+	catchQuiet($test = `optionVar -query renderViewTestResolution`);
+	int $resolution[] = getGlobalsResolution();
+	menuItem -label "Camera Panel" -checkBox ($test == 0) -command "setTestResolutionVar(0)";
+	menuItem -label ("Render Settings (" + $resolution[0] + "x" + $resolution[1] + ")")
+		-checkBox ($test == 1) -command "setTestResolutionVar(1)";
+	menuItem -divider true;
+	for ($i = 2; $i < size($gRenderViewResolutions); $i++) {
+		int $percentage = $gRenderViewResolutions[$i];
+		menuItem -label ("" + $percentage + "% (" + ($resolution[0] * $percentage / 100) + "x"
+			+ ($resolution[1] * $percentage / 100) + ")")
+			-checkBox ($test == $i) -command ("setTestResolutionVar(" + $i + ")");
+	}
+}

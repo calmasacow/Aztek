@@ -1,0 +1,24 @@
+// doPerformSetupLod: sets up a level-of-detail group on the selection, by distance or by screen percentage.
+global proc doPerformSetupLod(string $version, string $args[])
+{
+    if ($version != 1) {
+        error "doPerformSetupLod only knows version 1.";
+        return;
+    }
+    if (size($args) != 1) {
+        error "doPerformSetupLod takes one setting.";
+        return;
+    }
+    int $thresholdType = $args[0];
+    if ($thresholdType == 0) {
+        if (`exists performSetupLodDistance`)
+            catchQuiet(`performSetupLodDistance`);
+        else
+            warning "Distance-based level of detail setup is not available.";
+    } else {
+        if (`exists performSetupLodPercentage`)
+            catchQuiet(`performSetupLodPercentage(false)`);
+        else
+            warning "Screen-percentage level of detail setup is not available.";
+    }
+}

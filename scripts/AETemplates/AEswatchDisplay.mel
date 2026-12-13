@@ -4,6 +4,7 @@
 
 global proc string defineLabel(string $nodeName)
 {
+	if (!`objExists $nodeName`) return "Sample";
 	string $type = `nodeType $nodeName`;
 	string $classes[] = {};
 	if (`exists getClassification`) catchQuiet($classes = `getClassification $type`);
@@ -30,7 +31,8 @@ global proc AEswatchDisplayNew(string $msg)
 {
 	string $parts[];
 	tokenize($msg, ".", $parts);
-	string $form = "swatchDisplayForm_" + `objectType $parts[0]`;
+	string $form = "swatchDisplayForm_node";
+	if (`objExists $parts[0]`) $form = "swatchDisplayForm_" + `objectType $parts[0]`;
 	formLayout $form;
 	text swatchLabel;
 	canvas -width 64 -height 64 swatchDisplay;

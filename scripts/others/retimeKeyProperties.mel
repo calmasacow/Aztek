@@ -1,0 +1,20 @@
+// retimeKeyProperties: the Retime Keys tool property sheet: snap to whole frames.
+
+global proc retimeKeyProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true retimeKey;
+	separator -style "none";
+	frameLayout -collapsable true -collapse false -label "Retime Settings" retimeKeysFrame;
+	columnLayout retimeKeysOptions;
+	separator -style "none";
+	checkBoxGrp -numberOfCheckBoxes 1 -columnWidth 1 150 -columnWidth 2 30
+		-label "Snap retimed keys to whole frames" -label1 " " retimeSnapOnFrame;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

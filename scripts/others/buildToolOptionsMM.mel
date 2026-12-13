@@ -1,0 +1,11 @@
+// Tool settings marking menu.
+
+global proc buildToolOptionsMM(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    menuItem -label "Reset Tool" -command "resetTool";
+    menuItem -label "Tool Settings" -command "toolPropertyWindow";
+    menuItem -divider true;
+    menuItem -label "Selection Constraint" -command "selectionConstraintWindow";
+}

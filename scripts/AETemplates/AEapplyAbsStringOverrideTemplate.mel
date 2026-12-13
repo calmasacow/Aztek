@@ -1,0 +1,7 @@
+// AEapplyAbsStringOverrideTemplate: the Attribute Editor page of the AEapplyAbsStringOverrideTemplate node, built from the shared page helper.
+global proc AEapplyAbsStringOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"enabled", "original", "value"});
+	AEtEndPage();
+}

@@ -1,0 +1,51 @@
+// selPriority: weights the selection priorities all at once for animation, modelling, rendering or dynamics.
+
+global string $gSelItems[] = {
+	"handle", "ikHandle", "ikEndEffector", "joint", "light", "camera", "lattice", "cluster",
+	"sculpt", "nonlinear", "nurbsCurve", "curveOnSurface", "nurbsSurface", "polymesh", "plane",
+	"particleShape", "emitter", "field", "fluid", "spring", "rigidBody", "rigidConstraint",
+	"locator", "dimension", "texture", "implicitGeometry",
+	"controlVertex", "editPoint", "hull", "polymeshVertex", "polymeshEdge", "polymeshFace",
+	"polymeshUV", "curveParameterPoint", "surfaceParameterPoint", "surfaceEdge", "isoparm",
+	"latticePoint", "particle", "springComponent", "jointPivot", "scalePivot", "rotatePivot",
+	"selectHandle", "localRotationAxis", "imagePlane",
+	"animCurve", "animKeyframe", "animBreakdown", "animInTangent", "animOutTangent",
+	"subdiv", "subdivMeshPoint", "subdivMeshEdge", "subdivMeshFace", "surfaceFace",
+	"hairSystem", "follicle", "nCloth", "nRigid", "dynamicConstraint",
+	"motionTrailPoint", "motionTrailTangent"
+};
+
+global proc selPriority(string $mode)
+{
+	global string $gSelectPriorityMode;
+	global int $gCustomSelPriority[];
+	global string $gSelItems[];
+	int $animation[] = { 10,10,10,9,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,2,2,2,
+		5,4,3,5,3,4,5,5,5,6,5,5,5,5,5,5,5,5,5,1, 8,10,10,9,9, 2,4,3,3,4,2,3,3,3,2,11,11 };
+	int $model[] = { 2,2,2,2,2,2,2,2,2,2,10,9,10,10,10,2,2,2,2,2,1,2,2,2,2,2,
+		14,13,12,14,12,13,14,14,14,15,14,4,4,4,4,4,4,4,4,1, 8,10,10,9,9, 10,14,12,13,13,2,3,3,3,2,3,3 };
+	int $render[] = { 2,2,2,2,10,10,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,2,10,2,
+		5,4,3,5,3,4,5,5,5,6,5,5,5,5,5,5,5,5,5,1, 8,10,10,9,9, 2,5,3,4,4,2,2,3,3,2,3,3 };
+	int $dynamics[] = { 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,10,10,10,10,10,10,10,2,2,2,2,
+		5,4,3,5,3,4,5,5,5,6,5,5,5,5,5,5,5,5,5,1, 8,10,10,9,9, 2,5,3,4,4,10,10,10,10,9,3,3 };
+	global int $gCustomSelPriority[];
+	int $weights[];
+	if ($mode == "nurbs")
+		$weights = $model;
+	else if ($mode == "rendering")
+		$weights = $render;
+	else if ($mode == "dynamics")
+		$weights = $dynamics;
+	else if ($mode == "custom")
+		$weights = $gCustomSelPriority;
+	else
+		$weights = $animation;
+	int $count = size($gSelItems);
+	if (size($weights) < $count) {
+		warning "The selection priority weights do not cover every item.";
+		$count = size($weights);
+	}
+	for ($i = 0; $i < $count; $i++)
+		catchQuiet(`eval("selectPriority -" + $gSelItems[$i] + " " + $weights[$i])`);
+	$gSelectPriorityMode = ($mode == "") ? "animation" : $mode;
+}

@@ -1,0 +1,37 @@
+// attachCurvesToHairSystem: makes a follicle for each curve and puts it on the hair system. A curve that already drives
+// a follicle keeps it; the follicle's output curve is driven from the curve's world space.
+global proc attachCurvesToHairSystem(string $hsys, string $curves[], int $lockEnds)
+{
+    if (size($curves) == 0)
+        return;
+    if (!`objExists $hsys`) {
+        warning ("There is no hair system named " + $hsys + ".");
+        return;
+    }
+    int $index = 0;
+    catchQuiet($index = `getAttr -size ($hsys + ".inputHair")`);
+    int $made = 0;
+    for ($curve in $curves) {
+        string $parents[];
+        catchQuiet($parents = `listRelatives -parent $curve`);
+        string $curveShape = $curve;
+        string $shapes[] = `listRelatives -shapes $curve`;
+        if (size($shapes) > 0)
+            $curveShape = $shapes[0];
+        string $follicle = "";
+        catchQuiet($follicle = `createNode follicle`);
+        if ($follicle == "") {
+            warning "The host cannot make a follicle.";
+            return;
+        }
+        catchQuiet(`connectAttr ($curveShape + ".worldSpace[0]") ($follicle + ".startPosition")`);
+        if ($lockEnds)
+            catchQuiet(`setAttr ($follicle + ".parameter") 1.0`);
+        catchQuiet(`connectAttr ($follicle + ".outHair") ($hsys + ".inputHair[" + $index + "]")`);
+        optionVar -stringValue ("hairFollicleCurve_" + $follicle) $curve;
+        $index++;
+        $made++;
+    }
+    if ($made == 0)
+        warning "No follicle could be made for the curves.";
+}

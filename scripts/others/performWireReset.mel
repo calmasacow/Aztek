@@ -1,0 +1,52 @@
+// performWireReset: the Wire Reset option box, its callbacks and its action.
+
+proc wireResetSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Wire Reset" -intValue wireResetAllSelected 1;
+}
+
+proc string wireResetOptions()
+{
+	return " -allSelected " + (`optionVar -query wireResetAllSelected`);
+}
+
+proc string wireResetHelp()
+{
+	return "Wire Reset";
+}
+
+proc string wireResetAssembleCmd()
+{
+	return "wireReset" + wireResetOptions();
+}
+
+global proc wireResetSetup(string $parent, int $forceFactorySettings)
+{
+	wireResetSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true wireResetLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query wireResetAllSelected` wireResetAllCB;
+	setParent ..;
+}
+
+global proc wireResetCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists wireResetAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 wireResetAllCB`);
+		optionVar -intValue wireResetAllSelected $all;
+	}
+}
+
+global proc string performWireReset(int $action)
+{
+	wireResetSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = wireResetAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return wireResetOptions();
+}

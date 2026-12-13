@@ -1,0 +1,8 @@
+// translateFilterScript: an item filter: whether the attribute is a translate attribute.
+
+global proc int translateFilterScript(string $nodeName, string $attribute)
+{
+	if ($attribute == "translate" || $attribute == "translateX" || $attribute == "translateY" || $attribute == "translateZ")
+		return 1;
+	return 0;
+}

@@ -1,0 +1,23 @@
+// textureLatticeDeformOptionsPopup: the UV lattice tool's marking-menu settings.
+global proc textureLatticeDeformOptionsPopup()
+{
+    int $rect = 0; int $placement = 0;
+    catchQuiet($rect = `texLatticeDeformContext -q -useBoundingRect texLatticeDeformCtx`);
+    catchQuiet($placement = `texLatticeDeformContext -q -snapPixelMode texLatticeDeformCtx`);
+    menuItem -label ("Columns") -radialPosition "W" -subMenu 1;
+    for ($n = 3; $n <= 6; $n++)
+        menuItem -label (string($n)) -command ("texLatticeDeformContext -e -latticeColumns " + $n + " texLatticeDeformCtx");
+    setParent -m ..;
+    menuItem -label ("Rows") -radialPosition "E" -subMenu 1;
+    for ($n = 3; $n <= 6; $n++)
+        menuItem -label (string($n)) -command ("texLatticeDeformContext -e -latticeRows " + $n + " texLatticeDeformCtx");
+    setParent -m ..;
+    menuItem -label ("Use Bounding Rectangle") -checkBox $rect
+        -radialPosition "N" -command "texLatticeDeformContext -e -useBoundingRect #1 texLatticeDeformCtx";
+    menuItem -label ("Placement") -radialPosition "S" -subMenu 1;
+        menuItem -label ("Snap Corner") -checkBox ($placement == 1)
+            -command "texLatticeDeformContext -e -snapPixelMode 1 texLatticeDeformCtx";
+        menuItem -label ("Snap Center") -checkBox ($placement == 0)
+            -command "texLatticeDeformContext -e -snapPixelMode 0 texLatticeDeformCtx";
+    setParent -m ..;
+}

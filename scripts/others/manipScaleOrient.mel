@@ -1,7 +1,100 @@
-// manipScaleOrient: sets the Scale Tool's axis orientation (its -mode: object, world, component and the rest, by
-// number).
+// manipScaleOrient: the Scale Tool's axis orientation. manipScaleOrient sets its -mode directly; the four procedures
+// align the manipulator with a picked component or object and then put the user's selection, hilite and symmetry back.
 
 global proc manipScaleOrient(int $mode)
 {
     manipScaleContext -edit -mode $mode Scale;
+}
+
+proc manipScaleOrientRestore(string $selection[], string $hilite[], string $mask, int $symmetry)
+{
+    if ($symmetry)
+        catchQuiet(`symmetricModelling -s 1`);
+    if ($mask != "") {
+        string $cmd = "selectType ";
+        if (`selectMode` == "object")
+            $cmd += "-objectComponent ";
+        $cmd += ($mask == "none") ? "-allComponents 0" : ("-" + $mask + " 1");
+        catchQuiet(`eval $cmd`);
+    }
+    if (size($hilite) && $hilite[0] != "")
+        catchQuiet(`hilite $hilite`);
+    if (size($selection) && $selection[0] != "")
+        select -r $selection;
+    setToolTo Scale;
+}
+
+global proc manipScalePointHandleTowards(string $point, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    float $where[];
+    if (catchQuiet($where = `pointPosition $point`) || size($where) < 3)
+        error ("manipScalePointHandleTowards: " + $point + " has no point to aim at.");
+
+    manipScaleOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipScaleContext -edit -mode 6 -orientTowards $where[0] $where[1] $where[2] Scale;
+    if (`exists manipScaleBakeOrientation`)
+        manipScaleBakeOrientation;
+}
+
+global proc manipScaleAlignHandleWith(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $object`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $object`;
+    string $vertices[];
+    if (!size($faces) && !size($edges))
+        $vertices = `filterExpand -expand true -selectionMask 31 $object`;
+
+    int $objectMode = size($faces) || size($edges);
+    float $along[];
+    int $useAlong = 0;
+    if (!size($faces) && !size($edges)) {
+        if (size($vertices) != 2)
+            error "manipScaleAlignHandleWith: pick a face, an edge or two vertices.";
+        float $a[] = `pointPosition $vertices[0]`;
+        float $b[] = `pointPosition $vertices[1]`;
+        if (size($a) < 3 || size($b) < 3)
+            error "manipScaleAlignHandleWith: the picked vertices have no point.";
+        $along = { $b[0] - $a[0], $b[1] - $a[1], $b[2] - $a[2] };
+        $useAlong = 1;
+    }
+
+    manipScaleOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    if ($objectMode)
+        manipScaleContext -edit -mode 6 -orientObject $object Scale;
+    else if ($useAlong)
+        manipScaleContext -edit -mode 6 -alignAlong $along[0] $along[1] $along[2] Scale;
+    if (`exists manipScaleBakeOrientation`)
+        manipScaleBakeOrientation;
+}
+
+global proc manipScaleAlignHandleToComponent(string $component, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $component`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $component`;
+    if (size($faces) || size($edges))
+        manipScaleAlignHandleWith($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    else
+        manipScalePointHandleTowards($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+}
+
+global proc manipScaleAlignHandleToObject(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $transform = $object;
+    string $found[] = `ls -transforms $transform`;
+    if (!size($found)) {
+        string $parent[] = `listRelatives -parent $transform`;
+        if (size($parent))
+            $transform = $parent[0];
+    }
+    if ($transform == "" || !`objExists $transform`)
+        error ("manipScaleAlignHandleToObject: " + $object + " is not an object.");
+
+    manipScaleOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipScaleContext -edit -mode 6 -orientObject $transform Scale;
+    if (`exists manipScaleBakeOrientation`)
+        manipScaleBakeOrientation;
 }

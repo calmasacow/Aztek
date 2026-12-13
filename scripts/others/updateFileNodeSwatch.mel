@@ -1,0 +1,26 @@
+// updateFileNodeSwatch: forces the swatch of a file texture and its upstream nodes to regenerate.
+
+global proc updateFileNodeSwatch(string $nodeName)
+{
+	string $nodes[] = { $nodeName };
+	string $upstream[] = {};
+	if (`exists hyperShade`)
+		catchQuiet($upstream = `hyperShade -listUpstreamNodes $nodeName`);
+	$nodes = stringArrayCatenate($nodes, $upstream);
+	if (`exists renderThumbnailUpdate`)
+		catchQuiet(`renderThumbnailUpdate -forceUpdate $nodeName`);
+	for ($node in $nodes) {
+		string $type = `nodeType $node`;
+		if ($type != "file" && $type != "psdFileTex")
+			continue;
+		catchQuiet(`setAttr ($node + ".forceSwatchGen") true`);
+		string $name = "";
+		string $pattern = "";
+		catchQuiet($name = `getAttr ($node + ".fileTextureName")`);
+		catchQuiet($pattern = `getAttr ($node + ".fileTextureNamePattern")`);
+		if ($name == $pattern || $pattern == "")
+			catchQuiet(`setAttr -type "string" ($node + ".fileTextureName") $name`);
+		else
+			catchQuiet(`setAttr -type "string" ($node + ".fileTextureNamePattern") $pattern`);
+	}
+}

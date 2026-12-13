@@ -1,0 +1,10 @@
+// AEcomponentTagBaseTemplate: Attribute Editor page.
+global proc AEcomponentTagBaseTemplate(string $nodeName)
+{
+string $hidden1[] = {"componentTags", "componentTagName", "componentTagContents", "inputGeometry"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEpythonDefinedTemplate`) AEpythonDefinedTemplate "componenttags" $nodeName;
+if (`exists AEdagNodeInclude`) AEdagNodeInclude $nodeName;
+}

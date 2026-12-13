@@ -1,0 +1,19 @@
+// resolutionFormats: the document size and pixel density names the image size fields show.
+
+global string $gMeasurementUnitsNames[] = { "pixels", "inches", "cm", "mm", "points", "picas" };
+global string $gResolutionUnitsNames[] = { "pixels/inch", "pixels/cm" };
+
+global proc string resolutionFormats_melToUI(string $mel)
+{
+	string $names[] = { "pixels", "inches", "cm", "mm", "points", "picas", "pixels/inch", "pixels/cm" };
+	string $shown[] = {
+		"Pixels", "Inches", "Centimeters", "Millimeters", "Points", "Picas",
+		"Pixels Per Inch", "Pixels Per Centimeter"
+	};
+	for ($i = 0; $i < size($names); $i++)
+		if ($mel == $names[$i])
+			return $shown[$i];
+	if (`exists uiToMelMsg`)
+		catchQuiet(`uiToMelMsg("resolutionFormats_melToUI", $mel, 0)`);
+	return $mel;
+}

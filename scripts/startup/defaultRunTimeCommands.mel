@@ -81,3 +81,64 @@ global proc selectNextOrPrevKey(string $type)
         selectKey -add -index $index $parts[0];
     }
 }
+
+// The category helpers the run-time command categories call.
+global proc rtcCatName(string $runTimeCategory, string $localizedStr)
+{
+    catchQuiet(python("import maya.app.TTF.api; maya.app.TTF.api.addCategory(u'" + $runTimeCategory + "', u'" + $localizedStr + "')"));
+}
+
+global proc rtcCatIcon(string $runTimeCategory, string $iconName)
+{
+    catchQuiet(python("import maya.app.TTF.api; maya.app.TTF.api.addCategory(u'img:" + $runTimeCategory + "', u'" + $iconName + "')"));
+}
+
+// The focused Hypershade panel, when one is shown.
+global proc string getFocusedHypershade()
+{
+    string $panel = "hyperShadePanel1";
+    int $there = 0;
+    catchQuiet($there = `scriptedPanel -q -exists $panel`);
+    if ($there) {
+        string $control = "";
+        catchQuiet($control = `panel -q -control $panel`);
+        if ($control != "") return $panel;
+    }
+    return "";
+}
+
+// The node editor inside the focused Hypershade, when it is open.
+global proc string getHypershadeNodeEditor()
+{
+    if (`getFocusedHypershade` != "") {
+        global string $gHypershadeNodeEditor;
+        int $there = 0;
+        catchQuiet($there = `nodeEditor -exists $gHypershadeNodeEditor`);
+        if ($there) return $gHypershadeNodeEditor;
+    }
+    return "";
+}
+
+// Toggle backface culling in the model editor behind a scripted panel.
+global proc scriptedPanelRunTimeCmdBackfaceCulling(string $currentPanel)
+{
+    string $type = "";
+    catchQuiet($type = `scriptedPanel -q -type $currentPanel`);
+    global string $gScriptedModelEditorTypes[];
+    global string $gScriptedModelEditorList[];
+    if (size($gScriptedModelEditorTypes) > 0) {
+        for ($i = 0; $i < size($gScriptedModelEditorTypes) && $i < size($gScriptedModelEditorList); $i++) {
+            if ($type != $gScriptedModelEditorTypes[$i]) continue;
+            int $culling = 0;
+            catchQuiet($culling = `modelEditor -q -backfaceCulling $gScriptedModelEditorList[$i]`);
+            catchQuiet(`modelEditor -e -backfaceCulling (1 - $culling) $gScriptedModelEditorList[$i]`);
+            return;
+        }
+    }
+    string $panel = `getPanel -withFocus`;
+    if (`modelPanel -exists $panel`) {
+        int $culling = 0;
+        catchQuiet($culling = `modelPanel -q -backfaceCulling $panel`);
+        catchQuiet(`modelPanel -e -backfaceCulling (1 - $culling) $panel`);
+    }
+}

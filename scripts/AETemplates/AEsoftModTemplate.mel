@@ -1,0 +1,11 @@
+// AEsoftModTemplate: Attribute Editor page.
+global proc AEsoftModTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Soft Modification Attributes" -collapse false;
+if (`exists AEsoftModCommon`) AEsoftModCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEsoftModInclude`) AEsoftModInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

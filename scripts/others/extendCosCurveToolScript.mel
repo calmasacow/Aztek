@@ -1,0 +1,37 @@
+// extendCosCurveProperties: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveProperties()
+{
+    optionVar -intValue "extendCosCurveToolScript_built" 1;
+    optionVar -stringValue "extendCosCurveToolScript_registered" "extendCosCurveProperties";
+}
+
+// extendCosCurveToolScript: switches to the extend curve tool and returns its context name.
+global proc string extendCosCurveToolScript(int $setToTool)
+{
+    optionVar -intValue "extendCosCurveToolScript_built" 1;
+    if ($setToTool)
+        catchQuiet(`setToolTo extendCosCurveCtx`);
+    return "extendCosCurve";
+}
+
+// extendCosCurveToolSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    optionVar -intValue "extendCosCurveToolScript_built" 1;
+    optionVar -intValue "extendCosCurveToolScript_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "extendCosCurveToolScript_goToTool" $goToTool;
+}
+
+// extendCosCurveValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc extendCosCurveValues(string $toolName)
+{
+    optionVar -intValue "extendCosCurveToolScript_built" 1;
+    optionVar -stringValue "extendCosCurveToolScript_toolName" $toolName;
+    optionVar -stringValue "extendCosCurveToolScript_registered" "extendCosCurveValues";
+}

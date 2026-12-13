@@ -1,0 +1,25 @@
+// textCurvesSet: make text curves, and optionally trim them into filled surfaces.
+global proc textCurvesSet(int $dohistory, int $dohow, string $dofont, string $text)
+{
+    string $escaped = substituteAllString($text, "\\", "\\\\");
+    $escaped = substituteAllString($escaped, "\"", "\\\"");
+    string $made[];
+    string $cmd = "textCurves -ch 0 -f \"" + $dofont + "\" -t \"" + $escaped + "\"";
+    if (catch($made = evalEcho($cmd))) return;
+    if (size($made) == 0) return;
+    if (!$dohow) { select -r $made[0]; return; }
+    string $letters[] = `listRelatives -c $made[0]`;
+    float $tol = 0.01;
+    catchQuiet($tol = `optionVar -q positionalTolerance`);
+    string $group = "";
+    for ($letter in $letters) {
+        string $trims[];
+        catchQuiet($trims = evalEcho("planarSrf -n \"Trim " + $letter + " #\" -ch " + $dohistory
+            + " -tol " + $tol + " -o on -po " + ($dohow == 2) + " " + $letter));
+        if (size($trims) == 0) continue;
+        if ($group == "") catchQuiet($group = `group -n ("Trim " + $made[0] + " #") $trims[0]`);
+        else catchQuiet(`parent $trims[0] $group`);
+    }
+    if (!$dohistory) catchQuiet(`delete $made[0]`);
+    if ($group != "") select -r $group;
+}

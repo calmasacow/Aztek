@@ -1,0 +1,6 @@
+// AEtRow: adds one labelled control.
+
+global proc AEtRow(string $label, string $attribute)
+{
+	editorTemplate -label $label -addControl $attribute;
+}

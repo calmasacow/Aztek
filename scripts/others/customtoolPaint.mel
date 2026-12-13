@@ -1,0 +1,72 @@
+// customtoolPaint: the example custom paint tool and its attribute page.
+global string $customtoolPaintColorMenuGrp = "";
+
+global proc string customtoolPaintDisplay()
+{
+    string $context = "customtoolPaintContext";
+    int $there = 0;
+    catchQuiet($there = `artAttrCtx -exists $context`);
+    if (!$there) {
+        int $toolThere = 0;
+        catchQuiet($toolThere = `artAttrTool -exists "customtoolPaint"`);
+        if (!$toolThere) catchQuiet(`artAttrTool -add "customtoolPaint"`);
+        catchQuiet(`artAttrCtx -whichTool "customtoolPaint" $context`);
+        catchQuiet(`artAttrCtx -e -colorfeedback true $context`);
+        catchQuiet(`artAttrCtx -e -activeListChangedProc "customtoolPaintToolOn" $context`);
+        catchQuiet(`artAttrCtx -e -toolOnProc "customtoolPaintToolOn" $context`);
+        catchQuiet(`artAttrCtx -e -toolOffProc "customtoolPaintToolOff" $context`);
+    }
+    catchQuiet(`setToolTo $context`);
+    if (`exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    return $context;
+}
+
+global proc customtoolPaintProperties()
+{
+    string $parent = "";
+    if (`exists "toolPropertyWindow"`) $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`columnLayout -exists customtoolPaint`) deleteUI customtoolPaint;
+    columnLayout -adj true customtoolPaint;
+        frameLayout -label "Example Paint Brush" -collapsable true -collapse false artAttrcustomtoolBrushFrame;
+            if (`exists "artisanCreateBrushFrame"`) catchQuiet(`artisanCreateBrushFrame("artAttrcustomtoolBrushFrame", "customtoolPaint")`);
+        setParent ..;
+        frameLayout -label "Example Paint Settings" -collapsable true -collapse false artCommonOperationFrame;
+            columnLayout;
+                $customtoolPaintColorMenuGrp = `optionMenuGrp -label "Attribute to Paint"`;
+                    menuItem -label "customtoolWeights1";
+                    menuItem -label "customtoolWeights2";
+                setParent -m ..;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+
+global proc customtoolPaintValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "attrPaint.png", "customtoolPaintTool")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("customtoolPaint")`);
+}
+
+global proc customtoolPaintToolOn()
+{
+    string $selected[] = `ls -sl -dag -objectsOnly -type "mesh"`;
+    if (size($selected) != 1) { warning "Select one mesh to paint."; return; }
+    string $mesh = $selected[0];
+    string $attr = "customtoolWeights1";
+    if (`optionVar -exists customtoolPaintWhichAttr`) $attr = `optionVar -q customtoolPaintWhichAttr`;
+    int $there = 0;
+    catchQuiet($there = `attributeQuery -node $mesh -exists $attr`);
+    if (!$there) catchQuiet(`addAttr -longName $attr -attributeType "doubleArray" $mesh`);
+    catchQuiet(`makePaintable "mesh" $attr`);
+    catchQuiet(`artAttrPaintInstSelectAllDN("mesh", $mesh + "." + $attr)`);
+}
+
+global proc customtoolPaintToolOff()
+{
+    global string $customtoolPaintColorMenuGrp;
+    if ($customtoolPaintColorMenuGrp != "" && `optionMenuGrp -exists $customtoolPaintColorMenuGrp`)
+        optionVar -stringValue customtoolPaintWhichAttr `optionMenuGrp -q -value $customtoolPaintColorMenuGrp`;
+    catchQuiet(`makePaintable -remove "mesh" "customtoolWeights1"`);
+    catchQuiet(`makePaintable -remove "mesh" "customtoolWeights2"`);
+}

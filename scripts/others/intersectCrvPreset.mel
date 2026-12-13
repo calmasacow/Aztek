@@ -1,0 +1,25 @@
+// Intersect-curve preset: the direction and tolerance from the tool sheet.
+
+global proc intersectCrvPreset(int $history, float $tol, int $useDirection,
+                               float $dirX, float $dirY, float $dirZ,
+                               int $intersectAllCurveOrWithLast)
+{
+    string $curves[] = `ls -selection -type nurbsCurve`;
+    if (size($curves) < 2)
+    {
+        error "Select at least two curves to intersect.";
+        return;
+    }
+    float $direction[3] = {$dirX, $dirY, $dirZ};
+    if ($useDirection == 2)
+        $direction = `viewDirection`;
+    string $command = "curveIntersect";
+    if ($history)
+        $command += " -ch true";
+    $command += " -tolerance " + $tol;
+    if ($useDirection)
+        $command += " -direction " + $direction[0] + " " + $direction[1] + " " + $direction[2];
+    $command += " " + $curves[0] + " " + $curves[1];
+    if (`exists curveIntersect`)
+        eval($command);
+}

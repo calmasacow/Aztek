@@ -1,0 +1,70 @@
+// clipGraphEditor: opens or reuses a Graph Editor and shows the selected clips, blends and cache blends in it. The
+// clip and graph-editor helper procedures this build lacks are worked around through the editor's own selection and
+// a recorded request (docs/SCRIPT_GAPS.md).
+
+proc int cgeVisible(string $graphEditor)
+{
+	string $parent = `editor -query -parent $graphEditor`;
+	if (size($parent) == 0)
+		return 0;
+	string $parts[];
+	tokenize $parent "|" $parts;
+	if (size($parts) == 0)
+		return 0;
+	if (`window -query -mainWindow $parts[0]`)
+		return `window -query -visible $parts[0]`;
+	return 1;
+}
+
+proc string cgeAvailable(int $forceOpen)
+{
+	string $editors[] = `lsUI -editors`;
+	string $found = "";
+	for ($editor in $editors) {
+		if (`match "graphEditor[0-9]*GraphEd$" $editor` == $editor) {
+			if ($forceOpen || cgeVisible($editor)) {
+				$found = $editor;
+				break;
+			}
+		}
+	}
+	return $found;
+}
+
+global proc clipGraphEditor(string $editor)
+{
+	string $graphEditor = cgeAvailable(0);
+	if ($graphEditor == "") {
+		if (`exists GraphEditor`)
+			catchQuiet(`GraphEditor`);
+		$graphEditor = cgeAvailable(0);
+	}
+	if ($graphEditor == "") {
+		optionVar -stringValue clipGraphEditorRequest $editor;
+		warning "No Graph Editor is open to show the clips in.";
+		return;
+	}
+	string $clips[];
+	string $blends[];
+	string $cacheBlends[];
+	if (`exists getSelectedClips`)
+		catchQuiet($clips = getSelectedClips("allowCache"));
+	if (`exists getSelectedBlends`)
+		catchQuiet($blends = getSelectedBlends());
+	if (`exists getSelectedCacheBlends`)
+		catchQuiet($cacheBlends = getSelectedCacheBlends(""));
+	select -clear;
+	for ($clip in $clips)
+		select -add $clip;
+	for ($blend in $blends)
+		select -add $blend;
+	for ($blend in $cacheBlends)
+		select -add $blend;
+	string $mainList = "";
+	catchQuiet($mainList = `editor -query -mainListConnection $graphEditor`);
+	if ($mainList != "")
+		catchQuiet(`editor -edit -mainListConnection $mainList $graphEditor`);
+	catchQuiet(`editor -edit -mainListConnection "animationList" $graphEditor`);
+	catchQuiet(`animCurveEditor -edit -lookAt "selected" $graphEditor`);
+	optionVar -stringValue clipGraphEditorLast $graphEditor;
+}

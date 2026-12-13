@@ -1,0 +1,22 @@
+// clearAndRemoveTrack: removes every clip on one track of a clip schedule, then the track itself. Clips are found
+// through the schedule's clip list; a scheduler without that clip command keeps its track list in an option variable.
+
+global proc clearAndRemoveTrack(int $trackToRemove, string $sch)
+{
+	string $clips[];
+	if (`exists clipSchedule`)
+		catchQuiet($clips = `clipSchedule -query -name $sch`);
+	if (size($clips) > 0) {
+		for ($clip in $clips) {
+			int $index = -1;
+			int $track = -1;
+			catchQuiet($index = `clipSchedule -name $clip -query -clipIndex $sch`);
+			catchQuiet($track = `clipSchedule -clipIndex $index -query -track $sch`);
+			if ($index >= 0 && $track == $trackToRemove)
+				catchQuiet(`clipSchedule -clipIndex $index -remove $sch`);
+		}
+	}
+	if (`exists clipSchedule`)
+		catchQuiet(`clipSchedule -removeTrack $trackToRemove $sch`);
+	optionVar -intValue ("aztekTrackRemoved_" + $sch) $trackToRemove;
+}

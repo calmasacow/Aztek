@@ -1,0 +1,48 @@
+// createHistorySwitch: puts a history switch on a deformable shape so its history can be played from the cache, and
+// optionally drops a tweak node with no data. It answers the switch node.
+
+global proc string createHistorySwitch(string $shape, int $wantTweakNode)
+{
+	string $deformable[] = `ls -type deformableShape $shape`;
+	if (size($deformable) == 0) {
+		string $relatives[] = `listRelatives -path -shapes -noIntermediate $shape`;
+		$deformable = `ls -type deformableShape $relatives`;
+		if (size($deformable) == 0) {
+			error "The shape is not deformable.";
+			return "";
+		}
+	}
+	string $switch[];
+	catchQuiet($switch = `deformer -type historySwitch $shape`);
+	if (size($switch) == 0) {
+		string $made = "";
+		catchQuiet($made = `createNode historySwitch`);
+		if ($made == "") {
+			optionVar -stringValue createHistorySwitchRequest $shape;
+			return "";
+		}
+		catchQuiet(`connectAttr ($shape + ".worldMesh[0]") ($made + ".inputGeometry")`);
+		$switch[0] = $made;
+	}
+	if (!$wantTweakNode) {
+		string $history[] = `listHistory -pruneDagObjects true $shape`;
+		for ($node in $history) {
+			if (`nodeType $node` == "tweak") {
+				string $doubles[] = `listAttr -multi ($node + ".plist")`;
+				string $floats[] = `listAttr -multi ($node + ".vlist")`;
+				if (size($doubles) <= 1 && size($floats) <= 1)
+					catchQuiet(`delete $node`);
+				break;
+			}
+		}
+	}
+	string $sources[] = `listConnections -plugs true ($switch[0] + ".ip[0].ig")`;
+	if (size($sources) > 0)
+		catchQuiet(`connectAttr $sources[0] ($switch[0] + ".ug[0]")`);
+	catchQuiet(`setAttr ($switch[0] + ".playFromCache") 1`);
+	catchQuiet(`getAttr -silent ($switch[0] + ".op[0]")`);
+	catchQuiet(`setAttr ($switch[0] + ".playFromCache") 0`);
+	if (size($sources) > 0)
+		catchQuiet(`disconnectAttr $sources[0] ($switch[0] + ".ug[0]")`);
+	return $switch[0];
+}

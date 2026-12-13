@@ -1,0 +1,25 @@
+// switchRenderAllLayersOptBox: switches between rendering one layer and all layers.
+
+global proc setRenderAllLayersMode(string $parent)
+{
+	optionVar -intValue renderAllLayersMode 1;
+	if (`menuItem -exists renderAllLayersItem`)
+		catchQuiet(`menuItem -edit -radioButton true renderAllLayersItem`);
+}
+
+global proc resetRenderAllLayersMode(string $parent)
+{
+	optionVar -intValue renderAllLayersMode 0;
+	if (`menuItem -exists renderCurrentLayerItem`)
+		catchQuiet(`menuItem -edit -radioButton true renderCurrentLayerItem`);
+}
+
+global proc switchRenderAllLayersOptBox()
+{
+	int $all = 0;
+	catchQuiet($all = `optionVar -query renderAllLayersMode`);
+	if ($all)
+		resetRenderAllLayersMode("");
+	else
+		setRenderAllLayersMode("");
+}

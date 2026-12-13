@@ -1,0 +1,9 @@
+// AEdragCallback: the attribute a dragged Attribute Editor control stands for.
+global proc string[] AEdragCallback(string $control, int $x, int $y, int $mods)
+{
+    string $kind = `objectTypeUI $control`;
+    if ($kind != "rowGroupLayout" && $kind != "checkBox")
+        error("Unsupported control type for an attribute drag.");
+    string $attr = `attrControlGrp -query -attribute $control`;
+    return { $attr };
+}

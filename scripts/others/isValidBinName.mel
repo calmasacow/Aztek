@@ -1,0 +1,10 @@
+// Bins reject empty names and the separators the list uses.
+
+global proc int isValidBinName(string $binName)
+{
+    if (`exists binMembership`)
+        return `binMembership -isValidBinName $binName`;
+    if ($binName == "" || `match("[;|]", $binName)` != "")
+        return 0;
+    return 1;
+}

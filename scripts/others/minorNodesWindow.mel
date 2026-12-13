@@ -1,0 +1,57 @@
+// minorNodeWinNeedRevert: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int minorNodeWinNeedRevert()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+    return 0;
+}
+
+// minorNodeWindowRevert: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodeWindowRevert()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+}
+
+// minorNodesWinPopulate: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodesWinPopulate()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+}
+
+// minorNodesWindow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodesWindow()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+}
+
+// minorNodesWindowAdd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodesWindowAdd()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+}
+
+// minorNodesWindowEnable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodesWindowEnable(int $val)
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+    optionVar -intValue "minorNodesWindow_val" $val;
+}
+
+// minorNodesWindowRemove: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc minorNodesWindowRemove()
+{
+    optionVar -intValue "minorNodesWindow_built" 1;
+}

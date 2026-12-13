@@ -1,0 +1,15 @@
+// unlocalizedFactoryWorkspaceLabel: the English label of a localized factory workspace.
+
+global proc string unlocalizedFactoryWorkspaceLabel(string $localizedLabel)
+{
+	if (!`exists localizedFactoryWorkspaceLabels`)
+		catchQuiet(`source "localizedFactoryWorkspaceLabel"`);
+	if (!`exists localizedFactoryWorkspaceLabels`)
+		return $localizedLabel;
+	string $labels[] = {};
+	catchQuiet($labels = localizedFactoryWorkspaceLabels());
+	for ($i = 1; $i < size($labels); $i += 2)
+		if ($localizedLabel == $labels[$i])
+			return $labels[$i - 1];
+	return $localizedLabel;
+}

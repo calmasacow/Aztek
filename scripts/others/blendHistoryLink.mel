@@ -1,0 +1,13 @@
+// Connect the blend history controls.
+
+global proc blendHistoryLink(string $parent, string $node)
+{
+    setParent $parent;
+    if (`control -exists blendAutoDirection`)
+        connectControl -index 2 blendAutoDirection ($node + ".ad");
+    if (`control -exists flipNormalCheckBoxGrp`)
+    {
+        connectControl -index 2 flipNormalCheckBoxGrp ($node + ".fl");
+        connectControl -index 3 flipNormalCheckBoxGrp ($node + ".fr");
+    }
+}

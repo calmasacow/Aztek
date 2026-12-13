@@ -1,0 +1,97 @@
+// AEbulletShapeTemplate: the collision filter groups of a Bullet shape.
+global string $gAEcollisionBodyFilterControls[];
+
+global proc int AEcollisionBodyBitTest(int $val, int $bit)
+{
+    if ($val <= 0) return 0;
+    int $div = $val;
+    for ($i = 0; $i < $bit; $i++) $div = $div / 2;
+    return $div % 2;
+}
+
+proc string[] bulletFilters(string $attrName)
+{
+    string $out[];
+    string $node = `match "^[^.]+" $attrName`;
+    string $data = $node + ".outRigidBodyData";
+    if (!`objExists $data`) $data = $node + ".outSoftBodyData";
+    string $dests[] = `connectionInfo -destinationFromSource $data`;
+    for ($d in $dests) {
+        string $n = `match "^[^.]+" $d`;
+        string $solvers[] = `ls -type "bulletSolverShape" $n`;
+        if (size($solvers) > 0) {
+            catchQuiet($out = `getAttr ($solvers[size($solvers)-1] + ".collisionFilters")`);
+            break;
+        }
+    }
+    return $out;
+}
+
+global proc AEcollisionBodyFilterChanged(string $attrName, string $control, int $index)
+{
+    int $value = `getAttr $attrName`;
+    int $checked = `checkBox -q -value $control`;
+    if (AEcollisionBodyBitTest($value, $index) == $checked) return;
+    int $bit = 1;
+    for ($i = 0; $i < $index; $i++) $bit *= 2;
+    $value += ($checked ? $bit : -$bit);
+    catchQuiet(`evalEcho("setAttr " + $attrName + " " + $value)`);
+}
+
+global proc AEcollisionBodyFilterDeleteControls()
+{
+    global string $gAEcollisionBodyFilterControls[];
+    for ($c in $gAEcollisionBodyFilterControls) catchQuiet(`deleteUI $c`);
+    clear($gAEcollisionBodyFilterControls);
+}
+
+proc bulletBitGroup(string $attrName, string $names[])
+{
+    int $value = `getAttr $attrName`;
+    string $prefix = `substitute "\..*" $attrName ""` + "_CheckBox";
+    for ($i = 0; $i < size($names); $i++) {
+        string $ctl = ($prefix + $i);
+        checkBox -label $names[$i] -value (AEcollisionBodyBitTest($value, $i))
+            -changeCommand ("AEcollisionBodyFilterChanged " + $attrName + " " + $ctl + " " + $i) $ctl;
+    }
+}
+
+global proc AEcollisionBodyFilterNew(string $attrName1, string $attrName2)
+{
+    scriptJob -e "deleteAll" AEcollisionBodyFilterDeleteControls;
+    if (`uiTemplate -exists attributeEditorTemplate`) setUITemplate -pushTemplate attributeEditorTemplate;
+    columnLayout "collisionFilterGroupColumn";
+    string $names[] = bulletFilters($attrName1);
+    rowColumnLayout -numberOfColumns 2 -columnAlign 1 "right" -columnWidth 1 100
+        -columnAlign 2 "left" -columnWidth 2 100 collisionBodyFilter_RowColumnLayout;
+        text -label "Collision Filter Group";
+        columnLayout; bulletBitGroup($attrName1, $names); setParent ..;
+        text -label "Collision Filter Mask";
+        columnLayout; bulletBitGroup($attrName2, $names); setParent ..;
+    setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEcollisionBodyFilterReplace(string $attrName1, string $attrName2)
+{
+    if (`uiTemplate -exists attributeEditorTemplate`) setUITemplate -pushTemplate attributeEditorTemplate;
+    if (`control -exists collisionBodyFilter_RowColumnLayout`) {
+        control -e -visible true collisionBodyFilter_RowColumnLayout;
+        string $names[] = bulletFilters($attrName1);
+        setParent "collisionFilterGroupColumn";
+        bulletBitGroup($attrName1, $names);
+        bulletBitGroup($attrName2, $names);
+    } else {
+        AEcollisionBodyFilterNew($attrName1, $attrName2);
+    }
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEbulletShapeTemplate(string $nodeName)
+{
+    editorTemplate -beginLayout "Collision Body Filter" -collapse true;
+        editorTemplate -callCustom "AEcollisionBodyFilterNew" "AEcollisionBodyFilterReplace"
+            "collisionFilterGroup" "collisionFilterMask";
+    editorTemplate -endLayout;
+}

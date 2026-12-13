@@ -1,0 +1,24 @@
+// np_getCustomDataFileRules: the workspace's file rules that are neither primary, secondary nor a
+// translator, as name-value pairs.
+
+global proc string[] np_getCustomDataFileRules()
+{
+	string $rules[] = `workspace -query -fileRuleList`;
+	string $primary[] = np_getPrimaryProjectFileRules(1);
+	string $secondary[] = np_getSecondaryProjectFileRules(1);
+	string $translators[] = np_getTranslatorDataFileRules(1);
+
+	for ($i = 0; $i + 1 < size($primary); $i += 3)
+		$rules = stringArrayRemove({ $primary[$i + 1] }, $rules);
+	for ($i = 0; $i + 1 < size($secondary); $i += 3)
+		$rules = stringArrayRemove({ $secondary[$i + 1] }, $rules);
+	for ($i = 0; $i + 1 < size($translators); $i += 2)
+		$rules = stringArrayRemove({ $translators[$i] }, $rules);
+
+	string $result[];
+	for ($rule in $rules) {
+		$result[size($result)] = $rule;
+		$result[size($result)] = `workspace -query -fileRuleEntry $rule`;
+	}
+	return $result;
+}

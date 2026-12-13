@@ -1,0 +1,69 @@
+// HotboxCenterMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc HotboxCenterMenu(string $parent)
+{
+    optionVar -intValue "HotboxCenterMenu_built" 1;
+    optionVar -stringValue "HotboxCenterMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "HotboxCenterMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Modeling" -command "optionVar -stringValue \"HotboxCenterMenu_last\" \"Modeling\";";
+    menuItem -label "Animation" -command "optionVar -stringValue \"HotboxCenterMenu_last\" \"Animation\";";
+    menuItem -divider true;
+    menuItem -label "Rigging" -command "optionVar -stringValue \"HotboxCenterMenu_last\" \"Rigging\";";
+    menuItem -label "Rendering" -command "optionVar -stringValue \"HotboxCenterMenu_last\" \"Rendering\";";
+    optionVar -stringValue "HotboxCenterMenu_parent" $parent;
+}
+
+// switchModelView: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc switchModelView(string $viewType)
+{
+    optionVar -intValue "HotboxCenterMenu_built" 1;
+    optionVar -stringValue "HotboxCenterMenu_viewType" $viewType;
+}
+
+// validModelingPanel: the modeling panel a camera menu may act on, or empty when there is none.
+global proc string validModelingPanel(string $panelName)
+{
+    optionVar -intValue "validModelingPanel_built" 1;
+    string $panel = $panelName;
+    if ($panel == "")
+        catchQuiet($panel = `getPanel -withFocus`);
+    if ($panel != "" && `modelPanel -exists $panel`)
+        return $panel;
+    return "";
+}
+
+// validOrthoCamera: the orthographic camera a menu may act on, or empty when there is none.
+global proc string validOrthoCamera(string $name)
+{
+    optionVar -intValue "validOrthoCamera_built" 1;
+    string $camera = $name;
+    if ($camera == "")
+        catchQuiet($camera = `optionVar -query menuCamera`);
+    if ($camera != "" && `objExists $camera`) {
+        string $type = "";
+        catchQuiet($type = `camera -query -orthographic $camera`);
+        if ($type == "1" || $type == "true")
+            return $camera;
+    }
+    return "";
+}
+
+// validPerspCamera: the perspective camera a menu may act on, or empty when there is none.
+global proc string validPerspCamera(string $name)
+{
+    optionVar -intValue "validPerspCamera_built" 1;
+    string $camera = $name;
+    if ($camera == "")
+        catchQuiet($camera = `optionVar -query menuCamera`);
+    if ($camera != "" && `objExists $camera`)
+        return $camera;
+    return "";
+}

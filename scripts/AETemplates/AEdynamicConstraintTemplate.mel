@@ -1,0 +1,98 @@
+// Dynamic-constraint page: the connection and rest-length methods decide
+// which of the derived fields apply.
+
+proc int _aeDynConstraintInt(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc AEdynamicConstraintConMethod(string $nodeName)
+{
+    int $method = _aeDynConstraintInt($nodeName, "connectionMethod");
+    editorTemplate -dimControl $nodeName "maxDistance" ($method != 1);
+    editorTemplate -dimControl $nodeName "connectionDensity" ($method != 1);
+    editorTemplate -dimControl $nodeName "connectionDensityRange" ($method != 1);
+}
+
+global proc AEdynamicConstraintDimBend(string $nodeName)
+{
+    int $bend = _aeDynConstraintInt($nodeName, "bend");
+    editorTemplate -dimControl $nodeName "bendStrength" (!$bend);
+    editorTemplate -dimControl $nodeName "bendBreakAngle" (!$bend);
+}
+
+global proc AEdynamicConstraintDimGlue(string $nodeName)
+{
+    float $glue = 1.0;
+    if (`objExists $nodeName` && `attributeQuery -exists -node $nodeName glueStrength`)
+        $glue = `getAttr ($nodeName + ".glueStrength")`;
+    editorTemplate -dimControl $nodeName "glueStrengthScale" ($glue == 1.0);
+}
+
+global proc AEdynamicConstraintDimLocalCollide(string $nodeName)
+{
+    int $on = _aeDynConstraintInt($nodeName, "localCollide");
+    editorTemplate -dimControl $nodeName "collideWidthScale" (!$on);
+}
+
+global proc AEdynamicConstraintDimMethod(string $nodeName)
+{
+    int $method = _aeDynConstraintInt($nodeName, "constraintMethod");
+    editorTemplate -dimControl $nodeName "weight" ($method == 1);
+    editorTemplate -dimControl $nodeName "connectionUpdate" ($method == 0);
+    editorTemplate -dimControl $nodeName "tangentStrength" ($method == 0);
+    editorTemplate -dimControl $nodeName "restLengthMethod" ($method == 0);
+    editorTemplate -dimControl $nodeName "restLengthScale" ($method == 0);
+    editorTemplate -dimControl $nodeName "localCollide" ($method == 0);
+}
+
+global proc AEdynamicConstraintDimRestLength(string $nodeName)
+{
+    int $method = _aeDynConstraintInt($nodeName, "restLengthMethod");
+    editorTemplate -dimControl $nodeName "restLength" ($method == 0);
+}
+
+global proc AEdynamicConstraintDimUpdate(string $nodeName)
+{
+    int $update = _aeDynConstraintInt($nodeName, "connectionUpdate");
+    editorTemplate -dimControl $nodeName "friction" $update;
+    editorTemplate -dimControl $nodeName "singleSided" $update;
+}
+
+global proc AEdynamicConstraintTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Dynamic Constraint" -collapse 0;
+        editorTemplate -addControl "enable";
+        editorTemplate -addControl "constraintMethod" "AEdynamicConstraintDimMethod";
+        editorTemplate -addControl "constraintRelation";
+        editorTemplate -addControl "componentRelation";
+        editorTemplate -addControl "displayConnections";
+        editorTemplate -addControl "connectionMethod" "AEdynamicConstraintConMethod";
+        editorTemplate -addControl "maxDistance";
+        editorTemplate -addControl "connectionUpdate" "AEdynamicConstraintDimUpdate";
+        editorTemplate -addControl "connectWithinComponent";
+        editorTemplate -addControl "connectionDensity";
+        editorTemplate -addControl "strength";
+        editorTemplate -addControl "tangentStrength";
+        editorTemplate -addControl "glueStrength" "AEdynamicConstraintDimGlue";
+        editorTemplate -addControl "glueStrengthScale";
+        editorTemplate -addControl "bend" "AEdynamicConstraintDimBend";
+        editorTemplate -addControl "bendStrength";
+        editorTemplate -addControl "bendBreakAngle";
+        editorTemplate -addControl "force";
+        editorTemplate -addControl "weight";
+        editorTemplate -addControl "restLengthMethod" "AEdynamicConstraintDimRestLength";
+        editorTemplate -addControl "restLength";
+        editorTemplate -addControl "restLengthScale";
+        editorTemplate -addControl "motionDrag";
+        editorTemplate -addControl "dropoff";
+        editorTemplate -addControl "dropoffDistance";
+        editorTemplate -addControl "localCollide" "AEdynamicConstraintDimLocalCollide";
+        editorTemplate -addControl "collideWidthScale";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,35 @@
+// clipTrimBefore: trims the start of a clip, shot or cache to a time.
+
+global proc clipTrimBefore(string $scheduler, int $clipIndex)
+{
+	string $clips[] = {};
+	catchQuiet($clips = `clipSchedule -clipIndex $clipIndex -query -clips $scheduler`);
+	if (size($clips) == 0)
+		return;
+	float $time = 0.0;
+	catchQuiet($time = `currentTime -query`);
+	cacheClipTrimBefore($clips[0], $time);
+}
+
+global proc cacheClipTrimBefore(string $clip, float $time)
+{
+	if (!`objExists $clip`)
+		error ("The clip " + $clip + " was not found.");
+	float $start = 0.0;
+	float $sourceStart = 0.0;
+	float $sourceEnd = 1.0;
+	float $scale = 1.0;
+	catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+	catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+	catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+	catchQuiet($scale = `getAttr ($clip + ".scale")`);
+	if ($time > $start) {
+		catchQuiet(`setAttr ($clip + ".sourceStart") ($sourceStart + ($time - $start) / $scale)`);
+		catchQuiet(`setAttr ($clip + ".startFrame") $time`);
+	}
+}
+
+global proc shotTrimBefore(string $clip, float $time)
+{
+	cacheClipTrimBefore($clip, $time);
+}

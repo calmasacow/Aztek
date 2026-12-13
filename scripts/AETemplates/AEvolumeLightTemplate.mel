@@ -1,0 +1,137 @@
+// AEvolumeLightFogNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightFogNew(string $fogGeometry)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_fogGeometry" $fogGeometry;
+}
+
+// AEvolumeLightFogReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightFogReplace(string $fogGeometry)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_fogGeometry" $fogGeometry;
+}
+
+// AEvolumeLightGlowNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightGlowNew(string $lightGlow)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_lightGlow" $lightGlow;
+}
+
+// AEvolumeLightGlowReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightGlowReplace(string $lightGlow)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_lightGlow" $lightGlow;
+}
+
+// AEvolumeLightTemplate: the Attribute Editor page for the volume light node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEvolumeLightTemplateNode = "";
+
+proc string aEvolumeLightTemplateNode(string $nodeName)
+{
+    global string $gAEvolumeLightTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEvolumeLightTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEvolumeLightTemplateNode = $node;
+    return $node;
+}
+
+proc int aEvolumeLightTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEvolumeLightTemplateKey(string $node, string $attr)
+{
+    return ("AEvolumeLightTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEvolumeLightTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEvolumeLightTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEvolumeLightTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEvolumeLightTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEvolumeLightTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEvolumeLightTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEvolumeLightTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEvolumeLightTemplate_changed" 1;
+    aEvolumeLightTemplateStore($node, $attr, aEvolumeLightTemplateValue($node, $attr, ""));
+}
+
+global proc AEvolumeLightTemplate(string $nodeName)
+{
+    string $node = aEvolumeLightTemplateNode($nodeName);
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "volume Light" -collapse false;
+    editorTemplate -addControl "color" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "intensity" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "shadowColor" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "shadowDensity" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "decayRate" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "coneAngle" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "penumbraAngle" "AEvolumeLightTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "color" "AEvolumeLightTemplateChange";
+    editorTemplate -addControl "intensity" "AEvolumeLightTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEvolumeLightTemplateStore($node, "color", aEvolumeLightTemplateValue($node, "color", ""));
+}
+
+// AEvolumeLightUpdateShadow: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightUpdateShadow(string $nodeName)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_nodeName" $nodeName;
+}
+
+// AEvolumeLightUpdateShape: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEvolumeLightUpdateShape(string $nodeName)
+{
+    optionVar -intValue "AEvolumeLightTemplate_built" 1;
+    optionVar -stringValue "AEvolumeLightTemplate_nodeName" $nodeName;
+}

@@ -1,0 +1,12 @@
+// checkPoseEditorAdvancedLayoutSet: the Pose Editor's saved layout is nine numbers; the advanced rows are on when
+// either of its two child panels reports itself advanced (index 3 or 7).
+
+global proc int checkPoseEditorAdvancedLayoutSet()
+{
+	if (!`optionVar -exists poseEditorLayoutLegacy`)
+		return 0;
+	int $layout[] = `optionVar -query poseEditorLayoutLegacy`;
+	if (size($layout) == 9)
+		return ($layout[3] > 0 || $layout[7] > 0);
+	return 0;
+}

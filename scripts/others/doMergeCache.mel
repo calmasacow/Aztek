@@ -1,0 +1,55 @@
+// doMergeCache: merges the selected cache files into one, with the directory, name, prefix, force, rate and format the
+// option box collected. The cache merge command is not in the host, so the settings are kept and the merge is only run
+// when the command is there.
+proc string[] _dmgCaches()
+{
+    string $caches[] = `ls -selection -type "cacheFile"`;
+    return $caches;
+}
+
+global proc string[] doMergeCache(int $version, string $args[])
+{
+    string $cacheFiles[];
+    string $caches[] = _dmgCaches();
+    if (size($caches) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if ($kind == "cacheFile")
+                $caches[size($caches)] = $node;
+        }
+    }
+    if (size($caches) < 1) {
+        error "Select the cache files to merge.";
+        return $cacheFiles;
+    }
+    string $directory = (size($args) > 4) ? $args[4] : "";
+    string $fileName = (size($args) > 5) ? $args[5] : "";
+    int $prefix = (size($args) > 6) ? $args[6] : 0;
+    int $force = (size($args) > 7) ? $args[7] : 0;
+    float $rate = (size($args) > 8) ? $args[8] : 1.0;
+    int $samples = (size($args) > 9) ? $args[9] : 1;
+    string $format = ($version > 1 && size($args) > 12) ? $args[12] : "mcx";
+    optionVar -stringValue cacheMergeDirectory $directory;
+    optionVar -stringValue cacheMergeName $fileName;
+    optionVar -intValue cacheMergePrefix $prefix;
+    optionVar -intValue cacheMergeForce $force;
+    optionVar -floatValue cacheMergeRate $rate;
+    optionVar -intValue cacheMergeSamples $samples;
+    optionVar -stringValue cacheMergeFormat $format;
+    if (!`exists cacheFileMerge`) {
+        warning "The cache merge command is not available; the settings are kept.";
+        return $cacheFiles;
+    }
+    string $command = "cacheFileMerge -directory \"" + $directory + "\" -fileName \"" + $fileName + "\"";
+    if ($prefix) $command += " -useAsPrefix";
+    if ($force) $command += " -force";
+    for ($cache in $caches)
+        $command += " " + $cache;
+    string $made[];
+    catchQuiet($made = `eval($command)`);
+    if (size($made) > 0)
+        $cacheFiles[0] = $made[0];
+    return $cacheFiles;
+}

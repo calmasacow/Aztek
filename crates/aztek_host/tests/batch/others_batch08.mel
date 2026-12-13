@@ -1,0 +1,17 @@
+// Batch 8 of the single-procedure others scripts: the scripts load, build their menus and run their procedures.
+source PolygonsNormalsMenu;
+source PolygonsSelectMenu;
+source addAEFilter;
+source SymmetrizeUVBrushValues_ResetTool;
+source bakeCustomOrient;
+window othersBatch08Win;
+menuBarLayout othersBatch08Bar;
+menu -label "Polygons" othersBatch08Menu;
+PolygonsNormalsMenu("othersBatch08Menu");
+PolygonsSelectMenu("othersBatch08Menu");
+addAEFilter("batch08Type");
+SymmetrizeUVBrushValues_ResetTool("symCtx");
+polyCube -n batch08Cube;
+select -r batch08Cube;
+bakeCustomOrient(10, 20, 30);
+deleteUI -window othersBatch08Win;

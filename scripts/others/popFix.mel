@@ -1,0 +1,24 @@
+// popFix: reduces paint-effects stamp popping by raising the sample density and lifting near-zero pressure
+// minimums.
+
+global proc popFix()
+{
+	string $brushes[];
+	if (`exists getSelectedBrushes`)
+		catchQuiet($brushes = getSelectedBrushes());
+	for ($brush in $brushes)
+		if (`objExists ($brush + ".tubes")` && `getAttr ($brush + ".tubes")` != 0) {
+			warning "The brush has tubes on, which this fix does not handle.";
+			return;
+		}
+	string $strokes[] = `ls -selection -dag -type stroke`;
+	if (size($strokes) == 0) {
+		warning "Select a paint-effects stroke to fix.";
+		return;
+	}
+	for ($stroke in $strokes) {
+		if (`getAttr ($stroke + ".pressureMap1")` == 2 && `getAttr ($stroke + ".pressureMin1")` < 0.1)
+			setAttr ($stroke + ".pressureMin1") 0.1;
+		setAttr ($stroke + ".sampleDensity") 10;
+	}
+}

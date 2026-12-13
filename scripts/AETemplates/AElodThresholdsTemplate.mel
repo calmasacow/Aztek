@@ -1,0 +1,12 @@
+// AElodThresholdsTemplate: the Attribute Editor page of the AElodThresholdsTemplate node, built from the shared page helper.
+global proc AElodThresholdsTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("LOD Thresholds History", 0);
+	editorTemplate -collapse false -addControl "threshold";
+	AEtPanelClose();
+	AEtRows({"inBoxMin", "inBoxMax", "camera"});
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"outLevel", "distance", "activeLevel", "p1", "p2"});
+}

@@ -1,0 +1,102 @@
+// buildUVSetMenu: the UV Set submenu of the UV Texture Editor and the modelling menus. It lists each selected object's
+// UV sets, checks the current one, can attach a command that switches by index or copies the current UVs into another
+// set, and keeps a menu that also holds fixed items intact.
+
+global proc buildUVSetMenuNames(string $menuNames[])
+{
+    clear $menuNames;
+    string $objects[] = `ls -selection`;
+    int $entry = 0;
+    for ($object in $objects) {
+        string $sets[] = `polyUVSet -perInstance true -query -allUVSets $object`;
+        for ($set in $sets) {
+            string $perInstance[] = `polyUVSet -uvSet $set -query -perInstance $object`;
+            if (!size($perInstance) || $perInstance[0] == "")
+                continue;
+            $menuNames[$entry] = $object + " | " + $perInstance[0];
+            $entry++;
+        }
+    }
+}
+
+global proc buildUVSetMenu(string $parentMenu, string $menuNames[], string $prefix, int $hasStaticItems)
+{
+    if (!$hasStaticItems) {
+        menu -edit -deleteAllItems $parentMenu;
+    } else {
+        string $items[] = `menu -query -itemArray $parentMenu`;
+        int $count = size($items);
+        if ($count > 0) {
+            int $keep = (`menuItem -query -isOptionBox $items[$count - 1]`) ? 2 : 1;
+            for (int $i = 0; $i < $count - $keep; $i++)
+                deleteUI -menuItem $items[$i];
+        }
+    }
+
+    setParent -menu $parentMenu;
+    int $total = size($menuNames);
+    int $limited = ($total > 100) ? 100 : $total;
+    if ($limited == 0) {
+        menuItem -enableCommandRepeat false -enable false -label "No object selected" -insertAfter "";
+        return;
+    }
+
+    int $objects = size(`ls -selection`);
+    for (int $i = $limited - 1; $i >= 0; $i--) {
+        string $parts[];
+        tokenize $menuNames[$i] " " $parts;
+        if (!size($parts))
+            continue;
+        string $object = $parts[0];
+        string $set = $parts[size($parts) - 1];
+        string $current[] = `polyUVSet -query -currentPerInstanceUVSet $object`;
+        string $name = $prefix + $parentMenu + $i;
+        if (size($current) && $current[0] == $set)
+            menuItem -enableCommandRepeat false -label $menuNames[$i] -checkBox true -insertAfter ""
+                -annotation "Copy the selected faces' UVs into this set." $name;
+        else
+            menuItem -enableCommandRepeat false -label $menuNames[$i] -insertAfter ""
+                -annotation "Copy the selected faces' UVs into this set." $name;
+        if (`menuItem -exists $name` && $objects == 1)
+            menuItem -edit -label $set $name;
+    }
+
+    if ($total > 100)
+        menuItem -enableCommandRepeat false -enable false -label "Too many UV sets to list" ($prefix + "UVSetTooManyUVSets");
+}
+
+global proc buildUVSetMenuWithSetUVSetCmdByIndex(string $parentMenu, string $whichPanel)
+{
+    string $items[] = `menu -query -itemArray $parentMenu`;
+    int $count = size($items);
+    for (int $i = 0; $i < $count; $i++) {
+        if (`menuItem -query -enable $items[$i]`)
+            menuItem -edit -command ("textureWindow -edit -suv " + $i + " " + $whichPanel + ";") $items[$i];
+    }
+}
+
+global proc buildUVSetMenuWithCopyUVsCmd(string $parentMenu, string $menuNames[])
+{
+    setParent -menu $parentMenu;
+    string $items[] = `menu -query -itemArray $parentMenu`;
+    int $count = size($menuNames);
+    if ($count == 0)
+        return;
+    for (int $i = 0; $i < $count; $i++) {
+        string $parts[];
+        tokenize $menuNames[$i] " " $parts;
+        if (!size($parts))
+            continue;
+        string $object = $parts[0];
+        string $destination = $parts[size($parts) - 1];
+        string $current[] = `polyUVSet -query -currentPerInstanceUVSet $object`;
+        if (size($current) && $current[0] == $destination) {
+            menuItem -edit -enable false $items[$i];
+            continue;
+        }
+        string $switch = "polyUVSet -currentUVSet -uvSet \"" + $destination + "\";";
+        string $copy = "if (`performPolyCopyUVsToUVsetArgList \"1\" {\"" + $current[0] + "\", \""
+            + $destination + "\", \"0\"}` > 0) { " + $switch + "}";
+        menuItem -edit -command $copy $items[$i];
+    }
+}

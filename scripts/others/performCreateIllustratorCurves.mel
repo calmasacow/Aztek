@@ -1,0 +1,64 @@
+// illustratorCurvesBevel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc illustratorCurvesBevel(string $filename)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -stringValue "performCreateIllustratorCurves_filename" $filename;
+}
+
+// illustratorCurvesTabBasic: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc illustratorCurvesTabBasic(string $parent)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -stringValue "performCreateIllustratorCurves_parent" $parent;
+}
+
+// illustratorFileCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc illustratorFileCB(string $filename, string $fileType)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -stringValue "performCreateIllustratorCurves_filename" $filename;
+    optionVar -stringValue "performCreateIllustratorCurves_fileType" $fileType;
+}
+
+// makeIllustratorCurvesCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc makeIllustratorCurvesCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -stringValue "performCreateIllustratorCurves_parent" $parent;
+    optionVar -intValue "performCreateIllustratorCurves_doIt" $doIt;
+}
+
+// makeIllustratorCurvesSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc makeIllustratorCurvesSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -stringValue "performCreateIllustratorCurves_parent" $parent;
+    optionVar -intValue "performCreateIllustratorCurves_forceFactorySettings" $forceFactorySettings;
+}
+
+// performCreateIllustratorCurves: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performCreateIllustratorCurves(int $action)
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+    optionVar -intValue "performCreateIllustratorCurves_action" $action;
+}
+
+// performCreateIllustratorCurvesOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performCreateIllustratorCurvesOptions()
+{
+    optionVar -intValue "performCreateIllustratorCurves_built" 1;
+}

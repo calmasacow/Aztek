@@ -1,0 +1,99 @@
+// latticeDeformKeysValues: the lattice deform key tool's settings. The rows, columns, envelope and scale are pushed to
+// the latticeDeformKey context when this build has it; otherwise they are kept in option variables so the controls
+// still hold what was picked.
+
+proc _latticeDeformState()
+{
+    optionVar -init false
+        -iv latticeDeformRows 2
+        -iv latticeDeformColumns 2
+        -fv latticeDeformEnvelope 1.0
+        -iv latticeDeformScale 0;
+}
+
+proc int _latticeDeformContextExists(string $context)
+{
+    int $there = 0;
+    if ($context != "")
+        catchQuiet($there = `latticeDeformKeyCtx -exists $context`);
+    return $there;
+}
+
+global proc latticeDeformKeysRowChange(string $parent, string $context)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $rows = `intSliderGrp -query -value latticeDeformRows`;
+    optionVar -intValue latticeDeformRows $rows;
+    if (_latticeDeformContextExists($context))
+        catchQuiet(`latticeDeformKeyCtx -edit -latticeRows $rows $context`);
+}
+
+global proc latticeDeformKeysColumnChange(string $parent, string $context)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $columns = `intSliderGrp -query -value latticeDeformColumns`;
+    optionVar -intValue latticeDeformColumns $columns;
+    if (_latticeDeformContextExists($context))
+        catchQuiet(`latticeDeformKeyCtx -edit -latticeColumns $columns $context`);
+}
+
+global proc latticeDeformKeysEnvelopeChange(string $parent, string $context)
+{
+    if ($parent != "")
+        setParent $parent;
+    float $envelope = `floatSliderGrp -query -value latticeDeformEnvelope`;
+    optionVar -floatValue latticeDeformEnvelope $envelope;
+    if (_latticeDeformContextExists($context))
+        catchQuiet(`latticeDeformKeyCtx -edit -envelope $envelope $context`);
+}
+
+global proc latticeDeformKeysScaleChange(string $parent, string $context)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $scale = `checkBoxGrp -query -value1 latticeDeformScale`;
+    optionVar -intValue latticeDeformScale $scale;
+    if (_latticeDeformContextExists($context))
+        catchQuiet(`latticeDeformKeyCtx -edit -slp $scale $context`);
+}
+
+global proc latticeDeformKeysValues(string $context)
+{
+    _latticeDeformState();
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent == "")
+        $parent = `setParent -query`;
+    setParent $parent;
+
+    int $rows = `optionVar -query latticeDeformRows`;
+    int $columns = `optionVar -query latticeDeformColumns`;
+    float $envelope = `optionVar -query latticeDeformEnvelope`;
+    int $scale = `optionVar -query latticeDeformScale`;
+    if (_latticeDeformContextExists($context)) {
+        catchQuiet($rows = `latticeDeformKeyCtx -query -latticeRows $context`);
+        catchQuiet($columns = `latticeDeformKeyCtx -query -latticeColumns $context`);
+        catchQuiet($envelope = `latticeDeformKeyCtx -query -envelope $context`);
+        catchQuiet($scale = `latticeDeformKeyCtx -query -slp $context`);
+    }
+
+    if (`intSliderGrp -exists latticeDeformRows`)
+        intSliderGrp -edit -changeCommand ("latticeDeformKeysRowChange \"" + $parent + "\" \"" + $context + "\"")
+            -value $rows latticeDeformRows;
+    if (`intSliderGrp -exists latticeDeformColumns`)
+        intSliderGrp -edit -changeCommand ("latticeDeformKeysColumnChange \"" + $parent + "\" \"" + $context + "\"")
+            -value $columns latticeDeformColumns;
+    if (`floatSliderGrp -exists latticeDeformEnvelope`)
+        floatSliderGrp -edit -changeCommand ("latticeDeformKeysEnvelopeChange \"" + $parent + "\" \"" + $context + "\"")
+            -value $envelope latticeDeformEnvelope;
+    if (`checkBoxGrp -exists latticeDeformScale`)
+        checkBoxGrp -edit -changeCommand ("latticeDeformKeysScaleChange \"" + $parent + "\" \"" + $context + "\"")
+            -value1 $scale latticeDeformScale;
+
+    if (`exists toolPropertySetCommon`)
+        catchQuiet(`toolPropertySetCommon $context "latticeDeformKeySmall.png" "LatticeDeformKeyTool"`);
+    if (`exists toolPropertySelect`)
+        catchQuiet(`toolPropertySelect "latticeDeformKeys"`);
+}

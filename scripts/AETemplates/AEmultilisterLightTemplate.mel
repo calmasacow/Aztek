@@ -1,0 +1,9 @@
+// AEmultilisterLightTemplate: the Attribute Editor page of the AEmultilisterLightTemplate node, built from the shared page helper.
+global proc AEmultilisterLightTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtHide({"pointCamera"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

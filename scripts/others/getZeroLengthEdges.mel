@@ -1,0 +1,36 @@
+// getZeroLengthEdges: the edges of an object whose length is under a hundredth of a unit, found with a
+// length selection constraint so the caller's constraints are put back afterwards.
+
+global proc string[] getZeroLengthEdges(string $obj)
+{
+	string $zero[] = {};
+	if (!`objExists $obj`)
+		return $zero;
+	select -replace $obj;
+	if (`exists getEdges`)
+		getEdges();
+	int $mode = 1;
+	int $lengthOn = 0;
+	float $low = 0.0;
+	float $high = 1.0;
+	catchQuiet($mode = `polySelectConstraint -query -mode`);
+	catchQuiet($lengthOn = `polySelectConstraint -query -length`);
+	catchQuiet($low = `polySelectConstraint -query -lb`[0]);
+	polySelectConstraint -type 0x8000 -mode 2 -length true -lb 0 0.00001;
+	float $applied[];
+	catchQuiet($applied = `polySelectConstraint -query -lb`);
+	$zero = `ls -selection`;
+	catchQuiet(`polySelectConstraint -mode $mode -type 0x8000 -length $lengthOn -lb $low $high`);
+	// The host takes the flag but does not filter by length; an unfiltered selection is no answer.
+	if (size($applied) < 2)
+		return {};
+	float $highApplied = $applied[1];
+	float $delta = `abs ($highApplied - 0.00001)`;
+	if ($delta > 0.0000001)
+		return {};
+	string $edges[];
+	for ($item in $zero)
+		if (`match ".e\\[[0-9]+\\]" $item` != "")
+			$edges[size($edges)] = $item;
+	return $edges;
+}

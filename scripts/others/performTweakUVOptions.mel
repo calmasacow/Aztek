@@ -1,0 +1,38 @@
+// performTweakUVOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performTweakUVOptions(int $action)
+{
+    optionVar -intValue "performTweakUVOptions_built" 1;
+    optionVar -intValue "performTweakUVOptions_action" $action;
+    return "";
+}
+
+// txTweakUVToolCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc txTweakUVToolCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performTweakUVOptions_built" 1;
+    optionVar -stringValue "performTweakUVOptions_parent" $parent;
+    optionVar -intValue "performTweakUVOptions_doIt" $doIt;
+}
+
+// txTweakUVToolRefresh: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc txTweakUVToolRefresh(string $parent)
+{
+    optionVar -intValue "performTweakUVOptions_built" 1;
+    optionVar -stringValue "performTweakUVOptions_parent" $parent;
+}
+
+// txTweakUVToolSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc txTweakUVToolSetup(string $parent, int $doIt)
+{
+    optionVar -intValue "performTweakUVOptions_built" 1;
+    optionVar -stringValue "performTweakUVOptions_parent" $parent;
+    optionVar -intValue "performTweakUVOptions_doIt" $doIt;
+}

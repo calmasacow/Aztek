@@ -1,0 +1,79 @@
+// mtk_saveToolOptions: stores the Modeling Toolkit's live-surface, Quad Draw, Multi-Cut and Connect options
+// in optionVars so they survive the session.
+
+proc mtkSaveInt(string $nexName, string $optionName)
+{
+	if (!`exists nexOpt`)
+		return;
+	int $value = 0;
+	catchQuiet($value = `nexOpt -query $nexName`);
+	optionVar -intValue $optionName $value;
+}
+
+proc mtkSaveFloat(string $nexName, string $optionName)
+{
+	if (!`exists nexOpt`)
+		return;
+	float $value = 0.0;
+	catchQuiet($value = `nexOpt -query $nexName`);
+	optionVar -floatValue $optionName $value;
+}
+
+proc mtkSaveColour(string $nexName, string $optionName, int $count)
+{
+	if (!`exists nexOpt`)
+		return;
+	float $value[] = {0.0, 0.0, 0.0};
+	catchQuiet($value = `nexOpt -query $nexName`);
+	if ($count == 4)
+		optionVar -floatValue4 $optionName $value[0] $value[1] $value[2] 1.0;
+	else
+		optionVar -floatValue3 $optionName $value[0] $value[1] $value[2];
+}
+
+global proc mtk_saveToolOptions()
+{
+	if (!`exists nexOpt`)
+		return;
+	for ($pair in { {"useMeshAlpha", "quadDrawUseMeshAlpha"}, {"useMeshOffset", "quadDrawUseMeshOffset"},
+		{"overlayAppendMesh", "quadDrawOverlayAppendMesh"}, {"useMeshColorOverride", "quadDrawUseMeshColorOverride"},
+		{"snapToBackfaces", "quadDrawSnapToBackfaces"}, {"useAutoWeld", "quadDrawAutoWeld"},
+		{"autoWeldTolerance", "quadDrawAutoWeldTolerance"}, {"relaxAffects", "quadDrawRelax"},
+		{"extendType", "quadDrawExtend"}, {"quaDrawStripSize", "quadDrawStripSize"},
+		{"cutSnapAngle", "multiCutSnapStep"}, {"previewMeshForceCageAndSmooth", "multiCutForceCageAndSmooth"},
+		{"cutSmoothingAngle", "multiCutSmoothingAngle"}, {"useEdgeFlow", "multiCutUseEdgeFlow"},
+		{"cutSubdivisions", "multiCutSubdivisions"}, {"useDeleteFaces", "multiCutDeleteFaces"},
+		{"useExtractFaces", "multiCutExtractFaces"}, {"sliceIgnoreBackfaces", "multiCutIgnoreBackfaces"} })
+		mtkSaveInt($pair[0], $pair[1]);
+
+	for ($pair in { {"meshAlpha", "quadDrawMeshAlpha"}, {"meshOffset", "quadDrawMeshOffset"},
+		{"edgeFlowValue", "multiCutEdgeFlow"} })
+		mtkSaveFloat($pair[0], $pair[1]);
+	for ($pair in { {"appendMeshColor", "quadDrawOverlayAppendMeshColor"},
+		{"meshColorOverride", "quadDrawMeshColorOverride"}, {"hiliteColorCutLine", "multiCutHiliteColorLine"},
+		{"hiliteColorCutVert", "multiCutHiliteColorVert"}, {"hiliteColorCutEdge", "multiCutHiliteColorEdge"},
+		{"hiliteColorCutFace", "multiCutHiliteColorFace"} })
+		mtkSaveColour($pair[0], $pair[1], 3);
+
+	float $offset[] = {0.0, 0.0, 0.0};
+	catchQuiet($offset[0] = `nexOpt -query extractFacesX`);
+	catchQuiet($offset[1] = `nexOpt -query extractFacesY`);
+	catchQuiet($offset[2] = `nexOpt -query extractFacesZ`);
+	optionVar -floatValue3 multiCutExtractOffset $offset[0] $offset[1] $offset[2];
+
+	string $mode = "";
+	catchQuiet($mode = `nexOpt -query connectCurLmbMap`);
+	if ($mode != "")
+		optionVar -stringValue connectToolMode $mode;
+	if (`nexOpt -query manipType` == "connect" && `exists nexCtx`) {
+		float $slide = 0.5;
+		int $segments = 1;
+		float $pinch = 0.0;
+		catchQuiet($slide = `nexCtx -getManipVal connect slide`);
+		catchQuiet($segments = `nexCtx -getManipVal connect segments`);
+		catchQuiet($pinch = `nexCtx -getManipVal connect pinch`);
+		optionVar -floatValue connectToolSlide $slide;
+		optionVar -intValue connectToolSegments $segments;
+		optionVar -floatValue connectToolPinch $pinch;
+	}
+}

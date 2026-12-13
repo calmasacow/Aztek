@@ -1,0 +1,54 @@
+// doMotionTrail: makes a motion trail from the snapshot command the option box collected and sets the trail's display
+// frames, pre and post frames, thickness, key size, pinning and anchor from the rest of the settings.
+global proc doMotionTrail(int $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doMotionTrail takes the snapshot command first.";
+        return;
+    }
+    string $snapshot = $args[0];
+    int $displayFrames = ($version == 1) ? ((size($args) > 2) ? $args[2] : 1) : ((size($args) > 1) ? $args[1] : 1);
+    float $pre = ($version >= 2 && size($args) > 2) ? $args[2] : 0.0;
+    float $post = ($version >= 2 && size($args) > 3) ? $args[3] : 0.0;
+    float $thickness = ($version >= 2 && size($args) > 4) ? $args[4] : 3.0;
+    float $keySize = ($version >= 2 && size($args) > 5) ? $args[5] : 0.15;
+    int $pin = ($version >= 2 && size($args) > 6) ? $args[6] : 0;
+    int $anchor = ($version >= 2 && size($args) > 7) ? $args[7] : 0;
+    int $allowNoKeys = ($version >= 3 && size($args) > 8) ? $args[8] : 1;
+
+    if ($allowNoKeys == 0) {
+        string $withKeys[];
+        string $picked[] = `ls -selection`;
+        for ($object in $picked) {
+            int $count = 0;
+            catchQuiet($count = `keyframe -query -keyframeCount $object`);
+            if ($count > 0)
+                $withKeys[size($withKeys)] = $object;
+        }
+        if (size($withKeys) == 0) {
+            error "None of the selected objects has keys.";
+            return;
+        }
+        catchQuiet(`select -replace $withKeys`);
+    }
+    string $result[];
+    catchQuiet($result = `evalEcho $snapshot`);
+    for ($node in $result) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $node`);
+        if ($kind != "transform")
+            continue;
+        string $shapes[] = `listRelatives -path -type "motionTrailShape" $node`;
+        if (size($shapes) == 0)
+            continue;
+        string $shape = $shapes[0];
+        catchQuiet(`setAttr ($shape + ".showFrames") $displayFrames`);
+        if ($pre > 0) catchQuiet(`setAttr ($shape + ".preFrame") $pre`);
+        if ($post > 0) catchQuiet(`setAttr ($shape + ".postFrame") $post`);
+        if ($thickness > 1) catchQuiet(`setAttr ($shape + ".trailThickness") $thickness`);
+        catchQuiet(`setAttr ($shape + ".keyframeSize") $keySize`);
+        catchQuiet(`setAttr ($shape + ".pinned") $pin`);
+        if ($anchor)
+            catchQuiet(`setAttr ($shape + ".anchorTransform") true`);
+    }
+}

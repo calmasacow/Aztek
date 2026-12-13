@@ -1,0 +1,30 @@
+// Attribute-editor visibility helpers kept for callers that still test the
+// editor layout.
+
+global proc showAttributeEditor(int $show)
+{
+    warning "showAttributeEditor is obsolete; use ToggleAttributeEditor.";
+}
+
+global proc int attributeEditorVisibilityStateChange(int $newState, string $layout)
+{
+    global string $gAttributeEditorForm;
+    global int $gAutoUpdateAttrEdFlag;
+    global int $gIgnoreAEUpdate;
+    if (!`exists changeAEVisibility`)
+        return 0;
+    changeAEVisibility($newState);
+    if (`window -exists AEWindow`)
+        deleteUI -window AEWindow;
+    if ($newState)
+    {
+        if (`layout -exists $gAttributeEditorForm`)
+        {
+            int $count = `layout -query -numberOfChildren $gAttributeEditorForm`;
+            if ($count == 0 && `exists buildAttributeEditor`)
+                buildAttributeEditor();
+        }
+    }
+    $gIgnoreAEUpdate = 0;
+    return 1;
+}

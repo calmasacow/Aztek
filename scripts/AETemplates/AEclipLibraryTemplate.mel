@@ -1,0 +1,18 @@
+// AEclipLibraryTemplate: Attribute Editor page.
+global proc AEclipLibraryTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Clip Library Attributes" -collapse 0;
+string $controls1[] = {"start", "duration"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+string $hidden2[] = {"clipEval", "activeClip", "clipName"};
+string $item2;
+for ($item2 in $hidden2)
+    editorTemplate -suppress $item2;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

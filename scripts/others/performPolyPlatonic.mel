@@ -1,0 +1,52 @@
+// performPolyPlatonic: the Polygon Platonic option box, its callbacks and its action.
+
+proc polyPlatonicSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Platonic" -intValue polyPlatonicAllSelected 1;
+}
+
+proc string polyPlatonicOptions()
+{
+	return " -allSelected " + (`optionVar -query polyPlatonicAllSelected`);
+}
+
+proc string polyPlatonicHelp()
+{
+	return "Polygon Platonic";
+}
+
+proc string polyPlatonicAssembleCmd()
+{
+	return "polyPlatonic" + polyPlatonicOptions();
+}
+
+global proc polyPlatonicSetup(string $parent, int $forceFactorySettings)
+{
+	polyPlatonicSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyPlatonicLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyPlatonicAllSelected` polyPlatonicAllCB;
+	setParent ..;
+}
+
+global proc polyPlatonicCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyPlatonicAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyPlatonicAllCB`);
+		optionVar -intValue polyPlatonicAllSelected $all;
+	}
+}
+
+global proc string performPolyPlatonic(int $action)
+{
+	polyPlatonicSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyPlatonicAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyPlatonicOptions();
+}

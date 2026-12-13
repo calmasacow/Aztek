@@ -1,0 +1,11 @@
+// AEcheckerTemplate: the Attribute Editor page of the AEcheckerTemplate node, built from the shared page helper.
+global proc AEcheckerTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Checker Attributes", 0);
+	AEtRows({"color1", "color2", "contrast"});
+	AEtPanelClose();
+	AEtCall("AEtexture2dCommon", $nodeName);
+	AEtEndPage();
+}

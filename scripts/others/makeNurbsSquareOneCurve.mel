@@ -1,0 +1,24 @@
+// Build a square as one attached curve.
+
+global proc int makeNurbsSquareOneCurve()
+{
+    string $square = "";
+    if (catch($square = `createNode makeNurbsSquare`))
+    {
+        error "Could not create the square node.";
+        return 1;
+    }
+    string $attachments[];
+    for ($i = 0; $i < 3; $i++)
+    {
+        string $attachment = "";
+        if (catch($attachment = `createNode attachCurve`))
+        {
+            error "Could not create the attach node.";
+            delete $square;
+            return 1;
+        }
+        $attachments[size($attachments)] = $attachment;
+    }
+    return 0;
+}

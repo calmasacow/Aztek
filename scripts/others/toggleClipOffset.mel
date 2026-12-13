@@ -1,0 +1,54 @@
+// toggleClipOffset: makes the selected clips absolute or relative, or toggles the state.
+
+global proc toggleClipOffset(string $version, string $args[])
+{
+	int $versionNumber = $version;
+	int $operation = 0;
+	int $workOnSelection = 1;
+	string $singleClip = "";
+	if ($versionNumber == 1) {
+		$operation = $args[1];
+	} else {
+		$operation = $args[0];
+		$workOnSelection = $args[1];
+		if (size($args) > 2)
+			$singleClip = $args[2];
+	}
+	string $clips[] = {};
+	if ($workOnSelection && `exists getSelectedClips`)
+		catchQuiet($clips = getSelectedClips("noOptions"));
+	if ($singleClip != "" && !`stringArrayContains $singleClip $clips`)
+		$clips[size($clips)] = $singleClip;
+	if (size($clips) == 0) {
+		if ($operation == 0)
+			error "Select a clip to make relative.";
+		else if ($operation == 1)
+			error "Select a clip to make absolute.";
+		else
+			error "Select a clip to toggle.";
+		return;
+	}
+	for ($clip in $clips) {
+		string $scheduler = "";
+		int $index = 0;
+		if (`exists getClipScheduler`)
+			catchQuiet($scheduler = getClipScheduler($clip));
+		if (`exists getClipIndex`)
+			catchQuiet($index = getClipIndex($clip, $scheduler));
+		if ($scheduler == "")
+			continue;
+		string $command = "clipSchedule -clipIndex " + $index + " ";
+		if ($operation == 0) {
+			$command += "-allRelative ";
+		} else if ($operation == 1) {
+			$command += "-allAbsolute ";
+		} else {
+			int $absolute = 0;
+			catchQuiet($absolute = `clipSchedule -clipIndex $index -query -absolute $scheduler`);
+			$command += $absolute ? "-allRelative " : "-allAbsolute ";
+		}
+		$command += $scheduler;
+		catchQuiet(`evalEcho($command)`);
+	}
+	print ("Set " + size($clips) + " clip(s).\n");
+}

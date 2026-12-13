@@ -1,0 +1,19 @@
+// Create a panel and replace a placeholder panel with it.
+
+global proc string makeNewPanel(string $panelType, string $scriptedType, string $destPanel)
+{
+    global string $gMainPane;
+    string $newPanel = "";
+    if ($panelType == "scriptedPanel")
+        $newPanel = `eval($panelType + " -parent " + $gMainPane + " -type " + $scriptedType)`;
+    else
+        $newPanel = `eval($panelType + " -parent " + $gMainPane)`;
+    if ($newPanel == "")
+        return "";
+    eval($panelType + " -edit -replacePanel " + $destPanel + " -label \"" +
+        $newPanel + "\" " + $newPanel);
+    int $count = `optionVar -q numPanels`;
+    optionVar -category "View Panels" -sv ("panelType" + $count) $panelType;
+    optionVar -iv numPanels ($count + 1);
+    return $newPanel;
+}

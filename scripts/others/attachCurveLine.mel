@@ -1,0 +1,64 @@
+// attachCurveLine: joins two selected curves with straight CVs: the last CV of the first to the first CV of the second
+// through two points on the line between them, then attaches the three curves when asked.
+global proc string attachCurveLine(int $doAttach)
+{
+    global int $gSelectNurbsCurvesBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        $curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`;
+    if (size($curves) == 0) {
+        string $pickedCurves[] = `ls -selection`;
+        for ($node in $pickedCurves) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if (`match "[Cc]urve" $kind` != "")
+                $curves[size($curves)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $shapeKind = "";
+                    catchQuiet($shapeKind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $shapeKind` != "")
+                        $curves[size($curves)] = $shape;
+                }
+            }
+        }
+    }
+    if (size($curves) < 2) {
+        error "Select two NURBS curves.";
+        return "";
+    }
+    int $degree = `getAttr ($curves[0] + ".degree")`;
+    int $spans = `getAttr ($curves[0] + ".spans")`;
+    int $last = $degree + $spans - 1;
+    float $first[] = `getAttr ($curves[0] + ".controlPoints[" + $last + "]")`;
+    float $second[] = `getAttr ($curves[1] + ".controlPoints[0]")`;
+    float $delta[3];
+    for ($i = 0; $i < 3; $i++)
+        $delta[$i] = $second[$i] - $first[$i];
+
+    float $points[];
+    int $at = 0;
+    float $steps[] = {0.0, 0.333, 0.666, 1.0};
+    for ($step in $steps) {
+        for ($i = 0; $i < 3; $i++) {
+            $points[$at] = $first[$i] + $delta[$i] * $step;
+            $at++;
+        }
+    }
+    string $made[] = `curve -p $points[0] $points[1] $points[2] -p $points[3] $points[4] $points[5]
+        -p $points[6] $points[7] $points[8] -p $points[9] $points[10] $points[11]
+        -knot 0 -knot 0 -knot 0 -knot 1 -knot 1 -knot 1`;
+    string $middle = (size($made) > 0) ? $made[0] : "";
+    if ($doAttach == 1 && $middle != "") {
+        string $joined[] = `attachCurve -constructionHistory false -replaceOriginal false -keepMultipleKnots true $curves[0] $middle`;
+        if (size($joined) > 0) {
+            delete $middle;
+            string $lastJoin[] = `attachCurve -constructionHistory false -replaceOriginal true -keepMultipleKnots true $joined[0] $curves[1]`;
+            if (size($lastJoin) > 0)
+                $middle = $lastJoin[0];
+        }
+    }
+    select -replace $middle;
+    return $middle;
+}

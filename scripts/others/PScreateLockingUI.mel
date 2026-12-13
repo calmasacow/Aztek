@@ -1,0 +1,184 @@
+// PScreateLockingUI: Channel Control > Lock/Unlock. Two lists show a node's locked and unlocked keyable attributes and
+// the buttons move the picked ones across; the Change All option applies the change to every selected node of the same
+// type.
+
+proc int psLockingChannelBox() { return `checkBox -exists CC_LOCKALL_Box`; }
+
+proc string psLockingNode(string $item)
+{
+    string $parts[];
+    tokenize $item "." $parts;
+    return (size($parts) ? $parts[0] : $item);
+}
+
+global proc PSupdateLockingUI(string $parent, string $selectedItem)
+{
+    setParent $parent;
+    string $node = `psLockingNode $selectedItem`;
+
+    string $locked[] = `listAttr -locked $node`;
+    string $free[] = `listAttr -unlocked -settable -visible $node`;
+    $locked = `sort $locked`;
+    $free = `sort $free`;
+
+    if (`textScrollList -exists LOCKED_List`) {
+        textScrollList -edit -removeAll LOCKED_List;
+        textScrollList -edit -removeAll LOCKED_LONG_List;
+        for ($a in $locked) {
+            textScrollList -edit -append $a LOCKED_List;
+            textScrollList -edit -append $a LOCKED_LONG_List;
+        }
+    }
+    if (`textScrollList -exists NONLOCKED_List`) {
+        textScrollList -edit -removeAll NONLOCKED_List;
+        textScrollList -edit -removeAll NONLOCKED_LONG_List;
+        for ($a in $free) {
+            int $isLocked = 0;
+            if (catchQuiet($isLocked = `getAttr -lock ($node + "." + $a)`))
+                continue;
+            if ($isLocked)
+                continue;
+            textScrollList -edit -append $a NONLOCKED_List;
+            textScrollList -edit -append $a NONLOCKED_LONG_List;
+        }
+    }
+
+    if (`button -exists LOCKED_Button`)
+        button -edit -command ("PS_lockAttributes \"" + $parent + "\" \"" + $selectedItem + "\"") LOCKED_Button;
+    if (`button -exists NONLOCKED_Button`)
+        button -edit -command ("PS_unlockAttributes \"" + $parent + "\" \"" + $selectedItem + "\"") NONLOCKED_Button;
+    if (`button -exists LOCKED_Button`)
+        catchQuiet(`disable -value true LOCKED_Button`);
+    if (`button -exists NONLOCKED_Button`)
+        catchQuiet(`disable -value true NONLOCKED_Button`);
+}
+
+proc string[] psLockingPicked(string $list)
+{
+    string $names[];
+    string $picked[] = `textScrollList -query -selectItem $list`;
+    string $longName = (`endsWith $list "NONLOCKED_List"`) ? "NONLOCKED_LONG_List" : "LOCKED_LONG_List";
+    string $long[] = `textScrollList -query -allItems $longName`;
+    for ($name in $picked) {
+        int $i = `stringArrayFind $name 0 $long`;
+        $names[size($names)] = ($i >= 0) ? $long[$i] : $name;
+    }
+    return $names;
+}
+
+global proc PS_lockAttributes(string $parent, string $selectedItem)
+{
+    setParent $parent;
+    string $names[] = `psLockingPicked "NONLOCKED_List"`;
+    string $node = `psLockingNode $selectedItem`;
+    int $all = (`psLockingChannelBox`) ? `checkBox -query -value CC_LOCKALL_Box` : 0;
+
+    string $targets[] = {$node};
+    if ($all) {
+        string $type = `nodeType $node`;
+        string $picked[] = `ls -selection`;
+        $targets = {};
+        for ($p in $picked) {
+            if (`nodeType $p` == $type)
+                $targets[size($targets)] = $p;
+        }
+    }
+    for ($target in $targets) {
+        for ($a in $names)
+            catchQuiet(`setAttr -lock true ($target + "." + $a)`);
+    }
+    PSupdateLockingUI($parent, $selectedItem);
+}
+
+global proc PS_unlockAttributes(string $parent, string $selectedItem)
+{
+    setParent $parent;
+    string $names[] = `psLockingPicked "LOCKED_List"`;
+    string $node = `psLockingNode $selectedItem`;
+    int $all = (`psLockingChannelBox`) ? `checkBox -query -value CC_LOCKALL_Box` : 0;
+
+    string $targets[] = {$node};
+    if ($all) {
+        string $type = `nodeType $node`;
+        string $picked[] = `ls -selection`;
+        $targets = {};
+        for ($p in $picked) {
+            if (`nodeType $p` == $type)
+                $targets[size($targets)] = $p;
+        }
+    }
+    for ($target in $targets) {
+        for ($a in $names) {
+            string $plug = $target + "." + $a;
+            // A locked child of a locked compound needs the compound unlocked first, then its other
+            // children left locked, or the child stays locked whatever this call asks.
+            string $parentAttr[] = {};
+            catchQuiet($parentAttr = `attributeQuery -longName -listParent -node $target $a`);
+            if (size($parentAttr)) {
+                string $parentPlug = $target + "." + $parentAttr[0];
+                int $parentLocked = 0;
+                catchQuiet($parentLocked = `getAttr -lock $parentPlug`);
+                if ($parentLocked) {
+                    string $children[] = {};
+                    catchQuiet($children = `attributeQuery -listChildren -node $target $parentAttr[0]`);
+                    setAttr -lock false $parentPlug;
+                    for ($child in $children)
+                        catchQuiet(`setAttr -lock true ($target + "." + $child)`);
+                }
+            }
+            catchQuiet(`setAttr -lock false $plug`);
+        }
+    }
+    PSupdateLockingUI($parent, $selectedItem);
+}
+
+global proc PScreateLockingUI(string $parent, string $node)
+{
+    setParent $parent;
+    string $form = `formLayout containerForm`;
+
+    text -label "Locked" LOCKED_Text;
+    text -label "Unlocked" NONLOCKED_Text;
+
+    string $moveRight = `button -label "Move Right" -height 26
+        -command ("PS_unlockAttributes \"" + $parent + "\" \"" + $node + "\"") NONLOCKED_Button`;
+    string $moveLeft = `button -label "Move Left" -height 26
+        -command ("PS_lockAttributes \"" + $parent + "\" \"" + $node + "\"") LOCKED_Button`;
+    button -label "Close" -height 26 -command "deleteUI LockingKeyable" CLOSE_Button;
+
+    optionVar -init false -category "Channel Control" -iv CClockAllSame 1;
+    checkBox -label "Change all selected objects of the same type"
+        -value (`optionVar -query CClockAllSame`)
+        -changeCommand "optionVar -intValue CClockAllSame #1" CC_LOCKALL_Box;
+
+    textScrollList -allowMultiSelection true -height 150 LOCKED_List;
+    textScrollList -allowMultiSelection true -height 150 NONLOCKED_List;
+    textScrollList -allowMultiSelection true -visible false LOCKED_LONG_List;
+    textScrollList -allowMultiSelection true -visible false NONLOCKED_LONG_List;
+    separator -horizontal true LOCKED_Sep;
+
+    formLayout -edit
+        -attachForm LOCKED_Text "top" 10 -attachForm LOCKED_Text "left" 10
+        -attachPosition LOCKED_Text "right" 10 50 -attachNone LOCKED_Text "bottom"
+        -attachForm NONLOCKED_Text "top" 10 -attachPosition NONLOCKED_Text "left" 10 50
+        -attachForm NONLOCKED_Text "right" 10 -attachNone NONLOCKED_Text "bottom"
+        -attachForm LOCKED_List "top" 30 -attachForm LOCKED_List "left" 10
+        -attachPosition LOCKED_List "right" 0 50 -attachControl LOCKED_List "bottom" 10 LOCKED_Sep
+        -attachForm NONLOCKED_List "top" 30 -attachPosition NONLOCKED_List "left" 0 50
+        -attachForm NONLOCKED_List "right" 10 -attachControl NONLOCKED_List "bottom" 10 LOCKED_Sep
+        -attachNone LOCKED_Sep "top" -attachForm LOCKED_Sep "left" 0
+        -attachForm LOCKED_Sep "right" 0 -attachForm LOCKED_Sep "bottom" 60
+        -attachNone CC_LOCKALL_Box "top" -attachForm CC_LOCKALL_Box "left" 15
+        -attachForm CC_LOCKALL_Box "bottom" 35 -attachNone CC_LOCKALL_Box "right"
+        -attachNone CLOSE_Button "top" -attachPosition CLOSE_Button "right" 2 66
+        -attachPosition CLOSE_Button "left" 2 33 -attachForm CLOSE_Button "bottom" 5
+        -attachNone NONLOCKED_Button "top" -attachPosition NONLOCKED_Button "right" 2 33
+        -attachForm NONLOCKED_Button "left" 5 -attachForm NONLOCKED_Button "bottom" 5
+        -attachNone LOCKED_Button "top" -attachPosition LOCKED_Button "left" 2 66
+        -attachForm LOCKED_Button "right" 5 -attachForm LOCKED_Button "bottom" 5
+        $form;
+
+    PSupdateLockingUI($parent, $node);
+    if (`window -exists LockingKeyable`)
+        showWindow LockingKeyable;
+}

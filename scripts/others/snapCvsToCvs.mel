@@ -1,0 +1,44 @@
+// snapCvsToCvs: moves the first selected set of CVs onto the second, CV by CV in order.
+
+proc float[] worldPosition(string $components[])
+{
+	float $positions[];
+	for ($i = 0; $i < size($components); $i++) {
+		float $point[] = {};
+		catchQuiet($point = `pointPosition -world $components[$i]`);
+		if (size($point) < 3)
+			continue;
+		int $j = $i * 3;
+		$positions[$j] = $point[0];
+		$positions[$j + 1] = $point[1];
+		$positions[$j + 2] = $point[2];
+	}
+	return $positions;
+}
+
+global proc int snapCvsToCvs()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) != 2) {
+		error "Select two sets of CVs to snap.";
+		return 1;
+	}
+	string $slave[] = `filterExpand -expand true -selectionMask 28 $selection[0]`;
+	string $master[] = `filterExpand -expand true -selectionMask 28 $selection[1]`;
+	if (size($slave) != size($master) || size($slave) == 0) {
+		error "The two selections need the same number of CVs.";
+		return 1;
+	}
+	float $slavePositions[] = worldPosition($slave);
+	float $masterPositions[] = worldPosition($master);
+	int $j = 0;
+	for ($i = 0; $i < size($slave); $i++, $j += 3) {
+		if ($j + 2 >= size($slavePositions) || $j + 2 >= size($masterPositions))
+			break;
+		float $x = $masterPositions[$j] - $slavePositions[$j];
+		float $y = $masterPositions[$j + 1] - $slavePositions[$j + 1];
+		float $z = $masterPositions[$j + 2] - $slavePositions[$j + 2];
+		catchQuiet(`move -relative $x $y $z $slave[$i]`);
+	}
+	return 0;
+}

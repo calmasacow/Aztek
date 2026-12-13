@@ -1,0 +1,5 @@
+// doCutKeyArgList: cuts keys through the shared cut/copy option box.
+global proc int doCutKeyArgList(string $version, string $args[])
+{
+    return doCommonCutCopyKeyArgList("cutKey", "areaCollapse", "There are no objects to cut keys from.", $version, $args);
+}

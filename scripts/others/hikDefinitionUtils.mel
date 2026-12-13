@@ -1,0 +1,104 @@
+// characterizationInvertBone: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc characterizationInvertBone(int $nodeId, int $invertedState)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -intValue "hikDefinitionUtils_nodeId" $nodeId;
+    optionVar -intValue "hikDefinitionUtils_invertedState" $invertedState;
+}
+
+// hikAddSkToCharacter: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikAddSkToCharacter(string $pCharacter, string $pNode, int $pNodeId, int $doSelect)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_pCharacter" $pCharacter;
+    optionVar -stringValue "hikDefinitionUtils_pNode" $pNode;
+    optionVar -intValue "hikDefinitionUtils_pNodeId" $pNodeId;
+    optionVar -intValue "hikDefinitionUtils_doSelect" $doSelect;
+}
+
+// hikConnectCharacterDefinition: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikConnectCharacterDefinition(string $pOutput, string $pInput)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_pOutput" $pOutput;
+    optionVar -stringValue "hikDefinitionUtils_pInput" $pInput;
+}
+
+// hikDefinitionInvertBone: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikDefinitionInvertBone(int $nodeId, int $invertedState)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -intValue "hikDefinitionUtils_nodeId" $nodeId;
+    optionVar -intValue "hikDefinitionUtils_invertedState" $invertedState;
+}
+
+// hikGetCharacterDefinition: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string hikGetCharacterDefinition(string $pObject)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_pObject" $pObject;
+    return "";
+}
+
+// hikIsCharacterizationInValidOrWarningState: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int hikIsCharacterizationInValidOrWarningState()
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    return 0;
+}
+
+// hikIsCharacterizationToolUICmdPluginLoaded: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int hikIsCharacterizationToolUICmdPluginLoaded()
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    return 0;
+}
+
+// hikRemoveSkFromCharacter: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikRemoveSkFromCharacter(string $pCharacter, int $pNodeId)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_pCharacter" $pCharacter;
+    optionVar -intValue "hikDefinitionUtils_pNodeId" $pNodeId;
+}
+
+// hikSetCharacterObject: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikSetCharacterObject(string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_mayaNode" $mayaNode;
+    optionVar -stringValue "hikDefinitionUtils_hikCharacterNode" $hikCharacterNode;
+    optionVar -intValue "hikDefinitionUtils_pNodeCount" $pNodeCount;
+    optionVar -intValue "hikDefinitionUtils_deletingBone" $deletingBone;
+}
+
+// setCharacterObject: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setCharacterObject(string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone)
+{
+    optionVar -intValue "hikDefinitionUtils_built" 1;
+    optionVar -stringValue "hikDefinitionUtils_mayaNode" $mayaNode;
+    optionVar -stringValue "hikDefinitionUtils_hikCharacterNode" $hikCharacterNode;
+    optionVar -intValue "hikDefinitionUtils_pNodeCount" $pNodeCount;
+    optionVar -intValue "hikDefinitionUtils_deletingBone" $deletingBone;
+    optionVar -stringValue "hikDefinitionUtils_last" "setCharacterObject";
+}

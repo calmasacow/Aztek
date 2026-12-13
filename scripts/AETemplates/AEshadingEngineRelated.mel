@@ -1,0 +1,22 @@
+// AEshadingEngineRelated: the nodes related to a shading engine, preferred node last.
+global proc string[] AEshadingEngineRelated(string $node)
+{
+    string $related[];
+    string $links[] = `defaultNavigation -relatedNodes -destination $node`;
+    string $preferred = `defaultNavigation -defaultWorkingNode -destination $node`;
+    string $link;
+    for ($link in $links)
+        $related[size($related)] = $link;
+    string $shaders[];
+    if (`exists python`)
+        catchQuiet($shaders = `python("import maya.internal.common.utils.material as m; m.findRelatedShadingNodesForShadingEngine('" + $node + "')")`);
+    string $shader;
+    for ($shader in $shaders) {
+        if (stringArrayFind($shader, 0, $related) != -1)
+            continue;
+        $related[size($related)] = $shader;
+        $preferred = $shader;
+    }
+    $related[size($related)] = $preferred;
+    return $related;
+}

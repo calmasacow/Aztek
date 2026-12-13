@@ -1,0 +1,32 @@
+// addNewShelfTab: adds a shelf tab and returns its name. The tab is added to the shelf form when there is one; without a
+// shelf form the tab is made in a hidden window of its own so the shelf and its settings still exist.
+global proc string addNewShelfTab(string $newName)
+{
+    global string $gShelfTopLevel;
+    int $ownWindow = 0;
+    if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`) {
+        window -title "Shelves" shelfTabWindow;
+        $gShelfTopLevel = `tabLayout`;
+        $ownWindow = 1;
+    }
+    setParent $gShelfTopLevel;
+    string $name = "";
+    if ($newName == "")
+        $name = `shelfLayout`;
+    else
+        $name = `shelfLayout $newName`;
+
+    int $count = 0;
+    catchQuiet($count = `tabLayout -query -numberOfChildren $gShelfTopLevel`);
+    optionVar -category "Shelves" -intValue ("shelfLoad" + $count) 0;
+    optionVar -stringValue ("shelfName" + $count) $name;
+    optionVar -stringValue ("shelfFile" + $count) ("shelf_" + $name);
+    optionVar -stringValue ("shelfAlign" + $count) "left";
+    optionVar -intValue selectedShelf $count;
+
+    if ($ownWindow)
+        deleteUI shelfTabWindow;
+    else
+        catchQuiet(`tabLayout -edit -selectTab $name $gShelfTopLevel`);
+    return $name;
+}

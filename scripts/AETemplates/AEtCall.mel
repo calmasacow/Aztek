@@ -1,0 +1,7 @@
+// AEtCall: calls another page section over the same node when it is there.
+
+global proc AEtCall(string $procedure, string $node)
+{
+	if (`exists $procedure`)
+		eval($procedure + " \"" + $node + "\"");
+}

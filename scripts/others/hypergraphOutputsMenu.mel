@@ -1,0 +1,7 @@
+// hypergraphOutputsMenu: the menu of the outputs a node can connect to.
+
+global proc hypergraphOutputsMenu(string $editor, string $menu, string $node)
+{
+	if (`exists attributeMenu`)
+		attributeMenu -inputs 0 -beginMenu -editor $editor $node;
+}

@@ -1,0 +1,9 @@
+// AEdynBaseTemplate: Attribute Editor page.
+global proc AEdynBaseTemplate(string $nodeName)
+{
+string $hidden1[] = {"owner", "fromWhere", "subsetId", "ownerCentroid", "ownerPosData", "ownerVelData", "inputData", "inputForce", "outputForce", "useObjectColor", "objectColor", "objectColorRGB", "rotatePivot", "rotatePivotTranslate", "scalePivot", "scalePivotTranslate", "minTransLimit", "maxTransLimit", "minRotLimit", "maxRotLimit", "minScaleLimit", "maxScaleLimit", "displayHandle", "displayRotatePivot", "displayScalePivot", "displayLocalAxis", "dynamics", "showManipDefault", "geometry", "instObjGroups", "selectHandle", "minTransLimitEnable", "minRotLimitEnable", "minScaleLimitEnable", "maxTransLimitEnable", "maxRotLimitEnable", "maxScaleLimitEnable", "renderInfo", "currentTime", "nodeState", "caching", "template", "visibility", "lodVisibility", "intermediateObject", "drawOverride", "ghosting", "ghostingMode", "ghostCustomSteps", "ghostFrames", "ghostColorPre", "ghostColorPost", "ghostAlphaRange", "ghostDriver"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEcontainerNodeSuppress`) AEcontainerNodeSuppress $nodeName;
+}

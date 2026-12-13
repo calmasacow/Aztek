@@ -1,0 +1,32 @@
+// doGpuCacheImportArgList: imports a GPU cache file, with the fit-time-range and set-start-time settings. The GPU cache
+// command is not in the host, so the settings are kept and the file name is remembered.
+proc _dgcSyncOptionVars(string $version, string $args[])
+{
+    int $fit = (size($args) > 0) ? $args[0] : 0;
+    int $setTime = (size($args) > 1) ? $args[1] : 0;
+    optionVar -intValue gpuCache_importFitTimeRange $fit;
+    optionVar -intValue gpuCache_importSetCurrentTimeToStartFrame $setTime;
+}
+
+global proc doGpuCacheImportArgList(string $version, string $args[])
+{
+    _dgcSyncOptionVars($version, $args);
+    string $result[];
+    catchQuiet($result = `fileDialog2 -returnFilter 1 -fileFilter "GPU Cache (*.abc);;All Files (*.*)"
+        -caption "Import GPU Cache" -fileMode 1 -okCaption "Import"`);
+    if (size($result) == 0 || $result[0] == "") {
+        warning "No GPU cache file was chosen.";
+        return;
+    }
+    optionVar -stringValue gpuCacheImportLastFile $result[0];
+    if (`exists gpuCache`) {
+        string $command = "gpuCache -import -fileName \"" + $result[0] + "\"";
+        if (`optionVar -query gpuCache_importFitTimeRange`)
+            $command += " -fitTimeRange";
+        if (`optionVar -query gpuCache_importSetCurrentTimeToStartFrame`)
+            $command += " -setStartTime";
+        catchQuiet(`eval $command`);
+    } else {
+        warning "The GPU cache import command is not available; the file is remembered.";
+    }
+}

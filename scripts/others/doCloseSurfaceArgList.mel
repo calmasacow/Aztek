@@ -1,0 +1,60 @@
+// doCloseSurfaceArgList: closes the selected surfaces and isoparms with the settings the option box collected.
+proc string _dcsCmd(string $version, string $args[])
+{
+    int $need = ($version == "2") ? 7 : 4;
+    if (size($args) < $need) {
+        error "doCloseSurfaceArgList has too few settings for its version.";
+        return "";
+    }
+    string $cmd = "closeSurface -ch " + $args[0] + " -ps " + $args[1] + " -rpo " + $args[2] + " -d " + $args[3];
+    if ($version == "2")
+        $cmd += " -bb " + $args[4] + " -bki " + $args[5] + " -p " + $args[6];
+    return $cmd;
+}
+
+proc string[] _dcsForEach(string $items[], string $template)
+{
+    string $results[];
+    for ($item in $items) {
+        string $line = `substitute "%s" $template $item`;
+        string $made[];
+        catchQuiet($made = `eval($line)`);
+        for ($one in $made)
+            $results[size($results)] = $one;
+    }
+    return $results;
+}
+
+global proc doCloseSurfaceArgList(string $version, string $args[])
+{
+    string $cmd = _dcsCmd($version, $args);
+    if ($cmd == "")
+        return;
+    global int $gSelectNurbsSurfacesBit;
+    global int $gSelectIsoparmsBit;
+    string $surfaces[];
+    string $isoparms[];
+    if ($gSelectNurbsSurfacesBit > 0)
+        catchQuiet($surfaces = `filterExpand -ex true -sm $gSelectNurbsSurfacesBit`);
+    if ($gSelectIsoparmsBit > 0)
+        catchQuiet($isoparms = `filterExpand -ex true -sm $gSelectIsoparmsBit`);
+    if (size($surfaces) == 0 && size($isoparms) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $isoparms[size($isoparms)] = $node;
+            else
+                $surfaces[size($surfaces)] = $node;
+        }
+    }
+    string $surfaceResults[] = _dcsForEach($surfaces, $cmd + " %s");
+    string $isoResults[] = _dcsForEach($isoparms, $cmd + " %s");
+    if (size($surfaceResults) + size($isoResults) == 0) {
+        error "Select a surface or isoparm to close.";
+        return;
+    }
+    string $results[] = stringArrayCatenate($surfaceResults, $isoResults);
+    catchQuiet(`select -clear`);
+    catchQuiet(`select -replace $results`);
+}

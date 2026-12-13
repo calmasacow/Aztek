@@ -1,0 +1,84 @@
+// artisanRampCallback: the paint tool colour ramp controls.
+global proc setRampMinColorCallback(string $currContext)
+{
+    catchQuiet(`colorEditor`);
+    int $result = 0;
+    catchQuiet($result = `colorEditor -q -result`);
+    if ($result) {
+        float $c[] = `colorEditor -q -rgb`;
+        catchQuiet(`artAttrCtx -e -rampMinColor $c[0] $c[1] $c[2] $currContext`);
+    }
+}
+
+global proc setRampMaxColorCallback(string $currContext)
+{
+    catchQuiet(`colorEditor`);
+    int $result = 0;
+    catchQuiet($result = `colorEditor -q -result`);
+    if ($result) {
+        float $c[] = `colorEditor -q -rgb`;
+        catchQuiet(`artAttrCtx -e -rampMaxColor $c[0] $c[1] $c[2] $currContext`);
+    }
+}
+
+global proc artisanCreateRamp(string $parent, int $addColorTabs)
+{
+    setParent $parent;
+    checkBoxGrp -label "" -label1 "Use Color Ramp" -numberOfCheckBoxes 1 -value1 1 artisanRampUseRamp;
+    rowLayout -nc (($addColorTabs == 1) ? 4 : 2) artisanColorRampRowLayout;
+        text -label "Color Ramp" artColorRampText;
+        if ($addColorTabs == 1) button -backgroundColor 0 0 0 -width 30 -height 30 -label "" artRampMinColorButton;
+        gradientControlNoAttr -height 60 -rampAsColor true -displayKeyInfo true artisanColorRamp;
+        if ($addColorTabs == 1) button -backgroundColor 1 1 1 -width 30 -height 30 -label "" artRampMaxColorButton;
+    setParent ..;
+    rowColumnLayout -nc 2 -columnWidth 1 270 -columnWidth 2 60 artisanSelectedColorRowColumnLayout;
+        colorSliderGrp -label "Skin Color" artisanColorRampSlider;
+    setParent ..;
+    rowLayout -nc 2 artisanColorPresetsRowLayout;
+        text -label "Presets" artisanColorPresetsText;
+    setParent ..;
+    setParent $parent;
+}
+
+global proc artisanUpdateRampColorEnable()
+{
+    if (!`checkBoxGrp -exists artisanRampUseRamp`) return;
+    int $on = `checkBoxGrp -q -value1 artisanRampUseRamp`;
+    for ($l in {"artisanColorRampRowLayout", "artisanColorPresetsRowLayout", "artisanSelectedColorRowColumnLayout"})
+        if (`layout -exists $l`) catchQuiet(`layout -e -enable $on $l`);
+}
+
+global proc artisanSetColorRampKey(string $artCommand, string $parent)
+{
+    setParent $parent;
+    string $ctx = `currentCtx`;
+    if (`colorSliderGrp -exists artisanColorRampSlider` && `gradientControlNoAttr -exists artisanColorRamp`) {
+        float $c[] = `colorSliderGrp -q -rgb artisanColorRampSlider`;
+        catchQuiet(`gradientControlNoAttr -e -currentKeyColorValue $c[0] $c[1] $c[2] artisanColorRamp`);
+        string $ramp = "";
+        catchQuiet($ramp = `gradientControlNoAttr -q -asString artisanColorRamp`);
+        catchQuiet(`eval("artAttrCtx -e -colorRamp \"" + $ramp + "\" " + $ctx)`);
+    }
+}
+
+global proc artisanRampCallback(string $artCommand)
+{
+    string $ctx = `currentCtx`;
+    string $parent = `setParent -q`;
+    if (`checkBoxGrp -exists artisanRampUseRamp`) {
+        int $use = 0;
+        catchQuiet($use = `eval($artCommand + " -q -useColorRamp " + $ctx)`);
+        checkBoxGrp -e -value1 $use -cc ($artCommand + " -e -useColorRamp #1 " + $ctx) artisanRampUseRamp;
+    }
+    if (`gradientControlNoAttr -exists artisanColorRamp`) {
+        string $ramp = "";
+        catchQuiet($ramp = `eval($artCommand + " -q -colorRamp " + $ctx)`);
+        catchQuiet(`gradientControlNoAttr -e -asString $ramp -changeCommand ($artCommand + " -e -colorRamp \"#1\" " + $ctx) artisanColorRamp`);
+    }
+    if (`colorSliderGrp -exists artisanColorRampSlider` && `gradientControlNoAttr -exists artisanColorRamp`) {
+        float $c[] = `gradientControlNoAttr -q -currentKeyColorValue artisanColorRamp`;
+        colorSliderGrp -e -rgb $c[0] $c[1] $c[2]
+            -changeCommand ("artisanSetColorRampKey \"" + $artCommand + "\" \"" + $parent + "\"") artisanColorRampSlider;
+    }
+    artisanUpdateRampColorEnable();
+}

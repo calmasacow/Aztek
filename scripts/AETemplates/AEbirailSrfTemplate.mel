@@ -1,0 +1,6 @@
+// AEbirailSrfTemplate: the Attribute Editor page of the AEbirailSrfTemplate node, built from the shared page helper.
+global proc AEbirailSrfTemplate(string $nodeName)
+{
+	AEtCall("AEbirailSrfCommon", $nodeName);
+	AEtCall("AEbirailSrfInclude", $nodeName);
+}

@@ -1,0 +1,62 @@
+// historyPopupFill: fills a history or future popup menu for the named item.
+
+proc string historyFillOutSection(string $chain[], string $itemsMenu[], int $doTheMenu, int $maxItems)
+{
+	string $command = "";
+	int $count = 0;
+	for ($node in $chain) {
+		if ($maxItems > 0 && $count >= $maxItems)
+			break;
+		if ($doTheMenu)
+			catchQuiet(`menuItem -label $node`);
+		$itemsMenu[size($itemsMenu)] = $node;
+		$command += " \"" + $node + "\"";
+		$count++;
+	}
+	return $command;
+}
+
+global proc disableAllListed(string $all)
+{
+	string $items[] = {};
+	tokenize $all " " $items;
+	for ($item in $items)
+		if (`menuItem -exists $item`)
+			catchQuiet(`menuItem -edit -enable false $item`);
+}
+
+global proc enableAllListed(string $all)
+{
+	string $items[] = {};
+	tokenize $all " " $items;
+	for ($item in $items)
+		if (`menuItem -exists $item`)
+			catchQuiet(`menuItem -edit -enable true $item`);
+}
+
+proc string[] appendNucleusRelated(string $nodes[], string $node, int $future)
+{
+	for ($related in $nodes)
+		if (!`stringArrayContains $related $nodes`)
+			$nodes[size($nodes)] = $related;
+	return $nodes;
+}
+
+proc string[] findSpecialCaseMenuItems(string $item, int $future, int $nucleusOnly)
+{
+	string $items[] = {};
+	if (`nodeType $item` == "nucleus")
+		$items[0] = $item;
+	return $items;
+}
+
+global proc string historyPopupFill(string $nameItem, int $future, int $doTheMenu)
+{
+	string $nodes[] = {};
+	catchQuiet($nodes = `listHistory -future $future -pruneDagObjects true $nameItem`);
+	string $itemsMenu[] = {};
+	int $maxItems = 0;
+	catchQuiet($maxItems = `optionVar -query historyPopupMaxItems`);
+	string $command = historyFillOutSection($nodes, $itemsMenu, $doTheMenu, $maxItems);
+	return $command;
+}

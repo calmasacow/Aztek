@@ -1,0 +1,9 @@
+// cleanUp_Summary: adds one line to the cleanup report, with a short name for the log and a long one for the dialog.
+
+global proc cleanUp_Summary(string $short, string $long)
+{
+	global string $gCleanUpSummary[];
+	global string $gCleanUpSteps[];
+	$gCleanUpSummary[size($gCleanUpSummary)] = $long;
+	$gCleanUpSteps[size($gCleanUpSteps)] = $short;
+}

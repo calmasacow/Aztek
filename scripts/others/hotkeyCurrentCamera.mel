@@ -1,0 +1,17 @@
+// hotkeyCurrentCamera: the camera a panel draws with, model or custom-view scripted.
+
+global proc string hotkeyCurrentCamera(string $panelName)
+{
+	if ($panelName != "" && `getPanel -typeOf $panelName` == "modelPanel")
+		return `modelEditor -query -camera $panelName`;
+	if ($panelName != "" && `getPanel -typeOf $panelName` == "scriptedPanel") {
+		string $type = `scriptedPanel -query -type $panelName`;
+		if (`scriptedPanelType -query -customView $type`) {
+			string $camera = "";
+			catchQuiet($camera = `modelEditor -query -camera ($panelName + "Editor")`);
+			if ($camera != "")
+				return $camera;
+		}
+	}
+	return `lookThru -query`;
+}

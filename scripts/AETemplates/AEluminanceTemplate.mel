@@ -1,0 +1,11 @@
+// AEluminanceTemplate: the Attribute Editor page of the AEluminanceTemplate node, built from the shared page helper.
+global proc AEluminanceTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Luminance Attributes", 0);
+	AEtRows({"value", "renderPassMode"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

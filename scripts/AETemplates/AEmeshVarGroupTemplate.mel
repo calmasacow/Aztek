@@ -1,0 +1,5 @@
+// AEmeshVarGroupTemplate: the Attribute Editor page of the AEmeshVarGroupTemplate node, built from the shared page helper.
+global proc AEmeshVarGroupTemplate(string $nodeName)
+{
+	AEtCall("AEtransformTemplate", $nodeName);
+}

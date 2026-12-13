@@ -1,0 +1,45 @@
+// createHairCurveNode: adds one rest, start or output hair curve to a hair system. A start curve is copied, or a
+// straight curve of $numCvs points is made on the surface at (u, v); the curve is connected to the system's input
+// or output slot. It answers the curve's name.
+
+global proc string createHairCurveNode(string $hsys, string $surface, float $u, float $v, int $numCvs,
+	int $doOut, int $doStart, int $doRest, int $isPassive, string $startCurve, float $length,
+	int $endHairSystemIndex[], string $hsysGroup, string $hsysOutHairGroup, int $simulationType)
+{
+	string $curve = "";
+	if ($startCurve != "") {
+		string $copies[] = `duplicate $startCurve`;
+		if (size($copies) > 0)
+			$curve = $copies[0];
+	}
+	if ($curve == "") {
+		string $points[];
+		float $z = 0.0;
+		int $i;
+		for ($i = 0; $i < $numCvs; $i++) {
+			$points[size($points)] = 0.0;
+			$points[size($points)] = 0.0;
+			$points[size($points)] = ($numCvs > 1) ? ($length * $i / ($numCvs - 1)) : 0.0;
+		}
+		catchQuiet($curve = `curve -degree 3 -point $points`);
+	}
+	if ($curve == "") {
+		optionVar -stringValue createHairCurveNodeRequest $hsys;
+		return "";
+	}
+	string $slot = "";
+	if ($doOut)
+		$slot = ".outputHair";
+	else if ($doStart)
+		$slot = ".startHair";
+	else
+		$slot = ".inputHair";
+	if ($hsys != "") {
+		int $index = 0;
+		catchQuiet($index = `getAttr -size ($hsys + $slot)`);
+		catchQuiet(`connectAttr ($curve + ".worldSpace[0]") ($hsys + $slot + "[" + $index + "]")`);
+	}
+	optionVar -intValue createHairCurveNodePassive $isPassive;
+	optionVar -intValue createHairCurveNodeSimulation $simulationType;
+	return $curve;
+}

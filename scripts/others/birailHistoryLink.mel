@@ -1,0 +1,16 @@
+// Connect the birail history controls to their attributes.
+
+global proc birailHistoryLink(string $parent, string $node, string $numberProfiles)
+{
+    setParent $parent;
+    if (`control -exists ($node + "Transform")`)
+        connectControl ($node + "Transform") ($node + ".tm");
+    if (`control -exists birailBlendingProfiles_CheckBoxGrp`)
+    {
+        connectControl -index 2 birailBlendingProfiles_CheckBoxGrp ($node + ".tp1");
+        if ($numberProfiles != "oneProfile")
+            connectControl -index 3 birailBlendingProfiles_CheckBoxGrp ($node + ".tp2");
+    }
+    if ($numberProfiles == "twoProfiles" && `control -exists dpBirailBlend`)
+        connectControl dpBirailBlend ($node + ".bl");
+}

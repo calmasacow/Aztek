@@ -1,0 +1,31 @@
+// doImportAtomOfflineFile: imports the offline edit file that belongs to an ATOM file into a temporary reference, so its
+// edits can be applied to the scene.
+global proc doImportAtomOfflineFile(int $version, string $options[])
+{
+    if (size($options) < 1) {
+        error "doImportAtomOfflineFile takes a file name first.";
+        return;
+    }
+    string $filename = $options[0];
+    int $there = 0;
+    catchQuiet($there = `file -query -exists $filename`);
+    if (!$there) {
+        print ("Skipping the missing offline file " + $filename + ".\n");
+        return;
+    }
+    string $temporary = "";
+    catchQuiet($temporary = `internalVar -userTmpDir`);
+    if ($temporary == "")
+        $temporary = `dirname $filename`;
+    string $blend = `createNode pairBlend`;
+    catchQuiet(`select -replace $blend`);
+    string $scratch = $temporary + "/tmpOfflineForAtom.ma";
+    string $exported = "";
+    catchQuiet($exported = `file -force -exportAsReference -namespace "tmpOfflineForAtom" -type "mayaAscii" $scratch`);
+    string $reference = "";
+    catchQuiet($reference = `referenceQuery -referenceNode $exported`);
+    string $command = "file -import -type \"editMA\" -namespace \"importAtom\" -applyTo \"" + $reference + "\" \"" + $filename + "\"";
+    catchQuiet(`eval $command`);
+    catchQuiet(`delete $blend`);
+    optionVar -stringValue atomOfflineLastFile $filename;
+}

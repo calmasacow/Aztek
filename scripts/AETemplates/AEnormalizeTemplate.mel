@@ -1,0 +1,5 @@
+// AEnormalizeTemplate: the Attribute Editor page of the AEnormalizeTemplate node, built from the shared page helper.
+global proc AEnormalizeTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "knormalize", {"input"});
+}

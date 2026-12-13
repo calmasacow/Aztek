@@ -1,0 +1,17 @@
+// texScaleValues: show the Scale UV tool's saved snap and negative-scale settings.
+global proc texScaleValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "texScale.xpm", "texScaleTool")`);
+    if (`floatField -exists texScaleSnapValue`) {
+        float $value = 1.0;
+        catchQuiet($value = `texScaleContext -q -snapValue $toolName`);
+        floatField -e -value $value -cc ("texScaleContext -e -snapValue #1 " + $toolName) texScaleSnapValue;
+    }
+    if (`checkBoxGrp -exists texPreventNegativeScaleCheck`) {
+        int $prevent = 0;
+        catchQuiet($prevent = `texScaleContext -q -preventNegativeScale $toolName`);
+        checkBoxGrp -e -value1 $prevent
+            -cc1 ("texScaleContext -e -preventNegativeScale #1 " + $toolName) texPreventNegativeScaleCheck;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("texScale")`);
+}

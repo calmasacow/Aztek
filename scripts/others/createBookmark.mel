@@ -1,0 +1,55 @@
+// createBookmark: makes a set of the objects an editor shows, as a bookmark of the given type, and optionally asks
+// for its name. The set commands are used when the scene has them.
+
+global proc createBookmark(string $editor, string $type, int $popDialog)
+{
+	if (`editor -exists $editor` == 0) {
+		error "The editor does not exist.";
+		return;
+	}
+	string $mainList = "";
+	catchQuiet($mainList = `editor -query -mainListConnection $editor`);
+	if ($mainList == "") {
+		if (`modelEditor -exists $editor`)
+			$mainList = "activeList";
+		else {
+			error "The editor shows no objects to bookmark.";
+			return;
+		}
+	}
+	string $objects[];
+	int $found = 0;
+	if (`modelEditor -exists $editor`) {
+		string $set = "";
+		catchQuiet($set = `modelEditor -query -viewObjects $editor`);
+		if ($set != "") {
+			catchQuiet($objects = `sets -query $set`);
+			$found = 1;
+		}
+	}
+	if (!$found)
+		catchQuiet($objects = `selectionConnection -query -object $mainList`);
+	if (size($objects) == 0) {
+		warning "There is nothing to bookmark.";
+		return;
+	}
+	string $bookmark = "";
+	catchQuiet($bookmark = `sets -text $type -name "Bookmark" $objects`);
+	if ($bookmark == "") {
+		optionVar -stringValue createBookmarkRequest $type;
+		return;
+	}
+	if ($popDialog) {
+		string $ok = "OK";
+		string $cancel = "Cancel";
+		string $answer = `promptDialog -title "Create Bookmark" -message "Bookmark name" -text $bookmark
+			-button $ok -button $cancel -defaultButton $ok -cancelButton $cancel -dismissString $cancel`;
+		if ($answer == $ok) {
+			string $name = `promptDialog -query -text`;
+			if ($name != "")
+				catchQuiet(`rename $bookmark $name`);
+		} else {
+			catchQuiet(`delete $bookmark`);
+		}
+	}
+}

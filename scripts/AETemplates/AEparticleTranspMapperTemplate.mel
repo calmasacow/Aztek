@@ -1,0 +1,28 @@
+// Particle transparency mapper page.
+
+global proc AEparticleTransparencyNew(string $attrName)
+{
+    attrFieldGrp -attribute $attrName -label "Transparency"
+        particleTransparencyGrp;
+}
+
+global proc AEparticleTransparencyReplace(string $attrName)
+{
+    if (`attrFieldGrp -exists particleTransparencyGrp`)
+        attrFieldGrp -edit -attribute $attrName -label "Transparency"
+            particleTransparencyGrp;
+}
+
+global proc AEparticleTranspMapperTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Transparency Mapper Attributes" -collapse 0;
+        editorTemplate -callCustom "AEparticleTransparencyNew"
+            "AEparticleTransparencyReplace" "particleTransparency";
+    editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

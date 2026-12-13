@@ -1,0 +1,46 @@
+// artAttrValues: fills the Attribute Paint tool property values from its context.
+
+global string $gAartSkinCurrentInfluence = "";
+
+global proc artAttrCommonValues(string $artCommand, string $currentTool)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $operation = "";
+	catchQuiet($operation = `eval($artCommand + " -query -selectedattroper " + $context)`);
+	if ($operation == "absolute" && `radioButtonGrp -exists artAttrOperRadioButton0`)
+		radioButtonGrp -edit -select 1 artAttrOperRadioButton0;
+	else if ($operation == "additive" && `radioButtonGrp -exists artAttrOperRadioButton0`)
+		radioButtonGrp -edit -select 2 artAttrOperRadioButton0;
+	else if ($operation == "scale" && `radioButtonGrp -exists artAttrOperRadioButton1`)
+		radioButtonGrp -edit -select 1 artAttrOperRadioButton1;
+	else if ($operation == "smooth" && `radioButtonGrp -exists artAttrOperRadioButton1`)
+		radioButtonGrp -edit -select 2 artAttrOperRadioButton1;
+	float $value = 0.0;
+	catchQuiet($value = `eval($artCommand + " -query -value " + $context)`);
+	if (`floatSliderGrp -exists artAttrValueSlider`)
+		floatSliderGrp -edit -value $value artAttrValueSlider;
+}
+
+global proc artAttrPaintValues(string $artCommand, string $currentTool)
+{
+	artAttrCommonValues($artCommand, $currentTool);
+	if (`optionMenuGrp -exists artAttrVectorIdxOptionMenu`) {
+		int $index = 0;
+		catchQuiet($index = `eval($artCommand + " -query -dti " + `currentCtx`)`);
+		optionMenuGrp -edit -select $index artAttrVectorIdxOptionMenu;
+	}
+}
+
+global proc artAttrValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|artAttr")`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "artAttr.png", "AttributePaintTool");
+	artAttrPaintValues("artAttrCtx", "");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("artAttr");
+}

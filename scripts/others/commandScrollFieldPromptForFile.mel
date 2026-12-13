@@ -1,0 +1,27 @@
+// commandScrollFieldPromptForFile: asks for a script file for the command field and gives its native path. The
+// filter starts on MEL, Python or every file as $lang asks.
+
+global proc string commandScrollFieldPromptForFile(string $caption, string $dir, int $save, string $lang)
+{
+	string $melFilter = "MEL files";
+	string $pythonFilter = "Python files";
+	string $allFilter = "All files";
+	string $filter = $pythonFilter + " (*.py);;" + $melFilter + " (*.mel);;" + $allFilter + " (*)";
+	int $mode = $save ? 0 : 1;
+	string $selected = $allFilter;
+	if ($lang == "mel")
+		$selected = $melFilter;
+	else if ($lang == "python")
+		$selected = $pythonFilter;
+	string $command = "fileDialog2 -caption \"" + $caption + "\" -fileMode " + $mode
+		+ " -fileFilter \"" + $filter + "\" -selectFileFilter \"" + $selected + "\""
+		+ " -startingDirectory \"" + $dir + "\"";
+	string $files[];
+	catchQuiet($files = `eval $command`);
+	if (size($files) == 0 || $files[0] == "")
+		return "";
+	string $path = $files[0];
+	if (`exists fromNativePath`)
+		catchQuiet($path = fromNativePath($path));
+	return $path;
+}

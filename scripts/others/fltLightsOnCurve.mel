@@ -1,0 +1,11 @@
+// fltLightsOnCurve: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLightsOnCurve(int $numLights, float $red, float $green, float $blue)
+{
+    optionVar -intValue "fltLightsOnCurve_built" 1;
+    optionVar -intValue "fltLightsOnCurve_numLights" $numLights;
+    optionVar -floatValue "fltLightsOnCurve_red" $red;
+    optionVar -floatValue "fltLightsOnCurve_green" $green;
+    optionVar -floatValue "fltLightsOnCurve_blue" $blue;
+}

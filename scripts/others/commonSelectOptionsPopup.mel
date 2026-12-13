@@ -1,0 +1,58 @@
+// commonSelectOptionsPopup: the selection submenu of the modelling marking menus: preselection, depth-based picking,
+// marquee style, soft selection and its falloff.
+
+global proc commonSelectOptionsPopup()
+{
+	int $softOn = 0;
+	int $container = 0;
+	int $preselect = 0;
+	int $falloff = 0;
+	int $falseColour = 0;
+	int $paint = 0;
+	int $backfaces = 0;
+	int $closest = 0;
+	int $useDepth = 0;
+	int $autoDepth = 0;
+	catchQuiet($softOn = `softSelect -query -softSelectEnabled`);
+	catchQuiet($container = `selectPref -query -containerCentricSelection`);
+	catchQuiet($preselect = `selectPref -query -preselectHighlight`);
+	catchQuiet($falloff = `softSelect -query -softSelectFalloff`);
+	catchQuiet($falseColour = `softSelect -query -enableFalseColor`);
+	catchQuiet($paint = `selectPref -query -paintSelect`);
+	catchQuiet($backfaces = `selectPref -query -preSelectBackfacing`);
+	catchQuiet($closest = `selectPref -query -preSelectClosest`);
+	catchQuiet($useDepth = `selectPref -query -useDepth`);
+	catchQuiet($autoDepth = `selectPref -query -autoUseDepth`);
+
+	menuItem -label "Select" -subMenu true -radialPosition "S";
+		menuItem -label "Preselection Highlight" -radialPosition "N" -checkBox ($preselect != 0)
+			-command "selectPref -preselectHighlight #1";
+		menuItem -label "Highlight Closest" -radialPosition "NE" -checkBox ($closest != 0)
+			-command "selectPref -preSelectClosest #1";
+		menuItem -label "Highlight Backfaces" -radialPosition "E" -checkBox ($backfaces != 0)
+			-command "selectPref -preSelectBackfacing #1";
+		menuItem -label "Container Centric" -radialPosition "SE" -checkBox ($container != 0)
+			-command "selectPref -containerCentricSelection #1";
+		menuItem -label "Marquee Select" -radialPosition "NW" -checkBox ($paint == 0)
+			-command "selectPref -paintSelect (!#1)";
+		menuItem -label "Camera Based Select" -radialPosition "W" -checkBox ($useDepth != 0)
+			-command "selectPref -useDepth #1";
+		menuItem -label "Clear Selection" -radialPosition "SW" -command "select -clear";
+		menuItem -label "Soft Selection" -subMenu true -radialPosition "S";
+			menuItem -label "Object" -radialPosition "N" -checkBox ($falloff == 3)
+				-command "softSelect -edit -softSelectFalloff 3";
+			menuItem -label "Soft Selection" -radialPosition "S" -checkBox ($softOn != 0)
+				-command "softSelect -edit -softSelectEnabled #1";
+			menuItem -label "Volume" -radialPosition "SW" -checkBox ($falloff == 0)
+				-command "softSelect -edit -softSelectFalloff 0";
+			menuItem -label "Surface" -radialPosition "W" -checkBox ($falloff == 1)
+				-command "softSelect -edit -softSelectFalloff 1";
+			menuItem -label "Global" -radialPosition "NW" -checkBox ($falloff == 2)
+				-command "softSelect -edit -softSelectFalloff 2";
+			menuItem -label "Soft Selection Colour" -radialPosition "E" -checkBox ($falseColour != 0)
+				-command "softSelect -edit -enableFalseColor #1";
+		setParent -menu ..;
+		menuItem -label "Auto Camera Based Select" -checkBox ($autoDepth != 0)
+			-command "selectPref -autoUseDepth #1";
+	setParent -menu ..;
+}

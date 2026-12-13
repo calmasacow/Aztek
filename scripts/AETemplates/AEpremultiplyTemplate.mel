@@ -5,7 +5,7 @@
 global proc AEpremultiplyTemplate(string $nodeName)
 {
 	if (`exists AEswatchDisplay`)
-		AEswatchDisplay($node);
+		AEswatchDisplay($nodeName);
 	editorTemplate -beginScrollLayout;
 	editorTemplate -beginNoOptimize;
 	editorTemplate -beginLayout ("Inputs") -collapse 0;

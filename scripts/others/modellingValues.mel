@@ -1,0 +1,39 @@
+// modellingValues: the shared output, keep-original, curve-range and rebuild rows of a modelling tool's
+// property sheet.
+
+proc baseModellingValues(string $toolName, string $ctxCmdName, int $valueOutputStyle,
+	int $valueKeepOriginals, int $valueCurveRange, int $valueRebuild)
+{
+	if ($valueOutputStyle && `radioButtonGrp -exists baseModellingOutputOptions`) {
+		int $value = 0;
+		catchQuiet($value = eval($ctxCmdName + " -query -po " + $toolName));
+		radioButtonGrp -edit -select ($value + 1) baseModellingOutputOptions;
+	}
+	if ($valueKeepOriginals && `checkBoxGrp -exists baseModellingReplaceOptions`) {
+		int $value = 0;
+		catchQuiet($value = eval($ctxCmdName + " -query -rpo " + $toolName));
+		checkBoxGrp -edit -value1 (!$value) baseModellingReplaceOptions;
+	}
+	if ($valueCurveRange && `radioButtonGrp -exists baseModellingCurveRangeOptions`) {
+		int $value = 0;
+		catchQuiet($value = eval($ctxCmdName + " -query -rn " + $toolName));
+		radioButtonGrp -edit -select ($value + 1) baseModellingCurveRangeOptions;
+	}
+	if ($valueRebuild && `checkBoxGrp -exists baseModellingReplaceOptions`) {
+		int $value = 0;
+		catchQuiet($value = eval($ctxCmdName + " -query -rb " + $toolName));
+		checkBoxGrp -edit -value1 $value baseModellingReplaceOptions;
+	}
+}
+
+global proc modellingValues(string $toolName, string $ctxcmd, string $name, string $icon,
+	string $helpTag, int $showOutputStyle, int $showKeepOriginals, int $showCurveRange, int $showRebuild)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|" + $name;
+	catchQuiet(`setParent $parent`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, $helpTag);
+	baseModellingValues($toolName, $ctxcmd, $showOutputStyle, $showKeepOriginals, $showCurveRange, $showRebuild);
+	if (`exists toolPropertySelect`)
+		toolPropertySelect($name);
+}

@@ -1,0 +1,45 @@
+// doImportCacheArgList: importCacheFile brings a cache file onto the selected geometry, and doImportCacheArgList
+// prepares the file browser for it.
+
+global proc int importCacheFile(string $fileName, string $fileType)
+{
+	if (`exists doImportCacheFile`) {
+		string $geometries[] = {};
+		string $channels[] = {};
+		catchQuiet(doImportCacheFile($fileName, $fileType, $geometries, $channels));
+		optionVar -stringValue importCacheFileLast ($fileName + " " + $fileType);
+		return 1;
+	}
+	optionVar -stringValue importCacheFileRequest ($fileName + " " + $fileType);
+	warning "This build has no cache file import; the file and its type are kept as a preference.";
+	return 0;
+}
+
+global proc doImportCacheArgList(int $version, string $args[])
+{
+	int $import = 1;
+	if (`exists verifyWorkspaceFileRule`)
+		catchQuiet(`verifyWorkspaceFileRule "fileCache" "cache/nCache"`);
+
+	string $dataDir = "";
+	if (`exists cacheGetCurrentDir`)
+		catchQuiet($dataDir = cacheGetCurrentDir("fileCache", "geomCacheDirName", "CurrentProject", $import));
+	if ($dataDir != "") {
+		int $there = 0;
+		catchQuiet($there = `file -q -exists $dataDir`);
+		if ($there)
+			catchQuiet(`workspace -dir $dataDir`);
+	}
+
+	string $geometry[] = {};
+	if (`exists getGeometriesToCache`)
+		catchQuiet($geometry = getGeometriesToCache());
+	if (size($geometry) == 0)
+		error("doImportCacheArgList: select the geometry to import a cache onto.");
+
+	optionVar -stringValue importCacheArgListGeometry (stringArrayToString($geometry, " "));
+
+	optionVar -stringValue importCacheBrowserRequest "importCacheFile Import Cache xmlcache 0";
+	if (`exists fileBrowser`)
+		catchQuiet(`fileBrowser "importCacheFile" "Import Cache" "xmlcache" 0`);
+}

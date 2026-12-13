@@ -1,0 +1,12 @@
+// AElightTemplate: the Attribute Editor page of the AElightTemplate node, built from the shared page helper.
+global proc AElightTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AElightCommon", $nodeName);
+	AEtCall("AElightCommonShadow1", $nodeName);
+	AEtCall("AElightCommonShadow2", $nodeName);
+	AEtPanelOpen("Display", 1);
+	AEtCall("AEdagNodeTemplate", $nodeName);
+	AEtPanelClose();
+	AEtEndPage();
+}

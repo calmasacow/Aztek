@@ -1,0 +1,90 @@
+// assignHairConstraint: puts the selected hair follicles into the selected hair constraint's curve index list. With
+// $append off the list is replaced and the extra indices are removed.
+proc int _hairIndexOf(string $follicle)
+{
+    int $index = -1;
+    catchQuiet($index = `getAttr ($follicle + ".index")`);
+    return $index;
+}
+
+proc string _hairSystemOf(string $node)
+{
+    string $found = "";
+    catchQuiet($found = `listConnections -source true -destination true -type "hairSystem" $node`);
+    if ($found != "")
+        return $found;
+    string $plugFound = "";
+    catchQuiet($plugFound = `listConnections -source true -destination true ($node + ".outHair")`);
+    if (size($plugFound) > 0)
+        return `plugNode $plugFound[0]`;
+    return "";
+}
+
+global proc assignHairConstraint(int $append)
+{
+    string $constraints[] = `ls -selection -dag -type "hairConstraint"`;
+    if (size($constraints) == 0) {
+        warning "Select a hair constraint first.";
+        return;
+    }
+    string $picked[] = `ls -selection`;
+    string $follicles[];
+    for ($node in $picked) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $node`);
+        if ($kind == "follicle")
+            $follicles[size($follicles)] = $node;
+        else {
+            string $shapes[] = `listRelatives -shapes $node`;
+            for ($shape in $shapes) {
+                string $shapeKind = "";
+                catchQuiet($shapeKind = `nodeType $shape`);
+                if ($shapeKind == "follicle")
+                    $follicles[size($follicles)] = $shape;
+            }
+        }
+    }
+    if (size($follicles) == 0) {
+        warning "Select the hair curves to put in the constraint.";
+        return;
+    }
+
+    for ($constraint in $constraints) {
+        string $system = _hairSystemOf($constraint);
+        string $plug = $constraint + ".curveIndices";
+        int $count = 0;
+        catchQuiet($count = `getAttr -size $plug`);
+        int $at = $append ? $count : 0;
+        for ($follicle in $follicles) {
+            string $follicleSystem = _hairSystemOf($follicle);
+            if ($system != "" && $follicleSystem != "" && $follicleSystem != $system) {
+                warning ("The follicle " + $follicle + " belongs to another hair system than " + $constraint + ".");
+                continue;
+            }
+            int $index = _hairIndexOf($follicle);
+            if ($index < 0) {
+                warning ("The follicle " + $follicle + " has no index.");
+                continue;
+            }
+            if ($append) {
+                int $present = 0;
+                for ($i = 0; $i < $count; $i++) {
+                    int $value = `getAttr ($plug + "[" + $i + "]")`;
+                    if ($value == $index)
+                        $present = 1;
+                }
+                if ($present)
+                    continue;
+            }
+            catchQuiet(`setAttr ($plug + "[" + $at + "]") $index`);
+            $at++;
+        }
+        if (!$append) {
+            while ($at < $count) {
+                catchQuiet(`removeMultiInstance -break true ($plug + "[" + $at + "]")`);
+                $at++;
+            }
+        }
+    }
+    catchQuiet(`refresh -force`);
+}

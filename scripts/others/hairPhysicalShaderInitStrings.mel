@@ -1,0 +1,7 @@
+// hairPhysicalShaderInitStrings: registers the hair physical shader's localized strings.
+
+global proc hairPhysicalShaderInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("hairPhysicalShader", "hairPhysicalShader.pres.mel")`);
+}

@@ -1,0 +1,85 @@
+// doClearKeyArgList: clears keys from the selected objects, the graph editor's list or every animation curve, over the
+// time range and with the hierarchy, control-point and shape options the option box collected.
+global proc int doClearKeyArgList(string $version, string $args[])
+{
+    if (size($args) < 10) {
+        error "doClearKeyArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    string $option = $args[2];
+    string $hierarchy = $args[3];
+    int $controlPoints = $args[4];
+    int $shapes = $args[5];
+    int $useChannelBox = $args[6];
+    int $allCurves = $args[7];
+    string $connection = $args[8];
+    string $options = ($version >= 2 && size($args) > 10) ? $args[10] : "noOptions";
+    int $fromGraphEditor = ($version >= 3 && size($args) > 11) ? $args[11] : 0;
+    int $doDriven = ($version >= 3 && size($args) > 12) ? $args[12] : 1;
+    int $useSelection = ($version >= 4 && size($args) > 13) ? $args[13] : 1;
+
+    string $cmd = "cutKey -clear ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    int $needOption = 1;
+    if ($whichRange == 1) {
+        $timeRange = ":";
+        $needOption = 0;
+    } else if ($whichRange == 2) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        $timeRange = $start + ":" + $end;
+    }
+    int $keys = 0;
+    if ($useSelection)
+        catchQuiet($keys = `keyframe -query -selection -keyCount`);
+    else if ($members == "{}" && `exists expandSelectionConnectionFallback`)
+        catchQuiet($members = expandSelectionConnectionFallback($realConnection));
+
+    if (!$fromGraphEditor || $keys == 0 || $option != "keys") {
+        $cmd += "-time \"" + $timeRange + "\" ";
+        if ($fromGraphEditor || $doDriven)
+            $cmd += "-float \"" + $timeRange + "\" ";
+        if ($needOption)
+            $cmd += "-option " + $option + " ";
+    }
+    if (!$fromGraphEditor && $allCurves) {
+        string $types[] = {"animCurveTL", "animCurveTU", "animCurveTA", "animCurveTT"};
+        for ($type in $types) {
+            string $curves[] = `ls -type $type`;
+            for ($curve in $curves)
+                $cmd += " " + $curve;
+        }
+    } else if (!$fromGraphEditor && $useChannelBox == 1 && `exists keySetOptionBoxCommon`) {
+        string $syntax[] = keySetOptionBoxCommon({"clearKey", "unknown", "channelBoxSyntax"});
+        if (size($syntax[0]) == 0) {
+            warning "No channels are selected in the channel box.";
+            return 0;
+        }
+        $cmd += "-hierarchy " + $hierarchy + " " + $syntax[0];
+    } else if ($members != "" && $members != "{}") {
+        $cmd += "-hierarchy " + $hierarchy + " -controlPoints " + $controlPoints
+            + " -shape " + $shapes + " " + $members;
+    } else if ($members == "{}") {
+        warning "There are no objects to clear keys on.";
+        return 0;
+    } else {
+        $cmd += "-animation objects -hierarchy " + $hierarchy + " -controlPoints " + $controlPoints
+            + " -shape " + $shapes + " ";
+    }
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

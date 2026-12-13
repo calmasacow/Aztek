@@ -1,0 +1,9 @@
+// globalDiskCacheControl: opens the attribute editor on the global disk cache node.
+
+global proc globalDiskCacheControl()
+{
+	if (`exists showEditor` && `objExists globalCacheControl`)
+		showEditor globalCacheControl;
+	else
+		warning "This build has no global disk cache node to show.";
+}

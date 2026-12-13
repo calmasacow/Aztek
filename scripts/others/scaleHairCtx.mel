@@ -1,0 +1,30 @@
+// scaleHairCtx: scales the selected hair systems.
+
+global proc forceHairSystemUpdate(string $hairSystem)
+{
+	if (`objExists $hairSystem`)
+		catchQuiet(`setAttr ($hairSystem + ".currentTime") (`currentTime -query`)`);
+}
+
+global proc scaleHairContextPress()
+{
+	string $hairSystems[] = `ls -selection -type hairSystem`;
+	optionVar -stringArray scaleHairSelection;
+	for ($hair in $hairSystems)
+		optionVar -stringValueAppend scaleHairSelection $hair;
+}
+
+global proc scaleHairContextDrag()
+{
+	string $hairSystems[] = {};
+	catchQuiet($hairSystems = `optionVar -query scaleHairSelection`);
+	for ($hair in $hairSystems)
+		if (`objExists $hair`)
+			catchQuiet(`scale -relative 1.05 1.05 1.05 $hair`);
+}
+
+global proc scaleHairCtx()
+{
+	scaleHairContextPress();
+	scaleHairContextDrag();
+}

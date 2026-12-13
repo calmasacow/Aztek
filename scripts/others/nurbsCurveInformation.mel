@@ -1,0 +1,91 @@
+// nurbsCurveInformation: prints what the selected NURBS curves are made of: form, degree, spans, bounding box, knots
+// and world-space control points. The selected curves stay selected.
+
+global proc float[] getNurbsCurveKnots(string $crvName)
+{
+    float $knots[];
+    string $info;
+    if (catch($info = `createNode curveInfo`))
+        return $knots;
+    if (catch(`connectAttr ($crvName + ".local") ($info + ".ic")`)) {
+        catch(`delete $info`);
+        return $knots;
+    }
+    catchQuiet($knots = `getAttr ($info + ".knots")`);
+    catch(`delete $info`);
+    return $knots;
+}
+
+global proc printNurbsCurveMiscInfo(string $crv)
+{
+    if (!`objExists $crv`)
+        error ("printNurbsCurveMiscInfo: " + $crv + " does not exist.");
+    print ("Form: " + `getAttr ($crv + ".form")` + "\n");
+    print ("Degree: " + `getAttr ($crv + ".degree")` + "\n");
+    print ("Spans: " + `getAttr ($crv + ".spans")` + "\n");
+    float $box[] = `exactWorldBoundingBox $crv`;
+    if (size($box) == 6) {
+        print ("Bounding box min: " + $box[0] + " " + $box[1] + " " + $box[2] + "\n");
+        print ("Bounding box max: " + $box[3] + " " + $box[4] + " " + $box[5] + "\n");
+    }
+}
+
+global proc printNurbsCurveKnots(string $crv)
+{
+    float $knots[] = `getNurbsCurveKnots $crv`;
+    string $line = "Knots:";
+    for ($k in $knots)
+        $line += " " + $k;
+    print ($line + "\n");
+}
+
+global proc printNurbsCurveCVs(string $crv)
+{
+    string $info;
+    if (catch($info = `createNode curveInfo`))
+        return;
+    if (catch(`connectAttr ($crv + ".ws[0]") ($info + ".ic")`)) {
+        catch(`delete $info`);
+        return;
+    }
+
+    int $count = `getAttr -size ($info + ".cp")`;
+    print ("Number of CVs: " + $count + "\n");
+    if ($count > 0) {
+        float $first[] = `getAttr ($info + ".cp[0]")`;
+        print ("Curve dimension: " + size($first) + "\n");
+        print "CVs in world space:\n";
+        for (int $i = 0; $i < $count; $i++) {
+            float $cv[] = `getAttr ($info + ".cp[" + $i + "]")`;
+            string $line = $i + ":";
+            for ($v in $cv)
+                $line += " " + $v;
+            print ($line + "\n");
+        }
+    }
+    catch(`delete $info`);
+}
+
+global proc nurbsCurveInformation()
+{
+    string $picked[] = `ls -selection`;
+    string $curves[] = `filterExpand -expand true -selectionMask 9 $picked`;
+    string $onSurface[] = `filterExpand -expand true -selectionMask 10 $picked`;
+    string $all[] = stringArrayCatenate($curves, $onSurface);
+    if (!size($all)) {
+        print "No NURBS curve is selected.\n";
+        return;
+    }
+
+    for ($crv in $all) {
+        if (size($all) > 1)
+            print "----------------------------------\n";
+        print ("Curve: " + $crv + "\n");
+        printNurbsCurveMiscInfo($crv);
+        printNurbsCurveKnots($crv);
+        printNurbsCurveCVs($crv);
+    }
+    if (size($all) > 1)
+        print "----------------------------------\n";
+    select -r $picked;
+}

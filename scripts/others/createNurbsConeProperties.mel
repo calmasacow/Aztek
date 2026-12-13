@@ -1,0 +1,37 @@
+// createNurbsConeProperties: the tool settings for the NURBS cone tool: sweeps, degree, caps, sections, spans and
+// tolerance.
+
+global proc createNurbsConeProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate ToolOptionBoxTemplate`);
+	formLayout createNurbsCone;
+		frameLayout -label "Description";
+			text -label "Create a NURBS cone at the drag point.";
+		setParent ..;
+		frameLayout -label "Create Settings";
+			columnLayout;
+				floatSliderGrp -field true -label "Start Sweep" -minValue 0.0 -maxValue 360.0 -value 0.0
+					createNurbsConeStartSweepSlider;
+				floatSliderGrp -field true -label "End Sweep" -minValue 0.0 -maxValue 360.0 -value 360.0
+					createNurbsConeEndSweepSlider;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Surface Degree" -label1 "Linear" -label2 "Cubic"
+					-select 2 createNurbsConeSurfaceDegreeRadioButtonGrp;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Caps" -label1 "None" -label2 "Bottom"
+					-select 1 createNurbsConeCapsRadioButtonGrp;
+				checkBoxGrp -label1 "Extra Transform on Caps" -value1 true createNurbsConeExtraTransformOnCapsCheckBox;
+				radioButtonGrp -numberOfRadioButtons 3 -label "Use Tolerance" -label1 "None" -label2 "Local" -label3 "Global"
+					createNurbsConeToleranceRadioButtonGrp;
+				intSliderGrp -field true -label "Sections" -minValue 1 -maxValue 50 -value 8 createNurbsConeSectionsSlider;
+				intSliderGrp -field true -label "Spans" -minValue 1 -maxValue 50 -value 4 createNurbsConeSpansSlider;
+				floatSliderGrp -label "Radius" -minValue 0.01 -maxValue 100.0 -value 1.0 createNurbsConeRadiusSlider;
+				floatSliderGrp -label "Height" -minValue 0.01 -maxValue 100.0 -value 2.0 createNurbsConeHeightSlider;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	optionVar -intValue createNurbsConePropertiesBuilt 1;
+}

@@ -1,0 +1,16 @@
+// AEquatAddTemplate: the Attribute Editor page for the quaternion add node.
+global proc AEquatAddTemplate(string $nodeName)
+{
+    if (`exists quatBinaryTemplate`) {
+        quatBinaryTemplate();
+    } else {
+        editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Input and Output" -collapse 0;
+        editorTemplate -addControl "input1Quat";
+        editorTemplate -addControl "input2Quat";
+        editorTemplate -addControl "outputQuat";
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+        editorTemplate -endScrollLayout;
+    }
+}

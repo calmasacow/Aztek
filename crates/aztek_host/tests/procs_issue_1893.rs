@@ -33,7 +33,7 @@ fn ledger_rows_are_done_and_defined() {
 fn switch_template_and_visor_folders() {
     let mut c = Core::new();
     ok(&mut c, "source AEswitchControlTemplate; source addVisorFolders;");
-    ok(&mut c, "createNode transform -n swNode; AEswitchControlTemplate(\"swNode\");");
+    ok(&mut c, "createNode transform -n swNode; AEswitchControlTemplate(\"swNode\", \"input\", \"inShape\", \"inSwitch\");");
     assert_eq!(text(&mut c, "switchPlug(\"swNode\", \"input\", \"0\", \"shape\");"), "swNode.input[0].shape");
     ok(&mut c, "global string $t[]; string $r[], $tr[]; addLast($t, \"a\"); downStreamNetwork(\"swNode\", $r, $tr); AEswitchRemoveCB(\"swNode.tx\", \"swNode.ty\"); AEswitchMapButtonCB(\"swNode\");");
     ok(&mut c, "addVisorFolders(\"visor1\"); getCharactersLoadedInTrax(); getLibraryPoses(); getLibraryClips(); getAllCharacterClips(); getAllCharacterPoses(); getCharacterClips(); getCharacterPoses();");

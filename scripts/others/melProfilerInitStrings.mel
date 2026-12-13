@@ -1,0 +1,7 @@
+// melProfilerInitStrings: registers the MEL profiler plug-in's localized strings.
+
+global proc melProfilerInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("melProfiler", "melProfiler.pres.r.res.mel")`);
+}

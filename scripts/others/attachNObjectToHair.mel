@@ -1,0 +1,36 @@
+// attachNObjectToHair: connects the nCloth or nRigid object on a mesh to a hair system, or makes the mesh collide with
+// the hair when it has none. The mesh's start shape is transplanted when the object came from a cloth.
+global proc attachNObjectToHair(string $hsys, string $mesh, int $collide)
+{
+    if ($mesh == "")
+        return;
+    if (!`objExists $mesh` || `nodeType $mesh` != "mesh")
+        return;
+    string $selection[] = `ls -selection`;
+    string $object = "";
+    string $objects[] = `listConnections -type "nBase" -shapes true ($mesh + ".worldMesh[0]")`;
+    if (size($objects) == 0)
+        catchQuiet($objects = `listConnections -type "nCloth" -shapes true ($mesh + ".inMesh")`);
+    if (size($objects) > 0) {
+        $object = $objects[0];
+        if (`nodeType $object` == "nCloth") {
+            string $starts[] = `listConnections -type "mesh" -shapes true ($object + ".outputStartMesh")`;
+            if (size($starts) == 0 && `exists transplantHair`) {
+                string $startMesh = "";
+                catchQuiet($startMesh = `createNode mesh -name "outputStartCloth#"`);
+                catchQuiet(`connectAttr ($object + ".outputStartMesh") ($startMesh + ".inMesh")`);
+                catchQuiet(`setAttr ($startMesh + ".intermediateObject") true`);
+            }
+        }
+    } else if ($collide) {
+        catchQuiet(`select -replace $mesh`);
+        if (`exists makeCollideNCloth`)
+            catchQuiet(`makeCollideNCloth`);
+        else
+            warning "The host has no nCloth collision for a plain mesh.";
+    }
+    if ($object != "" && `objExists $hsys`)
+        optionVar -stringValue ("hairNObject_" + $hsys) $object;
+    if (size($selection) > 0)
+        catchQuiet(`select $selection`);
+}

@@ -1,0 +1,12 @@
+// Fill the convert-to-subdiv/hardware menu.
+
+global proc buildConvertMM(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    menuItem -label "Convert to Subdiv" -command "convertToSubdiv";
+    menuItem -label "Convert to NURBS" -command "convertToNURBS";
+    menuItem -label "Convert to Polygons" -command "convertToPoly";
+    menuItem -divider true;
+    menuItem -label "Smooth Mesh Preview" -command "toggleSmoothMesh";
+}

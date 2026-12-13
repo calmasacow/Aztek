@@ -1,0 +1,57 @@
+// hypergraphAssignTextureToSelection: assigns the material a texture feeds, making a material and a shading
+// group when the texture has none, to the selected objects.
+
+proc getShadingEnginesFromMaterial(string $engines[], string $material, string $visited[])
+{
+	string $dests[] = `listConnections -source false -destination true $material`;
+	for ($dest in $dests) {
+		if (!`objExists $dest` || `stringArrayContains $dest $visited`)
+			continue;
+		$visited[size($visited)] = $dest;
+		if (`nodeType $dest` == "shadingEngine")
+			$engines[size($engines)] = $dest;
+		else
+			getShadingEnginesFromMaterial($engines, $dest, $visited);
+	}
+}
+
+global proc hypergraphAssignTextureToSelection(string $texture)
+{
+	if (!`objExists $texture`)
+		return;
+	string $attr = ".outColor";
+	string $outputs[] = `callbacks -executeCallbacks -hook "provideOutputAttributeNameForTextureNode" $texture`;
+	if (size($outputs) > 1)
+		warning ("The texture " + $texture + " has more than one owner attribute; using outColor.");
+	else if (size($outputs) == 1)
+		$attr = "." + $outputs[0];
+
+	string $materials[] = `listConnections -destination true ($texture + $attr)`;
+	string $material = "";
+	if (size($materials) > 1) {
+		error ("The texture " + $texture + " feeds more than one material.");
+		return;
+	} else if (size($materials) == 0) {
+		string $saved[] = `ls -selection`;
+		$material = `shadingNode -asShader lambert -name ($texture + "Material")`;
+		if (`exists defaultNavigation`)
+			defaultNavigation -connectToExisting -source $texture -destination $material -force true;
+		select $saved;
+	} else {
+		$material = $materials[0];
+	}
+
+	string $engines[];
+	getShadingEnginesFromMaterial($engines, $material, {});
+	string $engine = "";
+	if (size($engines) > 1) {
+		error ("The material " + $material + " is in more than one shading group.");
+		return;
+	} else if (size($engines) == 0) {
+		$engine = `sets -renderable true -noSurfaceShader true -empty -name ($texture + "SG")`;
+		connectAttr -force ($material + ".outColor") ($engine + ".surfaceShader");
+	} else {
+		$engine = $engines[0];
+	}
+	sets -edit -forceElement $engine;
+}

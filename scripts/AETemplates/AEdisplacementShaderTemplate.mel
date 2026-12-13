@@ -1,0 +1,17 @@
+// AEdisplacementShaderTemplate: Attribute Editor page.
+global proc AEdisplacementShaderTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Displacement Attr" -collapse 0;
+string $controls1[] = {"displacement", "vectorDisplacement", "scale", "vectorEncoding", "vectorSpace"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -s "yIsUp";
+editorTemplate -addControl "tangent";
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,58 @@
+// doPlayblastCutViewArgList: makes a playblast of the current cut view and answers the file it wrote, with the path, name
+// pattern, ornaments, quality, offscreen, scale and time-range settings the option box collected.
+proc string _dpcvName(string $path, string $pattern)
+{
+    string $shot = "";
+    string $camera = "";
+    string $index = "";
+    catchQuiet($index = `animContextManager -query -shotIndex`);
+    catchQuiet($camera = `animContextManager -query -shotCamera`);
+    if ($index != "")
+        catchQuiet($shot = `animContextManager -query -clipName $index`);
+    string $date = `date -format "YY_MM_DD"`;
+    string $time = `date -format "hh-mm-ss"`;
+    string $scene = `file -query -sceneName`;
+    $scene = `basename $scene ".ma"`;
+    if ($scene == "")
+        $scene = "untitled";
+    string $name = $pattern;
+    $name = `substitute "<File>" $name $scene`;
+    $name = `substitute "<Shot>" $name $shot`;
+    $name = `substitute "<Camera>" $name $camera`;
+    $name = `substitute "<Date>" $name $date`;
+    $name = `substitute "<Time>" $name $time`;
+    $name = `substitute "|" $name "_"`;
+    $name = `substitute ":" $name "_"`;
+    return (($path != "") ? $path + "/" : "") + $name;
+}
+
+global proc string doPlayblastCutViewArgList(int $version, string $args[])
+{
+    if (size($args) < 4) {
+        error "doPlayblastCutViewArgList has too few settings.";
+        return "";
+    }
+    string $path = $args[0];
+    string $pattern = $args[1];
+    int $ornaments = $args[2];
+    int $quality = $args[3];
+    int $offscreen = ($version >= 2 && size($args) > 4) ? $args[4] : 0;
+    float $scale = ($version >= 2 && size($args) > 5) ? $args[5] : 1.0;
+    string $file = _dpcvName($path, $pattern);
+    string $command = "playblast -filename \"" + $file + "\" -percent " + (int)($scale * 100)
+        + " -quality " + $quality;
+    if ($ornaments)
+        $command += " -ornaments";
+    if ($offscreen)
+        $command += " -offscreen";
+    int $cut = 0;
+    catchQuiet($cut = `animContextManager -query -enable`);
+    if ($cut)
+        $command += " -viewCutView";
+    string $made = "";
+    catchQuiet($made = `eval $command`);
+    if ($made != "")
+        return $made;
+    optionVar -stringValue cutViewPlayblastLastFile $file;
+    return $file;
+}

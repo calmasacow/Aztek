@@ -1,0 +1,16 @@
+// addAttributeEditorNodeHelp: registers the help command for a node type, or replaces the one already registered. The
+// list is kept in two parallel global arrays.
+global proc addAttributeEditorNodeHelp(string $nodeType, string $helpCommand)
+{
+    global string $gAttributeEditorNodeTypeArray[];
+    global string $gAttributeEditorHelpCommandArray[];
+    int $length = size($gAttributeEditorNodeTypeArray);
+    for ($index = 0; $index < $length; $index++) {
+        if ($gAttributeEditorNodeTypeArray[$index] == $nodeType) {
+            $gAttributeEditorHelpCommandArray[$index] = $helpCommand;
+            return;
+        }
+    }
+    $gAttributeEditorNodeTypeArray[$length] = $nodeType;
+    $gAttributeEditorHelpCommandArray[$length] = $helpCommand;
+}

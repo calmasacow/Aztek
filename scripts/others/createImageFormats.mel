@@ -1,0 +1,59 @@
+// createImageFormats: the image format tables the file and render dialogs read: extension to format key, TIFF and
+// EXR compression and pixel types, and bit depths.
+
+global string $gImgExt[];
+global string $gImfKey[];
+global string $gImgTIFFCompression[];
+global string $gImgEXRCompression[];
+global string $gImgEXRPixelType[];
+global string $gImgBitDepth[];
+global string $gImfPlugInExt[];
+global string $gImfPlugInKey[];
+
+global proc createImageFormats()
+{
+	global string $gImgExt[];
+	global string $gImfKey[];
+	global string $gImgTIFFCompression[];
+	global string $gImgEXRCompression[];
+	global string $gImgEXRPixelType[];
+	global string $gImgBitDepth[];
+	int $i = 0;
+	$gImgExt[$i] = "gif";  $gImfKey[$i] = "gif";
+	$i = 1;  $gImgExt[$i] = "pic";  $gImfKey[$i] = "si";
+	$i = 2;  $gImgExt[$i] = "rla";  $gImfKey[$i] = "rla";
+	$i = 3;  $gImgExt[$i] = "tif";  $gImfKey[$i] = "tif";
+	$i = 4;  $gImgExt[$i] = "tif";  $gImfKey[$i] = "tif";
+	$gImgTIFFCompression[0] = "None";
+	$gImgTIFFCompression[1] = "LZW";
+	$i = 5;  $gImgExt[$i] = "sgi";  $gImfKey[$i] = "sgi";
+	$i = 6;  $gImgExt[$i] = "als";  $gImfKey[$i] = "als";
+	$i = 7;  $gImgExt[$i] = "iff";  $gImfKey[$i] = "maya";
+	$i = 8;  $gImgExt[$i] = "jpeg"; $gImfKey[$i] = "jpg";
+	$i = 9;  $gImgExt[$i] = "eps";  $gImfKey[$i] = "eps";
+	$i = 10; $gImgExt[$i] = "iff";  $gImfKey[$i] = "maya";
+	$i = 11; $gImgExt[$i] = "cin";  $gImfKey[$i] = "cin";
+	$i = 12; $gImgExt[$i] = "yuv";  $gImfKey[$i] = "yuv";
+	$i = 19; $gImgExt[$i] = "tga";  $gImfKey[$i] = "tga";
+	$i = 20; $gImgExt[$i] = "bmp";  $gImfKey[$i] = "bmp";
+	$i = 22; $gImgExt[$i] = "mov";  $gImfKey[$i] = "qt";
+	$i = 31; $gImgExt[$i] = "psd";  $gImfKey[$i] = "psd";
+	$i = 32; $gImgExt[$i] = "png";  $gImfKey[$i] = "png";
+	$i = 35; $gImgExt[$i] = "dds";  $gImfKey[$i] = "dds";
+	$i = 36; $gImgExt[$i] = "psd";  $gImfKey[$i] = "psdLayered";
+	$i = 40; $gImgExt[$i] = "exr";  $gImfKey[$i] = "exr";
+	$gImgEXRCompression[0] = "None";
+	$gImgEXRCompression[1] = "RLE";
+	$gImgEXRCompression[2] = "ZIPS";
+	$gImgEXRCompression[3] = "ZIP";
+	$gImgEXRCompression[4] = "PIZ";
+	$gImgEXRCompression[5] = "PXR24";
+	$gImgEXRCompression[6] = "B44";
+	$gImgEXRPixelType[0] = "Float";
+	$gImgEXRPixelType[1] = "Half";
+	$gImgBitDepth[0] = "Default";
+	$gImgBitDepth[1] = "uint-8";
+	$gImgBitDepth[2] = "uint-16";
+	$gImgBitDepth[3] = "float-16";
+	$gImgBitDepth[4] = "float-32";
+}

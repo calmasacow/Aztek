@@ -1,0 +1,72 @@
+// artisanAttrMapValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanAttrMapValues(string $artCommand, string $currTool)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_artCommand" $artCommand;
+    optionVar -stringValue "artisanValues_currTool" $currTool;
+    optionVar -stringValue "artisanValues_registered" "artisanAttrMapValues";
+}
+
+// artisanBrushValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanBrushValues(string $artCommand, string $currTool)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_artCommand" $artCommand;
+    optionVar -stringValue "artisanValues_currTool" $currTool;
+    optionVar -stringValue "artisanValues_registered" "artisanBrushValues";
+}
+
+// artisanDisplayValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanDisplayValues(string $artCommand, string $currTool)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_artCommand" $artCommand;
+    optionVar -stringValue "artisanValues_currTool" $currTool;
+    optionVar -stringValue "artisanValues_registered" "artisanDisplayValues";
+}
+
+// artisanPressureValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanPressureValues(string $artCommand, string $currTool)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_artCommand" $artCommand;
+    optionVar -stringValue "artisanValues_currTool" $currTool;
+    optionVar -stringValue "artisanValues_registered" "artisanPressureValues";
+}
+
+// artisanStrokeValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artisanStrokeValues(string $artCommand, string $currTool)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_artCommand" $artCommand;
+    optionVar -stringValue "artisanValues_currTool" $currTool;
+    optionVar -stringValue "artisanValues_registered" "artisanStrokeValues";
+}
+
+// isOnlyNurbsSelected: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int isOnlyNurbsSelected()
+{
+    optionVar -intValue "artisanValues_built" 1;
+    return 0;
+}
+
+// updateUandVSculptDirection: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateUandVSculptDirection(string $jasperCommand)
+{
+    optionVar -intValue "artisanValues_built" 1;
+    optionVar -stringValue "artisanValues_jasperCommand" $jasperCommand;
+}

@@ -1,0 +1,13 @@
+// Radial menu for the paint-effect draw tool.
+
+global proc bpDrawOptionsPopup()
+{
+    menuItem -label "Pencil Options" -subMenu 1 -radialPosition "N";
+        menuItem -label "Screen Space" -radialPosition "N";
+        menuItem -label "Draw On Surface" -radialPosition "S";
+    setParent -menu ..;
+    menuItem -label "Brush Options" -subMenu 1 -radialPosition "S";
+        menuItem -label "Reflection" -radialPosition "E";
+        menuItem -label "Smooth" -radialPosition "W";
+    setParent -menu ..;
+}

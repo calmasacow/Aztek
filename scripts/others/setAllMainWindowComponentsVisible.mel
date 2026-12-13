@@ -1,0 +1,29 @@
+// setAllMainWindowComponentsVisible: shows or hides the main window's toolbox, status line, shelf, time slider,
+// playback range, command line and help line.
+
+global proc setAllMainWindowComponentsVisible(int $visible)
+{
+	global int $gUIElementsRestored;
+	global int $gShowAllUIElements;
+	global int $gHideAllUIElements;
+	global string $gMainPane;
+	global string $gViewportWorkspaceControl;
+	if ($gMainPane != "")
+		catchQuiet(`paneLayout -edit -manage false $gMainPane`);
+	string $helpers[] = { "setToolboxVisible", "setStatusLineVisible", "setShelfVisible",
+		"setTimeSliderVisible", "setPlaybackRangeVisible", "setCommandLineVisible", "setHelpLineVisible" };
+	for ($helper in $helpers)
+		if (`exists $helper`)
+			catchQuiet(`eval($helper + "(" + $visible + ")")`);
+	if ($visible && $gViewportWorkspaceControl != "" && `exists setUIComponentVisibility`)
+		catchQuiet(`setUIComponentVisibility($gViewportWorkspaceControl, $visible)`);
+	if ($gMainPane != "")
+		catchQuiet(`paneLayout -edit -manage true $gMainPane`);
+	if (`exists restoreLastPanelWithFocus`)
+		catchQuiet(`restoreLastPanelWithFocus`);
+	if (`exists updatePrefsMenu`)
+		catchQuiet(`updatePrefsMenu`);
+	$gUIElementsRestored = 0;
+	$gShowAllUIElements = $visible;
+	$gHideAllUIElements = !$visible;
+}

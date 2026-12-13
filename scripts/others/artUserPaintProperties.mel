@@ -1,0 +1,90 @@
+// artUserPaintProperties: the Script Paint tool settings page: brush, the shared paint-attribute frame, stroke,
+// pressure, attribute maps, display and the setup commands.
+
+global proc artUserPaintCreateSetupFrame(string $parent, string $currTool)
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+	columnLayout artUserPaintSetupColumn;
+	textFieldGrp -label "Tool setup command" toolSetupTextField;
+	textFieldGrp -label "Tool cleanup command" toolCleanupTextField;
+	separator -height 20 -style "none";
+	textFieldGrp -label "Get surface command" getSrfTextField;
+	textFieldGrp -label "Get array attribute command" getArrayAttrTextField;
+	separator -height 20 -style "none";
+	textFieldGrp -label "Initialise command" initTextField;
+	textFieldGrp -label "Finalise command" finalizeTextField;
+	textFieldGrp -label "Set value command" setValueTextField;
+	textFieldGrp -label "Get value command" getValueTextField;
+	separator -height 20 -style "none";
+	checkBoxGrp -numberOfCheckBoxes 1 -label "Send full paths" -label1 "On or off" fullPathsChkBox;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc artUserPaintProperties()
+{
+	source "artisanProperties.mel";
+	source "artisanCallback.mel";
+	source "artAttrProperties.mel";
+	source "artUserPaintCallback.mel";
+
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+
+	columnLayout -adjustableColumn true artUserPaint;
+
+	frameLayout -label "Brush" -collapsable true -collapse false artUserPaintBrushFrame;
+		if (`exists artisanCreateBrushFrame`)
+			catchQuiet(`artisanCreateBrushFrame "artUserPaintBrushFrame" $currTool`);
+	setParent ..;
+
+	frameLayout -label "Paint attributes" -collapsable true -collapse false artCommonOperationFrame;
+		catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+		setParent artCommonOperationFrame;
+		columnLayout;
+		if (`exists artAttrCreateCommonProperties`)
+			catchQuiet(`artAttrCreateCommonProperties`);
+		setParent ..;
+		catchQuiet(`setUITemplate -popTemplate`);
+	setParent ..;
+
+	frameLayout -label "Stroke" -collapsable true -collapse true artUserPaintStrokeFrame;
+		if (`exists artisanCreateStrokeFrame`)
+			catchQuiet(`artisanCreateStrokeFrame "artUserPaintStrokeFrame" $currTool`);
+	setParent ..;
+
+	frameLayout -label "Stylus pressure" -collapsable true -collapse true artUserPaintPressureFrame;
+		if (`exists artisanCreatePressureFrame`)
+			catchQuiet(`artisanCreatePressureFrame "artUserPaintPressureFrame" $currTool`);
+	setParent ..;
+
+	frameLayout -label "Attribute maps" -collapsable true -collapse true artAttrAttrMapFrame;
+		if (`exists artisanCreateAttrMapFrame`)
+			catchQuiet(`artisanCreateAttrMapFrame "artAttrAttrMapFrame" $currTool`);
+	setParent ..;
+
+	frameLayout -label "Display" -collapsable true -collapse true artUserPaintDisplayFrame;
+		if (`exists artisanCreateDisplayFrame`)
+			catchQuiet(`artisanCreateDisplayFrame "artUserPaintDisplayFrame" $currTool`);
+	setParent ..;
+
+	frameLayout -label "Setup" -collapsable true -collapse true artUserPaintSetupFrame;
+		artUserPaintCreateSetupFrame("artUserPaintSetupFrame", $currTool);
+	setParent ..;
+
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+
+	artUserPaintCallback("artUserPaintCtx");
+}

@@ -1,0 +1,45 @@
+// batchRenderSession: save a copy of the scene in the renderScenes folder and batch render it. The old file
+// browser is replaced with the file dialog this build has, with startBatch as its file command.
+
+global proc int startBatch(string $filename, string $fileType)
+{
+	if ($filename == "") {
+		warning("startBatch: give the scene file to render.");
+		return 0;
+	}
+	string $renderFile = "";
+	catchQuiet($renderFile = `file -force -exportAll -type $fileType $filename`);
+	if ($renderFile == "") {
+		warning("startBatch: could not write \"" + $filename + "\".");
+		return 0;
+	}
+	optionVar -stringValue "batchRenderSession_scene" $renderFile;
+	optionVar -stringValue "batchRenderSession_fileType" $fileType;
+	optionVar -intValue "batchRenderSession_started" 1;
+	catchQuiet(`batchRender -file $renderFile`);
+	return 1;
+}
+
+global proc batchRenderSession()
+{
+	string $currentDir = "";
+	string $rootDir = "";
+	catchQuiet($currentDir = `workspace -query -directory`);
+	catchQuiet($rootDir = `workspace -query -rootDirectory`);
+
+	string $renderDir = "";
+	catchQuiet($renderDir = `workspace -query -fileRuleEntry "renderScenes"`);
+	if ($renderDir == "")
+		$renderDir = "renderScenes";
+
+	optionVar -stringValue "batchRenderSession_previousDir" $currentDir;
+	optionVar -stringValue "batchRenderSession_renderDir" $renderDir;
+	optionVar -intValue "batchRenderSession_prompted" 1;
+
+	if ($rootDir != "")
+		catchQuiet(`workspace -directory $rootDir`);
+	catchQuiet(`workspace -directory $renderDir`);
+
+	// The dialog hands the picked file and type to startBatch, exactly as the old browser did.
+	catchQuiet(`fileBrowserDialog -mode 1 -fileType "mayaBinary" -actionName "SaveRender" -fileCommand "startBatch"`);
+}

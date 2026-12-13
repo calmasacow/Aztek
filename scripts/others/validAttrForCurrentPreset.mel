@@ -1,0 +1,12 @@
+// validAttrForCurrentPreset: whether the attribute may be saved in the current attribute preset.
+
+global proc int validAttrForCurrentPreset(string $attr)
+{
+	global string $gAEAttrPresetCurrentTarget;
+	if ($gAEAttrPresetCurrentTarget == "" || !`objExists $gAEAttrPresetCurrentTarget`)
+		return 1;
+	string $type = `nodeType $gAEAttrPresetCurrentTarget`;
+	if (`exists validNodeTypeAttrForCurrentPreset`)
+		return validNodeTypeAttrForCurrentPreset($type, $attr);
+	return 1;
+}

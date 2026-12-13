@@ -1,0 +1,13 @@
+// AEclusterHandleTemplate: Attribute Editor page.
+global proc AEclusterHandleTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -addControl "origin";
+editorTemplate -beginLayout "Weighted Node";
+editorTemplate -callCustom "AEclusterHandleWtNodeNew" "AEclusterHandleWtNodeReplace" "weightedNode";
+editorTemplate -endLayout;
+editorTemplate -suppress "clusterTransforms";
+if (`exists AEshapeTemplate`) AEshapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

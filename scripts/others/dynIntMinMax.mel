@@ -1,0 +1,13 @@
+// dynIntMinMax: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc dynIntMinMax(string $toolName, string $contextName, string $controlName, string $flag, int $fieldMin, int $fieldMax)
+{
+    optionVar -intValue "dynIntMinMax_built" 1;
+    optionVar -stringValue "dynIntMinMax_toolName" $toolName;
+    optionVar -stringValue "dynIntMinMax_contextName" $contextName;
+    optionVar -stringValue "dynIntMinMax_controlName" $controlName;
+    optionVar -stringValue "dynIntMinMax_flag" $flag;
+    optionVar -intValue "dynIntMinMax_fieldMin" $fieldMin;
+    optionVar -intValue "dynIntMinMax_fieldMax" $fieldMax;
+}

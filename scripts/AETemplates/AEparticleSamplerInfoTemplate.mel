@@ -1,0 +1,76 @@
+// Sampler info page: the editable normalization fields first, then the
+// read-only values the sampler publishes, grouped by what they describe.
+
+proc int aeSamplerUvMode(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName outUvType`)
+        return 0;
+    return `getAttr ($nodeName + ".outUvType")`;
+}
+
+proc aeSamplerDimNormalization(string $nodeName, int $on)
+{
+    for ($attr in {"normalizationMethod", "normalizationValue"})
+        editorTemplate -dimControl $nodeName $attr $on;
+}
+
+global proc uvDimingControl(string $nodeName)
+{
+    // UV mode 1 is the mode that keeps its own normalization fields live.
+    int $mode = `aeSamplerUvMode($nodeName)`;
+    aeSamplerDimNormalization($nodeName, $mode != 1);
+}
+
+global proc AEparticleSamplerInfoTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+
+    editorTemplate -beginLayout "Editable Sampler Info Attributes" -collapse 0;
+    editorTemplate -addControl "outUvType" "uvDimingControl";
+    for ($attr in {"normalizationMethod", "normalizationValue", "inverseOutUv"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    string $readOnlyScalars[] = {
+        "ageNormalized", "colorRed", "colorGreen", "colorBlue", "opacityPP", "opacity",
+        "particleId", "finalLifespanPP", "lifespanPP", "lifespan", "age", "birthTime",
+        "parentU", "parentV", "collisionU", "collisionV", "radiusPP", "radius"};
+    string $readOnlyVectors[] = {
+        "rgbPP", "incandescencePP", "incandescence", "acceleration", "force", "position",
+        "worldPosition", "birthPosition", "birthWorldPosition", "velocity", "worldVelocity"};
+    string $userScalars[] = {"userScalar1PP", "userScalar2PP", "userScalar3PP", "userScalar4PP", "userScalar5PP"};
+    string $userVectors[] = {"userVector1PP", "userVector2PP", "userVector3PP", "userVector4PP", "userVector5PP"};
+
+    editorTemplate -beginLayout "Common Read Only Attributes" -collapse 1;
+    for ($attr in {"outColor", "outTransparency", "outIncandescence"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Read Only Scalars" -collapse 1;
+    for ($attr in $readOnlyScalars)
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Read Only Vectors" -collapse 1;
+    for ($attr in $readOnlyVectors)
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "User Defined Scalars" -collapse 1;
+    for ($attr in $userScalars)
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "User Defined Vectors" -collapse 1;
+    for ($attr in $userVectors)
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+
+    for ($attr in {"particleAttrArray", "outUvCoord"})
+        editorTemplate -suppress $attr;
+
+    AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

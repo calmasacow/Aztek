@@ -1,0 +1,18 @@
+// Property sheet for the move key region tool.
+
+global proc keyframeRegionMoveKeyProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout keyframeRegionMoveKey;
+        frameLayout -collapsable true -collapse false -label "Move Key Settings" keyframeRegionMoveKeyFrame;
+            columnLayout keyframeRegionMoveKeyOptions;
+                separator -style "none";
+                checkBoxGrp -label "Move Key Breakdowns" -numberOfCheckBoxes 1
+                    -value1 false -label1 "" keyframeRegionMoveKeyBreakdown;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

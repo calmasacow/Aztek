@@ -1,0 +1,16 @@
+// Activate or query the blend-surface tool.
+
+global proc blendToolScript(int $setToTool)
+{
+    if ($setToTool > 2 && !`scriptCtx -exists blendContext`)
+    {
+        scriptCtx -image1 "blendSurface.png" -beginContextName "blend"
+            -title "Blend Tool" -toolCursorType "edit" -totalSelectionSets 2
+            -cumulativeLists false -showManipulators true -expandSelectionList true
+            -exitUponCompletion true -finalCommandScript "performBlendGiven $Selection1 $Selection2"
+            blendContext;
+    }
+    if (`exists scriptToolScript`)
+        return `scriptToolScript("performBlend", $setToTool, "blendContext")`;
+    return "";
+}

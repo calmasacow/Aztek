@@ -1,0 +1,48 @@
+// doPerformLoft: lofts the selected curves with the history, uniform, auto-reverse, close, degree, span, range and polygon
+// settings the option box collected.
+global proc doPerformLoft(string $version, string $args[])
+{
+    if (size($args) != 8) {
+        error "doPerformLoft takes eight settings.";
+        return;
+    }
+    int $history = $args[0];
+    int $uniform = $args[1];
+    int $autoReverse = $args[2];
+    int $close = $args[3];
+    int $degree = $args[4];
+    int $spans = $args[5];
+    int $range = $args[6];
+    int $polygons = $args[7];
+    global int $gSelectNurbsCurvesBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        catchQuiet($curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`);
+    if (size($curves) < 2) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $shapes[] = `listRelatives -shapes $node`;
+            if (size($shapes) == 0)
+                $shapes[0] = $node;
+            for ($shape in $shapes) {
+                string $kind = "";
+                catchQuiet($kind = `nodeType $shape`);
+                if (`match "[Cc]urve" $kind` != "")
+                    $curves[size($curves)] = $shape;
+            }
+        }
+    }
+    if (size($curves) < 2) {
+        error "Select at least two curves to loft.";
+        return;
+    }
+    string $cmd = "loft -constructionHistory " + $history + " -uniform " + $uniform
+        + " -autoReverse " + $autoReverse + " -close " + $close + " -degree " + $degree
+        + " -sectionSpans " + $spans + " -range " + $range + " -polygon " + $polygons;
+    for ($curve in $curves)
+        $cmd += " " + $curve;
+    string $made[];
+    catchQuiet($made = `eval($cmd)`);
+    if (size($made) > 0)
+        catchQuiet(`select -replace $made`);
+}

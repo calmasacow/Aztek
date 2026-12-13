@@ -1,0 +1,9 @@
+// twoPointArcProperties: the Two Point Arc tool property sheet.
+
+global proc twoPointArcProperties()
+{
+	if (`exists arcProperties`)
+		catchQuiet(`arcProperties("twoPointArc", "twoPointArcCtx")`);
+	else
+		warning "The arc property sheet is not in this build.";
+}

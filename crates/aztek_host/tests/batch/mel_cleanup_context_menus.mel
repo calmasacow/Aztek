@@ -1,0 +1,56 @@
+// The cleanup, clip, conversion, menu and create-tool batch through the bundled scripts, with no display: every
+// file loads, the checks answer, the cleanup table fills, the menus build and the create sheets lay out.
+
+string $files[] = {"checkPoseEditorAdvancedLayoutSet", "checkPoseEditorShowFullPoseName", "checkUseFrameExtension", "checkUseFrameExtensionNoConnect", "checkVTNoiseType", "circularFilletPreset", "cleanPerFace", "cleanUpSpuriousLightLinks", "cleanUp_AddUserCleanUp", "cleanUp_CheckInterrupt", "cleanUp_EndProgress", "cleanUp_RegisterUserCleanUps", "cleanUp_SetProgress", "cleanUp_ShouldReportProgress", "cleanUp_StartProgress", "cleanUp_Summary", "clearAndRemoveTrack", "clearParticleStartState", "clearcoatInitStrings", "clipEditorCurrentTimeProperties", "clipEditorCurrentTimeValues", "clipGraphEditor", "clipPropertiesWindow", "clipWeightGraph", "clipsAreGhosted", "closeFrontWindow", "closestPointOn", "collideMembrane", "commandScrollFieldPromptForFile", "commonReflectionOptionsPopup", "commonSelectOptionsPopup", "commonSelectValues", "commonSelectionConstraintsOptionsPopup", "commonTexReflectionOptionsPopup", "commonTexSelectOptionsPopup", "commonTexSelectionConstraintsOptionsPopup", "commonTexSoftSelectOptionsPopup", "commonTexTransformConstraintsOptionsPopup", "compactHairSystem", "composite", "compositeTest", "connectAttrToAttrOverride", "connectAttrToNodeOverride", "connectClipAndClipToGhost", "connectNodeToAttrOverride", "connectNodeToNodeOverride", "connectToExistingWindow", "connectToIKFK", "connectWindowWith", "contentBrowserBuildContextHelpItems", "contextPolyToolsEdgeMM", "contextPolyToolsFaceMM", "contextPolyToolsObjectMM", "contextPolyToolsUVMM", "contextPolyToolsUVMappingMM", "contextPolyToolsUVShellMM", "contextPolyToolsVertexMM", "contextToolsMM", "contextXGenSwitchToolsMM", "convert", "convertClothBeta1To2", "convertLocatorsToCurvePts", "convertPost2014ClothInputAttract", "convertSelectionToFrozen", "convertToSelectionBorder", "convertTypeCapsToCurves", "copyAbsoluteChannelsClipData", "copyCachedClipData", "createBatchRenderOptionsLayout", "createBookmark", "createColorManagementSection", "createComponentNConstraint", "createCurveField", "createEmptyStereoCameraSet", "createExtruderGroupIds", "createFilterList", "createFontPopup", "createFuturePopup", "createGlobalOptVars", "createHair", "createHairConstraint", "createHairCurveNode", "createHistoryPopup", "createHistorySwitch", "createImageFormats", "createLineModifier", "createModelEditorMenu", "createModelPanelBar", "createMotionField", "createMotionFieldExpression", "createNSystem", "createNewLayer", "createNewOverride", "createNewShelf", "createNurbsCircleProperties", "createNurbsCircleValues", "createNurbsConeProperties", "createNurbsConeValues", "createNurbsCubeProperties", "createNurbsCubeValues"};
+for ($file in $files)
+    source $file;
+
+int $check1 = `checkPoseEditorAdvancedLayoutSet`;
+if ($check1 != 0)
+    error "checkPoseEditorAdvancedLayoutSet did not default to off.";
+int $check2 = `checkPoseEditorShowFullPoseName`;
+if ($check2 != 0)
+    error "checkPoseEditorShowFullPoseName did not default to off.";
+int $check3 = `cleanUp_CheckInterrupt`;
+if ($check3 != 1)
+    error "cleanUp_CheckInterrupt did not answer a clean run.";
+cleanUp_AddUserCleanUp("batchOp", "Batch Operation", 1, "batchOp;");
+string $filters[] = `createFilterList 1`;
+if (size($filters) != 2)
+    error "createFilterList did not answer the Euler filter pair.";
+string $converted = `convert "a/b"`;
+if ($converted != "a/b")
+    error "convert changed a native path.";
+createGlobalOptVars();
+if (!`optionVar -exists uiPrecision`)
+    error "createGlobalOptVars left the UI precision unset.";
+createImageFormats();
+if ($gImgExt[0] != "gif")
+    error "createImageFormats lost the GIF entry.";
+
+if (!`window -exists batchMenuWindow`)
+    window batchMenuWindow;
+columnLayout batchMenuColumn;
+popupMenu batchMenu;
+setParent -menu batchMenu;
+contextPolyToolsEdgeMM();
+if (`popupMenu -query -numberOfItems batchMenu` < 1)
+    error "contextPolyToolsEdgeMM built no items.";
+popupMenu -edit -deleteAllItems batchMenu;
+setParent -menu batchMenu;
+commonSelectOptionsPopup();
+if (`popupMenu -query -numberOfItems batchMenu` < 1)
+    error "commonSelectOptionsPopup built no items.";
+popupMenu -edit -deleteAllItems batchMenu;
+setParent -menu batchMenu;
+createModelEditorMenu("batchMenu", "modelPanel1", {}, {}, {});
+
+createNurbsCircleProperties();
+if (!`radioButtonGrp -exists createNurbsCircleDegree`)
+    error "createNurbsCircleProperties built no degree control.";
+createNurbsConeProperties();
+if (!`intSliderGrp -exists createNurbsConeSectionsSlider`)
+    error "createNurbsConeProperties built no sections control.";
+createNurbsCubeProperties();
+if (!`intSliderGrp -exists createNurbsCubeUPatchesSlider`)
+    error "createNurbsCubeProperties built no U patches control.";

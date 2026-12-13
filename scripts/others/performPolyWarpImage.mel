@@ -1,0 +1,102 @@
+// Poly warp-image option box: the source and destination images and the
+// resolution and colour options.
+
+proc _polyWarpDefaults(int $factory)
+{
+    optionVar -init $factory
+        -sv polyWarpInImageFileName ""
+        -sv polyWarpOutImageFileName ""
+        -fv polyWarpImageColor 0.0 0.0 0.0
+        -iv polyWarpImageColorMode 0
+        -iv polyWarpImageAlpha 1
+        -iv polyWarpImageBilinear 1
+        -iv polyWarpImageOverWrite 0
+        -iv polyWarpImageTiled 0
+        -iv polyWarpImageXRes 512
+        -iv polyWarpImageYRes 512
+        -sv polyWarpInUVSet "map1"
+        -sv polyWarpOutUVSet "map1";
+}
+
+global proc polyWarpSourceImageFileNameCallback()
+{
+    if (`textFieldGrp -exists polyWarpSourceField`)
+        optionVar -sv polyWarpInImageFileName (`textFieldGrp -q -text polyWarpSourceField`);
+}
+
+global proc polyWarpNewImageFileNameCallback()
+{
+    if (`textFieldGrp -exists polyWarpNewField`)
+        optionVar -sv polyWarpOutImageFileName (`textFieldGrp -q -text polyWarpNewField`);
+}
+
+global proc int polyWarpSourceImageBrowseCallback(string $fileName, string $fileType)
+{
+    optionVar -sv polyWarpInImageFileName $fileName;
+    if (`textFieldGrp -exists polyWarpSourceField`)
+        textFieldGrp -edit -text $fileName polyWarpSourceField;
+    return 1;
+}
+
+global proc int polyWarpNewImageBrowseCallback(string $fileName, string $fileType)
+{
+    optionVar -sv polyWarpOutImageFileName $fileName;
+    if (`textFieldGrp -exists polyWarpNewField`)
+        textFieldGrp -edit -text $fileName polyWarpNewField;
+    return 1;
+}
+
+global proc polyWarpSourceImageBrowse()
+{
+    string $file = `fileDialog2 -fileMode 1 -caption "Source Image"`;
+    if ($file != "")
+        polyWarpSourceImageBrowseCallback($file, "image");
+}
+
+global proc polyWarpNewImageBrowse()
+{
+    string $file = `fileDialog2 -fileMode 1 -caption "Destination Image"`;
+    if ($file != "")
+        polyWarpNewImageBrowseCallback($file, "image");
+}
+
+global proc polyWarpImageSetup(string $parent, int $forceFactorySettings)
+{
+    _polyWarpDefaults($forceFactorySettings);
+    setParent $parent;
+    if (`columnLayout -exists polyWarpColumn`)
+        deleteUI polyWarpColumn;
+    columnLayout polyWarpColumn;
+        textFieldGrp -label "Source" -text (`optionVar -q polyWarpInImageFileName`)
+            -textChangedCommand "polyWarpSourceImageFileNameCallback" polyWarpSourceField;
+        button -label "Browse Source" -command "polyWarpSourceImageBrowse" polyWarpSourceBrowseButton;
+        textFieldGrp -label "Destination" -text (`optionVar -q polyWarpOutImageFileName`)
+            -textChangedCommand "polyWarpNewImageFileNameCallback" polyWarpNewField;
+        button -label "Browse Destination" -command "polyWarpNewImageBrowse" polyWarpNewBrowseButton;
+        intFieldGrp -numberOfFields 2 -label "Resolution"
+            -value1 (`optionVar -q polyWarpImageXRes`)
+            -value2 (`optionVar -q polyWarpImageYRes`) polyWarpResolution;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep Aspect Ratio"
+            -value1 (`optionVar -q polyWarpImageBilinear`) polyWarpAspect;
+    setParent ..;
+}
+
+global proc polyWarpImageCallback(string $parent, int $doIt)
+{
+    polyWarpSourceImageFileNameCallback();
+    polyWarpNewImageFileNameCallback();
+    if ($doIt)
+        performPolyWarpImage(0);
+}
+
+global proc string performPolyWarpImage(int $option)
+{
+    _polyWarpDefaults(0);
+    string $source = `optionVar -q polyWarpInImageFileName`;
+    string $target = `optionVar -q polyWarpOutImageFileName`;
+    string $result = $target;
+    if (`exists polyWarpImage` && $source != "" && $target != ""
+        && !catch($result = `polyWarpImage -source $source -target $target`))
+        return $result;
+    return $target;
+}

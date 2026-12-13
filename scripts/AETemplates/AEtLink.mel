@@ -1,0 +1,6 @@
+// AEtLink: adds a custom control with its new and replace callbacks.
+
+global proc AEtLink(string $newProc, string $editProc, string $attribute)
+{
+	editorTemplate -callCustom $newProc $editProc $attribute;
+}

@@ -1,0 +1,11 @@
+// Fill the current time region tool sheet from its context.
+
+global proc keyframeRegionCurrentTimeValues(string $context)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon $context "setKeySmall.png" "Current Time";
+    if (`exists toolPropertySelect`)
+        toolPropertySelect "keyframeRegionCurrentTime";
+}

@@ -1,0 +1,11 @@
+// roundCRHistoryAttributes: the Round tool's history block in the property and attribute sheets.
+
+global proc roundCRHistoryAttributes(string $parent, string $node)
+{
+	if ($parent != "")
+		setParent $parent;
+	frameLayout -label "Round History" -collapse false roundHistory_Frame;
+		columnLayout roundHistory_Column;
+		setParent ..;
+	setParent ..;
+}

@@ -1,0 +1,14 @@
+// texturePanelShow: tear off the UV editor and dock the UV toolkit beside it.
+global proc texturePanelShow()
+{
+    string $win = "polyTexturePlacementPanel1Window";
+    string $toolkit = "UVToolkitDockControl";
+    if (`exists "tearOffRestorePanel"`)
+        catchQuiet(`tearOffRestorePanel("UV Editor", "polyTexturePlacementPanel", true)`);
+    if (!`window -exists $win`) return;
+    if (`workspaceControl -q -exists $toolkit` && !`workspaceControl -q -visible $toolkit`)
+        catchQuiet(`workspaceControl -e -visible true $toolkit`);
+    else if (!`workspaceControl -q -exists $toolkit` && `exists "UVToolkitPanel"`)
+        catchQuiet(`UVToolkitPanel`);
+    catchQuiet(`workspaceControl -e -dockToControl $win "right" $toolkit`);
+}

@@ -1,0 +1,16 @@
+// unusedPoses: the poses that no character uses.
+
+global proc string[] unusedPoses()
+{
+	string $unused[];
+	string $poses[] = {};
+	if (`exists pose`)
+		catchQuiet($poses = `pose -query -allPoses`);
+	for ($pose in $poses) {
+		string $characters[] = {};
+		catchQuiet($characters = `clip -query -character $pose`);
+		if (size($characters) == 0)
+			$unused[size($unused)] = $pose;
+	}
+	return $unused;
+}

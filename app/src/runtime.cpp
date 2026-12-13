@@ -9,6 +9,7 @@
 #include "uveditor.h"
 #include "grapheditor.h"
 #include "dopesheet.h"
+#include "traxeditor.h"
 #include "aztek.h"
 #include "feedback.h"
 #include "host.h"
@@ -194,6 +195,7 @@ void MainWindow::build_runtime() {
     r("UsdStats", "Windows", "USD Stats", [this] { show_usd_stats(this); });
     r("AztekFeedback", "Help", "This doesn't feel right!", [this] { open_feedback(this); });
     r("DopeSheetEditor", "Windows", "Dope Sheet", [this] { show_dope_sheet(); });
+    r("TraxEditor", "Windows", "Trax Editor", [this] { show_trax_editor(); });
     r("NodeEditorWindow", "Windows", "Node Editor", [this] { show_node_editor(); });
     r("SetDrivenKeyOptions", "Windows", "Set Driven Key", [this] { show_set_driven_key(); });
     r("UVEditor", "Windows", "UV Editor", [this] { show_uv_editor(); });
@@ -1206,6 +1208,9 @@ void MainWindow::handle_ui_request(const QString& r) {
         QJsonObject o{{"key", key}, {"ctrl", h["ctrl"]}, {"alt", h["alt"]}, {"shift", h["shift"].toBool() || upper_shift}, {"press", named(h["name"].toString())}, {"release", named(h["releaseName"].toString())}};
         set_binding(o);
         save_user_hotkey(o);
+    } else if (name == "TraxFrameAll" || name == "TraxFrameRange" || name == "TraxSelectClip" || name == "TraxHighlightClip" || name == "TraxDeselectAll" || name == "TraxSelectBlend") {
+        show_trax_editor();
+        if (auto* ed = trax_window_->findChild<TraxEditor*>()) ed->handle(name, payload);
     } else if (runtime_.contains(name)) {
         runtime_[name].fn();
     }

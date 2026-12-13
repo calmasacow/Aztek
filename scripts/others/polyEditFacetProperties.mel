@@ -1,0 +1,38 @@
+// polyEditFacetProperties: the shared settings page for the append, split and create facet tools.
+global proc polyEditFacetProperties(string $type, string $ctxCmd)
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) if (`uiTemplate -exists ToolOptionBoxTemplate`) setUITemplate -pushTemplate ToolOptionBoxTemplate;
+    if (`formLayout -exists $type`) deleteUI $type;
+    formLayout $type;
+        frameLayout -label "Description" -collapsable true -collapse false;
+            columnLayout;
+                if ($type == "polyAppend") text -label "Click to add points and close the face.";
+                else if ($type == "polyCreateFacet") text -label "Draw a new face by placing its points.";
+                else text -label "Split faces along the points you place.";
+            setParent ..;
+        setParent ..;
+        frameLayout -label "Settings" -collapsable true -collapse false;
+            columnLayout;
+                intFieldGrp -label "Divisions" -value1 1 -extraLabel "Subdivisions" subdSld;
+                if ($type == "polyAppend")
+                    floatSliderGrp -field true -label "Rotation angle" -min 0 -max 360 -value 0 angSld;
+                else if ($type == "polySplit") {
+                    floatSliderGrp -field true -label "Smoothing angle" -min 0 -max 180 -value 0 smoothingAngleSld;
+                    checkBoxGrp -label "" -label1 "Split only from edges" snapEdgeBox;
+                    checkBoxGrp -label "" -label1 "Use snapping points along the edge" snapMagnetBox;
+                    intFieldGrp -label "Number of points" -extraLabel "Snap to midpoint" magnetSld;
+                    floatSliderGrp -field true -label "Snap tolerance" -min 0 -max 100 snapSld;
+                }
+                if ($type != "polySplit") {
+                    checkBoxGrp -label1 "Planar" planarBox;
+                    checkBoxGrp -label1 "Limit points" limitPoints;
+                    intSliderGrp -field true -label "Limit to" -min 3 -max 100 -enable false maxPointsSlider;
+                    radioButtonGrp -numberOfRadioButtons 3 -label "Texture space"
+                        -label1 "Normalize" -label2 "Unitize" -label3 "None" -select 1 textureBox;
+                }
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

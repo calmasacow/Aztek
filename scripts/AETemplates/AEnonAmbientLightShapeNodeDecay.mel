@@ -1,0 +1,9 @@
+// AEnonAmbientLightShapeNodeDecay: the decay row, hidden on a directional light.
+
+global proc AEnonAmbientLightShapeNodeDecay(string $nodeName)
+{
+	if (`objectType $nodeName` == "directionalLight")
+		AEtHide({"decayRate"});
+	else
+		AEtRows({"decayRate"});
+}

@@ -1,0 +1,15 @@
+// texGetShells: one space-separated UV list per UV shell of each selected mesh.
+global proc string[] texGetShells()
+{
+    string $out[];
+    string $objs[] = `ls -o -sl`;
+    for ($o in $objs) {
+        if (`nodeType $o` != "mesh") continue;
+        int $shells[] = `polyEvaluate -aus $o`;
+        for ($s in $shells) {
+            string $uvs[] = `polyEvaluate -uis $s $o`;
+            if (size($uvs) > 0) $out[size($out)] = stringArrayToString($uvs, " ");
+        }
+    }
+    return $out;
+}

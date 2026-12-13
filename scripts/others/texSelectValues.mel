@@ -1,0 +1,6 @@
+// texSelectValues: select the Select UV tool's settings in the tool settings window.
+global proc texSelectValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "texSelect.xpm", "texSelectTool")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("texSelect")`);
+}
