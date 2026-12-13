@@ -165,6 +165,7 @@ proc performAimConstraint_optionBox()
         aimConstraintSkipAll;
     checkBoxGrp -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
         -onCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|aimConstraintSkipAll")
+        -offCommand ("checkBoxGrp -edit -value1 0 " + $parent + "|aimConstraintSkipAll")
         aimConstraintSkip;
     floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 aimConstraintWeight;
 

@@ -50,6 +50,16 @@ fn aim_normal_and_tangent_constraint_procedures() {
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(true));
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(true));
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkip;"), json!(false));
+    // Replay the control's off callback with Y and Z still selected.
+    ok(&mut c, "checkBoxGrp -e -v1 0 -v2 1 -v3 1 aimConstraintSkip;");
+    let off = ok(&mut c, "checkBoxGrp -q -offCommand aimConstraintSkip;");
+    ok(&mut c, off.as_str().expect("axis off command"));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(false));
+    ok(&mut c, "aimConstraintCallback aimConstraintOptions 0;");
+    for (axis, skip) in [("X", 1), ("Y", 0), ("Z", 0)] {
+        assert_eq!(ok(&mut c, &format!("optionVar -q aimConstraintSkip{axis};")), json!(skip));
+    }
+    ok(&mut c, "performAimConstraint 3;");
     ok(&mut c, "optionMenuGrp -e -sl 2 aimConstraintWorldUpType; aimConstraintEnabling aimConstraintOptions;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(false));
     assert_eq!(ok(&mut c, "textFieldGrp -q -en aimConstraintWorldUpObject;"), json!(true));
