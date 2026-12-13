@@ -1,0 +1,25 @@
+// Attribute Editor settings for scaleConstraint.
+
+global proc AEenableRestScaleCallback(string $nodeName)
+{
+    int $enableRestPosition = 0;
+    if (`objExists ($nodeName + ".enableRestPosition")`)
+        $enableRestPosition = `getAttr ($nodeName + ".enableRestPosition")`;
+    editorTemplate -dimControl $nodeName "restScale" (!$enableRestPosition);
+}
+
+global proc AEscaleConstraintTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Scale constraint" -collapse 0;
+    AEtRows({"lockOutput", "offset", "constraintScale"});
+    editorTemplate -addControl "enableRestPosition" "AEenableRestScaleCallback";
+    editorTemplate -addControl "restScale";
+    editorTemplate -endLayout;
+    AEtHide({"constraintParentInverseMatrix", "target"});
+    AEenableRestScaleCallback($nodeName);
+    AEtransformMain($nodeName);
+    AEtransformNoScroll($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

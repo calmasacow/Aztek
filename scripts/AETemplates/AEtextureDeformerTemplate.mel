@@ -1,0 +1,30 @@
+// Attribute Editor settings for textureDeformer.
+
+global proc switchTextureDeformerVectorModeUI(string $nodeName)
+{
+    int $direction = 0;
+    if (`objExists ($nodeName + ".direction")`)
+        $direction = `getAttr ($nodeName + ".direction")`;
+    editorTemplate -dimControl $nodeName "strength" ($direction == 2);
+    editorTemplate -dimControl $nodeName "offset" ($direction == 2);
+    for ($field in {"vectorStrength", "vectorOffset", "vectorSpace"})
+        editorTemplate -dimControl $nodeName $field ($direction != 2);
+}
+
+global proc AEtextureDeformerTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Texture coordinates" -collapse 0;
+    editorTemplate -addControl "pointSpace";
+    editorTemplate -addControl "direction" "switchTextureDeformerVectorModeUI";
+    AEtRows({"vectorSpace", "texture"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Displacement" -collapse 0;
+    AEtRows({"strength", "offset", "vectorStrength", "vectorOffset"});
+    editorTemplate -endLayout;
+    AEtHide({"startPosition", "extendedEnd", "handleVisibility", "handleMatrix"});
+    switchTextureDeformerVectorModeUI($nodeName);
+    AEweightGeometryFilterTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

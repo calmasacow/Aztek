@@ -1456,3 +1456,5 @@ the script uses it.
 - doHelpMenuItems, updateHelpMenuItems: the menu is filled with the documented rows, using a run-time command when the host has it and an English label and showHelp command otherwise; doContextHelpProc is called only when it is present, and the what's-new check box is refreshed wherever its name is.
 - doImportCacheArgList, importCacheFile: there is no cache attach command, so the browser request and the geometry are kept in option variables and doImportCacheFile does what it can; importCacheFile returns 1 when that procedure is there.
 - doImportClipArgList, clipEditorImportClip: the file is imported rather than referenced into a temporary namespace, the clips are copied onto the character with clip -copy and clip -paste, and the track and group choices are applied through clipSchedule; renaming a pasted clip after the file is not done.
+- 13/12/2026: AEsoftModHandleWtNodeNew and AEsoftModHandleWtNodeReplace use the deformer query when the
+  handle has no weightedNode plug. The editor resolves the deformer before the first edit disconnects the handle.

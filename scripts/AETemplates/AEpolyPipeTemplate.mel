@@ -1,0 +1,27 @@
+// Attribute Editor settings for polyPipe.
+
+global proc AEpolyPipeEnableRoundCap(string $nodeName)
+{
+    int $roundCap = 0;
+    if (`objExists ($nodeName + ".roundCap")`)
+        $roundCap = `getAttr ($nodeName + ".roundCap")`;
+    editorTemplate -dimControl $nodeName "roundCapHeightCompensation" (!$roundCap);
+}
+
+global proc AEpolyPipeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Pipe dimensions" -collapse 0;
+    AEtRows({"radius", "height", "thickness", "heightBaseline"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Pipe construction" -collapse 0;
+    AEtRows({"subdivisionsAxis", "subdivisionsHeight", "subdivisionsCaps"});
+    editorTemplate -addControl "roundCap" "AEpolyPipeEnableRoundCap";
+    AEtRows({"roundCapHeightCompensation", "createUVs"});
+    editorTemplate -endLayout;
+    editorTemplate -suppress "texture";
+    AEpolyPipeEnableRoundCap($nodeName);
+    AEpolyPrimitiveTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

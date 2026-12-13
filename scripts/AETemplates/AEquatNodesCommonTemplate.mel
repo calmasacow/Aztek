@@ -1,0 +1,14 @@
+// Shared quaternion input and output rows.
+
+global proc quatUnaryTemplate()
+{
+    AEtRows({"inputQuat", "outputQuat"});
+}
+
+global proc quatBinaryTemplate()
+{
+    editorTemplate -suppress "input1QuatWDEPRECATED";
+    editorTemplate -label "First quaternion" -addControl "input1Quat";
+    editorTemplate -label "Second quaternion" -addControl "input2Quat";
+    editorTemplate -addControl "outputQuat";
+}

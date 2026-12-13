@@ -1,0 +1,78 @@
+// Resolve short and full paths before interpreting the last tab as a preferred node.
+
+global proc int AEisLastNodeDuplicated(string $inputArray[])
+{
+    int $last = size($inputArray) - 1;
+    if ($last < 1 || $inputArray[$last] == "")
+        return 0;
+    string $wanted[] = `ls -long $inputArray[$last]`;
+    if (!size($wanted))
+        return 0;
+    for ($index = 0; $index < $last; $index++) {
+        if ($inputArray[$index] == "")
+            continue;
+        string $resolved[] = `ls -long $inputArray[$index]`;
+        if (size($resolved) && $resolved[0] == $wanted[0])
+            return 1;
+    }
+    return 0;
+}
+
+// A shape-specific page can nominate its own tab by repeating it at the end.
+global proc string[] AEtransformRelated(string $nodeName)
+{
+    string $shapes[] = `listRelatives -shapes -fullPath $nodeName`;
+    string $tabs[] = $shapes;
+    string $focus = "";
+    string $sources[] = `defaultNavigation -relatedNodes -destination $nodeName`;
+    for ($source in $sources) {
+        if (`nodeType $source` == "reference") {
+            string $members[] = `referenceQuery -nodes -dagPath $source`;
+            string $groups[] = `ls -type "container" $members`;
+            if (size($groups) == 1) {
+                $focus = $groups[0];
+                $tabs[size($tabs)] = $focus;
+            }
+        }
+        $tabs[size($tabs)] = $source;
+    }
+    if (`optionVar -exists AEmaxRelatedTabs`) {
+        int $limit = `optionVar -q AEmaxRelatedTabs`;
+        if (size($tabs) > 10 && size($tabs) > $limit)
+            return $tabs;
+    }
+    for ($shape in $shapes) {
+        string $kind = `nodeType $shape`;
+        string $handler = "AE" + $kind + "Related";
+        string $extra[];
+        if (!`exists $handler`) {
+            $extra = `defaultNavigation -relatedNodes -destination $shape`;
+            string $working = `defaultNavigation -defaultWorkingNode -destination $shape`;
+            string $full[] = `ls -long $working`;
+            if ($focus == "" || $full[0] != $shape) {
+                $focus = $working;
+                $extra[size($extra)] = $focus;
+            }
+        } else {
+            $extra = eval($handler + " \"" + $shape + "\";");
+            if (AEisLastNodeDuplicated($extra)) {
+                string $candidate = $extra[size($extra) - 1];
+                string $type = `nodeType $candidate`;
+                int $hidden = 0;
+                if (`objExists ($candidate + ".intermediateObject")`)
+                    $hidden = `getAttr ($candidate + ".intermediateObject")`;
+                if (!$hidden || $type == "nCloth" || $type == "nRigid")
+                    $focus = $candidate;
+            }
+        }
+        for ($tab in $extra)
+            $tabs[size($tabs)] = $tab;
+    }
+    if ($focus == "")
+        $focus = $nodeName;
+    $tabs[size($tabs)] = $focus;
+    string $chosenType = `nodeType $focus`;
+    if ($chosenType == "nRigid" || $chosenType == "nCloth" || $chosenType == "dynamicConstraint")
+        setTabMarker("transform", "");
+    return $tabs;
+}

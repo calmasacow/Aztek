@@ -1,0 +1,25 @@
+// Attribute Editor settings for polySubdFace.
+
+global proc checkSubdTemplateEnable(string $nodeName)
+{
+    int $subdMethod = 0;
+    if (`objExists ($nodeName + ".subdMethod")`)
+        $subdMethod = `getAttr ($nodeName + ".subdMethod")`;
+    editorTemplate -dimControl $nodeName "divisionsU" ($subdMethod == 0);
+    editorTemplate -dimControl $nodeName "divisionsV" ($subdMethod == 0);
+    editorTemplate -dimControl $nodeName "divisions" ($subdMethod != 0);
+    editorTemplate -dimControl $nodeName "mode" ($subdMethod != 0);
+}
+
+global proc AEpolySubdFaceTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Face subdivisions" -collapse 0;
+    editorTemplate -addControl "subdMethod" "checkSubdTemplateEnable";
+    AEtRows({"divisions", "mode", "divisionsU", "divisionsV"});
+    editorTemplate -endLayout;
+    checkSubdTemplateEnable($nodeName);
+    AEpolyModifierInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
