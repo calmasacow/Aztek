@@ -1,0 +1,12 @@
+// AEreflectTemplate: Attribute Editor page.
+global proc AEreflectTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Specular Shading";
+if (`exists AEreflectCommon`) AEreflectCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEreflectCommon`) AEreflectCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,99 @@
+// findMenuItem: search every main window menu for a label and list its path.
+global string $gSearchLastString = "";
+
+proc int menuInMenuSet(string $menuSet, string $menu)
+{
+    string $menus[] = `menuSet -q -menuArray $menuSet`;
+    return stringArrayContains($menu, $menus);
+}
+
+global proc string getMenuSetPrefix(string $menu)
+{
+    string $sets[] = `menuSet -allMenuSets`;
+    for ($set in $sets) {
+        if (!menuInMenuSet($set, $menu)) continue;
+        if ($set == "commonMenuSet") return "";
+        return ("[" + `menuSet -q -label $set` + "] ");
+    }
+    return "";
+}
+
+global proc int searchOneMenu(string $rootMenu, string $thisMenu, string $searchString, string $path)
+{
+    global string $gMainWindow;
+    if ($gMainWindow != "") setParent $gMainWindow;
+    int $count = 0;
+    catchQuiet($count = `menu -q -numberOfItems $thisMenu`);
+    if ($count == 0) return 0;
+    string $items[] = `menu -q -itemArray $thisMenu`;
+    setParent -menu $thisMenu;
+    int $found = 0;
+    for ($item in $items) {
+        int $separator = 0;
+        catchQuiet($separator = `menuItem -q -divider $item`);
+        if ($separator) continue;
+        string $label = "";
+        catchQuiet($label = `menuItem -q -label $item`);
+        string $test = `checkBox -q -value searchCaseSensitive` ? $label : tolower($label);
+        $test = substituteAllString($test, ".", "");
+        if (`gmatch $test $searchString`) {
+            string $prefix = `startsWith($path, "[") ? "" : getMenuSetPrefix($rootMenu)`;
+            if (`scrollField -exists searchResultsTextField`)
+                catchQuiet(`scrollField -e -insertText ($prefix + $path + $label + "\n") searchResultsTextField`);
+            $found = 1;
+        }
+        int $sub = 0;
+        catchQuiet($sub = `menuItem -q -subMenu $item`);
+        if ($sub && searchOneMenu($rootMenu, $item, $searchString, ($path + $label + "->"))) $found = 1;
+        setParent -menu ..;
+    }
+    return $found;
+}
+
+global proc int oldMenuSearch(string $searchString)
+{
+    return 0;
+}
+
+global proc searchAllMenus(string $searchStringArg)
+{
+    if ($searchStringArg == "") {
+        if (`scrollField -exists searchResultsTextField`)
+            catchQuiet(`scrollField -e -text "Enter a search string." searchResultsTextField`);
+        return;
+    }
+    if (`scrollField -exists searchResultsTextField`) catchQuiet(`scrollField -e -clear searchResultsTextField`);
+    int $case = 0;
+    catchQuiet($case = `checkBox -q -value searchCaseSensitive`);
+    string $search = $case ? $searchStringArg : tolower($searchStringArg);
+    $search = "*" + $search + "*";
+    global string $gSearchLastString;
+    $gSearchLastString = $searchStringArg;
+    global string $gMainWindow;
+    string $menus[];
+    catchQuiet($menus = `window -q -menuArray $gMainWindow`);
+    int $found = 0;
+    for ($menu in $menus) {
+        if (!`menu -exists $menu`) continue;
+        string $label = "";
+        catchQuiet($label = `menu -q -label $menu`);
+        if (`match "Hotbox" $label` == "Hotbox") continue;
+        if (searchOneMenu($menu, $menu, $search, ($label + "->"))) $found = 1;
+    }
+    if ($found && `exists "oldMenuSearch"`) catchQuiet(`oldMenuSearch($searchStringArg)`);
+}
+
+global proc findMenuItem()
+{
+    global string $gSearchLastString;
+    if (`window -exists menuSearchWindow`) { showWindow menuSearchWindow; return; }
+    window -title "Find Menu Item" -width 435 -height 250 menuSearchWindow;
+    formLayout searchForm;
+        text -label "Enter a search string:" searchDirections;
+        textField -changeCommand "searchAllMenus(`textField -q -text searchStringField`)" searchStringField;
+        checkBox -label "Case sensitive" -value false searchCaseSensitive;
+        scrollField -editable false -height 250 searchResultsTextField;
+        button -label "Close" -command "window -e -visible false menuSearchWindow" searchCloseButton;
+    setParent ..;
+    showWindow menuSearchWindow;
+}

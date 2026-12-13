@@ -1,0 +1,38 @@
+// gameVertexUnrealCreateUI: the Game Vertex Unreal tangent-mode controls in the Display options.
+
+global proc gameVertexUnrealInitOptVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Display.Heads Up Display.Game Vertex Unreal"
+        -iv gameVertexUnrealTangentMode 3;
+}
+
+global proc string[] gameVertexUnrealAssembleCmd()
+{
+    string $flags[];
+    $flags[0] = "-utm " + (`optionVar -query gameVertexUnrealTangentMode` - 1);
+    return $flags;
+}
+
+global proc gameVertexUnrealSetup()
+{
+    if (`radioButtonGrp -exists gameVertexUnrealTangentMode`)
+        radioButtonGrp -edit -select `optionVar -query gameVertexUnrealTangentMode` gameVertexUnrealTangentMode;
+}
+
+global proc gameVertexUnrealCallback()
+{
+    if (`radioButtonGrp -exists gameVertexUnrealTangentMode`)
+        optionVar -intValue gameVertexUnrealTangentMode `radioButtonGrp -query -select gameVertexUnrealTangentMode`;
+}
+
+global proc gameVertexUnrealCreateUI()
+{
+    radioButtonGrp -label "Unreal tangent mode" -numberOfRadioButtons 3
+        -labelArray3 "None" "Maya" "Mikk" -select 3 gameVertexUnrealTangentMode;
+}
+
+global proc gameVertexUnrealDeleteUI()
+{
+    if (`radioButtonGrp -exists gameVertexUnrealTangentMode`)
+        deleteUI gameVertexUnrealTangentMode;
+}

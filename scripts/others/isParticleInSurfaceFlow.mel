@@ -1,0 +1,10 @@
+// Whether a particle belongs to a surface-flow system.
+
+global proc int isParticleInSurfaceFlow(string $object, string $particle)
+{
+    if (`exists main_isParticleInSurfaceFlow`)
+        return `main_isParticleInSurfaceFlow $object $particle`;
+    if (!`objExists $particle`)
+        return 0;
+    return `attributeQuery -exists -node $particle surfaceFlow`;
+}

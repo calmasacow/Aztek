@@ -1,0 +1,258 @@
+// artAttrSkinProperties: the Skin Paint Weights tool settings page. The page is laid out directly; the influence
+// tree, the colour ramp and the shared Artisan frames are used when this build has them.
+
+proc artSkinPaintEmptyItem()
+{
+	columnLayout;
+	setParent ..;
+}
+
+// The brushes and values shared by the skin paint tool: mode, operation, profile, weight type, opacity and value.
+global proc artAttrCreateSkinPaintWeightsProperties()
+{
+	columnLayout artAttrSkinWeightColumn;
+
+	radioButtonGrp -numberOfRadioButtons 3 -columnWidth 2 65 -columnWidth 3 65
+		-label "Paint mode" -label1 "Paint" -label2 "Select" -label3 "Paint Select"
+		artAttrSkinPaintModeRadioButton;
+
+	radioButtonGrp -numberOfRadioButtons 3 -columnWidth 2 65 -columnWidth 3 65
+		-label "Select mode" -label1 "Add" -label2 "Remove" -label3 "Toggle"
+		artAttrSkinPaintSelectModeRadioButton;
+
+	rowColumnLayout -numberOfColumns 3 -columnWidth 1 130 -columnWidth 2 180 -columnWidth 3 30;
+		artSkinPaintEmptyItem();
+		button -label "Select geometry" artSkinSelectGeometry;
+		artSkinPaintEmptyItem();
+	setParent ..;
+
+	radioButtonGrp -numberOfRadioButtons 2 -columnWidth 2 132
+		-label "Paint operation" -label1 "Replace" -label2 "Add"
+		artAttrOperRadioButton0;
+	radioButtonGrp -shareCollection artAttrOperRadioButton0 -numberOfRadioButtons 2 -columnWidth 2 132
+		-label "" -label1 "Scale" -label2 "Smooth"
+		artAttrOperRadioButton1;
+
+	rowColumnLayout -numberOfColumns 7 -columnWidth 1 130 -columnWidth 2 35 -columnWidth 3 35
+		-columnWidth 4 35 -columnWidth 5 35 -columnWidth 6 35 -columnSpacing 6 10
+		-columnWidth 7 26 -columnSpacing 7 10;
+		text -align "right" -label "Profile" profileText;
+		symbolCheckBox -width 35 -height 36 -image "circleGaus.png" spGaussianChBx;
+		symbolCheckBox -width 35 -height 36 -image "circlePoly.png" spPolyBrushChBx;
+		symbolCheckBox -width 35 -height 36 -image "circleSolid.png" spSolidChBx;
+		symbolCheckBox -width 35 -height 36 -image "rect.png" spRectBrushChBx;
+		symbolCheckBox -width 35 -height 36 -image "file.png" artFileBrushChBx;
+		symbolButton -image "navButtonBrowse.png" -width 26 -height 26 spShapeButton;
+	setParent ..;
+
+	separator -height 5 -style "none";
+
+	optionMenuGrp -label "Weight type" artAttrSkinWeightType;
+		menuItem -label "Skin weight";
+		menuItem -label "DQ blend weight";
+	optionMenuGrp -label "Normalization" artAttrSkinNormalizationMode;
+		menuItem -label "Off";
+		menuItem -label "Interactive";
+		menuItem -label "Post";
+
+	separator -height 5 -style "none";
+
+	rowColumnLayout -numberOfColumns 2 -columnWidth 1 320 -columnWidth 2 20;
+		floatSliderGrp -field true -label "Opacity" -columnWidth 3 100 -precision 4
+			-minValue 0.0 -maxValue 1.0 -step 0.05 opacitySlider;
+		artSkinPaintEmptyItem();
+	setParent ..;
+
+	rowColumnLayout -numberOfColumns 2 -columnWidth 1 320 -columnWidth 2 20;
+		floatSliderGrp -field true -label "Value" -columnWidth 3 100 -precision 4
+			-minValue 0.0 -maxValue 1.0 -value 1.0 -step 0.05 artAttrValueSlider;
+		symbolButton -image "eyeDropper.png" artAttrValuePick;
+	setParent ..;
+
+	floatFieldGrp -label "Min and max value" -numberOfFields 2 -precision 4
+		-value1 0.0 -value2 1.0 artAttrMinMaxValue;
+
+	separator -height 3 -noBackground true -style "none";
+
+	rowColumnLayout -numberOfColumns 3 -columnWidth 1 130 -columnWidth 2 180 -columnWidth 3 30;
+		artSkinPaintEmptyItem();
+		button -label "Flood selected" artAttrFloodButton;
+		artSkinPaintEmptyItem();
+	setParent ..;
+
+	separator -height 3 -noBackground true -style "none";
+	setParent ..;
+}
+
+// The influence section: the shared influence tree plus its copy, paste, hammer, move, show and selection buttons.
+proc artSkinCreateOperFrame(string $parent, string $currTool)
+{
+	setParent $parent;
+	string $layout = `formLayout`;
+	global string $gArtSkinInfluencesList;
+	$gArtSkinInfluencesList = "";
+	if (!`exists skinClusterInflBuildList`) source skinClusterInflMenu;
+	if (`exists skinClusterInflBuildList`)
+		catchQuiet($gArtSkinInfluencesList = `skinClusterInflBuildList 100 200 "artAttrSkinJointMenuRebuild artAttrSkinPaintCtx"`);
+
+	separator -height 5 -noBackground true -style "none";
+
+	rowColumnLayout -numberOfColumns 8 -columnWidth 1 80 -columnWidth 2 30 -columnWidth 3 30
+		-columnWidth 4 30 -columnWidth 5 30 -columnWidth 6 30 -columnWidth 7 80 -columnWidth 8 30
+		-columnAttach 7 "right" 0;
+		artSkinPaintEmptyItem();
+		symbolButton -image "skinWeightCopy.png" -width 20 -height 20 artAttrSkinWeightCopyButton;
+		symbolButton -image "skinWeightPaste.png" -width 20 -height 20 artAttrSkinWeightPasteButton;
+		symbolButton -image "weightHammer.png" -width 20 -height 20 artAttrHammerButton;
+		symbolButton -image "moveVertexWeights.png" -width 20 -height 20 artAttrMoveInfluenceButton;
+		symbolButton -image "showInfluence.png" -width 20 -height 20 artAttrShowInfluenceButton;
+		symbolButton -image "revealSelected.png" -width 20 -height 20 artSkinRevealSelectedButton;
+		symbolButton -image "invertSelection.png" -width 20 -height 20 artSkinInvertSelection;
+		artSkinPaintEmptyItem();
+	setParent ..;
+	setParent ..;
+}
+
+global proc artAttrSkinProperties()
+{
+	source "artisanProperties.mel";
+	source "artisanCallback.mel";
+	source "artAttrProperties.mel";
+	source "artAttrSkinCallback.mel";
+	source "artisanRampCallback.mel";
+
+	if (`softSelect -query -softSelectEnabled`)
+		softSelect -edit -softSelectEnabled false;
+
+	if (!`optionVar -exists sortSkinPaintList`)
+		optionVar -intValue sortSkinPaintList 2;
+
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+
+	optionVar -init false -category "artAttrSkinContext Tool"
+		-intValue skinCtxClustersCollapsed 1
+		-intValue skinCtxInfluencesCollapsed 0
+		-intValue skinCtxBrushCollapsed 0
+		-intValue skinCtxGradientCollapsed 0
+		-intValue skinCtxVisualizationCollapsed 0
+		-intValue skinCtxNumericVisualizationCollapsed 0
+		-intValue skinCtxStrokeCollapsed 1
+		-intValue skinCtxPressureCollapsed 1
+		-intValue skinCtxDisplayCollapsed 1;
+
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+
+	columnLayout -adjustableColumn true artAttrSkin;
+
+	frameLayout -label "Skin cluster" -collapsable true
+		-collapse (`optionVar -query skinCtxClustersCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxClustersCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxClustersCollapsed 1"
+		artAttrSkinClusterFrame;
+		global string $gArtSkinClusterList;
+		$gArtSkinClusterList = "";
+		if (!`exists skinClusterBuildList`) source skinClusterInflMenu;
+		if (`exists skinClusterBuildList`)
+			catchQuiet($gArtSkinClusterList = `skinClusterBuildList 100 64`);
+		setParent ..;
+
+	frameLayout -label "Influences" -collapsable true
+		-collapse (`optionVar -query skinCtxInfluencesCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxInfluencesCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxInfluencesCollapsed 1"
+		artAttrSkinInfluenceFrame;
+		artSkinCreateOperFrame(`setParent -query`, $currTool);
+		setParent ..;
+
+	frameLayout -label "Brush" -collapsable true
+		-collapse (`optionVar -query skinCtxBrushCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxBrushCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxBrushCollapsed 1"
+		artAttrSkinBrushFrame;
+		catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+		setParent artAttrSkinBrushFrame;
+		artAttrCreateSkinPaintWeightsProperties();
+		catchQuiet(`setUITemplate -popTemplate`);
+		setParent ..;
+
+	frameLayout -label "Visualization" -collapsable true
+		-collapse (`optionVar -query skinCtxVisualizationCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxVisualizationCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxVisualizationCollapsed 1"
+		artVisualizationFrame;
+
+		frameLayout -label "Geometry colour" -collapsable true
+			-collapse (`optionVar -query skinCtxGradientCollapsed`)
+			-expandCommand "optionVar -intValue skinCtxGradientCollapsed 0"
+			-collapseCommand "optionVar -intValue skinCtxGradientCollapsed 1"
+			artGradientFrame;
+			catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+			setParent artGradientFrame;
+			if (`exists artisanCreateRamp`)
+				catchQuiet(`artisanCreateRamp "artGradientFrame" 1`);
+			catchQuiet(`setUITemplate -popTemplate`);
+			setParent ..;
+
+		frameLayout -label "Numeric weight display" -collapsable true
+			-collapse (`optionVar -query skinCtxNumericVisualizationCollapsed`)
+			-expandCommand "optionVar -intValue skinCtxNumericVisualizationCollapsed 0"
+			-collapseCommand "optionVar -intValue skinCtxNumericVisualizationCollapsed 1"
+			artWeightNumVisFrame;
+			catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+			setParent artWeightNumVisFrame;
+			if (`exists artAttrCreateNumericWeightProperties`)
+				catchQuiet(`artAttrCreateNumericWeightProperties "artWeightNumVisFrame"`);
+			catchQuiet(`setUITemplate -popTemplate`);
+			setParent ..;
+		setParent ..;
+
+	frameLayout -label "Stroke" -collapsable true
+		-collapse (`optionVar -query skinCtxStrokeCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxStrokeCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxStrokeCollapsed 1"
+		artAttrSkinStrokeFrame;
+		columnLayout -adjustableColumn true;
+			floatSliderGrp -field true -label "Upper radius" -precision 4 -minValue 0.0 -maxValue 50.0
+				-fieldMaxValue 500.0 -step 0.05 -columnWidth 1 130 -columnWidth 2 65 upperRadiusSlider;
+			floatSliderGrp -field true -label "Lower radius" -precision 4 -minValue 0.0 -maxValue 50.0
+				-fieldMaxValue 500.0 -step 0.05 -columnWidth 1 130 -columnWidth 2 65 lowerRadiusSlider;
+		setParent ..;
+		if (`exists artisanCreateStrokeFrame`)
+			catchQuiet(`artisanCreateStrokeFrame "artAttrSkinStrokeFrame" $currTool`);
+		setParent ..;
+
+	frameLayout -label "Stylus pressure" -collapsable true
+		-collapse (`optionVar -query skinCtxPressureCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxPressureCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxPressureCollapsed 1"
+		artAttrSkinPressureFrame;
+		if (`exists artisanCreatePressureFrame`)
+			catchQuiet(`artisanCreatePressureFrame "artAttrSkinPressureFrame" $currTool`);
+		setParent ..;
+
+	frameLayout -label "Display" -collapsable true
+		-collapse (`optionVar -query skinCtxDisplayCollapsed`)
+		-expandCommand "optionVar -intValue skinCtxDisplayCollapsed 0"
+		-collapseCommand "optionVar -intValue skinCtxDisplayCollapsed 1"
+		artAttrSkinDisplayFrame;
+		if (`exists artisanCreateDisplayFrame`)
+			catchQuiet(`artisanCreateDisplayFrame "artAttrSkinDisplayFrame" $currTool`);
+		setParent ..;
+
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+
+	global string $gArtSkinInfluencesList;
+	if (`exists artAttrSkinJointMenu`)
+		catchQuiet(`artAttrSkinJointMenu $gArtSkinInfluencesList "artAttrSkinPaintCtx"`);
+	if (`exists artAttrSkinCallback`)
+		catchQuiet(`artAttrSkinCallback "artAttrSkinPaintCtx"`);
+}

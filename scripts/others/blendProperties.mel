@@ -1,0 +1,14 @@
+// Settings for the free-form blend tool.
+
+global proc blendProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout blendTool;
+        floatSliderGrp -label "Position" -min 0.0 -max 1.0 -value 0.5 blendPositionSlider;
+        checkBoxGrp -numberOfCheckBoxes 2 -label1 "Auto Direction" -label2 "Flip"
+            blendToolChecks;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

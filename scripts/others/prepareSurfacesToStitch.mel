@@ -1,0 +1,77 @@
+// prepareSurfacesToStitch: puts a stitch node in front of each selected NURBS surface so a later stitch can
+// join them.
+
+proc int stitchNeedsPreparing(string $surface)
+{
+	string $history[] = `listHistory $surface`;
+	for ($i = 1; $i < size($history); $i++) {
+		string $type = `nodeType $history[$i]`;
+		if ($type == "stitchSrf")
+			return 0;
+		if ($type == "nurbsSurface")
+			break;
+	}
+	return 1;
+}
+
+proc prepareSurfaceToStitch(string $given)
+{
+	string $parent = "";
+	string $surface = "";
+	if (`nodeType $given` == "nurbsSurface") {
+		string $parents[] = `listRelatives -parent $given`;
+		if (size($parents) > 0)
+			$parent = $parents[0];
+		$surface = $given;
+	} else {
+		$parent = $given;
+		string $shapes[] = `listRelatives -shapes $given`;
+		for ($shape in $shapes)
+			if (`nodeType $shape` == "nurbsSurface" && !`getAttr ($shape + ".intermediateObject")`) {
+				$surface = $shape;
+				break;
+			}
+	}
+	if ($parent == "" || $surface == "") {
+		warning ("The object " + $given + " cannot be prepared for stitching.");
+		return;
+	}
+	if (!stitchNeedsPreparing($surface)) {
+		warning ("The surface " + $surface + " already has a stitch node.");
+		return;
+	}
+	string $stitch = "";
+	if (catch($stitch = `createNode stitchSrf`)) {
+		error "The stitch node could not be made.";
+		return;
+	}
+	setAttr ($surface + ".intermediateObject") true;
+	string $original = `rename $surface ($surface + "Original")`;
+	string $newSurface = `createNode nurbsSurface -name $surface -parent $parent`;
+	string $shaders[] = `listConnections ($original + ".instObjGroups")`;
+	if (size($shaders) > 0)
+		catchQuiet(`connectAttr -nextAvailable ($newSurface + ".instObjGroups") ($shaders[0] + ".dagSetMembers")`);
+	int $failed = 0;
+	if (catch(`connectAttr ($original + ".worldSpace[0]") ($stitch + ".inputSurface")`))
+		$failed = 1;
+	if (catch(`connectAttr ($stitch + ".outputSurface") ($newSurface + ".create")`))
+		$failed = 1;
+	if ($failed) {
+		delete $newSurface;
+		delete $stitch;
+		rename $original $surface;
+	}
+}
+
+global proc int prepareSurfacesToStitch()
+{
+	string $selected[] = `ls -selection`;
+	string $surfaces[] = `filterExpand -expand true -selectionMask 10 $selected`;
+	if (size($surfaces) == 0) {
+		error "Select the NURBS surfaces to prepare for stitching.";
+		return 0;
+	}
+	for ($surface in $surfaces)
+		prepareSurfaceToStitch($surface);
+	return 1;
+}

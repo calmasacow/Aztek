@@ -1,0 +1,15 @@
+// doClearFBIKKeysArgList: clears the Humanoid IK keys of one kind from the time slider.
+global proc doClearFBIKKeysArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doClearFBIKKeysArgList takes the key kind first.";
+        return;
+    }
+    string $kind = $args[0];
+    if (`exists loadFullBodyIKFunctions`)
+        catchQuiet(`loadFullBodyIKFunctions`);
+    if (`exists clearFBIKKeyFromTimeSlider`)
+        catchQuiet(`clearFBIKKeyFromTimeSlider $kind`);
+    else
+        warning "The Humanoid IK key clearing is not available.";
+}

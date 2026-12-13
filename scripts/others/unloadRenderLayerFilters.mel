@@ -1,0 +1,20 @@
+// unloadRenderLayerFilters: removes the render setup outliner filters when the plug-in is unloaded.
+
+global proc unloadRenderLayerFilters()
+{
+	global string $gDefaultNotInRenderLayersFilter;
+	global string $gDefaultInRenderLayersFilter;
+	global string $gDefaultNotInSelectedRenderLayersFilter;
+	global string $gDefaultInSelectedRenderLayersFilter;
+	int $batch = 0;
+	catchQuiet($batch = `about -batch`);
+	if ($batch)
+		return;
+	if (!`exists deleteCustomOutlinerFilter`)
+		return;
+	string $filters[] = { $gDefaultNotInRenderLayersFilter, $gDefaultInRenderLayersFilter,
+		$gDefaultNotInSelectedRenderLayersFilter, $gDefaultInSelectedRenderLayersFilter };
+	for ($filter in $filters)
+		if ($filter != "")
+			catchQuiet(`deleteCustomOutlinerFilter $filter`);
+}

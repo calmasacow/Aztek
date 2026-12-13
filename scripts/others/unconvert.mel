@@ -1,0 +1,8 @@
+// unconvert: turns a file name into the native path form.
+
+global proc string unconvert(string $file)
+{
+	if (`exists toNativePath`)
+		return toNativePath($file);
+	return $file;
+}

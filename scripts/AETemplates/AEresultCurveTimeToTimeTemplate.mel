@@ -1,0 +1,15 @@
+// AEresultCurveTimeToTimeTemplate: Attribute Editor page.
+global proc AEresultCurveTimeToTimeTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Result Curve Time To Time Attribut" -collapse 0;
+string $controls1[] = {"input", "inputResult"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+if (`exists AEresultCurveCommon`) AEresultCurveCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEresultCurveInclude`) AEresultCurveInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

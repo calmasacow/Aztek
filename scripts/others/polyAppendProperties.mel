@@ -1,0 +1,5 @@
+// polyAppendProperties: the append tool's settings page.
+global proc polyAppendProperties()
+{
+    if (`exists "polyEditFacetProperties"`) polyEditFacetProperties("polyAppend", "polyAppendCtx");
+}

@@ -1,0 +1,11 @@
+// defaultMayaRenderer: the renderer a new scene renders with. This host renders with Harold.
+global proc string defaultMayaRenderer()
+{
+    optionVar -intValue "defaultMayaRenderer_built" 1;
+    string $renderer = "harold";
+    string $stored = "";
+    catchQuiet($stored = `optionVar -query defaultRenderer`);
+    if ($stored != "" && $stored != "0")
+        $renderer = $stored;
+    return $renderer;
+}

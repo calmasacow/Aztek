@@ -1,0 +1,9 @@
+// createRampFromSurface: builds the ramp texture the surface sampling fills, and returns its name.
+global proc string createRampFromSurface(string $surface, int $width, int $height, int $hideRamps)
+{
+    optionVar -intValue "createRampFromSurface_built" 1;
+    optionVar -stringValue "createRampFromSurface_surface" $surface;
+    catchQuiet(`delete __rampResult`);
+    catchQuiet(`createNode ramp -n __rampResult`);
+    return "__rampResult";
+}

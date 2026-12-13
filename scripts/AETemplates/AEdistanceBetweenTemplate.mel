@@ -1,0 +1,18 @@
+// AEdistanceBetweenTemplate: Attribute Editor page.
+global proc AEdistanceBetweenTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Distance Between Attributes" -collapse 0;
+string $controls1[] = {"point1", "point2"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+string $hidden2[] = {"inMatrix1", "inMatrix2"};
+string $item2;
+for ($item2 in $hidden2)
+    editorTemplate -suppress $item2;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

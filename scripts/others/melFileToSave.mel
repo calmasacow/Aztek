@@ -1,0 +1,25 @@
+// melFileToSave: asks for the path to save a MEL script to and answers it when the file or its folder can be
+// written. A cancelled or unwritable choice answers with "".
+
+global proc string melFileToSave()
+{
+	string $text = "";
+	string $ok = "OK";
+	string $cancel = "Cancel";
+	string $result = "";
+	catchQuiet($result = `promptDialog -title "Save Selected" -message "Enter the file name:"
+		-button $ok -button $cancel -defaultButton $ok -cancelButton $cancel -dismissString $cancel -text $text`);
+	if ($result != $ok)
+		return "";
+	catchQuiet($text = `promptDialog -query -text`);
+	if ($text == "")
+		return "";
+	int $exists = `filetest -file $text`;
+	string $dir = `dirname $text`;
+	int $canWrite = ($exists && `filetest -write $text`) || (!$exists && $dir != "" && `filetest -write $dir`);
+	if (!$canWrite) {
+		warning "The file or its folder cannot be written.";
+		return "";
+	}
+	return $text;
+}

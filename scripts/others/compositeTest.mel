@@ -1,0 +1,7 @@
+// compositeTest: samples the selection into a small test sequence on the current frame.
+
+global proc compositeTest(int $width, int $height)
+{
+	float $start = `currentTime -query`;
+	composite($width, $height, "testComp", "iff", "images", $start, $start, 1, 4, 0);
+}

@@ -1,0 +1,24 @@
+// convertLocatorsToCurvePts: makes one degree 1 curve through the selected locators, in selection order, and gives
+// the curve's shape. A selection without locator shapes returns nothing.
+
+global proc string[] convertLocatorsToCurvePts(string $locatorShapes[])
+{
+	if (size($locatorShapes) == 0)
+		return {};
+	string $points[];
+	for ($shape in $locatorShapes) {
+		float $position[] = `xform -query -worldSpace -translation $shape`;
+		$points[size($points)] = $position[0];
+		$points[size($points)] = $position[1];
+		$points[size($points)] = $position[2];
+	}
+	if (size($points) < 6)
+		return {};
+	int $degree = 1;
+	string $curve = "";
+	catchQuiet($curve = `curve -degree $degree -point $points`);
+	if ($curve == "")
+		return {};
+	string $curves[] = { $curve };
+	return $curves;
+}

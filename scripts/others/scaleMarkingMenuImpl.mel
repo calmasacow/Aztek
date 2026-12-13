@@ -1,0 +1,76 @@
+// scaleMarkingMenuImpl: builds the Scale tool's marking menu.
+
+global proc scaleMarkingMenuImpl()
+{
+	int $mode = 0;
+	catchQuiet($mode = `manipScaleContext -query -mode Scale`);
+	menuItem -radialPosition "W" -label "World Scale" -checkBox ($mode == 2)
+		-command "manipScaleContext -edit -mode 2 Scale";
+	menuItem -radialPosition "NW" -label "Object Scale" -checkBox ($mode == 0)
+		-command "manipScaleContext -edit -mode 0 Scale";
+	menuItem -radialPosition "NE" -label "Normal Average Scale" -checkBox ($mode == 10)
+		-command "manipScaleContext -edit -mode 10 Scale";
+	menuItem -radialPosition "SW" -label "Axis" -subMenu true;
+		menuItem -radialPosition "W" -label "Local Scale" -checkBox ($mode == 1)
+			-command "manipScaleContext -edit -mode 1 Scale";
+		menuItem -radialPosition "NW" -label "Normal Scale" -checkBox ($mode == 3)
+			-command "manipScaleContext -edit -mode 3 Scale";
+		menuItem -radialPosition "N" -label "Live Object Axis Scale" -checkBox ($mode == 5)
+			-command "manipScaleContext -edit -mode 5 Scale";
+		menuItem -radialPosition "NE" -label "Along Rotation Axis Scale" -checkBox ($mode == 4)
+			-command "manipScaleContext -edit -mode 4 Scale";
+		menuItem -radialPosition "SW" -label "Custom Axis" -subMenu true;
+			menuItem -radialPosition "E" -label "Custom Axis" -checkBox ($mode == 6)
+				-command "manipScaleContext -edit -mode 6 Scale";
+			menuItem -radialPosition "W" -label "Orient Axis to Component" -command "manipScaleOrient 4";
+			menuItem -radialPosition "SW" -label "Orient Axis Towards Point" -command "manipScaleOrient 1";
+			menuItem -radialPosition "S" -label "Align Axis with Edge" -command "manipScaleOrient 2";
+			menuItem -radialPosition "SE" -label "Align Axis with Face" -command "manipScaleOrient 3";
+			menuItem -radialPosition "N" -label "Align Axis with Object" -command "manipScaleOrient 5";
+			menuItem -radialPosition "NW" -label "Reset Orientation" -command "manipScaleOrient 0";
+			setParent -menu ..;
+		setParent -menu ..;
+	menuItem -radialPosition "E" -label "Snap Scale"
+		-checkBox (`manipScaleContext -query -snap Scale`)
+		-command "manipScaleContext -edit -snap #1 Scale";
+	menuItem -radialPosition "SE" -label "Relative Mode"
+		-checkBox (`manipScaleContext -query -snapRelative Scale`)
+		-command "int $on = `manipScaleContext -query -snapRelative Scale`; manipScaleContext -edit -snapRelative (!$on) Scale;";
+	if (`exists commonReflectionOptionsPopup`)
+		catchQuiet(`commonReflectionOptionsPopup`);
+	if (`exists commonSelectOptionsPopup`)
+		catchQuiet(`commonSelectOptionsPopup`);
+	if (`exists commonSelectionConstraintsOptionsPopup`)
+		catchQuiet(`commonSelectionConstraintsOptionsPopup`);
+	menuItem -divider true;
+	menuItem -label "Smart Extrude" -command "manipOptions -enableSmartExtrude #1"
+		-checkBox `manipOptions -query -enableSmartExtrude`;
+	menuItem -label "Smart Duplicate" -command "manipOptions -enableSmartDuplicate #1"
+		-checkBox `manipOptions -query -enableSmartDuplicate`;
+	menuItem -divider true;
+	int $object = 0;
+	int $manip = 0;
+	catchQuiet($object = `manipScaleContext -query -useObjectPivot Scale`);
+	catchQuiet($manip = `manipScaleContext -query -useManipPivot Scale`);
+	menuItem -label "Component Use Object Pivot" -subMenu true;
+		radioMenuItemCollection;
+		menuItem -label "Default Pivot" -radioButton (!$object && !$manip)
+			-command "manipScaleContext -edit -useManipPivot 0 -useObjectPivot 0 Scale";
+		menuItem -label "Object Pivot" -radioButton $object
+			-command "manipScaleContext -edit -useManipPivot 0 -useObjectPivot 1 Scale";
+		menuItem -label "Manipulator Pivot" -radioButton $manip
+			-command "manipScaleContext -edit -useManipPivot 1 -useObjectPivot 0 Scale";
+		setParent -menu ..;
+	menuItem -label "Prevent Negative Scale"
+		-checkBox (`manipScaleContext -query -preventNegativeScale Scale`)
+		-command "manipScaleContext -edit -preventNegativeScale #1 Scale";
+	menuItem -label "Preserve UVs" -checkBox (`manipScaleContext -query -preserveUV Scale`)
+		-command "setTRSPreserveUVs #1";
+	menuItem -label "Preserve Child Position"
+		-checkBox (`manipScaleContext -query -preserveChildPosition Scale`)
+		-command "setTRSPreserveChildPosition #1";
+	menuItem -label "Tweak Mode" -checkBox (`manipScaleContext -query -tweakMode Scale`)
+		-command "strsTweakMode #1";
+	menuItem -divider true;
+	menuItem -label "Scale Options" -command "ToggleToolSettings";
+}

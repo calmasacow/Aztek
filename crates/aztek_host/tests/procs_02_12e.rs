@@ -396,6 +396,37 @@ fn skin_weight_procedures() {
 }
 
 #[test]
+fn delete_channels_requires_explicit_channel_box_picks() {
+    let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
+    for (command, prefix, later_key) in [
+        ("performDeleteStaticChannels", "deleteStaticChannels", 2),
+        ("performDeleteChannels", "deleteChannels", 5),
+    ] {
+        let mut c = Core::new();
+        aztek_host::channel_box::shell_picks(r#"{"attrs":[],"plugs":[]}"#);
+        clear(&mut c, prefix, &vars);
+        ok(&mut c, &format!("polyCube -n dc; setKeyframe -t 1 -v 2 dc.tx; setKeyframe -t 10 -v {later_key} dc.tx; setKeyframe -t 1 -v 2 dc.ty; setKeyframe -t 10 -v {later_key} dc.ty;"));
+        ok(&mut c, &format!("select -r dc; {command} 1; radioButtonGrp -e -sl 2 {prefix}Channels;"));
+        ok(&mut c, &format!("{prefix}WidgetsEnable; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("checkBoxGrp -q -enable {prefix}Shapes;")), json!(false));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+        ok(&mut c, &format!("window channelSelectionTest; columnLayout; channelBox mainChannelBox; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(1));
+        ok(&mut c, &format!("channelBox -e -select dc.ty mainChannelBox; {prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(0));
+        assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+        ok(&mut c, &format!("{prefix}Setup {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("radioButtonGrp -q -sl {prefix}Channels;")), json!(1));
+        assert_eq!(ok(&mut c, &format!("checkBoxGrp -q -enable {prefix}Shapes;")), json!(true));
+        ok(&mut c, "deleteUI -window channelSelectionTest; deleteUI -window OptionBoxWindow;");
+        aztek_host::channel_box::shell_picks(r#"{"attrs":[],"plugs":[]}"#);
+        clear(&mut c, prefix, &vars);
+    }
+}
+
+#[test]
 fn delete_channels_procedures() {
     let mut c = Core::new();
     let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
@@ -531,6 +562,30 @@ fn match_transformation_procedures() {
 }
 
 #[test]
+fn match_pivots_options_apply_save_and_reset() {
+    let mut c = Core::new();
+    clear(&mut c, "matchPivots", &["Rotate", "Scale"]);
+    ok(&mut c, "spaceLocator -n pivotMover; spaceLocator -n pivotGoal;");
+    ok(&mut c, "xform -rotatePivot 1 2 3 -scalePivot 4 5 6 pivotGoal;");
+    ok(&mut c, "select -r pivotMover pivotGoal; performMatchPivots 1;");
+    ok(&mut c, "checkBoxGrp -e -v2 0 matchPivotsChecks; performMatchPivotsCallback matchPivotsOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -rotatePivot"));
+    assert_eq!(ok(&mut c, "xform -q -rotatePivot pivotMover;"), json!([0.0, 0.0, 0.0]));
+
+    ok(&mut c, "performMatchPivotsCallback matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "xform -q -rotatePivot pivotMover;"), json!([1.0, 2.0, 3.0]));
+    assert_eq!(ok(&mut c, "xform -q -scalePivot pivotMover;"), json!([0.0, 0.0, 0.0]));
+
+    ok(&mut c, "checkBoxGrp -e -v1 0 matchPivotsChecks; performMatchPivotsCallback matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!(""));
+    ok(&mut c, "performMatchPivotsSetup matchPivotsOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 matchPivotsChecks;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchPivotsChecks;"), json!(true));
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -pivots"));
+    clear(&mut c, "matchPivots", &["Rotate", "Scale"]);
+}
+
+#[test]
 fn match_rotation_options_save_and_apply_only_requested_axes() {
     let mut c = Core::new();
     ok(&mut c, "performMatchRotate 1; performMatchRotateSetup matchRotateOptions 1;");
@@ -563,6 +618,50 @@ fn go_to_bind_pose_procedure() {
     ok(&mut c, "rotate 0 0 30 gbA; select -r gbA; performGotoBindPose 0;");
     let rz = ok(&mut c, "getAttr gbA.rz;").as_f64().unwrap();
     assert!(rz.abs() < 1e-6, "{rz}");
+}
+
+#[test]
+fn nurbs_square_option_box_window() {
+    let mut c = Core::new();
+    ok(&mut c, "source performNurbsSquare;");
+    ok(&mut c, "performNurbsSquare 1;");
+    assert_eq!(ok(&mut c, "window -query -exists OptionBoxWindow;"), json!(true));
+    assert_eq!(ok(&mut c, "window -query -title OptionBoxWindow;"), json!("NURBS Square Options"));
+    ok(&mut c, "radioButtonGrp -edit -select 3 nurbsSquareAxis; floatSliderGrp -edit -value 2.5 nurbsSquareSideLength1; nurbsSquareCallback nurbsSquareOptions 0;");
+    assert_eq!(ok(&mut c, "optionVar -query nurbsSquareAxis;"), json!(3));
+    assert_eq!(ok(&mut c, "optionVar -query nurbsSquareSideLength1;"), json!(2.5));
+    ok(&mut c, "nurbsSquareSetup nurbsSquareOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -query -select nurbsSquareAxis;"), json!(2));
+    ok(&mut c, "hideOptionBox;");
+}
+
+#[test]
+fn nurbs_torus_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "MinorSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsTorus", vars);
+    ok(&mut c, "performNurbsTorus 1;");
+
+    let sweeps = [("StartSweep", "startSweep", 30.0, 0.0), ("EndSweep", "endSweep", 210.0, 360.0),
+        ("MinorSweep", "minorSweep", 270.0, 360.0)];
+    for (control, _, chosen, _) in sweeps {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn nurbsTorus{control};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx nurbsTorus{control};")).as_f64(), Some(360.0));
+        ok(&mut c, &format!("floatSliderGrp -e -v {chosen} nurbsTorus{control};"));
+    }
+    ok(&mut c, "nurbsTorusCallback nurbsTorusOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsTorusCallback nurbsTorusOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let torus = made[0].as_str().expect("selected torus");
+
+    ok(&mut c, "nurbsTorusSetup nurbsTorusOptions 1;");
+    for (control, flag, chosen, default) in sweeps {
+        let actual = ok(&mut c, &format!("torus -q -{flag} {torus};")).as_f64().unwrap();
+        assert!((actual - chosen).abs() < 1e-6, "{flag}: {actual}");
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -v nurbsTorus{control};")).as_f64(), Some(default));
+    }
+    clear(&mut c, "nurbsTorus", vars);
 }
 
 #[test]

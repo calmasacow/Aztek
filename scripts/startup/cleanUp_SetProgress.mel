@@ -1,0 +1,15 @@
+// cleanUp_SetProgress: moves the main progress bar to $cur and reports whether the user cancelled the run.
+
+global proc int cleanUp_SetProgress(int $cur)
+{
+	global string $gMainProgressBar;
+	global int $gCleanUpInterrupted;
+	if ($gMainProgressBar == "")
+		return 0;
+	catchQuiet(`progressBar -edit -progress $cur $gMainProgressBar`);
+	if (`progressBar -query -isCancelled $gMainProgressBar`) {
+		$gCleanUpInterrupted = 1;
+		return 1;
+	}
+	return 0;
+}

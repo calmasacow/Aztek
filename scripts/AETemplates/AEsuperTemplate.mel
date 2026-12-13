@@ -1,0 +1,18 @@
+// AEsuperTemplate: the common page for the super node. The shared node attributes come from the base page when it
+// is present; otherwise the page keeps the node state and caching rows itself.
+
+global proc AEsuperTemplate(string $nodeName)
+{
+	if (`exists AEdependNodeTemplate`) {
+		AEdependNodeTemplate($nodeName);
+		return;
+	}
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Node State") -collapse 0;
+	editorTemplate -addControl "nodeState";
+	editorTemplate -addControl "caching";
+	editorTemplate -addControl "frozen";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

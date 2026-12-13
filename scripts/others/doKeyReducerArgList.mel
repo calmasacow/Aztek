@@ -1,0 +1,60 @@
+// doKeyReducerArgList: reduces the keys of the graph editor's list or the selected curves with the key reducer filter and
+// the precision, key sync and key-tangent choices the option box collected.
+global proc int doKeyReducerArgList(string $version, string $args[])
+{
+    if (size($args) < 16) {
+        error "doKeyReducerArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    int $precisionMode = $args[2];
+    float $precision = $args[3];
+    float $keySync = $args[4];
+    string $connection = $args[14];
+    string $options = $args[15];
+    string $cmd = "filterCurve -filter keyReducer ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    if ($whichRange == 4) {
+        $cmd += "-selectedKeys ";
+    } else if ($whichRange > 1) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        if ($whichRange > 2 && $timeRange != "") {
+            string $times[];
+            if (`tokenize $timeRange ":" $times` >= 2) {
+                $start = $times[0];
+                $end = $times[1];
+            }
+        }
+        $cmd += "-startTime " + $start + " -endTime " + $end + " ";
+    }
+    $cmd += "-precisionMode " + $precisionMode + " -precision " + $precision;
+    if ($keySync > 0)
+        $cmd += " -keySync " + $keySync;
+    string $tangents[] = {"fixed", "linear", "flat", "smooth", "step", "clamped", "plateau", "stepNext", "auto"};
+    for ($i = 0; $i < size($tangents); $i++) {
+        if ($args[5 + $i])
+            $cmd += " -preserveKeyTangent \"" + $tangents[$i] + "\" ";
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if (($members == "" || $members == "{}") && $whichRange != 4) {
+        warning "There are no animation curves to reduce.";
+        return 0;
+    }
+    if ($members != "" && $members != "{}")
+        $cmd += " " + $members;
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

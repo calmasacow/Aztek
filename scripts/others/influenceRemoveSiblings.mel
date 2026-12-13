@@ -1,0 +1,20 @@
+// Remove the sibling shapes under one influence, keeping the shape of the
+// same type as the one that is being kept.
+
+global proc influenceRemoveSiblings(string $under, string $except)
+{
+    if (!`objExists $under` || !`objExists $except`)
+        return;
+    string $keepType = `nodeType $except`;
+    string $relatives[] = `listRelatives -path $under`;
+    for ($child in $relatives)
+    {
+        if (`nodeType $child` == $keepType)
+        {
+            int $intermediate = `getAttr ($child + ".intermediateObject")`;
+            if ($intermediate == 0)
+                continue;
+        }
+        delete $child;
+    }
+}

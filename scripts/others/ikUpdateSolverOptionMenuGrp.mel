@@ -1,0 +1,30 @@
+// ikUpdateSolverOptionMenuGrp: adds any new IK solvers to a solver option menu, leaving the spline solver
+// out because the spline tool offers it separately.
+
+global proc ikUpdateSolverOptionMenuGrp(string $optMenuGrp)
+{
+	if (!`optionMenuGrp -query -exists $optMenuGrp`)
+		return;
+	string $solvers[] = `ikSystem -query -listSolvers`;
+	string $items[] = `optionMenuGrp -query -itemListLong $optMenuGrp`;
+
+	string $parent = `setParent -query`;
+	string $menuParent = `setParent -query -menu`;
+	setParent $optMenuGrp;
+	string $menu = `setParent -query`;
+	setParent -menu ($menu + "|OptionMenu");
+
+	int $index = size($items);
+	for ($solver in $solvers) {
+		if ($solver == "ikSplineSolver")
+			continue;
+		int $found = 0;
+		for ($item in $items)
+			if (ikSolverUnlocalize($item) == $solver)
+				$found = 1;
+		if (!$found)
+			menuItem -label $solver ($solver + $index++);
+	}
+	setParent $parent;
+	setParent -menu $menuParent;
+}

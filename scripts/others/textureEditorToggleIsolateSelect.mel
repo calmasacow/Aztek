@@ -1,0 +1,21 @@
+// textureEditorToggleIsolateSelect: add the selected UVs to the isolate set and refresh the editor.
+global proc textureEditorToggleIsolateSelect()
+{
+    string $saved[] = `ls -sl`;
+    float $pu = 0.0; float $pv = 0.0;
+    string $mesh = "";
+    if (size($saved) > 0) {
+        string $parts[]; tokenize($saved[0], ".", $parts);
+        $mesh = $parts[0];
+        float $p[] = `getAttr ($mesh + ".uvPivot")`;
+        $pu = $p[0]; $pv = $p[1];
+        textureEditorIsolateSelect(0);
+        textureEditorIsolateSelect(1);
+    }
+    if (size($saved) > 0) select -r $saved;
+    else select -cl;
+    if ($mesh != "") {
+        float $u = $pu; float $v = $pv;
+        catchQuiet(`setAttr ($mesh + ".uvPivot") $u $v`);
+    }
+}

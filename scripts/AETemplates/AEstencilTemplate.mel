@@ -1,0 +1,21 @@
+// AEstencilTemplate: Attribute Editor page.
+global proc AEstencilTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Stencil Attr" -collapse 0;
+string $controls1[] = {"image", "edgeBlend", "mask"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "HSV Color Key";
+string $controls2[] = {"keyMasking", "positiveKey", "colorKey", "hueRange", "saturationRange", "valueRange", "threshold"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+if (`exists AEtexture2dCommon`) AEtexture2dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

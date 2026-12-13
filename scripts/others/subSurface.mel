@@ -1,0 +1,128 @@
+// subSurface: extracts the piece of a NURBS surface enclosed by four selected isoparms.
+
+proc string surfaceShapeOf(string $node)
+{
+	if (`nodeType $node` == "nurbsSurface")
+		return $node;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes $node`);
+	for ($shape in $shapes)
+		if (`nodeType $shape` == "nurbsSurface")
+			return $shape;
+	return "";
+}
+
+proc float[] minMaxSrfRange(string $node)
+{
+	float $range[];
+	string $surface = surfaceShapeOf($node);
+	if ($surface == "")
+		return $range;
+	catchQuiet($range[0] = `getAttr ($surface + ".minValueU")`);
+	catchQuiet($range[1] = `getAttr ($surface + ".minValueV")`);
+	catchQuiet($range[2] = `getAttr ($surface + ".maxValueU")`);
+	catchQuiet($range[3] = `getAttr ($surface + ".maxValueV")`);
+	return $range;
+}
+
+proc string extractSubSurface(string $surface, float $umin, float $vmin, float $umax, float $vmax)
+{
+	string $result = "";
+	string $pieces[] = {};
+	catchQuiet($pieces = `detachSurface -constructionHistory 0 -replaceOriginal false -direction 1
+		-parameter $umin -parameter $umax $surface`);
+	if (size($pieces) == 0)
+		return $result;
+	float $middleU = 0.5 * ($umin + $umax);
+	int $found = -1;
+	for ($i = 0; $i < size($pieces); $i++) {
+		float $range[] = minMaxSrfRange($pieces[$i]);
+		if (size($range) < 4)
+			continue;
+		if ($middleU <= $range[2] && $middleU >= $range[0]) {
+			$found = $i;
+			break;
+		}
+	}
+	if ($found == -1) {
+		print "The surface could not be detached along U.\n";
+		catchQuiet(`delete $pieces`);
+		return $result;
+	}
+	string $chosen = $pieces[$found];
+	string $row[] = {};
+	catchQuiet($row = `detachSurface -constructionHistory 0 -replaceOriginal false -direction 0
+		-parameter $vmin -parameter $vmax $chosen`);
+	catchQuiet(`delete $pieces`);
+	if (size($row) == 0)
+		return $result;
+	float $middleV = 0.5 * ($vmin + $vmax);
+	$found = -1;
+	for ($i = 0; $i < size($row); $i++) {
+		float $range[] = minMaxSrfRange($row[$i]);
+		if (size($range) < 4)
+			continue;
+		if ($middleV <= $range[3] && $middleV >= $range[1]) {
+			$found = $i;
+			break;
+		}
+	}
+	if ($found == -1) {
+		print "The surface could not be detached along V.\n";
+		catchQuiet(`delete $row`);
+		return $result;
+	}
+	$result = surfaceShapeOf($row[$found]);
+	for ($i = 0; $i < size($row); $i++)
+		if ($i != $found)
+			catchQuiet(`delete $row[$i]`);
+	return $result;
+}
+
+global proc string subSurface()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select a surface and four isoparms around a region.";
+		return "";
+	}
+	string $isoparms[] = {};
+	for ($item in $selection)
+		if (`match "\\.u\\[" $item` != "" || `match "\\.v\\[" $item` != "")
+			$isoparms[size($isoparms)] = $item;
+	if (size($isoparms) != 4) {
+		error "Select four isoparms that enclose a region on one surface.";
+		return "";
+	}
+	float $uValues[];
+	float $vValues[];
+	string $surface = "";
+	for ($isoparm in $isoparms) {
+		string $parts[];
+		tokenize $isoparm "." $parts;
+		if (size($parts) < 2)
+			continue;
+		if ($surface == "")
+			$surface = $parts[0];
+		string $range[];
+		tokenize $parts[1] "[]" $range;
+		if (size($range) < 2)
+			continue;
+		if ($range[0] == "u")
+			$uValues[size($uValues)] = $range[1];
+		else if ($range[0] == "v")
+			$vValues[size($vValues)] = $range[1];
+	}
+	if (size($uValues) < 2 || size($vValues) < 2) {
+		error "Select two U isoparms and two V isoparms.";
+		return "";
+	}
+	float $umin = $uValues[0] < $uValues[1] ? $uValues[0] : $uValues[1];
+	float $umax = $uValues[0] < $uValues[1] ? $uValues[1] : $uValues[0];
+	float $vmin = $vValues[0] < $vValues[1] ? $vValues[0] : $vValues[1];
+	float $vmax = $vValues[0] < $vValues[1] ? $vValues[1] : $vValues[0];
+	string $piece = extractSubSurface($surface, $umin, $vmin, $umax, $vmax);
+	if ($piece != "")
+		select -replace $piece;
+	return $piece;
+}

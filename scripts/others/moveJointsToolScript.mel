@@ -1,0 +1,22 @@
+// moveJointsToolScript: makes or takes the Move tool that moves skinned joints, and shows its settings.
+
+global string $gMoveJointsModeToolName = "moveSkinJointsToolCtx";
+
+global proc moveJointsToolScript(int $showSettings)
+{
+	global string $gMoveJointsModeToolName;
+	if (!`manipMoveContext -query -exists $gMoveJointsModeToolName`) {
+		if (`exists rememberCtxSettings`) {
+			string $settings = "";
+			catchQuiet($settings = `manipMoveContext -image1 "moveSkinnedJoint.png"
+				-preCommand "moveJointsMode 1" -postCommand "moveJointsMode 0"
+				-preserveChildPosition 1 $gMoveJointsModeToolName`);
+			if ($settings != "")
+				catchQuiet(`rememberCtxSettings $settings`);
+		}
+	}
+	if (`exists setToolTo`)
+		catchQuiet(`setToolTo $gMoveJointsModeToolName`);
+	if ($showSettings && `exists toolPropertyWindow`)
+		catchQuiet(`toolPropertyWindow`);
+}

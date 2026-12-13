@@ -1,0 +1,20 @@
+// AEfloatMaskTemplate: keeps the float input and its mask.
+
+global proc AEfloatMaskTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Input Layers") -collapse 0;
+	editorTemplate -label "Float" -addControl "inFloat";
+	editorTemplate -addSeparator;
+	editorTemplate -label "Mask" -addControl "mask";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "operation";
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

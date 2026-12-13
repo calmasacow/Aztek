@@ -1,0 +1,34 @@
+// Delete the cache of the selected particles and rigid bodies.
+
+proc int dynSettingsInList(string $list[], string $name)
+{
+    for ($item in $list)
+        if ($item == $name)
+            return 1;
+    return 0;
+}
+
+global proc cacheDelete()
+{
+    string $particles[] = `ls -selection -type particle`;
+    string $bodies[] = `ls -selection -type rigidBody`;
+    string $transforms[] = `ls -selection -transforms`;
+    for ($transform in $transforms)
+    {
+        string $shapes[] = `listRelatives -shapes $transform`;
+        string $kids[] = `ls -type particle $shapes`;
+        for ($kid in $kids)
+            if (!dynSettingsInList($particles, $kid))
+                $particles[size($particles)] = $kid;
+    }
+    for ($particle in $particles)
+    {
+        if (`exists dynCache`)
+            catch(`dynCache -delete $particle`);
+        if (`attributeQuery -exists -node $particle cacheWidth`)
+            setAttr ($particle + ".cacheWidth") 0;
+    }
+    for ($body in $bodies)
+        if (`exists dynCache`)
+            catch(`dynCache -delete $body`);
+}

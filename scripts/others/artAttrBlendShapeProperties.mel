@@ -1,0 +1,61 @@
+// artAttrBlendShapeProperties: the blend shape paint tool's property page: brush, target, paint weights and stroke
+// sections, with the shared Artisan frames when they are there and plain rows otherwise.
+proc _abspFrame(string $name, string $label)
+{
+    return `frameLayout -label $label -collapsable true -collapse false $name`;
+}
+
+global proc artAttrBlendShapeProperties()
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true artAttrBlendShape;
+
+    _abspFrame("artAttrBlendShapeBrushFrame", "Brush");
+    if (`exists artisanCreateBrushFrame`)
+        catchQuiet(`artisanCreateBrushFrame "artAttrBlendShapeBrushFrame" $tool`);
+    else
+        catchQuiet(`floatSliderGrp -label "Brush Size" -minValue 0 -maxValue 10 -value 1 brushSizeSlider`);
+    setParent ..;
+
+    _abspFrame("artBlendShapeOperationFrame", "Target");
+    if (`exists artBlendShapeCreateOperFrame`)
+        catchQuiet(`artBlendShapeCreateOperFrame "artBlendShapeOperationFrame" $tool`);
+    else
+        catchQuiet(`textScrollList -numberOfRows 4 blendShapeTargetList`);
+    setParent ..;
+
+    string $common = _abspFrame("artCommonOperationFrame", "Paint Weights");
+    catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+    setParent $common;
+    columnLayout;
+    if (`exists artAttrCreateCommonProperties`)
+        catchQuiet(`artAttrCreateCommonProperties`);
+    else
+        catchQuiet(`floatSliderGrp -label "Value" -minValue 0 -maxValue 1 -value 1 paintValueSlider`);
+    if (`exists artisanCreateRamp`)
+        catchQuiet(`artisanCreateRamp $common 0`);
+    catchQuiet(`setUITemplate -popTemplate`);
+    setParent ..;
+
+    _abspFrame("artAttrBlendShapeStrokeFrame", "Stroke");
+    if (`exists artisanCreateStrokeFrame`)
+        catchQuiet(`artisanCreateStrokeFrame "artAttrBlendShapeStrokeFrame" $tool`);
+    setParent ..;
+
+    _abspFrame("artAttrBlendShapePressureFrame", "Stylus Pressure");
+    if (`exists artisanCreatePressureFrame`)
+        catchQuiet(`artisanCreatePressureFrame "artAttrBlendShapePressureFrame" $tool`);
+    setParent ..;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    if (`exists artAttrBlendShapeCallback`)
+        catchQuiet(`artAttrBlendShapeCallback "artAttrCtx"`);
+}

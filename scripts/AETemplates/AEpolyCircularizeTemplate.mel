@@ -1,0 +1,43 @@
+// AEpolyCircularizeTemplate: the poly circularize history page. Two callbacks dim the rows the current
+// alignment and division mode do not use.
+
+global proc checkPolyCircularizeAlignment(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $alignment = `getAttr ($nodeName + ".alignment")`;
+	int $aligned = $alignment == 1;
+	editorTemplate -dimControl $nodeName "normalOffset" $aligned;
+}
+
+global proc checkPolyCircularizeDivisions(string $nodeName)
+{
+	// Aztek's poly circularize has no division count: the row is only meaningful where the node carries one.
+	if (!`objExists ($nodeName + ".divisions")`)
+		return;
+	int $divisions = `getAttr ($nodeName + ".divisions")`;
+	int $noDivisions = $divisions == 0;
+	editorTemplate -dimControl $nodeName "supportingEdges" $noDivisions;
+}
+
+global proc AEpolyCircularizeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Polygon Circularize Attributes") -collapse 0;
+	for ($attr in {"normalOffset", "radialOffset", "normalOrientation", "twist", "relaxInterior"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addControl "alignment" "checkPolyCircularizeAlignment";
+	editorTemplate -addControl "smoothingAngle";
+	editorTemplate -addControl "evenlyDistribute";
+	editorTemplate -label ("Circularize Divisions")
+		-addControl "divisions" "checkPolyCircularizeDivisions";
+	editorTemplate -addControl "supportingEdges";
+	editorTemplate -endLayout;
+
+	if (`exists AEpolyModifierInclude`)
+		AEpolyModifierInclude($nodeName);
+
+	editorTemplate -suppress "worldSpace";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

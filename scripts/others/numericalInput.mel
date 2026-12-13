@@ -1,0 +1,33 @@
+// numericalInput: runs the transform tool's numeric entry, with "." skipping a position and a, r, q choosing
+// absolute, relative or query.
+
+global proc int numericalInput(string $value)
+{
+	if (size($value) == 0)
+		return 0;
+	string $tokens[];
+	int $count = `tokenize $value $tokens`;
+	string $flags = "";
+	string $numbers = "";
+	int $offset = 1;
+	for ($i = 0; $i < $count; $i++) {
+		string $token = $tokens[$i];
+		if ($token == "-a" || $token == "a") $flags += " -a";
+		else if ($token == "-r" || $token == "r") $flags += " -r";
+		else if ($token == "-q" || $token == "q") $flags += " -r";
+		else if ($token == ".") {
+			$flags += " -ignore " + $offset;
+			$offset++;
+			$numbers += " 0";
+		} else {
+			$numbers += " " + $token;
+			$offset++;
+		}
+	}
+	if (size($numbers) == 0)
+		return 0;
+	int $ok = 0;
+	if (catch($ok = `eval("scmh" + $flags + $numbers)`))
+		return 0;
+	return 1;
+}

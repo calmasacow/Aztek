@@ -1,0 +1,91 @@
+// buildImageFormatsMenu: fill an image format menu with the formats this build writes.
+global string $gImgExt[] = {"gif","pic","rla","tif","tif","sgi","als","iff","jpg","eps","iff16","mov","qt","psd","png","dds","psd",""};
+global string $gImfKey[] = {"gif","pic","rla","tif","tif16","sgi","als","iff","jpg","eps","iff16","qt","qt","psd","png","dds","psdLayered","iff"};
+global string $gImfPlugInKey[] = {};
+global string $gImfPlugInExt[] = {};
+
+global proc int imageFormatIsIMFPlugin(int $val) { return ($val >= 1000); }
+
+global proc buildImageFormatsMenu(int $wantVector, int $wantMovie, int $wantSixteen, int $wantPSDLayered, int $wantQuantel)
+{
+    global string $gImfPlugInKey[];
+    global string $gImfPlugInExt[];
+    if ($wantVector) {
+        menuItem -label "SWF" -data 60;
+        menuItem -label "EPS" -data 9;
+        menuItem -label "SVG" -data 62;
+        menuItem -divider true;
+    }
+    menuItem -label "Alias PIX" -data 6;
+    menuItem -label "DDS" -data 35;
+    menuItem -label "GIF" -data 0;
+    menuItem -label "JPEG" -data 8;
+    menuItem -label "IFF" -data 7;
+    if ($wantSixteen) menuItem -label "IFF 16-bit" -data 10;
+    menuItem -label "PSD" -data 31;
+    if ($wantPSDLayered) menuItem -label "PSD Layered" -data 36;
+    menuItem -label "PNG" -data 32;
+    if ($wantQuantel) menuItem -label "Quantel" -data 12;
+    if ($wantMovie) menuItem -label "QuickTime Movie" -data 22;
+    menuItem -label "RLA" -data 2;
+    menuItem -label "SGI" -data 5;
+    if ($wantSixteen) menuItem -label "SGI 16-bit" -data 13;
+    menuItem -label "SoftImage" -data 1;
+    menuItem -label "Targa" -data 19;
+    menuItem -label "TIFF" -data 3;
+    menuItem -label "Windows Bitmap" -data 20;
+    if (size($gImfPlugInKey) > 0) {
+        menuItem -divider true;
+        for ($i = 0; $i < size($gImfPlugInKey); $i++) {
+            string $name = $gImfPlugInKey[$i];
+            catchQuiet($name = `imfPlugins -q -pn $gImfPlugInKey[$i]`);
+            menuItem -label ($name + " (" + $gImfPlugInExt[$i] + ")") -data (1000 + $i);
+        }
+    }
+}
+
+global proc int imageFormatsMenuImfAttrId(string $menu)
+{
+    int $sel = `optionMenuGrp -q -sl $menu` - 1;
+    string $items[] = `optionMenuGrp -q -itemListShort $menu`;
+    if ($sel < 0 || $sel >= size($items)) return -1;
+    int $val = 0;
+    catchQuiet($val = `menuItem -q -data $items[$sel]`);
+    return $val;
+}
+
+global proc string imageFormatsMenuImfKey(string $menu)
+{
+    global string $gImfPlugInKey[];
+    global string $gImfKey[];
+    int $val = imageFormatsMenuImfAttrId($menu);
+    if (imageFormatIsIMFPlugin($val)) return $gImfPlugInKey[$val - 1000];
+    if ($val >= 0 && $val < size($gImfKey)) return $gImfKey[$val];
+    return "iff";
+}
+
+global proc string imageFormatsMenuImfExt(string $menu)
+{
+    global string $gImfPlugInExt[];
+    global string $gImgExt[];
+    int $val = imageFormatsMenuImfAttrId($menu);
+    if (imageFormatIsIMFPlugin($val)) return $gImfPlugInExt[$val - 1000];
+    if ($val >= 0 && $val < size($gImgExt) && $gImgExt[$val] != "") return $gImgExt[$val];
+    return "iff";
+}
+
+global proc imageFormatsMenuSelectImfKey(string $menu, string $key)
+{
+    global string $gImfPlugInKey[];
+    global string $gImfKey[];
+    string $items[] = `optionMenuGrp -q -itemListShort $menu`;
+    for ($i = 0; $i < size($items); $i++) {
+        int $val = 0;
+        catchQuiet($val = `menuItem -q -data $items[$i]`);
+        string $thisKey = "";
+        if (imageFormatIsIMFPlugin($val)) thisKey = $gImfPlugInKey[$val - 1000];
+        else if ($val >= 0 && $val < size($gImfKey)) thisKey = $gImfKey[$val];
+        if ($thisKey == $key) { optionMenuGrp -e -sl ($i + 1) $menu; return; }
+    }
+    optionMenuGrp -e -sl 1 $menu;
+}

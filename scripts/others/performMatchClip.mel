@@ -1,0 +1,148 @@
+// performMatchClip: Trax Editor > Match Clip. It lines one clip up with another by matching translation and rotation,
+// each none, full or projected; the character whose clip is matched supplies the match node.
+
+global proc matchClipOptions(int $force)
+{
+    optionVar -init $force -category "Trax Editor.Match Clip"
+        -iv matchClipTranslation 1
+        -iv matchClipRotation 2;
+}
+
+proc string[] matchClipCharacters()
+{
+    string $characters[];
+    if (`exists getCharactersForAction`)
+        catchQuiet($characters = `getCharactersForAction`);
+    if (!size($characters)) {
+        string $sets[] = `ls -type "character"`;
+        $characters = $sets;
+    }
+    return $characters;
+}
+
+proc string matchClipActiveCharacter()
+{
+    string $characters[] = `matchClipCharacters`;
+    if (size($characters) > 1)
+        error "Match Clip: more than one character is active; leave one active.";
+    if (!size($characters))
+        error "Match Clip: there is no active character.";
+    return $characters[0];
+}
+
+global proc matchClipSetup(string $parent, int $forceFactorySettings)
+{
+    matchClipOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`optionMenuGrp -exists matchClipTranslationMenuGrp`)
+        optionMenuGrp -edit -select ((`optionVar -query matchClipTranslation`) + 1) matchClipTranslationMenuGrp;
+    if (`optionMenuGrp -exists matchClipRotationMenuGrp`)
+        optionMenuGrp -edit -select ((`optionVar -query matchClipRotation`) + 1) matchClipRotationMenuGrp;
+    if ($forceFactorySettings && `textField -exists matchClipMatchNodeField`)
+        textField -edit -text "" matchClipMatchNodeField;
+}
+
+global proc matchClipAssignCallback(string $parent)
+{
+    string $picked[] = `ls -selection`;
+    if (!size($picked))
+        return;
+    string $character = `matchClipActiveCharacter`;
+    catchQuiet(`connectAttr -force ($picked[0] + ".message") ($character + ".matchNode")`);
+    if (`textField -exists matchClipMatchNodeField`)
+        textField -edit -text $picked[0] matchClipMatchNodeField;
+}
+
+global proc matchClipCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`optionMenuGrp -exists matchClipTranslationMenuGrp`)
+        optionVar -intValue matchClipTranslation ((`optionMenuGrp -query -select matchClipTranslationMenuGrp`) - 1);
+    if (`optionMenuGrp -exists matchClipRotationMenuGrp`)
+        optionVar -intValue matchClipRotation ((`optionMenuGrp -query -select matchClipRotationMenuGrp`) - 1);
+
+    if ($doIt) {
+        string $character = `matchClipActiveCharacter`;
+        string $nodes[] = `listConnections -source true -destination false -plugs false ($character + ".matchNode")`;
+        string $matchNode = "";
+        if (`textField -exists matchClipMatchNodeField`)
+            $matchNode = `textField -query -text matchClipMatchNodeField`;
+        string $attached = size($nodes) ? $nodes[0] : "";
+        if ($matchNode != $attached && $matchNode != "")
+            catchQuiet(`connectAttr -force ($matchNode + ".message") ($character + ".matchNode")`);
+        if (`exists doMatchClip`)
+            catchQuiet(`doMatchClip (`optionVar -query matchClipTranslation`) (`optionVar -query matchClipRotation`) $matchNode`);
+    }
+}
+
+proc string matchClipWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true;
+        optionMenuGrp -label "Match translation" matchClipTranslationMenuGrp;
+            menuItem -label "None";
+            menuItem -label "Full";
+            menuItem -label "Projected";
+        optionMenuGrp -label "Match rotation" matchClipRotationMenuGrp;
+            menuItem -label "None";
+            menuItem -label "Full";
+            menuItem -label "Projected";
+        rowLayout -numberOfColumns 3 -adjustableColumn 2 -columnWidth3 30 160 30;
+            text -label "Match node";
+            textField -text "" matchClipMatchNodeField;
+            iconTextButton -label "" -image "SP_FileDialogBack.png" -width 20
+                -annotation "Assign the selected object as the match node"
+                -command "matchClipAssignCallback `setParent -query`";
+        setParent ..;
+    setParent ..;
+    string $characters[] = `matchClipCharacters`;
+    if (size($characters)) {
+        string $matchNode[] = `listConnections -source true -destination false -plugs false ($characters[0] + ".matchNode")`;
+        if (size($matchNode) && `textField -exists matchClipMatchNodeField`)
+            textField -edit -text $matchNode[0] matchClipMatchNodeField;
+    }
+}
+
+global proc matchClipOptionsUI()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("matchClip");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable true -tabsVisible false;
+    string $parent = `columnLayout -adjustableColumn true`;
+    matchClipWidgets($parent);
+    setUITemplate -popTemplate;
+
+    button -edit -label "Match Clips"
+        -command ("matchClipCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("matchClipCallback \"" + $parent + "\" 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("matchClipSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Match Clip Options");
+    setOptionBoxHelpTag("MatchClip");
+    matchClipSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string matchClipCommand()
+{
+    matchClipOptions(0);
+    return "doMatchClip(" + `optionVar -query matchClipTranslation` + ", "
+        + `optionVar -query matchClipRotation` + ", \"\");";
+}
+
+// 0 runs the match, 1 opens the option box.
+global proc performMatchClip(int $action)
+{
+    if ($action == 1) {
+        matchClipOptionsUI();
+        return "";
+    }
+    string $cmd = `matchClipCommand`;
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

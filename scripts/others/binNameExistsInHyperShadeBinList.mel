@@ -1,0 +1,28 @@
+// Whether a bin name is in the render globals' bin list.
+
+global proc int binNameExistsInHyperShadeBinList(string $binName)
+{
+    if (!`isValidBinName $binName`)
+        return 0;
+    string $list = "";
+    if (`objExists defaultRenderGlobals`
+        && `attributeQuery -exists -node defaultRenderGlobals hyperShadeBinList`)
+    {
+        string $type = `attributeQuery -attributeType -node defaultRenderGlobals hyperShadeBinList`;
+        if ($type == "string")
+            $list = `getAttr defaultRenderGlobals.hyperShadeBinList`;
+    }
+    if ($list == "" && `optionVar -exists hyperShadeBinList`)
+        $list = `optionVar -q hyperShadeBinList`;
+    if ($list == "")
+        return 0;
+    if ($list == $binName)
+        return 1;
+    if (`match("^" + $binName + ";", $list)` != "")
+        return 1;
+    if (`match(";" + $binName + "$", $list)` != "")
+        return 1;
+    if (`match(";" + $binName + ";", $list)` != "")
+        return 1;
+    return 0;
+}

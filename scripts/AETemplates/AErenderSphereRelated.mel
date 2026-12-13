@@ -1,0 +1,25 @@
+// AErenderSphereRelated: the render sphere node, its related environment nodes and its shading node.
+global proc string[] AErenderSphereRelated(string $node)
+{
+    string $related[];
+    $related[0] = $node;
+    string $envs[] = `defaultNavigation -relatedNodes -destination $node`;
+    string $preferred = `defaultNavigation -defaultWorkingNode -destination $node`;
+    string $env;
+    for ($env in $envs)
+        $related[size($related)] = $env;
+    string $outputs[] = `listConnections -source false -destination true $node`;
+    string $output;
+    for ($output in $outputs) {
+        if (`nodeType $output` != "shadingEngine")
+            continue;
+        string $shader[] = `listConnections ($output + ".volumeShader")`;
+        $related[size($related)] = (size($shader) && $shader[0] != "") ? $shader[0] : $output;
+        break;
+    }
+    if ($preferred != "")
+        $related[size($related)] = $preferred;
+    if (size($related) == 0)
+        $related[0] = $node;
+    return $related;
+}

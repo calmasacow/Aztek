@@ -525,6 +525,7 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
                 Value::Null
             }
             "animCurves" => query::anim_curves(c, &arg),
+            "trax" => query::trax(c),
             "timeSliderCurves" => {
                 let g = &c.s.graph;
                 if aztek_scene::anim_time::slider_shows_layer_weight() && !aztek_scene::anim_layers::selected_weight_curves(g).is_empty() {

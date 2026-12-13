@@ -1,0 +1,35 @@
+// AEclipSchedulerTemplate: the clip scheduler outliner in the clip library page.
+
+global proc AEclipSchedulerNew(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	columnLayout -adjustableColumn true tanimCurveLayout;
+	frameLayout -label "Clips" -height 234 -collapsable false -collapse false keyframeLayout;
+	clipSchedulerOutliner clipOutliner;
+	setParent ..;
+	setParent ..;
+	clipSchedulerOutliner -edit -clipScheduler $parts[0] clipOutliner;
+}
+
+global proc AEclipSchedulerReplace(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	clipSchedulerOutliner -edit -clipScheduler $parts[0] clipOutliner;
+}
+
+global proc AEclipSchedulerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Clip Scheduler Attributes") -collapse 0;
+	editorTemplate -callCustom "AEclipSchedulerNew" "AEclipSchedulerReplace" "enable";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	for ($attr in {"blendList", "clipFunction", "preInfinity", "postInfinity", "clipBlendArray", "numTracks",
+		"start", "scale", "preCycle", "postCycle", "weight", "weightStyle", "absolute", "absoluteRotations",
+		"sourceStart", "sourceEnd", "track"})
+		editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

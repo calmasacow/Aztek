@@ -1,0 +1,72 @@
+// PolygonsBuildToolsMenu: the polygon build tools menu. It holds the append, connect, crease and create tools, the split
+// and hole tools, the duplicate, paint and quad-draw tools, the sculpt-tool submenu and the slide and merge tools.
+
+global proc PolygonsBuildToolsMenu(string $parent)
+{
+    if (!`isTrue "PolygonsExists"`)
+        return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Append to Polygon" -image "polyAppendFacet.png"
+        -command "setToolTo polyAppendFacetContext";
+    menuItem -optionBox true -image "polyAppendFacet.png"
+        -command "toolPropertyWindow";
+    menuItem -label "Connect" -image "connect.png"
+        -command "polyConnectComponents";
+    menuItem -label "Crease" -image "polyCrease.png"
+        -command "polyCreaseCtx";
+    menuItem -optionBox true -image "polyCrease.png"
+        -command "polyCreaseCtxOptions";
+    menuItem -label "Create Polygon" -image "polyCreateFacet.png"
+        -command "setToolTo polyCreateFacetContext";
+    menuItem -optionBox true -image "polyCreateFacet.png"
+        -command "polyCreateFacetOptions";
+    menuItem -label "Insert Edge Loop" -image "polySplitEdgeRing.png"
+        -command "polySplitRingCtx";
+    menuItem -optionBox true -image "polySplitEdgeRing.png"
+        -command "polySplitRingOptions";
+    menuItem -label "Make Hole" -image "polyMergeFacet.png"
+        -command "polyMakeHoleCtx";
+    menuItem -optionBox true -image "polyMergeFacet.png"
+        -command "polyMakeHoleOptions";
+    menuItem -label "Multi-Cut" -image "multiCut.png"
+        -command "polyCutCtx";
+    menuItem -optionBox true -image "multiCut.png"
+        -command "polyCutOptions";
+    menuItem -label "Duplicate Edge" -image "polyDuplicateEdgeLoop.png"
+        -command "performPolyDuplicateEdge 2";
+    menuItem -optionBox true -image "polyDuplicateEdgeLoop.png"
+        -command "performPolyDuplicateEdgeOptions";
+    menuItem -label "Paint Reduce Weights" -image "polyReduce.png"
+        -command "setToolTo polyReduceWeightsCtx";
+    menuItem -optionBox true -image "polyReduce.png"
+        -command "polyReduceWeightsOptions";
+    menuItem -label "Paint Transfer Attributes" -image "polyTransferAttributesWeights.png"
+        -command "artAttrToolScript 3 \"transferAttributes\"";
+    menuItem -label "Quad Draw" -image "quadDraw.png"
+        -command "setToolTo quadDrawCtx";
+    menuItem -optionBox true -image "quadDraw.png"
+        -command "quadDrawOptions";
+
+    menuItem -label "Sculpt Tools" -subMenu true -tearOff true;
+    string $sculptTools[] = {"Sculpt", "Smooth", "Relax", "Grab", "Pinch", "Flatten", "Foamy", "Spray",
+                             "Repeat", "Imprint", "Wax", "Scrape", "Fill", "Knife", "Smear", "Bulge",
+                             "Amplify", "Freeze", "Smooth Target", "Clone Target", "Mask", "Erase"};
+    for ($tool in $sculptTools) {
+        string $command = "setToolTo " + $tool + "Ctx";
+        menuItem -label $tool -image ($tool + ".png") -command $command;
+        menuItem -optionBox true -image ($tool + ".png") -command ($tool + "Options");
+    }
+    setParent -menu ..;
+
+    menuItem -label "Slide Edge" -image "slideEdgeTool.png"
+        -command "polySlideEdgeCtx";
+    menuItem -optionBox true -image "slideEdgeTool.png"
+        -command "polySlideEdgeOptions";
+    menuItem -label "Merge Vertex" -image "weld.png"
+        -command "polyMergeVertexCtx";
+    menuItem -optionBox true -image "weld.png"
+        -command "polyMergeVertexOptions";
+}

@@ -1,0 +1,6 @@
+// Property sheet of the paint-effect draw tool.
+
+global proc bpDrawProperties()
+{
+    bpCreateProperties("bpDraw");
+}

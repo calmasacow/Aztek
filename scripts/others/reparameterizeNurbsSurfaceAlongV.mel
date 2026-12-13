@@ -1,0 +1,29 @@
+// reparameterizeNurbsSurfaceAlongV: moves a selected NURBS surface's V knot range to [start, end].
+
+global proc int reparameterizeNurbsSurfaceAlongV(float $startParm, float $endParm)
+{
+	if ($startParm >= $endParm) {
+		error "The start parameter must be smaller than the end parameter.";
+		return 0;
+	}
+	string $selected[] = `ls -selection`;
+	string $surfaces[] = `filterExpand -expand true -selectionMask 10 $selected`;
+	if (size($surfaces) == 0) {
+		error "Select a NURBS surface to reparameterize.";
+		return 0;
+	}
+	for ($surface in $surfaces) {
+		if (!`objExists ($surface + ".minValueV")` || !`objExists ($surface + ".maxValueV")`) {
+			warning ("The surface " + $surface + " has no editable V parameter range.");
+			return 0;
+		}
+		int $failed = 0;
+		if (catch(`setAttr ($surface + ".minValueV") $startParm`))
+			$failed = 1;
+		if (!$failed && catch(`setAttr ($surface + ".maxValueV") $endParm`))
+			$failed = 1;
+		if ($failed)
+			return 0;
+	}
+	return 1;
+}

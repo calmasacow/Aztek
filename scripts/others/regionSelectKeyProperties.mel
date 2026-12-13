@@ -1,0 +1,15 @@
+// regionSelectKeyProperties: the region key selection tool property sheet, which has no settings.
+
+global proc regionSelectKeyProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true regionSelectKey;
+	separator -style "none";
+	text -label "This tool has no settings." -align "left" text1;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

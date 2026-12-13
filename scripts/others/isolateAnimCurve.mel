@@ -1,0 +1,39 @@
+// isolateAnimCurve: isolates the selected animation curves in a graph editor.
+
+global string $gIsolateSelectionCache[] = {};
+global int $gIsolateScriptJob = -1;
+
+global proc isolateFcurveSelectionCallback(string $editor)
+{
+	isolateAnimCurve(1, "", $editor);
+}
+
+global proc clearIsolateSelectionCache(int $killScriptJob)
+{
+	global string $gIsolateSelectionCache[];
+	global int $gIsolateScriptJob;
+	$gIsolateSelectionCache = {};
+	if ($killScriptJob && $gIsolateScriptJob >= 0)
+		catchQuiet(`scriptJob -kill $gIsolateScriptJob`);
+	$gIsolateScriptJob = -1;
+}
+
+global proc restoreSelection(string $restoreCommand, string $selectionConnection)
+{
+	if ($restoreCommand != "")
+		catchQuiet(`eval($restoreCommand)`);
+}
+
+global proc isolateAnimCurve(int $doIsolate, string $selectionConnection, string $editor)
+{
+	global string $gIsolateSelectionCache[];
+	global int $gIsolateScriptJob;
+	if ($doIsolate) {
+		$gIsolateSelectionCache = `ls -selection`;
+		if (`exists animCurveEditor`)
+			catchQuiet(`animCurveEditor -edit -lookAt selected $editor`);
+	} else {
+		restoreSelection("select -replace " + stringArrayToString($gIsolateSelectionCache, " "), $selectionConnection);
+		$gIsolateSelectionCache = {};
+	}
+}

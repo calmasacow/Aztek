@@ -1,0 +1,27 @@
+// shelf_Curves: fills the Curves shelf tab with its tool buttons.
+
+global proc shelf_Curves()
+{
+    string $commands[] = {
+        "CreateNURBSCircle",
+        "CreateNURBSSquare",
+        "EPCurveTool",
+        "PencilCurveTool",
+        "ThreePointArcTool",
+        "AttachCurve",
+        "DetachCurve",
+        "InsertKnot",
+        "ExtendCurve",
+        "OffsetCurve",
+        "RebuildCurve",
+        "AddPointsTool",
+        "CurveEditTool",
+        "CreateBezierCurveTool"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

@@ -1,0 +1,16 @@
+// AEfitBsplineTemplate: the fitBspline history page. Its input curve is a custom
+// control that names the curve connection.
+
+global proc AEfitBsplineTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Fit B-Spline History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Curve\"" "AEinputReplace \"Curve\"" "inputCurve";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "keepRange";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

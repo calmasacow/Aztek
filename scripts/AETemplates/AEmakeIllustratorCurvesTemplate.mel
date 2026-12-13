@@ -1,0 +1,51 @@
+// AEmakeIllustratorCurvesTemplate: the Illustrator file and reload rows.
+global proc AEaiFileNameNew(string $fileAttribute)
+{
+	rowLayout -nc 3;
+	text -label "File Name";
+	textField aiFileNameField;
+	symbolButton -image "navButtonBrowse.png" browserBtn;
+	setParent ..;
+	AEaiFileNameReplace($fileAttribute);
+}
+global proc AEaiFileNameReplace(string $fileAttribute)
+{
+	connectControl -fileName aiFileNameField $fileAttribute;
+	symbolButton -e -c ("illustratorCurvesFileBrowser \"AEassignAIfilenameCB " + $fileAttribute + "\"") browserBtn;
+}
+global proc AEaiFileNameReload(string $fileAttribute)
+{
+	rowLayout -nc 3;
+	text -label "";
+	button -label "Reload" reloadFileButton;
+	text -label "";
+	setParent ..;
+	AEaiFileNameReloadReplace($fileAttribute);
+}
+global proc AEaiFileNameReloadReplace(string $fileAttribute)
+{
+	button -e -c ("setAttr " + `plugNode $fileAttribute` + ".reload 1") reloadFileButton;
+}
+global proc illustratorCurvesFileBrowser(string $command)
+{
+	string $file = "";
+	if (`exists fileDialog2`) catchQuiet($file = `fileDialog2 -fileMode 1 -caption "Open"`);
+	if ($file != "") eval($command + " \"" + $file + "\" \"\"");
+}
+global proc AEassignAIfilenameCB(string $fileAttribute, string $file, string $type)
+{
+	setAttr $fileAttribute -type "string" $file;
+}
+global proc AEmakeIllustratorCurvesTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("File Attributes") -collapse 0;
+	editorTemplate -callCustom "AEaiFileNameNew" "AEaiFileNameReplace" "illustratorFilename";
+	editorTemplate -callCustom "AEaiFileNameReload" "AEaiFileNameReloadReplace" "illustratorFilename";
+	editorTemplate -addControl "scaleFactor";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -suppress "reload";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -endScrollLayout;
+}

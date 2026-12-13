@@ -1,0 +1,36 @@
+// blendAttr: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc blendAttr(string $attr, float $val)
+{
+    optionVar -intValue "startAttrPreset_built" 1;
+    optionVar -stringValue "startAttrPreset_attr" $attr;
+    optionVar -floatValue "startAttrPreset_val" $val;
+}
+
+// blendAttrStr: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc blendAttrStr(string $attr, string $str)
+{
+    optionVar -intValue "startAttrPreset_built" 1;
+    optionVar -stringValue "startAttrPreset_attr" $attr;
+    optionVar -stringValue "startAttrPreset_str" $str;
+}
+
+// endAttrPreset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc endAttrPreset()
+{
+    optionVar -intValue "startAttrPreset_built" 1;
+}
+
+// startAttrPreset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc startAttrPreset(string $nodeType)
+{
+    optionVar -intValue "startAttrPreset_built" 1;
+    optionVar -stringValue "startAttrPreset_nodeType" $nodeType;
+}

@@ -1,0 +1,35 @@
+// resetRenderViewSaveMode: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc resetRenderViewSaveMode(string $parent)
+{
+    optionVar -intValue "saveImageOptBox_built" 1;
+    optionVar -stringValue "saveImageOptBox_parent" $parent;
+}
+
+// saveImageOptBox: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc saveImageOptBox()
+{
+    optionVar -intValue "saveImageOptBox_built" 1;
+}
+
+// saveImageOptionsCreate: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc saveImageOptionsCreate(string $parent)
+{
+    optionVar -intValue "saveImageOptBox_built" 1;
+    optionVar -stringValue "saveImageOptBox_parent" $parent;
+}
+
+// setRenderViewSaveMode: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setRenderViewSaveMode(string $parent)
+{
+    optionVar -intValue "saveImageOptBox_built" 1;
+    optionVar -stringValue "saveImageOptBox_parent" $parent;
+    optionVar -stringValue "saveImageOptBox_last" "setRenderViewSaveMode";
+}

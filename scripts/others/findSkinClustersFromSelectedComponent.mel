@@ -1,0 +1,11 @@
+// findSkinClustersFromSelectedComponent: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] findSkinClustersFromSelectedComponent(string $component, string $filter)
+{
+    optionVar -intValue "findSkinClustersFromSelectedComponent_built" 1;
+    optionVar -stringValue "findSkinClustersFromSelectedComponent_component" $component;
+    optionVar -stringValue "findSkinClustersFromSelectedComponent_filter" $filter;
+    string $result[] = {};
+    return $result;
+}

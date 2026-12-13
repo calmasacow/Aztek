@@ -1,0 +1,189 @@
+// propModProperties: the proportional-modification tool property sheet.
+
+global string $gPropModAnimCurvePrefix = "animCurve";
+
+global proc propModSpaceCallback(int $space)
+{
+	string $ctx = `currentCtx`;
+	int $currentMode = `optionVar -q propModMode`;
+	if ($space == 1) {
+		$currentMode = ($currentMode > 5) ? $currentMode - 5 : $currentMode;
+		optionVar -iv propModWorldSpace 1;
+		if (`radioButtonGrp -exists modType3`) radioButtonGrp -e -visible 1 modType3;
+	} else {
+		$currentMode = ($currentMode <= 5) ? $currentMode + 5 : $currentMode;
+		if ($currentMode == 10) $currentMode = 6;
+		optionVar -iv propModWorldSpace 0;
+		if (`radioButtonGrp -exists modType3`) radioButtonGrp -e -visible 0 modType3;
+	}
+	if (`exists propModCtx`) propModCtx -e -t $currentMode -ws $space $ctx;
+	optionVar -iv propModMode $currentMode;
+	if (`exists propModDimmer`) propModDimmer($currentMode);
+}
+
+global proc propModTypeCallback(int $type)
+{
+	string $ctx = `currentCtx`;
+	int $space = `optionVar -q propModWorldSpace`;
+	int $newType = ($space == 1) ? $type : $type + 5;
+	if (`exists propModCtx`) propModCtx -e -t $newType $ctx;
+	optionVar -iv propModMode $newType;
+	if (`exists propModDimmer`) propModDimmer($newType);
+}
+
+proc propModSetCallbacks(string $parent)
+{
+	setParent $parent;
+	radioButtonGrp -e -on1 "propModSpaceCallback 1" -on2 "propModSpaceCallback 2" modSpace;
+	radioButtonGrp -e -on1 "propModTypeCallback 1" -on2 "propModTypeCallback 2" modType;
+	radioButtonGrp -e -on1 "propModTypeCallback 3" -on2 "propModTypeCallback 4" modType2;
+	radioButtonGrp -e -on1 "propModTypeCallback 5" modType3;
+	checkBoxGrp -e -on1 "propModDirCheckToVec 0 1" -on2 "propModDirCheckToVec 1 1" -on3 "propModDirCheckToVec 2 1"
+		-offCommand1 "propModDirCheckToVec 0 0" -offCommand2 "propModDirCheckToVec 1 0" -offCommand3 "propModDirCheckToVec 2 0" modDir;
+	if (`floatSliderGrp -exists linearField`) floatSliderGrp -e -cc "propModLinearDistToSlope #1" linearField;
+	if (`floatSliderGrp -exists linearFieldU`) floatSliderGrp -e -cc "propModLinearParamCutoff 0 #1" linearFieldU;
+	if (`floatSliderGrp -exists linearFieldV`) floatSliderGrp -e -cc "propModLinearParamCutoff 1 #1" linearFieldV;
+	if (`floatSliderGrp -exists powerCutoff`) floatSliderGrp -e -cc "propModCtx -e -pc #1 `currentCtx`" powerCutoff;
+	if (`floatSliderGrp -exists powerCutoffU`) floatSliderGrp -e -cc "propModPowerCutoff 0 #1" powerCutoffU;
+	if (`floatSliderGrp -exists powerCutoffV`) floatSliderGrp -e -cc "propModPowerCutoff 1 #1" powerCutoffV;
+	if (`floatSliderGrp -exists powerDegree`) floatSliderGrp -e -cc "propModCtx -e -pd #1 `currentCtx`" powerDegree;
+	if (`floatSliderGrp -exists powerDegreeParam`) floatSliderGrp -e -cc "propModCtx -e -pdp #1 `currentCtx`" powerDegreeParam;
+	if (`textFieldGrp -exists scriptName`) textFieldGrp -e -cc "propModCtx -e -s #1 `currentCtx`" scriptName;
+	if (`textFieldGrp -exists scriptNameParam`) textFieldGrp -e -cc "propModCtx -e -sp #1 `currentCtx`" scriptNameParam;
+	if (`textField -exists animCurveName`) textField -e -cc "propModAnimCurveSet \"#1\"" animCurveName;
+	if (`textField -exists animCurveNameParam`) textField -e -cc "propModAnimCurveParamSet \"#1\"" animCurveNameParam;
+	if (`textField -exists nurbsCurveName`) textField -e -cc "propModCtx -e -nc #1 `currentCtx`" nurbsCurveName;
+}
+
+global proc createAnimCurvesPopup()
+{
+	global string $gPropModAnimCurvePrefix;
+	if (!`popupMenu -exists animCurvePopup`) return;
+	popupMenu -e -deleteAllItems animCurvePopup;
+	setParent -menu animCurvePopup;
+	string $all[] = `ls ($gPropModAnimCurvePrefix + "*")`;
+	if (size($all) > 0) {
+		string $select = "select -d";
+		for ($name in $all) $select += " " + $name;
+		$select += "; ";
+		for ($name in $all)
+			menuItem -label $name -c ($select + "select -add " + $name + "; propModAnimCurveSet " + $name + "; ");
+	} else {
+		menuItem -label ("No " + $gPropModAnimCurvePrefix + " nodes");
+	}
+	menuItem -divider true;
+	menuItem -label "Create New" -c "propModAnimCurveSet \"\";";
+}
+
+global proc createAnimCurvesParamPopup()
+{
+	global string $gPropModAnimCurvePrefix;
+	if (!`popupMenu -exists animCurveParamPopup`) return;
+	popupMenu -e -deleteAllItems animCurveParamPopup;
+	setParent -menu animCurveParamPopup;
+	string $all[] = `ls ($gPropModAnimCurvePrefix + "*")`;
+	if (size($all) > 0) {
+		string $select = "select -d";
+		for ($name in $all) $select += " " + $name;
+		$select += "; ";
+		for ($name in $all)
+			menuItem -label $name -c ($select + "select -add " + $name + "; propModAnimCurveParamSet " + $name + "; ");
+	} else {
+		menuItem -label ("No " + $gPropModAnimCurvePrefix + " nodes");
+	}
+	menuItem -divider true;
+	menuItem -label "Create New" -c "propModAnimCurveParamSet \"\";";
+}
+
+global proc createNurbsCurvesPopup()
+{
+	if (!`popupMenu -exists nurbsCurvePopup`) return;
+	popupMenu -e -deleteAllItems nurbsCurvePopup;
+	setParent -menu nurbsCurvePopup;
+	string $all[] = `ls -lf -dag -type "nurbsCurve"`;
+	if (size($all) > 0) {
+		for ($name in $all) menuItem -label $name -c ("propModNurbsCurveSet " + $name + "; ");
+	} else {
+		menuItem -label "No NURBS curves";
+	}
+}
+
+global proc propModProperties()
+{
+	global int $gOptionsTemplateControlAreaWidth;
+	global int $gOptionsTemplateExtraWidth;
+	if ($gOptionsTemplateControlAreaWidth <= 0) $gOptionsTemplateControlAreaWidth = 150;
+	if ($gOptionsTemplateExtraWidth <= 0) $gOptionsTemplateExtraWidth = 40;
+	string $parent = `toolPropertyWindow -q -location`;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	setParent $parent;
+	columnLayout propMod;
+		separator -style "none";
+		radioButtonGrp -numberOfRadioButtons 2 -select 1 -label "Modification Type" -label1 "World" -label2 "Parametric" modSpace;
+		radioButtonGrp -numberOfRadioButtons 2 -select 1 -label "Modification Falloff" -label1 "Linear" -label2 "Power" modType;
+		radioButtonGrp -numberOfRadioButtons 2 -label "" -label1 "Script" -label2 "Curve" -shareCollection modType modType2;
+		radioButtonGrp -numberOfRadioButtons 1 -label "" -label1 "NURBS Curve" -shareCollection modType modType3;
+		tabLayout -tabsVisible false propModTypeTabs;
+			columnLayout propModPowerParamTab;
+				floatSliderGrp -field true -label "Distance Cutoff U" -min 0.01 -max 20.0 -value 0.5 -precision 2 powerCutoffU;
+				floatSliderGrp -field true -label "Distance Cutoff V" -min 0.01 -max 20.0 -value 0.5 -precision 2 powerCutoffV;
+				floatSliderGrp -field true -label "Degree" -min -5.0 -max 5.0 -value -0.1 powerDegreeParam;
+			setParent ..;
+			columnLayout propModPowerTab;
+				floatSliderGrp -field true -label "Distance Cutoff" -min 0.01 -max 20.0 -value -0.1 -precision 2 powerCutoff;
+				floatSliderGrp -field true -label "Degree" -min -5.0 -max 5.0 -value -0.1 powerDegree;
+			setParent ..;
+			columnLayout propModLinearParamTab;
+				floatSliderGrp -field true -label "Distance Cutoff U" -min 0.0 -max 10.0 -value 0.5 -precision 2 linearFieldU;
+				floatSliderGrp -field true -label "Distance Cutoff V" -min 0.0 -max 10.0 -value 0.5 -precision 2 linearFieldV;
+			setParent ..;
+			columnLayout propModLinearTab;
+				floatSliderGrp -field true -label "Distance Cutoff" -min 0.01 -max 20.0 -value -0.1 -precision 2 linearField;
+			setParent ..;
+			columnLayout propModScriptParamTab;
+				textFieldGrp -label "User Defined Script" scriptNameParam;
+			setParent ..;
+			columnLayout propModScriptTab;
+				textFieldGrp -label "User Defined Script" scriptName;
+			setParent ..;
+			columnLayout propModAnimParamTab;
+				rowLayout -numberOfColumns 3 -columnAttach 3 "left" 0 -columnWidth 2 $gOptionsTemplateControlAreaWidth -columnWidth 3 $gOptionsTemplateExtraWidth;
+					text -label "Anim Curve";
+					textField animCurveNameParam;
+					symbolButton -image "dropArrow.png" -height 22;
+					popupMenu -button 1 -postMenuCommand "createAnimCurvesParamPopup" animCurveParamPopup;
+				setParent ..;
+				floatSliderGrp -field true -label "Scale U" -min 0.0 -max 1.0 -value 1.0 -precision 2 animParamFieldU;
+				floatSliderGrp -field true -label "Scale V" -min 0.0 -max 1.0 -value 1.0 -precision 2 animParamFieldV;
+			setParent ..;
+			columnLayout propModAnimTab;
+				rowLayout -numberOfColumns 3 -columnAttach 3 "left" 0 -columnWidth 2 $gOptionsTemplateControlAreaWidth -columnWidth 3 $gOptionsTemplateExtraWidth;
+					text -label "Anim Curve";
+					textField animCurveName;
+					symbolButton -image "dropArrow.png" -height 22;
+					popupMenu -button 1 -postMenuCommand "createAnimCurvesPopup" animCurvePopup;
+				setParent ..;
+			setParent ..;
+			columnLayout propModNurbsParamTab;
+			setParent ..;
+			columnLayout propModNurbsTab;
+				rowLayout -numberOfColumns 3 -columnAttach 3 "left" 0 -columnWidth 2 $gOptionsTemplateControlAreaWidth -columnWidth 3 $gOptionsTemplateExtraWidth;
+					text -label "NURBS Curve";
+					textField nurbsCurveName;
+					symbolButton -image "dropArrow.png" -height 22;
+					popupMenu -button 1 -postMenuCommand "createNurbsCurvesPopup" nurbsCurvePopup;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		tabLayout -tabsVisible false propModDirTabs;
+			columnLayout propModDirVis;
+				checkBoxGrp -numberOfCheckBoxes 3 -label "Distance Based On" -label1 "X" -label2 "Y" -label3 "Z"
+					-value1 1 -value2 1 -value3 1 modDir;
+			setParent ..;
+			columnLayout propModDirInvis;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	propModSetCallbacks($parent);
+}

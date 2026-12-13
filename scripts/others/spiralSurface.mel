@@ -1,0 +1,29 @@
+// spiralSurface: makes a helix path, sweeps a circle along it and answers the new surface.
+
+global proc string spiralSurface(float $height, float $radius, float $rounds, float $tubeRadius)
+{
+	int $segments = 48;
+	string $command = "curve -degree 3";
+	for ($i = 0; $i <= $segments; $i++) {
+		float $t = $i / $segments;
+		float $angle = 6.2831853 * $rounds * $t;
+		float $x = cos($angle) * $radius;
+		float $y = $height * $t;
+		float $z = sin($angle) * $radius;
+		$command += " -point " + $x + " " + $y + " " + $z;
+	}
+	string $path = "";
+	catchQuiet($path = `eval($command)`);
+	if ($path == "")
+		return "";
+	string $circle[] = {};
+	catchQuiet($circle = `circle -constructionHistory off -radius $tubeRadius`);
+	if (size($circle) == 0)
+		return $path;
+	string $result[] = {};
+	catchQuiet($result = `extrude -name "spiral" -constructionHistory off $circle[0] $path`);
+	catchQuiet(`delete $path $circle[0]`);
+	if (size($result) > 0)
+		return $result[0];
+	return "";
+}

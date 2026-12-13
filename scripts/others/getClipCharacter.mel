@@ -1,0 +1,10 @@
+// getClipCharacter: the character a clip belongs to, through its scheduler.
+
+global proc string getClipCharacter(string $clip)
+{
+	string $scheduler = getClipScheduler($clip);
+	if ($scheduler == "")
+		return "";
+	string $characters[] = `clipSchedule $scheduler -query -character`;
+	return size($characters) > 0 ? $characters[0] : "";
+}

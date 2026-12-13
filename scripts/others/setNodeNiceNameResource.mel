@@ -1,0 +1,7 @@
+// setNodeNiceNameResource: registers a node type's nice name in the interface.
+
+global proc setNodeNiceNameResource(string $nodeType, string $str)
+{
+	string $fullId = "n_" + $nodeType + ".niceName";
+	displayString -replace -value $str $fullId;
+}

@@ -1,0 +1,57 @@
+// mtk_initToolOptions: puts the Modeling Toolkit's tool options back to their factory values, or applies the
+// stored ones to the toolkit contexts.
+
+proc mtkSetOpt(int $factory, string $category, string $name, string $kind, string $value, string $nexName)
+{
+	string $command = "optionVar -init " + $factory + " -category \"" + $category + "\" -" + $kind + " "
+		+ $name + " " + $value;
+	catchQuiet(`eval $command`);
+	if (!`exists nexOpt`)
+		return;
+	string $stored = "";
+	if ($kind == "iv") $stored = `optionVar -query $name`;
+	else if ($kind == "fv") $stored = `optionVar -query $name`;
+	else $stored = `optionVar -query $name`;
+	catchQuiet(`eval("nexOpt -edit " + $nexName + " " + $stored)`);
+}
+
+global proc mtk_initToolOptions(int $forceFactorySettings, string $tool)
+{
+	if ($tool == "quadraw" || $tool == "all") {
+		string $cat = "Quad Draw";
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawAutoWeld", "iv", "1", "useAutoWeld");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawAutoWeldTolerance", "iv", "10", "autoWeldTolerance");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawRelax", "iv", "3", "relaxAffects");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawExtend", "iv", "0", "extendType");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawStripSize", "iv", "20", "quaDrawStripSize");
+	}
+	if ($tool == "cut" || $tool == "all") {
+		string $cat = "Multi-Cut";
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutSnapStep", "iv", "10", "cutSnapAngle");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutForceCageAndSmooth", "iv", "0", "previewMeshForceCageAndSmooth");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutSmoothingAngle", "iv", "180", "cutSmoothingAngle");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutUseEdgeFlow", "iv", "0", "useEdgeFlow");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutEdgeFlow", "fv", "1.0", "edgeFlowValue");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutSubdivisions", "iv", "1", "cutSubdivisions");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutDeleteFaces", "iv", "0", "useDeleteFaces");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutExtractFaces", "iv", "0", "useExtractFaces");
+		mtkSetOpt($forceFactorySettings, $cat, "multiCutIgnoreBackfaces", "iv", "0", "sliceIgnoreBackfaces");
+	}
+	if ($tool == "connect" || $tool == "all") {
+		string $cat = "Connect";
+		mtkSetOpt($forceFactorySettings, $cat, "connectToolMode", "sv", "\"segments\"", "connectCurLmbMap");
+		mtkSetOpt($forceFactorySettings, $cat, "connectToolSlide", "fv", "0.5", "connectSlide");
+		mtkSetOpt($forceFactorySettings, $cat, "connectToolSegments", "iv", "1", "connectSegments");
+		mtkSetOpt($forceFactorySettings, $cat, "connectToolPinch", "fv", "0.0", "connectPinch");
+	}
+	if ($tool == "quadraw" || $tool == "cut" || $tool == "all") {
+		string $cat = "Quad Draw";
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawUseMeshAlpha", "iv", "1", "useMeshAlpha");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawMeshAlpha", "fv", "0.75", "meshAlpha");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawUseMeshOffset", "iv", "0", "useMeshOffset");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawMeshOffset", "fv", "0.0", "meshOffset");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawOverlayAppendMesh", "iv", "1", "overlayAppendMesh");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawUseMeshColorOverride", "iv", "1", "useMeshColorOverride");
+		mtkSetOpt($forceFactorySettings, $cat, "quadDrawSnapToBackfaces", "iv", "0", "snapToBackfaces");
+	}
+}

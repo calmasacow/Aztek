@@ -1,0 +1,11 @@
+// setTimeSliderVisible: shows or hides the time slider.
+
+global proc setTimeSliderVisible(int $visible)
+{
+	if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+		int $shown = 1;
+		catchQuiet($shown = isUIComponentVisible("Time Slider"));
+		if ($visible != $shown)
+			catchQuiet(`toggleUIComponentVisibility "Time Slider"`);
+	}
+}

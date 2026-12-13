@@ -1,0 +1,9 @@
+// doAddFBIKAuxEffectorToBodyPart: adds the auxiliary effector attributes to the selected Humanoid IK effectors.
+global proc doAddFBIKAuxEffectorToBodyPart()
+{
+    string $effectors[] = `ls -type "hikEffector" -selection`;
+    if (`exists loadFullBodyIKFunctions`)
+        catchQuiet(`loadFullBodyIKFunctions`);
+    if (`exists addEffectorAttrsToBodyPart` && size($effectors) > 0)
+        catchQuiet(`addEffectorAttrsToBodyPart $effectors`);
+}

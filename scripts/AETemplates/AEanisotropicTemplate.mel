@@ -1,0 +1,42 @@
+// AEanisotropicTemplate: the anisotropic material's specular rows and Fresnel control.
+
+global proc checkAnisotropicReflectivity(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".anisotropicReflectivity")`;
+	editorTemplate -dimControl $nodeName "reflectivity" ($on == 1);
+}
+
+global proc AEfresnelRefractiveIndexNew(string $attrName)
+{
+	attrFieldSliderGrp -attribute $attrName -label "Fresnel Index" fresnelIndexSlider;
+}
+
+global proc AEfresnelRefractiveIndexReplace(string $attrName)
+{
+	attrFieldSliderGrp -e -attribute $attrName -label "Fresnel Index" fresnelIndexSlider;
+}
+
+global proc AEanisotropicTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	if (`exists AElambertCommon`)
+		AElambertCommon($nodeName);
+	editorTemplate -beginLayout("Specular Shading") -collapse 0;
+	editorTemplate -addControl "angle";
+	editorTemplate -addControl "spreadX";
+	editorTemplate -addControl "spreadY";
+	editorTemplate -addControl "roughness";
+	editorTemplate -callCustom "AEfresnelRefractiveIndexNew" "AEfresnelRefractiveIndexReplace" "fresnelRefractiveIndex";
+	if (`exists AEreflectCommonSpecularShading`)
+		AEreflectCommonSpecularShading($nodeName);
+	editorTemplate -addControl "anisotropicReflectivity" "checkAnisotropicReflectivity";
+	editorTemplate -endLayout;
+	if (`exists AEreflectCommon`)
+		AEreflectCommon($nodeName);
+	editorTemplate -suppress "tangentUCamera";
+	editorTemplate -suppress "tangentVCamera";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

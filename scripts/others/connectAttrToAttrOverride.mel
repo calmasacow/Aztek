@@ -1,0 +1,7 @@
+// connectAttrToAttrOverride: the hook the drag-and-drop code asks before it connects two plugs. Returning 1 lets
+// the normal connection go ahead; a user's override can answer 0 to take over.
+
+global proc int connectAttrToAttrOverride(string $srcNodeAndAttr, string $dstNodeAndAttr)
+{
+	return 1;
+}

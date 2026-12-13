@@ -1,0 +1,20 @@
+// Source a resource file once per session.
+
+global proc initResources(string $file)
+{
+    global string $gResourceFileList[];
+    if (!`exists stringArrayCount`)
+        $gResourceFileList = {};
+    if (stringArrayCount($file, $gResourceFileList) > 0)
+        return;
+    if (!`filetest -e $file`)
+        return;
+    eval("source \"" + $file + "\"");
+    $gResourceFileList[size($gResourceFileList)] = $file;
+    if (`exists languageResourcePath`)
+    {
+        string $languagePath = languageResourcePath($file);
+        if ($languagePath != "" && $languagePath != $file && `filetest -e $languagePath`)
+            eval("source \"" + $languagePath + "\"");
+    }
+}

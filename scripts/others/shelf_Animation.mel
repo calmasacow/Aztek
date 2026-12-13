@@ -1,0 +1,28 @@
+// shelf_Animation: fills the Animation shelf tab with its tool buttons.
+
+global proc shelf_Animation()
+{
+    string $commands[] = {
+        "SetKey",
+        "PointConstraint",
+        "OrientConstraint",
+        "ScaleConstraint",
+        "AimConstraint",
+        "PlayblastWindow",
+        "CreateMotionTrail",
+        "OpenMotionTrailEditor",
+        "BakeSimulation",
+        "SetKeyAnimated",
+        "SetKeyTranslate",
+        "SetKeyRotate",
+        "SetKeyScale",
+        "ParentConstraint",
+        "PoleVectorConstraint"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

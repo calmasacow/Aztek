@@ -1,0 +1,71 @@
+// ShiftClickSmartDupe: the shift-click duplicate. With objects selected it duplicates or instances them; with faces,
+// edges or vertices it extrudes the picked components and keeps the new components selected.
+
+proc int _scSameOwner(string $a, string $b)
+{
+    string $left[];
+    tokenize $a "." $left;
+    string $right[];
+    tokenize $b "." $right;
+    return size($left) > 0 && size($right) > 0 && $left[0] == $right[0];
+}
+
+// Extrude the picked components in runs that belong to one object, and select what was made.
+proc int _scExtrudeRun(string $picked[], int $at, string $command, string $arguments)
+{
+    if ($at >= size($picked))
+        return $at;
+    string $run[] = {$picked[$at]};
+    int $next = $at + 1;
+    while ($next < size($picked) && _scSameOwner($picked[$at], $picked[$next])) {
+        $run[size($run)] = $picked[$next];
+        $next++;
+    }
+    string $script = $command + " " + $arguments + " $run";
+    string $made[];
+    catchQuiet($made = eval($script));
+    if (size($made) > 0)
+        catchQuiet(`select -add $made`);
+    return $next;
+}
+
+global proc ShiftClickSmartDupe(int $dupType)
+{
+    if (size(`ls -selection -dag`) > 0) {
+        if ($dupType == 1)
+            duplicate;
+        else if ($dupType == 2)
+            instance;
+        return;
+    }
+
+    int $keepHistory = `constructionHistory -query -toggle`;
+    string $faces[] = `filterExpand -ex true -sm 34`;
+    if (size($faces) > 0) {
+        $faces = `polyListComponentConversion -ff -fe -fv -fuv -tf $faces`;
+        int $at = 0;
+        while ($at < size($faces))
+            $at = _scExtrudeRun($faces, $at, "polyExtrudeFacet",
+                "-constructionHistory " + $keepHistory + " -keepFacesTogether 1 -divisions 1 -twist 0 -taper 1 -offset 0 -thickness 0 -smoothingAngle 30 -reverseAllFaces 0");
+        return;
+    }
+
+    string $edges[] = `filterExpand -ex true -sm 32`;
+    if (size($edges) > 0) {
+        $edges = `polyListComponentConversion -ff -fe -fv -fuv -te $edges`;
+        int $at = 0;
+        while ($at < size($edges))
+            $at = _scExtrudeRun($edges, $at, "polyExtrudeEdge",
+                "-constructionHistory " + $keepHistory + " -keepFacesTogether 1 -divisions 1 -twist 0 -taper 1 -offset 0 -thickness 0 -smoothingAngle 30");
+        return;
+    }
+
+    string $verts[] = `filterExpand -ex true -sm 31`;
+    if (size($verts) > 0) {
+        $verts = `polyListComponentConversion -ff -fe -fv -fuv -tv $verts`;
+        int $at = 0;
+        while ($at < size($verts))
+            $at = _scExtrudeRun($verts, $at, "polyExtrudeVertex",
+                "-constructionHistory " + $keepHistory + " -width 0.5 -length 0 -divisions 1");
+    }
+}

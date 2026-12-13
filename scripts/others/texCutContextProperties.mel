@@ -1,0 +1,24 @@
+// texCutContextProperties: the Cut/Sew tool brush and display settings page.
+global proc texCutContextProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texCutContext`) deleteUI texCutContext;
+    columnLayout texCutContext;
+        frameLayout -collapsable true -collapse false -label ("Cut Sew Brush Settings") textureCutFrame;
+            columnLayout texCutOptions;
+                floatSliderGrp -label ("Edge Select Sensitivity") -field true
+                    -minValue 0.1 -fieldMinValue 0.1 -maxValue 0.5 -fieldMaxValue 0.5 texCutEdgeSelectionSensitiveItem;
+                floatSliderGrp -label ("Brush Size") -field true
+                    -minValue 0.00001 -fieldMinValue 0.00001 -maxValue 1.0 -fieldMaxValue 1.0 texSewBrushSizeItem;
+                checkBoxGrp -label "" -label1 ("SS") texCutSteadyStroke;
+                floatSliderGrp -label ("SSD") -field true
+                    -minValue 0.0 -fieldMinValue 0.0 texCutSteadyStrokeDistance;
+                floatSliderGrp -label ("Move Ratio") -field true
+                    -minValue 0.0 -fieldMinValue 0.0 -maxValue 1.0 -fieldMaxValue 1.0 texCutMoveRatio;
+                checkBoxGrp -label "" -label1 ("DSB") texCutDisplayShellBorder_CBG;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

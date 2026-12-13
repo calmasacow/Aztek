@@ -1,0 +1,16 @@
+// texScaleProperties: the Scale UV tool settings page.
+global proc texScaleProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texScale`) deleteUI texScale;
+    columnLayout texScale;
+        frameLayout -collapsable true -collapse false -label "Scale Settings";
+            columnLayout texScaleOptions;
+                checkBoxGrp -ncb 1 -label1 "Prevent negative scale" texPreventNegativeScaleCheck;
+                floatField -precision 2 -value 1.0 texScaleSnapValue;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

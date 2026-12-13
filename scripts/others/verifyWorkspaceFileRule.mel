@@ -1,0 +1,11 @@
+// verifyWorkspaceFileRule: adds a file rule to the workspace when it is missing, then saves the workspace.
+
+global proc verifyWorkspaceFileRule(string $fileRule, string $location)
+{
+	string $existing = "";
+	catchQuiet($existing = `workspace -fileRuleEntry $fileRule`);
+	if ($existing != "")
+		return;
+	catchQuiet(`workspace -fileRule $fileRule $location`);
+	catchQuiet(`workspace -saveWorkspace`);
+}

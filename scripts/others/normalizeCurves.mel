@@ -1,0 +1,28 @@
+// normalizeCurves: normalizes every curve the key selection names, or every curve shown in the given graph
+// editor, and puts the key selection back afterwards.
+
+global proc normalizeCurves(string $animCurveEd)
+{
+	string $selection[] = `ls -selection`;
+	string $curves[] = `keyframe -query -name`;
+	if (size($curves) == 0 && $animCurveEd != "")
+		catchQuiet($curves = `animCurveEditor -query -curvesShown $animCurveEd`);
+
+	string $keySelections[];
+	for ($curve in $curves) {
+		float $keys[] = `keyframe -query -selected $curve`;
+		if (size($keys) == 0)
+			continue;
+		string $selectionCmd = "";
+		for ($key in $keys)
+			$selectionCmd += " -time " + $key;
+		$keySelections[size($keySelections)] = $selectionCmd + " " + $curve;
+	}
+
+	for ($curve in $curves)
+		normalizeCurve($curve);
+
+	select -replace $selection;
+	for ($selectionCmd in $keySelections)
+		catchQuiet(`eval("selectKey -add " + $selectionCmd)`);
+}

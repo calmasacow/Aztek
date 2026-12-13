@@ -1,0 +1,19 @@
+// atomLayerCommands: every animation layer below the root, depth first, with the root first.
+proc atomAddLayerRecursive(string $layer, string $layers[])
+{
+    $layers[size($layers)] = $layer;
+    string $children[];
+    catchQuiet($children = `animLayer -query -children $layer`);
+    for ($child in $children)
+        atomAddLayerRecursive($child, $layers);
+}
+
+global proc string[] atomGetAllLayersOrdered()
+{
+    string $layers[];
+    string $root = "";
+    catchQuiet($root = `animLayer -query -root`);
+    if ($root != "")
+        atomAddLayerRecursive($root, $layers);
+    return $layers;
+}

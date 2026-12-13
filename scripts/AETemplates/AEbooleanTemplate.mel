@@ -1,0 +1,17 @@
+// AEbooleanTemplate: the Attribute Editor page of the AEbooleanTemplate node, built from the shared page helper.
+global proc AEbooleanTemplate(string $nodeName)
+{
+	string $inputShellA = "Input Shell A";
+	string $inputShellB = "Input Shell B";
+	string $inputShellAReplace = "Input Shell A Replace";
+	string $inputShellBReplace = "Input Shell B Replace";
+	AEtBeginPage();
+	AEtPanelOpen("NURBS Boolean History", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputShellA+"\"") ("AEinputReplace \""+$inputShellAReplace+"\"") "inputShellA";
+	editorTemplate -callCustom ("AEinputNew \""+$inputShellB+"\"") ("AEinputReplace \""+$inputShellBReplace+"\"") "inputShellB";
+	AEtRows({"operation"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"operation"});
+}

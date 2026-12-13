@@ -1,0 +1,14 @@
+// doCreateComponentNConstraint: makes an nConstraint on the selected components, with the edge-link, cross-link,
+// single-edge and bend options the option box collected.
+global proc doCreateComponentNConstraint(int $doEdgeLinks, int $doCrossLinks, int $singleEdge, int $doBend)
+{
+    if (`exists createComponentNConstraint`) {
+        catchQuiet(`eval("createComponentNConstraint " + $doEdgeLinks + " " + $doCrossLinks + " " + $singleEdge + " " + $doBend)`);
+        return;
+    }
+    optionVar -intValue nConstraintEdgeLinks $doEdgeLinks;
+    optionVar -intValue nConstraintCrossLinks $doCrossLinks;
+    optionVar -intValue nConstraintSingleEdge $singleEdge;
+    optionVar -intValue nConstraintBend $doBend;
+    warning "Component nConstraints are not available.";
+}

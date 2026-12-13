@@ -1,0 +1,47 @@
+// AEimplicitShapeTemplate: the render statistics rows shared by the implicit shapes.
+
+global proc checkImplicitAntialiasingOverride(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".geometryAntialiasingOverride")`;
+	editorTemplate -dimControl $nodeName "antialiasingLevel" ($on != 1);
+}
+
+global proc checkImplicitShadingSamplesOverride(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".shadingSamplesOverride")`;
+	editorTemplate -dimControl $nodeName "shadingSamples" ($on != 1);
+	editorTemplate -dimControl $nodeName "maxShadingSamples" ($on != 1);
+}
+
+global proc checkImplicitVolumeSamplesOverride(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".volumeSamplesOverride")`;
+	editorTemplate -dimControl $nodeName "volumeSamples" ($on != 1);
+}
+
+global proc AEimplicitShapeTemplate(string $nodeName)
+{
+	editorTemplate -suppress "compInstObjGroups";
+	editorTemplate -beginLayout("Render Stats");
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "castsShadows";
+	editorTemplate -addControl "receiveShadows";
+	editorTemplate -suppress "motionBlur";
+	editorTemplate -addControl "primaryVisibility";
+	editorTemplate -addControl "smoothShading";
+	editorTemplate -addControl "visibleInReflections";
+	editorTemplate -addControl "visibleInRefractions";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addSeparator;
+	editorTemplate -label "Geometry Antialiasing Override" -addControl "geometryAntialiasingOverride" "checkImplicitAntialiasingOverride";
+	editorTemplate -addControl "antialiasingLevel";
+	editorTemplate -addControl "shadingSamplesOverride" "checkImplicitShadingSamplesOverride";
+	editorTemplate -addControl "shadingSamples";
+	editorTemplate -addControl "maxShadingSamples";
+	editorTemplate -addControl "volumeSamplesOverride" "checkImplicitVolumeSamplesOverride";
+	editorTemplate -addControl "volumeSamples";
+	editorTemplate -addControl "depthJitter";
+	editorTemplate -endLayout;
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+}

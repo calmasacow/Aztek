@@ -1,0 +1,5 @@
+// AEblendCommon: the Attribute Editor page of the AEblendCommon node, built from the shared page helper.
+global proc AEblendCommon(string $nodeName)
+{
+	AEtRows({"current", "input"});
+}

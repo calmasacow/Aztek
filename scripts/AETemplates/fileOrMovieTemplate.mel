@@ -1,0 +1,17 @@
+// fileOrMovieTemplate: the shared page of a file or movie node: the file, its colour space and its frame behaviour.
+
+global proc fileOrMovieTemplate(string $nodeName, string $kind)
+{
+	AEtBeginPage();
+	string $title = "File Attributes";
+	if ($kind == "movie")
+		$title = "Movie Attributes";
+	AEtPanelOpen($title, 0);
+	AEtRows({"fileTextureName", "colorSpace", "alphaIsLuminance"});
+	AEtPanelClose();
+	AEtPanelOpen("Frame Behaviour", 1);
+	AEtRows({"useFrameExtension", "frameExtension"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

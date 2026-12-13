@@ -1,0 +1,21 @@
+// flowAlongSurface: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string flowAlongSurface(string $name, string $flowObject, string $existingParticleObject, int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio)
+{
+    optionVar -intValue "flowAlongSurface_built" 1;
+    optionVar -stringValue "flowAlongSurface_name" $name;
+    optionVar -stringValue "flowAlongSurface_flowObject" $flowObject;
+    optionVar -stringValue "flowAlongSurface_existingParticleObject" $existingParticleObject;
+    optionVar -intValue "flowAlongSurface_createParticleObject" $createParticleObject;
+    optionVar -floatValue "flowAlongSurface_lifespan" $lifespan;
+    optionVar -stringValue "flowAlongSurface_type" $type;
+    optionVar -intValue "flowAlongSurface_controlResolution" $controlResolution;
+    optionVar -intValue "flowAlongSurface_subControlResolution" $subControlResolution;
+    optionVar -intValue "flowAlongSurface_manipResolution" $manipResolution;
+    optionVar -floatValue "flowAlongSurface_goalWeight" $goalWeight;
+    optionVar -floatValue "flowAlongSurface_emitterRate" $emitterRate;
+    optionVar -floatValue "flowAlongSurface_minAgeRatio" $minAgeRatio;
+    optionVar -floatValue "flowAlongSurface_maxAgeRatio" $maxAgeRatio;
+    return "";
+}

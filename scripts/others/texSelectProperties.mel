@@ -1,0 +1,15 @@
+// texSelectProperties: the Select UV tool settings page.
+global proc texSelectProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texSelect`) deleteUI texSelect;
+    columnLayout texSelect;
+        frameLayout -collapsable true -collapse false -label "Select Settings";
+            columnLayout;
+                checkBoxGrp -ncb 1 -label1 "Highlight backfaces" texSelectBackfaces;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

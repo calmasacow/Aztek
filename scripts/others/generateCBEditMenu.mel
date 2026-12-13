@@ -1,0 +1,28 @@
+// generateCBEditMenu: the Channel Box Edit menu and its publish attribute item.
+
+global proc enableDisableEditMenu(string $parent)
+{
+	if (`menu -exists $parent`)
+		catchQuiet(`menu -edit -enable true $parent`);
+}
+
+global proc channelBoxPublishAttr(int $optionBox)
+{
+	string $objects[] = {};
+	catchQuiet($objects = `channelBox -query -mainObjectList mainChannelBox`);
+	if (size($objects) == 0)
+		return;
+	string $attributes[] = {};
+	catchQuiet($attributes = `channelBox -query -selectedMainAttributes mainChannelBox`);
+	if (size($attributes) > 0 && `exists doPublishAttribute`)
+		catchQuiet(`doPublishAttribute(1, {$objects[0] + "." + $attributes[0]})`);
+}
+
+global proc generateCBEditMenu(string $parent, int $popupMenu)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	menuItem -label "Publish Attribute" -command "channelBoxPublishAttr 0" publishAttributeItem;
+	menuItem -label "Publish Attribute Options" -command "channelBoxPublishAttr 1" publishAttributeOptionsItem;
+	enableDisableEditMenu($parent);
+}

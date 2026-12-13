@@ -1,0 +1,9 @@
+// checkDefaultFileRules: makes sure the default project file rules exist before a project is read.
+global proc checkDefaultFileRules()
+{
+    optionVar -intValue "checkDefaultFileRules_built" 1;
+    string $rules[] = {"scene", "images", "sourceImages", "movies", "sound", "data"};
+    for ($rule in $rules)
+        if (!`optionVar -exists ("defaultFileRule_" + $rule)`)
+            optionVar -stringValue ("defaultFileRule_" + $rule) $rule;
+}

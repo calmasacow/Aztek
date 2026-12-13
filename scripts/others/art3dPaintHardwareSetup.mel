@@ -1,0 +1,57 @@
+// art3dPaintHardwareSetup: makes sure every painted shape's shader has a file texture on the painted attribute, so the
+// viewport can show what the brush paints. A shader that already has one is left alone.
+
+global proc art3dPaintHardwareSetup()
+{
+    string $paintAttr = "";
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    catchQuiet($paintAttr = `art3dPaintCtx -query -painttxtattrname $context`);
+    if ($paintAttr == "")
+        $paintAttr = "color";
+    string $shapeNames = "";
+    catchQuiet($shapeNames = `art3dPaintCtx -query -shapenames $context`);
+    string $shapes[];
+    if (size($shapeNames) > 0)
+        tokenize $shapeNames[0] " " $shapes;
+    if (size($shapes) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $leaves[] = `listRelatives -shapes $node`;
+            if (size($leaves) == 0)
+                $leaves[0] = $node;
+            for ($leaf in $leaves)
+                $shapes[size($shapes)] = $leaf;
+        }
+    }
+    if (size($shapes) == 0) {
+        optionVar -stringValue art3dPaintHardwareAttr $paintAttr;
+        return;
+    }
+
+    string $done[];
+    for ($shape in $shapes) {
+        string $engines[] = `listConnections -destination true -type "shadingEngine" $shape`;
+        for ($engine in $engines) {
+            if (stringArrayContains($engine, $done))
+                continue;
+            $done[size($done)] = $engine;
+            string $shaders[];
+            catchQuiet($shaders = `listConnections ($engine + ".surfaceShader")`);
+            if (size($shaders) == 0)
+                continue;
+            string $shader = $shaders[0];
+            string $plug = $shader + "." + $paintAttr;
+            string $there[];
+            catchQuiet($there = `listConnections -source true -destination false $plug`);
+            if (size($there) > 0)
+                continue;
+            string $texture = `shadingNode -asTexture file`;
+            string $placement = `shadingNode -asUtility place2dTexture`;
+            catchQuiet(`connectAttr ($placement + ".outUV") ($texture + ".uv")`);
+            catchQuiet(`connectAttr -force ($texture + ".outColor") $plug`);
+            optionVar -stringValue ("art3dPaintHardwareTexture_" + $shader) $texture;
+        }
+    }
+    optionVar -stringValue art3dPaintHardwareAttr $paintAttr;
+}

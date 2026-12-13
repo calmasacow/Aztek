@@ -1,0 +1,18 @@
+// polyExtrudeFaceOptionsPopup: manipulator and smoothness entries for the extrude face node.
+global proc polyExtrudeFaceOptionsPopup(string $node)
+{
+    int $keep = 0;
+    catchQuiet($keep = `getAttr ($node + ".keepFacesTogether")`);
+    menuItem -label "Offset" -radialPosition "W" -command "showManipCtx -e -setAttrActive offset showManip3D;";
+    menuItem -label "Divisions" -radialPosition "N" -command "showManipCtx -e -setAttrActive divisions showManip3D;";
+    menuItem -label "Thickness" -radialPosition "E" -command "showManipCtx -e -setAttrActive thickness showManip3D;";
+    menuItem -label "Local Translate Z" -radialPosition "SW" -command "showManipCtx -e -setAttrActive localTranslateZ showManip3D;";
+    menuItem -label "Keep Faces Together" -radialPosition "S"
+        -command ("setAttr " + $node + ".keepFacesTogether " + (!$keep));
+    menuItem -label "Soften/Harden Edges" -radialPosition "SE" -subMenu 1;
+        menuItem -label "Soften" -radialPosition "SE" -enableCommandRepeat 1
+            -command ("setAttr " + $node + ".smoothingAngle 180");
+        menuItem -label "Harden" -radialPosition "NE" -enableCommandRepeat 1
+            -command ("setAttr " + $node + ".smoothingAngle 0");
+    setParent -m ..;
+}

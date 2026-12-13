@@ -1,0 +1,8 @@
+// AErenderPluginTemplate: Attribute Editor page.
+global proc AErenderPluginTemplate(string $nodeName)
+{
+AEswatchDisplay( $nodeName );
+editorTemplate -beginScrollLayout;
+editorTemplate -addExtraControls -extraControlsLabel "";
+editorTemplate -endScrollLayout;
+}

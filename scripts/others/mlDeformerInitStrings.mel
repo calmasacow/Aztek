@@ -1,0 +1,7 @@
+// mlDeformerInitStrings: registers the machine learning deformer plug-in's localized strings.
+
+global proc mlDeformerInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("mlDeformer", "mlDeformer.pres.mel")`);
+}

@@ -1,0 +1,38 @@
+// selectedHairSystemIndices: the indices of the selected hairs in one hair system's input array.
+
+global proc int[] selectedHairSystemIndices(string $hsysArray[])
+{
+	int $out[];
+	string $hairs[] = {};
+	if (`exists getSelectedHairCurves`)
+		catchQuiet($hairs = getSelectedHairCurves());
+	if (size($hairs) == 0)
+		return $out;
+	string $system = "";
+	int $indices[];
+	for ($hair in $hairs) {
+		int $method = 0;
+		catchQuiet($method = `getAttr ($hair + ".simulationMethod")`);
+		if ($method != 2)
+			continue;
+		string $connections[] = {};
+		catchQuiet($connections = `connectionInfo -destinationFromSource ($hair + ".outHair")`);
+		if (size($connections) == 0) {
+			warning "A selected hair has no hair system connection.";
+			return $out;
+		}
+		string $parts[];
+		int $tokens = `tokenize $connections[0] ".[]" $parts`;
+		if ($tokens != 3)
+			continue;
+		if ($system == "")
+			$system = $parts[0];
+		else if ($parts[0] != $system) {
+			warning "The selected hairs belong to more than one hair system.";
+			return $out;
+		}
+		$indices[size($indices)] = (int)$parts[2];
+	}
+	$hsysArray[0] = $system;
+	return $indices;
+}

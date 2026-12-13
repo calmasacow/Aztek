@@ -1,0 +1,5 @@
+// AEatanDLTemplate: the Attribute Editor page of the AEatanDLTemplate node, built from the shared page helper.
+global proc AEatanDLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Arc Tan DL Attrs", {"input"});
+}

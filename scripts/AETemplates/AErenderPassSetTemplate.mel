@@ -1,0 +1,38 @@
+// AErenderPassSetTemplate: the render pass set page, whose custom row opens the pass set relationship
+// editor.
+
+global proc AErenderPassSetOptionNew(string $messageAttr)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	rowLayout -numberOfColumns 2;
+	text -label "";
+	button -label ("Open Relationship Editor")
+		-command "if (`exists RenderPassSetEditor`) RenderPassSetEditor();"
+		relationshipButton;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	AErenderPassSetOptionReplace($messageAttr);
+}
+
+global proc AErenderPassSetOptionReplace(string $messageAttr)
+{
+	// The button's command is set when it is built; nothing changes on a rebuild.
+}
+
+global proc AErenderPassSetTemplate(string $node)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Render Pass Set Options") -collapse 0;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "renderable";
+	editorTemplate -addSeparator;
+	editorTemplate -callCustom "AErenderPassSetOptionNew" "AErenderPassSetOptionReplace" "message";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($node);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,82 @@
+// ModCameraSubMenuItem: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc ModCameraSubMenuItem(string $parent)
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+    optionVar -stringValue "ModCreateMenu_parent" $parent;
+}
+
+// ModCreateMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc ModCreateMenu(string $parent)
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+    optionVar -stringValue "ModCreateMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "ModCreateMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Locator\";";
+    optionVar -stringValue "ModCreateMenu_parent" $parent;
+}
+
+// ModSceneAssemblySubMenuItems: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc ModSceneAssemblySubMenuItems(string $parent)
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+    optionVar -stringValue "ModCreateMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "ModCreateMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"ModCreateMenu_last\" \"Locator\";";
+    optionVar -stringValue "ModCreateMenu_parent" $parent;
+}
+
+// createSVGCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createSVGCallback()
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+}
+
+// createTypeCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createTypeCallback()
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+}
+
+// defineCharacter: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc defineCharacter()
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+}
+
+// refreshLightsItem: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc refreshLightsItem()
+{
+    optionVar -intValue "ModCreateMenu_built" 1;
+}

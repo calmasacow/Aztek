@@ -1,0 +1,17 @@
+// AEvectorProductTemplate: the vector product operation page.
+
+global proc AEvectorProductTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Vector Product Attributes") -collapse 0;
+	editorTemplate -addControl "operation";
+	editorTemplate -addControl "input1";
+	editorTemplate -addControl "input2";
+	editorTemplate -addControl "normalizeOutput";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "matrix";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

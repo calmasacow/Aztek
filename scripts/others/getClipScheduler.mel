@@ -1,0 +1,16 @@
+// getClipScheduler: the scheduler that lists a clip, found by walking the scene's schedulers.
+
+global proc string getClipScheduler(string $clip)
+{
+	string $schedulers[] = `ls -type clipScheduler`;
+	for ($scheduler in $schedulers) {
+		string $lines[] = `clipSchedule $scheduler -query -name`;
+		for ($line in $lines) {
+			string $fields[];
+			tokenize $line "," $fields;
+			if (size($fields) > 0 && $fields[0] == $clip)
+				return $scheduler;
+		}
+	}
+	return "";
+}

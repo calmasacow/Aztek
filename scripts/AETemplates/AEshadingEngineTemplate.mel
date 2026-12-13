@@ -1,0 +1,56 @@
+// AEshadingEngineTemplate: the shading group page, whose material rows are the shader connections and whose
+// set membership above them belongs to the entity page.
+
+global proc AEshadingEngineShadersNew(string $surfaceShader, string $volumeShader, string $imageShader,
+	string $displacementShader, string $defaultShadows)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	if (!`attrNavigationControlGrp -exists surfaceShaderControl`)
+		attrNavigationControlGrp -label ("Surface Material")
+			-attribute $surfaceShader surfaceShaderControl;
+	if (!`attrNavigationControlGrp -exists volumeShaderControl`)
+		attrNavigationControlGrp -label ("Volume Material")
+			-attribute $volumeShader volumeShaderControl;
+	if (!`attrNavigationControlGrp -exists displacementShaderControl`)
+		attrNavigationControlGrp -label ("Displacement Material")
+			-attribute $displacementShader displacementShaderControl;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEshadingEngineShadersReplace(string $surfaceShader, string $volumeShader, string $imageShader,
+	string $displacementShader, string $defaultShadows)
+{
+	if (`attrNavigationControlGrp -exists surfaceShaderControl`)
+		attrNavigationControlGrp -edit -attribute $surfaceShader surfaceShaderControl;
+	if (`attrNavigationControlGrp -exists volumeShaderControl`)
+		attrNavigationControlGrp -edit -attribute $volumeShader volumeShaderControl;
+	if (`attrNavigationControlGrp -exists displacementShaderControl`)
+		attrNavigationControlGrp -edit -attribute $displacementShader displacementShaderControl;
+}
+
+global proc AEshadingEngineTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Shading Group Attributes") -collapse 0;
+	editorTemplate -callCustom "AEshadingEngineShadersNew" "AEshadingEngineShadersReplace"
+		"surfaceShader" "volumeShader" "imageShader" "displacementShader" "defaultShadows";
+	editorTemplate -endLayout;
+
+	if (`exists AEentityTemplate`)
+		AEentityTemplate($nodeName);
+
+	for ($attr in {"memberWireframeColor", "annotation", "partition", "isLayer", "verticesOnlySet",
+		"edgesOnlySet", "facetsOnlySet", "editPointsOnlySet", "renderableOnlySet", "dagSetMembers",
+		"dnSetMembers", "groupNodes", "usedBy", "defaultLights", "unsolicited", "linkedLights",
+		"ignoredLights", "linkedShadows", "ignoredShadows", "channelSetColor", "channelSetColorIndex",
+		"bogusAttribute"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+
+	if (`exists AEcontainerNodeSuppress`)
+		AEcontainerNodeSuppress($nodeName);
+}

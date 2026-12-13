@@ -1,0 +1,12 @@
+// AEclipToGhostDataTemplate: Attribute Editor page.
+global proc AEclipToGhostDataTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+string $hidden1[] = {"clipSourceStart", "clipSourceEnd", "clipData"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

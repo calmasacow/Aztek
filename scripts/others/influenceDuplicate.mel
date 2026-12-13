@@ -1,0 +1,15 @@
+// influenceDuplicate: duplicates a shape and drops the sibling shapes that came with it, unlocking the
+// copy's visibility.
+
+global proc string[] influenceDuplicate(string $shape)
+{
+	string $copies[] = `duplicate $shape`;
+	if (size($copies) == 0)
+		return $copies;
+	string $siblings[] = `listRelatives $copies[0]`;
+	if (size($siblings) > 1 && `exists influenceRemoveSiblings`)
+		influenceRemoveSiblings($copies[0], $shape);
+	if (`objExists ($copies[0] + ".visibility")` && `getAttr -lock ($copies[0] + ".visibility")`)
+		setAttr -lock false ($copies[0] + ".visibility");
+	return $copies;
+}

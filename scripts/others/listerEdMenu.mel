@@ -1,0 +1,21 @@
+// Popup menu for a lister editor.
+
+global proc listerEdMenu(string $parent)
+{
+    string $control = $parent;
+    string $panel = "";
+    if (`listerEditor -exists $parent`)
+    {
+        $control = `listerEditor -q -control $parent`;
+        $panel = `listerEditor -q -panel $parent`;
+    }
+    string $menu = $parent + "Popup";
+    if (`popupMenu -exists $menu`)
+        deleteUI $menu;
+    popupMenu -parent $control $menu;
+        menuItem -label "Refresh" -command ("listerEditor -edit -refresh " + $parent);
+        menuItem -label "Show All" -command ("listerEditor -edit -showAll " + $parent);
+        menuItem -divider true;
+        menuItem -label "Close" -command ("deleteUI " + $parent);
+    setParent -menu ..;
+}

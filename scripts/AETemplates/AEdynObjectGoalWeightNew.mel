@@ -1,0 +1,42 @@
+// AEdynObjectGoalWeightNew: the per-object goal weight control of a dynamic object.
+
+global proc AEdynObjectGoalWeightNew(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	floatSliderGrp -label "Goal Weight" -field true -min 0.0 -max 1.0 goalWeightSlider;
+	connectControl goalWeightSlider ($parts[0] + ".goalWeight[0]");
+}
+
+global proc AEdynObjectGoalWeightReplace(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	connectControl goalWeightSlider ($parts[0] + ".goalWeight[0]");
+}
+
+global proc addPerParticleGoalPointAttr(string $nodeName)
+{
+	catchQuiet(`addAttr -longName goalPoint -attributeType double3 -multi -numberOfDataValues 1 $nodeName`);
+}
+
+global proc removePerParticleGoalPointAttr(string $nodeName)
+{
+	catchQuiet(`deleteAttr ($nodeName + ".goalPoint")`);
+}
+
+global proc updateGoalWeight(string $nodeName)
+{
+	if (`attributeExists "goalWeight" $nodeName`)
+		catchQuiet(`setAttr ($nodeName + ".goalWeight[0]") 1.0`);
+}
+
+global proc updatePerParticleGoalPointAttr(string $nodeName)
+{
+	updateGoalWeight($nodeName);
+}
+
+global proc dynSetStatus(int $status, string $nodeName, int $index)
+{
+	optionVar -iv ("dynGoalStatus" + $nodeName + "_" + $index) $status;
+}

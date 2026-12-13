@@ -1,0 +1,52 @@
+// performResolveInterpenetration: the Resolve Interpenetration option box, its callbacks and its action.
+
+proc resolveInterpenetrationSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Resolve Interpenetration" -intValue resolveInterpenetrationAllSelected 1;
+}
+
+proc string resolveInterpenetrationOptions()
+{
+	return " -allSelected " + (`optionVar -query resolveInterpenetrationAllSelected`);
+}
+
+proc string resolveInterpenetrationHelp()
+{
+	return "Resolve Interpenetration";
+}
+
+proc string resolveInterpenetrationAssembleCmd()
+{
+	return "resolveInterpenetration" + resolveInterpenetrationOptions();
+}
+
+global proc performResolveInterpenetrationSetup(string $parent, int $forceFactorySettings)
+{
+	resolveInterpenetrationSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true resolveInterpenetrationLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query resolveInterpenetrationAllSelected` resolveInterpenetrationAllCB;
+	setParent ..;
+}
+
+global proc performResolveInterpenetrationCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists resolveInterpenetrationAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 resolveInterpenetrationAllCB`);
+		optionVar -intValue resolveInterpenetrationAllSelected $all;
+	}
+}
+
+global proc string performResolveInterpenetration(int $action)
+{
+	resolveInterpenetrationSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = resolveInterpenetrationAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return resolveInterpenetrationOptions();
+}

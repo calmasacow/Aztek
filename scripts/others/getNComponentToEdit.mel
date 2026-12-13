@@ -1,0 +1,24 @@
+// getNComponentToEdit: the nComponent attached to the mesh and constraint being edited.
+
+global proc string getNComponentToEdit(int $componentsOK)
+{
+	string $meshAndCloth[] = getNMeshToPaint("", $componentsOK);
+	string $constraint = getNConstraintToEdit("", 0);
+	if ($constraint == "" || size($meshAndCloth) < 2)
+		return "";
+	if (`nodeType $constraint` == "transform") {
+		string $shapes[] = {};
+		catchQuiet($shapes = `listRelatives -ni -path -type dynamicConstraint $constraint`);
+		if (size($shapes) > 0)
+			$constraint = $shapes[0];
+	}
+	string $components[] = {};
+	catchQuiet($components = `listConnections -type nComponent $constraint`);
+	for ($component in $components) {
+		string $objects[] = {};
+		catchQuiet($objects = `listConnections -shapes 1 -s 1 -d 0 ($component + ".objectId")`);
+		if (size($objects) > 0 && $objects[0] == $meshAndCloth[1])
+			return $component;
+	}
+	return "";
+}

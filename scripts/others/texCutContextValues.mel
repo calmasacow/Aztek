@@ -1,0 +1,128 @@
+// texCutContextValues: the Cut/Sew tool property sheet values and callbacks.
+
+global proc texCutEdgeSelectionSensitiveCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $value = `floatSliderGrp -query -value texCutEdgeSelectionSensitiveItem`;
+	if (`exists texCutContext`) texCutContext -edit -edgeSelectSensitive $value $context;
+	else optionVar -fv texCutEdgeSelectionSensitive $value;
+}
+
+global proc texSewBrushSizeCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $size = `floatSliderGrp -query -value texSewBrushSizeItem`;
+	if (`exists texCutContext`) texCutContext -edit -size $size $context;
+	else optionVar -fv texSewBrushSize $size;
+}
+
+global proc texCutSteadyStrokeCB(string $parent, string $context)
+{
+	setParent $parent;
+	int $on = `checkBoxGrp -query -value1 texCutSteadyStroke`;
+	if (`exists texCutContext`) texCutContext -edit -steadyStroke $on $context;
+	else optionVar -iv texCutSteadyStroke $on;
+	if (`floatSliderGrp -exists texCutSteadyStrokeDistance`)
+		floatSliderGrp -edit -enable ($on != 0) texCutSteadyStrokeDistance;
+}
+
+global proc texCutSteadyStrokeDistanceCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $distance = `floatSliderGrp -query -value texCutSteadyStrokeDistance`;
+	if (`exists texCutContext`) texCutContext -edit -steadyStrokeDistance $distance $context;
+	else optionVar -fv texCutSteadyStrokeDistance $distance;
+}
+
+global proc texCutMoveRatioCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $ratio = `floatSliderGrp -query -value texCutMoveRatio`;
+	if (`exists texCutContext`) texCutContext -edit -moveRatio $ratio $context;
+	else optionVar -fv texCutMoveRatio $ratio;
+}
+
+global proc texCutDisplayShellBorderCB(string $parent, string $context)
+{
+	setParent $parent;
+	int $on = `checkBoxGrp -query -value1 texCutDisplayShellBorder_CBG`;
+	if (`exists texCutContext`) texCutContext -edit -displayShellBorders $on $context;
+	else optionVar -iv texCutDisplayShellBorder $on;
+}
+
+global proc texCutContextValues_ResetTool(string $toolName)
+{
+	if (`exists texCutContext`)
+		texCutContext -e -size 0.04 -edgeSelectSensitive 0.2 -steadyStroke 0 -moveRatio 0.1 -steadyStrokeDistance 0.1 -displayShellBorders 0 $toolName;
+	optionVar -fv texCutEdgeSelectionSensitive 0.2;
+	optionVar -fv texSewBrushSize 0.04;
+	optionVar -iv texCutSteadyStroke 0;
+	optionVar -fv texCutSteadyStrokeDistance 0.1;
+	optionVar -fv texCutMoveRatio 0.1;
+	optionVar -iv texCutDisplayShellBorder 0;
+}
+
+global proc texCutContextValues(string $context)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	setParent $parent;
+
+	// Read the context when the host provides texCutContext, otherwise keep the
+	// values in option variables so the property sheet still round-trips.
+	float $edgeSensitive = 0.2;
+	float $brushSize = 0.04;
+	int $steady = 0;
+	float $steadyDistance = 0.1;
+	float $moveRatio = 0.1;
+	int $shellBorders = 0;
+	string $mode = "Cut";
+	if (`exists texCutContext`) {
+		$edgeSensitive = `texCutContext -query -edgeSelectSensitive $context`;
+		$brushSize = `texCutContext -query -size $context`;
+		$steady = `texCutContext -query -steadyStroke $context`;
+		$steadyDistance = `texCutContext -query -steadyStrokeDistance $context`;
+		$moveRatio = `texCutContext -query -moveRatio $context`;
+		$mode = `texCutContext -query -mode $context`;
+		$shellBorders = `texCutContext -query -displayShellBorders $context`;
+	} else {
+		if (`optionVar -exists texCutEdgeSelectionSensitive`) $edgeSensitive = `optionVar -q texCutEdgeSelectionSensitive`;
+		if (`optionVar -exists texSewBrushSize`) $brushSize = `optionVar -q texSewBrushSize`;
+		if (`optionVar -exists texCutSteadyStroke`) $steady = `optionVar -q texCutSteadyStroke`;
+		if (`optionVar -exists texCutSteadyStrokeDistance`) $steadyDistance = `optionVar -q texCutSteadyStrokeDistance`;
+		if (`optionVar -exists texCutMoveRatio`) $moveRatio = `optionVar -q texCutMoveRatio`;
+		if (`optionVar -exists texCutDisplayShellBorder`) $shellBorders = `optionVar -q texCutDisplayShellBorder`;
+	}
+
+	if (`floatSliderGrp -exists texCutEdgeSelectionSensitiveItem`) {
+		floatSliderGrp -edit -changeCommand ("texCutEdgeSelectionSensitiveCB " + $parent + " " + $context)
+			-value $edgeSensitive -visible ($mode == "Cut") texCutEdgeSelectionSensitiveItem;
+	}
+	if (`floatSliderGrp -exists texSewBrushSizeItem`) {
+		floatSliderGrp -edit -changeCommand ("texSewBrushSizeCB " + $parent + " " + $context)
+			-value $brushSize -visible ($mode == "Sew") texSewBrushSizeItem;
+	}
+	if (`checkBoxGrp -exists texCutSteadyStroke`) {
+		checkBoxGrp -edit -changeCommand ("texCutSteadyStrokeCB " + $parent + " " + $context)
+			-value1 $steady texCutSteadyStroke;
+	}
+	if (`floatSliderGrp -exists texCutSteadyStrokeDistance`) {
+		floatSliderGrp -edit -changeCommand ("texCutSteadyStrokeDistanceCB " + $parent + " " + $context)
+			-value $steadyDistance texCutSteadyStrokeDistance;
+	}
+	if (`floatSliderGrp -exists texCutMoveRatio`) {
+		floatSliderGrp -edit -changeCommand ("texCutMoveRatioCB " + $parent + " " + $context)
+			-value $moveRatio -visible ($mode == "Cut") texCutMoveRatio;
+	}
+	if (`checkBoxGrp -exists texCutDisplayShellBorder_CBG`) {
+		checkBoxGrp -edit -changeCommand ("texCutDisplayShellBorderCB " + $parent + " " + $context)
+			-value1 $shellBorders texCutDisplayShellBorder_CBG;
+	}
+
+	string $helpTag = ($mode == "Sew") ? "SewUVTool" : "CutUVTool";
+	if (`exists toolPropertySetCommon`) toolPropertySetCommon $context "UV_Cut_ToolLarge.png" $helpTag;
+	else if (`exists toolPropertySelect`) toolPropertySelect "texCutContext";
+
+	string $reset = `toolPropertyWindow -query -resetButton`;
+	if ($reset != "" && `button -exists $reset`)
+		button -edit -enable true -command ("texCutContextValues_ResetTool \"" + $context + "\"") $reset;
+}

@@ -1,0 +1,14 @@
+// Batch 12 of the single-procedure others scripts: the scripts load and their procedures run.
+source doCloseCurveArgList;
+source doPerformLoft;
+source doHideObjects;
+window batch12Win;
+columnLayout batch12Col;
+curve -p 0 0 0 -p 1 0 0 -p 2 0 0 -n batch12Curve1;
+select -r batch12Curve1;
+doCloseCurveArgList("1", {"1", "1", "0"});
+polyCube -n batch12Cube;
+select -r batch12Cube;
+doHideObjects(1);
+showHidden batch12Cube;
+deleteUI -window batch12Win;

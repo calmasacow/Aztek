@@ -1,0 +1,12 @@
+// AEmovieTemplate: the shared file or movie page for a movie node.
+
+global proc AEmovieTemplate(string $nodeName)
+{
+	if (`exists fileOrMovieTemplate`)
+		fileOrMovieTemplate($nodeName, "movie");
+	else {
+		AEtBeginPage();
+		AEtRows({"fileTextureName"});
+		AEtEndPage();
+	}
+}

@@ -1,0 +1,7 @@
+// roundCRHistoryLink: the Round tool's attribute sheet link to its history node.
+
+global proc roundCRHistoryLink(string $parent, string $node)
+{
+	if ($parent != "")
+		setParent $parent;
+}

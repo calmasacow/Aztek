@@ -1,0 +1,54 @@
+// AEdisplayLayerNoScroll: the display layer draw overrides and layer number.
+
+global proc changeDisplayLayerNumber(string $parent, string $id)
+{
+	if (!`intFieldGrp -exists displayLayerNumberField`) return;
+	int $value = `intFieldGrp -q -value1 displayLayerNumberField`;
+	string $sources[] = `listConnections -d on -p on $id`;
+	if (size($sources) > 0) {
+		if (catch(`setAttr $sources[0] $value`)) updateDisplayLayerNumber($parent, $id);
+	} else {
+		if (catch(`setAttr $id $value`)) updateDisplayLayerNumber($parent, $id);
+	}
+}
+
+global proc updateDisplayLayerNumber(string $parent, string $id)
+{
+	if (`intFieldGrp -exists displayLayerNumberField`)
+		intFieldGrp -e -value1 `getAttr $id` displayLayerNumberField;
+}
+
+global proc displayLayerNumberNew(string $id)
+{
+	catchQuiet(`setUITemplate -pst attributeEditorTemplate`);
+	intFieldGrp -label "Number" -value1 0 -changeCommand ("changeDisplayLayerNumber " + $id) displayLayerNumberField;
+	catchQuiet(`setUITemplate -ppt`);
+	displayLayerNumberReplace($id);
+}
+
+global proc displayLayerNumberReplace(string $id)
+{
+	string $parent = `setParent -q`;
+	if (!`intFieldGrp -exists displayLayerNumberField`) displayLayerNumberNew($id);
+	intFieldGrp -e -changeCommand ("changeDisplayLayerNumber " + $parent + " " + $id) displayLayerNumberField;
+	scriptJob -parent $parent -rp -attributeChange $id ("updateDisplayLayerNumber " + $parent + " " + $id);
+	updateDisplayLayerNumber($parent, $id);
+	int $enable = 1;
+	string $managers[] = `ls -type displayLayerManager`;
+	if (size($managers) > 0) {
+		string $default[] = `listConnections -p on ($managers[0] + ".displayLayerId[0]")`;
+		if (size($default) > 0 && $default[0] == $id) $enable = 0;
+	}
+	intFieldGrp -e -enable $enable displayLayerNumberField;
+}
+
+global proc AEdisplayLayerNoScroll(string $nodeName)
+{
+	editorTemplate -beginLayout("Drawing Override Options") -collapse 0;
+		if (`exists AEdrawInfo`) AEdrawInfo "displayType" "levelOfDetail" "shading" "texturing" "enabled"
+			"visibility" "overrideRGBColors" "color" "overrideColorRGB" "overrideColorA";
+		editorTemplate -callCustom "displayLayerNumberNew" "displayLayerNumberReplace" "identification";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "drawInfo";
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+}

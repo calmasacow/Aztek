@@ -1,0 +1,13 @@
+// Transform constraint menu for the texture selection tool.
+
+global proc buildTexTranConstMenu(string $theMenu)
+{
+    if (!`menu -exists $theMenu`)
+        return;
+    setParent -menu $theMenu;
+    menu -edit -deleteAllItems $theMenu;
+    menuItem -label "Off" -command "texTranConstSet \"off\"";
+    menuItem -label "Edge" -command "texTranConstSet \"edge\"";
+    menuItem -label "Face" -command "texTranConstSet \"face\"";
+    menuItem -label "UV Shell" -command "texTranConstSet \"uvShell\"";
+}

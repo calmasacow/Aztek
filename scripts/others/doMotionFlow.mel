@@ -1,0 +1,41 @@
+// doMotionFlow: runs the one-click MotionBuilder flow on the selected characters or rigs.
+
+global string $gMoBuSendList[] = {};
+
+global proc clearPreviousMoBuSendList()
+{
+	global string $gMoBuSendList[];
+	$gMoBuSendList = {};
+}
+
+proc int AddCharOrRigToSelection(string $characterOrRig)
+{
+	global string $gMoBuSendList[];
+	if ($characterOrRig == "" || `stringArrayContains $characterOrRig $gMoBuSendList`)
+		return 0;
+	$gMoBuSendList[size($gMoBuSendList)] = $characterOrRig;
+	return 1;
+}
+
+global proc int augmentSelectionForOneClickMoBu(string $action, int $restrictedUpdate)
+{
+	global string $gMoBuSendList[];
+	string $characters[] = `ls -selection -type character`;
+	string $rigs[] = {};
+	catchQuiet($rigs = `ls -selection -type hikHandle`);
+	for ($character in $characters)
+		AddCharOrRigToSelection($character);
+	for ($rig in $rigs)
+		AddCharOrRigToSelection($rig);
+	return size($gMoBuSendList) > 0;
+}
+
+global proc string doMotionFlow(string $args[])
+{
+	global string $gMoBuSendList[];
+	if (size($gMoBuSendList) == 0 && !augmentSelectionForOneClickMoBu("send", 0))
+		return "";
+	if (`exists performDynamicsClipEffects`)
+		catchQuiet(`performDynamicsClipEffects "MotionFlow" 2`);
+	return $gMoBuSendList[0];
+}

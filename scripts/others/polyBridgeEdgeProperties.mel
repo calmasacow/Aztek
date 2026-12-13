@@ -1,0 +1,15 @@
+// polyBridgeEdgeProperties: the bridge edge tool's settings page.
+global proc polyBridgeEdgeProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists polyBridgeEdge`) deleteUI polyBridgeEdge;
+    columnLayout -adj true polyBridgeEdge;
+        frameLayout -collapsable true -collapse false -label "Poly Bridge Edge Tool Settings" propFrame;
+            columnLayout propLayout;
+                intSliderGrp -label "Divisions" -min 0 -max 20 -value1 1 polyBridgeEdgeToolDivisions;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

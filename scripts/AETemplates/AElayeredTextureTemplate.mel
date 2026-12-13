@@ -1,0 +1,63 @@
+// Layered texture page: per-layer color, alpha, blend mode and visibility.
+
+global proc AElayeredTextureInteractivePortNew(string $inputs)
+{
+    string $parts[];
+    tokenize($inputs, ".", $parts);
+    string $node = $parts[0];
+    string $port = $node + "TexturePort";
+    if (`exists layeredTexturePort`)
+        $port = `layeredTexturePort -node $node layeredPort`;
+
+    int $index = 0;
+    if (`objExists $inputs`)
+    {
+        int $indices[] = `getAttr -multiIndices $inputs`;
+        if (size($indices) > 0)
+            $index = $indices[0];
+    }
+    string $color = `attrColorSliderGrp -label "Color" selectedColorControl`;
+    string $alpha = `attrFieldSliderGrp -label "Alpha"
+        -attribute ($inputs + "[" + $index + "].alpha") selectedAlphaControl`;
+    string $blend = `attrEnumOptionMenuGrp -label "Blend Mode"
+        -enumeratedItem 0 "None" -enumeratedItem 1 "Over" -enumeratedItem 2 "In"
+        -enumeratedItem 3 "Out" -enumeratedItem 4 "Add" -enumeratedItem 5 "Subtract"
+        -enumeratedItem 6 "Multiply" -enumeratedItem 7 "Difference"
+        -enumeratedItem 8 "Lighten" -enumeratedItem 9 "Darken"
+        -enumeratedItem 10 "Saturate" -enumeratedItem 11 "Desaturate"
+        -enumeratedItem 12 "Illuminance" -enumeratedItem 13 "Color Set"
+        selectedBlendModeControl`;
+    string $visible = `checkBoxGrp -numberOfCheckBoxes 1
+        -label1 "Layer Is Visible" selectedIsVisibleControl`;
+    if (`exists layeredTexturePort`)
+    {
+        layeredTexturePort -edit -scc $color $port;
+        layeredTexturePort -edit -sac $alpha $port;
+        layeredTexturePort -edit -sbc $blend $port;
+        layeredTexturePort -edit -svc $visible $port;
+    }
+}
+
+global proc AElayeredTextureInteractivePortReplace(string $inputs)
+{
+    string $parts[];
+    tokenize($inputs, ".", $parts);
+    if (`exists layeredTexturePort`)
+        layeredTexturePort -edit -node $parts[0] layeredPort;
+}
+
+global proc AElayeredTextureTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Layered Texture Attributes" -collapse 0;
+        editorTemplate -callCustom "AElayeredTextureInteractivePortNew"
+            "AElayeredTextureInteractivePortReplace" "inputs";
+    editorTemplate -endLayout;
+    editorTemplate -addControl "alphaIsLuminance";
+    editorTemplate -addControl "hardwareColor";
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

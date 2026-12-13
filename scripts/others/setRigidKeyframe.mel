@@ -1,0 +1,53 @@
+// setRigidKeyframe: keys the active or passive state of the selected rigid bodies, making rigid bodies from
+// plain shapes first when there are none.
+
+global proc setRigidKeyframe(int $type)
+{
+	string $selection[] = `ls -selection`;
+	int $found = 0;
+	for ($object in $selection) {
+		string $leaves[] = {};
+		catchQuiet($leaves = `ls -dag -leaf -showType $object`);
+		for ($i = 0; $i + 1 < size($leaves); $i += 2) {
+			if ($leaves[$i + 1] != "rigidBody")
+				continue;
+			$found = 1;
+			string $parents[] = `listRelatives -parent -path $leaves[$i]`;
+			if (size($parents) == 0)
+				continue;
+			string $parent = $parents[0];
+			float $translate[] = {};
+			float $rotate[] = {};
+			catchQuiet($translate = `getAttr ($parent + ".translate")`);
+			catchQuiet($rotate = `getAttr ($parent + ".rotate")`);
+			catchQuiet(`setAttr ($leaves[$i] + ".active") 0`);
+			if (size($translate) == 3) {
+				catchQuiet(`setKeyframe -at translateX -inTangentType linear -outTangentType linear -value $translate[0] $parent`);
+				catchQuiet(`setKeyframe -at translateY -inTangentType linear -outTangentType linear -value $translate[1] $parent`);
+				catchQuiet(`setKeyframe -at translateZ -inTangentType linear -outTangentType linear -value $translate[2] $parent`);
+			}
+			if (size($rotate) == 3) {
+				catchQuiet(`setKeyframe -at rotateX -inTangentType linear -outTangentType linear -value $rotate[0] $parent`);
+				catchQuiet(`setKeyframe -at rotateY -inTangentType linear -outTangentType linear -value $rotate[1] $parent`);
+				catchQuiet(`setKeyframe -at rotateZ -inTangentType linear -outTangentType linear -value $rotate[2] $parent`);
+			}
+			if ($type == 1) {
+				catchQuiet(`setAttr ($leaves[$i] + ".active") 1`);
+				string $solver = "";
+				catchQuiet($solver = `rigidBody -query -solver $leaves[$i]`);
+				int $solverId = 0;
+				catchQuiet($solverId = `getAttr ($leaves[$i] + ".solverId")`);
+				if ($solver != "") {
+					if (size($translate) == 3)
+						catchQuiet(`setAttr ($solver + ".translate[" + $solverId + "]") $translate[0] $translate[1] $translate[2]`);
+					if (size($rotate) == 3)
+						catchQuiet(`setAttr ($solver + ".rotate[" + $solverId + "]") $rotate[0] $rotate[1] $rotate[2]`);
+				}
+			}
+			catchQuiet(`setKeyframe -attribute active -outTangentType step -value $type $leaves[$i]`);
+			break;
+		}
+	}
+	if (!$found && `exists makeRigidActive` && makeRigidActive($type) == 1)
+		setRigidKeyframe($type);
+}

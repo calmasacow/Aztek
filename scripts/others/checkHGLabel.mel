@@ -1,0 +1,21 @@
+// Keep a hypergraph panel's label in step with its graph type.
+
+global proc checkHGLabel(string $editor)
+{
+    string $type = `hyperGraph -query -graphType $editor`;
+    if ($type != "DAG" && $type != "DG")
+        return;
+    int $length = `size $editor` - `size "HyperGraphEd"`;
+    if ($length <= 0)
+        return;
+    string $panel = `substring $editor 1 $length`;
+    if (!`scriptedPanel -exists $panel`)
+        return;
+    string $label = `scriptedPanel -query -label $panel`;
+    string $want = ($type == "DAG") ? "Hypergraph Hierarchy" : "Hypergraph Input and Output";
+    if (`match($want + "*", $label)` != "")
+        return;
+    catch(`scriptedPanel -edit -label $want $panel`);
+    if (`window -exists ($panel + "Window")`)
+        catch(`window -edit -title $want ($panel + "Window")`);
+}

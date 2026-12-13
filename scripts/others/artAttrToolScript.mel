@@ -13,8 +13,8 @@ proc int artAttrToolKnownFilter(string $type)
     return 0;
 }
 
-// Aztek's Paint Attributes tool paints what artAttrCtx has picked rather than reading the paintable list, so for one
-// deformer type the first of its weights the selection offers is picked as well.
+// Aztek's Paint Attributes tool reads the paintable list only for plug-in deformers' own maps and always offers a
+// deformer's weights, so for one deformer type the first of its weights the selection offers is picked as well.
 proc artAttrToolPickType(string $type)
 {
     string $offered[] = `artAttrCtx -query -paintableAttrs`;

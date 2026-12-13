@@ -1,0 +1,12 @@
+// AEoffsetSurfaceTemplate: the Attribute Editor page of the AEoffsetSurfaceTemplate node, built from the shared page helper.
+global proc AEoffsetSurfaceTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputSurface = "Input Surface";
+	AEtPanelOpen("Offset Surface History", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+	AEtRows({"distance", "method"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

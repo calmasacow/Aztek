@@ -1,0 +1,11 @@
+// polyCutProperties: the cut tool's settings page, which has no options of its own.
+global proc polyCutProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists polyCut`) deleteUI polyCut;
+    columnLayout -adj true polyCut;
+        text -label "This tool has no settings." -align left;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

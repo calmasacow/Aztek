@@ -1,0 +1,15 @@
+// unusedClips: the source clips that no character uses.
+
+global proc string[] unusedClips()
+{
+	string $unused[];
+	string $clips[] = {};
+	catchQuiet($clips = `clip -query -allSourceClips`);
+	for ($clip in $clips) {
+		string $characters[] = {};
+		catchQuiet($characters = `clip -query -character $clip`);
+		if (size($characters) == 0)
+			$unused[size($unused)] = $clip;
+	}
+	return $unused;
+}

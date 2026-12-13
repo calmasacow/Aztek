@@ -1,0 +1,64 @@
+// Backburner submission option box: renderer and job settings in option vars.
+
+proc _backburnerDefaults(int $factory)
+{
+    optionVar -init $factory
+        -sv backburnerExportJobName "renderJob"
+        -iv backburnerExportTaskSize 1
+        -iv backburnerExportPriority 50
+        -sv backburnerExportBackburnerPath ""
+        -sv backburnerExportRendererPath ""
+        -iv backburnerExportSuspended 0;
+}
+
+global proc string backburnerExportGetBackburnerPath()
+{
+    return `optionVar -q backburnerExportBackburnerPath`;
+}
+
+global proc string backburnerExportGetRendererPath()
+{
+    return `optionVar -q backburnerExportRendererPath`;
+}
+
+global proc backburnerExportUpdateTaskSize()
+{
+    if (`intFieldGrp -exists backburnerTaskSize`)
+        optionVar -iv backburnerExportTaskSize (`intFieldGrp -q -value1 backburnerTaskSize`);
+}
+
+global proc backburnerExportPopulateCmdString()
+{
+    string $name = `optionVar -q backburnerExportJobName`;
+    int $priority = `optionVar -q backburnerExportPriority`;
+    return "job -name \"" + $name + "\" -priority " + $priority;
+}
+
+global proc backburnerExportSettingChange(string $field)
+{
+    if ($field == "name" && `textFieldGrp -exists backburnerJobName`)
+        optionVar -sv backburnerExportJobName (`textFieldGrp -q -text backburnerJobName`);
+    else if ($field == "priority" && `intFieldGrp -exists backburnerPriority`)
+        optionVar -iv backburnerExportPriority (`intFieldGrp -q -value1 backburnerPriority`);
+    backburnerExportUpdateTaskSize();
+}
+
+global proc backburnerExportSubmitJob()
+{
+    string $result = backburnerExportPopulateCmdString();
+    if (`exists backburner`)
+        catch($result = `backburner -submit (backburnerExportPopulateCmdString())`);
+    return $result;
+}
+
+global proc backburnerExportSubmitJobClose()
+{
+    if (`window -exists backburnerExportWindow`)
+        deleteUI backburnerExportWindow;
+}
+
+global proc performExportToBackburner()
+{
+    _backburnerDefaults(0);
+    backburnerExportSubmitJob();
+}

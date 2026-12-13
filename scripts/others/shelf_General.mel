@@ -1,0 +1,32 @@
+// shelf_General: fills the General shelf tab with its tool buttons.
+
+global proc shelf_General()
+{
+    string $commands[] = {
+        "Help",
+        "TumbleTool",
+        "TrackTool",
+        "DollyTool",
+        "ZoomTool",
+        "Undo",
+        "Redo",
+        "Delete",
+        "Group",
+        "Ungroup",
+        "Parent",
+        "Unparent",
+        "HypergraphWindow",
+        "changeSelectMode -hierarchical",
+        "changeSelectMode -object",
+        "changeSelectMode -component",
+        "ArtPaintSelectTool",
+        "UniversalManip",
+        "ShowManipulatorTool"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

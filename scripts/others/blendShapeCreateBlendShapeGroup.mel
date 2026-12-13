@@ -1,0 +1,257 @@
+// blendShapeCreateBlendShapeGroup: makes a new blend shape group out of the given targets and groups. The editor keeps
+// its directory on shapeEditorManager; when the host has no such directory the same entries are kept in optionVars so
+// the editor still has a group to show.
+
+proc int bsgDirectoryNode()
+{
+    int $there = 0;
+    catchQuiet($there = `objExists shapeEditorManager`);
+    return $there;
+}
+
+proc int bsgHasDirectoryAttr()
+{
+    int $there = 0;
+    if (`bsgDirectoryNode`)
+        catchQuiet($there = `attributeQuery -exists -node shapeEditorManager "blendShapeDirectory"`);
+    return $there;
+}
+
+proc string bsgVar(string $kind, int $index)
+{
+    return "shapeEditorGroup" + $index + "_" + $kind;
+}
+
+proc int bsgVarExists(string $kind, int $index)
+{
+    string $var = bsgVar($kind, $index);
+    return `optionVar -exists $var`;
+}
+
+proc string bsgVarValue(string $kind, int $index)
+{
+    string $var = bsgVar($kind, $index);
+    return `optionVar -query $var`;
+}
+
+proc int bsgCount()
+{
+    int $count = 0;
+    catchQuiet($count = `optionVar -query shapeEditorGroupCount`);
+    return $count;
+}
+
+proc string[] bsgStrings(int $numbers[])
+{
+    string $out[];
+    for ($n in $numbers)
+        $out[size($out)] = string($n);
+    return $out;
+}
+
+global proc int unusedBlendShapeDirectoryIndex()
+{
+    if (`bsgHasDirectoryAttr`) {
+        int $used[] = `getAttr -multiIndices shapeEditorManager.blendShapeDirectory`;
+        int $next = 0;
+        for ($i in $used) {
+            if ($i != $next)
+                break;
+            $next++;
+        }
+        return $next;
+    }
+    int $count = `bsgCount`;
+    for (int $i = 1; $i < $count + 2; $i++) {
+        if (!`bsgVarExists "index" $i`)
+            return $i;
+    }
+    return $count;
+}
+
+global proc string[] bsgChildrenOf(int $parent)
+{
+    string $children[];
+    if (`bsgHasDirectoryAttr`) {
+        int $raw[] = `getAttr ("shapeEditorManager.blendShapeDirectory[" + $parent + "].childIndices")`;
+        $children = `bsgStrings $raw`;
+    } else if (`bsgVarExists "children" $parent`) {
+        string $raw = `bsgVarValue "children" $parent`;
+        if ($raw != "")
+            $children = `stringToStringArray $raw ","`;
+    }
+    return $children;
+}
+
+global proc string unusedBlendShapeDirectoryName(string $parentIndex)
+{
+    string $used[];
+    int $parentNumber = int($parentIndex);
+    string $children[] = `bsgChildrenOf $parentNumber`;
+    for ($child in $children) {
+        int $index = int($child);
+        if ($index < 0) {
+            int $groupId = -$index;
+            string $name = "";
+            if (`bsgHasDirectoryAttr`)
+                catchQuiet($name = `getAttr ("shapeEditorManager.blendShapeDirectory[" + $groupId + "].directoryName")`);
+            else if (`bsgVarExists "name" $groupId`)
+                $name = `bsgVarValue "name" $groupId`;
+            if ($name != "")
+                $used[size($used)] = $name;
+        }
+    }
+    if (!`bsgHasDirectoryAttr`) {
+        int $count = `bsgCount`;
+        for (int $i = 1; $i < $count + 8; $i++) {
+            if (`bsgVarExists "name" $i`)
+                $used[size($used)] = `bsgVarValue "name" $i`;
+        }
+    }
+    for (int $i = 1; ; $i++) {
+        string $candidate = "Group " + $i;
+        if (!`stringArrayContains $candidate $used`)
+            return $candidate;
+    }
+}
+
+global proc setBlendShapeDirectoryChildren(string $directoryIndex, string $childItems[])
+{
+    int $index = int($directoryIndex);
+    if (`bsgHasDirectoryAttr`) {
+        string $cmd = "setAttr shapeEditorManager.blendShapeDirectory[" + $index
+            + "].childIndices -type Int32Array " + size($childItems);
+        for ($item in $childItems)
+            $cmd += " " + $item;
+        catchQuiet(`eval $cmd`);
+        return;
+    }
+    string $value = "";
+    for ($item in $childItems)
+        $value += (($value == "") ? "" : ",") + $item;
+    string $indexVar = bsgVar("index", $index);
+    optionVar -intValue $indexVar 1;
+    string $childrenVar = bsgVar("children", $index);
+    optionVar -stringValue $childrenVar $value;
+}
+
+proc int bsgParentOf(string $item)
+{
+    int $index = `bsgItemIndex $item`;
+    if (`startsWith $item "-"`)
+        $index = -$index;
+    if ($index < 0)
+        return 0;
+    int $parent = 0;
+    if (`bsgHasDirectoryAttr`)
+        catchQuiet($parent = `getAttr ($item + ".midLayerParent")`);
+    else if (`bsgVarExists "parent" $index`)
+        $parent = `bsgVarValue "parent" $index`;
+    return ($parent < 0) ? 0 : $parent;
+}
+
+proc bsgSetParent(string $item, int $parent)
+{
+    int $index = `bsgItemIndex $item`;
+    if (`startsWith $item "-"`)
+        $index = -$index;
+    if ($index < 0)
+        return;
+    if (`bsgHasDirectoryAttr`)
+        catchQuiet(`setAttr ($item + ".midLayerParent") $parent`);
+    else
+        string $parentVar = bsgVar("parent", $index);
+        optionVar -intValue $parentVar $parent;
+}
+
+global proc int bsgItemIndex(string $item)
+{
+    if (`startsWith $item "-"`)
+        return -int(`substring $item 2 (size($item))`);
+    int $id = -1;
+    catchQuiet($id = `getAttr ($item + ".midLayerId")`);
+    if ($id < 0 && `optionVar -exists ("shapeEditorBlendShape_" + $item)`)
+        $id = `optionVar -query ("shapeEditorBlendShape_" + $item)`;
+    return $id;
+}
+
+global proc blendShapeCreateBlendShapeGroup(string $bsdsAndBsdGroups[])
+{
+    int $items[];
+    for ($entry in $bsdsAndBsdGroups) {
+        int $id = `bsgItemIndex $entry`;
+        if (`startsWith $entry "-"`)
+            $items[size($items)] = $id;
+        else if ($id >= 0)
+            $items[size($items)] = $id;
+    }
+
+    int $index = `unusedBlendShapeDirectoryIndex`;
+    int $avoid = 0;
+    for ($item in $items)
+        $avoid = (abs($item) > $avoid) ? abs($item) : $avoid;
+    while ($index <= $avoid || $index == 0)
+        $index++;
+    setBlendShapeDirectoryChildren(string($index), `bsgStrings $items`);
+
+    int $parents[];
+    for ($entry in $bsdsAndBsdGroups) {
+        int $parent = `bsgParentOf $entry`;
+        if (!`intArrayContains $parent $parents`)
+            $parents[size($parents)] = $parent;
+    }
+    for ($entry in $bsdsAndBsdGroups)
+        bsgSetParent($entry, $index);
+    if (!size($parents))
+        $parents[0] = 0;
+
+    if (`bsgHasDirectoryAttr`)
+        catchQuiet(`setAttr ("shapeEditorManager.blendShapeDirectory[" + $index + "].parentIndex") $parents[0]`);
+    else
+        string $parentVar = bsgVar("parent", $index);
+        optionVar -intValue $parentVar $parents[0];
+
+    // Move the group out of its old parents' child lists and into the first one, where the first item was.
+    for (int $p = 0; $p < size($parents); $p++) {
+        int $parent = $parents[$p];
+        string $children[] = `bsgChildrenOf $parent`;
+        string $kept[];
+        for ($child in $children) {
+            int $childIndex = int($child);
+            if ($childIndex == $index || `intArrayContains $childIndex $items`)
+                continue;
+            $kept[size($kept)] = $child;
+        }
+        if ($p == 0) {
+            int $at = 0;
+            if (size($items)) {
+                for (int $i = 0; $i < size($kept); $i++) {
+                    if (int($kept[$i]) == $items[0])
+                        $at = $i;
+                }
+            }
+            string $with[];
+            for (int $i = 0; $i < size($kept); $i++) {
+                if ($at == $i && size($items))
+                    $with[size($with)] = "-" + $index;
+                $with[size($with)] = $kept[$i];
+            }
+            if ($at >= size($kept))
+                $with[size($with)] = "-" + $index;
+            $kept = $with;
+        }
+        setBlendShapeDirectoryChildren(string($parent), $kept);
+    }
+
+    string $name = `unusedBlendShapeDirectoryName (string($parents[0]))`;
+    if (`bsgHasDirectoryAttr`)
+        catchQuiet(`setAttr ("shapeEditorManager.blendShapeDirectory[" + $index + "].directoryName") -type "string" $name`);
+    else {
+        string $nameVar = bsgVar("name", $index);
+        optionVar -stringValue $nameVar $name;
+        string $indexVar = bsgVar("index", $index);
+    optionVar -intValue $indexVar 1;
+        if ($index >= `bsgCount`)
+            optionVar -intValue shapeEditorGroupCount ($index + 1);
+    }
+}

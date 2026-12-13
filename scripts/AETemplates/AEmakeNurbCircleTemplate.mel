@@ -1,0 +1,31 @@
+// AEmakeNurbCircleTemplate: the make NURBS circle history page. The tolerance and section count swap
+// places with the tolerance switch.
+
+global proc circleUseTolControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $byTolerance = `getAttr ($nodeName + ".useTolerance")` != 0;
+	editorTemplate -dimControl $nodeName "tolerance" (!$byTolerance);
+	editorTemplate -dimControl $nodeName "sections" $byTolerance;
+}
+
+global proc AEmakeNurbCircleTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Circle History" -collapse 0;
+	for ($attr in {"sweep", "radius", "degree"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addControl "useTolerance" "circleUseTolControls";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "sections";
+	for ($attr in {"normal", "fixCenter", "center", "first"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

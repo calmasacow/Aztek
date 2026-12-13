@@ -1,0 +1,7 @@
+// RenLightingSelectLights: selects the lights that illuminate the first selected object.
+global proc RenLightingSelectLights()
+{
+    string $picked[] = `selectionConnection -query -object activeList`;
+    if (size($picked) > 0)
+        selectLightsIlluminating($picked[0]);
+}

@@ -1,0 +1,122 @@
+// performTextureViewImageRangeOptions: the Image Range option box. It keeps the UV tile range and pushes it to the UV
+// editor's image tile range.
+
+proc performTextureViewImageRangeOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Image Range"
+        -fv tvImageRangeMinU 0.0 -fv tvImageRangeMinV 0.0
+        -fv tvImageRangeMaxU 1.0 -fv tvImageRangeMaxV 1.0
+        -iv tvImageRangePresets 1;
+}
+
+proc string performTextureViewImageRangeOptions_panel()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "")
+        $panel = "texturePanel1";
+    return $panel;
+}
+
+global proc tvImageRangeSetup(string $parent, int $forceFactorySettings)
+{
+    performTextureViewImageRangeOptions_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query tvImageRangeMinU` tvImageRangeMinField;
+    floatFieldGrp -edit -value2 `optionVar -query tvImageRangeMinV` tvImageRangeMinField;
+    floatFieldGrp -edit -value1 `optionVar -query tvImageRangeMaxU` tvImageRangeMaxField;
+    floatFieldGrp -edit -value2 `optionVar -query tvImageRangeMaxV` tvImageRangeMaxField;
+    optionMenuGrp -edit -select `optionVar -query tvImageRangePresets` tvImageRangePresetMenu;
+}
+
+global proc tvImageRangeCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    float $minU = `floatFieldGrp -query -value1 tvImageRangeMinField`;
+    float $minV = `floatFieldGrp -query -value2 tvImageRangeMinField`;
+    float $maxU = `floatFieldGrp -query -value1 tvImageRangeMaxField`;
+    float $maxV = `floatFieldGrp -query -value2 tvImageRangeMaxField`;
+    if ($minU > $maxU) { float $t = $minU; $minU = $maxU; $maxU = $t; }
+    if ($minV > $maxV) { float $t = $minV; $minV = $maxV; $maxV = $t; }
+    optionVar -floatValue tvImageRangeMinU $minU;
+    optionVar -floatValue tvImageRangeMinV $minV;
+    optionVar -floatValue tvImageRangeMaxU $maxU;
+    optionVar -floatValue tvImageRangeMaxV $maxV;
+    optionVar -intValue tvImageRangePresets `optionMenuGrp -query -select tvImageRangePresetMenu`;
+    if ($doIt)
+        performTextureViewImageRangeOptions 0;
+}
+
+global proc tvImageRangeCheckRange()
+{
+    float $minU = `floatFieldGrp -query -value1 tvImageRangeMinField`;
+    float $minV = `floatFieldGrp -query -value2 tvImageRangeMinField`;
+    float $maxU = `floatFieldGrp -query -value1 tvImageRangeMaxField`;
+    float $maxV = `floatFieldGrp -query -value2 tvImageRangeMaxField`;
+    if ($minU > $maxU || $minV > $maxV)
+        warning "The image range minimum must not be greater than its maximum.";
+}
+
+global proc tvImageRangeCheckPresets()
+{
+    int $preset = `optionMenuGrp -query -select tvImageRangePresetMenu`;
+    float $ranges[][4] = {{0, 0, 1, 1}, {0, 0, 2, 1}, {0, 0, 4, 1}, {0, 0, 1, 2}, {0, 0, 2, 2}};
+    if ($preset >= 1 && $preset <= 5) {
+        floatFieldGrp -edit -value1 $ranges[$preset - 1][0] -value2 $ranges[$preset - 1][1] tvImageRangeMinField;
+        floatFieldGrp -edit -value1 $ranges[$preset - 1][2] -value2 $ranges[$preset - 1][3] tvImageRangeMaxField;
+    }
+}
+
+proc string performTextureViewImageRangeOptions_command()
+{
+    return "textureWindow -edit -imageTileRange "
+        + `optionVar -query tvImageRangeMinU` + " " + `optionVar -query tvImageRangeMinV` + " "
+        + `optionVar -query tvImageRangeMaxU` + " " + `optionVar -query tvImageRangeMaxV` + " "
+        + `performTextureViewImageRangeOptions_panel`;
+}
+
+proc performTextureViewImageRangeOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("textureWindow");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true tvImageRangeOptions`;
+    optionMenuGrp -label "Preset range" -changeCommand "tvImageRangeCheckPresets" tvImageRangePresetMenu;
+    menuItem -label "1 x 1"; menuItem -label "2 x 1"; menuItem -label "4 x 1"; menuItem -label "1 x 2"; menuItem -label "2 x 2";
+    floatFieldGrp -numberOfFields 2 -label "Minimum U/V" -changeCommand "tvImageRangeCheckRange" tvImageRangeMinField;
+    floatFieldGrp -numberOfFields 2 -label "Maximum U/V" -changeCommand "tvImageRangeCheckRange" tvImageRangeMaxField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("tvImageRangeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("tvImageRangeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("tvImageRangeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Image Range Options");
+    setOptionBoxHelpTag("ImageRange");
+    eval("tvImageRangeSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performTextureViewImageRangeOptions(int $action)
+{
+    performTextureViewImageRangeOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureViewImageRangeOptions_command`;
+            optionVar -stringValue tvImageRangeLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureViewImageRangeOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureViewImageRangeOptions_command`;
+            break;
+    }
+    return $cmd;
+}

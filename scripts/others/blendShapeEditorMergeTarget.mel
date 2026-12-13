@@ -1,0 +1,19 @@
+// Merge the selected targets of a blend-shape node.
+
+global proc blendShapeEditorMergeTarget()
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+    {
+        warning "Select blend-shape targets to merge.";
+        return;
+    }
+    for ($node in $selected)
+    {
+        if (`nodeType $node` != "blendShape")
+            continue;
+        int $count = `blendShape -q -weightCount $node`;
+        if ($count > 1)
+            catch(`blendShape -edit -mergeTarget 0 1 $node`);
+    }
+}

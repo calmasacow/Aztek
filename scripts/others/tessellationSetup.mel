@@ -1,0 +1,56 @@
+// tessellationSetup: apply explicit or view-dependent tessellation settings to NURBS surfaces.
+global proc tessellationSetup(int $surfacesOption, int $typeOption, int $framesOption, int $cameraOption,
+    int $curvatureOption, float $uDivisionOption, float $vDivisionOption, int $uModeOption,
+    int $uNumberOption, int $vModeOption, int $vNumberOption, int $useChordHeightOption,
+    float $chordHeightOption, int $useChordHeightRatioOption, float $chordHeightRatioOption,
+    int $useMinScreenOption, float $minScreenOption, int $useSmoothEdgeOption,
+    float $smoothEdgeOption, int $edgeSwapOption)
+{
+    string $surfaces[];
+    if ($surfacesOption == 0) {
+        string $selected[] = `ls -selection`;
+        for ($item in $selected) {
+            string $desc[] = `listRelatives -allDescendents -path $item`;
+            $desc[size($desc)] = $item;
+            for ($path in $desc) {
+                if (`objectType -isType "nurbsSurface" $path`) {
+                    int $intermediate = 0;
+                    catchQuiet($intermediate = `getAttr ($path + ".intermediateObject")`);
+                    if (!$intermediate) $surfaces[size($surfaces)] = $path;
+                }
+            }
+        }
+        if (size($surfaces) == 0) { error "Select a NURBS surface to tessellate."; return; }
+    } else if ($surfacesOption == 1) {
+        string $all[] = `ls -type "nurbsSurface"`;
+        for ($item in $all) {
+            int $intermediate = 0;
+            catchQuiet($intermediate = `getAttr ($item + ".intermediateObject")`);
+            if (!$intermediate) $surfaces[size($surfaces)] = $item;
+        }
+        if (size($surfaces) == 0) { error "There are no NURBS surfaces to tessellate."; return; }
+    }
+    for ($surface in $surfaces) {
+        catchQuiet(`setAttr ($surface + ".explicitTessellationAttributes") ($typeOption == 2)`);
+        catchQuiet(`setAttr ($surface + ".curvatureTolerance") $curvatureOption`);
+        catchQuiet(`setAttr ($surface + ".uDivisionsFactor") $uDivisionOption`);
+        catchQuiet(`setAttr ($surface + ".vDivisionsFactor") $vDivisionOption`);
+        catchQuiet(`setAttr ($surface + ".smoothEdge") $useSmoothEdgeOption`);
+        catchQuiet(`setAttr ($surface + ".smoothEdgeRatio") $smoothEdgeOption`);
+        catchQuiet(`setAttr ($surface + ".edgeSwap") $edgeSwapOption`);
+        catchQuiet(`setAttr ($surface + ".modeU") $uModeOption`);
+        if ($typeOption == 2) {
+            catchQuiet(`setAttr ($surface + ".numberU") $uNumberOption`);
+            catchQuiet(`setAttr ($surface + ".modeV") $vModeOption`);
+            catchQuiet(`setAttr ($surface + ".numberV") $vNumberOption`);
+            catchQuiet(`setAttr ($surface + ".useChordHeight") $useChordHeightOption`);
+            catchQuiet(`setAttr ($surface + ".chordHeight") $chordHeightOption`);
+            catchQuiet(`setAttr ($surface + ".useChordHeightRatio") $useChordHeightRatioOption`);
+            catchQuiet(`setAttr ($surface + ".chordHeightRatio") $chordHeightRatioOption`);
+            catchQuiet(`setAttr ($surface + ".useMinScreen") $useMinScreenOption`);
+            catchQuiet(`setAttr ($surface + ".minScreen") $minScreenOption`);
+        }
+    }
+    if (size($surfaces) == 1) print "Tessellated 1 surface.\n";
+    else if (size($surfaces) > 1) print ("Tessellated " + size($surfaces) + " surfaces.\n");
+}

@@ -1,0 +1,29 @@
+// modelWithType: sets every NURBS creation tool's output geometry type at once, or answers whether they
+// agree. 0 NURBS, 1 polygons, 2 subdivision surfaces, 3 Beziers, -1 mixed.
+
+global string $gModelWithTypeVars[] = {
+	"bevelOutputPolygons", "birail1OutputPoly", "birail2OutputPoly", "birail3OutputPoly",
+	"blendOutputPoly", "boundaryPolys", "circularFilletOutputPolygons", "extrudeOutputPolygons",
+	"freeFormFilletOutputPolygons", "loftPolys", "planarTrimPolys", "rebuildSurfacePolys",
+	"revolveOutputPolygons", "squareSrfPolys", "sweepOutputPolygons"
+};
+
+global proc int modelWithType(int $type)
+{
+	global string $gModelWithTypeVars[];
+	if ($type == -1) {
+		int $value = `optionVar -query $gModelWithTypeVars[0]`;
+		for ($name in $gModelWithTypeVars)
+			if (`optionVar -query $name` != $value)
+				return -1;
+		return $value;
+	}
+	if (!`optionVar -exists $gModelWithTypeVars[0]`) {
+		for ($name in $gModelWithTypeVars)
+			optionVar -default -category "Modeling.NURBS Output Geometry" -intValue $name $type;
+	} else {
+		for ($name in $gModelWithTypeVars)
+			optionVar -intValue $name $type;
+	}
+	return $type;
+}

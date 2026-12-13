@@ -1,0 +1,11 @@
+// artBaseOptionsPopup: the paint mode rows shared by the paint tools: add, scale, smooth and replace, then the shared
+// reflection menu.
+global proc artBaseOptionsPopup()
+{
+    menuItem -radialPosition "N" -label "Add" -command "artAttrCtx -edit -surfaceAttributeOperation \"additive\" `currentCtx`;";
+    menuItem -radialPosition "S" -label "Scale" -command "artAttrCtx -edit -surfaceAttributeOperation \"scale\" `currentCtx`;";
+    menuItem -radialPosition "W" -label "Smooth" -command "artAttrCtx -edit -surfaceAttributeOperation \"smooth\" `currentCtx`;";
+    menuItem -radialPosition "E" -label "Replace" -command "artAttrCtx -edit -surfaceAttributeOperation \"absolute\" `currentCtx`;";
+    if (`exists artisanReflectionMenu`)
+        artisanReflectionMenu();
+}

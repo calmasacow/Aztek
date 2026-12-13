@@ -1,0 +1,10 @@
+// Defaults for the surface-intersection tool.
+
+global proc intersectSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Intersect"
+        -iv intersectCosOnlyOnFirstSurface 0
+        -iv intersectCosAs2D 1
+        -iv intersectSrfUseGlobalTol false
+        -fv intersectSrfTolerance 0.01;
+}

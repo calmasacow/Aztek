@@ -1,0 +1,77 @@
+// assignNSolver: moves the selected nCloth, nRigid and hair objects to a nucleus solver, making one when none is named.
+// Each object is taken off its old solver's active or passive input and put on the new one.
+proc string _ansSolverOf(string $node)
+{
+    string $found = "";
+    catchQuiet($found = `listConnections -source true -destination true -type "nucleus" $node`);
+    if ($found != "")
+        return $found;
+    return "";
+}
+
+global proc assignNSolver(string $solver)
+{
+    string $picked[] = `ls -selection`;
+    string $expanded[];
+    for ($node in $picked) {
+        string $shapes[] = `listRelatives -shapes $node`;
+        if (size($shapes) > 0) {
+            for ($shape in $shapes)
+                $expanded[size($expanded)] = $shape;
+        } else
+            $expanded[size($expanded)] = $node;
+    }
+    $picked = $expanded;
+    string $objects[];
+    for ($node in $picked) {
+        // An nBase object has a currentState attribute; its type name says whether it is active or passive.
+        string $ownType = "";
+        catchQuiet($ownType = `nodeType $node`);
+        if (`attributeExists "currentState" $node` || $ownType == "cloth" || $ownType == "collider" ||
+            $ownType == "hairSystem" || $ownType == "nCloth" || $ownType == "nRigid" || $ownType == "nParticle") {
+            $objects[size($objects)] = $node;
+            continue;
+        }
+        string $related[] = `listConnections -source true -destination true $node`;
+        for ($other in $related) {
+            string $otherType = "";
+            catchQuiet($otherType = `nodeType $other`);
+            if (`attributeExists "currentState" $other` || $otherType == "cloth" || $otherType == "collider" ||
+                $otherType == "hairSystem" || $otherType == "nCloth" || $otherType == "nRigid" || $otherType == "nParticle")
+                $objects[size($objects)] = $other;
+        }
+    }
+    if (size($objects) == 0) {
+        error "Select an nCloth, nRigid or hair object first.";
+        return;
+    }
+    if ($solver == "") {
+        catchQuiet($solver = `createNode nucleus`);
+        if ($solver == "") {
+            error "The host cannot make a nucleus solver.";
+            return;
+        }
+    }
+
+    for ($object in $objects) {
+        string $old = _ansSolverOf($object);
+        if ($old == $solver)
+            continue;
+        if ($old != "") {
+            catchQuiet(`disconnectAttr ($object + ".currentState") ($old + ".inputActive")`);
+            catchQuiet(`disconnectAttr ($object + ".currentState") ($old + ".inputPassive")`);
+        }
+        string $kind = "";
+        catchQuiet($kind = `nodeType $object`);
+        int $index = -1;
+        if (`match "Rigid" $kind` != "" || `match "Collider" $kind` != "" || $kind == "collider")
+            $index = addPassiveToNSystem($object, $solver);
+        else
+            $index = addActiveToNSystem($object, $solver);
+        if ($index < 0)
+            continue;
+        catchQuiet(`connectAttr ($solver + ".startFrame") ($object + ".startFrame")`);
+        catchQuiet(`connectAttr time1.outTime ($object + ".currentTime")`);
+        optionVar -stringValue ("nSolverObject_" + $object) $solver;
+    }
+}

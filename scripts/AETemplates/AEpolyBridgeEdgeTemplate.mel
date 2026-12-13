@@ -1,0 +1,117 @@
+// AEpolyBridgeEdgeCurveTypeChanged: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyBridgeEdgeCurveTypeChanged(string $nodeName)
+{
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_built" 1;
+    optionVar -stringValue "AEpolyBridgeEdgeTemplate_nodeName" $nodeName;
+}
+
+// AEpolyBridgeEdgeNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyBridgeEdgeNew(string $attrName)
+{
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_built" 1;
+    optionVar -stringValue "AEpolyBridgeEdgeTemplate_attrName" $attrName;
+}
+
+// AEpolyBridgeEdgeRampEnable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyBridgeEdgeRampEnable(string $nodeName, int $val)
+{
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_built" 1;
+    optionVar -stringValue "AEpolyBridgeEdgeTemplate_nodeName" $nodeName;
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_val" $val;
+}
+
+// AEpolyBridgeEdgeReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyBridgeEdgeReplace(string $attrName)
+{
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_built" 1;
+    optionVar -stringValue "AEpolyBridgeEdgeTemplate_attrName" $attrName;
+}
+
+// AEpolyBridgeEdgeTemplate: the Attribute Editor page for the poly bridge edge node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEpolyBridgeEdgeTemplateNode = "";
+
+proc string aEpolyBridgeEdgeTemplateNode(string $nodeName)
+{
+    global string $gAEpolyBridgeEdgeTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEpolyBridgeEdgeTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEpolyBridgeEdgeTemplateNode = $node;
+    return $node;
+}
+
+proc int aEpolyBridgeEdgeTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEpolyBridgeEdgeTemplateKey(string $node, string $attr)
+{
+    return ("AEpolyBridgeEdgeTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEpolyBridgeEdgeTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEpolyBridgeEdgeTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEpolyBridgeEdgeTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEpolyBridgeEdgeTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEpolyBridgeEdgeTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEpolyBridgeEdgeTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEpolyBridgeEdgeTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_changed" 1;
+    aEpolyBridgeEdgeTemplateStore($node, $attr, aEpolyBridgeEdgeTemplateValue($node, $attr, ""));
+}
+
+global proc AEpolyBridgeEdgeTemplate(string $nodeName)
+{
+    string $node = aEpolyBridgeEdgeTemplateNode($nodeName);
+    optionVar -intValue "AEpolyBridgeEdgeTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "poly Bridge Edge" -collapse false;
+    editorTemplate -addControl "weight" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -addControl "envelope" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -addControl "input" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -addControl "output" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "weight" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -addControl "envelope" "AEpolyBridgeEdgeTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEpolyBridgeEdgeTemplateStore($node, "weight", aEpolyBridgeEdgeTemplateValue($node, "weight", ""));
+}

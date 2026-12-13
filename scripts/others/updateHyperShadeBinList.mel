@@ -1,0 +1,27 @@
+// updateHyperShadeBinList: adds the bins that hold shading nodes to the Hypershade bin list.
+
+proc string[] listOfBins()
+{
+	string $nodes[] = {};
+	int $shadingOnly = 0;
+	catchQuiet($shadingOnly = `optionVar -query hsBinsSortShadingNodesOnly`);
+	if ($shadingOnly && `exists getAllShadingNodes`)
+		catchQuiet(`getAllShadingNodes($nodes)`);
+	else
+		$nodes = `ls`;
+	string $bins[] = {};
+	if (`exists binMembership`)
+		catchQuiet($bins = `binMembership -query -listBins $nodes`);
+	return $bins;
+}
+
+global proc updateHyperShadeBinList()
+{
+	int $batch = 0;
+	catchQuiet($batch = `about -batch`);
+	if ($batch)
+		return;
+	string $bins[] = listOfBins();
+	if (`exists addBinsToHyperShadeBinList`)
+		catchQuiet(`addBinsToHyperShadeBinList($bins)`);
+}

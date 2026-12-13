@@ -1,0 +1,9 @@
+// restoreLastPanelWithFocus: gives the keyboard focus back to the panel that last had it.
+
+global proc restoreLastPanelWithFocus()
+{
+	string $panel = "";
+	catchQuiet($panel = `getPanel -withFocus`);
+	if ($panel != "")
+		catchQuiet(`setFocus $panel`);
+}

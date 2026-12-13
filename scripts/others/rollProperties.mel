@@ -1,0 +1,20 @@
+// rollProperties: the Roll tool property sheet: the roll scale.
+
+global proc rollProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true roll;
+	separator -style "none";
+	frameLayout -collapsable true -collapse false -label "Roll Settings" rollFrame;
+	columnLayout rollOptions;
+	separator -style "none";
+	floatSliderGrp -field true -label "Roll Scale" -min 0.01 -max 10.0 rollScale;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

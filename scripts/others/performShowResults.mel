@@ -1,0 +1,52 @@
+// performShowResults: the Show Results option box, its callbacks and its action.
+
+proc resultsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Animation.Show Results" -intValue resultsAllSelected 1;
+}
+
+global proc string resultsOptions(string $graphEd)
+{
+	return " -allSelected " + (`optionVar -query resultsAllSelected`) + " -graphEd " + $graphEd;
+}
+
+global proc string resultsWidgets(string $tabLayout)
+{
+	return "resultsLayout";
+}
+
+global proc string resultsAssembleCmd(string $graphEd)
+{
+	return "ShowResults" + resultsOptions($graphEd);
+}
+
+global proc resultsSetup(string $parent, int $forceFactorySettings)
+{
+	resultsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true resultsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query resultsAllSelected` resultsAllCB;
+	setParent ..;
+}
+
+global proc resultsCallback(string $parent, int $doIt, string $graphEd)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists resultsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 resultsAllCB`);
+		optionVar -intValue resultsAllSelected $all;
+	}
+}
+
+global proc string performShowResults(int $action, string $graphEd)
+{
+	resultsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = resultsAssembleCmd($graphEd);
+		catchQuiet(`eval($command)`);
+	}
+	return resultsOptions($graphEd);
+}

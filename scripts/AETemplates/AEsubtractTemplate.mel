@@ -1,0 +1,12 @@
+// AEsubtractTemplate: Attribute Editor page.
+global proc AEsubtractTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Subtract", {"input1", "input2"});
+} else {
+    editorTemplate -beginLayout "Subtract" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -endLayout;
+}
+}

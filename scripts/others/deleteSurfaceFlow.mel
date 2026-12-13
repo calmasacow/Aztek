@@ -1,0 +1,16 @@
+// deleteSurfaceFlow: deletes one surface flow and, when asked, its particles and goal. The host has no surfaceFlow
+// command, so the flow's own helpers in includeSurfaceFlowGlobals do the removal; without them the flow name and
+// flags are kept in option variables and no node is deleted (docs/SCRIPT_GAPS.md).
+
+global proc deleteSurfaceFlow(string $flow, int $deleteParticle)
+{
+    optionVar -intValue "deleteSurfaceFlow_built" 1;
+    optionVar -stringValue "deleteSurfaceFlow_flow" $flow;
+    optionVar -intValue "deleteSurfaceFlow_deleteParticle" $deleteParticle;
+    if (!`exists main_deleteSurfaceFlow`)
+        catchQuiet(`source includeSurfaceFlowGlobals`);
+    if (`exists main_deleteSurfaceFlow`)
+        catchQuiet(`main_deleteSurfaceFlow $flow $deleteParticle`);
+    optionVar -stringValue "deleteSurfaceFlow_handled" $flow;
+    optionVar -stringValue "deleteSurfaceFlow_last" ("deleteSurfaceFlow " + $flow + " " + $deleteParticle);
+}

@@ -1,0 +1,30 @@
+// smartDupValues: the smart duplicate options.
+
+global proc smartDupEnableGeoType(string $parent)
+{
+	int $enabled = 0;
+	catchQuiet($enabled = `optionVar -query manipEnableSmartDuplicate`);
+	if (`optionMenuGrp -exists smartDupGeoType`)
+		optionMenuGrp -edit -enable $enabled smartDupGeoType;
+}
+
+global proc smartDupChangeGeoType(string $parent)
+{
+	int $type = 1;
+	if (`optionMenuGrp -exists smartDupGeoType`)
+		catchQuiet($type = `optionMenuGrp -query -select smartDupGeoType`);
+	optionVar -intValue manipSmartDuplicateType $type;
+}
+
+global proc smartDupValues(string $parent)
+{
+	int $enabled = 0;
+	catchQuiet($enabled = `optionVar -query manipEnableSmartDuplicate`);
+	if (`checkBoxGrp -exists manipEnableSmartDuplicate_CBG`)
+		checkBoxGrp -edit -value1 $enabled manipEnableSmartDuplicate_CBG;
+	int $type = 1;
+	catchQuiet($type = `optionVar -query manipSmartDuplicateType`);
+	if (`optionMenuGrp -exists smartDupGeoType`)
+		optionMenuGrp -edit -select $type smartDupGeoType;
+	smartDupEnableGeoType($parent);
+}

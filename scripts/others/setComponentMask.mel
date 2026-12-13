@@ -1,0 +1,17 @@
+// setComponentMask: makes one component type the selection mask, in object or component mode.
+
+global proc setComponentMask(string $compSelType)
+{
+	if ($compSelType == "")
+		return;
+	string $command = "selectType ";
+	int $objectMode = 0;
+	catchQuiet($objectMode = `selectMode -query -object`);
+	if ($objectMode)
+		$command += "-ocm ";
+	if ($compSelType == "none")
+		$command += "-alc 0";
+	else
+		$command += "-" + $compSelType + " 1";
+	catchQuiet(`eval($command)`);
+}

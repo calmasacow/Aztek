@@ -1,0 +1,36 @@
+// polySplit2Properties: the Split Polygon tool property sheet: snapping, edge flow and snap colours.
+
+global proc polySplit2Properties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout polySplit2;
+	checkBoxGrp -label "" -label1 "Detach Edges" PolySplit2DetachEdges;
+	checkBoxGrp -label "" -label1 "Constrain To Edges" PolySplit2ConstrainToEdge;
+	checkBoxGrp -label "" -label1 "Insert With Edge Flow" PolySplit2InsertWithEdgeFlow;
+	floatSliderGrp -field true -label "Adjust Edge Flow" -min 0.0 -max 1.0
+		-fieldMinValue -1000000 -fieldMaxValue 1000000 PolySplit2AdjustEdgeFlow;
+	frameLayout -collapsable true -collapse false -label "Snap Settings" polySplit2SnapFrame;
+	columnLayout polySplit2SnapOptions;
+	separator -style "none";
+	intFieldGrp -label "Number of Points" PolySplit2EdgeMagnets;
+	floatSliderGrp -field true -label "Snap Tolerance" -min 0.0 -max 10.0 PolySplit2SnapTolerance;
+	setParent ..;
+	setParent ..;
+	separator -style "none" -height 5;
+	frameLayout -collapsable true -collapse false -label "Color Settings" polySplit2ColorFrame;
+	columnLayout polySplit2ColorOptions;
+	separator -style "none";
+	colorSliderGrp -label "Snap Edge Color" polySplit2EdgeColorSlider;
+	colorSliderGrp -label "Snap Face Color" polySplit2FaceColorSlider;
+	colorSliderGrp -label "Snap Vertex Color" polySplit2VertexColorSlider;
+	colorSliderGrp -label "Snap Magnet Color" polySplit2MagnetColorSlider;
+	colorSliderGrp -label "Highlight Color" polySplit2PSHColorSlider;
+	colorSliderGrp -label "Split Line Color" polySplit2LineColorSlider;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

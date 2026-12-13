@@ -1,0 +1,63 @@
+// deleteSelectTypeItem: removes a select-type row from one of the marking-menu groups, the inverse of
+// addSelectTypeItem. The filter type and its label are taken out of the group's parallel global arrays and the
+// status-line menu item is deleted when it exists.
+
+proc int _deleteSelectTypeFromGroup(string $type, string $filters[], string $labels[])
+{
+    for ($i = 0; $i < size($filters); $i++) {
+        if ($filters[$i] == $type) {
+            stringArrayRemoveAtIndex($i, $filters);
+            if ($i < size($labels))
+                stringArrayRemoveAtIndex($i, $labels);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+global proc deleteSelectTypeItem(string $maskGroup, string $selTypeName)
+{
+    global string $gSelMarkerMenuLabelList[];
+    global string $gSelMarkerFilterTypeList[];
+    global string $gSelJointMenuLabelList[];
+    global string $gSelJointFilterTypeList[];
+    global string $gSelCurveMenuLabelList[];
+    global string $gSelCurveFilterTypeList[];
+    global string $gSelSurfaceMenuLabelList[];
+    global string $gSelSurfaceFilterTypeList[];
+    global string $gSelDeformerMenuLabelList[];
+    global string $gSelDeformerFilterTypeList[];
+    global string $gSelDynamicMenuLabelList[];
+    global string $gSelDynamicFilterTypeList[];
+    global string $gSelRenderingMenuLabelList[];
+    global string $gSelRenderingFilterTypeList[];
+    global string $gSelOtherMenuLabelList[];
+    global string $gSelOtherFilterTypeList[];
+
+    optionVar -intValue "deleteSelectTypeItem_built" 1;
+    optionVar -stringValue "deleteSelectTypeItem_maskGroup" $maskGroup;
+    optionVar -stringValue "deleteSelectTypeItem_selTypeName" $selTypeName;
+    int $found = 0;
+    if ($maskGroup == "Marker")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelMarkerFilterTypeList, $gSelMarkerMenuLabelList);
+    else if ($maskGroup == "Joint")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelJointFilterTypeList, $gSelJointMenuLabelList);
+    else if ($maskGroup == "Curve")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelCurveFilterTypeList, $gSelCurveMenuLabelList);
+    else if ($maskGroup == "Surface")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelSurfaceFilterTypeList, $gSelSurfaceMenuLabelList);
+    else if ($maskGroup == "Deformer")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelDeformerFilterTypeList, $gSelDeformerMenuLabelList);
+    else if ($maskGroup == "Dynamic")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelDynamicFilterTypeList, $gSelDynamicMenuLabelList);
+    else if ($maskGroup == "Rendering")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelRenderingFilterTypeList, $gSelRenderingMenuLabelList);
+    else if ($maskGroup == "Other")
+        $found = _deleteSelectTypeFromGroup($selTypeName, $gSelOtherFilterTypeList, $gSelOtherMenuLabelList);
+    string $item = "statusLineMask_" + $maskGroup + "_" + $selTypeName;
+    if (`menuItem -exists $item`)
+        catchQuiet(`deleteUI -menuItem $item`);
+    optionVar -intValue "deleteSelectTypeItem_removed" $found;
+    optionVar -stringValue "deleteSelectTypeItem_handled" ($maskGroup + "|" + $selTypeName);
+    optionVar -stringValue "deleteSelectTypeItem_last" ("deleteSelectTypeItem " + $maskGroup + " " + $selTypeName);
+}

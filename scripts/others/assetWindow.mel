@@ -88,7 +88,7 @@ global proc refreshAssetWindows(string $triggerInfo, string $container)
     while ($from < $gNumAssetInfos) {
         string $form = $gAssetInfos[$from];
         if (`formLayout -exists $form`) {
-            if ($form != $triggerInfo && getEditedContainer($form) == $container) {
+            if ($form != $triggerInfo && getEditedContainer($form) == $container && `exists rebuildRightWin`) {
                 rebuildRightWin($form);
             }
             $gAssetInfos[$keep] = $form;

@@ -1,0 +1,12 @@
+// Radial menu for the joint tool.
+
+global proc jointToolOptionsPopup()
+{
+    string $context = `currentCtx`;
+    menuItem -label "Edit Joints" -radialPosition "N" -subMenu 1;
+        menuItem -label "Create Joint" -command "select -cl" -radialPosition "N";
+        menuItem -label "Insert Joint" -command "InsertJointTool" -radialPosition "W";
+        menuItem -label "Remove Joint" -command "RemoveJoint" -radialPosition "E";
+    setParent -menu ..;
+    menuItem -label "Joint Settings" -command "JointToolOptions" -radialPosition "S";
+}

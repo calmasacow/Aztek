@@ -1,0 +1,118 @@
+// performTargetShapeAdd: the Shape Editor's Add Target option box. Its settings choose the target type and, for a
+// transform target, the transform, and the box builds a doBlendShapeAddTarget call for the selected blend shape.
+
+proc performTargetShapeAdd_options(int $force)
+{
+    optionVar -init $force -category "Shape Editor.Add Target"
+        -fv seAddTgtTgtType 1 -sv seAddTgtTransformName "";
+}
+
+proc string performTargetShapeAdd_blendShape()
+{
+    if (`exists getBlendShapeForAddTarget`)
+        return eval("getBlendShapeForAddTarget");
+    string $shapes[] = `ls -selection -type blendShape`;
+    if (size($shapes) > 0)
+        return $shapes[0];
+    return "";
+}
+
+global proc BlendShapeAddTargetSetup(string $parent, int $forceFactorySettings)
+{
+    performTargetShapeAdd_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query seAddTgtTgtType` seAddTgtTypeRadio;
+    textFieldGrp -edit -text `optionVar -query seAddTgtTransformName` seAddTgtTransformField;
+    seAddTgtDeformerModeCallBack();
+}
+
+global proc seAddTgtDeformerModeCallBack()
+{
+    int $type = `optionVar -query seAddTgtTgtType`;
+    if (`radioButtonGrp -exists seAddTgtTypeRadio`)
+        $type = `radioButtonGrp -query -select seAddTgtTypeRadio`;
+    if (`textFieldGrp -exists seAddTgtTransformField`)
+        textFieldGrp -edit -enable ($type == 4) seAddTgtTransformField;
+}
+
+global proc seAddTgtTransformCallBack(string $textFieldName)
+{
+    string $value = "";
+    if (`textFieldGrp -exists $textFieldName`)
+        $value = `textFieldGrp -query -text $textFieldName`;
+    optionVar -stringValue seAddTgtTransformName $value;
+}
+
+global proc BlendShapeAddTargetCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue seAddTgtTgtType `radioButtonGrp -query -select seAddTgtTypeRadio`;
+    optionVar -stringValue seAddTgtTransformName `textFieldGrp -query -text seAddTgtTransformField`;
+    if ($doIt)
+        performTargetShapeAdd 0;
+}
+
+proc string performTargetShapeAdd_command()
+{
+    performTargetShapeAdd_options(0);
+    string $shape = performTargetShapeAdd_blendShape();
+    if ($shape == "")
+        return "";
+    int $type = `optionVar -query seAddTgtTgtType`;
+    string $transform = "\"\"";
+    if ($type == 4) {
+        $transform = `optionVar -query seAddTgtTransformName`;
+        if ($transform == "") {
+            warning "Select the transform to use for the target.";
+            return "";
+        }
+    }
+    return "doBlendShapeAddTarget " + $shape + " 0 " + $type + " " + $transform + " 1 0 {}";
+}
+
+proc performTargetShapeAdd_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("targetShapeAdd");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true seAddTgtOptions`;
+    radioButtonGrp -numberOfRadioButtons 4 -label "Target type"
+        -labelArray4 "Object" "World" "Local" "Transform" -changeCommand "seAddTgtDeformerModeCallBack"
+        seAddTgtTypeRadio;
+    textFieldGrp -label "Transform" -changeCommand "seAddTgtTransformCallBack seAddTgtTransformField"
+        seAddTgtTransformField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Add" -command ("BlendShapeAddTargetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("BlendShapeAddTargetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("BlendShapeAddTargetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Target Options");
+    setOptionBoxHelpTag("BlendShapeAddTarget");
+    eval("BlendShapeAddTargetSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 adds, 1 opens the option box, 2 only returns the command.
+global proc string performTargetShapeAdd(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTargetShapeAdd_command`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            performTargetShapeAdd_UI();
+            break;
+        case 2:
+            $cmd = `performTargetShapeAdd_command`;
+            break;
+    }
+    return $cmd;
+}

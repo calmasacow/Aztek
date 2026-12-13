@@ -1,0 +1,9 @@
+// contentBrowserBuildContextHelpItems: the Content Browser's context help item, which opens its help page.
+
+global proc contentBrowserBuildContextHelpItems(string $nameRoot, string $menuParent)
+{
+	if ($menuParent != "")
+		setParent -menu $menuParent;
+	menuItem -label "Help on Content Browser"
+		-enableCommandRepeat false -command "showHelp ContentBrowser";
+}

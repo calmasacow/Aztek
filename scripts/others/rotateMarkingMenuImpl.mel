@@ -1,0 +1,73 @@
+// rotateMarkingMenuImpl: builds the Rotate tool's marking menu.
+
+global proc rotateMarkingMenuImpl()
+{
+	int $mode = 0;
+	catchQuiet($mode = `manipRotateContext -query -mode Rotate`);
+	menuItem -radialPosition "NW" -label "Local" -checkBox ($mode == 0)
+		-command "manipRotateContext -edit -mode 0 Rotate";
+	menuItem -radialPosition "W" -label "World" -checkBox ($mode == 1)
+		-command "manipRotateContext -edit -mode 1 Rotate";
+	menuItem -radialPosition "E" -label "Gimbal" -checkBox ($mode == 2)
+		-command "manipRotateContext -edit -mode 2 Rotate";
+	menuItem -radialPosition "SW" -label "Custom Axis" -subMenu true;
+		menuItem -radialPosition "E" -label "Custom Axis" -checkBox ($mode == 3)
+			-command "manipRotateContext -edit -mode 3 Rotate";
+		menuItem -radialPosition "W" -label "Orient Axis to Component" -command "manipRotateOrient 4";
+		menuItem -radialPosition "SW" -label "Orient Axis Towards Point" -command "manipRotateOrient 1";
+		menuItem -radialPosition "S" -label "Align Axis with Edge" -command "manipRotateOrient 2";
+		menuItem -radialPosition "SE" -label "Align Axis with Face" -command "manipRotateOrient 3";
+		menuItem -radialPosition "N" -label "Align Axis with Object" -command "manipRotateOrient 5";
+		menuItem -radialPosition "NW" -label "Reset Orientation" -command "manipRotateOrient 0";
+		setParent -menu ..;
+	menuItem -radialPosition "SE" -label "Discrete Rotate"
+		-checkBox (`manipRotateContext -query -snap Rotate`)
+		-command "manipRotateContext -edit -snap #1 Rotate";
+	menuItem -radialPosition "NE" -label "Normal Average Rotate" -checkBox ($mode == 10)
+		-command "manipRotateContext -edit -mode 10 Rotate";
+	if (`exists commonReflectionOptionsPopup`)
+		catchQuiet(`commonReflectionOptionsPopup`);
+	if (`exists commonSelectOptionsPopup`)
+		catchQuiet(`commonSelectOptionsPopup`);
+	if (`exists commonSelectionConstraintsOptionsPopup`)
+		catchQuiet(`commonSelectionConstraintsOptionsPopup`);
+	menuItem -divider true;
+	menuItem -label "Smart Extrude" -command "manipOptions -enableSmartExtrude #1"
+		-checkBox `manipOptions -query -enableSmartExtrude`;
+	menuItem -label "Smart Duplicate" -command "manipOptions -enableSmartDuplicate #1"
+		-checkBox `manipOptions -query -enableSmartDuplicate`;
+	menuItem -divider true;
+	int $object = 0;
+	int $manip = 0;
+	int $center = 0;
+	catchQuiet($object = `manipRotateContext -query -useObjectPivot Rotate`);
+	catchQuiet($manip = `manipRotateContext -query -useManipPivot Rotate`);
+	catchQuiet($center = `manipRotateContext -query -useCenterPivot Rotate`);
+	int $default = !$object && !$manip;
+	int $selection = $default && $center;
+	menuItem -label "Use Object Pivot" -subMenu true;
+		radioMenuItemCollection;
+		menuItem -label "Default Pivot" -radioButton $default
+			-command "manipRotateContext -edit -useManipPivot 0 -useObjectPivot 0 -useCenterPivot 0 Rotate";
+		menuItem -label "Object Pivot" -radioButton $object
+			-command "manipRotateContext -edit -useManipPivot 0 -useObjectPivot 1 -useCenterPivot 0 Rotate";
+		menuItem -label "Manipulator Pivot" -radioButton $manip
+			-command "manipRotateContext -edit -useManipPivot 1 -useObjectPivot 0 -useCenterPivot 0 Rotate";
+		menuItem -label "Selection Pivot" -radioButton $selection
+			-command "manipRotateContext -edit -useManipPivot 0 -useObjectPivot 0 -useCenterPivot 1 Rotate";
+		setParent -menu ..;
+	menuItem -label "Center Trackball"
+		-checkBox (`manipRotateContext -query -centerTrackball Rotate`)
+		-command "manipRotateContext -edit -centerTrackball #1 Rotate";
+	menuItem -label "Preserve UVs" -checkBox (`manipRotateContext -query -preserveUV Rotate`)
+		-command "setTRSPreserveUVs #1";
+	menuItem -label "Preserve Child Position"
+		-checkBox (`manipRotateContext -query -preserveChildPosition Rotate`)
+		-command "setTRSPreserveChildPosition #1";
+	menuItem -label "Tweak Mode" -checkBox (`manipRotateContext -query -tweakMode Rotate`)
+		-command "strsTweakMode #1";
+	menuItem -label "Relative" -checkBox (`manipRotateContext -query -snapRelative Rotate`)
+		-command "manipRotateContext -edit -snapRelative #1 Rotate";
+	menuItem -divider true;
+	menuItem -label "Rotate Options" -command "ToggleToolSettings";
+}

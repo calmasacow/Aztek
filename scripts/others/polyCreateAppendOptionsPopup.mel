@@ -1,0 +1,26 @@
+// polyCreateAppendOptionsPopup: the create/append tool's marking menu.
+global proc polyCreateAppendOptionsPopup(string $cmdName, string $toolName)
+{
+    int $planar = 0; int $texture = 0;
+    catchQuiet($planar = eval($cmdName + " -q -planarConstraint " + $toolName));
+    catchQuiet($texture = eval($cmdName + " -q -texture " + $toolName));
+    menuItem -label "Divisions" -radialPosition "W" -subMenu 1;
+        menuItem -label "1" -radialPosition "W" -command ($cmdName + " -edit -subdivision 1 " + $toolName);
+        menuItem -label "2" -radialPosition "N" -command ($cmdName + " -edit -subdivision 2 " + $toolName);
+        menuItem -label "3" -radialPosition "E" -command ($cmdName + " -edit -subdivision 3 " + $toolName);
+        menuItem -label "4" -radialPosition "S" -command ($cmdName + " -edit -subdivision 4 " + $toolName);
+    setParent -m ..;
+    menuItem -label "Limit Points" -radialPosition "E" -subMenu 1;
+        menuItem -label "No limit" -radialPosition "E" -command ($cmdName + " -e -maximumNumberOfPoints -1 " + $toolName);
+        menuItem -label "3" -radialPosition "W" -command ($cmdName + " -e -maximumNumberOfPoints 3 " + $toolName);
+        menuItem -label "4" -radialPosition "NW" -command ($cmdName + " -e -maximumNumberOfPoints 4 " + $toolName);
+        menuItem -label "5" -radialPosition "N" -command ($cmdName + " -e -maximumNumberOfPoints 5 " + $toolName);
+        menuItem -label "6" -radialPosition "NE" -command ($cmdName + " -e -maximumNumberOfPoints 6 " + $toolName);
+    setParent -m ..;
+    menuItem -label "Planar Faces" -radialPosition "S" -checkBox $planar -command "togglePolyPlanarConstraints";
+    menuItem -label "Texture Space" -radialPosition "N" -subMenu 1;
+        menuItem -label "Normalize" -radialPosition "N" -checkBox ($texture == 1) -command ($cmdName + " -e -texture 1 " + $toolName);
+        menuItem -label "Unitize" -radialPosition "W" -checkBox ($texture == 2) -command ($cmdName + " -e -texture 2 " + $toolName);
+        menuItem -label "None" -radialPosition "E" -checkBox ($texture == 0) -command ($cmdName + " -e -texture 0 " + $toolName);
+    setParent -m ..;
+}

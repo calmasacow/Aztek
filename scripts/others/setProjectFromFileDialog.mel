@@ -1,0 +1,11 @@
+// setProjectFromFileDialog: asks for a project folder and sets it, restoring the operation mode afterwards.
+
+global proc setProjectFromFileDialog()
+{
+	global string $gOperationMode;
+	string $mode = "";
+	catchQuiet($mode = $gOperationMode);
+	if (`exists setProject`)
+		catchQuiet(`setProject ""`);
+	$gOperationMode = $mode;
+}

@@ -1,0 +1,9 @@
+// displayHairCurves: shows or hides the curves of a hair system and its follicles.
+global proc int displayHairCurves(string $element, int $entireSystems)
+{
+    optionVar -intValue "displayHairCurves_built" 1;
+    optionVar -intValue "displayHairCurves_visible" $entireSystems;
+    if ($element != "" && `objExists $element`)
+        catchQuiet(`setAttr ($element + ".visibility") $entireSystems`);
+    return $entireSystems != 0;
+}

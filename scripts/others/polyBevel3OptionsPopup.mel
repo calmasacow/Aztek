@@ -1,0 +1,8 @@
+// polyBevel3OptionsPopup: per-attribute entries for the bevel manipulator.
+global proc polyBevel3OptionsPopup(string $node)
+{
+    menuItem -label "Segments" -radialPosition "N" -command "showManipCtx -e -setAttrActive segments showManip3D;";
+    menuItem -label "Chamfer" -radialPosition "S" -command "showManipCtx -e -setAttrActive chamfer showManip3D;";
+    menuItem -label "Fraction" -radialPosition "E" -command "showManipCtx -e -setAttrActive fraction showManip3D;";
+    menuItem -label "Depth" -radialPosition "W" -command "showManipCtx -e -setAttrActive depth showManip3D;";
+}

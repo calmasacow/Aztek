@@ -1,0 +1,102 @@
+// The #1922 batch through the bundled scripts: hypergraph options, IK handle sheets, illegal name dialog,
+// nParticle shaders, interactive shading, anim curve isolation, missing namespaces, nucleus solver menu,
+// numerical input and the full body IK, missing effectors, archive scene and hair constraint boxes.
+
+string $files[] = {
+    "hyperGraphDepthControl",
+    "hyperGraphOptions",
+    "ikHandleOptionLayout",
+    "ikSplineHandleProperties",
+    "illegalNameDialog",
+    "initNParticleShader",
+    "interactiveShadingOptions",
+    "isolateAnimCurve",
+    "missingPlaceHolderNamespaceDialog",
+    "nucleusSolverButton",
+    "numericalInputChangeCommand",
+    "paintAttributeOnObject",
+    "performAddFullBodyIk",
+    "performAddMissingEffectors",
+    "performArchiveScene",
+    "performAssignHairConstraint"
+};
+for ($file in $files)
+    source $file;
+
+window batch1922Win;
+columnLayout batch1922Col;
+menu batch1922Menu;
+
+optionVar -intValue hyperGraphDepth 2;
+hyperGraphDepthControl(1);
+if ((`optionVar -q hyperGraphDepth`) != 3)
+    error "hyperGraphDepthControl did not increase the depth";
+hyperGraphDepthControl(-1);
+hyperGraphOptions("all");
+setHyperGraphOpenMode("", "selected");
+resetHyperGraphOpenMode("", "default");
+if ((`optionVar -q hyperGraphOpenMode`) != "default")
+    error "resetHyperGraphOpenMode lost the mode";
+
+ikHandleOptionLayout("batch1922Col", 0);
+ikHandlePropCallback("batch1922Col", "solver");
+ikSplineHandleProperties();
+ikSplineHandlePropCallback("batch1922Col", "rootOnCurve");
+
+optionVar -intValue illegalNameNoMore 0;
+illegalNameDialog();
+illegalNameDialogDismiss(1);
+if ((`optionVar -q illegalNameNoMore`) != 1)
+    error "illegalNameDialogDismiss lost the flag";
+
+polyCube -n batchParticle1922;
+setupFluidShaderForParticles("batchParticle1922");
+setupWaterShaderForParticles("batchParticle1922");
+initNParticleShader("batchParticle1922", "water");
+
+updateInteractiveShadingOptions({"smooth"});
+interactiveShadingOptions("noEditor");
+
+polyCube -n batchIso1922;
+setKeyframe -at tx -t 1 -v 0 batchIso1922;
+setKeyframe -at tx -t 10 -v 1 batchIso1922;
+isolateAnimCurve(1, "", "graphEditor1GraphEd");
+isolateAnimCurve(0, "", "graphEditor1GraphEd");
+clearIsolateSelectionCache(0);
+
+missingPlaceHolderNamespaceDialog("root", "missingNS");
+mapMissingPlaceHolderNamespace("mappedNS", "");
+
+window batchNucleusWin1922;
+optionMenu batchNucleusSolverMenu;
+menuItem -label "nucleus1";
+nucleusSolverButton("nucleus1");
+nucleusSolverMenuChangeCmd("batchNucleusSolverMenu");
+
+polyCube -n batchNum1922;
+select -r batchNum1922;
+setTransformCoordMT("1", "2", "3");
+localContextTransform("rotate", "0", "10", "0");
+superContextTransform("scale", "", "2", "2", "2");
+numericalInputChangeCommand("move");
+
+polyCube -n batchPaint1922;
+doPaintAttributeOnObject("color", "batchPaint1922", "batchPaint1922", 0.5);
+paintAttributeOnObject("color", "batchPaint1922", 0.25);
+
+window batchPerformWin1922;
+columnLayout batchPerformCol1922;
+addFullBodyIkSetup("batchPerformCol1922", 1);
+addFullBodyIkCallback("batchPerformCol1922", 1);
+performAddFullBodyIk(3);
+addMissingEffectorsSetup("batchPerformCol1922", 1);
+addMissingEffectorsCallback("batchPerformCol1922", 1);
+performAddMissingEffectors(3);
+archiveSceneSetup("batchPerformCol1922", 1);
+archiveSceneCallback("batchPerformCol1922", 1);
+performArchiveScene(3);
+performAssignHairConstraintSetup("batchPerformCol1922", 1);
+performAssignHairConstraintCallback("batchPerformCol1922", 1);
+performAssignHairConstraint(3);
+
+polyCube -n batchConfirmed1922;

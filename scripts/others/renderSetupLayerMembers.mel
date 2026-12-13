@@ -1,0 +1,15 @@
+// renderSetupLayerMembers: the render layers shown in the render setup, or the selected ones.
+
+global proc string[] renderSetupLayerMembers(int $index)
+{
+	string $layers[];
+	if ($index == 2 || $index == 3) {
+		if (`exists renderSetupSelect`)
+			catchQuiet($layers = `renderSetupSelect -query -renderLayers`);
+	} else if (`exists renderSetup`) {
+		catchQuiet($layers = `renderSetup -query -renderLayers`);
+	}
+	if (size($layers) == 0)
+		$layers = `ls -type renderLayer`;
+	return $layers;
+}

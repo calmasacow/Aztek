@@ -1,0 +1,57 @@
+// createColorManagementSection: the exposure, gamma and view-transform controls a model panel's bar shows. The
+// values come from the panel and go back through the host's modelEditor command. It answers the three group names.
+
+proc ccmAttach(string $form, string $groups[])
+{
+	int $count = size($groups);
+	if ($count == 0)
+		return;
+	catchQuiet(`formLayout -edit -attachForm $groups[0] "top" 0 -attachNone $groups[0] "bottom"
+		-attachForm $groups[0] "left" 1 -attachNone $groups[0] "right" $form`);
+	int $previous = 0;
+	int $i;
+	for ($i = 1; $i < $count; $i++) {
+		if ($groups[$i] == "")
+			continue;
+		catchQuiet(`formLayout -edit -attachForm $groups[$i] "top" 0 -attachNone $groups[$i] "bottom"
+			-attachControl $groups[$i] "left" 1 $groups[$previous] -attachNone $groups[$i] "right" $form`);
+		$previous = $i;
+	}
+}
+
+global proc string[] createColorManagementSection(string $modelEditor, string $parent, string $prefix)
+{
+	string $groups[3];
+	float $exposure = 0.0;
+	float $gamma = 1.0;
+	int $enabled = 1;
+	catchQuiet($exposure = `modelEditor -query -exposure $modelEditor`);
+	catchQuiet($gamma = `modelEditor -query -gamma $modelEditor`);
+	catchQuiet($enabled = `modelEditor -query -cmEnabled $modelEditor`);
+	float $floor = 0.0;
+
+	$groups[0] = `formLayout ($prefix + "modelPanelExposureGroup")`;
+		floatField -value $exposure -precision 2 -step 0.1 -changeCommand ("modelEditor -edit -exposure #1 \"" + $modelEditor + "\"")
+			($prefix + "modelEditorExposureField");
+	setParent ..;
+
+	$groups[1] = `formLayout ($prefix + "modelPanelGammaGroup")`;
+		floatField -value $gamma -minValue 0.0 -precision 2 -step 0.1 -changeCommand ("modelEditor -edit -gamma #1 \"" + $modelEditor + "\"")
+			($prefix + "modelEditorGammaField");
+	setParent ..;
+
+	$groups[2] = `formLayout ($prefix + "modelPanelViewTransformGroup")`;
+		string $menu = `optionMenu ($prefix + "modelEditorTransformSelOptionMenu")`;
+		string $names[];
+		catchQuiet($names = `colorManagementPrefs -query -viewTransformNames`);
+		for ($name in $names)
+			menuItem -label $name;
+		string $current = "";
+		catchQuiet($current = `modelEditor -query -viewTransformName $modelEditor`);
+		if ($current != "")
+			catchQuiet(`optionMenu -edit -value $current $menu`);
+	setParent ..;
+
+	optionVar -intValue ($prefix + "colorManagementEnabled") $enabled;
+	return $groups;
+}

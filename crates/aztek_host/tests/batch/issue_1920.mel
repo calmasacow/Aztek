@@ -1,0 +1,106 @@
+// The #1920 batch through the bundled scripts: the helix to torus creation sheets, the pose panel menu,
+// texture to geometry, the Bezier curve sheet, distributed rendering, blend shapes, character map export,
+// the flame flow, GPU cache export and hair disk caching.
+
+string $files[] = {
+    "createPolyHelixValues",
+    "createPolyPipeValues",
+    "createPolyPlaneValues",
+    "createPolyPrismValues",
+    "createPolyPyramidValues",
+    "createPolySphereValues",
+    "createPolyTorusValues",
+    "createPosePanelMenu",
+    "createTextureToGeom",
+    "curveBezierValues",
+    "distributedRenderSession",
+    "doBlendShape",
+    "doExportCharacterMapArgList",
+    "doFlameFlow",
+    "doGpuCacheExportArgList",
+    "doHairDiskCache"
+};
+for ($file in $files)
+    source $file;
+
+window batch1920Win;
+columnLayout batch1920Col;
+menu batch1920Menu;
+
+string $planeCtx = `createPolyPlaneCtx`;
+optionMenuGrp polyPlaneAxis; menuItem -label "Y"; optionMenuGrp polyPlaneUVSet; menuItem -label "Create";
+createPolyPlaneValues($planeCtx);
+changePlaneAxisSetting($planeCtx);
+changePlaneUVSettings($planeCtx);
+createPolyHelixValues("noHelixCtx");
+changeHelixAxisSetting("noHelixCtx");
+changeHelixUVSettings("noHelixCtx");
+createPolyPipeValues("noPipeCtx");
+changePipeAxisSetting("noPipeCtx");
+changePipeUVSettings("noPipeCtx");
+createPolyPrismValues("noPrismCtx");
+changePrismAxisSetting("noPrismCtx");
+changePrismUVSettings("noPrismCtx");
+createPolyPyramidValues("noPyramidCtx");
+changePyramidAxisSetting("noPyramidCtx");
+changePyramidUVSettings("noPyramidCtx");
+createPolySphereValues("noSphereCtx");
+changeSphereAxisSetting("noSphereCtx");
+changeSphereUVSettings("noSphereCtx");
+createPolyTorusValues("noTorusCtx");
+changeTorusAxisSetting("noTorusCtx");
+changeTorusUVSettings("noTorusCtx");
+
+window batchPoseWin;
+menu poseEditor1Menu;
+createPosePanelMenu("poseEditor1");
+buildPoseContextHelpItems("poseEditor1", "poseEditor1Menu");
+poseEditorToggleShowFullPoseNames();
+
+polyCube -n batchTexCube1920;
+createNode network -n batchTexConv1920;
+hasInGroupConnection("batchTexConv1920", 0);
+assignGroupIds("batchTexConv1920", "batchTexConv1920", "batchTexCube1920");
+createTextureToGeom("/tmp/no.png", "batchTexToGeom", "rgb", 0);
+
+string $bezierCtx = `curveBezierCtx`;
+window batchBezierWin;
+columnLayout batchBezierCol;
+radioButtonGrp -numberOfRadioButtons 2 curveBezierManipModeGrp;
+radioButtonGrp -numberOfRadioButtons 2 curveBezierSelectionModeGrp;
+curveBezierValues($bezierCtx);
+curveBezierManipModeCB(0, $bezierCtx);
+curveBezierSelectionModeCB(1, $bezierCtx);
+
+findDispatcherPath();
+distributedRenderSession();
+startDistributedRender("noFile", "mel");
+
+polyCube -n batchBase1920;
+polyCube -n batchTarget1920;
+select -r batchTarget1920 batchBase1920;
+catchQuiet(`blendShape -name batchBlend1920`);
+doBlendShape(0, 0, 1, 0, "", 0, "", 0.0, 0);
+swapBlendShapeTargets(0, "noBlend", "a", "b");
+
+polyCube -n batchMapA1920;
+polyCube -n batchMapB1920;
+character -name batchMapCharA1920 batchMapA1920;
+character -name batchMapCharB1920 batchMapB1920;
+select -r batchMapCharA1920 batchMapCharB1920;
+exportCharacterMap("/tmp/opencode/batchCharMap1920.mel", "mel");
+
+polyCube -n batchFlame1920;
+select -r batchFlame1920;
+clearPreviousFlameSendList();
+augmentSelectionForOneClickFlame("send", 0);
+doFlameFlow({});
+
+showGpuCacheExportConfirmDialog("/tmp/opencode/batchGpu1920.abc");
+buildGpuCacheExportConfirmDialogUI("/tmp/opencode/batchGpu1920.abc");
+doGpuCacheExportArgList("1", {"gpuCacheExportFile=/tmp/opencode/batchGpu1920.abc"});
+setupActiveHairPBCaches();
+setupHairPBCache("noHair");
+doHairDiskCache(1, {});
+
+polyCube -n batchConfirmed1920;

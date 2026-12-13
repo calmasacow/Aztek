@@ -1,0 +1,11 @@
+// AEmuteTemplate: the Attribute Editor page of the AEmuteTemplate node, built from the shared page helper.
+global proc AEmuteTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Mute Attributes", 0);
+	AEtRows({"mute"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"hold", "holdTime", "input", "output"});
+}

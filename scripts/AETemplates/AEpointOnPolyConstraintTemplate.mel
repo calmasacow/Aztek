@@ -1,0 +1,40 @@
+// Point-on-poly constraint page: the constraint fields, then the rest pose
+// fields, which only apply when the rest position is enabled.
+
+proc int aePointOnPolyBool(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc AEpointOnPolyEnableRestPointCallback(string $nodeName)
+{
+    int $enabled = `aePointOnPolyBool($nodeName, "enableRestPosition")`;
+    for ($attr in {"restTranslate", "restRotate"})
+        editorTemplate -dimControl $nodeName $attr (!$enabled);
+}
+
+global proc AEpointOnPolyConstraintTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    AEtransformMain $nodeName;
+
+    editorTemplate -beginLayout "Point On Poly Constraint Attributes" -collapse 0;
+    for ($attr in {"lockOutput", "offsetTranslate", "offsetRotate"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addSeparator;
+    for ($attr in {"constraintTranslate", "constraintRotate"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addControl "enableRestPosition" "AEpointOnPolyEnableRestPointCallback";
+    for ($attr in {"restTranslate", "restRotate"})
+        editorTemplate -addControl $attr;
+    for ($attr in {"constraintRotatePivot", "constraintParentInverseMatrix",
+            "constraintRotateTranslate", "constraintRotateOrder", "target"})
+        editorTemplate -suppress $attr;
+    editorTemplate -endLayout;
+
+    AEtransformNoScroll $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,40 @@
+// birailHistoryAttributes: the Birail history section of the Tool Settings and Attribute Editor pages: transform
+// control, surface blend and the profile edge blend boxes.
+
+global proc birailProfileBlendHistoryAttributes(string $parent, string $numberProfiles, string $firstName, string $secondName)
+{
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+	string $checkName = "birailBlendingProfiles_CheckBoxGrp";
+	if ($numberProfiles == "singleProfile") {
+		checkBoxGrp -numberOfCheckBoxes 1 -label "Edge blending" -label1 $firstName $checkName;
+	} else {
+		checkBoxGrp -numberOfCheckBoxes 2 -label "Edge blending" -label1 $firstName -label2 $secondName $checkName;
+	}
+}
+
+global proc birailHistoryAttributes(string $parent, string $node, string $numberProfiles)
+{
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+	frameLayout -collapsable true -collapse false -label "Birail History" birailHistory_Frame;
+		columnLayout birailHistory_Column;
+			radioButtonGrp -numberOfRadioButtons 2 -select 1
+				-label "Transform control"
+				-label1 "Non Proportional" -data1 0
+				-label2 "Proportional" -data2 1
+				transformControl;
+
+			if ($numberProfiles == "twoProfiles")
+				floatSliderGrp -field true -label "Surface Blend" dpBirailBlend;
+
+			frameLayout -label "Profile Curves" -borderVisible true -collapse false
+				-labelIndent 20 birailProfileCurves_Frame;
+				columnLayout birailProfileCurves_Column;
+					birailProfileBlendHistoryAttributes(`setParent -query`, $numberProfiles,
+						"First Edge", "Second Edge");
+				setParent ..;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+}

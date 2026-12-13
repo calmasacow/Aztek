@@ -1,0 +1,28 @@
+// hyperGraphOptions: the hypergraph open mode options.
+
+global proc setHyperGraphOpenMode(string $parent, string $type)
+{
+	optionVar -stringValue hyperGraphOpenMode $type;
+	if ($parent != "" && `menuItem -exists hyperGraphOpenModeItem`)
+		catchQuiet(`menuItem -edit -radioButton true hyperGraphOpenModeItem`);
+}
+
+global proc resetHyperGraphOpenMode(string $parent, string $type)
+{
+	optionVar -stringValue hyperGraphOpenMode "default";
+	if ($parent != "" && `menuItem -exists hyperGraphOpenModeItem`)
+		catchQuiet(`menuItem -edit -radioButton true hyperGraphOpenModeItem`);
+}
+
+global proc hyperGraphOptions(string $type)
+{
+	string $items[] = { "default", "all", "selected" };
+	if (`exists optionMenuGrp` && `optionMenuGrp -exists hyperGraphOpenModeMenu`) {
+		int $index = 1;
+		for ($i = 0; $i < size($items); $i++)
+			if ($items[$i] == $type)
+				$index = $i + 1;
+		optionMenuGrp -edit -select $index hyperGraphOpenModeMenu;
+	}
+	setHyperGraphOpenMode("", $type);
+}

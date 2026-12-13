@@ -1,0 +1,9 @@
+// optionsPopupFile: the name of the procedure that builds the options popup for a node's type, or "".
+
+global proc string optionsPopupFile(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return "";
+	string $procedure = `nodeType $nodeName` + "OptionsPopup";
+	return `exists $procedure` ? $procedure : "";
+}

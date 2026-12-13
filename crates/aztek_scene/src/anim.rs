@@ -608,7 +608,7 @@ pub const ROT_ORDER: usize = 10;
 /// The attrs every animCurve has; driven curves add theirs after these.
 /// From a timeWarp: the frames it moves.
 pub const TIME_WARP: usize = 11;
-pub const BASE_ATTRS: usize = 12;
+pub const BASE_ATTRS: usize = 14;
 
 pub const ROT_INTERP_NAMES: &[&str] = &["none", "euler", "quaternionSlerp", "quaternionSquad", "quaternion"];
 
@@ -731,6 +731,24 @@ fn register_types_now() {
             hidden_int("rotationAxis", "rax"),
             hidden_int("rotationOrder", "rord"),
             AttrDef { name: "timeWarp".into(), short_name: "twp".into(), ty: PlugType::Data, default_value: PlugValue::Data(None), flags: flags::INPUT | flags::HIDDEN, doc: "From a timeWarp node.".into(), ..Default::default() },
+            AttrDef {
+                name: "curveColor".into(),
+                short_name: "cc".into(),
+                ty: PlugType::Vec3,
+                default_value: PlugValue::Vec3(glam::DVec3::new(1.0, 0.0, 1.0)),
+                flags: flags::INPUT | flags::STORABLE,
+                doc: "The colour the curve draws in when useCurveColor is on.".into(),
+                ..Default::default()
+            },
+            AttrDef {
+                name: "useCurveColor".into(),
+                short_name: "ucc".into(),
+                ty: PlugType::Bool,
+                default_value: PlugValue::Bool(false),
+                flags: flags::INPUT | flags::STORABLE,
+                doc: "Whether the curve draws in its own colour rather than the editor's.".into(),
+                ..Default::default()
+            },
         ],
         ..Default::default()
     };

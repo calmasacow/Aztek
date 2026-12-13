@@ -1,0 +1,11 @@
+// AEblendTwoAttrTemplate: the Attribute Editor page of the AEblendTwoAttrTemplate node, built from the shared page helper.
+global proc AEblendTwoAttrTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Blend Two Attr Attributes", 0);
+	AEtRows({"attributesBlender"});
+	AEtCall("AEblendCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEblendInclude", $nodeName);
+	AEtEndPage();
+}

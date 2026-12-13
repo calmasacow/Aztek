@@ -1,0 +1,14 @@
+// setRenderingEngineInModelPanel: switches the Viewport 2.0 engine, warning that a new scene is needed.
+
+global proc setRenderingEngineInModelPanel(string $newEngine)
+{
+	string $old = "";
+	if (`exists getPreferredRenderingEngine`)
+		catchQuiet($old = getPreferredRenderingEngine());
+	if ($newEngine != $old)
+		catchQuiet(`confirmDialog -title "Viewport 2.0 Engine Change" -messageAlign "left"
+			-message "Changing the rendering engine takes effect in a new scene." -button "OK"`);
+	if (`optionMenuGrp -exists vp2RenderingEngineMenu`)
+		catchQuiet(`optionMenuGrp -edit -value $newEngine vp2RenderingEngineMenu`);
+	optionVar -stringValue vp2RenderingEngine $newEngine;
+}

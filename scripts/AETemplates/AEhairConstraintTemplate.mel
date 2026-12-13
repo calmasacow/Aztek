@@ -1,0 +1,57 @@
+// Hair-constraint page: the constraint and point methods decide which of the
+// parameter fields apply.
+
+proc int aeHairCollide(string $node)
+{
+    if (!`objExists $node` || !`attributeQuery -exists -node $node constraintMethod`)
+        return 0;
+    int $method = `getAttr ($node + ".constraintMethod")`;
+    return ($method == 6 || $method == 7);
+}
+
+proc int aeHairPointMethod(string $node)
+{
+    if (!`objExists $node` || !`attributeQuery -exists -node $node pointMethod`)
+        return 0;
+    return `getAttr ($node + ".pointMethod")`;
+}
+
+global proc AEhairConstraintUpdateConstraintMethod(string $nodeName)
+{
+    int $collide = aeHairCollide($nodeName);
+    int $point = aeHairPointMethod($nodeName);
+    editorTemplate -dimControl $nodeName "glueStrength" $collide;
+    editorTemplate -dimControl $nodeName "pointMethod" $collide;
+    editorTemplate -dimControl $nodeName "uParameter" ($collide || $point != 1);
+    editorTemplate -dimControl $nodeName "uDistance" ($collide || $point != 2);
+}
+
+global proc AEhairConstraintUpdatePointMethod(string $nodeName)
+{
+    int $collide = aeHairCollide($nodeName);
+    int $point = aeHairPointMethod($nodeName);
+    editorTemplate -dimControl $nodeName "uParameter" ($collide || $point != 1);
+    editorTemplate -dimControl $nodeName "uDistance" ($collide || $point != 2);
+}
+
+global proc AEhairConstraintTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Hair Constraint Attributes" -collapse 0;
+        editorTemplate -addControl "constraintMethod" "AEhairConstraintUpdateConstraintMethod";
+        editorTemplate -addControl "stiffness";
+        editorTemplate -addControl "glueStrength";
+        editorTemplate -addSeparator;
+        editorTemplate -addControl "pointMethod" "AEhairConstraintUpdatePointMethod";
+        editorTemplate -addControl "uParameter";
+        editorTemplate -addControl "uDistance";
+        editorTemplate -addSeparator;
+        if (`exists AElocatorCommon`)
+            AElocatorCommon $nodeName;
+        editorTemplate -addControl "curveIndices";
+    editorTemplate -endLayout;
+    if (`exists AElocatorInclude`)
+        AElocatorInclude $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

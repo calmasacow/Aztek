@@ -1,0 +1,9 @@
+// Make the selected curves dynamic hairs.
+
+global proc makeCurvesDynamicHairs(int $surfaceAttach, int $snapToSurface, int $matchPosition)
+{
+    string $flags[] = {$surfaceAttach, $snapToSurface, $matchPosition};
+    string $curves[] = `ls -selection -type nurbsCurve`;
+    for ($curve in $curves)
+        catch(`makeCurvesDynamic 1 $flags $curve`);
+}

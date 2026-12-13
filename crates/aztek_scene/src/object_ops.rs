@@ -258,7 +258,14 @@ pub fn register(c: &mut Commands<Session>) {
         )
         .positional("objects")
         .flag(FlagDef::new("position", "pos", T::Bool, Value::Null, "Bake the pivot's place."))
-        .flag(FlagDef::new("orientation", "ori", T::Bool, Value::Null, "Bake the pivot's axes.")),
+        .flag(FlagDef::new("orientation", "ori", T::Bool, Value::Null, "Bake the pivot's axes."))
+        .flag(FlagDef::new(
+            "allSelected",
+            "all",
+            T::Bool,
+            Value::Null,
+            "The Bake Custom Tool Pivot option box passes it; the selected (or named) objects are baked either way.",
+        )),
     );
 
     c.register(

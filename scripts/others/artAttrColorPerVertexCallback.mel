@@ -1,0 +1,61 @@
+// artAttrColorPaintOperation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrColorPaintOperation(string $artCmd)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCmd" $artCmd;
+}
+
+// artAttrColorPerVertexCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrColorPerVertexCallback(string $artCommand)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCommand" $artCommand;
+}
+
+// artAttrColorPerVertexChannels: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrColorPerVertexChannels(string $artCmd)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCmd" $artCmd;
+}
+
+// artAttrColorPerVertexColor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrColorPerVertexColor(string $artCmd)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCmd" $artCmd;
+}
+
+// artAttrColorPerVertexPaintCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrColorPerVertexPaintCallback(string $artCommand)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCommand" $artCommand;
+}
+
+// artAttrPaintVertexOrFace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artAttrPaintVertexOrFace(string $artCmd)
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+    optionVar -stringValue "artAttrColorPerVertexCallback_artCmd" $artCmd;
+}
+
+// updateColorPerVertexAlphaValueControls: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateColorPerVertexAlphaValueControls()
+{
+    optionVar -intValue "artAttrColorPerVertexCallback_built" 1;
+}

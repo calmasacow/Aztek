@@ -1,0 +1,52 @@
+// performParticleFill: the Particle Fill option box, its callbacks and its action.
+
+proc particleFillSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Particle Fill" -intValue particleFillAllSelected 1;
+}
+
+proc string particleFillOptions()
+{
+	return " -allSelected " + (`optionVar -query particleFillAllSelected`);
+}
+
+proc string particleFillHelp()
+{
+	return "Particle Fill";
+}
+
+proc string particleFillAssembleCmd()
+{
+	return "particleFill" + particleFillOptions();
+}
+
+global proc performParticleFillSetup(string $parent, int $forceFactorySettings)
+{
+	particleFillSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true particleFillLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query particleFillAllSelected` particleFillAllCB;
+	setParent ..;
+}
+
+global proc performParticleFillCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists particleFillAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 particleFillAllCB`);
+		optionVar -intValue particleFillAllSelected $all;
+	}
+}
+
+global proc string performParticleFill(int $action)
+{
+	particleFillSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = particleFillAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return particleFillOptions();
+}

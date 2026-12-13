@@ -1,0 +1,2 @@
+//Aztek project definition file
+workspace -fr "diskCache" "data";

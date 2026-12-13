@@ -1,0 +1,52 @@
+// performPolyMirrorCut: the Polygon Mirror Cut option box, its callbacks and its action.
+
+proc polyMirrorCutSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Mirror Cut" -intValue polyMirrorCutAllSelected 1;
+}
+
+proc string polyMirrorCutOptions()
+{
+	return " -allSelected " + (`optionVar -query polyMirrorCutAllSelected`);
+}
+
+proc string polyMirrorCutHelp()
+{
+	return "Polygon Mirror Cut";
+}
+
+proc string polyMirrorCutAssembleCmd()
+{
+	return "polyMirrorCut" + polyMirrorCutOptions();
+}
+
+global proc polyMirrorCutSetup(string $parent, int $forceFactorySettings)
+{
+	polyMirrorCutSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyMirrorCutLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyMirrorCutAllSelected` polyMirrorCutAllCB;
+	setParent ..;
+}
+
+global proc polyMirrorCutCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyMirrorCutAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyMirrorCutAllCB`);
+		optionVar -intValue polyMirrorCutAllSelected $all;
+	}
+}
+
+global proc string performPolyMirrorCut(int $action)
+{
+	polyMirrorCutSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyMirrorCutAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyMirrorCutOptions();
+}

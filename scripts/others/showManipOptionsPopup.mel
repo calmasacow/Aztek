@@ -1,0 +1,23 @@
+// showManipOptionsPopup: adds the show-manipulator context's options to the current menu.
+
+global proc showManipOptionsPopup()
+{
+	string $nodeName = "";
+	catchQuiet($nodeName = `showManipCtx -query -currentNodeName showManip3D`);
+	if ($nodeName == "") {
+		string $selection[] = `ls -selection -dependencyNodes`;
+		if (size($selection) == 0)
+			catchQuiet($selection = `ls -selection -dag -shapes`);
+		if (size($selection) > 0) {
+			string $history[] = {};
+			catchQuiet($history = `listHistory -pruneDagObjects true $selection[0]`);
+			if (size($history) > 0)
+				$nodeName = $history[0];
+		}
+	}
+	string $script = "";
+	if (`exists optionsPopupFile`)
+		catchQuiet($script = optionsPopupFile($nodeName));
+	if ($script != "")
+		catchQuiet(`eval($script + " \"" + $nodeName + "\"")`);
+}

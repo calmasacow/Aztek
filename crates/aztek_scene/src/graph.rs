@@ -3183,6 +3183,24 @@ impl Graph {
 
     /// Makes a storable array's elements values[0..n-1], dropping its other ones. Errors when one of them is connected.
     pub fn set_elements(&mut self, array: &PlugRef, values: &[PlugValue]) -> Result<()> {
+        self.set_element_range(array, .., values)
+    }
+
+    /// Makes the elements of a storable array whose index is in `range` values[0..n-1], from the range's start, dropping
+    /// its other ones in the range and keeping those outside it. Errors when one in the range is connected or the values
+    /// do not fit in it.
+    pub fn set_element_range(
+        &mut self,
+        array: &PlugRef,
+        range: impl std::ops::RangeBounds<i32>,
+        values: &[PlugValue],
+    ) -> Result<()> {
+        use std::ops::Bound;
+        let start = match range.start_bound() {
+            Bound::Included(&s) => s,
+            Bound::Excluded(&s) => s.saturating_add(1),
+            Bound::Unbounded => 0,
+        };
         let n = self
             .node(array.node)
             .ok_or_else(|| GraphError::invalid("no such node"))?;
@@ -3200,8 +3218,18 @@ impl Graph {
                 self.plug_name(&whole)
             )));
         }
+        let last = i32::try_from(values.len().saturating_sub(1))
+            .ok()
+            .and_then(|k| start.checked_add(k));
+        if !values.is_empty() && !last.is_some_and(|l| range.contains(&l)) {
+            return Err(GraphError::invalid(format!(
+                "{} values do not fit in the elements of {}",
+                values.len(),
+                self.plug_name(&whole)
+            )));
+        }
         for e in self.elements(&whole) {
-            if self.source(&e).is_some() {
+            if range.contains(&e.element) && self.source(&e).is_some() {
                 return Err(GraphError::invalid(format!(
                     "{} is driven by a connection",
                     self.plug_name(&e)
@@ -3209,12 +3237,14 @@ impl Graph {
             }
         }
         let before: Vec<(i32, PlugValue)> = n.elements(array.attr as usize).to_vec();
-        let after: Vec<(i32, PlugValue)> = values
+        // Elements are kept in index order.
+        let mut after: Vec<(i32, PlugValue)> = before
             .iter()
+            .filter(|(i, _)| !range.contains(i))
             .cloned()
-            .enumerate()
-            .map(|(i, v)| (i as i32, v))
+            .chain(values.iter().cloned().enumerate().map(|(i, v)| (start + i as i32, v)))
             .collect();
+        after.sort_by_key(|(i, _)| *i);
         if before == after {
             return Ok(());
         }

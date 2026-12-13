@@ -1,0 +1,99 @@
+// createImplicitVolume: makes a volume primitive (a sphere, cube or cone) and gives it a volume fog material. The
+// primitive is created as the active tool instead when the preference asks for that.
+
+// The fog material and shading group of a volume type, made when neither is there.
+proc string _civMakeMaterial(string $type, int $dropoffShape)
+{
+	string $material = $type + "Fog";
+	string $sg = $material + "SG";
+
+	if (!`objExists $sg`) {
+		string $made = "";
+		if (catchQuiet($made = `shadingNode -asShader volumeFog -name $material`) || $made == "")
+			return "";
+		$material = $made;
+		$sg = $material + "SG";
+		catchQuiet($sg = `sets -renderable true -noSurfaceShader true -empty -name $sg`);
+	}
+
+	int $hasShader = 0;
+	catchQuiet($hasShader = `connectionInfo -isDestination ($sg + ".volumeShader")`);
+	if (!$hasShader)
+		catchQuiet(`connectAttr -force ($material + ".outColor") ($sg + ".volumeShader")`);
+	catchQuiet(`setAttr ($material + ".dropoffShape") $dropoffShape`);
+	return $sg;
+}
+
+global proc createImplicitVolumeProc(string $type)
+{
+	string $shapeType = "";
+	int $dropoffShape = 0;
+	if ($type == "sphere") {
+		$shapeType = "renderSphere";
+		$dropoffShape = 1;
+	} else if ($type == "cube") {
+		$shapeType = "renderBox";
+		$dropoffShape = 2;
+	} else if ($type == "cone") {
+		$shapeType = "renderCone";
+		$dropoffShape = 3;
+	} else {
+		error("createImplicitVolumeProc: there is no volume type \"" + $type + "\".");
+	}
+
+	optionVar -stringValue createImplicitVolumeLastType $type;
+
+	// The fog goes on first so the shape is shaded when it appears.
+	string $sg = `_civMakeMaterial($type, $dropoffShape)`;
+
+	string $shape = "";
+	if (catchQuiet($shape = `createNode $shapeType`) || $shape == "") {
+		if ($sg != "")
+			catchQuiet(`delete $sg`);
+		warning ("This build has no " + $shapeType + " node, so the " + $type + " volume was not made.");
+		return;
+	}
+
+	if ($type == "cone") {
+		catchQuiet(`setAttr ($shape + ".coneAngle") 45`);
+		catchQuiet(`setAttr ($shape + ".coneCap") 1`);
+		string $parents[] = {};
+		catchQuiet($parents = `listRelatives -parent $shape`);
+		if (size($parents) > 0) {
+			string $transform = $parents[0];
+			catchQuiet(`setAttr ($transform + ".rotateX") -90`);
+			catchQuiet(`setAttr ($transform + ".translateY") 2`);
+			catchQuiet(`setAttr ($transform + ".scaleX") 2.5`);
+			catchQuiet(`setAttr ($transform + ".scaleY") 2.5`);
+			catchQuiet(`setAttr ($transform + ".scaleZ") 2`);
+		}
+	}
+
+	if ($sg != "")
+		catchQuiet(`sets -edit -forceElement $sg $shape`);
+}
+
+global proc createImplicitVolume(string $type)
+{
+	if ($type != "sphere" && $type != "cube" && $type != "cone")
+		error("createImplicitVolume: there is no volume type \"" + $type + "\".");
+
+	string $command = "createImplicitVolumeProc(\"" + $type + "\")";
+	int $asTool = 0;
+	if (`optionVar -exists createPrimitiveAsTool`)
+		$asTool = `optionVar -q createPrimitiveAsTool`;
+	if ($asTool && `exists createPrimitiveToolWithIcon`) {
+		string $icon = "vacantCell.png";
+		if ($type == "sphere")
+			$icon = "volumeSphere.png";
+		else if ($type == "cube")
+			$icon = "volumeCube.png";
+		else if ($type == "cone")
+			$icon = "volumeCone.png";
+		$command = "createPrimitiveToolWithIcon(\"" + `encodeString $command` + "\", \"" + $icon + "\")";
+		if (`exists setToolTo`)
+			$command += "; setToolTo createPrimitiveContext";
+	}
+
+	evalEcho $command;
+}

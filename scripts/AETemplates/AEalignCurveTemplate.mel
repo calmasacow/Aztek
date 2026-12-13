@@ -1,0 +1,6 @@
+// AEalignCurveTemplate: the Attribute Editor page of the AEalignCurveTemplate node, built from the shared page helper.
+global proc AEalignCurveTemplate(string $nodeName)
+{
+	AEalignCommon $nodeName curve;
+	AEtHide({"inputCurve1", "inputCurve2"});
+}

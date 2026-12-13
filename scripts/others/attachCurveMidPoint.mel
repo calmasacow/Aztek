@@ -1,0 +1,54 @@
+// attachCurveMidPoint: moves the facing CVs of two selected curves to the point halfway between them and attaches the
+// curves when asked. It returns the curve, or both curves when no attach was asked for.
+global proc string[] attachCurveMidPoint(int $doAttach)
+{
+    global int $gSelectNurbsCurvesBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        $curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`;
+    if (size($curves) == 0) {
+        string $pickedCurves[] = `ls -selection`;
+        for ($node in $pickedCurves) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if (`match "[Cc]urve" $kind` != "")
+                $curves[size($curves)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $shapeKind = "";
+                    catchQuiet($shapeKind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $shapeKind` != "")
+                        $curves[size($curves)] = $shape;
+                }
+            }
+        }
+    }
+    string $result[];
+    if (size($curves) < 2) {
+        error "Select two NURBS curves.";
+        return $result;
+    }
+    $curves = `duplicate`;
+    int $degree = `getAttr ($curves[0] + ".degree")`;
+    int $spans = `getAttr ($curves[0] + ".spans")`;
+    int $last = $degree + $spans - 1;
+    float $first[] = `getAttr ($curves[0] + ".controlPoints[" + $last + "]")`;
+    float $second[] = `getAttr ($curves[1] + ".controlPoints[0]")`;
+    float $middle[3];
+    for ($i = 0; $i < 3; $i++)
+        $middle[$i] = ($first[$i] + $second[$i]) * 0.5;
+    select -replace ($curves[0] + ".cv[" + $last + "]") ($curves[1] + ".cv[0]");
+    move -absolute $middle[0] $middle[1] $middle[2];
+    if ($doAttach == 1) {
+        string $joined[] = `attachCurve -constructionHistory false -replaceOriginal true -keepMultipleKnots true $curves[0] $curves[1]`;
+        delete $curves[1];
+        if (size($joined) > 0)
+            $result[0] = $joined[0];
+    } else {
+        $result[0] = $curves[0];
+        $result[1] = $curves[1];
+    }
+    select -replace $result;
+    return $result;
+}

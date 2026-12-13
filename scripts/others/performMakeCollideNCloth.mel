@@ -1,0 +1,30 @@
+// performMakeCollideNCloth: make the selected passive object a collision object for the selected nCloth.
+source getOptionBox;
+
+proc pmcOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    if (`uiTemplate -exists OptionBoxTemplate`) if (`uiTemplate -exists OptionBoxTemplate`) setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true makeCollideOptions`;
+    if (`exists "nucleusSolverButton"`) catchQuiet(`nucleusSolverButton("")`);
+    if (`uiTemplate -exists OptionBoxTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+    button -edit -label "Make Collide" -command "performMakeCollideNCloth 0" (getOptionBoxApplyBtn());
+    button -edit -command "hideOptionBox" (getOptionBoxSaveBtn());
+    button -edit -command ("pmcOptions") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Make Collide Options");
+    setOptionBoxHelpTag("MakeCollideNCloth");
+    showOptionBox();
+}
+
+global proc string performMakeCollideNCloth(int $flag)
+{
+    string $cmd = "makeCollideNCloth";
+    if ($flag == 0) {
+        if (`exists $cmd`) catchQuiet(`evalEcho($cmd)`);
+        else warning "The nCloth collision solver is not available in this build.";
+    } else if ($flag == 1) {
+        pmcOptions();
+    }
+    return $cmd;
+}

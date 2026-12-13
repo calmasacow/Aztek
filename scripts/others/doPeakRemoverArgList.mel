@@ -1,0 +1,48 @@
+// doPeakRemoverArgList: removes the peaks from the graph editor's list or the selected curves with the peak remover
+// filter.
+global proc int doPeakRemoverArgList(string $version, string $args[])
+{
+    if (size($args) < 4) {
+        error "doPeakRemoverArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    string $connection = $args[2];
+    string $options = $args[3];
+    string $cmd = "filterCurve -filter peakRemover ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if ($whichRange == 4) {
+        $cmd += "-selectedKeys ";
+    } else if ($whichRange > 1) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        if ($whichRange > 2 && $timeRange != "") {
+            string $times[];
+            if (`tokenize $timeRange ":" $times` >= 2) {
+                $start = $times[0];
+                $end = $times[1];
+            }
+        }
+        $cmd += "-startTime " + $start + " -endTime " + $end + " ";
+    }
+    if ($members == "" || $members == "{}") {
+        warning "There are no animation curves to clean.";
+        return 0;
+    }
+    $cmd += " " + $members;
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

@@ -1,0 +1,19 @@
+// art3dPaintUpdateTextures: asks the paint tool to reload the file textures that name a given file, so a texture edited
+// outside the scene shows its new content.
+global proc art3dPaintUpdateTextures(string $fileName)
+{
+    string $textures[] = `ls -type "file"`;
+    for ($texture in $textures) {
+        string $kind = "";
+        catchQuiet($kind = `nodeType $texture`);
+        if ($kind != "file")
+            continue;
+        string $plug = $texture + ".fileTextureName";
+        string $current = "";
+        catchQuiet($current = `getAttr $plug`);
+        if ($current != $fileName)
+            continue;
+        catchQuiet(`setAttr -type "string" $plug $fileName`);
+        catchQuiet(`eval("textureReload " + $texture)`);
+    }
+}

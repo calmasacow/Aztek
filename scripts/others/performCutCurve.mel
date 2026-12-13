@@ -1,0 +1,334 @@
+// performCutCurve: the Cut Curve option box. Its settings choose how curve intersections are found, which segments are
+// kept and the tolerance; the box turns them into a cutCurvePreset call.
+
+proc performCutCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Cut"
+        -iv cutCurveUseTol 1
+        -iv cutCurveKeepOriginal 0
+        -fv cutCurveTol 0.0001
+        -iv cutCurveUseDirection 6
+        -fv cutCurveDirX 0.0
+        -fv cutCurveDirY 1.0
+        -fv cutCurveDirZ 0.0
+        -iv cutCurveWithAllCurvesOrLastCurve 1
+        -iv cutCurveSegmentOrKeepLongest 2;
+}
+
+// The direction an active view looks along, or straight into the screen when the view helper isn't there.
+proc float[] performCutCurve_viewDirection()
+{
+    float $v[3] = {0.0, 0.0, -1.0};
+    if (`exists nurbsViewDirectionVector`)
+        catch($v = `nurbsViewDirectionVector 0`);
+    return $v;
+}
+
+global proc cutCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performCutCurve_options($forceFactorySettings);
+    if (`exists cutCurveToolSetup`)
+        eval("cutCurveToolSetup " + $forceFactorySettings + " \"" + $goToTool + "\"");
+    if ($parent != "")
+        setParent $parent;
+
+    int $useDir = `optionVar -query cutCurveUseDirection`;
+    if ($useDir == 0) {
+        radioButtonGrp -edit -select 2 cutCurveUseDirRadioGrp;
+        radioButtonGrp -edit -enable false cutCurveDirectionGrp;
+        radioButtonGrp -edit -enable false cutCurveDirectionGrp2;
+        floatFieldGrp -edit -enable false cutCurveDirectionField;
+    } else if ($useDir == 6) {
+        radioButtonGrp -edit -select 1 cutCurveUseDirRadioGrp;
+        radioButtonGrp -edit -enable false cutCurveDirectionGrp;
+        radioButtonGrp -edit -enable false cutCurveDirectionGrp2;
+        floatFieldGrp -edit -enable false cutCurveDirectionField;
+    } else {
+        radioButtonGrp -edit -select 1 cutCurveUseDirRadioGrp2;
+        radioButtonGrp -edit -enable true cutCurveDirectionGrp;
+        radioButtonGrp -edit -enable true cutCurveDirectionGrp2;
+    }
+
+    switch ($useDir) {
+        case 1:
+            floatFieldGrp -edit -enable true cutCurveDirectionField;
+        case 0:
+        case 6:
+            radioButtonGrp -edit -select 2 cutCurveDirectionGrp2;
+            float $d[] = `optionVar -query cutCurveDirX`;
+            float $y = `optionVar -query cutCurveDirY`;
+            float $z = `optionVar -query cutCurveDirZ`;
+            floatFieldGrp -edit -value $d[0] $y $z 0.0 cutCurveDirectionField;
+            break;
+        case 2:
+            radioButtonGrp -edit -select 1 cutCurveDirectionGrp2;
+            float $v[] = performCutCurve_viewDirection();
+            floatFieldGrp -edit -value1 $v[0] -value2 $v[1] -value3 $v[2] cutCurveDirectionField;
+            floatFieldGrp -edit -enable false cutCurveDirectionField;
+            break;
+        case 3:
+            radioButtonGrp -edit -select 1 cutCurveDirectionGrp;
+            floatFieldGrp -edit -value1 1.0 -value2 0.0 -value3 0.0 cutCurveDirectionField;
+            floatFieldGrp -edit -enable false cutCurveDirectionField;
+            break;
+        case 4:
+            radioButtonGrp -edit -select 2 cutCurveDirectionGrp;
+            floatFieldGrp -edit -value1 0.0 -value2 1.0 -value3 0.0 cutCurveDirectionField;
+            floatFieldGrp -edit -enable false cutCurveDirectionField;
+            break;
+        case 5:
+            radioButtonGrp -edit -select 3 cutCurveDirectionGrp;
+            floatFieldGrp -edit -value1 0.0 -value2 0.0 -value3 1.0 cutCurveDirectionField;
+            floatFieldGrp -edit -enable false cutCurveDirectionField;
+            break;
+    }
+
+    radioButtonGrp -edit -select `optionVar -query cutCurveWithAllCurvesOrLastCurve` cutCurveAllOrWithLastCurveGrp;
+
+    int $segment = `optionVar -query cutCurveSegmentOrKeepLongest`;
+    if ($segment == 1 || $segment == 2)
+        radioButtonGrp -edit -select $segment cutCurveSegmentOrKeepLongestGrp;
+    else if ($segment == 3)
+        radioButtonGrp -edit -select 1 cutCurveSegmentOrKeepLongestGrp2;
+
+    int $globalOrLocal = `optionVar -query cutCurveUseTol`;
+    radioButtonGrp -edit -select $globalOrLocal cutCurveTolBtnGrp;
+    floatSliderGrp -edit -enable ($globalOrLocal != 1) cutCurveTolSlider;
+    floatSliderGrp -edit -value `optionVar -query cutCurveTol` cutCurveTolSlider;
+    checkBoxGrp -edit -value1 `optionVar -query cutCurveKeepOriginal` cutCurveKeepOriginalCheckBox;
+
+    if ($goToTool != "" && `checkBoxGrp -exists scriptToolExtraWidget`) {
+        checkBoxGrp -edit -value1 `scriptCtx -query -euc $goToTool` scriptToolExtraWidget;
+        checkBoxGrp -edit -value2 `scriptCtx -query -lac $goToTool` scriptToolExtraWidget;
+    }
+}
+
+global proc cutCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    if ($goToTool != "") {
+        int $euc = `scriptCtx -query -euc $goToTool`;
+        int $lac = `scriptCtx -query -lac $goToTool`;
+        optionVar -intValue cutCurveEuc $euc;
+        optionVar -intValue cutCurveLac $lac;
+    }
+    if ($parent != "")
+        setParent $parent;
+
+    int $intersectionType = `radioButtonGrp -query -select cutCurveUseDirRadioGrp`;
+    if ($intersectionType == 1)
+        optionVar -intValue cutCurveUseDirection 6;
+    else if ($intersectionType == 2)
+        optionVar -intValue cutCurveUseDirection 0;
+    else if (`radioButtonGrp -query -select cutCurveUseDirRadioGrp2` == 1)
+        optionVar -intValue cutCurveUseDirection 1;
+
+    if ($intersectionType != 1 && $intersectionType != 2) {
+        switch (`radioButtonGrp -query -select cutCurveDirectionGrp`) {
+            case 1: optionVar -intValue cutCurveUseDirection 3; break;
+            case 2: optionVar -intValue cutCurveUseDirection 4; break;
+            case 3: optionVar -intValue cutCurveUseDirection 5; break;
+        }
+        switch (`radioButtonGrp -query -select cutCurveDirectionGrp2`) {
+            case 1: optionVar -intValue cutCurveUseDirection 2; break;
+            case 2: optionVar -intValue cutCurveUseDirection 1; break;
+        }
+    }
+
+    float $dirX = `floatFieldGrp -query -value1 cutCurveDirectionField`;
+    float $dirY = `floatFieldGrp -query -value2 cutCurveDirectionField`;
+    float $dirZ = `floatFieldGrp -query -value3 cutCurveDirectionField`;
+    optionVar -floatValue cutCurveDirX $dirX;
+    optionVar -floatValue cutCurveDirY $dirY;
+    optionVar -floatValue cutCurveDirZ $dirZ;
+    int $allOrLast = `radioButtonGrp -query -select cutCurveAllOrWithLastCurveGrp`;
+    optionVar -intValue cutCurveWithAllCurvesOrLastCurve $allOrLast;
+
+    int $segment = `radioButtonGrp -query -select cutCurveSegmentOrKeepLongestGrp`;
+    if ($segment == 0)
+        $segment = `radioButtonGrp -query -select cutCurveSegmentOrKeepLongestGrp2` + 2;
+    optionVar -intValue cutCurveSegmentOrKeepLongest $segment;
+
+    int $tolMode = `radioButtonGrp -query -select cutCurveTolBtnGrp`;
+    float $tol = `tolerance -query -linear`;
+    if ($tolMode != 1)
+        $tol = `floatSliderGrp -query -value cutCurveTolSlider`;
+    optionVar -floatValue cutCurveTol $tol;
+    optionVar -intValue cutCurveUseTol $tolMode;
+
+    int $keep = `checkBoxGrp -query -value1 cutCurveKeepOriginalCheckBox`;
+    optionVar -intValue cutCurveKeepOriginal $keep;
+
+    if ($doIt == 1) {
+        performCutCurve 0 $goToTool;
+        addToRecentCommandQueue ("performCutCurve( 0, \"" + $goToTool + "\")") "Cut Curve";
+    } else if ($doIt) {
+        setToolTo $goToTool;
+    }
+}
+
+global proc createCutCurveUI(string $parent, int $inTheTool, string $goToTool)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    radioButtonGrp -label ("Find Intersections") -numberOfRadioButtons 2
+        -label1 ("In 2 D and 3 D")
+        -label2 ("In 3 D Only") cutCurveUseDirRadioGrp;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection cutCurveUseDirRadioGrp
+        -label1 ("Use Direction") cutCurveUseDirRadioGrp2;
+
+    radioButtonGrp -label ("Direction") -numberOfRadioButtons 3
+        -label1 ("X") -label2 ("Y")
+        -label3 ("Z") -select 1 cutCurveDirectionGrp;
+    radioButtonGrp -shareCollection cutCurveDirectionGrp -numberOfRadioButtons 2
+        -label1 ("Active View")
+        -label2 ("Free") cutCurveDirectionGrp2;
+
+    floatFieldGrp -label ("Direction Values")
+        -numberOfFields 3 cutCurveDirectionField;
+
+    radioButtonGrp -label ("Cut") -numberOfRadioButtons 2
+        -label1 ("At All Intersections")
+        -label2 ("Using Last Curve") cutCurveAllOrWithLastCurveGrp;
+
+    radioButtonGrp -numberOfRadioButtons 2 -label ("Keep")
+        -label1 ("Longest Segments")
+        -label2 ("All Curve Segments") cutCurveSegmentOrKeepLongestGrp;
+    radioButtonGrp -shareCollection cutCurveSegmentOrKeepLongestGrp -numberOfRadioButtons 1
+        -label1 ("Segments With Curve Points") cutCurveSegmentOrKeepLongestGrp2;
+
+    separator;
+
+    radioButtonGrp -label ("Use Tolerance") -numberOfRadioButtons 2
+        -label1 ("Global") -label2 ("Local")
+        -onCommand1 "floatSliderGrp -edit -enable false cutCurveTolSlider;"
+        -onCommand2 "floatSliderGrp -edit -enable true cutCurveTolSlider;" cutCurveTolBtnGrp;
+    floatSliderGrp -label ("Tolerance")
+        -min 0.001 -max 1.0 -fieldMinValue 0.00001 -fieldMaxValue 10.0 cutCurveTolSlider;
+
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 ("Keep Original") cutCurveKeepOriginalCheckBox;
+
+    if ($inTheTool) {
+        separator;
+        checkBoxGrp -numberOfCheckBoxes 2 -label ("Tool Behavior")
+            -label1 ("Exit on Completion") -value1 0
+            -onCommand1 ("scriptCtx -edit -euc true " + $goToTool)
+            -offCommand1 ("scriptCtx -edit -euc false " + $goToTool)
+            -label2 ("Auto Completion") -value2 1
+            -onCommand2 ("scriptCtx -edit -lac true -ssc 2 " + $goToTool)
+            -offCommand2 ("scriptCtx -edit -lac false -ssc 0 " + $goToTool) scriptToolExtraWidget;
+    }
+
+    string $onCmd = "radioButtonGrp -edit -enable true cutCurveDirectionGrp;"
+        + "radioButtonGrp -edit -enable true cutCurveDirectionGrp2;"
+        + "if (`radioButtonGrp -query -select cutCurveDirectionGrp2` == 2) "
+        + "floatFieldGrp -edit -enable true cutCurveDirectionField;";
+    string $offCmd = "radioButtonGrp -edit -enable false cutCurveDirectionGrp;"
+        + "radioButtonGrp -edit -enable false cutCurveDirectionGrp2;"
+        + "if (`radioButtonGrp -query -select cutCurveDirectionGrp2` == 2) "
+        + "floatFieldGrp -edit -enable false cutCurveDirectionField;";
+    radioButtonGrp -edit -onCommand1 $offCmd -onCommand2 $offCmd cutCurveUseDirRadioGrp;
+    radioButtonGrp -edit -onCommand1 $onCmd cutCurveUseDirRadioGrp2;
+
+    radioButtonGrp -edit -onCommand1 ("floatFieldGrp -edit -enable false cutCurveDirectionField;"
+            + "floatFieldGrp -edit -value 1.0 0.0 0.0 0.0 cutCurveDirectionField;")
+        -onCommand2 ("floatFieldGrp -edit -enable false cutCurveDirectionField;"
+            + "floatFieldGrp -edit -value 0.0 1.0 0.0 0.0 cutCurveDirectionField;")
+        -onCommand3 ("floatFieldGrp -edit -enable false cutCurveDirectionField;"
+            + "floatFieldGrp -edit -value 0.0 0.0 1.0 0.0 cutCurveDirectionField;")
+        cutCurveDirectionGrp;
+
+    radioButtonGrp -edit -onCommand1 ("floatFieldGrp -edit -enable false cutCurveDirectionField;"
+            + "float $v[] = performCutCurve_viewDirection();"
+            + "floatFieldGrp -edit -value1 $v[0] -value2 $v[1] -value3 $v[2] cutCurveDirectionField;")
+        -onCommand2 "floatFieldGrp -edit -enable true cutCurveDirectionField;"
+        cutCurveDirectionGrp2;
+}
+
+proc cutCurveOptions(int $inTheTool, string $goToTool)
+{
+    global string $gOptionBoxActionToolItem;
+    $gOptionBoxActionToolItem = "modelWithToolCutCurve";
+    global string $gOptionBoxActionToolItemCB;
+    $gOptionBoxActionToolItemCB = "cutCurveToolScript 3";
+
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("cutCurve");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable 1 -tabsVisible 0;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+    createCutCurveUI($parent, $inTheTool, $goToTool);
+
+    setOptionBoxCommandName("curveIntersect");
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    if ($inTheTool)
+        button -edit -label ("Cut Tool")
+            -command ("cutCurveCallback " + $parent + " 3 \"" + $goToTool + "\"") (getOptionBoxApplyBtn());
+    else
+        button -edit -label ("Cut Button")
+            -command ("cutCurveCallback " + $parent + " 1 \"" + $goToTool + "\"") (getOptionBoxApplyBtn());
+
+    button -edit -command ("cutCurveCallback " + $parent + " 0 \"" + $goToTool + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("cutCurveSetup " + $parent + " 1 \"" + $goToTool + "\"") (getOptionBoxResetBtn());
+
+    if ($inTheTool)
+        setOptionBoxTitle("Cut Curve Tool Options");
+    else
+        setOptionBoxTitle("Cut Curve Options");
+    setOptionBoxHelpTag("CutCurve");
+
+    eval("cutCurveSetup " + $parent + " 0 \"" + $goToTool + "\"");
+    showOptionBox();
+}
+
+proc string performCutCurve_command()
+{
+    performCutCurve_options(0);
+    int $history = `constructionHistory -query -tgl`;
+    int $replace = !`optionVar -query cutCurveKeepOriginal`;
+    float $tolerance = `optionVar -query cutCurveTol`;
+    int $direction = `optionVar -query cutCurveUseDirection`;
+    float $x = `optionVar -query cutCurveDirX`;
+    float $y = `optionVar -query cutCurveDirY`;
+    float $z = `optionVar -query cutCurveDirZ`;
+    int $segment = `optionVar -query cutCurveSegmentOrKeepLongest`;
+    int $allOrLast = `optionVar -query cutCurveWithAllCurvesOrLastCurve`;
+    return "cutCurvePreset(" + $history + "," + $replace + "," + $tolerance + ","
+        + $direction + "," + $x + "," + $y + "," + $z + "," + $segment + "," + $allOrLast + ")";
+}
+
+// 0 cuts, 1 opens the option box, 2 only returns the command, 3 is the option box for the tool.
+global proc string performCutCurve(int $action, string $goToTool)
+{
+    int $inTheTool = false;
+    if ($action == 3) {
+        $action = 1;
+        $inTheTool = true;
+    }
+
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performCutCurve_command`;
+            eval($cmd);
+            break;
+        case 1:
+            cutCurveOptions($inTheTool, $goToTool);
+            break;
+        case 2:
+        default:
+            $cmd = `performCutCurve_command`;
+            break;
+    }
+    return $cmd;
+}

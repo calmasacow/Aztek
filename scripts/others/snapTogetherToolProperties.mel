@@ -1,0 +1,23 @@
+// snapTogetherToolProperties: the Snap Together tool property sheet.
+
+global proc snapTogetherToolProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout snapTogetherTool;
+		frameLayout -width 400 -collapsable true -collapse false -label "Snap Together Tool" snapTogetherToolFrame;
+			columnLayout snapTogetherToolOptions;
+				separator -style "none";
+				radioCollection moveRadioCollection;
+				radioButton -label "Move and Rotate Objects" -collection moveRadioCollection moveAndRotateBtn;
+				radioButton -label "Move Objects Only" -collection moveRadioCollection moveOnlyBtn;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap to Polygon Face"
+					snapTogetherToolSnapPolygonFace;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

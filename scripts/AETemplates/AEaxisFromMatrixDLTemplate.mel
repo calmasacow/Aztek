@@ -1,0 +1,5 @@
+// AEaxisFromMatrixDLTemplate: the Attribute Editor page of the AEaxisFromMatrixDLTemplate node, built from the shared page helper.
+global proc AEaxisFromMatrixDLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Axis From Matrix", {"input", "axis"});
+}

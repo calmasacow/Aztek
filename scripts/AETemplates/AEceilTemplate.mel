@@ -1,0 +1,5 @@
+// AEceilTemplate: the Attribute Editor page of the AEceilTemplate node, built from the shared page helper.
+global proc AEceilTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kceil", {"input"});
+}

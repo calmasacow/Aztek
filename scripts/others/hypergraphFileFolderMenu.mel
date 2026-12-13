@@ -1,0 +1,10 @@
+// hypergraphFileFolderMenu: the right-click menu on a disk folder in the Visor.
+
+global proc hypergraphFileFolderMenu(string $editor, string $menu, string $node)
+{
+	setParent -menu $menu;
+	menuItem -label "Add new disk folder" DirectoryAddItem;
+	menuItem -label "Remove this folder" DirectoryRemoveItem;
+	menuItem -edit -command ("visorAddNewDiskFolder " + $editor) DirectoryAddItem;
+	menuItem -edit -command ("visorRemoveDiskFolder " + $editor + " \"" + $node + "\"") DirectoryRemoveItem;
+}

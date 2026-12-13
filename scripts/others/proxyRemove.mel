@@ -1,0 +1,64 @@
+// proxyRemove: removes a proxy reference from its set, collapsing the set when only the active proxy is left.
+
+global proc proxyRemove(string $proxyName)
+{
+	if (!`exists isValidReference`)
+		catchQuiet(`source "proxyUtils"`);
+	if (`exists isValidReference` && !isValidReference($proxyName)) {
+		error ("The node " + $proxyName + " is not a reference.");
+		return;
+	}
+	string $plug = `connectionInfo -sourceFromDestination ($proxyName + ".proxyMsg")`;
+	if ($plug == "") {
+		error ("The reference " + $proxyName + " is not a proxy.");
+		return;
+	}
+	string $manager = `plugNode $plug`;
+	int $active = 0;
+	if (`exists isActiveProxy`)
+		catchQuiet($active = isActiveProxy($proxyName));
+	if ($active) {
+		error ("The active proxy " + $proxyName + " cannot be removed.");
+		return;
+	}
+	string $answer = "";
+	catchQuiet($answer = `confirmDialog -title "Remove Proxy"
+		-message ("Remove the proxy " + $proxyName + "? This cannot be undone.")
+		-button "Remove" -button "Cancel" -defaultButton "Cancel"`);
+	if ($answer != "Remove")
+		return;
+
+	string $references[] = `listConnections -type reference ($manager + ".proxyList")`;
+	int $count = size($references);
+	if ($count == 2) {
+		disconnectAttr $plug ($proxyName + ".proxyMsg");
+		string $activeReference = $references[0] == $proxyName ? $references[1] : $references[0];
+		string $activePlug = `connectionInfo -sourceFromDestination ($activeReference + ".proxyMsg")`;
+		if ($activePlug != "")
+			disconnectAttr $activePlug ($activeReference + ".proxyMsg");
+		delete $manager;
+	} else {
+		int $free = -1;
+		for ($i = 0; $i < $count; $i++) {
+			string $slot = $manager + ".proxyList[" + $i + "]";
+			if ($free >= 0) {
+				string $freeSlot = $manager + ".proxyList[" + $free + "]";
+				string $destinations[] = `connectionInfo -destinationFromSource $slot`;
+				for ($destination in $destinations) {
+					disconnectAttr $slot $destination;
+					connectAttr $freeSlot $destination;
+				}
+				$free++;
+				string $source = `connectionInfo -sourceFromDestination $slot`;
+				if ($source != "") {
+					disconnectAttr $source $slot;
+					connectAttr $source $freeSlot;
+				}
+			} else if ($slot == $plug) {
+				disconnectAttr $plug ($proxyName + ".proxyMsg");
+				$free = $i;
+			}
+		}
+	}
+	catchQuiet(`file -removeReference $proxyName`);
+}

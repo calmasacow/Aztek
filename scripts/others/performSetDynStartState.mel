@@ -1,0 +1,28 @@
+// performSetDynStartState: save or clear the initial state of the selected dynamic objects.
+global proc performSetDynStartState(int $setStartState)
+{
+    int $found = 0;
+    string $parts[] = `ls -sl -dag -exactType nParticle -exactType particle`;
+    for ($p in $parts) {
+        $found = 1;
+        if ($setStartState) catchQuiet(`saveInitialState $p`);
+        else if (`exists "clearParticleStartState"`) catchQuiet(`clearParticleStartState $p`);
+    }
+    string $rigid[] = `ls -sl -dag -exactType rigidBody -exactType rigidSolver`;
+    for ($r in $rigid) { $found = 1; if ($setStartState) catchQuiet(`saveInitialState $r`); }
+    string $meshes[] = `ls -sl -dag -type mesh -visible -noIntermediate`;
+    for ($m in $meshes) {
+        string $cloth = "";
+        if (`exists "findTypeInHistory"`) catchQuiet($cloth = `findTypeInHistory $m "nCloth" 1 1`);
+        if ($cloth != "") {
+            $found = 1;
+            int $on = $setStartState;
+            catchQuiet(`nBase -e ($on ? "-stuffStart" : "-clearStart") $cloth`);
+            if (!$setStartState) { catchQuiet(`dgdirty($cloth + ".outputMesh")`); catchQuiet(`refresh -f`); }
+        }
+    }
+    if (!$found) {
+        if ($setStartState) error "Select a dynamic object whose initial state can be saved."
+        else error "Select a dynamic object whose initial state can be cleared.";
+    }
+}

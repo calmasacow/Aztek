@@ -1,0 +1,25 @@
+// fltOptions: the shared option dialog for this operation. "post" builds the controls, "query" returns the settings
+// string the caller's callback expects, and the settings are kept in an option variable between calls.
+
+global proc int fltOptions(string $parent, string $action, string $initialSettings, string $resultCallback)
+{
+    optionVar -intValue "fltOptions_built" 1;
+    if ($action == "post") {
+        if ($parent != "" && `control -exists $parent`)
+            setParent $parent;
+        columnLayout -adjustableColumn true -rowSpacing 5;
+        checkBox -label "Keep original geometry" -value 1 fltOptionsKeepOriginal;
+        textField -text "" -placeholderText "Name" fltOptionsNameField;
+        optionVar -stringValue "fltOptions_settings" $initialSettings;
+        return 1;
+    }
+    if ($action == "query") {
+        string $options = "";
+        if (`optionVar -exists fltOptions_settings`)
+            $options = `optionVar -query fltOptions_settings`;
+        if ($resultCallback != "")
+            catchQuiet(eval($resultCallback + " \"" + $options + "\";"));
+        return 1;
+    }
+    return 0;
+}

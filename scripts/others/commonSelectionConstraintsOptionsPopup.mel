@@ -1,0 +1,45 @@
+// commonSelectionConstraintsOptionsPopup: the selection constraints submenu: polygonal constraints and the slide
+// constraint.
+
+global proc commonSelectionConstraintsOptionsPopup()
+{
+	int $mtk = 0;
+	catchQuiet($mtk = `pluginInfo -query -loaded "modelingToolkit"`);
+	string $slide = "none";
+	catchQuiet($slide = `xformConstraint -query -type`);
+	int $border = 0;
+	int $shell = 0;
+	int $angle = 0;
+	int $loop = 0;
+	int $ring = 0;
+	int $uvLoop = 0;
+	catchQuiet($border = `polySelectConstraint -query -border`);
+	catchQuiet($shell = `polySelectConstraint -query -shell`);
+	catchQuiet($angle = `polySelectConstraint -query -angle`);
+	catchQuiet($loop = `polySelectConstraint -query -edgeLoop`);
+	catchQuiet($ring = `polySelectConstraint -query -edgeRing`);
+	catchQuiet($uvLoop = `polySelectConstraint -query -uvEdgeLoop`);
+
+	menuItem -version "2015" -enable ($mtk != 0) -label "Selection Constraints" -subMenu true;
+		radioMenuItemCollection;
+		menuItem -label "Off" -radioButton (!$border && !$shell && !$angle) -command "dR_selConstraintOff";
+		menuItem -label "Angle" -radioButton ($angle != 0) -command "dR_selConstraintAngle";
+		menuItem -label "Border" -radioButton ($border != 0) -command "dR_selConstraintBorder";
+		menuItem -label "Edge Loop" -radioButton ($loop != 0) -command "dR_selConstraintEdgeLoop";
+		menuItem -label "Edge Ring" -radioButton ($ring != 0) -command "dR_selConstraintEdgeRing";
+		menuItem -label "Shell" -radioButton ($shell != 0) -command "dR_selConstraintElement";
+		menuItem -label "UV Edge Loop" -radioButton ($uvLoop != 0) -command "dR_selConstraintUVEdgeLoop";
+	setParent -menu ..;
+
+	menuItem -version "2015" -label "Transform Constraints" -subMenu true;
+		radioMenuItemCollection;
+		menuItem -label "Off" -radioButton ($slide == "none") -command "setXformConstraint none";
+		menuItem -label "Slide Edge" -radioButton ($slide == "edge") -command "setXformConstraint edge";
+		menuItem -label "Slide Surface" -radioButton ($slide == "surface") -command "setXformConstraint surface";
+		menuItem -divider true;
+		int $along = 0;
+		catchQuiet($along = `xformConstraint -query -alongNormal`);
+		menuItem -label "Slide Along Normals" -checkBox ($along != 0)
+			-command "setXformConstraintAlongNormal #1";
+	setParent -menu ..;
+}

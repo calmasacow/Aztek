@@ -25,7 +25,7 @@ MColor	maya.OpenMaya	present	16	16	0			kByte; kFloat; kShort
 MColorArray	maya.OpenMaya	present	20	22	0			
 MCommandMessage	maya.OpenMaya	present	5	24	0			
 MCommandResult	maya.OpenMaya	present	6	16	0			
-MCommonSystemUtils		missing class	4	0	4	(whole class)		
+MCommonSystemUtils	maya.OpenMaya	present	4	4	0			
 MComputation	maya.OpenMaya	present	12	12	0			
 MConditionMessage	maya.OpenMaya	present	4	10	0			kDefaultAction; kDoAction; kDoNotDoAction
 MConnectDisconnectAttrEdit	maya.OpenMaya	present	7	21	0			
@@ -34,7 +34,7 @@ MCurveAttribute	maya.OpenMaya	present	19	19	0
 MCustomEvaluatorClusterNode	maya.OpenMaya	present	7	7	0			
 MDAGDrawOverrideInfo	maya.OpenMaya	present	0	5	0			
 MDGContext	maya.OpenMaya	present	9	6	0			kNormal
-MDGContextGuard		missing class	2	0	2	(whole class)		
+MDGContextGuard	maya.OpenMaya	present	2	2	0			
 MDGMessage	maya.OpenMaya	present	9	16	0			kDefaultAction; kDoAction; kDoNotDoAction
 MDGModifier	maya.OpenMaya	present	36	33	0			
 MDagMessage	maya.OpenMaya	present	21	74	0			kDefaultAction; kDoAction; kDoNotDoAction
@@ -101,7 +101,7 @@ MFnMatrixArrayData	maya.OpenMaya	present	10	10	0
 MFnMatrixAttribute	maya.OpenMaya	present	7	84	0			kDelete; kNothing; kNothingChanged; kReset
 MFnMatrixData	maya.OpenMaya	present	9	9	0			
 MFnMesh	maya.OpenMaya	present	214	214	0			kAlphaColor; kExtensionAttr; kIntersectTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kRGBAColor; kRGBColor; kTimerOff; kTimerOn
-MFnMeshData		missing class	5	0	5	(whole class)		
+MFnMeshData	maya.OpenMaya	present	5	73	0			
 MFnMessageAttribute	maya.OpenMaya	present	5	78	0			kDelete; kNothing; kNothingChanged; kReset
 MFnNonAmbientLight	maya.OpenMaya	present	6	4	0			
 MFnNonExtendedLight	maya.OpenMaya	present	22	22	0			
@@ -117,7 +117,7 @@ MFnPhongShader	maya.OpenMaya	present	7	69	0
 MFnPlugin	maya.OpenMaya	present	70	70	0			kImageFilePriorityDefault; kImageFilePriorityHighest; kImageFilePriorityHigh; kImageFilePriorityLow; kImageFilePriorityLowest
 MFnPluginData	maya.OpenMaya	present	8	8	0			
 MFnPointArrayData	maya.OpenMaya	present	10	13	0			
-MFnPointLight		missing class	5	0	5	(whole class)		
+MFnPointLight	maya.OpenMaya	present	5	174	0			
 MFnReference	maya.OpenMaya	present	18	18	0			
 MFnReflectShader	maya.OpenMaya	present	12	12	0			
 MFnSet	maya.OpenMaya	present	19	57	0			kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
@@ -194,7 +194,7 @@ MPointArray	maya.OpenMaya	present	20	22	0
 MPointOnMesh	maya.OpenMaya	present	6	5	0			
 MPolyMessage	maya.OpenMaya	present	6	26	0			
 MProfiler	maya.OpenMaya	present	33	33	0			
-MProfilingScope		missing class	3	0	3	(whole class)		
+MProfilingScope	maya.OpenMaya	present	3	1	0			
 MPxAnimCurveInterpolator	maya.OpenMayaMPx	present	4	6	0			
 MPxAssembly	maya.OpenMayaMPx	present	52	52	0			
 MPxAttributePatternFactory	maya.OpenMayaMPx	present	6	4	0			
@@ -243,7 +243,7 @@ MStreamUtils	maya.OpenMaya	present	12	12	0
 MString	maya.OpenMaya	present	40	77	0			
 MStringArray	maya.OpenMaya	present	20	23	0			
 MStringResource	maya.OpenMaya	present	4	3	0			
-MStringResourceId		missing class	5	0	5	(whole class)		
+MStringResourceId	maya.OpenMaya	present	5	0	0			
 MSyntax	maya.OpenMaya	present	18	32	0			
 MTemplateAction< ActionClass, CommandName, CommandSyntax >	maya.OpenMaya	present	5	25	0			
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >	maya.OpenMaya	present	1	25	0			
@@ -264,7 +264,7 @@ MURI	maya.OpenMaya	present	44	44	0
 MUint64Array	maya.OpenMaya	present	20	20	0			
 MUintArray	maya.OpenMaya	present	20	22	0			
 MUniqueString	maya.OpenMaya	present	12	13	0			
-MUserEventMessage		missing class	6	0	6	(whole class)		
+MUserEventMessage	maya.OpenMaya	present	6	16	0			
 MUuid	maya.OpenMaya	present	12	5	0			
 MVector	maya.OpenMaya	present	26	26	0			kTolerance
 MVectorArray	maya.OpenMaya	present	20	22	0			

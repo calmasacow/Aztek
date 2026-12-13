@@ -1,0 +1,28 @@
+// Open a graph editor that shows one blend curve.
+
+global proc blendGraphEdit(string $blendName, int $updateOnly)
+{
+    string $window = $blendName + "GraphWindow";
+    string $form = $blendName + "GraphForm";
+    string $editor = $blendName + "GraphEditor";
+    string $connection = $blendName + "FromClipEditor";
+    if (`window -exists $window`)
+    {
+        if ($updateOnly)
+            selectionConnection -edit -select $blendName $connection;
+        else
+            showWindow $window;
+        return;
+    }
+    if ($updateOnly)
+        return;
+    if (!`selectionConnection -exists $connection`)
+        selectionConnection $connection;
+    window -title ("Blend: " + $blendName) $window;
+    formLayout $form;
+    animCurveEditor -mainListConnection $connection $editor;
+    formLayout -edit -attachForm $editor "left" 0 -attachForm $editor "right" 0
+        -attachForm $editor "bottom" 0 -attachForm $editor "top" 0 $form;
+    showWindow $window;
+    selectionConnection -edit -select $blendName $connection;
+}

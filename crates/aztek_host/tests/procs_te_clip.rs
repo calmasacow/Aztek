@@ -51,3 +51,24 @@ fn the_rename_prompt_keeps_the_name_when_it_is_not_changed() {
     assert_eq!(ok(&mut c, "teRenamePromptBox(\"oldName\", $newName);"), json!(0));
     assert_eq!(ok(&mut c, "size($newName);"), json!(0));
 }
+
+extern "C" fn answer_rename(kind: *const std::ffi::c_char, _json: *const std::ffi::c_char) {
+    let kind = unsafe { std::ffi::CStr::from_ptr(kind) }.to_str().unwrap_or("");
+    if kind == "promptDialog" {
+        aztek_host::scriptui::set_hook_answer(
+            serde_json::json!({"button": "Rename", "text": "renamedClip"}).to_string(),
+        );
+    }
+}
+
+#[test]
+fn the_rename_prompt_returns_the_entered_name() {
+    let mut c = Core::new();
+    ok(&mut c, "source teClipEditFunctions; string $newName[];");
+    aztek_host::scriptui::set_hook(Some(answer_rename));
+    let renamed = ok(&mut c, "teRenamePromptBox(\"oldName\", $newName);");
+    aztek_host::scriptui::set_hook(None);
+    assert_eq!(renamed, json!(1));
+    assert_eq!(ok(&mut c, "size($newName);"), json!(1));
+    assert_eq!(ok(&mut c, "$newName[0];"), json!("\"renamedClip\""));
+}

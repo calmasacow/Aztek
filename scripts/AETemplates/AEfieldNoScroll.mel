@@ -1,0 +1,13 @@
+// AEfieldNoScroll: the distance, volume and special-effects parts of a field page,
+// without the scrolling wrapper. volumeAxisField has no special-effects part.
+
+global proc AEfieldNoScroll(string $nodeName)
+{
+	if (`exists AEfieldDistance`)
+		AEfieldDistance($nodeName);
+	if (`exists AEfieldVolume`)
+		AEfieldVolume($nodeName);
+	if (`nodeType $nodeName` != "volumeAxisField" && `exists AEfieldSpecialEffects`)
+		AEfieldSpecialEffects($nodeName);
+	AEfieldInclude($nodeName);
+}

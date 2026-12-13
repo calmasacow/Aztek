@@ -1,0 +1,49 @@
+// clearParticleStartState: puts a particle object back to the start of its run: the per-particle double and vector
+// arrays empty, the ids and age zeroed, and the current time at the start frame. The particle query commands and the
+// attributes are used when the scene has them.
+
+global proc clearParticleStartState(string $part)
+{
+	string $type = `nodeType $part`;
+	if ($type == "transform") {
+		string $shapes[] = `ls -dag -leaf $part`;
+		if (size($shapes) > 0) {
+			$part = $shapes[0];
+			$type = `nodeType $part`;
+		}
+	}
+	if ($type != "particle" && $type != "nParticle") {
+		warning ($part + " is not a particle object.");
+		return;
+	}
+	string $doubleAttrs[];
+	string $vectorAttrs[];
+	catchQuiet($doubleAttrs = `particle -query -perParticleDouble $part`);
+	catchQuiet($vectorAttrs = `particle -query -perParticleVector $part`);
+	for ($attribute in $doubleAttrs) {
+		if (`attributeExists ($attribute + "0") $part`)
+			catchQuiet(`setAttr ($part + "." + $attribute + "0") -type "doubleArray" 0`);
+	}
+	for ($attribute in $vectorAttrs) {
+		if (`attributeExists ($attribute + "0") $part`)
+			catchQuiet(`setAttr ($part + "." + $attribute + "0") -type "vectorArray" 0`);
+	}
+	for ($attribute in {"nid0", "particleId0", "age0"})
+		catchQuiet(`setAttr ($part + "." + $attribute) -type "doubleArray" 0`);
+	string $current = $part + ".currentTime";
+	float $now = 0.0;
+	float $start = 0.0;
+	catchQuiet($now = `getAttr $current`);
+	catchQuiet($start = `getAttr ($part + ".startFrame")`);
+	if ($now <= $start) {
+		string $source = "";
+		catchQuiet($source = `connectionInfo -sourceFromDestination $current`);
+		if ($source != "") {
+			catchQuiet(`disconnectAttr $source $current`);
+			catchQuiet(`setAttr $current ($start + 1.0)`);
+			catchQuiet(`connectAttr $source $current`);
+		} else {
+			catchQuiet(`setAttr $current ($start + 1.0)`);
+		}
+	}
+}

@@ -1,0 +1,12 @@
+// manipPivotReset: puts the selection's pivot back to the centre or the origin, and resets the manipulator
+// pivot flags the caller asks for.
+
+global proc manipPivotReset(int $resetPosition, int $resetOrientation)
+{
+	if ($resetPosition && $resetOrientation)
+		manipPivot -resetPosition -resetOrientation;
+	else if ($resetOrientation)
+		manipPivot -resetOrientation;
+	else if ($resetPosition)
+		manipPivot -resetPosition;
+}

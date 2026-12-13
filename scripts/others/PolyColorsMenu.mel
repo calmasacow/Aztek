@@ -1,0 +1,41 @@
+// PolyColorsMenu: the Polygon Colors menu.
+
+global proc colorSetMenuItems(string $parent)
+{
+	string $names[];
+	if (`exists buildColorSetMenuNames`)
+		catchQuiet(`buildColorSetMenuNames($names)`);
+	if (`exists buildColorSetMenu`)
+		catchQuiet(`buildColorSetMenu($parent, $names, "", 0)`);
+}
+
+global proc refreshPolyColorsMenu(string $parent)
+{
+	int $mental = 0;
+	string $renderers[] = {};
+	catchQuiet($renderers = `renderer -query -namesOfAvailableRenderers`);
+	for ($renderer in $renderers)
+		if ($renderer == "mentalRay")
+			$mental = 1;
+	if (`menuItem -exists mentalPrelightItem`)
+		catchQuiet(`menuItem -edit -enable $mental mentalPrelightItem`);
+	if (`menuItem -exists mentalPrelightOptionsItem`)
+		catchQuiet(`menuItem -edit -enable $mental mentalPrelightOptionsItem`);
+}
+
+global proc PolyColorsMenu(string $parent, int $creator, string $selectCommand)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0)
+		return;
+	menuItem -label "Convert Display" -checkBox false -command "toggleAutoShowColorPerVertex" toggleAutoShowColorPerVertexItem;
+	menuItem -divider true;
+	menuItem -label "Create Empty Color Set" -command "createEmptyColorSet 0" -dragMenuCommand "createEmptyColorSet 0";
+	menuItem -optionBox true -label "Create Empty Color Set Options" -command "createEmptyColorSet 1";
+	menuItem -label "Rename Current Color Set" -command "colorSetEditCmd rename none";
+	menuItem -label "Delete Current Color Set" -command "colorSetEditCmd delete none";
+	menuItem -label "Color Set Editor" -command "colorSetEditor";
+	menuItem -divider true;
+	menuItem -label "Apply Color" -command "PolygonApplyColor";
+	colorSetMenuItems($parent);
+}

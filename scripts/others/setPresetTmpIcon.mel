@@ -1,0 +1,19 @@
+// setPresetTmpIcon: reloads the paint-effects preset shelf button's icon.
+
+global int $weHaveLoadedBefore = 0;
+
+global proc setPresetTmpIcon(string $iconName)
+{
+	global string $gTmpPaintPresetShelveButton;
+	global int $weHaveLoadedBefore;
+	if ($gTmpPaintPresetShelveButton == "" || !`shelfButton -exists $gTmpPaintPresetShelveButton`)
+		return;
+	string $current = "";
+	catchQuiet($current = `shelfButton -query -image1 $gTmpPaintPresetShelveButton`);
+	int $reload = $current == $iconName;
+	catchQuiet(`shelfButton -edit -image1 $iconName $gTmpPaintPresetShelveButton`);
+	if (($reload || $weHaveLoadedBefore) && `exists reloadImage`) {
+		$weHaveLoadedBefore = 1;
+		catchQuiet(`reloadImage $iconName $gTmpPaintPresetShelveButton`);
+	}
+}

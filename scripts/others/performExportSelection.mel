@@ -1,0 +1,15 @@
+// performExportSelection: export the selected poses, or the selected nodes, from the Pose Editor.
+global proc performExportSelection()
+{
+    string $poses[];
+    if (`exists "getPoseEditorTreeviewSelection"`)
+        catchQuiet($poses = `getPoseEditorTreeviewSelection 2`);
+    if (size($poses) > 0) {
+        if (`exists "poseInterpolatorExportSelectedPoses"`)
+            catchQuiet(`poseInterpolatorExportSelectedPoses`);
+        return;
+    }
+    if (`exists "poseInterpolatorExportSelectedNodes"`)
+        catchQuiet(`poseInterpolatorExportSelectedNodes`);
+    else warning "Select poses or nodes in the Pose Editor to export.";
+}

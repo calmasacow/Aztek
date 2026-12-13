@@ -1,0 +1,11 @@
+// getCacheFilePath: the file path for a cache, keeping a bare base name as it came.
+
+global proc string getCacheFilePath(string $cacheDirectory, string $cacheBaseName)
+{
+	if ($cacheDirectory == "")
+		return $cacheBaseName;
+	string $dir = $cacheDirectory;
+	if (!`endsWith $dir "/"`)
+		$dir += "/";
+	return $dir + $cacheBaseName + ".xml";
+}

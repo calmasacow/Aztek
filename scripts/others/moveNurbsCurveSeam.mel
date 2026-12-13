@@ -1,0 +1,71 @@
+// moveNurbsCurveSeam: moves the seam of a periodic NURBS curve to the selected curve point. The curve's
+// control vertices are rotated in place.
+
+proc float[] curveKnotValues(string $curve)
+{
+	float $knots[];
+	string $info = "";
+	if (catch($info = `createNode curveInfo`))
+		return $knots;
+	connectAttr ($curve + ".local") ($info + ".ic");
+	catchQuiet($knots = `getAttr ($info + ".knots")`);
+	delete $info;
+	return $knots;
+}
+
+proc curveShiftSeam(string $curve, int $spans)
+{
+	int $count = `getAttr ($curve + ".spans")`;
+	float $points[];
+	for ($i = 0; $i < $count; $i++) {
+		float $cv[] = `xform -query -worldSpace -translation ($curve + ".cv[" + $i + "]")`;
+		$points[$i * 3] = $cv[0];
+		$points[$i * 3 + 1] = $cv[1];
+		$points[$i * 3 + 2] = $cv[2];
+	}
+	for ($i = 0; $i < $count; $i++) {
+		int $from = $i + $spans;
+		if ($from >= $count)
+			$from -= $count;
+		xform -worldSpace -translation $points[$from * 3] $points[$from * 3 + 1] $points[$from * 3 + 2]
+			($curve + ".cv[" + $i + "]");
+	}
+}
+
+global proc moveNurbsCurveSeam()
+{
+	string $items[] = `ls -selection`;
+	string $points[] = `filterExpand -expand true -fullPath true -selectionMask 26`;
+	if (size($points) != 1)
+		error "Select one curve point to move the seam to.";
+	string $parents[] = `listRelatives -fullPath -parent $items[0]`;
+	if (size($parents) == 0)
+		error "The selected point is not on a curve.";
+	string $curve = $parents[0];
+	int $degree = `getAttr ($curve + ".degree")`;
+	if (`getAttr ($curve + ".form")` != 2)
+		error "The curve is not periodic, so it has no seam to move.";
+
+	string $fields[];
+	tokenize $points[0] "[|]" $fields;
+	float $selectedKnot = $fields[size($fields) - 1];
+	float $knots[] = curveKnotValues($curve);
+	int $count = size($knots);
+	float $interval = $knots[1] - $knots[0];
+	for ($i = 2; $i < $count; $i++)
+		if (`abs (($knots[$i] - $knots[$i - 1]) - $interval)` > 0.01 * $interval)
+			error "The curve's knots are not uniform, so the seam cannot move.";
+
+	int $closest = $degree - 1;
+	float $best = `abs ($selectedKnot - $knots[$degree - 1])`;
+	for ($i = $degree; $i <= $count - $degree; $i++) {
+		float $distance = `abs ($knots[$i] - $selectedKnot)`;
+		if ($distance < $best) {
+			$best = $distance;
+			$closest = $i;
+		}
+	}
+	if ($closest == $degree - 1 || $closest == $count - $degree)
+		error "The selected point is already the seam.";
+	curveShiftSeam($curve, $closest - ($degree - 1));
+}

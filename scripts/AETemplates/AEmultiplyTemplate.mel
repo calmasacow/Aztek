@@ -1,0 +1,5 @@
+// AEmultiplyTemplate: the Attribute Editor page of the AEmultiplyTemplate node, built from the shared page helper.
+global proc AEmultiplyTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "kmultiply", {"input"});
+}

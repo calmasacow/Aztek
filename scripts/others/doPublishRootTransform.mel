@@ -1,0 +1,40 @@
+// doPublishRootTransform: publishes or unpublishes a container's root transform, and its parent and child anchors.
+global proc doPublishRootTransform(string $version, string $args[])
+{
+    int $publish = $args[0];
+    int $anchors = ($version >= 2 && size($args) > 1) ? $args[1] : 0;
+    string $container = ($version >= 2 && size($args) > 2 && $args[2] != "") ? $args[2] : "";
+    if ($container == "") {
+        string $selected[] = `ls -selection`;
+        if (size($selected) == 0) {
+            error "Select an asset first.";
+            return;
+        }
+        catchQuiet($container = `container -query -findContainer $selected[0]`);
+    }
+    if ($container == "") {
+        error "There is no asset for the selection.";
+        return;
+    }
+    string $root = "";
+    catchQuiet($root = `container -query -publishRoot $container`);
+    string $selection[] = `ls -selection`;
+    string $transform = (size($selection) > 0) ? $selection[0] : $root;
+    if ($transform == "") {
+        error "Select the root transform first.";
+        return;
+    }
+    if ($publish)
+        catchQuiet(`container -edit -publishRoot $transform $container`);
+    else
+        catchQuiet(`container -edit -unpublishRoot $transform $container`);
+    if ($anchors) {
+        if ($publish) {
+            catchQuiet(`container -edit -publishAsParentAnchor $transform $container`);
+            catchQuiet(`container -edit -publishAsChildAnchor $transform $container`);
+        } else {
+            catchQuiet(`container -edit -unpublishAnchor $transform $container`);
+        }
+    }
+    optionVar -intValue ("publishRoot_" + $container) $publish;
+}

@@ -1,0 +1,16 @@
+// createNewLayer: makes a display layer for the scripts that still call it and records its name for the layer editor.
+
+global proc createNewLayer()
+{
+	string $layer = "";
+	catchQuiet($layer = `createNode displayLayer`);
+	if ($layer == "") {
+		// Only when there is no way to make a layer is the procedure genuinely obsolete.
+		if (`exists obsoleteProc`)
+			obsoleteProc("createNewLayer", "createNewLayer.mel");
+		else
+			warning "createNewLayer is obsolete; use the Layer Editor's New Layer button.";
+		return;
+	}
+	optionVar -stringValue createNewLayerLast $layer;
+}

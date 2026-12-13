@@ -1,0 +1,121 @@
+// createModelPanelBar: the icon bar above a model panel. The shading, show, view and quality groups toggle the
+// panel's own settings through modelEditor; the popup menus carry the remaining view options.
+
+proc mpbIconButton(string $editor, string $parent, string $name, string $icon, string $annotation, string $callback)
+{
+	return `iconTextButton -image $icon -annotation $annotation
+		-command ($callback + "(\"" + $name + "\", \"" + $editor + "\", \"" + $parent + "\");") $name`;
+}
+
+proc mpbIconCheck(string $editor, string $parent, string $name, string $icon, string $annotation, string $callback)
+{
+	return `iconTextCheckBox -image $icon -annotation $annotation
+		-changeCommand ($callback + "(\"" + $name + "\", \"" + $editor + "\", \"" + $parent + "\"); restoreLastPanelWithFocus();") $name`;
+}
+
+proc string mpbShadingSection(string $editor, string $parent)
+{
+	string $group = `columnLayout -adjustableColumn true`;
+	mpbIconCheck($editor, $parent, "WireframeBtn", "WireFrame.png", "Wireframe", "modelPanelBarShadingCallback");
+	mpbIconCheck($editor, $parent, "ShadedBtn", "Shaded.png", "Shaded", "modelPanelBarShadingCallback");
+	mpbIconCheck($editor, $parent, "TexturedBtn", "Textured.png", "Textured", "modelPanelBarShadingCallback");
+	mpbIconCheck($editor, $parent, "WireframeOnShadedBtn", "WireframeOnShaded.png", "Wireframe on shaded", "modelPanelBarShadingCallback");
+	mpbIconCheck($editor, $parent, "UseDefaultMaterialBtn", "UseDefaultMaterial.png", "Use default material", "modelPanelBarShadingCallback");
+	setParent ..;
+	return $group;
+}
+
+proc string mpbShowSection(string $editor, string $parent)
+{
+	string $group = `columnLayout -adjustableColumn true`;
+	mpbIconCheck($editor, $parent, "LightsBtn", "Lights.png", "Lights", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "ShadowsBtn", "Shadows.png", "Shadows", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "GridBtn", "Grid.png", "Grid", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "JointsBtn", "Joints.png", "Joints", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "NurbsCurvesBtn", "NurbsCurves.png", "NURBS curves", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "PolymeshesBtn", "PolyMeshes.png", "Polygon meshes", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "LocatorsBtn", "Locators.png", "Locators", "modelPanelBarShowCallback");
+	mpbIconCheck($editor, $parent, "DeformersBtn", "Deformers.png", "Deformers", "modelPanelBarShowCallback");
+	setParent ..;
+	return $group;
+}
+
+proc string mpbViewSection(string $editor, string $parent)
+{
+	string $group = `columnLayout -adjustableColumn true`;
+	mpbIconCheck($editor, $parent, "ResolutionGateBtn", "ResolutionGate.png", "Resolution gate", "modelPanelBarViewCallback");
+	mpbIconCheck($editor, $parent, "FilmGateBtn", "FilmGate.png", "Film gate", "modelPanelBarViewCallback");
+	mpbIconButton($editor, $parent, "FrameAllBtn", "FrameAll.png", "Frame all", "modelPanelBarViewCallback");
+	mpbIconButton($editor, $parent, "FrameSelectionBtn", "FrameSelection.png", "Frame selection", "modelPanelBarViewCallback");
+	setParent ..;
+	return $group;
+}
+
+global proc modelPanelBarShadingCallback(string $button, string $editor, string $parent)
+{
+	int $on = 0;
+	catchQuiet($on = `iconTextCheckBox -query -value $button`);
+	if ($button == "WireframeBtn")
+		catchQuiet(`modelEditor -edit -displayAppearance "wireframe" $editor`);
+	else if ($button == "ShadedBtn")
+		catchQuiet(`modelEditor -edit -displayAppearance "smoothShaded" $editor`);
+	else if ($button == "TexturedBtn")
+		catchQuiet(`modelEditor -edit -displayTextures ($on != 0) $editor`);
+	else if ($button == "WireframeOnShadedBtn")
+		catchQuiet(`modelEditor -edit -wireframeOnShaded ($on != 0) $editor`);
+	else if ($button == "UseDefaultMaterialBtn")
+		catchQuiet(`modelEditor -edit -useDefaultMaterial ($on != 0) $editor`);
+}
+
+global proc modelPanelBarShowCallback(string $button, string $editor, string $parent)
+{
+	int $on = 0;
+	catchQuiet($on = `iconTextCheckBox -query -value $button`);
+	if ($button == "LightsBtn")
+		catchQuiet(`modelEditor -edit -lights ($on != 0) $editor`);
+	else if ($button == "ShadowsBtn")
+		catchQuiet(`modelEditor -edit -shadows ($on != 0) $editor`);
+	else if ($button == "GridBtn")
+		catchQuiet(`modelEditor -edit -grid ($on != 0) $editor`);
+	else if ($button == "JointsBtn")
+		catchQuiet(`modelEditor -edit -joints ($on != 0) $editor`);
+	else if ($button == "NurbsCurvesBtn")
+		catchQuiet(`modelEditor -edit -nurbsCurves ($on != 0) $editor`);
+	else if ($button == "PolymeshesBtn")
+		catchQuiet(`modelEditor -edit -polymeshes ($on != 0) $editor`);
+	else if ($button == "LocatorsBtn")
+		catchQuiet(`modelEditor -edit -locators ($on != 0) $editor`);
+	else if ($button == "DeformersBtn")
+		catchQuiet(`modelEditor -edit -deformers ($on != 0) $editor`);
+}
+
+global proc modelPanelBarViewCallback(string $button, string $editor, string $parent)
+{
+	if ($button == "ResolutionGateBtn") {
+		int $on = 0;
+		catchQuiet($on = `iconTextCheckBox -query -value $button`);
+		catchQuiet(`modelEditor -edit -displayResolution ($on != 0) $editor`);
+	} else if ($button == "FilmGateBtn") {
+		int $on = 0;
+		catchQuiet($on = `iconTextCheckBox -query -value $button`);
+		catchQuiet(`modelEditor -edit -displayFilmGate ($on != 0) $editor`);
+	} else if ($button == "FrameAllBtn") {
+		catchQuiet(`modelEditor -edit -frameAll $editor`);
+	} else if ($button == "FrameSelectionBtn") {
+		catchQuiet(`modelEditor -edit -frameSelected $editor`);
+	}
+}
+
+global proc createModelPanelBar(string $parent, string $modelEditor)
+{
+	if ($parent != "")
+		setParent $parent;
+	string $bar = `rowLayout -numberOfColumns 12`;
+		mpbShadingSection($modelEditor, $parent);
+		mpbShowSection($modelEditor, $parent);
+		mpbViewSection($modelEditor, $parent);
+		string $menu = `popupMenu -parent $bar`;
+		catchQuiet(`popupMenu -edit -postMenuCommand "modelPanelBarMenuCallback" $menu`);
+	setParent ..;
+	optionVar -stringValue createModelPanelBarLast $bar;
+}

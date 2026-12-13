@@ -1,0 +1,30 @@
+// referenceEditorViewportMenuBar: the reference editor viewport camera menu.
+
+global proc referenceEditorViewportNewCamera(string $menu)
+{
+	string $camera[] = `camera -name "refEdCamera#"`;
+	if (size($camera) > 0 && `menu -exists $menu`)
+		menuItem -label $camera[0] -command ("modelEditor -edit -camera " + $camera[0] + " modelPanel1");
+}
+
+global proc referenceEditorViewportBuildCamerasMenu(string $menu)
+{
+	if (!`menu -exists $menu`)
+		return;
+	menu -edit -deleteAllItems $menu;
+	string $cameras[] = `ls -type camera`;
+	for ($camera in $cameras)
+		menuItem -label $camera -command ("modelEditor -edit -camera " + $camera + " modelPanel1");
+	menuItem -divider true;
+	menuItem -label "New Camera" -command ("referenceEditorViewportNewCamera \"" + $menu + "\"");
+}
+
+global proc referenceEditorViewportMenuBar(string $menuBarLayout, string $modelEditor)
+{
+	if (`menuBarLayout -exists $menuBarLayout`) {
+		string $menu = "";
+		catchQuiet($menu = `menuBarLayout -query -menuArray $menuBarLayout`);
+		if ($menu != "")
+			referenceEditorViewportBuildCamerasMenu($menu);
+	}
+}

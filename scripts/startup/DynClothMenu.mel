@@ -1,0 +1,99 @@
+// DynClothMenu: the Dynamics > nCloth menu and its paint, convert and rest-shape submenus.
+
+global proc DynCreateNPaintPropertiesMenu(string $parent, string $useThisMesh, int $whichMenu)
+{
+	string $meshParam = ($useThisMesh == "") ? "\"\"" : $useThisMesh;
+	setParent -menu $parent;
+	menuItem -divider true -dividerLabel "Dynamic Properties";
+	string $attrs[] = {"bounce", "collideStrength", "fieldMagnitude", "friction", "stickiness", "thickness",
+		"tangentialDrag", "bend", "bendAngleDropoff", "compression", "damp", "deform", "drag", "inputAttract",
+		"lift", "mass", "restLengthScale", "restitutionAngle", "rigidity", "stretch", "wrinkle"};
+	string $mapLabels[] = {"PBoM", "PCsM", "PFMM", "PFM", "PStM", "PTM", "PTDM", "PBeM", "PBaM", "PCM", "PDaM",
+		"PDV", "PDRM", "PIAM", "PLFM", "PMM", "PRLM", "PRaM", "PRM", "PSM", "PWM"};
+	string $vertexLabels[] = {"PVBo", "CPCs", "PVFM", "PVF", "PVSt", "PVT", "PVTD", "PVBe", "PVBa", "PVC", "PVDa",
+		"PVD", "PVDR", "PVIA", "PVLF", "PVM", "PVRL", "PVRa", "PVR", "PVS", "PVW"};
+	string $labels[] = {"Bounce", "Collide Strength", "Field Magnitude", "Friction", "Stickiness", "Thickness",
+		"Tangential Drag", "Bend", "Bend Angle Dropoff", "Compression", "Damp", "Deformability", "Drag",
+		"Input Attract", "Lift", "Mass", "Rest Length Scale", "Restitution Angle", "Rigidity", "Stretch", "Wrinkle"};
+	int $numCommon = 6;
+	for (int $index = 0; $index < size($attrs); $index++) {
+		if ($index == $numCommon) menuItem -divider true -dividerLabel "Physical Properties";
+		string $baseAttr = $attrs[$index];
+		string $setMap = "setNClothMapType(\"" + $baseAttr + "\"," + $meshParam + ",";
+		string $command;
+		string $option;
+		string $icon = "nClothPaintMap.png";
+		string $overlay = $mapLabels[$index];
+		if ($whichMenu == 0) {
+			$command = $setMap + "1); artAttrNClothToolScript 4 " + $baseAttr;
+			$option = $setMap + "1); artAttrNClothToolScript 3 " + $baseAttr;
+			$icon = "nClothPaintPerVertex.png";
+			$overlay = $vertexLabels[$index];
+		} else if ($whichMenu == 1) {
+			$command = $setMap + "2); paintNClothTexture " + $baseAttr + "Map \"" + $labels[$index] + "\" " + ($index < $numCommon) + " 0" + $meshParam;
+			$option = $setMap + "2); paintNClothTexture " + $baseAttr + "Map \"" + $labels[$index] + "\" " + ($index < $numCommon) + " 1" + $meshParam;
+		} else if ($whichMenu == 2) {
+			$command = "nClothTextureMapToVtxMap " + $baseAttr + "Map " + $meshParam;
+		} else {
+			$command = "nClothVtxMapToTextureMap 1 { \"" + $baseAttr + "Map\", \"" + $baseAttr + "\", \"" + ($index < $numCommon) + "\", " + $meshParam + " }";
+		}
+		menuItem -label $labels[$index] -annotation $labels[$index] -image $icon -imageOverlayLabel $overlay
+			-enable true -command $command;
+		if ($whichMenu < 2)
+			menuItem -optionBox true -annotation ($labels[$index] + " Options") -image $icon
+				-imageOverlayLabel $overlay -enable true -command $option;
+	}
+	setParent -menu ..;
+}
+
+global proc DynCreateConvertOutputMenu(string $parent)
+{
+	setParent -menu $parent;
+	menuItem -label "Local To World" -command "nClothLocalToWorld" convertLocalToWorldItem;
+	menuItem -label "World To Local" -command "nClothWorldToLocal" convertWorldToLocalItem;
+	setParent -menu ..;
+}
+
+global proc DynCreateRestShapeMenu(string $parent)
+{
+	setParent -menu $parent;
+	menuItem -label "Rest To Input Start" -command "nClothRestToInputStart" restToInputStartItem;
+	menuItem -label "Rest To Input" -command "nClothRestToInput" restToInputItem;
+	menuItem -label "Rest To Mesh" -command "nClothRestToMesh" restToMeshItem;
+	setParent -menu ..;
+}
+
+global proc DynClothMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) return;
+	menuItem -divider true -dividerLabel "nCloth Create";
+	menuItem -label "Create Passive Collider" -command "performMakeCollideNCloth 2" -dragMenuCommand "performMakeCollideNCloth 2"
+		-dragDoubleClickCommand "nClothMakeCollideOptions" nClothCreatePassiveItem;
+	menuItem -optionBox true -command "nClothMakeCollideOptions";
+	menuItem -label "Create nCloth" -command "performCreateNCloth 2" -dragMenuCommand "performCreateNCloth 2"
+		-dragDoubleClickCommand "nClothCreateOptions" nClothCreateItem;
+	menuItem -optionBox true -command "nClothCreateOptions";
+	menuItem -label "Get nCloth Example" -command "nucleusGetnClothExample";
+	menuItem -divider true -dividerLabel "nCloth Edit";
+	menuItem -label "Delete History" -command "nClothDeleteHistory";
+	menuItem -optionBox true -command "nClothDeleteHistoryOpt";
+	menuItem -label "Display Current Mesh" -command "nClothDisplayCurrentMesh" displayCurrentMeshItem;
+	menuItem -label "Display Input Mesh" -command "nClothDisplayInputMesh" displayInputMeshItem;
+	menuItem -label "Remove nCloth" -command "performRemoveNCloth 2 \"selected\"" nClothRemoveItem;
+	menuItem -divider true -dividerLabel "nCloth Properties";
+	string $convert = `menuItem -label "Convert Output" -subMenu true -tearOff true -allowOptionBoxes false nClothConvertOutputItem`;
+	DynCreateConvertOutputMenu($convert);
+	string $rest = `menuItem -label "Rest Shape" -subMenu true -tearOff true -allowOptionBoxes true nucleusRestShapeItem`;
+	DynCreateRestShapeMenu($rest);
+	menuItem -divider true -dividerLabel "nCloth Maps";
+	string $paintTex = `menuItem -label "Paint Properties By Texture" -subMenu true -tearOff true -allowOptionBoxes true nClothPaintPropTextureItem`;
+	DynCreateNPaintPropertiesMenu($paintTex, "", 1);
+	string $paintVtx = `menuItem -label "Paint Properties By Vertex" -subMenu true -tearOff true -allowOptionBoxes true nClothPaintPropVertexItem`;
+	DynCreateNPaintPropertiesMenu($paintVtx, "", 0);
+	string $texToVtx = `menuItem -label "Convert Texture Map To Vertex Map" -subMenu true -tearOff true -allowOptionBoxes true nClothConvertTextureItem`;
+	DynCreateNPaintPropertiesMenu($texToVtx, "", 2);
+	string $vtxToTex = `menuItem -label "Convert Vertex Map To Texture Map" -subMenu true -tearOff true -allowOptionBoxes true nClothConvertVtxItem`;
+	DynCreateNPaintPropertiesMenu($vtxToTex, "", 3);
+	setParent -menu ..;
+}

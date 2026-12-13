@@ -1,0 +1,21 @@
+// createHairConstraint: pins the selected hair curves, with the constraint mode (0 pin, 1 collide, 2 dynamic). The
+// hair constraint node is made when the scene has its type; the mode is kept either way.
+
+global proc createHairConstraint(int $mode)
+{
+	optionVar -intValue createHairConstraintMode $mode;
+	string $constraint = "";
+	catchQuiet($constraint = `createNode hairConstraint`);
+	if ($constraint == "") {
+		optionVar -intValue createHairConstraintRequest 1;
+		return;
+	}
+	catchQuiet(`setAttr ($constraint + ".constraintMode") $mode`);
+	string $curves[] = `ls -selection -type nurbsCurve`;
+	int $i = 0;
+	for ($curve in $curves) {
+		catchQuiet(`connectAttr ($curve + ".worldSpace[0]") ($constraint + ".inputCurve[" + $i + "]")`);
+		$i++;
+	}
+	optionVar -intValue createHairConstraintCurves $i;
+}

@@ -1,0 +1,62 @@
+// doExportAtom: exports the selection or the whole scene to an ATOM file, with the set-driven keys, constraints and
+// history the export options ask for, and writes an editMA file beside it when either of the first two is on.
+global proc doExportAtom(int $version, string $options[])
+{
+    if (size($options) < 1) {
+        error "doExportAtom takes a file name first.";
+        return;
+    }
+    string $filename = $options[0];
+    int $channels = `file -query -channels`;
+    int $constraints = `file -query -constraints`;
+    int $expressions = `file -query -expressions`;
+    catchQuiet(`file -channels 1`);
+    catchQuiet(`file -constraints 1`);
+    catchQuiet(`file -expressions 1`);
+
+    int $sdk = 0;
+    int $useConstraints = 0;
+    int $history = 0;
+    if (`exists exportAnimGetSDK`) catchQuiet($sdk = exportAnimGetSDK());
+    if (`exists exportAnimGetConstraint`) catchQuiet($useConstraints = exportAnimGetConstraint());
+    if (`exists exportAnimGetHistory`) catchQuiet($history = exportAnimGetHistory());
+
+    string $editsFile = "";
+    if ($sdk || $useConstraints) {
+        string $selection[] = `ls -selection`;
+        int $hierarchy = 0;
+        if (`exists exportAnimGetHierarchy`)
+            catchQuiet($hierarchy = exportAnimGetHierarchy());
+        if ($hierarchy) {
+            $selection = `ls -selection`;
+            catchQuiet(`select -hierarchy`);
+        }
+        if ($useConstraints && !$hierarchy)
+            $selection = `ls -selection`;
+        $editsFile = `dirname $filename` + "/" + `basename $filename ".atom"` + ".editMA";
+        string $command = "exportEdits -force -type \"editMA\" -selected ";
+        if ($sdk) $command += "-includeSetDrivenKeys ";
+        if ($useConstraints) $command += "-includeConstraints ";
+        $command += "\"" + $editsFile + "\"";
+        int $failed = catch(`eval $command`);
+        if ($failed)
+            $editsFile = "";
+        if ($hierarchy || $useConstraints)
+            catchQuiet(`select -replace $selection`);
+    }
+
+    string $cmd = "file -force -options \"precision=8";
+    if ($editsFile != "")
+        $cmd += ";exportEdits=" + $editsFile;
+    if (!`exists animExportGetCommand`) {
+        if (`exists exportAnimSharedOptions`)
+            catchQuiet(`source exportAnimSharedOptions`);
+    }
+    if (`exists animExportGetCommand`)
+        catchQuiet($cmd += animExportGetCommand());
+    $cmd += "\" -channels " + $history + " -type \"atomExport\" -exportSelected \"" + $filename + "\"";
+    catchQuiet(`eval $cmd`);
+    catchQuiet(`file -channels $channels`);
+    catchQuiet(`file -constraints $constraints`);
+    catchQuiet(`file -expressions $expressions`);
+}

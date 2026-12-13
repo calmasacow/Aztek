@@ -1,0 +1,10 @@
+// removeMaterialSoloing: deletes the shader the material soloing left behind.
+
+global string $gSoloShaderName = "";
+
+global proc removeMaterialSoloing()
+{
+	global string $gSoloShaderName;
+	if ($gSoloShaderName != "" && `objExists $gSoloShaderName`)
+		delete $gSoloShaderName;
+}

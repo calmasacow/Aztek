@@ -1,0 +1,12 @@
+// AEadskMaterialTemplate: the Attribute Editor page of the AEadskMaterialTemplate node, built from the shared page helper.
+global proc AEadskMaterialTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	editorTemplate -addAdskAssetControls;
+	AEtPanelOpen("Material", 0);
+	AEtRows({"glowIntensity", "matteOpacityMode", "matteOpacity"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

@@ -1,0 +1,80 @@
+// AEshowBlockIfAttrExists: hides the block above it when none of the dynamic attributes it names exists, so a
+// page built for a node that has none of them shows no empty section.
+//
+// The procedure sits after the block it controls: the block's name is not known until that block is built, so
+// the check is made when the custom row is created and again whenever it is replaced.
+
+proc string showBlockGetControlName(string $str)
+{
+	string $parts[];
+	tokenize $str "." $parts;
+	string $rest = $str;
+	string $node = size($parts) > 0 ? $parts[0] : "";
+	if ($node == "" || !`startsWith $str ($node + ".")`)
+		$rest = "";
+	else
+		$rest = `substring $str (size($node) + 2) (size($str))`;
+	return substituteAllString($rest, ".", "") + "AEH";
+}
+
+proc int showBlockAnyAttrExists(string $nodeAttr)
+{
+	string $parts[];
+	tokenize $nodeAttr "." $parts;
+	for ($i = 1; $i < size($parts); $i++)
+		if (`objExists ($parts[0] + "." + $parts[$i])`)
+			return 1;
+	return 0;
+}
+
+proc showBlockManage(string $nodeAttr, string $controlName)
+{
+	int $visible = showBlockAnyAttrExists($nodeAttr);
+	if (!`control -exists $controlName`)
+		return;
+
+	string $holder = `control -query -parent $controlName`;
+	if ($holder != "" && `columnLayout -exists $holder`)
+		columnLayout -edit -visible $visible $holder;
+
+	string $path[];
+	tokenize $holder "|" $path;
+	if (size($path) == 0)
+		return;
+	string $paneName = $path[size($path) - 1];
+	string $parent = `control -query -parent $holder`;
+	if ($parent == "")
+		return;
+
+	// The block to control is the layout built just before the hidden pane.
+	string $children[] = `layout -query -childArray $parent`;
+	for ($i = 1; $i < size($children); $i++) {
+		if ($children[$i] == $paneName) {
+			control -edit -manage $visible $children[$i - 1];
+			return;
+		}
+	}
+}
+
+global proc AEshowBlockIfAttrNew(string $nodeAttr)
+{
+	string $controlName = showBlockGetControlName($nodeAttr);
+	paneLayout -visible false $controlName;
+	catchQuiet(`setUITemplate -popTemplate`);
+	showBlockManage($nodeAttr, $controlName);
+}
+
+global proc AEshowBlockIfAttrReplace(string $nodeAttr)
+{
+	string $controlName = showBlockGetControlName($nodeAttr);
+	if (!`paneLayout -exists $controlName`)
+		AEshowBlockIfAttrNew($nodeAttr);
+	else
+		showBlockManage($nodeAttr, $controlName);
+}
+
+global proc AEshowBlockIfAttrExists(string $attr[])
+{
+	editorTemplate -callCustom "AEshowBlockIfAttrNew" "AEshowBlockIfAttrReplace"
+		(stringArrayToString($attr, "."));
+}

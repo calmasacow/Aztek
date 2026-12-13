@@ -1,0 +1,12 @@
+// AErenderBoxTemplate: Attribute Editor page.
+global proc AErenderBoxTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Render Box Attributes" -collapse 0;
+editorTemplate -addControl "size";
+editorTemplate -endLayout;
+if (`exists AEimplicitShapeTemplate`) AEimplicitShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,13 @@
+// AEshellTessellateTemplate: Attribute Editor page.
+global proc AEshellTessellateTemplate(string $nodeName)
+{
+string $inputSurface = "Input Surface";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "NURBS Shell Tessellate" -collapse false;
+editorTemplate -callCustom ("AEmultiInputNew \""+$inputSurface+"\"") ("AEmultiInputReplace \""+$inputSurface+"\"") "inputShell";
+AEnurbsAdvancedTessControls($nodeName);
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,18 @@
+// texSnapPoints: shift the selected UV shell so one picked UV meets the other.
+global proc texSnapPoints(int $snapDirection)
+{
+    string $selection[] = `ls -selection`;
+    string $uvs[] = `filterExpand -ex false -sm 35`;
+    if (size($uvs) == 0) { error "Select two UVs to snap."; return; }
+    if (size($uvs) != 2) { error "Select exactly two UVs to snap."; return; }
+    string $flat[] = `ls -selection -flatten`;
+    float $a[] = `polyEditUV -q $flat[0]`;
+    float $b[] = `polyEditUV -q $flat[1]`;
+    float $du = $a[0] - $b[0];
+    float $dv = $a[1] - $b[1];
+    if ($snapDirection == 0) { catchQuiet(`select -replace $flat[0]`); $du = -$du; $dv = -$dv; }
+    else catchQuiet(`select -replace $flat[1]`);
+    if ($snapDirection == 0) { $du = -$du; $dv = -$dv; }
+    catchQuiet(`polyEditUVShell -relative true -uValue $du -vValue $dv`);
+    catchQuiet(`select -replace $selection`);
+}

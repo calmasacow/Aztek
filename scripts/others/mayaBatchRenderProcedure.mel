@@ -1,0 +1,88 @@
+// mayaBatchRenderProcedure: renders each renderable render layer with its renderer's batch procedure,
+// running the render globals' pre and post scripts around it.
+
+proc string mayaBatchLayerCommand(string $renderer, int $interactive)
+{
+	string $cmd = "";
+	if ($interactive)
+		catchQuiet($cmd = `renderer -query -batchRenderProcedure $renderer`);
+	else
+		catchQuiet($cmd = `renderer -query -commandRenderProcedure $renderer`);
+	return $cmd;
+}
+
+global proc mayaBatchRenderProcedure(int $isInteractiveBatch, string $sceneName, string $layer,
+	string $renderer, string $option)
+{
+	string $layers[];
+	if (`objExists renderLayerManager`)
+		catchQuiet($layers = `listConnections renderLayerManager.renderLayerId`);
+	if (size($layers) == 0)
+		$layers = `ls -type renderLayer`;
+	if (size($layers) == 0) {
+		warning "This scene has no render layers.";
+		return;
+	}
+	if (`exists sortLayers`)
+		catchQuiet($layers = sortLayers($layers));
+
+	if ($layer != "") {
+		if (!`stringArrayContains $layer $layers`)
+			error ("There is no render layer named " + $layer + ".");
+		$layers = { $layer };
+	}
+
+	string $preMel = "";
+	catchQuiet($preMel = `getAttr defaultRenderGlobals.preMel`);
+	if ($preMel != "")
+		catchQuiet(`eval $preMel`);
+	if (`exists prepareRender`)
+		catchQuiet(`prepareRender -invokePreRender`);
+
+	string $scene = $sceneName;
+	if ($scene == "")
+		catchQuiet($scene = `file -query -namespace`);
+
+	int $renderable = 0;
+	for ($current in $layers) {
+		int $on = 0;
+		catchQuiet($on = `getAttr ($current + ".renderable")`);
+		if (!$on)
+			continue;
+		$renderable++;
+		if (!`exists editRenderLayerGlobals` || catch(`editRenderLayerGlobals -currentRenderLayer $current`))
+			continue;
+
+		string $preLayer = "";
+		catchQuiet($preLayer = `getAttr defaultRenderGlobals.preRenderLayerMel`);
+		if ($preLayer != "")
+			catchQuiet(`eval $preLayer`);
+		if (`exists prepareRender`)
+			catchQuiet(`prepareRender -invokePreRenderLayer`);
+		if (`exists dynRunupForBatchRender`)
+			catchQuiet(`dynRunupForBatchRender`);
+
+		string $currentRenderer = $renderer != "" ? $renderer : currentRenderer();
+		string $cmd = mayaBatchLayerCommand($currentRenderer, $isInteractiveBatch);
+		if ($cmd != "") {
+			catchQuiet(`eval ($cmd + "(\" -layer " + $current + " " + $option + " \")")`);
+		}
+		string $postLayer = "";
+		catchQuiet($postLayer = `getAttr defaultRenderGlobals.postRenderLayerMel`);
+		if ($postLayer != "")
+			catchQuiet(`eval $postLayer`);
+		if (`exists prepareRender`)
+			catchQuiet(`prepareRender -invokePostRenderLayer`);
+	}
+	if ($renderable == 0)
+		error "There is no renderable render layer in this scene.";
+
+	if (size($layers) > 0 && `exists editRenderLayerGlobals`)
+		catchQuiet(`editRenderLayerGlobals -currentRenderLayer $layers[0]`);
+	string $postMel = "";
+	catchQuiet($postMel = `getAttr defaultRenderGlobals.postMel`);
+	if ($postMel != "")
+		catchQuiet(`eval $postMel`);
+	if (`exists prepareRender`)
+		catchQuiet(`prepareRender -invokePostRender`);
+}

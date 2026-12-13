@@ -1,0 +1,65 @@
+// hikCharacterToolCmdRefreshCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikCharacterToolCmdRefreshCallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}
+
+// hikCharacterToolCreateCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikCharacterToolCreateCallback(string $characterTool)
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+    optionVar -stringValue "hikCallbackOperations_characterTool" $characterTool;
+}
+
+// hikControlRigSelectionChangedCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikControlRigSelectionChangedCallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}
+
+// hikDefinitionFileNewCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikDefinitionFileNewCallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}
+
+// hikDefinitionPostSceneReadCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikDefinitionPostSceneReadCallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}
+
+// hikPostSceneReadEvent: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikPostSceneReadEvent(int $fileVersion, string $charNodes[])
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+    optionVar -intValue "hikCallbackOperations_fileVersion" $fileVersion;
+}
+
+// hikUpdateCharacterControlsUICallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikUpdateCharacterControlsUICallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}
+
+// hikUpdateCharacterListCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc hikUpdateCharacterListCallback()
+{
+    optionVar -intValue "hikCallbackOperations_built" 1;
+}

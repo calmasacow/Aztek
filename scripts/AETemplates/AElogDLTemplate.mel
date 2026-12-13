@@ -1,0 +1,5 @@
+// AElogDLTemplate: the Attribute Editor page of the AElogDLTemplate node, built from the shared page helper.
+global proc AElogDLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "klog", {"input", "base"});
+}

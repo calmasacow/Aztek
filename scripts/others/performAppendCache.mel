@@ -1,0 +1,19 @@
+// performAppendCache: append a cache to the selected fluid or nCloth objects, whichever kind is selected.
+global proc string performAppendCache(int $action)
+{
+    string $fluids[];
+    string $cloths[];
+    if (`exists "getFluidObjectsToCache"`) catchQuiet($fluids = `getFluidObjectsToCache 0`);
+    if (`exists "getNclothObjectsToCache"`) catchQuiet($cloths = `getNclothObjectsToCache 0`);
+    if (size($fluids) > 0 && size($cloths) == 0) {
+        if (`exists "performAppendFluidCache"`) return `performAppendFluidCache $action`;
+        error "Fluid caches are not available in this build.";
+    }
+    if (size($cloths) > 0 && size($fluids) == 0) {
+        if (`exists "performAppendNclothCache"`) return `performAppendNclothCache $action`;
+        error "nCloth caches are not available in this build.";
+    }
+    if ($action == 1) error "Select a fluid or an nCloth object to append a cache.";
+    else error "Select an object whose cache can be appended.";
+    return "";
+}

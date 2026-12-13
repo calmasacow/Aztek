@@ -1,0 +1,7 @@
+// AEbaseLatticeTemplate: the Attribute Editor page of the AEbaseLatticeTemplate node, built from the shared page helper.
+global proc AEbaseLatticeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtEndPage();
+}

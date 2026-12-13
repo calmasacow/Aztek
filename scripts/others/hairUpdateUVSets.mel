@@ -1,0 +1,14 @@
+// hairUpdateUVSets: points the follicles on a shape at the UV set named by an attribute.
+
+global proc hairUpdateUVSets(string $polyObj, string $uvSetName)
+{
+	if (!`objExists $uvSetName`)
+		return;
+	string $mapSet = `getAttr $uvSetName`;
+	if (!`objExists ($polyObj + ".outMesh")`)
+		return;
+	string $follicles[] = `listConnections -shapes true -type follicle ($polyObj + ".outMesh")`;
+	for ($follicle in $follicles)
+		if (`objExists ($follicle + ".mapSetName")`)
+			setAttr -type "string" ($follicle + ".mapSetName") $mapSet;
+}

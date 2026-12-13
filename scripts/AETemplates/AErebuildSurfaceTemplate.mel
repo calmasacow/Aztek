@@ -1,0 +1,87 @@
+// AErebuildSurfaceTemplate: the rebuild surface history page. The rebuild type sets which rows are live;
+// only the uniform type lets the keep-control-points option decide the span counts.
+
+// The rows a rebuild type disables.
+proc string rebuildSurfaceDimmedRows(int $type)
+{
+	switch ($type) {
+	case 1:
+		return "spansU spansV degreeU degreeV smooth keepControlPoints keepEndPoints keepTangents";
+	case 2:
+		return "spansU spansV degreeU degreeV tolerance smooth";
+	case 3:
+	case 5:
+		return "spansU spansV degreeU degreeV tolerance smooth keepControlPoints keepEndPoints keepTangents";
+	case 4:
+		return "spansU spansV degreeU degreeV smooth keepControlPoints keepEndPoints keepTangents";
+	default:
+		return "tolerance";
+	}
+}
+
+global proc rebuildSurfaceKeepCVControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	if (`getAttr ($nodeName + ".rebuildType")` != 0)
+		return;
+	int $points = `getAttr ($nodeName + ".keepControlPoints")`;
+	int $keep = $points != 0;
+	editorTemplate -dimControl $nodeName "spansU" $keep;
+	editorTemplate -dimControl $nodeName "spansV" $keep;
+}
+
+global proc rebuildSurfaceTypeControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $type = `getAttr ($nodeName + ".rebuildType")`;
+	string $dimmed[] = stringToStringArray(rebuildSurfaceDimmedRows($type), " ");
+	for ($attr in {"spansU", "spansV", "degreeU", "degreeV", "tolerance", "endKnots", "keepControlPoints", "keepEndPoints", "keepTangents", "smooth"})
+		editorTemplate -dimControl $nodeName $attr (`stringArrayContains $attr $dimmed` == 1);
+	rebuildSurfaceKeepCVControls($nodeName);
+}
+
+global proc AErebuildSurfaceTemplate(string $nodeName)
+{
+	string $inputSurface = "Input Surface";
+	string $matchSurface = "Match Surface";
+
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Rebuild Surface History") -collapse 0;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"" + $inputSurface + "\"")
+			("AEinputReplace \"" + $inputSurface + "\"") "inputSurface";
+		editorTemplate -callCustom ("AEinputNew \"" + $matchSurface + "\"")
+			("AEinputReplace \"" + $matchSurface + "\"") "matchSurface";
+	} else {
+		editorTemplate -addControl "inputSurface";
+		editorTemplate -addControl "matchSurface";
+	}
+	editorTemplate -addControl "rebuildType" "rebuildSurfaceTypeControls";
+	editorTemplate -addControl "spansU";
+	editorTemplate -addControl "spansV";
+	editorTemplate -addControl "degreeU";
+	editorTemplate -addControl "degreeV";
+	editorTemplate -addControl "direction";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "endKnots";
+	editorTemplate -addControl "keepRange";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "keepCorners";
+	editorTemplate -addControl "keepControlPoints" "rebuildSurfaceKeepCVControls";
+	editorTemplate -addControl "fitRebuild";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout ("Node Behaviour");
+	editorTemplate -addControl "caching";
+	editorTemplate -addControl "frozen";
+	editorTemplate -addControl "nodeState";
+	editorTemplate -endLayout;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+
+	editorTemplate -suppress "oldFitRebuild";
+}

@@ -1,0 +1,23 @@
+// AEdynControllerTemplate: the retired dynamics controller page. It shows only a note: the node is kept for
+// old scenes and has no controls worth setting.
+
+global proc AEdynControllerMessage(string $nodeName)
+{
+	if (`text -exists dynControllerText`)
+		return;
+	text -label "" dynControllerNoText1;
+	text -label "The dynamics controller is not in use." dynControllerText;
+	text -label "" dynControllerNoText2;
+}
+
+global proc AEdynControllerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Dyn Controller Attributes" -collapse 0;
+	editorTemplate -callCustom "AEdynControllerMessage" "AEdynControllerMessage" "genericDC";
+	for ($attr in {"caching", "nodeState", "startFrame", "traceDepth", "particlesOn", "rigidOn",
+		"particleLOD", "oversample", "seed", "autoCreate", "allOnWhenRun"})
+		editorTemplate -suppress $attr;
+	editorTemplate -endLayout;
+	editorTemplate -endScrollLayout;
+}

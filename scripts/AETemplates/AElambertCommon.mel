@@ -1,0 +1,22 @@
+// AElambertCommon: the common material rows of the Lambert family, with the bump connection as a custom control.
+
+global proc AEshaderBumpNew(string $attrName)
+{
+	if (`exists attrNavigationControlGrp`)
+		attrNavigationControlGrp -label "Bump Mapping" -attribute $attrName -dragCallback "AEdragCallback";
+}
+
+global proc AEshaderBumpReplace(string $attrName)
+{
+	if (`exists attrNavigationControlGrp`)
+		catchQuiet(eval("attrNavigationControlGrp -edit -attribute " + $attrName));
+}
+
+global proc AElambertCommon(string $nodeName)
+{
+	AEtPanelOpen("Common Material Attributes", 0);
+	AEtRows({"color", "transparency", "ambientColor", "incandescence"});
+	AEtLink("AEshaderBumpNew", "AEshaderBumpReplace", "normalCamera");
+	AEtRows({"diffuse", "translucence", "translucenceDepth", "translucenceFocus"});
+	AEtPanelClose();
+}

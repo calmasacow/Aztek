@@ -1,0 +1,19 @@
+// Property sheet for the insert-key tool.
+
+global proc insertKeyProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout insertKey;
+        frameLayout -collapsable true -collapse false -label "Insert Key Settings" insertKeyFrame;
+            columnLayout insertKeyOptions;
+                checkBoxGrp -label "Insert Breakdowns" -numberOfCheckBoxes 1
+                    -value1 false -label1 "" insertKeyBreakdown;
+                checkBoxGrp -label "Preserve Tangent Type" -numberOfCheckBoxes 1
+                    -value1 false -label1 "" insertKeyPreserveTangent;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

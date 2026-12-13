@@ -1,0 +1,17 @@
+// bakeCustomOrient: bakes a rotation offset into each selected transform by rotating about the world origin with the
+// pivot and geometry pivot kept, which leaves a custom orientation on the object.
+global proc int bakeCustomOrient(float $x, float $y, float $z)
+{
+    string $objects[] = `ls -selection -transforms`;
+    string $shapes[] = `ls -selection -shapes`;
+    if (size($shapes) > 0) {
+        string $parents[];
+        catchQuiet($parents = `listRelatives -path -parent -type transform`);
+        for ($parent in $parents)
+            $objects[size($objects)] = $parent;
+    }
+    if (size($objects) == 0)
+        return 0;
+    rotate -absolute -preserveChildPosition -preserveGeometryPosition -worldSpace $x $y $z $objects;
+    return 1;
+}

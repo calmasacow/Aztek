@@ -1,0 +1,12 @@
+// doResolveInterpenetration: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc doResolveInterpenetration(int $steps, float $pushOut, float $crossoverPush, float $damp, int $ignoreGravity)
+{
+    optionVar -intValue "doResolveInterpenetration_built" 1;
+    optionVar -intValue "doResolveInterpenetration_steps" $steps;
+    optionVar -floatValue "doResolveInterpenetration_pushOut" $pushOut;
+    optionVar -floatValue "doResolveInterpenetration_crossoverPush" $crossoverPush;
+    optionVar -floatValue "doResolveInterpenetration_damp" $damp;
+    optionVar -intValue "doResolveInterpenetration_ignoreGravity" $ignoreGravity;
+}

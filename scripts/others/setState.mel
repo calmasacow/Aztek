@@ -1,0 +1,80 @@
+// setState: turns a kind of node on or off by its nodeState or enable attribute.
+
+proc setStates(string $types[], int $state, string $attribute, int $on, int $off, int $preOn)
+{
+	for ($type in $types) {
+		string $nodes[] = {};
+		catchQuiet($nodes = `ls -type $type`);
+		for ($node in $nodes) {
+			int $settable = 0;
+			catchQuiet($settable = `getAttr -settable ($node + $attribute)`);
+			if (!$settable)
+				continue;
+			if ($state) {
+				if ($preOn != $on)
+					catchQuiet(`setAttr ($node + $attribute) $preOn`);
+				catchQuiet(`setAttr ($node + $attribute) $on`);
+			} else {
+				catchQuiet(`setAttr ($node + $attribute) $off`);
+			}
+		}
+	}
+}
+
+proc setStateNodeAttribute(string $type, int $state, string $attribute, int $on)
+{
+	string $nodes[] = {};
+	catchQuiet($nodes = `ls -type $type`);
+	for ($node in $nodes) {
+		int $settable = 0;
+		catchQuiet($settable = `getAttr -settable ($node + $attribute)`);
+		if ($settable)
+			catchQuiet(`setAttr ($node + $attribute) $state ? $on : 0`);
+	}
+}
+
+global proc setState(string $type, int $state)
+{
+	if ($type == "all") {
+		string $types[] = { "constraint", "expression", "fluid", "nCloth", "nParticle", "nRigid",
+			"dynamicConstraint", "nucleus", "globalstitch", "iksolver", "particle", "rigidbody", "snapshot" };
+		for ($one in $types)
+			setState($one, $state);
+		return;
+	}
+	if ($type == "iksolver") {
+		if (`exists ikSystem`)
+			catchQuiet(`ikSystem -edit -solve $state`);
+		if (`menuItem -exists globalSolveEnableItem`)
+			catchQuiet(`menuItem -edit -checkBox $state globalSolveEnableItem`);
+		return;
+	}
+	if ($type == "constraint") {
+		string $twoOff[] = { "pointConstraint", "pointOnPolyConstraint", "aimConstraint",
+			"orientConstraint", "parentConstraint", "scaleConstraint", "normalConstraint",
+			"tangentConstraint", "THconstraint" };
+		setStates($twoOff, $state, ".nodeState", 0, 2, 2);
+		string $oneOff[] = { "geometryConstraint" };
+		setStates($oneOff, $state, ".nodeState", 0, 1, 1);
+		return;
+	}
+	if ($type == "expression") {
+		setStateNodeAttribute("expression", $state, ".nodeState", 1);
+		return;
+	}
+	if ($type == "fluid") {
+		setStateNodeAttribute("fluidShape", $state, ".disableInteractiveEval", 1);
+		return;
+	}
+	if ($type == "globalstitch") {
+		if (`exists performanceOptions`)
+			catchQuiet(`performanceOptions -disableStitch (!$state)`);
+		return;
+	}
+	if ($type == "rigidbody") {
+		setStateNodeAttribute("rigidSolver", $state, ".state", 1);
+		return;
+	}
+	string $attribute = ($type == "nucleus" || $type == "dynamicConstraint") ? ".enable" : ".isDynamic";
+	setStateNodeAttribute($type, $state, $attribute, 1);
+}

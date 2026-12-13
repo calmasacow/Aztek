@@ -1,0 +1,25 @@
+// polyUVBorderHard: makes the texture-border edges hard and the edges inside a shell soft.
+
+global proc polyUVBorderHard()
+{
+	if (size(`ls -selection`) == 0 && size(`ls -hilite`) == 0)
+		return;
+	string $edges[] = `polyListComponentConversion -toEdge`;
+	$edges = `filterExpand -expand true -selectionMask 32 $edges`;
+	select -replace $edges;
+	string $border[] = {};
+	if (`exists SelectUVBorderComponents`)
+		SelectUVBorderComponents();
+	else {
+		catchQuiet(`polySelectConstraint -type 0x8000 -mode 2 -uvBorderSelection true`);
+		$border = `ls -selection`;
+		catchQuiet(`polySelectConstraint -disable`);
+	}
+	$border = `filterExpand -expand true -selectionMask 32 $border`;
+	string $nonBorder[] = stringArrayRemove($border, $edges);
+	if (size($nonBorder) > 0)
+		catchQuiet(`polySoftEdge -angle 180 -constructionHistory 1 $nonBorder`);
+	if (size($border) > 0)
+		catchQuiet(`polySoftEdge -angle 0 -constructionHistory 1 $border`);
+	select -replace $edges;
+}

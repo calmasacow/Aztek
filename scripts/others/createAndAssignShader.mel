@@ -1,14 +1,150 @@
-// createAndAssignShader: makes a material of the type given and assigns it to the item, or to the selection when the
-// item is empty.
+// createAndAssignShader: makes a material of the type given, gives it a shading group, and puts it on the item or on
+// the selection. assignCreatedShader does the same for a material that already exists, and showShadingGroupAE opens the
+// attribute editor for it when the preference says so.
+
+// Whether a selection item is a face of the object: "box.f[3]" and "boxShape.f[3]" are faces of "box".
+proc int _casIsFaceOf(string $sel, string $object)
+{
+	if ($object == "")
+		return 0;
+	string $head = $object + ".f[";
+	string $tail = `substring $sel (size($head) + 1) (size($sel))`;
+	return (`substring $sel 1 (size($head))` == $head && `substring $tail (size($tail)) (size($tail))` == "]");
+}
+
+// The objects the material goes on, and the description the message names.
+proc string _casTargets(string $item, string $objs[])
+{
+	if ($item == "")
+		return "the selected objects";
+
+	string $selection[] = `ls -selection`;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes $item`);
+	string $shape = (size($shapes) > 0) ? $shapes[0] : "";
+
+	int $faces = 0;
+	for ($sel in $selection) {
+		if (`_casIsFaceOf($sel, $item)` || `_casIsFaceOf($sel, $shape)`) {
+			$objs[size($objs)] = $sel;
+			$faces = 1;
+		}
+	}
+	if ($faces)
+		return ("the selected faces of " + $item);
+	$objs[0] = $item;
+	return $item;
+}
+
+// The shading group of a material, made and connected when it is not there yet.
+proc string _casShadingGroup(string $material, string $type)
+{
+	string $sg = $material + "SG";
+	if (`objExists $sg`)
+		return $sg;
+	catchQuiet($sg = `sets -renderable true -noSurfaceShader true -empty -name $sg`);
+	if ($sg == "")
+		return "";
+	catchQuiet(`defaultNavigation -connectToExisting -source $material -destination $sg`);
+	if ($type == "oceanShader")
+		catchQuiet(`connectAttr -force ($material + ".displacement") ($sg + ".displacementShader")`);
+	return $sg;
+}
+
+proc _casAssign(string $sg, string $objs[], string $type)
+{
+	if (size($objs) == 0)
+		return;
+	select -replace $objs;
+	if ($type == "oceanShader" && `exists assignOceanShader`)
+		catchQuiet(`assignOceanShader $sg`);
+	else if (`exists hyperShade`)
+		catchQuiet(`hyperShade -assign $sg`);
+	else
+		catchQuiet(`sets -edit -forceElement $sg $objs`);
+}
+
+global proc showShadingGroupAE(string $shader)
+{
+	int $show = 1;
+	if (`optionVar -exists AEpopupWhenCreatingShaders`)
+		$show = `optionVar -q AEpopupWhenCreatingShaders`;
+	if (!$show || !`exists showEditor`)
+		return;
+	catchQuiet(`evalDeferred -lowestPriority ("showEditor \"" + $shader + "\"")`);
+}
+
+global proc assignCreatedShader(string $type, string $item, string $node, string $selObjs)
+{
+	string $objs[] = stringToStringArray($selObjs, " ");
+	string $assignString = $item;
+	if ($item == "") {
+		$assignString = "the selected objects";
+	} else {
+		string $shapes[] = {};
+		catchQuiet($shapes = `listRelatives -shapes $item`);
+		string $shape = (size($shapes) > 0) ? $shapes[0] : "";
+		for ($obj in $objs) {
+			if (`_casIsFaceOf($obj, $item)`) {
+				$assignString = "the selected faces of " + $item;
+				break;
+			}
+			if (`_casIsFaceOf($obj, $shape)`) {
+				$assignString = "the selected faces of " + $shape;
+				break;
+			}
+		}
+	}
+
+	string $sg = `_casShadingGroup($node, $type)`;
+	if ($sg == "")
+		error("assignCreatedShader: no shading group could be made for " + $node + ".");
+
+	if (size($objs) > 0) {
+		`_casAssign($sg, $objs, $type)`;
+		print ("// " + $type + " assigned to " + $assignString + " //\n");
+	} else {
+		select -clear;
+		warning ("A " + $type + " was made but there was nothing to assign it to.");
+	}
+
+	showShadingGroupAE($sg);
+
+	// The Assign New Material window closes after an assignment unless its lock button is on.
+	if (`window -exists assignNewMaterialWindow`) {
+		int $locked = 0;
+		global string $gAssignNewMaterialWindowLockButton;
+		if ($gAssignNewMaterialWindowLockButton != "" && `iconTextCheckBox -exists $gAssignNewMaterialWindowLockButton`)
+			catchQuiet($locked = `iconTextCheckBox -q -value $gAssignNewMaterialWindowLockButton`);
+		if (!$locked)
+			catchQuiet(`window -edit -visible false assignNewMaterialWindow`);
+	}
+}
 
 global proc createAndAssignShader(string $type, string $item)
 {
-    string $targets[];
-    if ($item != "")
-        $targets[0] = $item;
-    else
-        $targets = `ls -selection`;
-    string $material = `shadingNode -asShader $type`;
-    for ($t in $targets)
-        assignSG($material, $t);
+	string $objs[];
+	string $assignString = `_casTargets($item, $objs)`;
+
+	// A material named with a slash names a library material; only its node type is made here.
+	string $parts[];
+	int $tokens = `tokenize $type "/" $parts`;
+	string $kind = ($tokens > 1) ? $parts[0] : $type;
+
+	string $material = "";
+	if (catchQuiet($material = `shadingNode -asShader $kind`))
+		error("createAndAssignShader: this build has no shader type " + $kind + ".");
+	if ($material == "")
+		error("createAndAssignShader: no " + $kind + " shader was made.");
+
+	string $sg = `_casShadingGroup($material, $kind)`;
+	if ($sg == "")
+		error("createAndAssignShader: no shading group could be made for " + $material + ".");
+
+	if ($kind == "fluidShape")
+		catchQuiet(`connectAttr -force time1.outTime ($material + ".currentTime")`);
+	`_casAssign($sg, $objs, $kind)`;
+
+	print ("// " + $kind + " assigned to " + $assignString + " //\n");
+	showShadingGroupAE($sg);
 }

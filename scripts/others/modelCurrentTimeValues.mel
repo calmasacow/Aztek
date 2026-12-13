@@ -1,0 +1,16 @@
+// modelCurrentTimeValues: the Model Current Time tool's property values: its icon and common page.
+
+global proc modelCurrentTimeValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	setParent $parent;
+	string $tool = "";
+	catchQuiet($tool = `currentCtx`);
+	string $icon = "";
+	if ($tool != "" && `contextInfo -query -exists $tool`)
+		catchQuiet($icon = `contextInfo -query -image1 $tool`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("modelCurrentTime");
+}

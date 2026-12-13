@@ -1,0 +1,35 @@
+// rememberViewportSettings: the named model panel, made when missing and restored from its saved settings
+// unless the new-scene reset is on.
+
+global proc string rememberViewportSettings(string $viewLabel, string $camera)
+{
+	string $label = $viewLabel;
+	if (`exists localizedPanelLabel`)
+		catchQuiet($label = localizedPanelLabel($viewLabel));
+	string $panel = "";
+	if (`exists sceneUIReplacement`)
+		catchQuiet($panel = `sceneUIReplacement -getNextPanel "modelPanel" $label`);
+	int $reset = 1;
+	catchQuiet($reset = `optionVar -query ResetModelViewsOnNewScene`);
+	if ($panel == "") {
+		if (`exists modelPanel`)
+			catchQuiet($panel = `modelPanel -label $label`);
+		if (`optionVar -exists $panel` && !$reset) {
+			string $saved = `optionVar -query $panel`;
+			if ($saved != "")
+				catchQuiet(`eval($saved)`);
+		} else if ($panel != "") {
+			optionVar -category "Viewports" -stringValue $panel "";
+			$reset = 1;
+		}
+	} else if (`exists modelPanel`) {
+		catchQuiet(`modelPanel -edit -label $label $panel`);
+	}
+	if ($reset && $panel != "" && `exists resetModelEditor`) {
+		string $startCamera = $camera;
+		if (`exists findStartUpCamera`)
+			catchQuiet($startCamera = findStartUpCamera($camera));
+		catchQuiet(`resetModelEditor $startCamera $panel`);
+	}
+	return $panel;
+}

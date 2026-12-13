@@ -914,8 +914,11 @@ global proc hookShaderOverride(string $layer, string $type, string $shader)
 global proc renderLayerEditorLayerAttributes(string $layer)
 {
     string $attrs[];
-    if (`objExists $layer`)
+    if (`objExists $layer`) {
         catchQuiet($attrs = `listAttr -keyable $layer`);
+        if (size($attrs) == 0)
+            catchQuiet($attrs = `listAttr $layer`);
+    }
     optionVar -stringValue ("renderLayerAttrs_" + $layer) (leJoin($attrs));
 }
 

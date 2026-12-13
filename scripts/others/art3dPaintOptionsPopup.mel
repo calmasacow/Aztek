@@ -1,0 +1,23 @@
+// art3dPaintOptionsPopup: the 3D paint tool's marking-menu rows: the paint-effects and Artisan brushes and their paint,
+// erase and clone operations, then the shared reflection menu.
+global proc art3dPaintOptionsPopup()
+{
+    string $cmd = "";
+    catchQuiet($cmd = artisanCommand());
+    if ($cmd == "")
+        $cmd = "art3dPaintCtx1";
+    menuItem -radialPosition "NW" -label "Paint Effects Paint"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"effectsBrush\" \"Paint\"; ");
+    menuItem -radialPosition "S" -label "Blur"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"effectsBrush\" \"Blur\"; ");
+    menuItem -radialPosition "W" -label "Smear"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"effectsBrush\" \"Smear\"; ");
+    menuItem -radialPosition "N" -label "Artisan Paint"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"artisanBrush\" \"Paint\"; ");
+    menuItem -radialPosition "E" -label "Erase"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"artisanBrush\" \"Erase\"; ");
+    menuItem -radialPosition "NE" -label "Clone"
+        -command ("art3dUpdatePaintOperation " + $cmd + " \"artisanBrush\" \"Clone\"; ");
+    if (`exists artisanReflectionMenu`)
+        artisanReflectionMenu();
+}

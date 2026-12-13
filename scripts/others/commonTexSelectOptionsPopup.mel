@@ -1,0 +1,34 @@
+// commonTexSelectOptionsPopup: the UV Texture Editor's selection submenu, with its tool-specific soft selection,
+// selection constraints and transform constraints.
+
+global proc commonTexSelectOptionsPopup()
+{
+	string $tool = `currentCtx`;
+	string $class = "";
+	catchQuiet($class = `contextInfo -class $tool`);
+	int $softOn = 0;
+	int $backfaces = 0;
+	catchQuiet($softOn = `softSelect -query -softSelectEnabled`);
+	catchQuiet($backfaces = `selectPref -query -preSelectBackfacing`);
+
+	menuItem -label "Select" -subMenu true -radialPosition "S";
+		menuItem -label "Drag Marquee" -version "2018" -radialPosition "NE"
+			-command "selectPref -paintSelect 1; texTweakMode 0;";
+		menuItem -label "Highlight Backfaces" -radialPosition "E" -checkBox ($backfaces != 0)
+			-command "selectPref -preSelectBackfacing #1";
+		menuItem -label "Pick Marquee" -radialPosition "NW"
+			-command "selectPref -paintSelect 0; texTweakMode 0;";
+		if ($class == "texSelect") {
+			menuItem -label "Soft Selection" -radialPosition "S" -checkBox ($softOn != 0)
+				-command "softSelect -edit -softSelectEnabled #1";
+		} else if (`exists commonTexSoftSelectOptionsPopup`) {
+			commonTexSoftSelectOptionsPopup();
+		}
+		if (`exists commonTexSelectionConstraintsOptionsPopup`)
+			commonTexSelectionConstraintsOptionsPopup();
+		if (`exists commonTexTransformConstraintsOptionsPopup`)
+			commonTexTransformConstraintsOptionsPopup();
+		menuItem -divider true;
+		menuItem -label "Select Options" -command "SelectTool; toolPropertyWindow;";
+	setParent -menu ..;
+}

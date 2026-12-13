@@ -1,0 +1,25 @@
+// nurbsToggleEditUVMode: switches the selected NURBS surfaces between implicit and explicit UVs together,
+// so the whole selection ends in the same state.
+
+global proc nurbsToggleEditUVMode()
+{
+	if (!`exists txtWndShapesFromSelList` || !`exists queryNurbsEditUVMode`)
+		return;
+	string $shapes[];
+	txtWndShapesFromSelList($shapes);
+	int $target = !queryNurbsEditUVMode();
+	string $processed[];
+	for ($shape in $shapes) {
+		if (`stringArrayContains $shape $processed`)
+			continue;
+		if (`objectType $shape` != "nurbsSurface")
+			continue;
+		int $hasSet[] = `nurbsUVSet -query -create $shape`;
+		if (size($hasSet) == 0 || !$hasSet[0])
+			catchQuiet(`nurbsUVSet -create $shape`);
+		$hasSet = `nurbsUVSet -query -create $shape`;
+		if (size($hasSet) > 0 && $hasSet[0])
+			catchQuiet(`nurbsUVSet -useExplicit $target $shape`);
+		$processed[size($processed)] = $shape;
+	}
+}

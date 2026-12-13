@@ -1,0 +1,46 @@
+// artSetPaintCallback: the Paint Set Membership tool callbacks.
+
+global proc artSetPaintOperationCallback(string $artCommand)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if (`radioButtonGrp -exists artSetPaintOperationRadio`)
+		radioButtonGrp -edit
+			-on1 ($artCommand + " -edit -setopertype \"add\" " + $context)
+			-on2 ($artCommand + " -edit -setopertype \"transfer\" " + $context)
+			-on3 ($artCommand + " -edit -setopertype \"remove\" " + $context)
+			artSetPaintOperationRadio;
+	if (`textScrollList -exists artSetPaintScrollList`)
+		textScrollList -edit -selectCommand ("artSetScrollListClick " + $artCommand) artSetPaintScrollList;
+	if (`textFieldGrp -exists objectSetNameField`)
+		textFieldGrp -edit -changeCommand ($artCommand + " -edit -settomodify \"#1\" " + $context)
+			objectSetNameField;
+}
+
+global proc artSetScrollListClick(string $artCommand)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $names[] = {};
+	catchQuiet($names = `textScrollList -query -selectItem artSetPaintScrollList`);
+	if (size($names) == 0)
+		return;
+	catchQuiet(`eval($artCommand + " -edit -settomodify " + $names[0] + " " + $context)`);
+	string $name = "";
+	catchQuiet($name = `eval($artCommand + " -query -settomodify " + $context)`);
+	if (`textFieldGrp -exists objectSetNameField`)
+		textFieldGrp -edit -text $name objectSetNameField;
+}
+
+global proc artSetPaintCallback(string $artCommand)
+{
+	if (`exists artisanBrushCallback`)
+		catchQuiet(`artisanBrushCallback($artCommand, "")`);
+	artSetPaintOperationCallback($artCommand);
+	if (`exists artisanStrokeCallback`)
+		catchQuiet(`artisanStrokeCallback($artCommand, "")`);
+	if (`exists artisanPressureCallback`)
+		catchQuiet(`artisanPressureCallback($artCommand, "")`);
+	if (`exists artisanDisplayCallback`)
+		catchQuiet(`artisanDisplayCallback($artCommand, "")`);
+}
