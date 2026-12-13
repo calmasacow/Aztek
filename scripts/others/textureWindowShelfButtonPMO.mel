@@ -1,0 +1,26 @@
+// textureWindowShelfButtonPMO: the texture window shelf's right-click menu, and the refresh of its empty text bar.
+
+global proc textureWindowShelfButtonPMO(string $menu, string $button, string $magic)
+{
+	if (!`menu -exists $menu`) {
+		return;
+	}
+
+	setParent -menu $menu;
+	menu -edit -deleteAllItems $menu;
+
+	string $label = "Delete";
+	string $tip = "Delete this shelf button";
+	string $run = $magic + "evalDeferred(\"deleteUI -control " + $button + ";textureWindowShelfTextBarRefresh\")";
+	menuItem -label $label -annotation $tip -command $run;
+}
+
+global proc textureWindowShelfTextBarRefresh()
+{
+	if (!`shelfLayout -exists textureCustomShelf` || !`frameLayout -exists textureEditorShelfTextBarFrameLayout`) {
+		return;
+	}
+
+	string $children[] = `shelfLayout -query -childArray textureCustomShelf`;
+	frameLayout -edit -visible (size($children) == 0) textureEditorShelfTextBarFrameLayout;
+}

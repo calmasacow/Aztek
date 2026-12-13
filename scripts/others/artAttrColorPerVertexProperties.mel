@@ -1,0 +1,119 @@
+// artAttrColorPerVertexProperties: the Paint Vertex Colour tool settings page: brush, paint operations, channels, colour
+// and alpha, clamps, flood and the shared stroke, pressure, attribute map and display frames.
+proc artColorPerVertexCreateOperFrame()
+{
+	string $frame = `frameLayout -label "Colour" -collapsable true -collapse false artCommonOperationFrame`;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	setParent $frame;
+	columnLayout;
+		radioButtonGrp -numberOfRadioButtons 3 -label "Operation" -columnWidth4 100 67 85 65
+			-labelArray3 "Replace" "Smooth" "Remove" -select 1 artAttrColorOperationChoices0;
+		radioButtonGrp -numberOfRadioButtons 3 -label "" -columnWidth4 100 67 85 65
+			-labelArray3 "Add" "Subtract" "Scale" -select 1 -shareCollection artAttrColorOperationChoices0
+			artAttrColorOperationChoices1;
+		radioButtonGrp -numberOfRadioButtons 3 -label "Paint" -columnWidth4 100 67 85 65
+			-labelArray3 "Vertex" "Vertex Face" "Face" -select 1 artAttrColorPaintChoices;
+		separator;
+		radioButtonGrp -numberOfRadioButtons 3 -label "Channels" -columnWidth4 100 67 85 65
+			-labelArray3 "RGB" "RGBA" "A" -select 1
+			-changeCommand "artAttrColorPerVertexChannels(\"artAttrPaintVertexCtx\")" artAttrColorChannelChoices;
+		radioButtonGrp -numberOfRadioButtons 3 -label "" -columnWidth4 100 67 85 65
+			-labelArray3 "R" "G" "B"
+			-changeCommand "artAttrColorPerVertexChannels(\"artAttrPaintVertexCtx\")"
+			-shareCollection artAttrColorChannelChoices artAttrColorChannelChoices1;
+		rowColumnLayout -numberOfColumns 2 -columnWidth 1 343 -columnWidth 2 20;
+			colorSliderGrp -label "Colour" -columnWidth 2 62 -columnWidth 3 132 colorPerVertexColor;
+			symbolButton -image "eyeDropper.png" artAttrColorPick;
+		setParent ..;
+		floatSliderGrp -field true -label "Alpha" -columnAlign 1 "right" -precision 3
+			-min 0 -max 1 -step 0.05 -columnWidth3 80 55 140 -value 1.0 -enable false colorPerVertexAlpha;
+		separator;
+		checkBoxGrp -numberOfCheckBoxes 2 -label "Paint Clamp" -columnWidth3 131 68 68
+			-labelArray2 "Lower" "Upper" -enable true artAttrClampChkBox;
+		floatFieldGrp -label "Clamp Values" -numberOfFields 2 -precision 4 -enable true
+			-value1 0.0 -value2 1.0 artAttrClampField;
+		frameLayout -label "Alpha Tools" -collapsable true -collapse true artAlphaToolsFrame;
+			setParent artAlphaToolsFrame;
+			columnLayout;
+				floatFieldGrp -label "Alpha Min/Max" -numberOfFields 2 -precision 4
+					-value1 0.0 -value2 1.0 colorPerVertexMinMaxAlphaValue;
+				separator;
+				checkBoxGrp -numberOfCheckBoxes 2 -label "Alpha Clamp" -columnWidth3 131 68 68
+					-labelArray2 "Lower" "Upper" -enable true artAttrAlphaClampChkBox;
+				floatFieldGrp -label "Alpha Clamp Values" -numberOfFields 2 -precision 4
+					-value1 0.0 -value2 1.0 artAttrAlphaClampField;
+			setParent ..;
+		setParent ..;
+		separator;
+		rowColumnLayout -numberOfColumns 1 -columnSpacing 1 100 -columnWidth 1 200;
+			button -label "Flood" artAttrColorFloodButton;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	setParent ..;
+}
+
+global proc int artAttrSelectedColorChannel()
+{
+	int $first = 0;
+	int $second = 0;
+	if (`radioButtonGrp -exists artAttrColorChannelChoices`)
+		catchQuiet($first = `radioButtonGrp -query -select artAttrColorChannelChoices`);
+	if (`radioButtonGrp -exists artAttrColorChannelChoices1`)
+		catchQuiet($second = `radioButtonGrp -query -select artAttrColorChannelChoices1`);
+	if ($first > 0)
+		return $first;
+	if ($second > 0)
+		return $second + 3;
+	return 1;
+}
+
+global proc artAttrColorPerVertexProperties()
+{
+	source "artAttrProperties.mel";
+	source "artAttrColorPerVertexCallback.mel";
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $tool = "";
+	catchQuiet($tool = `contextInfo -class $context`);
+	catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true artAttrColorPerVertex;
+
+	frameLayout -label "Brush" -collapsable true -collapse false artAttrColorPerVertexBrushFrame;
+	if (`exists artisanCreateBrushFrame`)
+		catchQuiet(`artisanCreateBrushFrame "artAttrColorPerVertexBrushFrame" $tool`);
+	else
+		catchQuiet(`floatSliderGrp -label "Brush Size" -minValue 0 -maxValue 10 -value 1 brushSizeSlider`);
+	setParent ..;
+
+	artColorPerVertexCreateOperFrame();
+
+	frameLayout -label "Stroke" -collapsable true -collapse true artAttrColorPerVertexStrokeFrame;
+	if (`exists artisanCreateStrokeFrame`)
+		catchQuiet(`artisanCreateStrokeFrame "artAttrColorPerVertexStrokeFrame" $tool`);
+	setParent ..;
+
+	frameLayout -label "Stylus Pressure" -collapsable true -collapse true artAttrColorPerVertexPressureFrame;
+	if (`exists artisanCreatePressureFrame`)
+		catchQuiet(`artisanCreatePressureFrame "artAttrColorPerVertexPressureFrame" $tool`);
+	setParent ..;
+
+	string $maps = `frameLayout -label "Attribute Maps" -collapsable true -collapse true artAttrColorPerVertexAttrMapFrame`;
+	if (`exists artisanCreateAttrMapFrame`)
+		catchQuiet(`artisanCreateAttrMapFrame $maps $tool`);
+	setParent ..;
+
+	frameLayout -label "Display" -collapsable true -collapse true artAttrColorPerVertexDisplayFrame;
+	if (`exists artisanCreateDisplayFrame`)
+		catchQuiet(`artisanCreateDisplayFrame "artAttrColorPerVertexDisplayFrame" $tool`);
+	setParent ..;
+
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	if (`exists artAttrColorPerVertexCallback`)
+		catchQuiet(`artAttrColorPerVertexCallback "artAttrPaintVertexCtx"`);
+}

@@ -1,0 +1,49 @@
+// typeMoveTool: the Type manipulator context, and whether the selected Type node has animation.
+
+global proc int typeAnimationEnabled()
+{
+	if (!`exists typeTRSTool_GetFirstSelectedTypeNode`) {
+		return 0;
+	}
+
+	string $node = typeTRSTool_GetFirstSelectedTypeNode();
+	if ($node == "") {
+		return 0;
+	}
+
+	string $connections[] = `listConnections -destination true -source false ($node + ".animationMessage")`;
+	if (size($connections) == 0 || !`attributeExists "enableAnimation" $connections[0]`) {
+		return 0;
+	}
+	return `getAttr ($connections[0] + ".enableAnimation")`;
+}
+
+global proc typeMoveTool()
+{
+	if (!`pluginInfo -query -loaded "Type"`) {
+		return;
+	}
+
+	if (!`exists typeManipContextCommand`) {
+		// The Type plug-in's command is not part of the host: the tool cannot be entered.
+		warning "typeMoveTool: the Type manipulator context is not available.";
+		return;
+	}
+
+	if (!`typeManipContextCommand -query -exists TypeManipCtx`) {
+		typeManipContextCommand TypeManipCtx;
+	}
+	setToolTo TypeManipCtx;
+
+	if (!typeAnimationEnabled()) {
+		return;
+	}
+
+	string $text = getPluginResource("Type", "kAnimWarning");
+	if (`optionVar -query inViewMessageEnable` != 0) {
+		string $head = "<hl>" + getPluginResource("Type", "kWarningLabel") + "</hl>";
+		inViewMessage -smg ($head + $text) -fade -position topCenter;
+	} else {
+		warning $text;
+	}
+}

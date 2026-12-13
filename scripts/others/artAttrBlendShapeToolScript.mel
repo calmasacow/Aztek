@@ -1,0 +1,74 @@
+// artAttrBlendShapeToolScript: the blend shape paint tool. artBlendShapeTargetIndex reads the target the page has
+// selected, and the tool script makes the weight attributes paintable and puts the paint context up.
+global proc int[] artBlendShapeTargetIndex()
+{
+	source "bsTargetIndex.mel";
+	if (!`textScrollList -exists blendShapeTargetList`)
+		return { -1, 0 };
+	string $target[] = `textScrollList -query -selectItem blendShapeTargetList`;
+	if (size($target) == 0)
+		return { -1, 0 };
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $selected = "";
+	catchQuiet($selected = `artAttrCtx -query -attrSelected $context`);
+	string $parts[];
+	if (tokenize($selected, ".", $parts) != 3)
+		return { -1, 0 };
+	string $nodes[];
+	int $parallel = 0;
+	catchQuiet($parallel = `getAttr ($parts[1] + ".pb")`);
+	if ($parallel) {
+		catchQuiet($nodes = `listConnections -source true -destination false -type blendShape $parts[1]`);
+		if (size($nodes) == 0)
+			$nodes[0] = $parts[1];
+	} else {
+		$nodes[0] = $parts[1];
+	}
+	for ($node in $nodes) {
+		if ($node == $target[0])
+			return { 1, 0 };
+		int $result = getIndexForBlendShapeTarget($target[0], $node);
+		if ($result != -1)
+			return { 0, $result };
+		if (`match "norm[0-9]+" $target[0]` == $target[0]) {
+			string $number = `endString($target[0], (size($target[0]) - 4))`;
+			return { 0, -(int)$number };
+		}
+	}
+	return { -1, 0 };
+}
+
+global proc string artAttrBlendShapeToolScript(int $setToTool)
+{
+	source "artAttrCallback.mel";
+	if (`exists artAttrSyncCurrentAttribute`)
+		catchQuiet(`artAttrSyncCurrentAttribute`);
+	string $tool = "artAttrBlendShapeContext";
+	catchQuiet(`makePaintable -activateAll false`);
+	catchQuiet(`makePaintable -activate true "blendShape" "weights"`);
+	catchQuiet(`makePaintable -activate true "blendShape" "paintTargetWeights"`);
+	if (`exists setArtAttrFilterLabel`)
+		catchQuiet(`setArtAttrFilterLabel "All"`);
+	// The host's artAttrCtx has no -exists, -image1 or -whichTool: it is made by naming it, and this file keeps
+	// whether it has made it in an option variable so the saved settings are applied once, to the new context.
+	string $madeKey = "artAttrContextMade_" + $tool;
+	int $there = 0;
+	if (`optionVar -exists $madeKey`)
+		catchQuiet($there = `optionVar -query $madeKey`);
+	if (!$there) {
+		string $made = "";
+		catchQuiet($made = `artAttrCtx $tool`);
+		if ($made != "") {
+			optionVar -intValue $madeKey 1;
+			catchQuiet(`rememberCtxSettings $made`);
+			optionVar -stringValue ("artAttrContextRemembered_" + $tool) $made;
+		}
+	}
+	catchQuiet(`setToolTo $tool`);
+	if ($setToTool == 3)
+		catchQuiet(`toolPropertyWindow`);
+	else if ($setToTool != 4)
+		warning "artAttrBlendShapeToolScript: the argument must be 3 to show the tool settings or 4 to enter the tool.";
+	return $tool;
+}

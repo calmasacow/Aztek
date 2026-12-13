@@ -222,7 +222,9 @@ local item is corrected to match it.
 - Reads the plan's phase and the item's dependencies and releases items only when their prerequisites are merged.
 - Assigns non-overlapping files. Two agents may not edit the same script, shared helper, ledger or bundled list at the
   same time.
-- Serialises the shared files listed in section 7. When two items both need the same shared file, the coordinator
+- Gives every active agent, itself included, a non-overlapping core pool before work starts (section 8), and records
+  each pool in the item's notes.
+- Serialises the shared files listed in section 9. When two items both need the same shared file, the coordinator
   orders them and the second agent waits.
 - Runs the final verification, regenerates the ledger and updates `PARITY.md` and the bundled list. Cargo generates the
   parity summary from the ledger.
@@ -271,7 +273,56 @@ local item is corrected to match it.
 - Runs the app check under Xvfb and attaches the screenshot when the item is UI-facing.
 - Writes a verification note on the item. A failed check returns the item to implementation, not to the queue.
 
-## 8. Safe and unsafe parallel work
+## 8. Multi-agent work and core pools
+
+Work may be split between one orchestrator and several subagents. The orchestrator is the main agent working for the
+user: it plans, splits, assigns, reviews, merges and owns the shared files. A subagent takes one bounded task and
+reports back. The user may set the pools instead of the orchestrator.
+
+### 8.1 A pool per active agent
+
+Every active agent, the orchestrator included, works in a pool of CPU cores: the list `taskset -c` takes, for example
+`5,13,21,29`. The pool's size caps the number of build threads that agent may use.
+
+- The orchestrator chooses each pool's size and cores from the machine's capacity and current load, before the agent
+  starts, and leaves headroom for the user's own work. A subagent never chooses, enlarges or borrows a pool.
+- No two pools intersect while both agents are active. If two would, the orchestrator changes one pool before the work
+  starts. Do not share a core to fit in one more agent: reduce the number of agents or the pool sizes.
+- Start from `nproc`, `uptime` and the per-core load (`ps -eo psr,pcpu,comm --sort=-pcpu`), and pick cores that are
+  idle. Two to four cores is the range this repository's wrapper is built for: four is a normal default on a 32-core
+  machine when the load allows it, and no build pool goes below two.
+- The orchestrator keeps a pool of its own for its builds and checks. Subagent pools do not take cores from it.
+
+### 8.2 Running inside a pool
+
+Every CPU-heavy command runs inside the agent's pool, with its parallelism capped by the pool's size. In this
+repository Cargo goes through the wrapper with the pool as `AZTEK_CPU_SET`; other tools take `taskset -c` directly:
+
+```sh
+AZTEK_CPU_SET=5,13,21,29 tools/ci/limited-cargo.sh test -p aztek_scene --test clip_edits
+taskset -c 5,13,21,29 cmake --build build --target aztek -j 4
+```
+
+- Compilation, tests, benchmarks, batch renders, conversions and any other sustained CPU work take the pool; reading,
+  editing, API calls and waiting do not.
+- The job count is capped by the pool size, not the machine's core count. The wrapper's address-space, job and test
+  thread caps still apply.
+- A tool that ignores CPU affinity, or a command that would exceed the pool, is reported to the orchestrator and not
+  run unrestricted.
+- An agent that was given no pool uses one core and asks for a pool before any parallel build.
+
+### 8.3 Delegation and release
+
+- Only an agent the orchestrator allows to delegate may spawn subagents. A parent that delegates reserves each child's
+  pool inside its own pool, never from another agent's, and the children's pools do not intersect each other.
+- Each agent records its pool and its build commands in the task notes and the handoff. That is how the orchestrator
+  audits the split.
+- A finished or stopped agent releases its pool after its last CPU-heavy command has ended. The orchestrator may then
+  assign those cores to the next agent.
+- A pool does not make two edits to the same file safe. The shared files and serialisation rules in section 9 still
+  apply.
+
+## 9. Safe and unsafe parallel work
 
 Safe in parallel:
 
@@ -303,7 +354,7 @@ Unsafe in parallel. Two agents must not edit any of these at the same time:
 The coordinator should prefer one agent per file even when the procedures are independent. A shared helper change is
 its own item, not a side effect of a script item.
 
-## 9. Dependency gates
+## 10. Dependency gates
 
 Before claiming an item:
 
@@ -325,7 +376,7 @@ Hard gates that should never be bypassed:
 - No command marked `done` because it is registered. It must run and match a MEL test.
 - No procedure marked `done` because the file loads. It must run and match a MEL test.
 
-## 10. Definition of done
+## 11. Definition of done
 
 A script work item is done only when all of these hold:
 
@@ -360,12 +411,13 @@ A command work item is done only when all of these hold:
 A documentation work item is done only when the reference link, the ledger rows and the plan or note are present and
 the document builds as plain Markdown.
 
-## 11. Handoff note and merge order
+## 12. Handoff note and merge order
 
 Every agent leaves this note on the item when stopping, even if the work is complete:
 
 ```
 status:
+pool:
 files changed:
 what works:
 what does not:
@@ -390,7 +442,7 @@ The coordinator may merge independent branches out of order only when the plan s
 and the verification agent has run the full test suite. A startup script that assumes an `others` helper waits for the
 helper, even if the startup phase is earlier.
 
-## 12. Escalation
+## 13. Escalation
 
 Stop and ask the coordinator when:
 
@@ -406,7 +458,7 @@ Stop and ask the coordinator when:
 
 Record the question in the item. Do not guess and do not hide the difference in a comment.
 
-## 13. What not to do
+## 14. What not to do
 
 - Do not write the commercial name.
 - Do not copy reference code, comments, prose, shaders, icons or artwork.

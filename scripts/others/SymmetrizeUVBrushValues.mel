@@ -1,0 +1,77 @@
+// SymmetrizeUVBrushValues: fills the Symmetrize UV brush page from the context, or from the last values the page kept
+// when the context is not there. The brush name and reset button follow the mode the tool is in.
+
+proc symUVSetDefault(string $name, int $value)
+{
+	if (!`optionVar -exists $name`)
+		optionVar -intValue $name $value;
+}
+
+proc symUVSetDefaultFloat(string $name, float $value)
+{
+	if (!`optionVar -exists $name`)
+		optionVar -floatValue $name $value;
+}
+
+global proc SymmetrizeUVBrushValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|SymmetrizeUVBrush";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if (`frameLayout -exists SymmetrizeUVBrushFrame`)
+		frameLayout -edit -enable true -collapse false SymmetrizeUVBrushFrame;
+	SymmetrizeUVBrushOptionValues($toolName);
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "UVSymmetrizeTool.png" "SymmetrizeBrush"`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect SymmetrizeUVBrush`);
+	string $nameField = "";
+	catchQuiet($nameField = `toolPropertyWindow -query -field`);
+	if ($nameField != "" && `text -exists $nameField`)
+		text -edit -label "Symmetrize UV Brush" $nameField;
+	string $reset = "";
+	catchQuiet($reset = `toolPropertyWindow -query -resetButton`);
+	if ($reset != "" && `button -exists $reset`)
+		button -edit -enable true -command ("SymmetrizeUVBrushValues_ResetTool \"" + $toolName + "\"") $reset;
+}
+
+global proc SymmetrizeUVBrushOptionValues(string $toolName)
+{
+	symUVSetDefault("polySymmetrizeUVAxis", 0);
+	symUVSetDefaultFloat("polySymmetrizeUVAxisOffset", 0.5);
+	symUVSetDefaultFloat("polySymmetrizeUVAxisIncrement", 0.1);
+	symUVSetDefault("polySymmetrizeUVFloodShells", 0);
+
+	float $size = 0.0;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context != "" && `exists SymmetrizeUVContext`)
+		catchQuiet($size = `SymmetrizeUVContext -query -sizeuv $toolName`);
+	else {
+		if (`optionVar -exists polySymmetrizeUVSize`)
+			catchQuiet($size = `optionVar -query polySymmetrizeUVSize`);
+	}
+	if (`floatSliderGrp -exists brushSize`)
+		floatSliderGrp -edit -value $size brushSize;
+
+	int $axis = 0;
+	catchQuiet($axis = `optionVar -query polySymmetrizeUVAxis`);
+	if (`radioButtonGrp -exists brushUVAxis`)
+		radioButtonGrp -edit -select ($axis + 1) brushUVAxis;
+	float $offset = 0.5;
+	catchQuiet($offset = `optionVar -query polySymmetrizeUVAxisOffset`);
+	if (`floatFieldGrp -exists brushUVAxisPos`)
+		floatFieldGrp -edit -value1 $offset brushUVAxisPos;
+	float $increment = 0.1;
+	catchQuiet($increment = `optionVar -query polySymmetrizeUVAxisIncrement`);
+	if (`floatFieldGrp -exists brushUVAxisIncrement`)
+		floatFieldGrp -edit -value1 $increment brushUVAxisIncrement;
+	int $flood = 0;
+	catchQuiet($flood = `optionVar -query polySymmetrizeUVFloodShells`);
+	if (`checkBoxGrp -exists brushUVFloodShells`)
+		checkBoxGrp -edit -value1 $flood brushUVFloodShells;
+}

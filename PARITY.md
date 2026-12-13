@@ -7581,3 +7581,25 @@ scale constraint, solid fractal and texture deformer pages register their contro
 The quaternion sections expose unary and binary inputs. A transform collects its shapes and related tabs and
 ends the list with the preferred node unless the initial list has already exceeded the tab limit. The soft
 modification picker edits the weighted transform and restores it after an invalid entry.
+
+## MEL multi-procedure scripts, batch 50 (#1941)
+
+13/12/2026. The sixteen files of #1941 are bundled: the texture window shelf menu and text bar, the Type plug-in
+initialisation, SVG file registration and move tool, the AE filter and shell animation keys, bin membership after a
+shading connection, the sound menu and slider display, the full-screen and zoom-in window modes, the retired typed
+layer bar, the trim, shadow-map, UV create, clip validation, Visor disk-folder, wrinkle and transform-manipulator
+procedures. Each procedure takes the reference's name, arguments and defaults and runs the host's commands where they
+exist. The Type plug-in, its contexts and node attributes, the Visor, the trim and wrinkle contexts, the Tool Settings
+location in batch mode and the per-clip relative query are guarded or kept in option variables, as docs/SCRIPT_GAPS.md
+records. Tests are `crates/aztek_host/tests/procs_issue_1941.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 41 (#1932)
+
+13/12/2026. The sixteen files of #1932 are bundled: the Symmetrize UV and Unfold 3D brush option pages and their
+values, the 3D brush callbacks and the non-manifold confirmation dialog, the before/after frame render callback lists,
+the playback frame-rate measurement, the 3D paint tool entry points and its values page, and the blend shape, cache,
+vertex colour, nCloth and nComponent attribute paint pages. Each procedure keeps the reference's name, arguments and
+defaults and builds the page controls or runs the host's commands where they exist. The host has no SymmetrizeUVContext,
+Unfold3DContext, art3dPaintCtx, artAttrPaintVertexCtx, cacheFile paint list or nCloth per-vertex attributes, so the
+affected values live in option variables and the context is read or edited only when one exists, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1932.rs`. Unchecked against the reference.

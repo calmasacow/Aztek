@@ -1,0 +1,49 @@
+// updateSoundMenu: the list of the scene's audio nodes to choose from, and the slider's chosen sound.
+
+global proc setSoundDisplay(string $node, int $state)
+{
+	global string $gPlayBackSlider;
+	timeControl -edit -displaySound $state -sound $node $gPlayBackSlider;
+
+	if (`play -query -state`) {
+		int $forward = `play -query -forward`;
+		if ($state) {
+			play -sound $node -forward $forward;
+		} else {
+			play -forward $forward;
+		}
+	}
+}
+
+global proc updateSoundMenu(string $args[])
+{
+	string $previous = `setParent -menu -query`;
+	string $menu = $args[0];
+	string $command = $args[1];
+	global string $gPlayBackSlider;
+
+	setParent -menu $menu;
+	menu -edit -deleteAllItems $menu;
+
+	string $sounds[] = `ls -type audio`;
+	if (size($sounds) == 0) {
+		menuItem -label "No sounds in the scene" -enable false;
+	} else {
+		string $current = `timeControl -query -sound $gPlayBackSlider`;
+		string $annotation = "Delete this sound";
+		for ($sound in $sounds) {
+			string $item = ($sound + "Item");
+			string $run = substitute("%s", $command, $sound);
+			menuItem $item;
+			menuItem -edit -echoCommand true -label $sound -command $run
+				-annotation (`format -stringArg $sound $annotation`) $item;
+			if ($sound == $current) {
+				menuItem -edit -checkBox true $item;
+			}
+		}
+	}
+
+	if ($previous != "NONE") {
+		setParent -menu $previous;
+	}
+}
