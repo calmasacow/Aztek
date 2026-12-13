@@ -1,0 +1,58 @@
+// doAppendDiskCache: appends frames to a fluid disk cache. The cache helpers belong to the fluid system, which the host
+// does not have, so the time range and oversampling are still worked out and kept in option variables and the append is
+// run only when the cache commands are there.
+proc int _dadcStart(int $mode)
+{
+    int $time = 0;
+    catchQuiet($time = `currentTime -query`);
+    if ($mode == 3) {
+        catchQuiet($time = `playbackOptions -query -minTime`);
+    }
+    return $time;
+}
+
+global proc doAppendDiskCache(int $version, string $args[])
+{
+    if ($version < 1 || size($args) < 5) {
+        error "doAppendDiskCache takes the time mode, two times, oversampling and the sample count.";
+        return;
+    }
+    if (`exists activeFluidHasSegmentedCache` && activeFluidHasSegmentedCache()) {
+        error "A segmented fluid cache cannot be appended.";
+        return;
+    }
+    if (`exists fluidDiskCacheHasLocalCopy` && !fluidDiskCacheHasLocalCopy())
+        return;
+
+    int $mode = $args[0];
+    float $start = $args[1];
+    float $end = $args[2];
+    int $time = 0;
+    catchQuiet($time = `currentTime -query`);
+    if ($mode == 1 || $mode == 2)
+        $start = $time;
+    if ($mode == 2 || $mode == 3)
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+    else if ($mode == 1)
+        $end = $time;
+    if ($mode == 3)
+        catchQuiet($start = `playbackOptions -query -minTime`);
+    if ($start > $end) {
+        error "The end time is before the start time.";
+        return;
+    }
+    optionVar -floatValue fluidCacheAppendStart $start;
+    optionVar -floatValue fluidCacheAppendEnd $end;
+    optionVar -intValue fluidCacheAppendOverSample ($args[3] == "1");
+    optionVar -intValue fluidCacheAppendSamples $args[4];
+
+    if (`exists fluidPlaybackCaches_append`) {
+        string $command = "fluidPlaybackCaches_append " + $start + " " + $end + " ";
+        if ($args[3] == "1")
+            $command += "-overSample ";
+        $command += $args[4];
+        catchQuiet(`eval $command`);
+    } else {
+        warning "The fluid playback cache commands are not available.";
+    }
+}

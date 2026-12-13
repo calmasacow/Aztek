@@ -1,0 +1,34 @@
+// texCalculatePixelDistance: show, for a few map sizes, how many pixels the selected UVs span.
+global proc texCalculatePixelDistance()
+{
+    texCheckSelection("any");
+    float $box[] = `polyEvaluate -boundingBoxComponent2d`;
+    float $du = abs($box[1] - $box[0]);
+    float $dv = abs($box[3] - $box[2]);
+    float $duv = hypot($du, $dv);
+    if (!`window -exists texPixelDistanceWindow`) {
+        window -s true -h 190 -w 320 -title ("Pixel Distance") texPixelDistanceWindow;
+        formLayout texPixelDistanceForm;
+            frameLayout -label ("Result") texPixelDistanceFrame;
+                columnLayout;
+                    text -label "Map size     U distance     V distance     Distance" align "left";
+                    text -label "" texPixelRow1;
+                    text -label "" texPixelRow2;
+                    text -label "" texPixelRow3;
+                    text -label "" texPixelRow4;
+                    text -label "" texPixelRow5;
+                    text -label "" texPixelRow6;
+                setParent ..;
+            setParent ..;
+            button -label "Update" -command "texCalculatePixelDistance" texPixelUpdate;
+            button -label "Close" -command "deleteUI texPixelDistanceWindow" texPixelClose;
+        setParent ..;
+    }
+    int $size = 4096;
+    for ($i = 0; $i < 6; $i++) {
+        string $row = ($size + "     " + ($du * $size) + "     " + ($dv * $size) + "     " + ($duv * $size));
+        catchQuiet(`text -e -label $row ("texPixelRow" + ($i + 1))`);
+        $size = $size / 2;
+    }
+    showWindow texPixelDistanceWindow;
+}

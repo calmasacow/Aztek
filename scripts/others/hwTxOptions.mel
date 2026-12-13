@@ -1,0 +1,47 @@
+// hwTxOptions: the hardware texture options dialog and its option string.
+
+proc setOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Rendering.HardwareTexture"
+		-intValue hwTxUseHardwareTexture 1
+		-intValue hwTxUseMaximumTextureSize 1;
+}
+
+global proc hwTxOptionsSetup(string $parent, int $forceFactorySettings)
+{
+	setOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true hwTxOptionsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use Hardware Texture"
+			-value1 (`optionVar -query hwTxUseHardwareTexture`) hwTxUseHardwareCB;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use Maximum Texture Size"
+			-value1 (`optionVar -query hwTxUseMaximumTextureSize`) hwTxMaxSizeCB;
+	setParent ..;
+}
+
+global proc hwTxOptionsCallback(string $parent, int $doIt, string $editor)
+{
+	if ($doIt) {
+		int $hardware = 0;
+		int $maximum = 0;
+		if (`checkBoxGrp -exists hwTxUseHardwareCB`)
+			catchQuiet($hardware = `checkBoxGrp -query -value1 hwTxUseHardwareCB`);
+		if (`checkBoxGrp -exists hwTxMaxSizeCB`)
+			catchQuiet($maximum = `checkBoxGrp -query -value1 hwTxMaxSizeCB`);
+		optionVar -intValue hwTxUseHardwareTexture $hardware;
+		optionVar -intValue hwTxUseMaximumTextureSize $maximum;
+	}
+}
+
+proc hwTxOptionsOptions(string $editor)
+{
+	string $options = "useHardwareTexture=" + (`optionVar -query hwTxUseHardwareTexture`);
+	$options += ";useMaximumTextureSize=" + (`optionVar -query hwTxUseMaximumTextureSize`);
+	return $options;
+}
+
+global proc string hwTxOptions(int $option, string $editor)
+{
+	return hwTxOptionsOptions($editor);
+}

@@ -1,0 +1,409 @@
+// keySetOptionBoxCommon: the common part of the animation command option boxes. A box names a command prefix and a
+// selection connection, and this file keeps that prefix's options (which time range, start/end, hierarchy, channel box
+// use, driven keys, shapes, control points), builds the matching widgets, copies widget state to the options and back,
+// and greys out what the current choice makes unusable. It also owns the preview checkbox's three helpers.
+
+global string $gTimeRangeWidget;
+global string $gStartTimeWidget;
+global string $gEndTimeWidget;
+global string $gPreviewCheckboxWidget;
+
+// The data numbers a time range radio item carries: 1 all, 2 time slider, 3 start/end, 4 selection.
+proc int keySetOptionBoxRangeData(int $index)
+{
+    global string $gTimeRangeWidget;
+    if ($gTimeRangeWidget == "" || !`radioButtonGrp -exists $gTimeRangeWidget`)
+        return 0;
+    if ($index < 1 || $index > `radioButtonGrp -query -numberOfRadioButtons $gTimeRangeWidget`)
+        return 0;
+    return `radioButtonGrp -query -data$index $gTimeRangeWidget`;
+}
+
+proc int keySetOptionBoxRangeIndex(int $data)
+{
+    int $count = 0;
+    global string $gTimeRangeWidget;
+    if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`)
+        $count = `radioButtonGrp -query -numberOfRadioButtons $gTimeRangeWidget`;
+    for (int $i = 1; $i <= $count; $i++) {
+        if (`keySetOptionBoxRangeData $i` == $data)
+            return $i;
+    }
+    return 0;
+}
+
+// The selected connection counts as a character when it is one of the lists that can hold a character and the
+// highlighted list has one.
+proc int keySetOptionBoxHasCharacter(string $connection)
+{
+    if ($connection != "animationList" && $connection != "highlightList")
+        return 0;
+    if (!`selectionConnection -exists highlightList`)
+        return 0;
+    string $items[] = `selectionConnection -query -object highlightList`;
+    for ($item in $items) {
+        if (`nodeType $item` == "character")
+            return 1;
+    }
+    return 0;
+}
+
+proc keySetOptionBoxSetOptionVars(string $cmd, int $force, string $category, int $allCurves, int $range)
+{
+    if ($allCurves)
+        optionVar -init $force -category $category -iv ($cmd + "AllAnimCurves") 0;
+    optionVar -init $force -category $category
+        -iv ($cmd + "WhichRange") $range
+        -sv ($cmd + "Range") "0:10"
+        -sv ($cmd + "Hierarchy") "none"
+        -iv ($cmd + "ControlPoints") 0
+        -iv ($cmd + "Shapes") 1
+        -iv ($cmd + "UseChannelBox") 0
+        -iv ($cmd + "Driven") 0;
+}
+
+proc keySetOptionBoxFill(string $cmd, int $allCurves, float $startAt, float $endAt)
+{
+    global string $gTimeRangeWidget;
+    global string $gStartTimeWidget;
+    global string $gEndTimeWidget;
+    global string $gPreviewCheckboxWidget;
+
+    if ($allCurves && `radioButtonGrp -exists allAnimCurves`)
+        radioButtonGrp -edit -select ((`optionVar -query ($cmd + "AllAnimCurves")`) + 1) allAnimCurves;
+
+    if (`radioButtonGrp -exists hierarchy`)
+        radioButtonGrp -edit -select ((`optionVar -query ($cmd + "Hierarchy")` == "below") ? 2 : 1) hierarchy;
+    if (`radioButtonGrp -exists channels`)
+        radioButtonGrp -edit -select ((`optionVar -query ($cmd + "UseChannelBox")`) + 1) channels;
+    if (`checkBoxGrp -exists driven`)
+        checkBoxGrp -edit -value1 (`optionVar -query ($cmd + "Driven")`) driven;
+    if (`checkBoxGrp -exists controlPoints`)
+        checkBoxGrp -edit -value1 (`optionVar -query ($cmd + "ControlPoints")`) controlPoints;
+    if (`checkBoxGrp -exists shapes`)
+        checkBoxGrp -edit -value1 (`optionVar -query ($cmd + "Shapes")`) shapes;
+
+    int $wanted = `optionVar -query ($cmd + "WhichRange")`;
+    int $slot = `keySetOptionBoxRangeIndex $wanted`;
+    if ($slot == 0)
+        $slot = 1;
+    if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`)
+        radioButtonGrp -edit -select $slot $gTimeRangeWidget;
+
+    float $start = $startAt;
+    float $end = $endAt;
+    if ($startAt == -1 && $endAt == -1) {
+        string $range = `optionVar -query ($cmd + "Range")`;
+        string $parts[];
+        tokenize $range ":" $parts;
+        if (size($parts) >= 2) {
+            $start = float($parts[0]);
+            $end = float($parts[1]);
+        } else {
+            $start = 0;
+            $end = 10;
+        }
+    }
+    if ($gStartTimeWidget != "" && `floatFieldGrp -exists $gStartTimeWidget`)
+        floatFieldGrp -edit -value1 $start $gStartTimeWidget;
+    if ($gEndTimeWidget != "" && `floatFieldGrp -exists $gEndTimeWidget`)
+        floatFieldGrp -edit -value1 $end $gEndTimeWidget;
+
+    if ($gPreviewCheckboxWidget != "" && `checkBoxGrp -exists $gPreviewCheckboxWidget`) {
+        string $active = $cmd + "PreviewToolActive";
+        if (`exists $active`)
+            checkBoxGrp -edit -value1 `eval($active)` $gPreviewCheckboxWidget;
+    }
+}
+
+proc keySetOptionBoxTake(string $cmd)
+{
+    global string $gTimeRangeWidget;
+    global string $gStartTimeWidget;
+    global string $gEndTimeWidget;
+
+    if (`radioButtonGrp -exists allAnimCurves`)
+        optionVar -intValue ($cmd + "AllAnimCurves") ((`radioButtonGrp -query -select allAnimCurves`) - 1);
+    if (`radioButtonGrp -exists hierarchy`)
+        optionVar -stringValue ($cmd + "Hierarchy") ((`radioButtonGrp -query -select hierarchy` == 2) ? "below" : "none");
+    if (`radioButtonGrp -exists channels`)
+        optionVar -intValue ($cmd + "UseChannelBox") ((`radioButtonGrp -query -select channels`) - 1);
+    if (`checkBoxGrp -exists driven`)
+        optionVar -intValue ($cmd + "Driven") `checkBoxGrp -query -value1 driven`;
+    if (`checkBoxGrp -exists controlPoints`)
+        optionVar -intValue ($cmd + "ControlPoints") `checkBoxGrp -query -value1 controlPoints`;
+    if (`checkBoxGrp -exists shapes`)
+        optionVar -intValue ($cmd + "Shapes") `checkBoxGrp -query -value1 shapes`;
+
+    if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`) {
+        int $slot = `radioButtonGrp -query -select $gTimeRangeWidget`;
+        optionVar -intValue ($cmd + "WhichRange") (`keySetOptionBoxRangeData $slot`);
+    }
+
+    string $start = "0";
+    string $end = "10";
+    if ($gStartTimeWidget != "" && `floatFieldGrp -exists $gStartTimeWidget`)
+        $start = string(`floatFieldGrp -query -value1 $gStartTimeWidget`);
+    if ($gEndTimeWidget != "" && `floatFieldGrp -exists $gEndTimeWidget`)
+        $end = string(`floatFieldGrp -query -value1 $gEndTimeWidget`);
+    optionVar -stringValue ($cmd + "Range") ($start + ":" + $end);
+}
+
+proc keySetOptionBoxEnable(string $connection)
+{
+    global string $gTimeRangeWidget;
+
+    int $character = `keySetOptionBoxHasCharacter $connection`;
+    int $objects = 1;
+    if (`radioButtonGrp -exists allAnimCurves`) {
+        int $all = `radioButtonGrp -query -select allAnimCurves`;
+        $objects = ($all == 1);
+        if (`checkBoxGrp -exists driven`)
+            checkBoxGrp -edit -enable $objects driven;
+        if ($objects && $character)
+            $objects = 0;
+        if (`radioButtonGrp -exists hierarchy`)
+            radioButtonGrp -edit -enable $objects hierarchy;
+        if (`radioButtonGrp -exists channels`)
+            radioButtonGrp -edit -enable $objects channels;
+    } else {
+        if (`radioButtonGrp -exists hierarchy`)
+            radioButtonGrp -edit -enable (!$character) hierarchy;
+        if (`radioButtonGrp -exists channels`)
+            radioButtonGrp -edit -enable (!$character) channels;
+    }
+
+    int $keyed = (`radioButtonGrp -exists channels`) && (`radioButtonGrp -query -select channels` == 1);
+    if (`checkBoxGrp -exists controlPoints`)
+        checkBoxGrp -edit -enable $keyed controlPoints;
+    if (`checkBoxGrp -exists shapes`)
+        checkBoxGrp -edit -enable $keyed shapes;
+
+    if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`) {
+        int $data = `keySetOptionBoxRangeData (`radioButtonGrp -query -select $gTimeRangeWidget`)`;
+        if (`frameLayout -exists startEndFrame`)
+            frameLayout -edit -enable ($data == 3) startEndFrame;
+        if ($data == 4)
+            keySetOptionBoxUpdateSelectionTimes();
+    }
+}
+
+proc keySetOptionBoxUpdateSelectionTimes()
+{
+    global string $gStartTimeWidget;
+    global string $gEndTimeWidget;
+    if ($gStartTimeWidget == "" || $gEndTimeWidget == "" || !`exists animationKeyRange`)
+        return;
+    float $bounds[] = `animationKeyRange`;
+    if (size($bounds) < 2)
+        return;
+    floatFieldGrp -edit -value1 $bounds[0] $gStartTimeWidget;
+    floatFieldGrp -edit -value1 $bounds[1] $gEndTimeWidget;
+}
+
+proc keySetOptionBoxMakeWidgets(string $cmd, string $connection, int $fromGraph, int $allCurves, int $drivenOn,
+    int $rangeAll, int $rangeSelected, int $preview)
+{
+    global string $gTimeRangeWidget;
+    global string $gStartTimeWidget;
+    global string $gEndTimeWidget;
+    global string $gPreviewCheckboxWidget;
+
+    int $character = `keySetOptionBoxHasCharacter $connection`;
+    string $up = `setParent -query`;
+
+    if ($allCurves) {
+        frameLayout -collapsable true -collapse $fromGraph allAnimCurvesFrame;
+            columnLayout -adjustableColumn true;
+                radioButtonGrp -numberOfRadioButtons 2 -label "Objects"
+                    -label1 "Selected" -label2 "All"
+                    -changeCommand1 ($cmd + "WidgetsEnable " + $connection)
+                    -changeCommand2 ($cmd + "WidgetsEnable " + $connection)
+                    -enable (!$fromGraph) allAnimCurves;
+            setParent ..;
+        setParent ..;
+    }
+
+    frameLayout -collapsable true -collapse $fromGraph hierChanAttrFrame;
+        columnLayout -adjustableColumn true;
+            radioButtonGrp -numberOfRadioButtons 2 -label "Hierarchy"
+                -label1 "Selected" -label2 "Below" -enable (!$fromGraph && !$character) hierarchy;
+            radioButtonGrp -numberOfRadioButtons 2 -label "Channels"
+                -label1 "All keyable" -label2 "From Channel Box"
+                -changeCommand1 ($cmd + "WidgetsEnable " + $connection)
+                -changeCommand2 ($cmd + "WidgetsEnable " + $connection)
+                -enable (!$fromGraph && !$character) channels;
+            frameLayout -collapsable true -collapse (!$drivenOn) drivenFrame;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "Driven channels" -label1 "" driven;
+            setParent ..;
+            checkBoxGrp -numberOfCheckBoxes 1 -label "Control points" -label1 "" -enable (!$character) controlPoints;
+            checkBoxGrp -numberOfCheckBoxes 1 -label "Shapes" -label1 "" -enable (!$character) shapes;
+        setParent ..;
+        separator;
+    setParent ..;
+
+    frameLayout -collapsable false timeRangeFrame;
+        columnLayout -adjustableColumn true;
+            string $rangeParent = `setParent -query`;
+            int $count = 2;
+            if ($rangeAll)
+                $count++;
+            if ($rangeSelected)
+                $count++;
+            radioButtonGrp -numberOfRadioButtons $count -label "Time range"
+                -changeCommand ($cmd + "WidgetsEnable " + $connection) timeRange;
+            $gTimeRangeWidget = $rangeParent + "|timeRange";
+            if ($count == 2) {
+                radioButtonGrp -edit -label1 "Time Slider" -label2 "Start/End"
+                    -data1 2 -data2 3 $gTimeRangeWidget;
+            } else if ($count == 3) {
+                if ($rangeAll)
+                    radioButtonGrp -edit -label1 "All" -label2 "Start/End" -label3 "Time Slider"
+                        -data1 1 -data2 3 -data3 2 $gTimeRangeWidget;
+                else
+                    radioButtonGrp -edit -label1 "All" -label2 "Selection" -label3 "Start/End"
+                        -data1 1 -data2 4 -data3 3 $gTimeRangeWidget;
+            } else {
+                radioButtonGrp -edit -label1 "All" -label2 "Selection" -label3 "Start/End" -label4 "Time Slider"
+                    -data1 1 -data2 4 -data3 3 -data4 2 $gTimeRangeWidget;
+            }
+
+            frameLayout -collapsable false startEndFrame;
+                columnLayout -adjustableColumn true;
+                    string $startParent = `setParent -query`;
+                    floatFieldGrp -label "Start time" -value1 0.0 frameStart;
+                    floatFieldGrp -label "End time" -value1 10.0 frameEnd;
+                    $gStartTimeWidget = $startParent + "|frameStart";
+                    $gEndTimeWidget = $startParent + "|frameEnd";
+                setParent ..;
+            setParent ..;
+
+            if ($preview) {
+                string $previewParent = `setParent -query`;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "Preview" -value1 0
+                    -onCommand1 ($cmd + "PreviewEnable")
+                    -offCommand1 ($cmd + "PreviewDisable") keySetOptionPreviewBox;
+                $gPreviewCheckboxWidget = $previewParent + "|keySetOptionPreviewBox";
+                scriptJob -parent $gPreviewCheckboxWidget -event "ToolChanged" ("keySetOptionPreviewSync " + $cmd);
+            }
+        setParent ..;
+    setParent ..;
+
+    setParent $up;
+}
+
+// The public entry point. The first two elements name the command prefix and the selection connection, the third the
+// action, and the rest belong to that action.
+global proc string[] keySetOptionBoxCommon(string $argList[])
+{
+    string $result[];
+
+    if (size($argList) < 3)
+        error "keySetOptionBoxCommon: the command, the selection connection and an action are needed.";
+
+    string $cmd = $argList[0];
+    string $connection = $argList[1];
+    string $action = $argList[2];
+
+    if ($action == "setOptionVars") {
+        if (size($argList) < 5)
+            error ("keySetOptionBoxCommon: " + $cmd + " needs the factory flag and a category.");
+        int $allCurves = (size($argList) > 5) ? int($argList[5]) : 0;
+        int $range = (size($argList) > 6) ? int($argList[6]) : 1;
+        keySetOptionBoxSetOptionVars($cmd, int($argList[3]), $argList[4], $allCurves, $range);
+    } else if ($action == "setup") {
+        int $allCurves = (size($argList) > 3) ? int($argList[3]) : 0;
+        float $start = -1;
+        float $end = -1;
+        if (size($argList) > 5) {
+            $start = float($argList[4]);
+            $end = float($argList[5]);
+        }
+        keySetOptionBoxFill($cmd, $allCurves, $start, $end);
+    } else if ($action == "callback") {
+        keySetOptionBoxTake($cmd);
+    } else if ($action == "enable") {
+        keySetOptionBoxEnable($connection);
+    } else if ($action == "widgets") {
+        if (size($argList) < 4)
+            error ("keySetOptionBoxCommon: " + $cmd + " needs the editor flag to build the widgets.");
+        int $fromGraph = int($argList[3]);
+        int $allCurves = (size($argList) > 4) ? int($argList[4]) : 0;
+        int $driven = (size($argList) > 5) ? int($argList[5]) : 1;
+        int $rangeAll = (size($argList) > 6) ? int($argList[6]) : 1;
+        int $rangeSelected = (size($argList) > 7) ? int($argList[7]) : 0;
+        int $preview = (size($argList) > 8) ? int($argList[8]) : 0;
+        keySetOptionBoxMakeWidgets($cmd, $connection, $fromGraph, $allCurves, $driven, $rangeAll, $rangeSelected, $preview);
+    } else if ($action == "selectionChanged") {
+        keySetOptionBoxEnable($connection);
+        global string $gTimeRangeWidget;
+        if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`) {
+            int $data = `keySetOptionBoxRangeData (`radioButtonGrp -query -select $gTimeRangeWidget`)`;
+            if (`frameLayout -exists startEndFrame`)
+                frameLayout -edit -enable ($data == 3) startEndFrame;
+            if ($data == 4)
+                keySetOptionBoxUpdateSelectionTimes();
+        }
+    } else if ($action == "channelBoxSyntax") {
+        $result[0] = keySetOptionBoxChannelBoxSyntax();
+    } else {
+        error ("keySetOptionBoxCommon: " + $action + " is not an action.");
+    }
+
+    return $result;
+}
+
+proc string keySetOptionBoxChannelBoxSyntax()
+{
+    string $out = "";
+    if (`exists selectedChannelBoxAttributes`) {
+        string $attrs[] = `selectedChannelBoxAttributes`;
+        for ($a in $attrs)
+            $out += " -at \"" + $a + "\"";
+    }
+    if (`exists selectedChannelBoxObjects`) {
+        string $objects[] = `selectedChannelBoxObjects`;
+        for ($o in $objects)
+            $out += " " + $o;
+    }
+    return $out;
+}
+
+// Keeps a preview checkbox in step with the tool it starts.
+global proc keySetOptionPreviewSync(string $cmd)
+{
+    global string $gPreviewCheckboxWidget;
+    if ($gPreviewCheckboxWidget == "" || !`checkBoxGrp -exists $gPreviewCheckboxWidget`)
+        return;
+    string $active = $cmd + "PreviewToolActive";
+    if (!`exists $active`)
+        return;
+    int $on = `eval($active)`;
+    if (`checkBoxGrp -query -value1 $gPreviewCheckboxWidget` != $on)
+        checkBoxGrp -edit -value1 $on $gPreviewCheckboxWidget;
+}
+
+// Points the common widgets at the preview update when the preview is on, and away from it when it is off.
+global proc keySetOptionPreviewInit(string $cmd, int $state)
+{
+    global string $gTimeRangeWidget;
+    global string $gStartTimeWidget;
+    global string $gEndTimeWidget;
+
+    string $callback = $state ? ($cmd + "PreviewUpdate") : "";
+    if ($gTimeRangeWidget != "" && `radioButtonGrp -exists $gTimeRangeWidget`)
+        radioButtonGrp -edit -changeCommand $callback $gTimeRangeWidget;
+    if ($gStartTimeWidget != "" && `floatFieldGrp -exists $gStartTimeWidget`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback $gStartTimeWidget;
+    if ($gEndTimeWidget != "" && `floatFieldGrp -exists $gEndTimeWidget`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback $gEndTimeWidget;
+}
+
+// Runs the disabling callback when the option box goes away, so a preview tool never outlives its box.
+global proc keySetOptionPreviewOnClose(string $cb)
+{
+    global string $gPreviewCheckboxWidget;
+    if ($gPreviewCheckboxWidget == "" || !`checkBoxGrp -exists $gPreviewCheckboxWidget`)
+        return;
+    scriptJob -uiDeleted $gPreviewCheckboxWidget $cb;
+}

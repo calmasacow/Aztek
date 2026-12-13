@@ -1,0 +1,27 @@
+// Poly edit edge flow page: the edge flow switch and its strength.
+
+proc int aePolyEdgeFlow(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName edgeFlow`)
+        return 0;
+    return `getAttr ($nodeName + ".edgeFlow")`;
+}
+
+global proc polyEditEdgeFlowControls(string $nodeName)
+{
+    int $flow = `aePolyEdgeFlow($nodeName)`;
+    editorTemplate -dimControl $nodeName "adjustEdgeFlow" ($flow == 0);
+}
+
+global proc AEpolyEditEdgeFlowTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Edit Edge Flow History" -collapse 0;
+    editorTemplate -addControl "edgeFlow" "polyEditEdgeFlowControls";
+    editorTemplate -addControl "adjustEdgeFlow";
+    editorTemplate -endLayout;
+    AEpolyModifierInclude $nodeName;
+    editorTemplate -suppress "inputComponents";
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

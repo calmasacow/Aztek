@@ -1,0 +1,27 @@
+// Fill a camera menu with the camera's bookmarks.
+
+global proc buildCameraBookmarkMenu(string $parent, string $panel)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    string $camera = "";
+    if (`getPanel -typeOf $panel` == "modelPanel")
+        $camera = `modelPanel -q -camera $panel`;
+    if ($camera == "")
+    {
+        menuItem -label "No camera";
+        return;
+    }
+    string $bookmarks[] = `listConnections ($camera + ".bookmarks")`;
+    for ($bookmark in $bookmarks)
+    {
+        int $viewType = `getAttr ($bookmark + ".viewType")`;
+        string $label = $bookmark;
+        if ($viewType == 1)
+            $label += " (pan/zoom)";
+        menuItem -label $label -command ("cameraView -edit -camera " + $camera
+            + " -setCamera " + $bookmark);
+    }
+    menuItem -divider true;
+    menuItem -label "Edit Bookmarks" -command ("cameraBookmarkEditor " + $camera);
+}

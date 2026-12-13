@@ -1,0 +1,12 @@
+// AEdeformSquashTemplate: Attribute Editor page.
+global proc AEdeformSquashTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $hidden1[] = {"lowBound", "highBound", "startSmoothness", "endSmoothness", "maxExpandPos", "expand", "factor"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEdeformFuncCommon`) AEdeformFuncCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

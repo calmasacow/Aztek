@@ -1,0 +1,11 @@
+// checkUseFrameExtensionNoConnect: the same enable states as checkUseFrameExtension, without driving or undriving
+// the frame extension.
+
+global proc checkUseFrameExtensionNoConnect(string $nodeName)
+{
+	int $on = 0;
+	catchQuiet($on = `getAttr ($nodeName + ".useFrameExtension")`);
+	editorTemplate -dimControl $nodeName "frameExtension" ($on == 0);
+	editorTemplate -dimControl $nodeName "frameCache" ($on == 0);
+	editorTemplate -dimControl $nodeName "frameOffset" ($on == 0);
+}

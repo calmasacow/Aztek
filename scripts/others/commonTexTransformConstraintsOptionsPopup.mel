@@ -1,0 +1,12 @@
+// commonTexTransformConstraintsOptionsPopup: the UV slide constraint menu.
+
+global proc commonTexTransformConstraintsOptionsPopup()
+{
+	menuItem -version "2018" -label "Transform Constraints" -subMenu true;
+		radioMenuItemCollection;
+		string $slide = "none";
+		catchQuiet($slide = `xformConstraint -query -type`);
+		menuItem -label "Off" -radioButton ($slide != "edge") -command "texTranConstSet \"none\"";
+		menuItem -label "Edge" -radioButton ($slide == "edge") -command "texTranConstSet \"edge\"";
+	setParent -menu ..;
+}

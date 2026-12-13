@@ -1,0 +1,33 @@
+// polyUVCutCtxRefineSelConst: narrows the 3D selection constraint to one walk type and restores it later.
+
+global int $polySelectConstraintState[];
+
+global proc polyUVCutCtxRefineSelConst(int $actionType, string $refineType)
+{
+	if ($actionType == 1) {
+		$polySelectConstraintState[0] = `polySelectConstraint -query -anglePropagation`;
+		$polySelectConstraintState[1] = `polySelectConstraint -query -border`;
+		$polySelectConstraintState[2] = `polySelectConstraint -query -borderPropagation`;
+		$polySelectConstraintState[3] = `polySelectConstraint -query -shell`;
+		$polySelectConstraintState[4] = `polySelectConstraint -query -loopPropagation`;
+		$polySelectConstraintState[5] = `polySelectConstraint -query -ringPropagation`;
+		$polySelectConstraintState[6] = `polySelectConstraint -query -uvEdgeLoopPropagation`;
+		polySelectConstraint
+			-anglePropagation ($refineType == "ap" ? 1 : 0)
+			-border ($refineType == "bo" ? 1 : 0)
+			-borderPropagation ($refineType == "bp" ? 1 : 0)
+			-shell ($refineType == "sh" ? 1 : 0)
+			-loopPropagation ($refineType == "lp" ? 1 : 0)
+			-ringPropagation ($refineType == "rp" ? 1 : 0)
+			-uvEdgeLoopPropagation ($refineType == "ulp" ? 1 : 0);
+	} else if (size($polySelectConstraintState) >= 7) {
+		polySelectConstraint
+			-anglePropagation $polySelectConstraintState[0]
+			-border $polySelectConstraintState[1]
+			-borderPropagation $polySelectConstraintState[2]
+			-shell $polySelectConstraintState[3]
+			-loopPropagation $polySelectConstraintState[4]
+			-ringPropagation $polySelectConstraintState[5]
+			-uvEdgeLoopPropagation $polySelectConstraintState[6];
+	}
+}

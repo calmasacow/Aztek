@@ -1,0 +1,23 @@
+// Switch an nParticle input between its constant, ramp and per-particle modes.
+
+global proc changeNParticleInput(string $nParticle, string $attr, int $newVal)
+{
+    if (!`objExists $nParticle`)
+        return;
+    string $attrs[] = {"radiusScaleInput", "massScaleInput", "frictionScaleInput",
+        "stickinessScaleInput", "collideStrengthScaleInput", "bounceScaleInput",
+        "viscosityScaleInput", "surfaceTensionScaleInput", "pointFieldScaleInput"};
+    string $ramps[] = {"internalRadiusRamp", "internalMassRamp", "internalFrictionRamp",
+        "internalStickinessRamp", "internalCollideStrengthRamp", "internalBounceRamp",
+        "internalViscosityRamp", "internalSurfaceTensionRamp", "internalFieldScaleRamp"};
+    int $index = -1;
+    for ($i = 0; $i < size($attrs); $i++)
+        if ($attrs[$i] == $attr)
+            $index = $i;
+    if ($index < 0)
+        return;
+    if (`attributeQuery -exists -node $nParticle $attr`)
+        setAttr ($nParticle + "." + $attr) $newVal;
+    if (`attributeQuery -exists -node $nParticle $ramps[$index]`)
+        setAttr ($nParticle + "." + $ramps[$index] + ".visibility") ($newVal == 2);
+}

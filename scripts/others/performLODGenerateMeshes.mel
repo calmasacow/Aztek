@@ -1,0 +1,172 @@
+// performLODGenerateMeshes: the Generate LOD Meshes option box, built on the shared poly-reduce option helpers.
+
+proc int LODMaxLevels()
+{
+    return 9;
+}
+
+proc performLODGenerateMeshes_options(int $force)
+{
+    optionVar -init $force -category "Edit.Level of Detail.Generate LOD Meshes"
+        -iv LODGenerateMeshesCopySkinWeights 1 -iv LODGenerateMeshesNumLevels 1;
+    if (!`optionVar -exists LODGenerateLevelArray`) {
+        string $levels = "1";
+        string $percents = "33.3333";
+        string $vertices = "0";
+        string $triangles = "0";
+        int $i;
+        for ($i = 2; $i <= 9; $i++) {
+            $levels += ",0";
+            $percents += ",50";
+            $vertices += ",0";
+            $triangles += ",0";
+        }
+        optionVar -intArray LODGenerateLevelArray;
+        optionVar -floatArray LODPercentArray;
+        optionVar -intArray LODVertexCountArray;
+        optionVar -intArray LODTriangleCountArray;
+        string $l[], $p[], $v[], $t[];
+        tokenize $levels "," $l;
+        tokenize $percents "," $p;
+        tokenize $vertices "," $v;
+        tokenize $triangles "," $t;
+        for ($i = 0; $i < size($l); $i++) {
+            optionVar -intValueAppend LODGenerateLevelArray ($l[$i] == "1" ? 1 : 0);
+            optionVar -floatValueAppend LODPercentArray $p[$i];
+            optionVar -intValueAppend LODVertexCountArray $v[$i];
+            optionVar -intValueAppend LODTriangleCountArray $t[$i];
+        }
+    }
+}
+
+global proc performLODGenerateMeshesSetup(string $parent, int $forceFactorySettings)
+{
+    performLODGenerateMeshes_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists lodNumLevelsSlider`)
+        intSliderGrp -edit -value `optionVar -query LODGenerateMeshesNumLevels` lodNumLevelsSlider;
+    if (`checkBoxGrp -exists lodCopySkinWeightsBox`)
+        checkBoxGrp -edit -value1 `optionVar -query LODGenerateMeshesCopySkinWeights` lodCopySkinWeightsBox;
+}
+
+global proc performLODGenerateMeshesCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`intSliderGrp -exists lodNumLevelsSlider`)
+        optionVar -intValue LODGenerateMeshesNumLevels `intSliderGrp -query -value lodNumLevelsSlider`;
+    if (`checkBoxGrp -exists lodCopySkinWeightsBox`)
+        optionVar -intValue LODGenerateMeshesCopySkinWeights `checkBoxGrp -query -value1 lodCopySkinWeightsBox`;
+    if ($doIt)
+        performLODGenerateMeshes 0;
+}
+
+global proc updateLODGenerateLevel(int $levelEnabled, int $level, string $parent)
+{
+    optionVar -intValue ("LODGenerateLevel" + $level) $levelEnabled;
+    if (`intFieldGrp -exists ("lodLevelPercent" + $level)`)
+        intFieldGrp -edit -enable $levelEnabled ("lodLevelPercent" + $level);
+}
+
+global proc updateLODGenerateMeshesNumLevels(int $syncToOptVars, string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $levels = `optionVar -query LODGenerateMeshesNumLevels`;
+    if (`intSliderGrp -exists lodNumLevelsSlider`)
+        $levels = `intSliderGrp -query -value lodNumLevelsSlider`;
+    if ($syncToOptVars)
+        optionVar -intValue LODGenerateMeshesNumLevels $levels;
+    int $i;
+    for ($i = 1; $i <= 9; $i++)
+        if (`intFieldGrp -exists ("lodLevelPercent" + $i)`)
+            intFieldGrp -edit -enable ($i <= $levels) ("lodLevelPercent" + $i);
+}
+
+global proc buildLODGenerateMeshesSettingsSection()
+{
+    if (`frameLayout -exists lodSettingsFrame`)
+        return;
+    frameLayout -label "Settings" -collapsable true -collapse false lodSettingsFrame;
+        columnLayout -adjustableColumn true;
+        intSliderGrp -label "Number of levels" -field true -min 1 -max 9 lodNumLevelsSlider;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Copy skin weights" lodCopySkinWeightsBox;
+        setParent ..;
+    setParent ..;
+}
+
+global proc buildLODGenerateMeshesReductionSection(string $parent)
+{
+    setParent $parent;
+    if (`frameLayout -exists lodReductionFrame`)
+        return;
+    frameLayout -label "Reduction" -collapsable true -collapse false lodReductionFrame;
+        columnLayout -adjustableColumn true;
+        int $i;
+        for ($i = 1; $i <= 9; $i++)
+            intFieldGrp -numberOfFields 1 -label ("Level " + $i + " reduction %") ("lodLevelPercent" + $i);
+        setParent ..;
+    setParent ..;
+}
+
+global proc buildLODGenerateMeshesButtonTitleHelp(string $applyBtn)
+{
+    button -edit -label "Generate" $applyBtn;
+    setOptionBoxTitle("Generate LOD Meshes Options");
+    setOptionBoxHelpTag("GenerateLODMeshes");
+}
+
+proc string performLODGenerateMeshes_command()
+{
+    performLODGenerateMeshes_options(0);
+    int $levels = `optionVar -query LODGenerateMeshesNumLevels`;
+    string $cmd = "";
+    int $i;
+    for ($i = 1; $i <= $levels; $i++)
+        $cmd += ("doPerformPolyReduceArgList 3 { \"0\",\"0\",\"33.0\",\"0\",\"0\",\"0\",\"1\",\"" + $i
+            + "\",\"" + `optionVar -query LODGenerateMeshesCopySkinWeights` + "\",\"" + $levels + "\" };");
+    return $cmd;
+}
+
+proc performLODGenerateMeshes_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("generateLODMeshes");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true lodOptions`;
+    buildLODGenerateMeshesSettingsSection();
+    buildLODGenerateMeshesReductionSection($parent);
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Generate" -command ("performLODGenerateMeshesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performLODGenerateMeshesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performLODGenerateMeshesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Generate LOD Meshes Options");
+    setOptionBoxHelpTag("GenerateLODMeshes");
+    eval("performLODGenerateMeshesSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 generates, 1 opens the option box, 2 only returns the command.
+global proc string performLODGenerateMeshes(int $option)
+{
+    string $cmd = "";
+    switch ($option) {
+        case 0:
+            $cmd = `performLODGenerateMeshes_command`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            performLODGenerateMeshes_UI();
+            break;
+        default:
+            $cmd = `performLODGenerateMeshes_command`;
+            break;
+    }
+    return $cmd;
+}

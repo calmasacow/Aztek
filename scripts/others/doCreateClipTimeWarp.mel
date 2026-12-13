@@ -1,0 +1,27 @@
+// doCreateClipTimeWarp: puts a time warp curve on each named clip. The first clip's curve is keyed at 0 and 100 and the
+// other clips are connected to the same curve, so the clips share one warp.
+global proc doCreateClipTimeWarp(string $clips[], int $enableWarp)
+{
+    if (size($clips) == 0)
+        return;
+    string $curve = "";
+    for ($clip in $clips) {
+        string $connected[] = `listConnections ($clip + ".timeWarp")`;
+        if (size($connected) > 0) {
+            warning ("The clip " + $clip + " already has a time warp.");
+            continue;
+        }
+        catchQuiet(`setAttr -keyable true ($clip + ".timeWarpEnable")`);
+        catchQuiet(`setAttr -keyable true ($clip + ".timeWarp")`);
+        catchQuiet(`setAttr ($clip + ".timeWarpEnable") $enableWarp`);
+        if ($curve == "") {
+            catchQuiet(`setKeyframe -attribute timeWarp -time 0.0 -value 0.0 $clip`);
+            catchQuiet(`setKeyframe -attribute timeWarp -time 100.0 -value 100.0 $clip`);
+            string $made[] = `listConnections -source true -destination false -type "animCurve" ($clip + ".timeWarp")`;
+            if (size($made) > 0)
+                $curve = $made[0];
+        } else {
+            catchQuiet(`connectAttr ($curve + ".output") ($clip + ".timeWarp")`);
+        }
+    }
+}

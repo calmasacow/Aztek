@@ -1,0 +1,45 @@
+// illustratorFileOptions: the Illustrator import/export options, posted into the given scroll layout and
+// read back as "sc=<scale>;group=<0|1>".
+
+global proc int illustratorFileOptions(string $parent, string $action, string $initialOptions,
+	string $resultCallback)
+{
+	if ($action == "post") {
+		catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+		setParent $parent;
+		floatFieldGrp -label "Scale Factor" -value1 0 -precision 2 illustratorScaleFactorVal;
+		checkBoxGrp -label "Group" -label1 "" -value1 1 illustratorGroupVal;
+
+		string $options[];
+		tokenize $initialOptions ";" $options;
+		for ($option in $options) {
+			string $pair[];
+			tokenize $option "=" $pair;
+			if (size($pair) < 2)
+				continue;
+			if ($pair[0] == "sc")
+				floatFieldGrp -edit -value1 (float($pair[1])) illustratorScaleFactorVal;
+			else if ($pair[0] == "group") {
+				int $value = 1;
+				if ($pair[1] == "off") $value = 0;
+				else if ($pair[1] != "on") $value = int($pair[1]);
+				checkBoxGrp -edit -value1 $value illustratorGroupVal;
+			}
+		}
+		catchQuiet(`setUITemplate -popTemplate`);
+		return 1;
+	}
+	if ($action == "query") {
+		float $scale = 0;
+		if (`floatFieldGrp -exists illustratorScaleFactorVal`)
+			$scale = `floatFieldGrp -query -value1 illustratorScaleFactorVal`;
+		int $group = 1;
+		if (`checkBoxGrp -exists illustratorGroupVal`)
+			$group = `checkBoxGrp -query -value1 illustratorGroupVal`;
+		string $result = "sc=" + $scale + ";group=" + $group;
+		if (`exists $resultCallback`)
+			eval($resultCallback + " \"" + $result + "\"");
+		return 1;
+	}
+	return 0;
+}

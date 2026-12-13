@@ -1,0 +1,27 @@
+// polyCreateFacetValues: the Polygon Create Facet tool property values.
+
+global proc callPolyCreateFacetCtx(string $toolName)
+{
+	if (`exists polyAppendFacetCtx`)
+		catchQuiet(`setToolTo polyAppendFacetCtx`);
+	else if (`exists polyCreateFacetCtx`)
+		catchQuiet(`setToolTo polyCreateFacetCtx`);
+}
+
+global proc changeMaxPointsValueCreate(string $toolName)
+{
+	int $maxPoints = 32;
+	if (`intFieldGrp -exists polyCreateFacetMaxPoints`)
+		catchQuiet($maxPoints = `intFieldGrp -query -value1 polyCreateFacetMaxPoints`);
+	catchQuiet(`polyCreateFacetCtx -edit -maxPoints $maxPoints $toolName`);
+}
+
+global proc polyCreateFacetValues(string $toolName)
+{
+	int $maxPoints = 32;
+	catchQuiet($maxPoints = `polyCreateFacetCtx -query -maxPoints $toolName`);
+	if (`intFieldGrp -exists polyCreateFacetMaxPoints`)
+		intFieldGrp -edit -value1 $maxPoints polyCreateFacetMaxPoints;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "polyAppend.png", "Polygon Create Facet");
+}

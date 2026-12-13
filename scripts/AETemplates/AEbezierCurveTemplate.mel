@@ -1,0 +1,22 @@
+// AEbezierCurveTemplate: the Attribute Editor page of the AEbezierCurveTemplate node, built from the shared page helper.
+global proc AEbezierCurveTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	editorTemplate -addDynamicControl "lockLength";
+	AEtPanelOpen("NURBS Curve History", 0);
+	AEtRows({"minMaxValue", "spans", "form", "degree"});
+	editorTemplate -addComponents;
+	AEtPanelClose();
+	AEtPanelOpen("Component Display", 1);
+	editorTemplate -beginNoOptimize;
+	AEtRows({"dispCV", "dispHull", "dispGeometry"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtPanelOpen("Bezier Anchors", 1);
+	AEtRows({"anchorSmoothness", "anchorWeighting"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtHide({"controlPoints", "weights", "tweak", "relativeTweak"});
+	AEtHide({"dispEP", "inPlace", "header", "create", "cached", "controlPoints", "weights", "tweakSize", "minValue", "maxValue"});
+	AEtEndPage();
+}

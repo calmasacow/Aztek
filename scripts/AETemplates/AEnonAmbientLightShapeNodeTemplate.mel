@@ -1,0 +1,11 @@
+// AEnonAmbientLightShapeNodeTemplate: the decay and display sections of a light that is not an ambient light.
+
+global proc AEnonAmbientLightShapeNodeTemplate(string $nodeName)
+{
+	AEtPanelOpen("Decay", 1);
+	AEnonAmbientLightShapeNodeDecay($nodeName);
+	AEtPanelClose();
+	AEtPanelOpen("Display", 1);
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtPanelClose();
+}

@@ -1,0 +1,15 @@
+// ikSolverUnlocalize: the node type behind an IK solver display name.
+
+global proc string ikSolverUnlocalize(string $solver)
+{
+	switch ($solver) {
+	case "Single Chain Solver": return "ikSCsolver";
+	case "Rotate Plane Solver": return "ikRPsolver";
+	case "Spline Solver": return "ikSplineSolver";
+	case "Human IK Solver": return "hikSolver";
+	case "2-Bone Solver": return "ik2Bsolver";
+	case "Spring Solver": return "ikSpringSolver";
+	default: return $solver;
+	}
+	return $solver;
+}

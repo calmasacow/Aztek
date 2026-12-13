@@ -1,0 +1,93 @@
+// UV toolkit selection options: the selection style, soft selection and
+// symmetry switches.
+
+proc _uvTkSelectionDefaults(int $factory)
+{
+    optionVar -init $factory
+        -iv uvTkSelectionStyle 0
+        -iv uvTkSelectionComp 0
+        -iv uvTkSoftSelect 0
+        -fv uvTkSoftSelectDistance 0.1
+        -iv uvTkSymmetry 0
+        -iv uvTkSymmetryType 0;
+}
+
+global proc uvTkUpdateSelectionStyleInfo()
+{
+    if (`optionMenuGrp -exists uvTkSelectionStyleMenu`)
+        optionVar -iv uvTkSelectionStyle (`optionMenuGrp -q -value uvTkSelectionStyleMenu`);
+}
+
+global proc uvTkUpdateSelectionCompInfo()
+{
+    if (`checkBoxGrp -exists uvTkSelectionCompCheck`)
+        optionVar -iv uvTkSelectionComp (`checkBoxGrp -q -v1 uvTkSelectionCompCheck`);
+}
+
+global proc uvTkUpdateSoftSelInfo()
+{
+    if (`checkBoxGrp -exists uvTkSoftSelectCheck`)
+        optionVar -iv uvTkSoftSelect (`checkBoxGrp -q -v1 uvTkSoftSelectCheck`);
+    if (`floatFieldGrp -exists uvTkSoftSelectDistanceField`)
+        optionVar -fv uvTkSoftSelectDistance (`floatFieldGrp -q -value1 uvTkSoftSelectDistanceField`);
+}
+
+global proc uvTkUpdateSymmetryField()
+{
+    if (`checkBoxGrp -exists uvTkSymmetryCheck`)
+        optionVar -iv uvTkSymmetry (`checkBoxGrp -q -v1 uvTkSymmetryCheck`);
+}
+
+global proc uvTkToggleSymmetrySet(string $type)
+{
+    optionVar -iv uvTkSymmetry (`optionVar -q uvTkSymmetry` == 0);
+    if (`checkBoxGrp -exists uvTkSymmetryCheck`)
+        checkBoxGrp -edit -value1 (`optionVar -q uvTkSymmetry`) uvTkSymmetryCheck;
+}
+
+global proc uvTkToggleSymmetryMenu()
+{
+    uvTkToggleSymmetrySet("selection");
+}
+
+global proc uvTkBuildSymmetryMenu(string $theMenu)
+{
+    setParent -menu $theMenu;
+    menuItem -label "Off" -command "uvTkToggleSymmetrySet \"off\"";
+    menuItem -label "On" -command "uvTkToggleSymmetrySet \"on\"";
+    menuItem -label "Object" -command "uvTkToggleSymmetrySet \"object\"";
+    setParent ..;
+}
+
+global proc uvTkResetSelectionOptions()
+{
+    _uvTkSelectionDefaults(1);
+}
+
+global proc string uvTkBuildSelectionOptions(string $parentForm)
+{
+    _uvTkSelectionDefaults(0);
+    setParent $parentForm;
+    string $column = "uvTkSelectionOptionsColumn";
+    if (`columnLayout -exists $column`)
+        deleteUI $column;
+    columnLayout $column;
+        optionMenuGrp -label "Selection Style" -changeCommand "uvTkUpdateSelectionStyleInfo"
+            uvTkSelectionStyleMenu;
+            menuItem -label "Marquee";
+            menuItem -label "Drag";
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Component"
+            -value1 (`optionVar -q uvTkSelectionComp`)
+            -changeCommand "uvTkUpdateSelectionCompInfo" uvTkSelectionCompCheck;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Soft Select"
+            -value1 (`optionVar -q uvTkSoftSelect`)
+            -changeCommand "uvTkUpdateSoftSelInfo" uvTkSoftSelectCheck;
+        floatFieldGrp -numberOfFields 1 -label "Distance"
+            -value1 (`optionVar -q uvTkSoftSelectDistance`)
+            -changeCommand "uvTkUpdateSoftSelInfo" uvTkSoftSelectDistanceField;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Symmetry"
+            -value1 (`optionVar -q uvTkSymmetry`)
+            -changeCommand "uvTkUpdateSymmetryField" uvTkSymmetryCheck;
+    setParent ..;
+    return $column;
+}

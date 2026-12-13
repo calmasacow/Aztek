@@ -1,0 +1,23 @@
+// removeMenuItems: deletes the menu items strictly between two named items of the current menu.
+
+global proc removeMenuItems(string $after, string $upTo)
+{
+	string $parent = `setParent -query -menu`;
+	string $items[] = `menu -query -itemArray $parent`;
+	int $first = -1;
+	for ($i = 0; $i < size($items); $i++)
+		if ($items[$i] == $after) {
+			$first = $i;
+			break;
+		}
+	if ($first < 0)
+		return;
+	int $last = size($items);
+	for ($i = $first + 1; $i < size($items); $i++)
+		if ($items[$i] == $upTo) {
+			$last = $i;
+			break;
+		}
+	for ($i = $first + 1; $i < $last; $i++)
+		catchQuiet(`deleteUI -menuItem $items[$i]`);
+}

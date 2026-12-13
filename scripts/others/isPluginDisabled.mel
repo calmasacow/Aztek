@@ -1,0 +1,15 @@
+// Whether a plug-in file has been disabled for this session.
+
+proc string getPluginName(string $fileName)
+{
+    return `match("^[^.]*", $fileName)`;
+}
+
+global proc int isPluginDisabled(string $fileName)
+{
+    string $disabled[] = {};
+    if (`optionVar -exists disabledPlugins`)
+        $disabled = `optionVar -q disabledPlugins`;
+    string $name = getPluginName($fileName);
+    return stringArrayContains($name, $disabled);
+}

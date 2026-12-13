@@ -1,0 +1,10 @@
+// performRemoveDynamicConstraint: remove the dynamic constraint in the given scope.
+global proc string performRemoveDynamicConstraint(int $flag, string $scope)
+{
+    string $cmd = "removeDynamicConstraint \"" + $scope + "\"";
+    if ($flag == 0) {
+        if (`exists "removeDynamicConstraint"`) catchQuiet(`evalEcho($cmd)`);
+        else warning "No dynamic constraint is available to remove.";
+    }
+    return $cmd;
+}

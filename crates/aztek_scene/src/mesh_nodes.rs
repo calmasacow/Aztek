@@ -1561,6 +1561,15 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(FlagDef::new("caching", "cch", T::Bool, Value::Null, "Accepted."))
             .flag(FlagDef::new("nodeState", "nds", T::Int, Value::Null, "Accepted."))
             .flag(FlagDef::new("constructionHistory", "ch", T::Bool, Value::Null, "False: no generator node, as generator=False."));
+        if p.ty == "polyDisc" {
+            cmd = cmd.flag(FlagDef::new(
+                "allSelected",
+                "all",
+                T::Bool,
+                Value::Null,
+                "The Polygon Disc option box passes it; the disc is made either way.",
+            ));
+        }
         for a in &p.attrs {
             if a.ty == PlugType::Enum {
                 let def = a.enum_names[a.default_value.as_int() as usize].clone();

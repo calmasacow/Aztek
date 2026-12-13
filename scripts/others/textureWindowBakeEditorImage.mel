@@ -1,0 +1,6 @@
+// textureWindowBakeEditorImage: refresh the UV editor image from the bake.
+global proc textureWindowBakeEditorImage()
+{
+    string $panels[] = `getPanel -sty polyTexturePlacementPanel`;
+    if (size($panels) > 0) catchQuiet(`textureWindow -e -frb 1 $panels[0]`);
+}

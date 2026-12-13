@@ -1,0 +1,28 @@
+// particleToPoly: replace each selected nParticle with a mesh sampling its output.
+global proc particleToPoly()
+{
+    string $particles[] = `ls -sl -dag -type nParticle`;
+    if (size($particles) == 0) {
+        warning "Select an nParticle object to convert.";
+        return;
+    }
+    string $made[];
+    for ($p in $particles) {
+        int $intermediate = 0;
+        catchQuiet($intermediate = `getAttr ($p + ".intermediateObject")`);
+        if (size($particles) > 1 && $intermediate) continue;
+        if (!`exists "createMeshNode"`) continue;
+        string $shape = `createMeshNode`;
+        catchQuiet(`connectAttr ($p + ".outMesh") ($shape + ".inMesh")`);
+        string $parents[] = `listRelatives -parent $shape`;
+        string $node = $shape;
+        if (size($parents) > 0) {
+            $node = $parents[0];
+            select -r $node;
+            catchQuiet(`sets -e -forceElement initialShadingGroup`);
+        }
+        catchQuiet(`setAttr ($p + ".intermediateObject") true`);
+        $made[size($made)] = $node;
+    }
+    if (size($made) > 0) select -r $made;
+}

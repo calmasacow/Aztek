@@ -1,0 +1,163 @@
+// createComponentNConstraint: makes a dynamic constraint over the selected nCloth mesh and its component pairs. The
+// history search and the component indices are read from the scene; a scene without the nCloth system keeps the
+// choice in option variables.
+
+proc int ccncFreeIndex(string $nucleus)
+{
+	int $index = 0;
+	string $attribute = $nucleus + ".inputStart";
+	int $count = 0;
+	catchQuiet($count = `getAttr -size $attribute`);
+	for ($index = 0; $index < $count; $index++) {
+		string $input = $attribute + "[" + $index + "]";
+		string $source = "";
+		catchQuiet($source = `connectionInfo -sourceFromDestination $input`);
+		if ($source == "")
+			break;
+	}
+	return $index;
+}
+
+proc ccncSetIndices(string $mesh, string $component1, string $component2, int $doEdgeLinks, int $doCrossLinks, int $singleEdge, int $doBend)
+{
+	string $selected[] = `ls -selection -flatten`;
+	int $doComponents = 0;
+	if (size($selected) > 0) {
+		string $parts[];
+		tokenize $selected[0] "." $parts;
+		$doComponents = (size($parts) > 1);
+	}
+	string $c1 = $component1 + ".componentIndices";
+	string $c2 = $component2 + ".componentIndices";
+	int $index = 0;
+	if ($doEdgeLinks) {
+		string $edges[];
+		if ($singleEdge == 0) {
+			if ($doComponents) {
+				if (`exists ConvertSelectionToEdges`)
+					ConvertSelectionToEdges;
+				catchQuiet($edges = `polyInfo -edgeVertex`);
+			} else {
+				catchQuiet($edges = `polyInfo -edgeVertex $mesh`);
+			}
+			string $bits[];
+			for ($edge in $edges) {
+				tokenize $edge ":" $bits;
+				if (size($bits) < 2)
+					continue;
+				catchQuiet(`setAttr ($c1 + "[" + $index + "]") $bits[1]`);
+				if (!$doBend && size($bits) > 2)
+					catchQuiet(`setAttr ($c2 + "[" + $index + "]") $bits[2]`);
+				$index++;
+			}
+		} else {
+			string $faces[];
+			if ($doComponents) {
+				if (`exists ConvertSelectionToFaces`)
+					ConvertSelectionToFaces;
+				catchQuiet($faces = `polyInfo -faceVertex`);
+			} else {
+				catchQuiet($faces = `polyInfo -faceVertex $mesh`);
+			}
+			string $bits[];
+			for ($face in $faces) {
+				tokenize $face " " $bits;
+				int $vertices = size($bits) - 2;
+				if ($singleEdge <= $vertices && $vertices >= 0)
+					catchQuiet(`setAttr ($c1 + "[" + $index + "]") $bits[1 + $singleEdge]`);
+				$index++;
+			}
+		}
+	}
+	if ($doCrossLinks && !$doBend) {
+		string $faces[];
+		if ($doComponents) {
+			if ($doEdgeLinks && size($selected) > 0)
+				select -replace $selected;
+			if (`exists ConvertSelectionToFaces`)
+				ConvertSelectionToFaces;
+			catchQuiet($faces = `polyInfo -faceVertex`);
+		} else {
+			catchQuiet($faces = `polyInfo -faceVertex $mesh`);
+		}
+		string $bits[];
+		for ($face in $faces) {
+			tokenize $face " " $bits;
+			int $count = size($bits) - 2;
+			int $j;
+			int $k;
+			for ($j = 0; $j < $count - 1; $j++) {
+				if ($singleEdge != 0 && $singleEdge != $j + 1)
+					continue;
+				int $limit = $count;
+				if ($j == 0)
+					$limit--;
+				for ($k = $j + 2; $k < $limit; $k++) {
+					catchQuiet(`setAttr ($c1 + "[" + $index + "]") $bits[$j + 2]`);
+					catchQuiet(`setAttr ($c2 + "[" + $index + "]") $bits[$k + 2]`);
+					$index++;
+				}
+			}
+		}
+	}
+	optionVar -intValue createComponentNConstraintPairs $index;
+}
+
+global proc createComponentNConstraint(int $doEdgeLinks, int $doCrossLinks, int $singleEdge, int $doBend)
+{
+	string $meshes[] = `ls -selection -ni -o -dag -type mesh`;
+	if (size($meshes) != 1) {
+		warning "Select one mesh deformed by an nCloth history.";
+		optionVar -intValue createComponentNConstraintRequest 1;
+		return;
+	}
+	string $cloth = "";
+	catchQuiet($cloth = `findTypeInHistory $meshes[0] "nCloth" 1 1`);
+	if ($cloth == "") {
+		warning "Select one mesh deformed by an nCloth history.";
+		optionVar -intValue createComponentNConstraintRequest 1;
+		return;
+	}
+	string $nuclei[] = `listConnections -shapes true -type nucleus $cloth`;
+	if (size($nuclei) == 0)
+		return;
+	string $nucleus = $nuclei[0];
+	int $free = ccncFreeIndex($nucleus);
+	string $constraint = "";
+	string $component1 = "";
+	string $component2 = "";
+	catchQuiet($constraint = `createNode dynamicConstraint`);
+	catchQuiet($component1 = `createNode nComponent`);
+	if (!$doBend)
+		catchQuiet($component2 = `createNode nComponent`);
+	if ($constraint == "" || $component1 == "") {
+		optionVar -intValue createComponentNConstraintRequest 1;
+		return;
+	}
+	int $type = $doBend ? 3 : 2;
+	if ($doBend) {
+		$doCrossLinks = 0;
+		$doEdgeLinks = 1;
+		catchQuiet(`setAttr ($constraint + ".bend") 1`);
+		catchQuiet(`setAttr ($constraint + ".bendStrength") 20`);
+		catchQuiet(`setAttr ($constraint + ".strength") 0`);
+		catchQuiet(`setAttr ($constraint + ".tangentStrength") 0`);
+	}
+	catchQuiet(`setAttr ($component1 + ".componentType") $type`);
+	if ($component2 != "")
+		catchQuiet(`setAttr ($component2 + ".componentType") $type`);
+	select -replace $meshes[0];
+	ccncSetIndices($meshes[0], $component1, $component2, $doEdgeLinks, $doCrossLinks, $singleEdge, $doBend);
+	catchQuiet(`connectAttr ($cloth + ".nucleusId") ($component1 + ".objectId")`);
+	catchQuiet(`connectAttr ($component1 + ".outComponent") ($constraint + ".componentIds[0]")`);
+	if ($doBend) {
+		catchQuiet(`connectAttr ($component1 + ".outComponent") ($constraint + ".componentIds[1]")`);
+	} else {
+		catchQuiet(`connectAttr ($cloth + ".nucleusId") ($component2 + ".objectId")`);
+		catchQuiet(`connectAttr ($component2 + ".outComponent") ($constraint + ".componentIds[1]")`);
+	}
+	catchQuiet(`connectAttr "time1.outTime" ($constraint + ".currentTime")`);
+	catchQuiet(`connectAttr -force ($constraint + ".evalStart[0]") ($nucleus + ".inputStart[" + $free + "]")`);
+	catchQuiet(`connectAttr -force ($constraint + ".evalCurrent[0]") ($nucleus + ".inputCurrent[" + $free + "]")`);
+	select -replace $constraint;
+}

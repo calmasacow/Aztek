@@ -1,0 +1,53 @@
+// ModEditCurvesMenu: the menu entries for this part of the interface.
+
+global proc ModEditCurvesMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	azMenuCommandItem("DuplicateCurve", "ModEditCurvesMenuItem1");
+	azMenuCommandItem("DuplicateCurveOptions", "ModEditCurvesMenuItem2");
+	azMenuCommandItem("AttachCurve", "ModEditCurvesMenuItem3");
+	azMenuCommandItem("AttachCurveOptions", "ModEditCurvesMenuItem4");
+	azMenuCommandItem("DetachCurve", "ModEditCurvesMenuItem5");
+	azMenuCommandItem("DetachCurveOptions", "ModEditCurvesMenuItem6");
+	azMenuCommandItem("AlignCurve", "ModEditCurvesMenuItem7");
+	azMenuCommandItem("AlignCurveOptions", "ModEditCurvesMenuItem8");
+	azMenuCommandItem("OpenCloseCurve", "ModEditCurvesMenuItem9");
+	azMenuCommandItem("OpenCloseCurveOptions", "ModEditCurvesMenuItem10");
+	azMenuCommandItem("moveNurbsCurveSeam", "ModEditCurvesMenuItem11");
+	azMenuCommandItem("CutCurve", "ModEditCurvesMenuItem12");
+	azMenuCommandItem("CutCurveOptions", "ModEditCurvesMenuItem13");
+	azMenuCommandItem("IntersectCurve", "ModEditCurvesMenuItem14");
+	azMenuCommandItem("IntersectCurveOptions", "ModEditCurvesMenuItem15");
+	azMenuCommandItem("CurveFillet", "ModEditCurvesMenuItem16");
+	azMenuCommandItem("CurveFilletOptions", "ModEditCurvesMenuItem17");
+	azMenuCommandItem("InsertKnot", "ModEditCurvesMenuItem18");
+	azMenuCommandItem("InsertKnotOptions", "ModEditCurvesMenuItem19");
+	azMenuCommandItem("ExtendCurve", "ModEditCurvesMenuItem20");
+	azMenuCommandItem("ExtendCurveOptions", "ModEditCurvesMenuItem21");
+	azMenuCommandItem("ExtendCurveOnSurface", "ModEditCurvesMenuItem22");
+	azMenuCommandItem("ExtendCurveOnSurfaceOptions", "ModEditCurvesMenuItem23");
+	azMenuCommandItem("OffsetCurve", "ModEditCurvesMenuItem24");
+	azMenuCommandItem("OffsetCurveOptions", "ModEditCurvesMenuItem25");
+	azMenuCommandItem("OffsetCurveOnSurface", "ModEditCurvesMenuItem26");
+	azMenuCommandItem("OffsetCurveOnSurfaceOptions", "ModEditCurvesMenuItem27");
+	azMenuCommandItem("ReverseCurve", "ModEditCurvesMenuItem28");
+	azMenuCommandItem("ReverseCurveOptions", "ModEditCurvesMenuItem29");
+	azMenuCommandItem("RebuildCurve", "ModEditCurvesMenuItem30");
+	azMenuCommandItem("RebuildCurveOptions", "ModEditCurvesMenuItem31");
+	azMenuCommandItem("FitBSpline", "ModEditCurvesMenuItem32");
+	azMenuCommandItem("FitBSplineOptions", "ModEditCurvesMenuItem33");
+	azMenuCommandItem("SmoothCurve", "ModEditCurvesMenuItem34");
+	azMenuCommandItem("SmoothCurveOptions", "ModEditCurvesMenuItem35");
+	azMenuCommandItem("CVHardness", "ModEditCurvesMenuItem36");
+	azMenuCommandItem("CVHardnessOptions", "ModEditCurvesMenuItem37");
+	azMenuCommandItem("AddPointsTool", "ModEditCurvesMenuItem38");
+	azMenuCommandItem("CurveEditTool", "ModEditCurvesMenuItem39");
+	azMenuCommandItem("ProjectTangent", "ModEditCurvesMenuItem40");
+	azMenuCommandItem("ProjectTangentOptions", "ModEditCurvesMenuItem41");
+	azMenuCommandItem("SelectCurveCVsAll", "ModEditCurvesMenuItem42");
+	azMenuCommandItem("SelectCurveCVsFirst", "ModEditCurvesMenuItem43");
+	azMenuCommandItem("SelectCurveCVsLast", "ModEditCurvesMenuItem44");
+	azMenuCommandItem("ClusterCurve", "ModEditCurvesMenuItem45");
+}

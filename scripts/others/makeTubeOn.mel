@@ -1,0 +1,22 @@
+// Turn the default brush into a straight tube.
+
+global proc makeTubeOn()
+{
+    string $brush = `getDefaultBrush`;
+    if (!`objExists $brush`)
+        return;
+    setAttr ($brush + ".tubes") 1;
+    setAttr ($brush + ".startTubes") 1;
+    setAttr ($brush + ".tubesPerStep") 0;
+    setAttr ($brush + ".segments") 500;
+    setAttr ($brush + ".elevationMin") 0;
+    setAttr ($brush + ".elevationMax") 0;
+    setAttr ($brush + ".azimuthMin") 0;
+    setAttr ($brush + ".azimuthMax") 0;
+    setAttr ($brush + ".tubeCompletion") 0;
+    setAttr ($brush + ".branches") 0;
+    setAttr ($brush + ".twigs") 0;
+    setAttr ($brush + ".leaves") 0;
+    setAttr ($brush + ".flowers") 0;
+    setAttr ($brush + ".pathFollow") 1.0;
+}

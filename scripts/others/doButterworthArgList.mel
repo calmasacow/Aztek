@@ -1,0 +1,62 @@
+// doButterworthArgList: filters the selected animation curves with a Butterworth filter, for the graph editor's list or
+// the selected keys, over the time range and with the key types the option box asks to keep.
+global proc int doButterworthArgList(string $version, string $args[])
+{
+    if (size($args) < 16) {
+        error "doButterworthArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    float $cutoff = $args[2];
+    float $sampling = $args[3];
+    int $keepOnFrame = $args[4];
+    string $connection = $args[14];
+    string $options = $args[15];
+    string $cmd = "filterCurve -filter butterworth ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    if ($whichRange == 4) {
+        $cmd += "-selectedKeys ";
+    } else if ($whichRange > 1) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        if ($whichRange > 2 && $timeRange != "") {
+            string $times[];
+            if (`tokenize $timeRange ":" $times` >= 2) {
+                $start = $times[0];
+                $end = $times[1];
+            }
+        }
+        $cmd += "-startTime " + $start + " -endTime " + $end + " ";
+    }
+    $cmd += "-cutoffFrequency " + $cutoff + " -samplingRate " + $sampling + " ";
+    if ($keepOnFrame)
+        $cmd += "-keepKeysOnFrame ";
+    string $tangents[] = {"fixed", "linear", "flat", "smooth", "step", "clamped", "plateau", "stepNext", "auto"};
+    for ($i = 0; $i < size($tangents); $i++) {
+        if ($args[5 + $i])
+            $cmd += "-preserveKeyTangent \"" + $tangents[$i] + "\" ";
+    }
+    if (`exists expandSelectionConnection`) {
+        string $members = "";
+        catchQuiet($members = expandSelectionConnection($realConnection));
+        if ($members != "" && $members != "{}")
+            $cmd += $members;
+    }
+    if ($whichRange != 4) {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $cmd += " " + stringArrayToString($selected, " ");
+    }
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

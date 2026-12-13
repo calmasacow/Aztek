@@ -1,0 +1,28 @@
+// convertPost2014ClothInputAttract: converts a cloth's input mesh attract to the post-2014 scale, which folds in the
+// nucleus sub-steps and the attract method.
+
+global proc convertPost2014ClothInputAttract(string $nObj)
+{
+	if (`nodeType $nObj` != "nCloth")
+		return;
+	float $attract = 0.0;
+	catchQuiet($attract = `getAttr ($nObj + ".inputMeshAttract")`);
+	if ($attract == 0.0)
+		return;
+	string $sources[] = `listConnections -type nucleus ($nObj + ".startState")`;
+	if (size($sources) == 0)
+		return;
+	float $subSteps = 1.0;
+	catchQuiet($subSteps = `getAttr ($sources[0] + ".subSteps")`);
+	float $power = 5.0;
+	float $factor = 0.5;
+	int $method = 0;
+	catchQuiet($method = `getAttr ($nObj + ".inputAttractMethod")`);
+	if ($method != 0) {
+		$power = 3.0;
+		$factor = 0.75;
+	}
+	float $inner = pow($attract, $power) * $subSteps * $subSteps;
+	float $new = $factor * pow($inner, 1.0 / 3.0);
+	catchQuiet(`setAttr ($nObj + ".inputMeshAttract") $new`);
+}

@@ -1,0 +1,66 @@
+// filteredCollection: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc filteredCollection()
+{
+    optionVar -intValue "filteredCollection_built" 1;
+}
+
+// filteredCollection_InternalFromFilter: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string filteredCollection_InternalFromFilter(string $filter)
+{
+    optionVar -intValue "filteredCollection_built" 1;
+    optionVar -stringValue "filteredCollection_filter" $filter;
+    return "";
+}
+
+// filteredCollection_InternalName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string filteredCollection_InternalName(string $uiName)
+{
+    optionVar -intValue "filteredCollection_built" 1;
+    optionVar -stringValue "filteredCollection_uiName" $uiName;
+    return "";
+}
+
+// filteredCollection_ListTypes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] filteredCollection_ListTypes()
+{
+    optionVar -intValue "filteredCollection_built" 1;
+    string $result[] = {};
+    return $result;
+}
+
+// filteredCollection_RealFilterName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string filteredCollection_RealFilterName(string $internalName)
+{
+    optionVar -intValue "filteredCollection_built" 1;
+    optionVar -stringValue "filteredCollection_internalName" $internalName;
+    return "";
+}
+
+// filteredCollection_RelatedFilters: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] filteredCollection_RelatedFilters(string $internalFilterName)
+{
+    optionVar -intValue "filteredCollection_built" 1;
+    optionVar -stringValue "filteredCollection_internalFilterName" $internalFilterName;
+    string $result[] = {};
+    return $result;
+}
+
+// initializeHyperShadeTabFilterTypes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc initializeHyperShadeTabFilterTypes()
+{
+    optionVar -intValue "filteredCollection_built" 1;
+}

@@ -1,0 +1,14 @@
+// connectToExistingWindow: asks for an existing node or node.attribute with a prompt dialog and gives the text, or
+// the empty string when cancelled.
+
+global proc string connectToExistingWindow()
+{
+	string $cancel = "Cancel";
+	string $dialog = `promptDialog -title "Connect to Existing"
+		-message "Name an existing node or node.attribute."
+		-button "OK" -button $cancel -cancelButton $cancel -dismissString ""`;
+	string $answer = `promptDialog -query`;
+	if ($answer == $cancel)
+		return "";
+	return $answer;
+}

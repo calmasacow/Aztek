@@ -1,0 +1,52 @@
+// performClosestPointOn: the Closest Point On option box, its callbacks and its action.
+
+proc closestPointOnSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Closest Point On" -intValue closestPointOnAllSelected 1;
+}
+
+proc string closestPointOnOptions()
+{
+	return " -allSelected " + (`optionVar -query closestPointOnAllSelected`);
+}
+
+proc string closestPointOnHelp()
+{
+	return "Closest Point On";
+}
+
+proc string closestPointOnAssembleCmd()
+{
+	return "closestPointOn" + closestPointOnOptions();
+}
+
+global proc closestPointOnSetup(string $parent, int $forceFactorySettings)
+{
+	closestPointOnSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true closestPointOnLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query closestPointOnAllSelected` closestPointOnAllCB;
+	setParent ..;
+}
+
+global proc closestPointOnCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists closestPointOnAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 closestPointOnAllCB`);
+		optionVar -intValue closestPointOnAllSelected $all;
+	}
+}
+
+global proc string performClosestPointOn(int $action)
+{
+	closestPointOnSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = closestPointOnAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return closestPointOnOptions();
+}

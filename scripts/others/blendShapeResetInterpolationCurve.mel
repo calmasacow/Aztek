@@ -1,0 +1,17 @@
+// Reset an in-between interpolation curve to linear weights.
+
+global proc blendShapeResetInterpolationCurve(string $bsName, int $targetIndex, float $ibWeight)
+{
+    string $attr = $bsName + ".inputTarget[0].inputTargetItem["
+        + int($ibWeight * 1000) + "]";
+    if (!`objExists $attr`)
+        return;
+    string $curve = `connectionInfo -sourceFromDestination $attr`;
+    if ($curve != "")
+    {
+        string $parts[];
+        `tokenize $curve "." $parts`;
+        if (size($parts) > 0 && `objExists $parts[0]`)
+            delete $parts[0];
+    }
+}

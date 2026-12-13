@@ -163,3 +163,22 @@ fn batch_check() {
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();
     assert_eq!(aztek_host::batch_run(&args), 0);
 }
+
+#[test]
+fn the_auto_add_job_watches_a_live_isolated_view() {
+    let mut c = Core::new();
+    ok(&mut c, "source createModelPanelMenu;");
+    ok(&mut c, "global int $gIsolateSelectAutoAddScriptJob; $gIsolateSelectAutoAddScriptJob = -1;");
+    ok(&mut c, "setIsolateSelectAutoAdd(\"modelPanel4\", 1); modelEditor -e -viewSelected true modelPanel4;");
+    ok(&mut c, "updateIsolateSelectAutoAddScriptJob();");
+    let job = ok(&mut c, "global int $gIsolateSelectAutoAddScriptJob; $gIsolateSelectAutoAddScriptJob;");
+    assert!(job.as_i64().unwrap() > 0, "the job is created with a live isolated view: {job:?}");
+
+    ok(&mut c, "polyCube -n cmpLive; select -r cmpLive;");
+    ok(&mut c, "isolateSelectAddObject(\"cmpLive\"); isolateSelectAutoAddCallback();");
+    assert_eq!(ok(&mut c, "modelEditor -q -viewSelected modelPanel4;"), json!(true));
+
+    ok(&mut c, "setIsolateSelectAutoAdd(\"modelPanel4\", 0); updateIsolateSelectAutoAddScriptJob();");
+    let job = ok(&mut c, "global int $gIsolateSelectAutoAddScriptJob; $gIsolateSelectAutoAddScriptJob;");
+    assert!(job.as_i64().unwrap() < 0, "the job is gone once no view wants it: {job:?}");
+}

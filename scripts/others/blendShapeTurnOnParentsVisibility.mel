@@ -1,0 +1,95 @@
+// blendShapeTurnOnParentsVisibility: make a target or group in the Shape Editor visible by turning on the parent
+// directories that hide it, and report how many parents were off.
+
+proc int bsVisHas(string $attr)
+{
+	int $value = -999;
+	catchQuiet($value = `getAttr $attr`);
+	return $value != -999;
+}
+
+proc int bsVisGet(string $attr, int $fallback)
+{
+	int $value = -999;
+	catchQuiet($value = `getAttr $attr`);
+	if ($value == -999)
+		return $fallback;
+	return $value;
+}
+
+proc string bsVisSet(string $attr, int $value)
+{
+	catchQuiet(`setAttr $attr $value`);
+	return $attr;
+}
+
+global proc int turnOnParentsForSingleAttr(string $attr)
+{
+	int $count = 0;
+	// The leaf name may carry an index, so look before the first bracket.
+	string $attrParts[];
+	tokenize($attr, "[", $attrParts);
+	string $attrName = (size($attrParts) > 0) ? $attrParts[0] : $attr;
+	if (endsWith($attrName, "inbetweenVisibility"))
+		return $count;
+
+	string $parentVisibility;
+	if (endsWith($attrName, "directoryVisibility"))
+		$parentVisibility = substituteAllString($attr, "].directoryVisibility", "].directoryParentVisibility");
+	else
+		$parentVisibility = substituteAllString($attr, ".targetVisibility[", ".targetParentVisibility[");
+	if (bsVisGet($parentVisibility, 1))
+		return $count;
+
+	// This build has no computed parent-visibility attributes, so the parent is switched on directly.
+	bsVisSet($parentVisibility, 1);
+	$count = 1;
+
+	string $buffer[];
+	tokenize($attr, ".", $buffer);
+	string $bsdName = $buffer[0];
+	string $visibilityAttr = "";
+
+	if (endsWith($bsdName, "shapeEditorManager")) {
+		string $parentIndexAttr = substituteAllString($attr, "].directoryVisibility", "].parentIndex");
+		int $parentIndex = bsVisGet($parentIndexAttr, -1);
+		if ($parentIndex >= 0)
+			$visibilityAttr = $bsdName + ".blendShapeDirectory[" + $parentIndex + "].directoryVisibility";
+		if ($parentIndex < 0 || $visibilityAttr == $attr)
+			return $count;
+	} else if (endsWith($attrName, "directoryVisibility")) {
+		string $parentIndexAttr = substituteAllString($attr, "].directoryVisibility", "].parentIndex");
+		int $parentIndex = bsVisGet($parentIndexAttr, -1);
+		if ($parentIndex >= 0)
+			$visibilityAttr = $bsdName + ".targetDirectory[" + $parentIndex + "].directoryVisibility";
+		if ($parentIndex < 0 || $visibilityAttr == $attr) {
+			$parentIndexAttr = $bsdName + ".midLayerParent";
+			$parentIndex = bsVisGet($parentIndexAttr, -1);
+			string $manager[];
+			catchQuiet($manager = `listConnections -source false -destination true $parentIndexAttr`);
+			if ($parentIndex < 0)
+				$parentIndex = 0;
+			if (size($manager) > 0)
+				$visibilityAttr = $manager[0] + ".blendShapeDirectory[" + $parentIndex + "].directoryVisibility";
+		}
+	} else {
+		string $parentIndexAttr = substituteAllString($attr, ".targetVisibility[", ".parentDirectory[");
+		int $parentIndex = bsVisGet($parentIndexAttr, -1);
+		if ($parentIndex < 0)
+			$parentIndex = 0;
+		$visibilityAttr = $bsdName + ".targetDirectory[" + $parentIndex + "].directoryVisibility";
+	}
+
+	if ($visibilityAttr == "" || $visibilityAttr == $attr || !bsVisHas($visibilityAttr))
+		return $count;
+	$count += turnOnParentsForSingleAttr($visibilityAttr);
+	return $count;
+}
+
+global proc int blendShapeTurnOnParentsVisibility(string $visibilityAttrs[])
+{
+	int $count = 0;
+	for ($attr in $visibilityAttrs)
+		$count += turnOnParentsForSingleAttr($attr);
+	return $count;
+}

@@ -1,0 +1,15 @@
+// AEeulerToQuatTemplate: Attribute Editor page.
+global proc AEeulerToQuatTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Input Output Properties" -collapse false;
+string $controls1[] = {"inputRotate", "inputRotateOrder"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -addSeparator;
+editorTemplate -addControl "outputQuat";
+editorTemplate -endLayout;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

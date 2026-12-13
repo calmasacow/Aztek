@@ -1,0 +1,13 @@
+// AEsoftModHandleTemplate: Attribute Editor page.
+global proc AEsoftModHandleTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -addControl "origin";
+editorTemplate -beginLayout "Weighted Node";
+editorTemplate -callCustom "AEsoftModHandleWtNodeNew" "AEsoftModHandleWtNodeReplace" "weightedNode";
+editorTemplate -endLayout;
+editorTemplate -suppress "softModTransforms";
+if (`exists AEshapeTemplate`) AEshapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

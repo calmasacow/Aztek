@@ -1,0 +1,17 @@
+// trimValues: fills the Trim tool property sheet from its context.
+
+global proc trimValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|trim")`);
+	if (`exists commonModellingValues`)
+		catchQuiet(`commonModellingValues($toolName, "trimCtx")`);
+	if (`exists optionalCommonModellingValues`)
+		catchQuiet(`optionalCommonModellingValues($toolName, "trimCtx", "noOutputPolygons", "originals")`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "trim.png", "TrimTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("trim");
+}

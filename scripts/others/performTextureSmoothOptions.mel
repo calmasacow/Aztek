@@ -1,0 +1,92 @@
+// performTextureSmoothOptions: the UV Smooth tool options. The space and pin-border choices are kept in optionVars and
+// pushed to the texSmoothContext. Aztek's context is not registered yet, so the command is kept for the caller.
+
+proc performTextureSmoothOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Texture Smooth"
+        -iv txSmoothSpace 0 -iv txSmoothPinBorder 0;
+}
+
+global proc txSmoothToolCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue txSmoothSpace (`radioButtonGrp -query -select txSmoothSpaceRadio` - 1);
+    optionVar -intValue txSmoothPinBorder `checkBoxGrp -query -value1 txSmoothPinBorderCheck`;
+    if ($doIt)
+        txSmoothToolRefresh($parent);
+}
+
+global proc txSmoothToolRefresh(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists texSmoothSuperContext`)
+        setToolTo texSmoothSuperContext;
+    string $cmd = "texSmoothContext -edit -space " + `optionVar -query txSmoothSpace`
+        + " -pb " + `optionVar -query txSmoothPinBorder` + " texSmoothCtx";
+    optionVar -stringValue texSmoothLastCommand $cmd;
+    if (`exists texSmoothContext`)
+        catchQuiet(eval($cmd));
+}
+
+global proc txSmoothToolSetup(string $parent, int $doIt)
+{
+    performTextureSmoothOptions_options($doIt);
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists txSmoothSpaceRadio`)
+        radioButtonGrp -edit -select (`optionVar -query txSmoothSpace` + 1) txSmoothSpaceRadio;
+    if (`checkBoxGrp -exists txSmoothPinBorderCheck`)
+        checkBoxGrp -edit -value1 `optionVar -query txSmoothPinBorder` txSmoothPinBorderCheck;
+}
+
+proc string performTextureSmoothOptions_command()
+{
+    return "texSmoothContext -edit -space " + `optionVar -query txSmoothSpace`
+        + " -pb " + `optionVar -query txSmoothPinBorder` + " texSmoothCtx";
+}
+
+proc performTextureSmoothOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("texSmoothContext");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true txSmoothOptions`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Space" -labelArray2 "UV" "3D" txSmoothSpaceRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin border" txSmoothPinBorderCheck;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("txSmoothToolCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("txSmoothToolCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("txSmoothToolSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Texture Smooth Options");
+    setOptionBoxHelpTag("TextureSmooth");
+    eval("txSmoothToolSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies the tool settings, 1 opens the option box, 2 only returns the command.
+global proc string performTextureSmoothOptions(int $action)
+{
+    performTextureSmoothOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureSmoothOptions_command`;
+            optionVar -stringValue texSmoothLastCommand $cmd;
+            if (`exists texSmoothContext`)
+                catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureSmoothOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureSmoothOptions_command`;
+            break;
+    }
+    return $cmd;
+}

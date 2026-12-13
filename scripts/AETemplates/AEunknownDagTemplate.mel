@@ -1,0 +1,15 @@
+// AEunknownDagTemplate: the unknown DAG node page.
+
+global proc AEunknownDagTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "className";
+	editorTemplate -beginLayout ("Display") -collapse 0;
+	if (`exists AEdagNodeCommon`)
+		AEdagNodeCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEdagNodeInclude`)
+		AEdagNodeInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

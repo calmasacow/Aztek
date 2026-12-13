@@ -1,0 +1,16 @@
+// AEdetachSurfaceTemplate: Attribute Editor page.
+global proc AEdetachSurfaceTemplate(string $nodeName)
+{
+string $inputSurface = "Input Surface";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Detach Surface History" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+string $controls1[] = {"direction", "parameter", "keep"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

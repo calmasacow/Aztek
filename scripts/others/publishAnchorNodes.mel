@@ -1,0 +1,66 @@
+// publishAnchorNodes: publishes or unpublishes DAG nodes as parent or child anchors on their container.
+
+proc string anchorName(string $node, int $convention, string $custom)
+{
+	string $name = $custom;
+	if ($convention == 0)
+		$name = `basename $node`;
+	else if ($convention == 1)
+		$name = (`basename $node`) + "_" + $custom;
+	return $name;
+}
+
+proc checkAnchor(string $node, string $container, int $wanted, int $asParent, string $command)
+{
+	string $anchors[];
+	if ($asParent)
+		catchQuiet($anchors = `container -query -publishAsParentAnchor -buildAnchors $container`);
+	else
+		catchQuiet($anchors = `container -query -publishAsChildAnchor -buildAnchors $container`);
+	int $there = `stringArrayContains $node $anchors`;
+	if ($there != $wanted)
+		error ($command + ": " + $node + " is not " + ($wanted ? "published" : "unpublished")
+			+ " as " + ($asParent ? "parent" : "child") + " anchor on " + $container + ".");
+}
+
+global proc publishAnchorNodes(int $asParent, int $namingConvention, string $customName,
+	string $nodes[], int $publish)
+{
+	string $flag = $publish ? "-publishAnchor" : "-unpublishAnchor";
+	$flag += $asParent ? "Parent" : "Child";
+	if (size($nodes) == 0)
+		$nodes = `ls -selection`;
+
+	string $containers[] = `ls -type container $nodes`;
+	if (size($containers) > 1)
+		error "Select one asset to publish to.";
+	string $container = size($containers) == 1 ? $containers[0] : "";
+	string $command = "";
+	string $dagNodes[] = `ls -type dagNode $nodes`;
+	if (size($dagNodes) == 0) {
+		error (size($nodes) == 0 ? "Nothing is selected." : "Select DAG nodes to publish.");
+		return;
+	}
+	for ($node in $dagNodes) {
+		string $owner = "";
+		catchQuiet($owner = `container -query -findContainer $node`);
+		if ($owner == "") {
+			error ("The node " + $node + " is not in an asset.");
+			return;
+		}
+		if ($container == "")
+			$container = $owner;
+		while ($owner != "" && $owner != $container)
+			catchQuiet($owner = `container -query -findContainer $owner`);
+		if ($owner == "") {
+			error ("The node " + $node + " is not under the selected asset.");
+			return;
+		}
+		catchQuiet(`checkAnchor $node $container (!$publish) $asParent $command`);
+		$command += "container -edit " + $flag + " " + $node + " ";
+		if ($publish)
+			$command += "\"" + (anchorName($node, $namingConvention, $customName)) + "\" ";
+		$command += $container + ";";
+	}
+	catchQuiet(`evalEcho $command`);
+}

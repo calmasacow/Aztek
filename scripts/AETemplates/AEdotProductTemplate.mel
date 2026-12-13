@@ -1,0 +1,13 @@
+// AEdotProductTemplate: Attribute Editor page.
+global proc AEdotProductTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Dot Product", {"input1", "input2", "dotProduct"});
+} else {
+    editorTemplate -beginLayout "Dot Product" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -addControl "dotProduct";
+    editorTemplate -endLayout;
+}
+}

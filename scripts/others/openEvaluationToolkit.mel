@@ -1,0 +1,7 @@
+// openEvaluationToolkit: opens the evaluation toolkit. Its Python module is not part of this build.
+
+global proc openEvaluationToolkit()
+{
+	if (catch(`python("import maya.app.evaluationToolkit.evaluationToolkit as et; et.OpenEvaluationToolkitUI()")`))
+		warning "The evaluation toolkit is only there when Aztek runs with its full Python modules.";
+}

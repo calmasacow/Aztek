@@ -1,0 +1,48 @@
+// mergeCharacters: moves the members of the other selected characters into the highest character in the
+// selection, or the last one when they are unrelated, and deletes the emptied characters.
+
+proc string[] mergeCharacterParents(string $characters[])
+{
+	int $count = size($characters);
+	string $parents[];
+	for ($i = 0; $i < $count; $i++) {
+		string $parent = "";
+		for ($j = 0; $j < $count; $j++) {
+			if ($i == $j)
+				continue;
+			if (`character -isMember $characters[$j] $characters[$i]`) {
+				$parent = $characters[$j];
+				break;
+			}
+		}
+		if ($parent != "")
+			$parents[size($parents)] = $parent;
+	}
+	$parents = stringArrayRemoveDuplicates($parents);
+	if (size($parents) < 2)
+		return $parents;
+	string $higher[] = mergeCharacterParents($parents);
+	return size($higher) > 0 ? $higher : $parents;
+}
+
+global proc string mergeCharacters()
+{
+	string $characters[] = `ls -selection -type character`;
+	if (size($characters) < 2) {
+		error "Select two or more characters to merge.";
+		return "";
+	}
+	string $mergeTo = $characters[size($characters) - 1];
+	string $parents[] = mergeCharacterParents($characters);
+	if (size($parents) > 0)
+		$mergeTo = $parents[size($parents) - 1];
+
+	for ($character in $characters) {
+		if ($character == $mergeTo)
+			continue;
+		string $members[] = `character -query $character`;
+		character -edit -forceElement $mergeTo $members;
+		delete $character;
+	}
+	return $mergeTo;
+}

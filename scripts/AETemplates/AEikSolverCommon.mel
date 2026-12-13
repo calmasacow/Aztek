@@ -1,0 +1,9 @@
+// AEikSolverCommon: the iteration and tolerance rows shared by IK solvers.
+
+global proc AEikSolverCommon(string $nodeName)
+{
+	editorTemplate -beginLayout("IK Solver Attributes") -collapse 0;
+	editorTemplate -addControl "maxIterations";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -endLayout;
+}

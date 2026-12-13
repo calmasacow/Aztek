@@ -1,9 +1,107 @@
-// smoothingDisplayToggle: shows the selected meshes with smooth preview ($toggle 1) or plainly ($toggle 0), as the 3 and
-// 1 keys do.
+// smoothingDisplayToggle: shows or hides the proxy shapes of a smoothing node.
+
+global proc changeSubdivDisplay(int $toggle, string $object, string $toSubdiv)
+{
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -shapes true $toSubdiv`);
+	string $opposite[] = {};
+	for ($connection in $connections)
+		if ($connection != $object)
+			$opposite[size($opposite)] = $connection;
+	if (size($connections) == 0 || size($opposite) == 0)
+		return;
+	if ($toggle) {
+		int $objectVisible = 1;
+		int $oppositeVisible = 1;
+		catchQuiet($objectVisible = `getAttr ($object + ".visibility")`);
+		catchQuiet($oppositeVisible = `getAttr ($opposite[0] + ".visibility")`);
+		if ($objectVisible && $oppositeVisible) {
+			catchQuiet(`setAttr ($object + ".visibility") 0`);
+			catchQuiet(`setAttr ($opposite[0] + ".visibility") 1`);
+		} else {
+			int $objectNew = !$objectVisible;
+			int $oppositeNew = !$oppositeVisible;
+			catchQuiet(`setAttr ($object + ".visibility") $objectNew`);
+			catchQuiet(`setAttr ($opposite[0] + ".visibility") $oppositeNew`);
+		}
+		string $meshes[] = `ls -type "mesh" $connections`;
+		if (size($meshes) > 0) {
+			string $engines[] = {};
+			catchQuiet($engines = `listConnections -type "shadingEngine" -plugs true -connections true $meshes[0]`);
+			if (size($engines) == 0) {
+				string $subdivs[] = `ls -type "subdiv" $connections`;
+				if (size($subdivs) > 0) {
+					catchQuiet($engines = `listConnections -type "shadingEngine" $subdivs[0]`);
+					if (size($engines) > 0)
+						catchQuiet(`sets -edit -forceElement $engines[0] $meshes[0]`);
+				}
+			}
+		}
+	} else {
+		for ($shape in $connections)
+			catchQuiet(`setAttr ($shape + ".visibility") 1`);
+	}
+}
+
+global proc changeSmoothProxyDisplay(int $toggle, string $object, string $smooth)
+{
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -shapes true -type "mesh" $smooth`);
+	string $opposite[] = {};
+	for ($connection in $connections)
+		if ($connection != $object)
+			$opposite[size($opposite)] = $connection;
+	if (size($connections) == 0 || size($opposite) == 0)
+		return;
+	if ($toggle) {
+		int $objectVisible = 1;
+		int $oppositeVisible = 1;
+		catchQuiet($objectVisible = `getAttr ($object + ".visibility")`);
+		catchQuiet($oppositeVisible = `getAttr ($opposite[0] + ".visibility")`);
+		if ($objectVisible && $oppositeVisible) {
+			catchQuiet(`setAttr ($object + ".visibility") 0`);
+			catchQuiet(`setAttr ($opposite[0] + ".visibility") 1`);
+		} else {
+			int $objectNew = !$objectVisible;
+			int $oppositeNew = !$oppositeVisible;
+			catchQuiet(`setAttr ($object + ".visibility") $objectNew`);
+			catchQuiet(`setAttr ($opposite[0] + ".visibility") $oppositeNew`);
+		}
+	} else {
+		for ($shape in $connections)
+			catchQuiet(`setAttr ($shape + ".visibility") 1`);
+	}
+}
 
 global proc smoothingDisplayToggle(int $toggle)
 {
-    string $meshes[] = `ls -selection -dag -type mesh -noIntermediate`;
-    for ($m in $meshes)
-        setAttr ($m + ".displaySmoothMesh") ($toggle ? 2 : 0);
+	string $objects[] = `listRelatives -noIntermediate -children -fullPath -type "mesh" -type "subdiv" -type "nurbsSurface"`;
+	if (size($objects) == 0)
+		$objects = `listRelatives -noIntermediate -parent -fullPath -type "mesh" -type "subdiv" -type "nurbsSurface"`;
+	if (size($objects) == 0)
+		catchQuiet($objects = `ls -selection -noIntermediate -type "mesh" -type "subdiv" -type "nurbsSurface"`);
+	if (size($objects) == 0) {
+		error "Select an object with a smoothing proxy.";
+		return;
+	}
+	if (size(`ls -selection`) > 1)
+		warning "Only the first selected object is smoothed.";
+	string $object = $objects[0];
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -type "polySmoothProxy" $object`);
+	if (size($connections) == 0)
+		catchQuiet($connections = `listConnections -type "polyToSubdiv" $object`);
+	if (size($connections) == 0)
+		catchQuiet($connections = `listConnections -type "nurbsToSubdiv" $object`);
+	if (size($connections) == 0)
+		error ("The object " + $object + " has no smoothing proxy.");
+	else if (size($connections) > 1)
+		error ("The object " + $object + " has more than one smoothing proxy.");
+	else {
+		string $type = `nodeType $connections[0]`;
+		if ($type == "polyToSubdiv" || $type == "nurbsToSubdiv")
+			changeSubdivDisplay($toggle, $object, $connections[0]);
+		else if ($type == "polySmoothProxy")
+			changeSmoothProxyDisplay($toggle, $object, $connections[0]);
+	}
 }

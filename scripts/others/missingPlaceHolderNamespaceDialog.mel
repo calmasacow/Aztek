@@ -1,0 +1,31 @@
+// missingPlaceHolderNamespaceDialog: asks for the namespace of a missing place holder reference.
+
+global string $gMissingPlaceHolderNamespace = "";
+
+global proc mapMissingPlaceHolderNamespace(string $namespace, string $list)
+{
+	$gMissingPlaceHolderNamespace = $namespace;
+	optionVar -stringValue missingPlaceHolderNamespace $namespace;
+	if (`textScrollList -exists missingPlaceHolderList`)
+		catchQuiet(`textScrollList -edit -append $namespace missingPlaceHolderList`);
+}
+
+global proc createMissingPlaceHolderNamespaceDialog(string $rootPlaceHolderNS, string $namespace)
+{
+	if (`window -exists missingPlaceHolderNamespaceWin`)
+		catchQuiet(`deleteUI missingPlaceHolderNamespaceWin`);
+	window -title "Missing Place Holder Namespace" -widthHeight 360 160 missingPlaceHolderNamespaceWin;
+	columnLayout -adjustableColumn true;
+		text -label ("Root: " + $rootPlaceHolderNS + "   Missing: " + $namespace);
+		textScrollList -numberOfRows 4 missingPlaceHolderList;
+		button -label "Map" -command ("mapMissingPlaceHolderNamespace \"" + $namespace + "\" \"\"") missingPlaceHolderMap;
+		button -label "Close" -command "deleteUI missingPlaceHolderNamespaceWin" missingPlaceHolderClose;
+	setParent ..;
+	showWindow missingPlaceHolderNamespaceWin;
+}
+
+global proc string missingPlaceHolderNamespaceDialog(string $rootPlaceHolderNS, string $namespace)
+{
+	createMissingPlaceHolderNamespaceDialog($rootPlaceHolderNS, $namespace);
+	return $namespace;
+}

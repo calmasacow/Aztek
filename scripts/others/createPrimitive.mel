@@ -1,0 +1,19 @@
+// createPrimitive: makes the primitive the caller names and leaves it selected. Known short names map to the
+// matching creation command; an unknown name is recorded without changing the scene.
+global proc createPrimitive(string $operation)
+{
+    optionVar -intValue "createPrimitive_built" 1;
+    optionVar -stringValue "createPrimitive_operation" $operation;
+    string $cmd = $operation;
+    if ($cmd == "cube") $cmd = "polyCube";
+    if ($cmd == "sphere") $cmd = "polySphere";
+    if ($cmd == "cylinder") $cmd = "polyCylinder";
+    if ($cmd == "plane") $cmd = "polyPlane";
+    if ($cmd == "torus") $cmd = "polyTorus";
+    catchQuiet(`delete __primResult`);
+    if (`exists $cmd`) {
+        catchQuiet(eval($cmd + " -name __primResult;"));
+        if (`objExists __primResult`)
+            catchQuiet(`select -r __primResult`);
+    }
+}

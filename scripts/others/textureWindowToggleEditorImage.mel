@@ -1,0 +1,9 @@
+// textureWindowToggleEditorImage: show or hide the UV editor's background image.
+global proc textureWindowToggleEditorImage(string $editor)
+{
+    int $show = 0;
+    catchQuiet($show = `optionVar -q displayEditorImage`);
+    $show = !$show;
+    optionVar -intValue displayEditorImage $show;
+    catchQuiet(`textureWindow -e -vpi ($show ? 0 : 1) $editor`);
+}

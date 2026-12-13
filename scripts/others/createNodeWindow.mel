@@ -1,0 +1,43 @@
+// createNodeWindow: opens the Create Node panel in a window of its own, and createNodeWindowClosed removes the panel
+// once that window has gone.
+
+global proc string createNodeWindow()
+{
+	// The panel type comes from the Create Node panel script; without it there is no window to open.
+	if (!`scriptedPanelType -exists createNodePanel`) {
+		if (`exists createNodePanel`)
+			catchQuiet(`createNodePanel "createNodePanel1"`);
+		if (!`scriptedPanelType -exists createNodePanel`)
+			return "";
+	}
+
+	string $label = localizedPanelLabel("Create Node");
+	string $whichPanel = "";
+	catchQuiet($whichPanel = `scriptedPanel -label $label -type createNodePanel -unParent`);
+	if ($whichPanel == "")
+		return "";
+
+	catchQuiet(`scriptedPanel -edit -to $whichPanel`);
+
+	string $editor = editorNameFromPanel($whichPanel);
+	string $control = "";
+	catchQuiet($control = `scriptedPanel -q -ctl $whichPanel`);
+	if ($control == "")
+		return $editor;
+
+	string $window = `match "^[^|]*" $control`;
+	if ($window != "" && `window -exists $window`) {
+		catchQuiet(`window -edit -widthHeight 400 450 $window`);
+		catchQuiet(`scriptJob -runOnce true -uiDeleted $window ("createNodeWindowClosed \"" + $whichPanel + "\"")`);
+	}
+	return $editor;
+}
+
+global proc createNodeWindowClosed(string $whichPanel)
+{
+	// The first Create Node panel belongs to the main window's pane; the others go with their window.
+	if ($whichPanel == "createNodePanel1")
+		return;
+	if (`scriptedPanel -exists $whichPanel`)
+		catchQuiet(`deleteUI -panel $whichPanel`);
+}

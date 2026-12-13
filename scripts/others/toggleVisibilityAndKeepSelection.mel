@@ -1,0 +1,69 @@
+// toggleVisibilityAndKeepSelection: toggles the selected shapes' visibility and remembers the hidden ones.
+
+proc toggleComponentVisibilityAndKeepSelection(string $components[], int $behaviour)
+{
+	int $visibility = 0;
+	catchQuiet($visibility = `hide -testVisibility $components`);
+	if ($visibility == 1)
+		catchQuiet(`showHidden $components`);
+	else if ($visibility == 2)
+		catchQuiet(`hide -clearLastHidden $components`);
+	else if ($visibility == 3)
+		catchQuiet(`showHidden -all`);
+}
+
+proc toggleShapeVisibilityAndKeepSelection(string $shapes[], int $behaviour)
+{
+	global string $gLastHiddenSelection[];
+	int $count = 0;
+	if ($behaviour == 2) {
+		global int $gUFEFirstSelectedVisibility;
+		int $visibility = !$gUFEFirstSelectedVisibility;
+		for ($shape in $shapes) {
+			catchQuiet(`setAttr ($shape + ".visibility") $visibility`);
+			if (!$visibility)
+				$gLastHiddenSelection[$count++] = $shape;
+		}
+	} else {
+		for ($shape in $shapes) {
+			int $visible = 1;
+			catchQuiet($visible = `getAttr ($shape + ".visibility")`);
+			catchQuiet(`setAttr ($shape + ".visibility") (!$visible)`);
+			if ($visible)
+				$gLastHiddenSelection[$count++] = $shape;
+		}
+	}
+}
+
+global proc toggleVisibilityAndKeepSelection(int $behaviour)
+{
+	global string $gLastHiddenSelection[];
+	global string $gLastNonMayaHiddenSelection[];
+	$gLastHiddenSelection = {};
+	$gLastNonMayaHiddenSelection = {};
+	global int $gUFEFirstSelectedVisibility;
+	if ($behaviour == 2)
+		$gUFEFirstSelectedVisibility = 1;
+	string $shapes[] = `ls -selection -transforms -shapes`;
+	if (size($shapes) > 0) {
+		toggleShapeVisibilityAndKeepSelection($shapes, $behaviour);
+		return;
+	}
+	string $components[] = `filterExpand -selectionMask 34 -selectionMask 32 -selectionMask 31`;
+	if (size($components) > 0) {
+		toggleComponentVisibilityAndKeepSelection($components, $behaviour);
+		return;
+	}
+	string $hilited[] = `ls -hilite`;
+	int $done = 0;
+	for ($object in $hilited) {
+		string $children[] = `listRelatives -children $object`;
+		for ($shape in $children)
+			if (`objExists ($shape + "HiddenFacesSet")`) {
+				catchQuiet(`showHidden $object`);
+				$done = 1;
+			}
+	}
+	if (!$done && `exists inViewMessage`)
+		catchQuiet(`inViewMessage -autoModifyGap true -fade "The selection cannot be hidden or shown."`);
+}

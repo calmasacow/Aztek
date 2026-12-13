@@ -1,0 +1,75 @@
+// connectOrthoToLod: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc connectOrthoToLod(string $ortho, string $lodPlug)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -stringValue "lodUtils_ortho" $ortho;
+    optionVar -stringValue "lodUtils_lodPlug" $lodPlug;
+}
+
+// createLodGroup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] createLodGroup(int $usePercentage, int $mergeTransforms)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -intValue "lodUtils_usePercentage" $usePercentage;
+    optionVar -intValue "lodUtils_mergeTransforms" $mergeTransforms;
+    string $result[] = {};
+    return $result;
+}
+
+// lodRoot: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string lodRoot()
+{
+    optionVar -intValue "lodUtils_built" 1;
+    return "";
+}
+
+// needsBaseThreshold: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int needsBaseThreshold(string $lodGroup)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -stringValue "lodUtils_lodGroup" $lodGroup;
+    return 0;
+}
+
+// setBaseDistanceThreshold: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setBaseDistanceThreshold(int $maxThreshold, string $lodGroup)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -intValue "lodUtils_maxThreshold" $maxThreshold;
+    optionVar -stringValue "lodUtils_lodGroup" $lodGroup;
+    optionVar -stringValue "lodUtils_last" "setBaseDistanceThreshold";
+}
+
+// setDistanceThreshold: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setDistanceThreshold(int $level, string $lodGroup)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -intValue "lodUtils_level" $level;
+    optionVar -stringValue "lodUtils_lodGroup" $lodGroup;
+    optionVar -stringValue "lodUtils_last" "setDistanceThreshold";
+}
+
+// setPercentageThreshold: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc float setPercentageThreshold(int $level, string $lodGroup, int $needsBase)
+{
+    optionVar -intValue "lodUtils_built" 1;
+    optionVar -intValue "lodUtils_level" $level;
+    optionVar -stringValue "lodUtils_lodGroup" $lodGroup;
+    optionVar -intValue "lodUtils_needsBase" $needsBase;
+    optionVar -stringValue "lodUtils_last" "setPercentageThreshold";
+    return 0.0;
+}

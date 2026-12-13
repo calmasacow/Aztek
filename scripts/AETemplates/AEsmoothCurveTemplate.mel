@@ -1,0 +1,17 @@
+// AEsmoothCurveTemplate: Attribute Editor page.
+global proc AEsmoothCurveTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $inputCurve = "Input Curve";
+editorTemplate -beginLayout "Smooth Curve History" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+editorTemplate -addControl "smoothness";
+editorTemplate -endLayout;
+string $hidden1[] = {"smoothSteps", "lastStep", "redo"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

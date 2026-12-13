@@ -1,0 +1,79 @@
+// circularFilletPreset: runs the circular fillet over the two surfaces or two isoparms the selection ends with.
+// The radius is negative on a reversed side; the command can keep history and make curves on surface.
+
+proc string cfpCommand(int $doHistory, float $pr, int $revPrimary, int $revSecondary, float $c0tol, float $g1tol, int $genCos)
+{
+	float $primary = ($revPrimary != 0) ? -$pr : $pr;
+	float $secondary = ($revSecondary != 0) ? -$pr : $pr;
+	string $cmd = "circularFillet -ch " + ($doHistory != 0);
+	$cmd += " -pr " + $primary + " -sr " + $secondary;
+	$cmd += " -pt " + $c0tol + " -tt " + $g1tol + " -cos " + ($genCos != 0);
+	return $cmd;
+}
+
+proc string[] cfpSelectedSurfaces()
+{
+	global int $gSelectNurbsSurfacesBit;
+	string $out[];
+	if ($gSelectNurbsSurfacesBit != 0)
+		catchQuiet($out = `filterExpand -exact true -selectionMask $gSelectNurbsSurfacesBit`);
+	if (size($out) == 0)
+		catchQuiet($out = `ls -selection -type nurbsSurface`);
+	return $out;
+}
+
+proc string[] cfpSelectedIsoparms()
+{
+	global int $gSelectIsoparmsBit;
+	global int $gSelectSurfaceParmPointsBit;
+	string $out[];
+	if ($gSelectIsoparmsBit != 0)
+		catchQuiet($out = `filterExpand -exact true -selectionMask $gSelectIsoparmsBit`);
+	if (size($out) == 0 && $gSelectSurfaceParmPointsBit != 0)
+		catchQuiet($out = `filterExpand -exact true -selectionMask $gSelectSurfaceParmPointsBit`);
+	return $out;
+}
+
+global proc circularFilletPreset(int $doHistory, int $asPolygons, float $pr, int $revPrimary,
+	int $revSecondary, float $c0tol, float $g1tol, int $genCos)
+{
+	string $pair[] = cfpSelectedSurfaces();
+	int $count = size($pair);
+	if ($count >= 2) {
+		if ($count > 2)
+			warning "Too many surfaces are selected; the last two are used.";
+		$pair = { $pair[$count - 2], $pair[$count - 1] };
+	} else {
+		$revPrimary = 0;
+		$revSecondary = 0;
+		if ($pr < 0)
+			$pr = -$pr;
+		$pair = cfpSelectedIsoparms();
+		$count = size($pair);
+		if ($count >= 2) {
+			if ($count > 2)
+				warning "Too many isoparms are selected; the last two are used.";
+			$pair = { $pair[$count - 2], $pair[$count - 1] };
+		}
+	}
+	if ($count < 2)
+		error "Select two surfaces or two isoparms for the circular fillet.";
+
+	string $cmd = cfpCommand($doHistory, $pr, $revPrimary, $revSecondary, $c0tol, $g1tol, $genCos);
+	if (`exists executeCmdOnItems`) {
+		string $results[] = executeCmdOnItems($cmd, $pair);
+		select -clear;
+		for ($result in $results)
+			select -add $result;
+		return;
+	}
+	string $make = $cmd + " " + $pair[0] + " " + $pair[1] + ";";
+	string $result = "";
+	if (`exists circularFillet`)
+		catchQuiet(eval("string $made[] = `" + $make + "`;"));
+	optionVar -stringValue circularFilletPresetLast ($cmd + " " + $pair[0] + " " + $pair[1]);
+	if ($result != "") {
+		select -clear;
+		select -add $result;
+	}
+}

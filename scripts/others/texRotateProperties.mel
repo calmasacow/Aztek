@@ -1,0 +1,16 @@
+// texRotateProperties: the Rotate UV tool settings page.
+global proc texRotateProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texRotate`) deleteUI texRotate;
+    columnLayout texRotate;
+        frameLayout -collapsable true -collapse false -label "Rotate Settings";
+            columnLayout texRotateOptions;
+                checkBoxGrp -ncb 1 -label1 "Step snap" texRotateSnapCheck;
+                floatField -precision 2 -value 1.0 texRotateSnapValue;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

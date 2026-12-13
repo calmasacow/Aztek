@@ -280,3 +280,28 @@ global proc string performBindSkin(int $action)
         aztekApplyBindSkin();
     return $cmd;
 }
+
+// The partition list of the option box: the partitions in the scene, and the one picked, kept in bindSkinPartition.
+global proc updatePartitionCallback()
+{
+    if (!`textScrollList -exists partitionScrollList`)
+        return;
+    int $nsel = `textScrollList -query -numberOfSelectedItems partitionScrollList`;
+    if ($nsel > 0) {
+        string $selected[] = `textScrollList -query -selectIndexedItem partitionScrollList`;
+        string $names[] = `textScrollList -query -selectItem partitionScrollList`;
+        if (size($names) > 0) $selected = $names;
+        optionVar -stringValue bindSkinPartition $selected[0];
+    }
+}
+
+global proc fillPartitionList()
+{
+    if (!`textScrollList -exists partitionScrollList`)
+        return;
+    if (`text -exists partitionLabelText`)
+        text -edit -enable true partitionLabelText;
+    textScrollList -edit -enable true -removeAll partitionScrollList;
+    for ($partition in `ls -type partition`)
+        textScrollList -edit -append $partition partitionScrollList;
+}

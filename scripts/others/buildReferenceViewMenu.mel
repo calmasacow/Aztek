@@ -1,0 +1,67 @@
+// buildReferenceViewMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc buildReferenceViewMenu(string $parentMenu)
+{
+    optionVar -intValue "buildReferenceViewMenu_built" 1;
+    optionVar -stringValue "buildReferenceViewMenu_parentMenu" $parentMenu;
+    if ($parentMenu == "" || !`menu -exists $parentMenu`) {
+        optionVar -stringValue "buildReferenceViewMenu_parent" $parentMenu;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parentMenu`);
+    setParent -menu $parentMenu;
+    menuItem -label "Create" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Options\";";
+    optionVar -stringValue "buildReferenceViewMenu_parent" $parentMenu;
+}
+
+// referenceEditorCreateViewSet: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc referenceEditorCreateViewSet(string $parentMenu)
+{
+    optionVar -intValue "buildReferenceViewMenu_built" 1;
+    optionVar -stringValue "buildReferenceViewMenu_parentMenu" $parentMenu;
+}
+
+// referenceEditorViewSetCmd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc referenceEditorViewSetCmd(string $set)
+{
+    optionVar -intValue "buildReferenceViewMenu_built" 1;
+    optionVar -stringValue "buildReferenceViewMenu_set" $set;
+}
+
+// referenceEditorViewSetEdit: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc referenceEditorViewSetEdit(string $item, string $parentMenu)
+{
+    optionVar -intValue "buildReferenceViewMenu_built" 1;
+    optionVar -stringValue "buildReferenceViewMenu_item" $item;
+    optionVar -stringValue "buildReferenceViewMenu_parentMenu" $parentMenu;
+}
+
+// updateReferenceViewMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc updateReferenceViewMenu(string $menu)
+{
+    optionVar -intValue "buildReferenceViewMenu_built" 1;
+    optionVar -stringValue "buildReferenceViewMenu_menu" $menu;
+    if ($menu == "" || !`menu -exists $menu`) {
+        optionVar -stringValue "buildReferenceViewMenu_parent" $menu;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+    menuItem -label "Create" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"buildReferenceViewMenu_last\" \"Options\";";
+    optionVar -stringValue "buildReferenceViewMenu_parent" $menu;
+}

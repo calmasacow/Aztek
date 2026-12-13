@@ -1,0 +1,8 @@
+// AErenderRectTemplate: Attribute Editor page.
+global proc AErenderRectTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEgeometryShapeTemplate`) AEgeometryShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

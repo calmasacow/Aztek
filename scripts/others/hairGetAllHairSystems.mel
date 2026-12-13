@@ -1,0 +1,21 @@
+// hairGetAllHairSystems: every hair system the follicles of a polygon object feed.
+
+proc addhairSysNameToList(string $hairSystemList[], string $hairSysName)
+{
+	if ($hairSysName != "" && !`stringArrayContains $hairSysName $hairSystemList`)
+		$hairSystemList[size($hairSystemList)] = $hairSysName;
+}
+
+global proc string[] hairGetAllHairSystems(string $polyObj)
+{
+	string $systems[];
+	if (!`objExists ($polyObj + ".outMesh")`)
+		return $systems;
+	string $follicles[] = `listConnections -type follicle ($polyObj + ".outMesh")`;
+	for ($follicle in $follicles) {
+		string $found[] = `listConnections -shapes true ($follicle + ".outHair")`;
+		if (size($found) > 0)
+			addhairSysNameToList($systems, $found[0]);
+	}
+	return $systems;
+}

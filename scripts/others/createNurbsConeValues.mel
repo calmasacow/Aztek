@@ -1,0 +1,47 @@
+// createNurbsConeValues: fills the NURBS cone tool sheet from the tool context or the stored defaults.
+
+global proc createNurbsConeValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "") {
+		string $sheet = $parent + "|createNurbsCone";
+		if (`formLayout -exists $sheet`)
+			setParent $sheet;
+	}
+	float $startSweep = 0.0;
+	float $endSweep = 360.0;
+	int $sections = 8;
+	int $spans = 4;
+	float $radius = 1.0;
+	float $height = 2.0;
+	int $degree = 3;
+	int $caps = 1;
+	int $extraCaps = 1;
+	if (`exists createNurbsConeCtx`) {
+		catchQuiet($startSweep = `createNurbsConeCtx -query -startSweep $toolName`);
+		catchQuiet($endSweep = `createNurbsConeCtx -query -endSweep $toolName`);
+		catchQuiet($sections = `createNurbsConeCtx -query -sections $toolName`);
+		catchQuiet($spans = `createNurbsConeCtx -query -spans $toolName`);
+		catchQuiet($radius = `createNurbsConeCtx -query -radius $toolName`);
+		catchQuiet($height = `createNurbsConeCtx -query -height $toolName`);
+		catchQuiet($degree = `createNurbsConeCtx -query -surfaceDegree $toolName`);
+		catchQuiet($caps = `createNurbsConeCtx -query -caps $toolName`);
+		catchQuiet($extraCaps = `createNurbsConeCtx -query -extraTransformOnCaps $toolName`);
+	} else {
+		if (`optionVar -exists createNurbsConeStartSweep`) $startSweep = `optionVar -query createNurbsConeStartSweep`;
+		if (`optionVar -exists createNurbsConeEndSweep`) $endSweep = `optionVar -query createNurbsConeEndSweep`;
+		if (`optionVar -exists createNurbsConeSections`) $sections = `optionVar -query createNurbsConeSections`;
+		if (`optionVar -exists createNurbsConeSpans`) $spans = `optionVar -query createNurbsConeSpans`;
+		if (`optionVar -exists createNurbsConeRadius`) $radius = `optionVar -query createNurbsConeRadius`;
+		if (`optionVar -exists createNurbsConeHeight`) $height = `optionVar -query createNurbsConeHeight`;
+	}
+	if (`floatSliderGrp -exists createNurbsConeStartSweepSlider`) catchQuiet(`floatSliderGrp -edit -value $startSweep createNurbsConeStartSweepSlider`);
+	if (`floatSliderGrp -exists createNurbsConeEndSweepSlider`) catchQuiet(`floatSliderGrp -edit -value $endSweep createNurbsConeEndSweepSlider`);
+	if (`intSliderGrp -exists createNurbsConeSectionsSlider`) catchQuiet(`intSliderGrp -edit -value $sections createNurbsConeSectionsSlider`);
+	if (`intSliderGrp -exists createNurbsConeSpansSlider`) catchQuiet(`intSliderGrp -edit -value $spans createNurbsConeSpansSlider`);
+	if (`floatSliderGrp -exists createNurbsConeRadiusSlider`) catchQuiet(`floatSliderGrp -edit -value $radius createNurbsConeRadiusSlider`);
+	if (`floatSliderGrp -exists createNurbsConeHeightSlider`) catchQuiet(`floatSliderGrp -edit -value $height createNurbsConeHeightSlider`);
+	if (`radioButtonGrp -exists createNurbsConeSurfaceDegreeRadioButtonGrp`) catchQuiet(`radioButtonGrp -edit -select (($degree == 1) ? 1 : 2) createNurbsConeSurfaceDegreeRadioButtonGrp`);
+	if (`radioButtonGrp -exists createNurbsConeCapsRadioButtonGrp`) catchQuiet(`radioButtonGrp -edit -select (($caps == 0) ? 1 : 2) createNurbsConeCapsRadioButtonGrp`);
+	if (`checkBoxGrp -exists createNurbsConeExtraTransformOnCapsCheckBox`) catchQuiet(`checkBoxGrp -edit -value1 ($extraCaps != 0) createNurbsConeExtraTransformOnCapsCheckBox`);
+}

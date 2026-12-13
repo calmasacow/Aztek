@@ -1,0 +1,152 @@
+// performDiskCache: Dynamics > Solvers > Create Disk Cache for jiggle. The dialog picks the time range and sampling, and
+// the command runs diskCache for the enabled caches.
+
+proc diskCacheOptions(int $force)
+{
+    optionVar -init $force -category "Deform.Jiggle.Disk Cache"
+        -iv createDiskCacheTimeRange 2
+        -fv createDiskCacheStartTime 1
+        -fv createDiskCacheEndTime 10
+        -iv createDiskCacheSampling 1
+        -iv createDiskCacheSamplingRate 1;
+}
+
+global proc disableDiskCacheAttrs(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $startEnd = 0;
+    if (`radioButtonGrp -exists createDiskCacheTimeRange3`)
+        catchQuiet($startEnd = `radioButtonGrp -query -select createDiskCacheTimeRange3`);
+    if (`floatFieldGrp -exists createDiskCacheStartEndTime`)
+        floatFieldGrp -edit -enable $startEnd createDiskCacheStartEndTime;
+}
+
+global proc createDiskCacheSetup(string $parent, int $forceFactorySettings)
+{
+    diskCacheOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    int $range = `optionVar -query createDiskCacheTimeRange`;
+    for (int $i = 1; $i <= 3; $i++) {
+        if (`radioButtonGrp -exists ("createDiskCacheTimeRange" + $i)`)
+            radioButtonGrp -edit -select ($range == $i) ("createDiskCacheTimeRange" + $i);
+    }
+    if (`floatFieldGrp -exists createDiskCacheStartEndTime`)
+        floatFieldGrp -edit -value1 `optionVar -query createDiskCacheStartTime`
+            -value2 `optionVar -query createDiskCacheEndTime` createDiskCacheStartEndTime;
+    if (`radioButtonGrp -exists createDiskCacheSampling`)
+        radioButtonGrp -edit -select `optionVar -query createDiskCacheSampling` createDiskCacheSampling;
+    if (`intSliderGrp -exists createDiskCacheSamplingRate`)
+        intSliderGrp -edit -value `optionVar -query createDiskCacheSamplingRate` createDiskCacheSamplingRate;
+    disableDiskCacheAttrs($parent);
+}
+
+global proc createDiskCacheCallback(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $mode = 1;
+    for (int $i = 1; $i <= 3; $i++) {
+        if (`radioButtonGrp -exists ("createDiskCacheTimeRange" + $i)`
+            && `radioButtonGrp -query -select ("createDiskCacheTimeRange" + $i)`)
+            $mode = $i;
+    }
+    optionVar -intValue createDiskCacheTimeRange $mode;
+    if (`floatFieldGrp -exists createDiskCacheStartEndTime`) {
+        optionVar -floatValue createDiskCacheStartTime `floatFieldGrp -query -value1 createDiskCacheStartEndTime`;
+        optionVar -floatValue createDiskCacheEndTime `floatFieldGrp -query -value2 createDiskCacheStartEndTime`;
+    }
+    if (`radioButtonGrp -exists createDiskCacheSampling`)
+        optionVar -intValue createDiskCacheSampling `radioButtonGrp -query -select createDiskCacheSampling`;
+    if (`intSliderGrp -exists createDiskCacheSamplingRate`)
+        optionVar -intValue createDiskCacheSamplingRate `intSliderGrp -query -value createDiskCacheSamplingRate`;
+}
+
+global proc createDiskCachemcjCallback(string $parent)
+{
+    createDiskCacheCallback($parent);
+    performDiskCache(true, false, "mcj");
+}
+
+proc diskCacheOptionBox(string $cacheType)
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("createDiskCache");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable true -tabsVisible false;
+    string $parent = `columnLayout -adjustableColumn true`;
+
+    radioButtonGrp -label "Cache time range" -numberOfRadioButtons 1 -label1 "Render Settings"
+        -changeCommand ("disableDiskCacheAttrs \"" + $parent + "\"") createDiskCacheTimeRange1;
+    radioButtonGrp -label "" -numberOfRadioButtons 1 -shareCollection createDiskCacheTimeRange1
+        -changeCommand ("disableDiskCacheAttrs \"" + $parent + "\"") -label1 "Time Slider"
+        createDiskCacheTimeRange2;
+    radioButtonGrp -label "" -numberOfRadioButtons 1 -shareCollection createDiskCacheTimeRange1
+        -changeCommand ("disableDiskCacheAttrs \"" + $parent + "\"") -label1 "Start/End"
+        createDiskCacheTimeRange3;
+    floatFieldGrp -label "Start/End value" -numberOfFields 2 createDiskCacheStartEndTime;
+    separator -style "none" -height 5;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Sampling" -label1 "Over" -label2 "Under"
+        createDiskCacheSampling;
+    intSliderGrp -label "Rate" -minValue 1 -maxValue 5 -fieldMinValue 1 -fieldMaxValue 100
+        -value 1 createDiskCacheSamplingRate;
+    setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createDiskCache" + $cacheType + "Callback \"" + $parent + "\"")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("createDiskCacheCallback \"" + $parent + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createDiskCacheSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Disk Cache Options");
+    setOptionBoxHelpTag("CreateJiggleDiskCache");
+    createDiskCacheSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string diskCacheCommand(string $cacheType)
+{
+    string $caches[] = `ls -type "diskCache"`;
+    if (!size($caches)) {
+        warning "There is no disk cache to write.";
+        return "";
+    }
+    float $start = 0.0;
+    float $end = 0.0;
+    int $range = `optionVar -query createDiskCacheTimeRange`;
+    if ($range == 1) {
+        catchQuiet($start = `getAttr defaultRenderGlobals.startFrame`);
+        catchQuiet($end = `getAttr defaultRenderGlobals.endFrame`);
+    } else if ($range == 2) {
+        catchQuiet($start = `playbackOptions -query -min`);
+        catchQuiet($end = `playbackOptions -query -max`);
+    } else {
+        $start = `optionVar -query createDiskCacheStartTime`;
+        $end = `optionVar -query createDiskCacheEndTime`;
+    }
+    string $sampling = (`optionVar -query createDiskCacheSampling` == 1) ? " -os" : "";
+    return "diskCache -startTime " + $start + " -endTime " + $end + $sampling
+        + " -cacheType " + $cacheType + " -samplingRate " + `optionVar -query createDiskCacheSamplingRate`
+        + " -enabledCachesOnly";
+}
+
+global proc string performDiskCache(int $isCreation, int $showOptionBox, string $cacheType)
+{
+    if ($cacheType != "mcj")
+        error "performDiskCache: only the mcj cache type is known.";
+    string $cmd = "";
+    if ($isCreation) {
+        if ($showOptionBox) {
+            diskCacheOptionBox($cacheType);
+        } else {
+            diskCacheOptions(0);
+            $cmd = `diskCacheCommand $cacheType`;
+            if ($cmd != "")
+                evalEcho $cmd;
+        }
+    } else {
+        $cmd = "diskCache -delete";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

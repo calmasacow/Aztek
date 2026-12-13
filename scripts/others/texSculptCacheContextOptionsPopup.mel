@@ -1,0 +1,5 @@
+// texSculptCacheContextOptionsPopup: the sculpt cache marking menu has no entries of its own.
+global proc texSculptCacheContextOptionsPopup()
+{
+    string $unused = ("Dummy");
+}

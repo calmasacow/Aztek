@@ -1,0 +1,38 @@
+// AEclipGhostShapeTemplate: the clip ghost shape page: pose display, path and colour.
+
+global proc AEclipGhostShapeColorNew(string $item)
+{
+    string $parts[];
+    tokenize($item, ".", $parts);
+    string $widget = $parts[1] + "SliderGrp";
+    attrColorSliderGrp -label $parts[1] -showButton false -attribute $item $widget;
+}
+
+global proc AEclipGhostShapeColorReplace(string $item)
+{
+    string $parts[];
+    tokenize($item, ".", $parts);
+    string $widget = $parts[1] + "SliderGrp";
+    if (`attrColorSliderGrp -exists $widget`)
+        attrColorSliderGrp -edit -attribute $item $widget;
+}
+
+global proc AEclipGhostShapeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -suppress "clipGhostData";
+    editorTemplate -beginLayout("Clip Ghost Shape Attributes") -collapse 0;
+    for ($attr in {"translate", "rotate", "rotateOrder"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addSeparator;
+    for ($attr in {"showStartPose", "showEndPose", "showIntermediatePoses", "showClipPath",
+            "clipDirectionScale", "intermediatePoses"})
+        editorTemplate -addControl $attr;
+    editorTemplate -addSeparator;
+    editorTemplate -callCustom "AEclipGhostShapeColorNew" "AEclipGhostShapeColorReplace" "color";
+    editorTemplate -endLayout;
+    if (`exists AEtransformNoScroll`)
+        AEtransformNoScroll($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

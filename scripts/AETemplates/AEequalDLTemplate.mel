@@ -1,0 +1,13 @@
+// AEequalDLTemplate: Attribute Editor page.
+global proc AEequalDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Equal", {"input1", "input2", "epsilon"});
+} else {
+    editorTemplate -beginLayout "Equal" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -addControl "epsilon";
+    editorTemplate -endLayout;
+}
+}

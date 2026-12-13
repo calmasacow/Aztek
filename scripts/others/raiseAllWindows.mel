@@ -1,0 +1,12 @@
+// raiseAllWindows: brings every visible window but the main one to the front.
+
+global string $gMainWindow = "MayaWindow";
+
+global proc raiseAllWindows()
+{
+	global string $gMainWindow;
+	string $windows[] = `lsUI -windows`;
+	for ($window in $windows)
+		if ($window != $gMainWindow && `window -query -visible $window`)
+			catchQuiet(`showWindow $window`);
+}

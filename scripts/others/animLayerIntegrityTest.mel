@@ -1,0 +1,85 @@
+// animLayerIntegrityTest: finds and optionally fixes evaluation loops in the animation blend node graph.
+
+proc int searchDownFor(string $currentNode, string $lookedFor, string $walked[], string $outAttribute)
+{
+	string $destinations[] = {};
+	catchQuiet($destinations = `listConnections -destination true -type animBlendNodeBase ($currentNode + "." + $outAttribute)`);
+	for ($destination in $destinations) {
+		if ($destination == $lookedFor)
+			return 1;
+		if (`stringArrayContains $destination $walked`)
+			continue;
+		$walked[size($walked)] = $destination;
+		if (searchDownFor($destination, $lookedFor, $walked, $outAttribute))
+			return 1;
+	}
+	return 0;
+}
+
+proc int fixBlendNodeRecurse(string $currentNode, string $start, string $outAttribute)
+{
+	string $destinations[] = {};
+	string $blendDestinations[] = {};
+	string $blendPlugs[] = {};
+	catchQuiet($destinations = `listConnections -destination true ($currentNode + "." + $outAttribute)`);
+	catchQuiet($blendDestinations = `listConnections -destination true -type animBlendNodeBase ($currentNode + "." + $outAttribute)`);
+	catchQuiet($blendPlugs = `listConnections -destination true -plugs true -type animBlendNodeBase ($currentNode + "." + $outAttribute)`);
+	int $disconnects = 0;
+	if (size($blendPlugs) > 0 && size($blendPlugs) < size($destinations)) {
+		for ($plug in $blendPlugs) {
+			catchQuiet(`disconnectAttr ($currentNode + "." + $outAttribute) $plug`);
+			$disconnects++;
+		}
+	}
+	if ($disconnects == 0)
+		for ($i = 0; $i < size($blendDestinations); $i++) {
+			if ($blendDestinations[$i] == $start) {
+				if ($i < size($blendPlugs))
+					catchQuiet(`disconnectAttr ($currentNode + "." + $outAttribute) $blendPlugs[$i]`);
+				$disconnects++;
+			} else {
+				$disconnects += fixBlendNodeRecurse($blendDestinations[$i], $start, $outAttribute);
+			}
+		}
+	return $disconnects;
+}
+
+global proc animLayerFixBlendNodeLoop(string $blendNode)
+{
+	int $count = 0;
+	$count += fixBlendNodeRecurse($blendNode, $blendNode, "output");
+	if (`nodeType $blendNode` == "animBlendNodeAdditiveRotation") {
+		$count += fixBlendNodeRecurse($blendNode, $blendNode, "outputX");
+		$count += fixBlendNodeRecurse($blendNode, $blendNode, "outputY");
+		$count += fixBlendNodeRecurse($blendNode, $blendNode, "outputZ");
+	}
+	if (animLayerIsBlendNodeLooped($blendNode))
+		print ("Warning: loop still detected on node : " + $blendNode + "\n");
+}
+
+global proc int animLayerIsBlendNodeLooped(string $blendNode)
+{
+	string $walked[];
+	int $looped = searchDownFor($blendNode, $blendNode, $walked, "output");
+	if (!$looped && `nodeType $blendNode` == "animBlendNodeAdditiveRotation") {
+		$looped += searchDownFor($blendNode, $blendNode, $walked, "outputX");
+		$looped += searchDownFor($blendNode, $blendNode, $walked, "outputY");
+		$looped += searchDownFor($blendNode, $blendNode, $walked, "outputZ");
+	}
+	return $looped;
+}
+
+global proc animLayerIntegrityTest(int $fix)
+{
+	string $nodes[] = {};
+	catchQuiet($nodes = `ls -type animBlendNodeBase`);
+	for ($node in $nodes)
+		if (animLayerIsBlendNodeLooped($node)) {
+			if ($fix) {
+				print ("Fixing loop on node : " + $node + "\n");
+				animLayerFixBlendNodeLoop($node);
+			} else {
+				print ("Warning: loop detected on node : " + $node + "\n");
+			}
+		}
+}

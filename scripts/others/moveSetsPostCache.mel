@@ -1,0 +1,67 @@
+// moveSetsPostCache: takes the component members of a shape's sets out and puts them back, so the sets
+// follow the cached shape.
+
+proc int moveSetIsTransform(string $object)
+{
+	string $found[] = `ls -type transform $object`;
+	return size($found);
+}
+
+proc int moveSetIsDeformer(string $object)
+{
+	string $found[] = `listConnections -type geometryFilter $object`;
+	return size($found);
+}
+
+global proc moveSetsPostCache(string $shape)
+{
+	string $all[] = `listConnections -type objectSet $shape`;
+	string $sets[] = stringArrayRemoveDuplicates($all);
+	string $parents[] = `listRelatives -path -parent $shape`;
+	string $unique[] = `ls $shape`;
+
+	string $setNames[];
+	int $setCounts[];
+	string $setMembers[];
+	for ($set in $sets) {
+		if (moveSetIsDeformer($set))
+			continue;
+		int $count = 0;
+		string $members[] = `sets -query $set`;
+		for ($member in $members) {
+			string $parts[];
+			tokenize $member "." $parts;
+			if (size($parts) < 2)
+				continue;
+			string $wanted = moveSetIsTransform($parts[0]) ? $parents[0] : $unique[0];
+			if (`match $wanted $member` == $wanted) {
+				$setMembers[size($setMembers)] = $member;
+				$count++;
+			}
+		}
+		if ($count > 0) {
+			$setNames[size($setNames)] = $set;
+			$setCounts[size($setCounts)] = $count;
+		}
+	}
+
+	// Take the members out in the order they were collected...
+	int $index = 0;
+	for ($i = 0; $i < size($setNames); $i++) {
+		for ($j = 0; $j < $setCounts[$i]; $j++) {
+			string $flattened[] = `ls -flatten $setMembers[$index]`;
+			for ($item in $flattened)
+				catchQuiet(`sets -remove $setNames[$i] $item`);
+			$index++;
+		}
+	}
+
+	// ... and put them back so the sets sit after the cache.
+	$index = 0;
+	for ($i = 0; $i < size($setNames); $i++) {
+		for ($j = 0; $j < $setCounts[$i]; $j++) {
+			catchQuiet(`sets -forceElement $setNames[$i] $setMembers[$index]`);
+			$index++;
+		}
+	}
+}

@@ -1,0 +1,7 @@
+// AEnComponentRelated: an nComponent and the nucleus nodes around it.
+
+global proc string[] AEnComponentRelated(string $nNode)
+{
+	string $types[] = {"nCloth", "nRigid", "dynamicConstraint", "nucleus"};
+	return getNucleusRelated($nNode, $types, $nNode, 1);
+}

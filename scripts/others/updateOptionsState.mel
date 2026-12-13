@@ -1,0 +1,50 @@
+// updateOptionsState: brings the hypergraph menu and button states in line with the editor.
+
+global proc updateOptionsState(string $editor)
+{
+	if (!`exists hyperGraph`)
+		return;
+	string $menuPairs[] = {
+		"PopupShapeNodesItem:showShapes:MenuShapeNodesItem",
+		"PopupInvisibleNodesItem:showInvisible:MenuInvisibleNodesItem",
+		"PopupExpressionsItem:showExpressions:MenuExpressionsItem",
+		"PopupConstraintsItem:showConstraints:MenuConstraintsItem",
+		"PopupDeformersItem:showDeformers:MenuDeformersItem",
+		"PopupUnderworldItem:showUnderworld:MenuUnderworldItem",
+		"PopupSelectedFromConnectionItem:showConnectionFromSelected:MenuSelectedFromConnectionItem",
+		"PopupSelectedToConnectionItem:showConnectionToSelected:MenuSelectedToConnectionItem",
+		"PopupUpdateSelectionItem:updateSelection:MenuUpdateSelectionItem",
+		"PopupUpdateNodeAddedItem:updateNodeAdded:MenuUpdateNodeAddedItem"
+	};
+	for ($pair in $menuPairs) {
+		string $parts[];
+		tokenize $pair ":" $parts;
+		if (size($parts) < 3)
+			continue;
+		int $value = 0;
+		catchQuiet($value = `hyperGraph -query ($parts[1]) $editor`);
+		for ($item in { $parts[0], $parts[2] })
+			if (`menuItem -exists $item`)
+				catchQuiet(`menuItem -edit -checkBox $value $item`);
+	}
+	string $orientation = "";
+	catchQuiet($orientation = `hyperGraph -query -orientation $editor`);
+	if (`radioMenuItemCollection -exists ($editor + "OrientMenuCollection")`) {
+		catchQuiet(`menuItem -edit -radioButton ($orientation == "horiz") ($editor + "MenuHorizItem")`);
+		catchQuiet(`menuItem -edit -radioButton ($orientation == "vert") ($editor + "MenuVertItem")`);
+	}
+	if (`radioMenuItemCollection -exists ($editor + "FreeformMenuCollection")`) {
+		int $freeform = 0;
+		catchQuiet($freeform = `hyperGraph -query -freeform $editor`);
+		catchQuiet(`menuItem -edit -radioButton $freeform MenuFreeformOnItem`);
+		catchQuiet(`menuItem -edit -radioButton (!$freeform) MenuFreeformOffItem`);
+	}
+	int $freeform = 0;
+	catchQuiet($freeform = `hyperGraph -query -freeform $editor`);
+	if (`iconTextCheckBox -exists ($editor + "freeformButton")`)
+		iconTextCheckBox -edit -value $freeform ($editor + "freeformButton");
+	int $merge = 0;
+	catchQuiet($merge = `hyperGraph -query -mergeConnections $editor`);
+	if (`iconTextCheckBox -exists ($editor + "mergeConnectionsButton")`)
+		iconTextCheckBox -edit -value $merge ($editor + "mergeConnectionsButton");
+}

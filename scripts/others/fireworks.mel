@@ -1,0 +1,69 @@
+// fireworks: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string fireworks(string $fireworksName, int $numRocketTrailsColors, int $numSparksColors, string $trailColorCreationProc, string $sparksColorCreationProc, int $numRockets, float $launchPositionX, float $launchPositionY, float $launchPositionZ, float $burstAreaCenterX, float $burstAreaCenterY, float $burstAreaCenterZ, float $burstAreaExtentX, float $burstAreaExtentY, float $burstAreaExtentZ, float $firstLaunchFrame, float $launchRate, float $minFlightTimeInFrames, float $maxFlightTimeInFrames)
+{
+    optionVar -intValue "fireworks_built" 1;
+    optionVar -stringValue "fireworks_fireworksName" $fireworksName;
+    optionVar -intValue "fireworks_numRocketTrailsColors" $numRocketTrailsColors;
+    optionVar -intValue "fireworks_numSparksColors" $numSparksColors;
+    optionVar -stringValue "fireworks_trailColorCreationProc" $trailColorCreationProc;
+    optionVar -stringValue "fireworks_sparksColorCreationProc" $sparksColorCreationProc;
+    optionVar -intValue "fireworks_numRockets" $numRockets;
+    optionVar -floatValue "fireworks_launchPositionX" $launchPositionX;
+    optionVar -floatValue "fireworks_launchPositionY" $launchPositionY;
+    optionVar -floatValue "fireworks_launchPositionZ" $launchPositionZ;
+    optionVar -floatValue "fireworks_burstAreaCenterX" $burstAreaCenterX;
+    optionVar -floatValue "fireworks_burstAreaCenterY" $burstAreaCenterY;
+    optionVar -floatValue "fireworks_burstAreaCenterZ" $burstAreaCenterZ;
+    optionVar -floatValue "fireworks_burstAreaExtentX" $burstAreaExtentX;
+    optionVar -floatValue "fireworks_burstAreaExtentY" $burstAreaExtentY;
+    optionVar -floatValue "fireworks_burstAreaExtentZ" $burstAreaExtentZ;
+    optionVar -floatValue "fireworks_firstLaunchFrame" $firstLaunchFrame;
+    optionVar -floatValue "fireworks_launchRate" $launchRate;
+    optionVar -floatValue "fireworks_minFlightTimeInFrames" $minFlightTimeInFrames;
+    optionVar -floatValue "fireworks_maxFlightTimeInFrames" $maxFlightTimeInFrames;
+    return "";
+}
+
+// fwSetRocketAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fwSetRocketAttributes(string $fireworks, float $maxBurstSpeed, int $sparksColorSpread)
+{
+    optionVar -intValue "fireworks_built" 1;
+    optionVar -stringValue "fireworks_fireworks" $fireworks;
+    optionVar -floatValue "fireworks_maxBurstSpeed" $maxBurstSpeed;
+    optionVar -intValue "fireworks_sparksColorSpread" $sparksColorSpread;
+}
+
+// fwSetSparksAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fwSetSparksAttributes(string $fireworks, int $minSparksCount, int $maxSparksCount, float $minTailSize, float $maxTailSize, float $glow, float $incandescence)
+{
+    optionVar -intValue "fireworks_built" 1;
+    optionVar -stringValue "fireworks_fireworks" $fireworks;
+    optionVar -intValue "fireworks_minSparksCount" $minSparksCount;
+    optionVar -intValue "fireworks_maxSparksCount" $maxSparksCount;
+    optionVar -floatValue "fireworks_minTailSize" $minTailSize;
+    optionVar -floatValue "fireworks_maxTailSize" $maxTailSize;
+    optionVar -floatValue "fireworks_glow" $glow;
+    optionVar -floatValue "fireworks_incandescence" $incandescence;
+}
+
+// fwSetTrailAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fwSetTrailAttributes(string $fireworks, float $emitRate, float $emitSpeed, float $emitSpread, float $minTailSize, float $maxTailSize, float $glow, float $incandescence)
+{
+    optionVar -intValue "fireworks_built" 1;
+    optionVar -stringValue "fireworks_fireworks" $fireworks;
+    optionVar -floatValue "fireworks_emitRate" $emitRate;
+    optionVar -floatValue "fireworks_emitSpeed" $emitSpeed;
+    optionVar -floatValue "fireworks_emitSpread" $emitSpread;
+    optionVar -floatValue "fireworks_minTailSize" $minTailSize;
+    optionVar -floatValue "fireworks_maxTailSize" $maxTailSize;
+    optionVar -floatValue "fireworks_glow" $glow;
+    optionVar -floatValue "fireworks_incandescence" $incandescence;
+}

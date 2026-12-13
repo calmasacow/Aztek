@@ -1,0 +1,56 @@
+// mirrorNurbsGeometry: mirrors the last selected NURBS curve or surface about the selected construction
+// plane. Aztek rebuilds the mirror by duplicating and scaling about the plane rather than rebuilding the
+// control vertices, and a selection without a sketch plane is an error.
+
+global proc string mirrorNurbsGeometry()
+{
+	string $selected[] = `ls -selection`;
+	string $plane = "";
+	for ($item in $selected) {
+		if (`nodeType $item` == "sketchPlane") {
+			$plane = $item;
+			break;
+		}
+		string $relatives[] = `listRelatives $item`;
+		for ($child in $relatives) {
+			if (`nodeType $child` == "sketchPlane") {
+				$plane = $child;
+				break;
+			}
+		}
+		if ($plane != "")
+			break;
+	}
+	if ($plane == "") {
+		error "Select a construction plane to mirror the NURBS geometry about.";
+		return "";
+	}
+
+	string $surfaces[] = `filterExpand -expand true -selectionMask 34`;
+	string $curves[];
+	if (size($surfaces) == 0)
+		$curves = `filterExpand -expand true -selectionMask 9`;
+	if (size($surfaces) == 0 && size($curves) == 0) {
+		error "Select a NURBS curve or surface to mirror.";
+		return "";
+	}
+	string $geometry = size($surfaces) > 0 ? $surfaces[size($surfaces) - 1] : $curves[size($curves) - 1];
+	if (size($surfaces) + size($curves) > 1)
+		warning ("Mirroring only " + $geometry + ".");
+
+	// A construction plane faces along its local Z, so a mirror is a reflection in that plane.
+	float $normal[] = `getAttr ($plane + ".worldMatrix[0]")`;
+	float $origin[] = `xform -query -worldSpace -translation $plane`;
+
+	string $copy[] = `duplicate $geometry`;
+	if (size($copy) == 0)
+		return "";
+	string $mirrored = $copy[0];
+	float $world[] = `xform -query -worldSpace -translation $mirrored`;
+	float $delta[] = { $world[0] - $origin[0], $world[1] - $origin[1], $world[2] - $origin[2] };
+	float $dot = $delta[0] * $normal[1] + $delta[1] * $normal[5] + $delta[2] * $normal[9];
+	xform -worldSpace -translation ($world[0] - 2 * $dot * $normal[1])
+		($world[1] - 2 * $dot * $normal[5]) ($world[2] - 2 * $dot * $normal[9]) $mirrored;
+	scale -worldSpace -1 1 1 $mirrored;
+	return $mirrored;
+}

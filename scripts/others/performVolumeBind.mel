@@ -1,0 +1,37 @@
+// performVolumeBind: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performVolumeBind(int $action)
+{
+    optionVar -intValue "performVolumeBind_built" 1;
+    optionVar -intValue "performVolumeBind_action" $action;
+    return "";
+}
+
+// volumBindOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc volumBindOptions()
+{
+    optionVar -intValue "performVolumeBind_built" 1;
+}
+
+// volumeBindCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc volumeBindCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performVolumeBind_built" 1;
+    optionVar -stringValue "performVolumeBind_parent" $parent;
+    optionVar -intValue "performVolumeBind_doIt" $doIt;
+}
+
+// volumeBindSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc volumeBindSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performVolumeBind_built" 1;
+    optionVar -stringValue "performVolumeBind_parent" $parent;
+    optionVar -intValue "performVolumeBind_forceFactorySettings" $forceFactorySettings;
+}

@@ -1,0 +1,72 @@
+// mayaRenderSequence: renders each frame of the render range, for each camera, with the current renderer's
+// render procedure, and keeps the frames in the render view when asked.
+
+proc string sequenceDigits(int $number, int $startNumber, int $finalNumber)
+{
+	int $digits = 0;
+	if ($number != 0)
+		$digits = int(log10(`abs $number`));
+	int $maxDigits = 0;
+	if ($finalNumber != 0 || $startNumber < $finalNumber)
+		$maxDigits = int(log10(max(`abs $finalNumber`, `abs $startNumber`)));
+	string $result = "";
+	for ($i = 0; $i < $maxDigits - $digits; $i++)
+		$result += "0";
+	if ($startNumber < 0) {
+		if ($number < 0)
+			$result = "-" + $result;
+		else
+			$result += "0";
+	}
+	return $result + `abs $number`;
+}
+
+global proc int mayaRenderSequence(int $width, int $height, string $camera, string $saveToRenderView)
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = currentRenderer();
+	string $renderCmd = "";
+	catchQuiet($renderCmd = `renderer -query -renderProcedure $renderer`);
+	if ($renderCmd == "") {
+		warning ("The renderer " + $renderer + " has no render procedure.");
+		return 1;
+	}
+	string $panels[] = `getPanel -scriptType renderWindowPanel`;
+	if (size($panels) == 0) {
+		error "There is no render view panel to render into.";
+		return 1;
+	}
+
+	int $animation = `getAttr defaultRenderGlobals.animation`;
+	float $startFrame = `getAttr defaultRenderGlobals.startFrame`;
+	float $endFrame = `getAttr defaultRenderGlobals.endFrame`;
+	float $byFrame = `getAttr defaultRenderGlobals.byFrameStep`;
+	if (!$animation) {
+		$startFrame = `currentTime -query`;
+		$endFrame = $startFrame;
+		$byFrame = 1;
+	}
+	int $padding = `getAttr defaultRenderGlobals.extensionPadding`;
+	int $maxFrame = pow(10, $padding) - 1;
+
+	string $cameras[];
+	if ($camera != "")
+		$cameras = { $camera };
+	else if (`exists getRenderableCameras`)
+		catchQuiet($cameras = getRenderableCameras());
+	if (size($cameras) == 0) {
+		error "There is no camera to render.";
+		return 1;
+	}
+
+	for ($time = $startFrame; $time <= $endFrame; $time += $byFrame) {
+		currentTime $time;
+		for ($cam in $cameras) {
+			string $args = `format -s $width -s $height -s $cam "(^1s, ^2s, 1, 1, \"^3s\", \"\")"`;
+			catchQuiet(`eval($renderCmd + $args)`);
+			print ("Rendering frame " + $time + " with " + $cam + "\n");
+		}
+	}
+	return 0;
+}

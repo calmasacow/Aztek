@@ -1,0 +1,6 @@
+// AErevolvedPrimitiveTemplate: Attribute Editor page.
+global proc AErevolvedPrimitiveTemplate(string $nodeName)
+{
+if (`exists AErevolvedPrimitiveCommon`) AErevolvedPrimitiveCommon $nodeName;
+if (`exists AErevolvedPrimitiveInclude`) AErevolvedPrimitiveInclude $nodeName;
+}

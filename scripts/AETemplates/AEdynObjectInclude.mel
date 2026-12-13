@@ -1,0 +1,5 @@
+// AEdynObjectInclude: includes the shape page for a dynamic object.
+global proc AEdynObjectInclude(string $nodeName)
+{
+    if (`exists AEshapeTemplate`) AEshapeTemplate $nodeName;
+}

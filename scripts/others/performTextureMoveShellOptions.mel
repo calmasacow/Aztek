@@ -1,0 +1,96 @@
+// performTextureMoveShellOptions: the Move UV Shell tool options. The tool's settings are kept in optionVars and pushed
+// to the texMoveUVShellContext.
+
+proc performTextureMoveShellOptions_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Move UV Shell"
+        -iv texMoveUVShellPreserveBorder 0 -fv texMoveUVShellSnap 0.0;
+}
+
+global proc mvShellOptionCB()
+{
+    optionVar -intValue texMoveUVShellPreserveBorder `checkBoxGrp -query -value1 mvShellPreserveBorderBox`;
+    optionVar -floatValue texMoveUVShellSnap `floatFieldGrp -query -value1 mvShellSnapField`;
+}
+
+proc string performTextureMoveShellOptions_command()
+{
+    return "texMoveUVShellContext -edit texMoveUVShellCtx";
+}
+
+global proc mvShellOptionsCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    mvShellOptionCB();
+    if ($doIt) {
+        performTextureMoveShellOptions 0;
+        addToRecentCommandQueue "performTextureMoveShellOptions 0" "MoveUVShell";
+    }
+}
+
+global proc mvShellOptionsRefresh(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`exists texMoveUVShellSuperContext`)
+        setToolTo texMoveUVShellSuperContext;
+    string $cmd = `performTextureMoveShellOptions_command`;
+    optionVar -stringValue texMoveUVShellLastCommand $cmd;
+    if (`exists texMoveUVShellContext`)
+        catchQuiet(eval($cmd));
+}
+
+global proc mvShellOptionsSetup(string $parent, int $doIt)
+{
+    performTextureMoveShellOptions_options($doIt);
+    if ($parent != "")
+        setParent $parent;
+    if (`checkBoxGrp -exists mvShellPreserveBorderBox`)
+        checkBoxGrp -edit -value1 `optionVar -query texMoveUVShellPreserveBorder` mvShellPreserveBorderBox;
+    if (`floatFieldGrp -exists mvShellSnapField`)
+        floatFieldGrp -edit -value1 `optionVar -query texMoveUVShellSnap` mvShellSnapField;
+}
+
+proc performTextureMoveShellOptions_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("texMoveUVShellContext");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true mvShellOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Preserve border" mvShellPreserveBorderBox;
+    floatFieldGrp -numberOfFields 1 -label "Snap" mvShellSnapField;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply" -command ("mvShellOptionsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("mvShellOptionsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("mvShellOptionsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Move UV Shell Options");
+    setOptionBoxHelpTag("MoveUVShell");
+    eval("mvShellOptionsSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 applies, 1 opens the option box, 2 only returns the command.
+global proc string performTextureMoveShellOptions(int $action)
+{
+    performTextureMoveShellOptions_options(0);
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performTextureMoveShellOptions_command`;
+            optionVar -stringValue texMoveUVShellLastCommand $cmd;
+            catchQuiet(eval($cmd));
+            break;
+        case 1:
+            performTextureMoveShellOptions_UI();
+            break;
+        case 2:
+            $cmd = `performTextureMoveShellOptions_command`;
+            break;
+    }
+    return $cmd;
+}

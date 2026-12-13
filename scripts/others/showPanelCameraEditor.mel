@@ -1,0 +1,46 @@
+// showPanelCameraEditor: opens the Attribute Editor on the camera the given panel looks through.
+
+proc int IsUfePathString(string $pathString)
+{
+	if (!`objExists $pathString`)
+		catchQuiet(`python("import maya.internal.ufeSupport.utils as ufeUtils")`);
+	return 0;
+}
+
+global proc showPanelCameraEditor(string $panel)
+{
+	string $camera = "";
+	if ($panel == "") {
+		catchQuiet($camera = `lookThru -query`);
+	} else {
+		string $custom = "";
+		if (`exists getCustomViewEditorFromPanel`)
+			catchQuiet($custom = `getCustomViewEditorFromPanel($panel)`);
+		if ($custom != "")
+			catchQuiet($camera = `modelEditor -query -camera $custom`);
+		else
+			catchQuiet($camera = `modelPanel -query -camera $panel`);
+	}
+	if ($camera == "")
+		return;
+	int $isCamera = 0;
+	if (`exists objectType`)
+		catchQuiet($isCamera = `objectType -isa "camera" $camera`);
+	if ($isCamera) {
+		if (`exists showEditor`)
+			catchQuiet(`showEditor $camera`);
+		return;
+	}
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes -path $camera`);
+	for ($shape in $shapes) {
+		int $shapeIsCamera = 0;
+		if (`exists objectType`)
+			catchQuiet($shapeIsCamera = `objectType -isa "camera" $shape`);
+		if ($shapeIsCamera) {
+			if (`exists showEditor`)
+				catchQuiet(`showEditor $shape`);
+			break;
+		}
+	}
+}

@@ -1,0 +1,37 @@
+// createPolyPyramidValues: fills the Create Polygon Pyramid tool property sheet from its context.
+
+global proc createPolyPyramidValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyPyramidCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyPyramidCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyPyramidCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyPyramidCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyPyramidAxis`)
+		optionMenuGrp -edit -select $axis polyPyramidAxis;
+	if (`optionMenuGrp -exists polyPyramidUVSet`)
+		optionMenuGrp -edit -select $createUVs polyPyramidUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changePyramidAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyPyramidAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyPyramidAxis`);
+	catchQuiet(`createPolyPyramidCtx -edit -axis $axis $toolName`);
+}
+
+global proc changePyramidUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyPyramidUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyPyramidUVSet`);
+	catchQuiet(`createPolyPyramidCtx -edit -createUVs $uv $toolName`);
+}

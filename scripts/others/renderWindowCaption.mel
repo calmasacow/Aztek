@@ -1,0 +1,21 @@
+// renderWindowCaption: the caption that identifies an image in the render view: renderer, mode, frame and time.
+
+global proc string renderWindowCaption(string $mode, float $renderTime)
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = "";
+	catchQuiet($renderer = currentRenderer());
+	string $uiName = $renderer;
+	catchQuiet($uiName = `renderer -query -rendererUIName $renderer`);
+	string $caption = $uiName + " " + $mode;
+	if (`optionVar -exists renderViewShowFrameNumber` && `optionVar -query renderViewShowFrameNumber`) {
+		double $frame = 0.0;
+		catchQuiet($frame = `currentTime -query`);
+		$caption += " Frame: " + $frame;
+	}
+	if (`optionVar -exists renderViewShowRenderTime` && `optionVar -query renderViewShowRenderTime`) {
+		$caption += " Time: " + $renderTime;
+	}
+	return $caption;
+}

@@ -1,0 +1,9 @@
+// updateLayerUI: retired; the layer editor refreshes itself.
+
+global proc updateLayerUI()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("updateLayerUI", "updateLayerUI.mel");
+	else
+		warning "updateLayerUI is obsolete.";
+}

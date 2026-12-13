@@ -1,0 +1,11 @@
+// AEparticleAgeMapperTemplate: the Attribute Editor page of the AEparticleAgeMapperTemplate node, built from the shared page helper.
+global proc AEparticleAgeMapperTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Age Mapper Attributes", 0);
+	AEtRows({"particleLifeSpan", "relativeAge", "timeScale", "foldAtEnd"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

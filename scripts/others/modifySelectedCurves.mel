@@ -1,0 +1,291 @@
+// modifySelectedCurves: curls, bends, smooths, straightens or changes the curvature of the selected NURBS
+// and Bezier curves by moving their control vertices along a moving frame.
+
+proc int curveCvCount(string $curve)
+{
+	int $spans = 0;
+	int $degree = 0;
+	int $form = 1;
+	catchQuiet($spans = `getAttr ($curve + ".spans")`);
+	catchQuiet($degree = `getAttr ($curve + ".degree")`);
+	catchQuiet($form = `getAttr ($curve + ".form")`);
+	return $form == 2 ? $spans : $spans + $degree;
+}
+
+proc vector[] mtkFrameFrom(vector $along)
+{
+	float $length = mag($along);
+	if ($length < 0.0000001)
+		return << 0, 0, 1 >>;
+	$along /= $length;
+	float $angle = atan2($along.x, $along.z);
+	vector $twist = << (-cos($angle)), 0, sin($angle) >>;
+	vector $cross = $twist ^ $along;
+	$length = mag($cross);
+	if ($length > 0.0000001)
+		$cross /= $length;
+	vector $out[3];
+	$out[0] = $along;
+	$out[1] = $cross;
+	$out[2] = $twist;
+	return $out;
+}
+
+proc vector[] mtkTurnFrame(vector $direction, vector $frame[])
+{
+	vector $out[3];
+	$out[0] = $direction;
+	vector $axis = $frame[0] ^ $direction;
+	float $sine = mag($axis);
+	if ($sine > 0.0000001) {
+		$axis /= $sine;
+		float $half = asin($sine > 1.0 ? 1.0 : $sine) * 0.5;
+		float $c = cos($half);
+		float $s = sin($half);
+		vector $w = $axis ^ $frame[2];
+		$out[2] = ($c * $c) * $frame[2] + (2 * $s * $c) * $w
+			+ ($s * $s * ($frame[2] * $axis)) * $axis + ($s * $s) * ($axis ^ $w);
+		$out[1] = $direction ^ $out[2];
+	} else {
+		$out[2] = ($frame[0] * $direction) < 0 ? -1 * $frame[2] : $frame[2];
+		$out[1] = $frame[0] ^ $out[2];
+	}
+	return $out;
+}
+
+proc vector[] mtkLocalOffsets(float $points[], int $count)
+{
+	vector $offsets[];
+	if ($count < 3)
+		return $offsets;
+	vector $previous = << $points[0], $points[1], $points[2] >>;
+	vector $next = << $points[3], $points[4], $points[5] >>;
+	vector $frame[] = mtkFrameFrom($next - $previous);
+	$offsets[0] = $next - $previous;
+	for ($i = 1; $i < $count; $i++) {
+		int $base = $i * 3;
+		vector $point = << $points[$base], $points[$base + 1], $points[$base + 2] >>;
+		vector $step = $point - $previous;
+		$offsets[$i] = << ($step * $frame[0]), ($step * $frame[1]), ($step * $frame[2]) >>;
+		float $length = mag($step);
+		if ($length > 0.0000001) {
+			$step /= $length;
+			$frame = mtkTurnFrame($step, $frame);
+		}
+		$previous = $point;
+	}
+	return $offsets;
+}
+
+proc mtkApplyOffsets(float $points[], vector $offsets[], int $count)
+{
+	vector $previous = << $points[0], $points[1], $points[2] >>;
+	vector $frame[] = mtkFrameFrom($offsets[0]);
+	for ($i = 1; $i < $count; $i++) {
+		vector $offset = $offsets[$i];
+		vector $world = $offset.x * $frame[0] + $offset.y * $frame[1] + $offset.z * $frame[2];
+		int $base = $i * 3;
+		vector $point = $previous + $world;
+		$points[$base] = $point.x;
+		$points[$base + 1] = $point.y;
+		$points[$base + 2] = $point.z;
+		$previous = $point;
+		float $length = mag($world);
+		if ($length > 0.0000001) {
+			$world /= $length;
+			$frame = mtkTurnFrame($world, $frame);
+		}
+	}
+}
+
+proc mtkSmoothPoints(float $points[], int $count)
+{
+	if ($count < 3)
+		return;
+	vector $previous = << $points[0], $points[1], $points[2] >>;
+	vector $current = << $points[3], $points[4], $points[5] >>;
+	for ($i = 1; $i < $count - 1; $i++) {
+		int $base = $i * 3;
+		int $nextBase = $base + 3;
+		vector $next = << $points[$nextBase], $points[$nextBase + 1], $points[$nextBase + 2] >>;
+		vector $moved = $current * 0.4 + ($next + $previous) * 0.3;
+		$points[$base] = $moved.x;
+		$points[$base + 1] = $moved.y;
+		$points[$base + 2] = $moved.z;
+		$previous = $current;
+		$current = $next;
+	}
+}
+
+proc mtkCurlPoints(float $points[], int $count, float $amount, float $frequency)
+{
+	if ($count < 3)
+		return;
+	float $shape[] = $points;
+	for ($i = 0; $i < 4; $i++)
+		mtkSmoothPoints($shape, $count);
+	vector $previous = << $shape[0], $shape[1], $shape[2] >>;
+	vector $next = << $shape[3], $shape[4], $shape[5] >>;
+	vector $frame[] = mtkFrameFrom($next - $previous);
+	vector $last = << $points[0], $points[1], $points[2] >>;
+	vector $offset = << 0, 0, 0 >>;
+	for ($i = 1; $i < $count; $i++) {
+		int $base = $i * 3;
+		vector $smooth = << $shape[$base], $shape[$base + 1], $shape[$base + 2] >>;
+		vector $step = $smooth - $previous;
+		float $length = mag($step);
+		float $phase = $frequency * $i;
+		float $curl = $amount;
+		if ($phase < 2.0)
+			$curl *= $phase * 0.5;
+		$offset = (sin($phase) * $frame[1] + cos($phase) * $frame[2]) * $curl;
+		vector $point = << $points[$base], $points[$base + 1], $points[$base + 2] >>;
+		$point += $offset;
+		$points[$base] = $point.x;
+		$points[$base + 1] = $point.y;
+		$points[$base + 2] = $point.z;
+		if ($length > 0.0000001) {
+			$step /= $length;
+			$frame = mtkTurnFrame($step, $frame);
+		}
+		$previous = $smooth;
+	}
+	for ($i = $count; $i < size($points) / 3; $i++) {
+		int $base = $i * 3;
+		vector $point = << $points[$base], $points[$base + 1], $points[$base + 2] >>;
+		$point += $offset;
+		$points[$base] = $point.x;
+		$points[$base + 1] = $point.y;
+		$points[$base + 2] = $point.z;
+	}
+}
+
+proc mtkStraightenPoints(float $points[], int $count, float $straightness, int $preserveLength)
+{
+	if ($count < 3)
+		return;
+	vector $first = << $points[0], $points[1], $points[2] >>;
+	vector $last = << $points[($count - 1) * 3], $points[($count - 1) * 3 + 1], $points[($count - 1) * 3 + 2] >>;
+	vector $direction = $last - $first;
+	float $length = mag($direction);
+	if ($length > 0.0000001)
+		$direction /= $length;
+	vector $carry = << 0, 0, 0 >>;
+	vector $previous = $first;
+	for ($i = 1; $i < $count; $i++) {
+		int $base = $i * 3;
+		vector $point = << $points[$base], $points[$base + 1], $points[$base + 2] >>;
+		vector $step = $point - $previous;
+		float $stepLength = mag($step);
+		vector $target = $preserveLength ? $previous + $direction * $stepLength : $previous + $direction * $stepLength;
+		vector $moved = $target;
+		$points[$base] = $point.x * (1.0 - $straightness) + $moved.x * $straightness;
+		$points[$base + 1] = $point.y * (1.0 - $straightness) + $moved.y * $straightness;
+		$points[$base + 2] = $point.z * (1.0 - $straightness) + $moved.z * $straightness;
+		$previous = $point;
+		$carry = $moved - $point;
+	}
+}
+
+global proc modifySelectedCurves(string $operation, float $arg1, float $arg2)
+{
+	if (`exists warnIfOutputCurvesSelected` && warnIfOutputCurvesSelected(true))
+		return;
+	if (($operation == "curvature" && $arg1 == 1.0) || ($operation == "curl" && $arg1 == 0.0)
+		|| ($operation == "straighten" && $arg1 == 0.0))
+		return;
+
+	string $selected[] = `ls -selection`;
+	for ($item in $selected) {
+		string $curve = "";
+		int $firstCv = 0;
+		int $lastCv = -1;
+		string $parts[];
+		int $tokens = `tokenize $item ".[]" $parts`;
+		if ($tokens >= 4) {
+			$curve = $parts[0];
+			$firstCv = int($parts[2]);
+			$lastCv = int($parts[3]);
+		} else {
+			string $shapes[] = `listRelatives -shapes $item`;
+			if (size($shapes) == 0)
+				continue;
+			$curve = $shapes[0];
+		}
+		if (`nodeType $curve` != "nurbsCurve" && `nodeType $curve` != "bezierCurve")
+			continue;
+		int $totalCvs = curveCvCount($curve);
+		if ($lastCv < 0 || $lastCv >= $totalCvs)
+			$lastCv = $totalCvs - 1;
+		if ($firstCv < 0 || $firstCv > $lastCv)
+			continue;
+		int $count = $lastCv - $firstCv + 1;
+		if ($count < 3)
+			continue;
+
+		int $locked = 0;
+		if (`attributeExists "lockLength" $curve` && `getAttr ($curve + ".lockLength")`) {
+			$locked = 1;
+			catchQuiet(`evalEcho ("setAttr " + $curve + ".lockLength false")`);
+		}
+
+		float $points[];
+		for ($i = $firstCv; $i <= $lastCv; $i++) {
+			float $point[] = {0.0, 0.0, 0.0};
+			catchQuiet($point = `getAttr ($curve + ".cv[" + $i + "]")`);
+			$points[size($points)] = $point[0];
+			$points[size($points)] = $point[1];
+			$points[size($points)] = $point[2];
+		}
+
+		if ($operation == "curvature") {
+			vector $offsets[] = mtkLocalOffsets($points, $count);
+			float $maxCurvature = $arg2 * 2.0;
+			for ($i = 1; $i < $count; $i++) {
+				vector $offset = $offsets[$i];
+				float $length = mag($offset);
+				if ($length < 0.000001)
+					continue;
+				float $bend = (1.0 - $offset.x / $length) * $arg1;
+				if ($bend > $maxCurvature)
+					$bend = $maxCurvature;
+				$offsets[$i] = << (1.0 - $bend) * $length, $offset.y, $offset.z >>;
+				float $newLength = mag($offsets[$i]);
+				if ($newLength > 0.000001)
+					$offsets[$i] *= $length / $newLength;
+			}
+			mtkApplyOffsets($points, $offsets, $count);
+		} else if ($operation == "curl") {
+			mtkCurlPoints($points, $count, $arg1, $arg2);
+		} else if ($operation == "smooth") {
+			int $passes = $arg1 + 1;
+			for ($i = 0; $i < $passes; $i++)
+				mtkSmoothPoints($points, $count);
+		} else if ($operation == "straighten") {
+			mtkStraightenPoints($points, $count, $arg1, (int)$arg2);
+		} else if ($operation == "bend") {
+			vector $offsets[] = mtkLocalOffsets($points, $count);
+			float $yBend = $arg1 * $arg2;
+			float $zBend = $arg1 * (1.0 - $arg2);
+			for ($i = 1; $i < $count; $i++) {
+				vector $offset = $offsets[$i];
+				float $length = mag($offset);
+				float $scale = $i < 5 ? $i / 5.0 : 1.0;
+				$offset = << $offset.x, $offset.y + $yBend * $scale, $offset.z + $zBend * $scale >>;
+				float $newLength = mag($offset);
+				if ($newLength > 0.000001)
+					$offsets[$i] = $offset * ($length / $newLength);
+			}
+			mtkApplyOffsets($points, $offsets, $count);
+		} else {
+			warning "Unknown curve operator " + $operation + ".";
+			continue;
+		}
+
+		for ($i = 0; $i < $count; $i++)
+			catchQuiet(`setAttr ($curve + ".cv[" + ($firstCv + $i) + "]")
+				$points[$i * 3] $points[$i * 3 + 1] $points[$i * 3 + 2]`);
+		if ($locked)
+			catchQuiet(`evalEcho ("setAttr " + $curve + ".lockLength true")`);
+	}
+}

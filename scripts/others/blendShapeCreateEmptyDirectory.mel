@@ -1,0 +1,24 @@
+// Insert an empty target directory below an existing one.
+
+global proc int blendShapeCreateEmptyDirectory(string $bsdName, int $tgtIndex)
+{
+    if (!`objExists $bsdName` || !`attributeQuery -exists -node $bsdName targetDirectory`)
+        return 0;
+    int $newIndex = `blendShapeUnusedTargetDirectoryIndex($bsdName)`;
+    if ($newIndex <= 0)
+        return 0;
+    string $childAttr = $bsdName + ".targetDirectory[" + $newIndex + "].childIndices";
+    setAttr $childAttr -type "Int32Array" 0;
+    if ($tgtIndex < 0)
+    {
+        int $parent = `getAttr ($bsdName + ".targetDirectory[" + (-$tgtIndex) + "].parentIndex")`;
+        setAttr ($bsdName + ".targetDirectory[" + $newIndex + "].parentIndex") $parent;
+        int $children[] = `getAttr ($bsdName + ".targetDirectory[" + $parent + "].childIndices")`;
+        $children[size($children)] = -$newIndex;
+        string $cmd = "setAttr " + $bsdName + ".targetDirectory[" + $parent + "].childIndices -type Int32Array " + size($children);
+        for ($child in $children)
+            $cmd += " " + $child;
+        eval($cmd);
+    }
+    return $newIndex;
+}

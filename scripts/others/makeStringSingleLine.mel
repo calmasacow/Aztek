@@ -1,0 +1,9 @@
+// Collapse tabs and line breaks into spaces.
+
+global proc string makeStringSingleLine(string $src)
+{
+    string $result = $src;
+    while (`match("[\t\n\r]", $result)` != "")
+        $result = substitute("[\t\n\r]", $result, " ");
+    return $result;
+}

@@ -1,0 +1,51 @@
+// contextPolyToolsObjectMM: the object-mode marking menu: extrude, edge loop, append, fill hole, merge vertex,
+// multi-cut, sculpt, soften/harden, offset edge loop, smooth, reduce, mirror, boolean, combine, separate and the
+// display toggles.
+
+global proc contextPolyToolsObjectMM()
+{
+	int $mtk = 0;
+	catchQuiet($mtk = `pluginInfo -query -loaded "modelingToolkit"`);
+	menuItem -label "Extrude" -command "performPolyExtrude 0" -radialPosition "S" -enableCommandRepeat true -image "polyExtrudeFacet.png";
+	menuItem -label "Insert Edge Loop Tool" -image "polySplitEdgeRing.png" -command "SplitEdgeRingTool" -radialPosition "SW";
+	menuItem -optionBox true -label "Insert Edge Loop Tool Options" -image "polySplitEdgeRing.png" -command "SplitEdgeRingToolOptions" -radialPosition "SW";
+	menuItem -label "Append to Polygon Tool" -command "setToolTo polyAppendFacetContext; polyAppendFacetCtx -edit -keepPlanar `optionVar -query polyKeepFacetsPlanar` polyAppendFacetContext" -radialPosition "E" -enableCommandRepeat true -image "polyAppendFacet.png";
+	menuItem -label "Append to Polygon Tool Options" -optionBox true -radialPosition "E" -enableCommandRepeat true -command "setToolTo polyAppendFacetContext; polyAppendFacetCtx -edit -keepPlanar `optionVar -query polyKeepFacetsPlanar` polyAppendFacetContext; toolPropertyWindow";
+	menuItem -label "Fill Holes" -command "FillHole" -radialPosition "NE" -enableCommandRepeat true -image "polyCloseBorder.png";
+	menuItem -label "Merge Vertex Tool" -image "weld_NEX32.png" -radialPosition "N" -command "MergeVertexTool";
+	menuItem -optionBox true -image "weld_NEX32.png" -radialPosition "N" -command "MergeVertexToolOptions";
+	menuItem -version "2015" -label "Multi-Cut Tool" -command "dR_multiCutTool" -enable ($mtk != 0) -radialPosition "W" -allowOptionBoxes true -image "multiCut_NEX32.png";
+	menuItem -label "Multi-Cut Tool Options" -command "dR_multiCutTool; toolPropertyWindow;" -optionBox true -radialPosition "W" -enableCommandRepeat true -enable ($mtk != 0);
+	menuItem -label "Sculpt Tool" -command "SetMeshSculptTool" -radialPosition "NW" -enableCommandRepeat true -image "Sculpt.png";
+	menuItem -label "Sculpt Tool Options" -command "ShowMeshSculptToolOptions" -optionBox true -radialPosition "NW" -enableCommandRepeat true;
+	menuItem -version "2018" -label "Soften/Harden Edge" -subMenu true -radialPosition "SE" -allowOptionBoxes true;
+		menuItem -label "Toggle Soft Edge Display" -command "int $g_cond[1]=`polyOptions -query -allEdges`; if ($g_cond[0]) polyOptions -softEdge; else polyOptions -allEdges;" -radialPosition "S" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Harden Edge" -command "polyPerformAction \"polySoftEdge -a 0\" e 0" -radialPosition "SE" -enableCommandRepeat true -image "polyHardEdge.png";
+		menuItem -label "Soften/Harden" -command "PolygonSoftenHarden" -radialPosition "E" -enableCommandRepeat true -image "polySoftEdge.png";
+		menuItem -label "Soften/Harden Options" -command "PolygonSoftenHardenOptions" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+		menuItem -label "Soften Edge" -command "polyPerformAction \"polySoftEdge -a 180\" e 0" -radialPosition "NE" -enableCommandRepeat true -image "polySoftEdge.png";
+		setParent -menu ..;
+	menuItem -image "polyDuplicateEdgeLoop.png" -command "DuplicateEdges" -dragMenuCommand "performPolyDuplicateEdge 2" -dragDoubleClickCommand "DuplicateEdgesOptions" -label "Offset Edge Loop Tool";
+	menuItem -optionBox true -image "polyDuplicateEdgeLoop.png" -command "DuplicateEdgesOptions";
+	menuItem -label "Smooth" -command "SmoothPolygon" -enableCommandRepeat true -image "polySmooth.png";
+	menuItem -label "Smooth Options" -command "SmoothPolygonOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Reduce" -command "ReducePolygon" -enableCommandRepeat true -image "polyReduce.png";
+	menuItem -label "Reduce Options" -command "ReducePolygonOptions" -optionBox true -enableCommandRepeat true;
+	menuItem -label "Mirror" -version "2017" -command "MirrorPolygonGeometry" -image "polyMirrorGeometry.png";
+	menuItem -optionBox true -command "MirrorPolygonGeometryOptions";
+	menuItem -label "Boolean Union" -command "polyBoolOp -operation 1" -enableCommandRepeat true;
+	menuItem -label "Boolean Difference" -command "polyBoolOp -operation 2" -enableCommandRepeat true;
+	menuItem -label "Boolean Intersection" -command "polyBoolOp -operation 3" -enableCommandRepeat true;
+	menuItem -divider true;
+	menuItem -label "Combine" -command "polyUnite" -enableCommandRepeat true;
+	menuItem -label "Separate" -command "polySeparate" -enableCommandRepeat true;
+	menuItem -label "Triangulate" -command "polyTriangulate" -enableCommandRepeat true;
+	menuItem -label "Quadrangulate" -command "polyQuad" -enableCommandRepeat true;
+	menuItem -divider true;
+	menuItem -label "Display" -subMenu true -allowOptionBoxes true;
+		menuItem -label "Toggle Backface Culling" -command "int $cond[1]=`polyOptions -query -backFaceCulling`; if ($cond[0]) polyOptions -backFaceCulling off; else polyOptions -backFaceCulling on;" -enableCommandRepeat true -image "commandButton.png";
+		menuItem -label "Toggle Wireframe" -command "polyOptions -render -wireframe on" -enableCommandRepeat true -image "menuIconDisplay.png";
+		menuItem -label "Toggle Shaded" -command "polyOptions -render -shaded on" -enableCommandRepeat true -image "menuIconDisplay.png";
+		menuItem -label "Toggle Textured" -command "polyOptions -render -textured on" -enableCommandRepeat true -image "menuIconDisplay.png";
+		setParent -menu ..;
+}

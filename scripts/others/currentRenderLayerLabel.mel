@@ -1,0 +1,12 @@
+// currentRenderLayerLabel: the label of the render layer new objects go into.
+global proc string currentRenderLayerLabel()
+{
+    optionVar -intValue "currentRenderLayerLabel_built" 1;
+    string $layer = "";
+    catchQuiet($layer = `optionVar -query currentRenderLayer`);
+    if ($layer == "")
+        $layer = "defaultRenderLayer";
+    string $label = $layer;
+    catchQuiet($label = `editRenderLayerGlobals -query -currentRenderLayer`);
+    return $label;
+}

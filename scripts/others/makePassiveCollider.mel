@@ -1,0 +1,16 @@
+// Make the selected objects passive colliders.
+
+global proc string[] makePassiveCollider()
+{
+    if (`exists makeCollideNCloth`)
+        return `makeCollideNCloth`;
+    string $meshes[] = `ls -selection -type mesh`;
+    string $result[] = {};
+    for ($mesh in $meshes)
+    {
+        string $collider = `createNode nRigid`;
+        connectAttr ($mesh + ".worldMesh[0]") ($collider + ".inputMesh");
+        $result[size($result)] = $collider;
+    }
+    return $result;
+}

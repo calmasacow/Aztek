@@ -1,0 +1,7 @@
+// AEparticleTemplate: the Attribute Editor page of the AEparticleTemplate node, built from the shared page helper.
+global proc AEparticleTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEparticleLayout", $nodeName);
+	AEtEndPage();
+}

@@ -1,0 +1,59 @@
+// artAttrNComponentProperties: the Paint nComponent Attributes tool property sheet and its attribute names.
+
+global proc string nComponentAttributeToPaint_melToUI(string $mel)
+{
+	if ($mel == "strength")
+		return "Strength";
+	if ($mel == "glueStrength")
+		return "Glue Strength";
+	if ($mel == "weight")
+		return "Weight";
+	return $mel;
+}
+
+global proc string nComponentAttributeToPaint_uiToMel(string $ui)
+{
+	if ($ui == "Strength" || $ui == "strength")
+		return "strength";
+	if ($ui == "Glue Strength" || $ui == "glueStrength")
+		return "glueStrength";
+	if ($ui == "Weight" || $ui == "weight")
+		return "weight";
+	return $ui;
+}
+
+proc artNComponentCreateOperFrame(string $parent, string $currentTool)
+{
+	if ($parent != "")
+		setParent $parent;
+	columnLayout;
+		optionMenuGrp -label "Paint Attribute" -columnWidth1 200 NComponentPaintAttrMenu;
+		optionMenuGrp -edit -changeCommand "NComponentPaintCallback \"#1\"" NComponentPaintAttrMenu;
+		menuItem -label "Strength";
+		menuItem -label "Glue Strength";
+		menuItem -label "Weight";
+		setParent -menu ..;
+	setParent ..;
+}
+
+global proc artAttrNComponentProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true artAttrNComponent;
+		frameLayout -label "nComponent" -collapsable true -collapse false artNComponentOperationFrame;
+			artNComponentCreateOperFrame("artNComponentOperationFrame", "");
+		setParent ..;
+		frameLayout -label "Paint Attributes" -collapsable true -collapse false artCommonOperationFrame;
+			columnLayout;
+				if (`exists artAttrCreateCommonProperties`)
+					catchQuiet(`artAttrCreateCommonProperties`);
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Stroke" -collapsable true -collapse true artAttrNComponentStrokeFrame;
+			separator -style "none";
+		setParent ..;
+	setParent ..;
+}

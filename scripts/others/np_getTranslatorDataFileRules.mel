@@ -1,0 +1,32 @@
+// np_getTranslatorDataFileRules: the file rules of the translators that are not already primary or secondary.
+
+global proc string[] np_getTranslatorDataFileRules(int $bUseDefaults)
+{
+	string $ignore[] = np_getTranslatorIgnoreList();
+	string $primary[] = np_getPrimaryProjectFileRules(1);
+	string $secondary[] = np_getSecondaryProjectFileRules(1);
+	for ($i = 0; $i + 1 < size($primary); $i += 3)
+		$ignore[size($ignore)] = $primary[$i + 1];
+	for ($i = 0; $i + 1 < size($secondary); $i += 3)
+		$ignore[size($ignore)] = $secondary[$i + 1];
+
+	string $result[];
+	string $translators[] = `translator -query -list`;
+	for ($translator in $translators) {
+		if (`stringArrayContains $translator $ignore`)
+			continue;
+		int $loaded = 1;
+		catchQuiet($loaded = `translator -query -loaded $translator`);
+		if (!$loaded)
+			continue;
+		$result[size($result)] = $translator;
+		if ($bUseDefaults) {
+			string $default = "";
+			catchQuiet($default = `translator -query -defaultFileRule $translator`);
+			$result[size($result)] = $default;
+		} else {
+			$result[size($result)] = `workspace -query -fileRuleEntry $translator`;
+		}
+	}
+	return $result;
+}

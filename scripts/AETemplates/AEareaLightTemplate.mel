@@ -1,0 +1,51 @@
+// AEareaLightTemplate: the area light page with its light controls, glow and shadows.
+
+global proc AEareaLightGlowNew(string $lightGlow)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`attrNavigationControlGrp -exists lightGlowControl`)
+        catchQuiet(`attrNavigationControlGrp -label "Light Glow" -attribute $lightGlow
+            -ignoreNotSupported lightGlowControl`);
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEareaLightGlowReplace(string $lightGlow)
+{
+    if (`attrNavigationControlGrp -exists lightGlowControl`)
+        catchQuiet(`attrNavigationControlGrp -edit -attribute $lightGlow
+            -ignoreNotSupported lightGlowControl`);
+}
+
+global proc AEareaLightTemplate(string $nodeName)
+{
+    if (`exists AEswatchDisplay`)
+        AEswatchDisplay($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout("Area Light Attributes") -collapse 0;
+    for ($attr in {"color", "intensity", "decayRate", "normalize", "legacyIntensity"})
+        editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout("Light Effects");
+    editorTemplate -addSeparator;
+    editorTemplate -callCustom "AEareaLightGlowNew" "AEareaLightGlowReplace" "lightGlow";
+    editorTemplate -suppress "pointWorld";
+    editorTemplate -suppress "normalCamera";
+    editorTemplate -suppress "objectType";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout("Shadows");
+    editorTemplate -addControl "shadowColor";
+    if (`objExists $nodeName` && `exists AEnonExtendedLightShapeDepthMapAttr`)
+        AEnonExtendedLightShapeDepthMapAttr($nodeName);
+    if (`objExists $nodeName` && `exists AElightCommonShadow1`)
+        AElightCommonShadow1($nodeName);
+    if (`objExists $nodeName` && `exists AEnonExtendedLightShapeShadowAttr`)
+        AEnonExtendedLightShapeShadowAttr($nodeName);
+    if (`objExists $nodeName` && `exists AElightCommonShadow2`)
+        AElightCommonShadow2($nodeName);
+    editorTemplate -endLayout;
+    if (`exists AEshapeTemplate`)
+        AEshapeTemplate($nodeName);
+    editorTemplate -suppress "receiveShadows";
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

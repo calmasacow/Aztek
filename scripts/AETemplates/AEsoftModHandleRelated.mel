@@ -1,0 +1,18 @@
+// AEsoftModHandleRelated: the soft modification node behind a handle, for navigation.
+global proc string[] AEsoftModHandleRelated(string $node)
+{
+    string $found[];
+    string $links[];
+    catchQuiet($links = `listConnections -source false ($node + ".softModTransforms")`);
+    string $link;
+    for ($link in $links) {
+        if (`nodeType $link` != "softMod")
+            continue;
+        $found[0] = $link;
+        $found[1] = $link;
+        break;
+    }
+    if (size($found) == 0)
+        $found[0] = $node;
+    return $found;
+}

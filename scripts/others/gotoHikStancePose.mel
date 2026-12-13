@@ -1,0 +1,67 @@
+// gotoHikStancePose: puts the selected Human IK joints back in the character's stance pose. The stance
+// pose is stored on the character, so a character without one is reported.
+
+proc string hikRefNode(string $obj)
+{
+	if (!`exists listConnections`)
+		return "";
+	string $handles[] = `listConnections -type hikHandle $obj`;
+	if (size($handles) == 0)
+		return "";
+	string $effectors[] = `listConnections -type hikEffector $handles[0]`;
+	for ($effector in $effectors) {
+		string $parents[] = `listRelatives -parent $effector`;
+		if (size($parents) > 0)
+			return $parents[0];
+	}
+	return "";
+}
+
+proc int assumeStancePose(string $obj)
+{
+	string $pose = "";
+	catchQuiet($pose = `characterize -query -stancePose $obj`);
+	if ($pose == "")
+		return 0;
+
+	string $ref = hikRefNode($obj);
+	float $translate[];
+	float $rotate[];
+	float $scale[];
+	if ($ref != "") {
+		$translate = `getAttr ($ref + ".translate")`;
+		$rotate = `getAttr ($ref + ".rotate")`;
+		$scale = `getAttr ($ref + ".scale")`;
+		setAttr -type "double3" ($ref + ".translate") 0 0 0;
+		setAttr -type "double3" ($ref + ".rotate") 0 0 0;
+		setAttr -type "double3" ($ref + ".scale") 1 1 1;
+	}
+	dagPose -restore -global -name $pose;
+	if ($ref != "") {
+		setAttr -type "double3" ($ref + ".translate") $translate[0] $translate[1] $translate[2];
+		setAttr -type "double3" ($ref + ".rotate") $rotate[0] $rotate[1] $rotate[2];
+		setAttr -type "double3" ($ref + ".scale") $scale[0] $scale[1] $scale[2];
+	}
+	return 1;
+}
+
+global proc gotoHikStancePose()
+{
+	string $selected[] = `ls -selection -type joint`;
+	if (size($selected) == 0)
+		error "Select a joint in a full-body IK rig to return to its stance pose.";
+
+	int $done = 0;
+	for ($joint in $selected) {
+		string $handles[] = `listConnections -type hikHandle $joint`;
+		if (size($handles) == 0)
+			continue;
+		if (`objExists ($handles[0] + ".activate")`)
+			setAttr ($handles[0] + ".activate") 0;
+		$done += assumeStancePose($joint);
+		if (`objExists ($handles[0] + ".activate")`)
+			setAttr ($handles[0] + ".activate") 1;
+	}
+	if ($done == 0)
+		error "The selected joints have no stance pose to return to.";
+}

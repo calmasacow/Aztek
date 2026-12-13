@@ -1,0 +1,52 @@
+// performLightsOnCurve: the Lights On Curve option box, its callbacks and its action.
+
+proc lightsOnCurveSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Lights On Curve" -intValue lightsOnCurveAllSelected 1;
+}
+
+proc string lightsOnCurveOptions()
+{
+	return " -allSelected " + (`optionVar -query lightsOnCurveAllSelected`);
+}
+
+proc string lightsOnCurveHelp()
+{
+	return "Lights On Curve";
+}
+
+proc string lightsOnCurveAssembleCmd()
+{
+	return "lightsOnCurve" + lightsOnCurveOptions();
+}
+
+global proc fltLightsOnCurveSetup(string $parent, int $forceFactorySettings)
+{
+	lightsOnCurveSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true lightsOnCurveLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query lightsOnCurveAllSelected` lightsOnCurveAllCB;
+	setParent ..;
+}
+
+global proc fltLightsOnCurveCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists lightsOnCurveAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 lightsOnCurveAllCB`);
+		optionVar -intValue lightsOnCurveAllSelected $all;
+	}
+}
+
+global proc string performLightsOnCurve(int $action)
+{
+	lightsOnCurveSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = lightsOnCurveAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return lightsOnCurveOptions();
+}

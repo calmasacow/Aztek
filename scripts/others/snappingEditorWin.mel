@@ -1,0 +1,21 @@
+// snappingEditorWin: opens the snapping editor window.
+
+global proc snappingEditorWin()
+{
+	string $name = "snappingEditorWin";
+	if (!`window -exists $name`) {
+		window -title "Snapping Editor" -retain -minimizeButton false -maximizeButton false
+			-topLeftCorner 120 740 $name;
+		frameLayout -labelVisible false -borderVisible false -collapsable false
+			-marginWidth 6 -marginHeight 6 snappingEditorFL;
+		columnLayout -columnAttach "both" 5 -adjustableColumn true -rowSpacing 6 snappingEditorCL;
+		intSliderGrp -field true -label "Snap Tolerance" -min 0 -max 100 -step 1
+			-columnWidth 1 170 -columnWidth 3 140
+			-changeCommand "snapMode -tolerance #1" snapTol_ISG;
+		intSliderGrp -field true -label "Span Divisions" -min 0 -max 100 -step 1
+			-columnWidth 1 170 -columnWidth 3 140
+			-changeCommand "snapMode -spanDivisions #1" spanDiv_ISG;
+	}
+	snappingEditorUpdate();
+	showWindow $name;
+}

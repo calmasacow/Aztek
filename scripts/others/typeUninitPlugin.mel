@@ -1,0 +1,13 @@
+// typeUninitPlugin: unregisters the Type plug-in's file path editor type and Python module.
+
+global proc typeUninitPlugin()
+{
+	if (`exists filePathEditor`) {
+		string $registered[] = {};
+		catchQuiet($registered = `filePathEditor -query -typeLabel "svgToPoly.svgFilepath"`);
+		if (size($registered) != 0)
+			catchQuiet(`filePathEditor -deregisterType "svgToPoly.svgFilepath" -typeLabel "SVG"`);
+	}
+	if (`exists callPython`)
+		catchQuiet(`callPython "maya.app.type.plugin" "deregister" {}`);
+}

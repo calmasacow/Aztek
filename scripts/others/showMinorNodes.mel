@@ -1,0 +1,11 @@
+// showMinorNodes: shows or hides the auxiliary node types in the outliner.
+
+global proc showMinorNodes(int $show)
+{
+	optionVar -intValue minorNodeTypesDisplay $show;
+	int $nodes[] = {};
+	catchQuiet($nodes = `optionVar -query minorNodeTypes`);
+	for ($node in $nodes)
+		if (`exists setNodeTypeFlag`)
+			catchQuiet(`setNodeTypeFlag -display $show $node`);
+}

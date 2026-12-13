@@ -1,0 +1,23 @@
+// getLockReferenceExcludedAttributes: attributes that stay editable on a locked reference.
+
+global proc string[] getLockReferenceExcludedAttributes()
+{
+	string $attributes[] = { "translateX", "translateY", "translateZ", "rotateX", "rotateY",
+		"rotateZ", "scaleX", "scaleY", "scaleZ", "visibility" };
+	return $attributes;
+}
+
+global proc int wantContextualLockReferencedAttribute()
+{
+	int $want = 0;
+	catchQuiet($want = `optionVar -query lockReferenceExcludedAttributes`);
+	return $want;
+}
+
+global proc int shouldLockReferencedAttribute(string $node, string $attr)
+{
+	if (!`objExists $node`)
+		return 0;
+	int $excluded = `stringArrayContains $attr (getLockReferenceExcludedAttributes())`;
+	return !$excluded;
+}

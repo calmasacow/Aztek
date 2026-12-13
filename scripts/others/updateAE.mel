@@ -1,0 +1,203 @@
+// updateAE: the focus-node stack, Attribute Editor notes and page refresh.
+
+global string $gAEFocusNode = "";
+global int $gAENotesScriptJob = -1;
+global int $gAENotesScriptJob2 = -1;
+global int $gAENotesScriptJob3 = -1;
+
+proc updateAEStack(string $node)
+{
+	global string $gAENodeStack[];
+	int $maxStackSize = 10;
+	string $newNode = $node;
+	if (!(`exists AEIsNodeUfePathString` && `AEIsNodeUfePathString $node`)) {
+		string $long[] = `ls -l $node`;
+		if (size($long) > 0) $newNode = $long[0];
+	}
+	string $tmp[];
+	for (int $i = size($gAENodeStack) - 1; $i >= 0; $i--)
+		if ($gAENodeStack[$i] != "") $tmp[size($tmp)] = $gAENodeStack[$i];
+	int $size = size($tmp);
+	for (int $i = 0; $i < $size; $i++)
+		if (!`objExists $tmp[$i]`) {
+			$size--;
+			for (int $j = $i; $j < $size; $j++) $tmp[$j] = $tmp[$j + 1];
+			$tmp[$size] = "";
+			$i--;
+		}
+	int $found = -1;
+	for (int $i = 0; $i < $size; $i++)
+		if ($tmp[$i] == $newNode) { $found = $i; break; }
+	if ($found >= 0) {
+		for (int $j = $found; $j < $size - 1; $j++) $tmp[$j] = $tmp[$j + 1];
+		$tmp[$size - 1] = $newNode;
+	} else if ($size >= $maxStackSize) {
+		for (int $i = 1; $i < $size; $i++) $tmp[$i - 1] = $tmp[$i];
+		$tmp[$size - 1] = $newNode;
+	} else {
+		$tmp[$size] = $newNode;
+	}
+	clear $gAENodeStack;
+	for (int $i = size($tmp) - 1; $i >= 0; $i--)
+		if ($tmp[$i] != "") $gAENodeStack[size($gAENodeStack)] = $tmp[$i];
+}
+
+global proc killScriptJobAENotes()
+{
+	global int $gAENotesScriptJob;
+	global int $gAENotesScriptJob2;
+	global int $gAENotesScriptJob3;
+	if ($gAENotesScriptJob != -1) {
+		if (`scriptJob -exists $gAENotesScriptJob`) catch(`scriptJob -force -kill $gAENotesScriptJob`);
+		$gAENotesScriptJob = -1;
+	}
+	if ($gAENotesScriptJob2 != -1) {
+		if (`scriptJob -exists $gAENotesScriptJob2`) catch(`scriptJob -force -kill $gAENotesScriptJob2`);
+		$gAENotesScriptJob2 = -1;
+	}
+	if ($gAENotesScriptJob3 != -1) {
+		if (`scriptJob -exists $gAENotesScriptJob3`) catch(`scriptJob -force -kill $gAENotesScriptJob3`);
+		$gAENotesScriptJob3 = -1;
+	}
+}
+
+global proc setupScriptJobAENotes(string $fullNodeName, string $longAttrName)
+{
+	global int $gAENotesScriptJob;
+	global int $gAENotesScriptJob2;
+	global int $gAENotesScriptJob3;
+	killScriptJobAENotes();
+	string $nodeForNotes = $fullNodeName;
+	string $buffer[];
+	if (tokenize($nodeForNotes, ".", $buffer) > 1) $nodeForNotes = $buffer[0];
+	if (size($nodeForNotes) == 0 || !`objExists $nodeForNotes`) return;
+	string $scriptJobCmd = "updateAENotes(\"" + $nodeForNotes + "\", \"" + $longAttrName + "\");";
+	string $attr = $nodeForNotes + "." + $longAttrName;
+	if (`attributeQuery -exists -n $nodeForNotes $longAttrName`) {
+		$gAENotesScriptJob = `scriptJob -kws -protected -attributeChange $attr $scriptJobCmd`;
+		string $clearCmd = "if (`scrollField -exists AENotesScrollField`) scrollField -e -text \"\" AENotesScrollField;";
+		$gAENotesScriptJob2 = `scriptJob -kws -runOnce on -protected -attributeDeleted $attr $clearCmd`;
+		$gAENotesScriptJob3 = `scriptJob -kws -runOnce on -protected -attributeAdded $attr $scriptJobCmd`;
+	} else {
+		string $added = $scriptJobCmd + "$gAENotesScriptJob3 = -1; setupScriptJobAENotes(\""
+			+ $nodeForNotes + "\",\"" + $longAttrName + "\");";
+		$gAENotesScriptJob3 = `scriptJob -kws -runOnce on -protected -attributeAdded $attr $added`;
+	}
+}
+
+global proc updateAENotes(string $fullNodeName, string $longAttrName)
+{
+	string $nodeForNotes = $fullNodeName;
+	if ($nodeForNotes == "") {
+		if (`text -exists AENotesTextLabel`) text -e -enable false -label "Notes:" AENotesTextLabel;
+		if (`text -exists AENotesTextLabel2`) text -e -enable false -label "" AENotesTextLabel2;
+		if (`scrollField -exists AENotesScrollField`)
+			scrollField -e -enable false -cc "" -ec "" -kpc "" -text "" AENotesScrollField;
+		return;
+	}
+	if (`text -exists AENotesTextLabel`) text -e -enable true AENotesTextLabel;
+	if (`scrollField -exists AENotesScrollField`) scrollField -e -enable true AENotesScrollField;
+
+	string $justNode = "";
+	string $buffer[];
+	if (`exists AEIsNodeUfePathString` && `AEIsNodeUfePathString $nodeForNotes`) {
+		if (`exists AEUFENodeName`) $justNode = `AEUFENodeName $nodeForNotes`;
+	} else {
+		int $numTokens = tokenize($nodeForNotes, "|", $buffer);
+		if ($numTokens > 0) {
+			$justNode = $buffer[$numTokens - 1];
+			if (tokenize($justNode, ".", $buffer) > 1) $justNode = $buffer[0];
+		}
+	}
+	if (`text -exists AENotesTextLabel`) text -e -label ("Notes: " + $justNode) AENotesTextLabel;
+	if (`scrollField -exists AENotesScrollField`) scrollField -e -ed true AENotesScrollField;
+
+	if (tokenize($nodeForNotes, ".", $buffer) > 1) $nodeForNotes = $buffer[0];
+	string $notes = "";
+	if (`objExists $nodeForNotes` && `attributeQuery -exists -n $nodeForNotes $longAttrName`) {
+		$notes = `getAttr ($nodeForNotes + "." + $longAttrName)`;
+		if (`getAttr -l ($nodeForNotes + "." + $longAttrName)` && `scrollField -exists AENotesScrollField`)
+			scrollField -e -ed false AENotesScrollField;
+	}
+	if (`scrollField -exists AENotesScrollField`) {
+		scrollField -e -text $notes AENotesScrollField;
+		scrollField -e -cc (getUpdateAENotesChangeCmd($nodeForNotes, $longAttrName, "nts", "string")) AENotesScrollField;
+		scrollField -e -ec (getUpdateAENotesChangeCmd($nodeForNotes, $longAttrName, "nts", "string")) AENotesScrollField;
+		scrollField -e -kpc (getUpdateAENotesStatusCmd($nodeForNotes, $longAttrName)) AENotesScrollField;
+	}
+	if (`text -exists AENotesTextLabel2`) text -e -enable false -label "" AENotesTextLabel2;
+}
+
+global proc updateAENotesStatus(string $nodeName, string $longAttrName)
+{
+	if (`exists AEIsNodeUfePathString` && `AEIsNodeUfePathString $nodeName`) return;
+	int $enable = false;
+	string $label = "";
+	if (`scrollField -q -enable AENotesScrollField`) {
+		string $current = `scrollField -q -text AENotesScrollField`;
+		if (`attributeQuery -exists -n $nodeName $longAttrName`) {
+			if ($current != `getAttr ($nodeName + "." + $longAttrName)`) { $enable = true; $label = "*"; }
+		} else if (size($current) > 0) { $enable = true; $label = "*"; }
+	}
+	if (`text -exists AENotesTextLabel2`) text -e -enable $enable -label $label AENotesTextLabel2;
+}
+
+global proc string getUpdateAENotesStatusCmd(string $nodeForNotes, string $longAttrName)
+{
+	return "evalDeferred(\"updateAENotesStatus( \\\"" + $nodeForNotes + "\\\",\\\"" + $longAttrName + "\\\");\");";
+}
+
+global proc string getUpdateAENotesChangeCmd(string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType)
+{
+	return "killScriptJobAENotes();"
+		+ "setNotesAttribute(\"" + $nodeForNotes + "\",\"" + $longAttrName + "\",\"" + $shortAttrName + "\",\"" + $attrType + "\",`scrollField -q -text AENotesScrollField`);"
+		+ "text -e -enable false AENotesTextLabel2;text -e -label \"\" AENotesTextLabel2;"
+		+ "setupScriptJobAENotes(\"" + $nodeForNotes + "\",\"" + $longAttrName + "\");";
+}
+
+global proc setNotesAttribute(string $node, string $longName, string $shortName, string $type, string $value)
+{
+	if (!`objExists $node`) return;
+	if (!`attributeQuery -exists -n $node $longName`) catchQuiet(`addAttr -longName $longName -shortName $shortName -dataType $type $node`);
+	if (`attributeQuery -exists -n $node $longName`) catchQuiet(`setAttr -type $type ($node + "." + $longName) $value`);
+}
+
+global proc commitAENotes(string $nodeToCommit)
+{
+	if (!`scrollField -exists AENotesScrollField` || !`scrollField -q -ed AENotesScrollField`) return;
+	if (size($nodeToCommit) == 0) return;
+	string $notes = `scrollField -q -text AENotesScrollField`;
+	if (catch(`setNotesAttribute($nodeToCommit, "notes", "nts", "string", $notes)`)) return;
+	if (`text -exists AENotesTextLabel2`) text -e -enable false -label "" AENotesTextLabel2;
+}
+
+global proc updateAE(string $node)
+{
+	global string $gAEFocusNode;
+	global string $gAttributeEditorWindowName;
+	string $longAttrNameNotes = "notes";
+	int $isUfe = `exists AEIsNodeUfePathString` && `AEIsNodeUfePathString $node`;
+	if ($node == "" || (!$isUfe && !`objExists $node`)) {
+		if (`exists AEsetDisplayToEmpty`) AEsetDisplayToEmpty();
+		$gAEFocusNode = "";
+		if (`exists gAttributeEditorWindowName` && `window -exists $gAttributeEditorWindowName`)
+			window -e -title "Attribute Editor" $gAttributeEditorWindowName;
+		updateAENotes("", $longAttrNameNotes);
+		setupScriptJobAENotes("", $longAttrNameNotes);
+		if (`button -exists AEselectButton`) button -e -enable false AEselectButton;
+		if (`button -exists AEcopyButton`) button -e -enable false AEcopyButton;
+	} else {
+		if (`exists AEsetDisplayToNodes`) AEsetDisplayToNodes();
+		if (`exists AEbuildAllTabs`) AEbuildAllTabs $node;
+		if (`exists AEbuildControls`) AEbuildControls();
+		$gAEFocusNode = $node;
+		updateAEStack($node);
+		if (`exists gAttributeEditorWindowName` && `window -exists $gAttributeEditorWindowName`)
+			window -e -title ("Attribute Editor: " + $node) $gAttributeEditorWindowName;
+		updateAENotes($node, $longAttrNameNotes);
+		setupScriptJobAENotes($node, $longAttrNameNotes);
+		if (`button -exists AEselectButton`) button -e -enable true AEselectButton;
+		if (`button -exists AEcopyButton`) button -e -enable true AEcopyButton;
+	}
+	if (`exists callbacks`) callbacks -executeCallbacks -hook "updateAE";
+}

@@ -1,0 +1,38 @@
+// AEfloatCompositeTemplate: two floats and the compositing operation.
+
+global proc AEfloatCompositeOperationNew(string $attr)
+{
+	columnLayout;
+	attrEnumOptionMenuGrp -label "Operation" -enumeratedItem 0 "Add" -enumeratedItem 1 "Subtract"
+		-enumeratedItem 2 "Mix" -enumeratedItem 3 "Multiply" -enumeratedItem 4 "Screen"
+		-enumeratedItem 5 "Overlay" -enumeratedItem 6 "Difference" -enumeratedItem 7 "Dodge"
+		-enumeratedItem 8 "Burn" operation;
+	setParent ..;
+	AEfloatCompositeOperationReplace($attr);
+}
+
+global proc AEfloatCompositeOperationReplace(string $attr)
+{
+	attrEnumOptionMenuGrp -e -at $attr operation;
+}
+
+global proc AEfloatCompositeTemplate(string $node)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($node);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -beginLayout("Input Layers") -collapse 0;
+	editorTemplate -label "Float A" -addControl "floatA";
+	editorTemplate -label "Float B" -addControl "floatB";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Layer Operation") -collapse 0;
+	editorTemplate -callCustom "AEfloatCompositeOperationNew" "AEfloatCompositeOperationReplace" "operation";
+	editorTemplate -addControl "factor";
+	editorTemplate -endLayout;
+	editorTemplate -addExtraControls;
+	editorTemplate -suppress "operation";
+	editorTemplate -suppress "caching";
+	editorTemplate -suppress "nodeState";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endScrollLayout;
+}

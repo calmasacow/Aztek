@@ -1,0 +1,14 @@
+// AEgeoConnectableTemplate: the input geometry and message rows of geoConnectable.
+
+global proc AEgeoConnectableTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Geo Connectable Attributes") -collapse 0;
+	editorTemplate -addControl "inputGeometryMsg";
+	editorTemplate -callCustom "AEinputNew \"Surface Geometry\"" "AEinputReplace \"Surface Geometry\"" "surfaceGeometry";
+	editorTemplate -endLayout;
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

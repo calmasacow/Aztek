@@ -1,0 +1,7 @@
+// Refresh the paint-effect transform sheet.
+
+global proc bpTransformValues(string $toolName)
+{
+    if (`exists bpUpdateValues`)
+        bpUpdateValues("bpTransform", $toolName);
+}

@@ -1,0 +1,17 @@
+// AEsurfaceInfoTemplate: the surfaceInfo result page.
+
+global proc AEsurfaceInfoTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Surface Info Attributes") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface\"" "AEinputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -addControl "controlPoints";
+	editorTemplate -addControl "weights";
+	editorTemplate -addControl "knotsU";
+	editorTemplate -addControl "knotsV";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

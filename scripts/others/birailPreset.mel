@@ -1,0 +1,42 @@
+// Build and run a birail command from the current curve selection.
+
+proc string _birailRebuild(string $curve, int $rebuild)
+{
+    if (!$rebuild)
+        return $curve;
+    string $copy[] = `duplicateCurve -relative false -object false $curve`;
+    if (size($copy) == 0)
+        return $curve;
+    return $copy[0] + ".oc";
+}
+
+global proc birailPreset(string $version, string $args[])
+{
+    string $curves[] = `ls -selection -type nurbsCurve`;
+    if (size($curves) < 3)
+    {
+        error "Select at least three curves for a birail surface.";
+        return;
+    }
+    int $profiles = size($curves) - 2;
+    int $history = (size($args) > 0) ? $args[0] : 1;
+    string $command = "singleProfileBirailSurface";
+    if ($profiles == 2)
+        $command = "doubleProfileBirailSurface";
+    else if ($profiles > 2)
+        $command = "multiProfileBirailSurface";
+    if (size($args) > 1)
+        $command += " -transformMode " + $args[1];
+    if (size($args) > 2)
+        $command += " -tangentProfile1 " + $args[2];
+    if ($profiles == 2 && size($args) > 4)
+        $command += " -blend " + $args[4];
+    $command += " -ch " + $history;
+    string $result[] = {};
+    if (`exists evalEcho`)
+        catch($result = evalEcho($command + " " + $curves));
+    else if (`exists eval`)
+        catch($result = eval($command + " " + $curves));
+    if (size($result) > 0)
+        select -replace $result;
+}

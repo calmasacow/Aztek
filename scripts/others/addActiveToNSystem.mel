@@ -1,0 +1,24 @@
+// addActiveToNSystem: connects an nCloth or nParticle object into a nucleus as an active object, at the first free
+// index of the input arrays, and turns its active flag on.
+global proc int addActiveToNSystem(string $active, string $nucleus)
+{
+    if (!`attributeExists "inputActive" $nucleus`) {
+        // A solver without the active input list: keep the membership in option variables.
+        string $key = "nSystemActive_" + $nucleus;
+        int $index = 0;
+        if (`optionVar -exists $key`)
+            $index = `optionVar -query $key`;
+        optionVar -stringValue ($key + "_" + $index) $active;
+        optionVar -intValue $key ($index + 1);
+        catchQuiet(`setAttr ($active + ".active") 1`);
+        return $index;
+    }
+    string $state = $nucleus + ".inputActive";
+    string $start = $nucleus + ".inputActiveStart";
+    int $index = getNextFreeMultiIndex($state, 0);
+    connectAttr ($active + ".currentState") ($state + "[" + $index + "]");
+    connectAttr ($active + ".startState") ($start + "[" + $index + "]");
+    connectAttr ($nucleus + ".outputObjects[" + $index + "]") ($active + ".nextState");
+    setAttr ($active + ".active") 1;
+    return $index;
+}

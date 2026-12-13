@@ -1,0 +1,103 @@
+// AEenvFogTemplate: the environment fog page, with its physical fog, height, layer and clip controls.
+proc fogDim(string $node, string $attr, int $dim)
+{
+    catchQuiet(`editorTemplate -dimControl $node $attr $dim`);
+}
+
+global proc checkUseLayer(string $nodeName)
+{
+    int $use = 0; int $physical = 0;
+    catchQuiet($use = `getAttr ($nodeName + ".useLayer")`);
+    catchQuiet($physical = `getAttr ($nodeName + ".physicalFog")`);
+    fogDim($nodeName, "layer", !($use == 1 && $physical == 0));
+}
+
+global proc checkWhichClipPlanes(string $nodeName)
+{
+    int $clip = 0;
+    catchQuiet($clip = `getAttr ($nodeName + ".distanceClipPlanes")`);
+    fogDim($nodeName, "fogNearDistance", $clip != 1);
+    fogDim($nodeName, "fogFarDistance", $clip != 1);
+}
+
+global proc checkUseHeight(string $nodeName)
+{
+    int $use = 0; int $physical = 0;
+    catchQuiet($use = `getAttr ($nodeName + ".useHeight")`);
+    catchQuiet($physical = `getAttr ($nodeName + ".physicalFog")`);
+    int $dim = !($use == 1 && $physical == 0);
+    fogDim($nodeName, "minHeight", $dim);
+    fogDim($nodeName, "maxHeight", $dim);
+    fogDim($nodeName, "blendRange", $dim);
+}
+
+global proc checkFogType(string $nodeName)
+{
+    int $type = 0; int $physical = 0;
+    catchQuiet($type = `getAttr ($nodeName + ".fogType")`);
+    catchQuiet($physical = `getAttr ($nodeName + ".physicalFog")`);
+    int $dimFog = ($type == 3) || !$physical;
+    int $dimWater = ($type < 3) || !$physical;
+    int $dimHeight = ($type == 0 || $type == 4 || $dimFog);
+    int $dimDecay = (($type != 2 && $type != 6) || $dimFog);
+    for ($a in {"planetRadius", "airMinHeight", "airMaxHeight", "fogMinHeight", "fogMaxHeight"}) fogDim($nodeName, $a, $dimHeight);
+    for ($a in {"fogColor", "fogOpacity", "fogDensity", "fogLightScatter", "airColor", "airOpacity", "airDensity", "airLightScatter"}) fogDim($nodeName, $a, $dimFog);
+    for ($a in {"fogDecay", "airDecay"}) fogDim($nodeName, $a, $dimDecay);
+    for ($a in {"waterColor", "waterOpacity", "waterDensity", "waterLevel", "waterDepth", "waterLightDecay", "waterLightScatter"}) fogDim($nodeName, $a, $dimWater);
+}
+
+global proc checkPhysicalFog(string $nodeName)
+{
+    int $physical = 0; int $useHeight = 0; int $useLayer = 0; int $type = 0;
+    catchQuiet($physical = `getAttr ($nodeName + ".physicalFog")`);
+    catchQuiet($useHeight = `getAttr ($nodeName + ".useHeight")`);
+    catchQuiet($useLayer = `getAttr ($nodeName + ".useLayer")`);
+    catchQuiet($type = `getAttr ($nodeName + ".fogType")`);
+    int $off = !$physical;
+    fogDim($nodeName, "minHeight", ($physical || !$useHeight));
+    fogDim($nodeName, "maxHeight", ($physical || !$useHeight));
+    fogDim($nodeName, "blendRange", ($physical || !$useHeight));
+    fogDim($nodeName, "layer", ($physical || !$useLayer));
+    for ($a in {"color", "colorBasedTransparency", "saturationDistance", "useLayer", "useHeight"}) fogDim($nodeName, $a, $physical);
+    fogDim($nodeName, "fogType", $off);
+    fogDim($nodeName, "fogAxis", $off);
+    for ($a in {"sunIntensity", "sunColor", "sunAzimuth", "sunElevation"}) fogDim($nodeName, $a, $off);
+    checkFogType($nodeName);
+}
+
+global proc AEenvFogTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -addControl "physicalFog" "checkPhysicalFog";
+        editorTemplate -beginLayout "Simple Fog" -collapse false;
+            editorTemplate -addControl "color";
+            editorTemplate -addControl "colorBasedTransparency";
+            editorTemplate -addControl "saturationDistance";
+            editorTemplate -addControl "useLayer" "checkUseLayer";
+            editorTemplate -addControl "layer";
+            editorTemplate -addControl "useHeight" "checkUseHeight";
+            editorTemplate -addControl "minHeight";
+            editorTemplate -addControl "maxHeight";
+            editorTemplate -addControl "blendRange";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Physical Fog" -collapse true;
+            editorTemplate -addControl "fogType" "checkFogType";
+            editorTemplate -addControl "fogAxis";
+            editorTemplate -addControl "planetRadius";
+            for ($a in {"fogColor", "fogOpacity", "fogDensity", "fogMinHeight", "fogMaxHeight", "fogDecay", "fogLightScatter",
+                "airColor", "airOpacity", "airDensity", "airMinHeight", "airMaxHeight", "airDecay", "airLightScatter",
+                "waterColor", "waterOpacity", "waterDensity", "waterLevel", "waterDepth", "waterLightDecay", "waterLightScatter",
+                "sunIntensity", "sunColor", "sunAzimuth", "sunElevation"})
+                editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Clipping Planes" -collapse true;
+            editorTemplate -addControl "distanceClipPlanes" "checkWhichClipPlanes";
+            editorTemplate -addControl "fogNearDistance";
+            editorTemplate -addControl "fogFarDistance";
+        editorTemplate -endLayout;
+        editorTemplate -suppress "useDistance";
+        editorTemplate -suppress "startDistance";
+        editorTemplate -suppress "endDistance";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

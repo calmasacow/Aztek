@@ -1,0 +1,6 @@
+// mayaHIKsetRigInput: the FBX plug-in's name for hikSetRigInput, kept for scripts that use it.
+
+global proc mayaHIKsetRigInput(string $pCharacter)
+{
+    hikSetRigInput($pCharacter);
+}

@@ -1,0 +1,85 @@
+// textureSmudgeUVValues: the UV smudge tool property sheet.
+
+proc string smudge_uiToMel(string $ui)
+{
+	if ($ui == "Fixed") return "fixed";
+	if ($ui == "Smudge") return "smudge";
+	if ($ui == "Exponential") return "exponential";
+	if ($ui == "Linear") return "linear";
+	if ($ui == "Constant") return "constant";
+	if (`exists uiToMelMsg`) uiToMelMsg("smudge_uiToMel", $ui, 1);
+	return $ui;
+}
+
+proc string smudge_melToUI(string $mel)
+{
+	if ($mel == "fixed") return "Fixed";
+	if ($mel == "smudge") return "Smudge";
+	if ($mel == "exponential") return "Exponential";
+	if ($mel == "linear") return "Linear";
+	if ($mel == "constant") return "Constant";
+	if (`exists uiToMelMsg`) uiToMelMsg("smudge_melToUI", $mel, 1);
+	return $mel;
+}
+
+global proc texSmudgeUVEffectTypeCB(string $parent, string $context)
+{
+	setParent $parent;
+	string $ui = `optionMenuGrp -query -value textureSmudgeEffectType`;
+	texSmudgeUVContext -edit -effectType (smudge_uiToMel($ui)) $context;
+	if (`floatSliderGrp -exists textureSmudgePressure`)
+		floatSliderGrp -e -enable ($ui == "Smudge") textureSmudgePressure;
+}
+
+global proc texSmudgeUVFunctionTypeCB(string $parent, string $context)
+{
+	setParent $parent;
+	string $ui = `optionMenuGrp -query -value textureSmudgeFunctionType`;
+	texSmudgeUVContext -edit -functionType (smudge_uiToMel($ui)) $context;
+}
+
+global proc texSmudgeUVRadiusCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $size = `floatSliderGrp -query -value textureSmudgeSmudgeSize`;
+	texSmudgeUVContext -edit -radius $size $context;
+}
+
+global proc texSmudgeUVPressureCB(string $parent, string $context)
+{
+	setParent $parent;
+	float $pressure = `floatSliderGrp -query -value textureSmudgePressure`;
+	texSmudgeUVContext -edit -pressure $pressure $context;
+}
+
+global proc texSmudgeUVMiddleCB(string $parent, string $context)
+{
+	setParent $parent;
+	int $middle = `checkBoxGrp -query -value1 textureSmudgeMiddleButton`;
+	texSmudgeUVContext -edit -smudgeIsMiddle $middle $context;
+}
+
+global proc textureSmudgeUVValues(string $context)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	setParent $parent;
+	string $type = `texSmudgeUVContext -query -effectType $context`;
+	string $function = `texSmudgeUVContext -query -functionType $context`;
+	float $size = `texSmudgeUVContext -query -radius $context`;
+	float $pressure = `texSmudgeUVContext -query -pressure $context`;
+	int $middle = `texSmudgeUVContext -query -smudgeIsMiddle $context`;
+	string $typeUI = smudge_melToUI($type);
+	string $functionUI = smudge_melToUI($function);
+	if (`optionMenuGrp -exists textureSmudgeEffectType`)
+		optionMenuGrp -edit -changeCommand ("texSmudgeUVEffectTypeCB " + $parent + " " + $context) -value $typeUI textureSmudgeEffectType;
+	if (`optionMenuGrp -exists textureSmudgeFunctionType`)
+		optionMenuGrp -edit -changeCommand ("texSmudgeUVFunctionTypeCB " + $parent + " " + $context) -value $functionUI textureSmudgeFunctionType;
+	if (`floatSliderGrp -exists textureSmudgeSmudgeSize`)
+		floatSliderGrp -edit -changeCommand ("texSmudgeUVRadiusCB " + $parent + " " + $context) -value $size textureSmudgeSmudgeSize;
+	if (`floatSliderGrp -exists textureSmudgePressure`)
+		floatSliderGrp -edit -changeCommand ("texSmudgeUVPressureCB " + $parent + " " + $context) -enable ($typeUI == "Smudge") -value $pressure textureSmudgePressure;
+	if (`checkBoxGrp -exists textureSmudgeMiddleButton`)
+		checkBoxGrp -edit -changeCommand ("texSmudgeUVMiddleCB " + $parent + " " + $context) -value1 $middle textureSmudgeMiddleButton;
+	if (`exists toolPropertySetCommon`) toolPropertySetCommon $context "textureEditorSmudgeUV.png" "textureSmudgeUVTool";
+	if (`exists toolPropertySelect`) toolPropertySelect "textureSmudgeUV";
+}

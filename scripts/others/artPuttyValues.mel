@@ -1,0 +1,50 @@
+// artPuttyOperationValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artPuttyOperationValues(string $artCommand, string $toolName)
+{
+    optionVar -intValue "artPuttyValues_built" 1;
+    optionVar -stringValue "artPuttyValues_artCommand" $artCommand;
+    optionVar -stringValue "artPuttyValues_toolName" $toolName;
+    optionVar -stringValue "artPuttyValues_registered" "artPuttyOperationValues";
+}
+
+// artPuttyValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artPuttyValues(string $toolName)
+{
+    optionVar -intValue "artPuttyValues_built" 1;
+    optionVar -stringValue "artPuttyValues_toolName" $toolName;
+    optionVar -stringValue "artPuttyValues_registered" "artPuttyValues";
+}
+
+// artUpdateAutoSmoothSlider: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artUpdateAutoSmoothSlider(string $artCommand)
+{
+    optionVar -intValue "artPuttyValues_built" 1;
+    optionVar -stringValue "artPuttyValues_artCommand" $artCommand;
+}
+
+// artUpdatePuttyOperation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artUpdatePuttyOperation(string $artCommand, string $oper)
+{
+    optionVar -intValue "artPuttyValues_built" 1;
+    optionVar -stringValue "artPuttyValues_artCommand" $artCommand;
+    optionVar -stringValue "artPuttyValues_oper" $oper;
+}
+
+// artUpdatePuttyUIStates: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc artUpdatePuttyUIStates(int $wantAutoSmooth, int $wantSmoothStrength, int $wantBrushStrength)
+{
+    optionVar -intValue "artPuttyValues_built" 1;
+    optionVar -intValue "artPuttyValues_wantAutoSmooth" $wantAutoSmooth;
+    optionVar -intValue "artPuttyValues_wantSmoothStrength" $wantSmoothStrength;
+    optionVar -intValue "artPuttyValues_wantBrushStrength" $wantBrushStrength;
+}

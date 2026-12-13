@@ -1,0 +1,38 @@
+// AEhikIKEffectorTemplate: the IK blend, offsets and constraints of an IK effector.
+
+global proc AEhikIKEffectorTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`)
+		AEtransformMain($nodeName);
+	editorTemplate -beginLayout("HIK IK Effector Attributes") -collapse 0;
+	editorTemplate -addControl "pinning";
+	editorTemplate -label "IK Blend T" -annotation "Reach T" -addControl "reachTranslation";
+	editorTemplate -label "IK Blend R" -annotation "Reach R" -addControl "reachRotation";
+	editorTemplate -label "IK Pull" -annotation "Pull" -addControl "pull";
+	editorTemplate -label "HIK Stiffness" -addControl "stiffness";
+	editorTemplate -addControl "pivotOffset";
+	editorTemplate -addControl "jointOrient";
+	editorTemplate -addControl "look";
+	editorTemplate -addControl "radius";
+	editorTemplate -addControl "translateOffset";
+	editorTemplate -addControl "rotateOffset";
+	editorTemplate -addControl "scaleOffset";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`)
+		AEtransformNoScroll($nodeName);
+	editorTemplate -suppress "nodeID";
+	editorTemplate -suppress "mentalRayControls";
+	editorTemplate -suppress "renderLayerInfo";
+	editorTemplate -suppress "color";
+	editorTemplate -suppress "alpha";
+	editorTemplate -suppress "markerLook";
+	editorTemplate -suppress "auxEffector";
+	editorTemplate -suppress "ControlSet";
+	editorTemplate -suppress "PullOverride";
+	editorTemplate -suppress "ResistOverride";
+	editorTemplate -suppress "alternateGX";
+	editorTemplate -suppress "useAlternateGX";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

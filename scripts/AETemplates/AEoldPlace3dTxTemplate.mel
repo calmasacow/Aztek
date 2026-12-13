@@ -1,0 +1,8 @@
+// AEoldPlace3dTxTemplate: the Attribute Editor page of the AEoldPlace3dTxTemplate node, built from the shared page helper.
+global proc AEoldPlace3dTxTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtRows({"translate", "rotate", "scale"});
+	AEtEndPage();
+}

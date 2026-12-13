@@ -1,0 +1,5 @@
+// AEatanTemplate: the Attribute Editor page of the AEatanTemplate node, built from the shared page helper.
+global proc AEatanTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Arc Tan Attrs", {"input"});
+}

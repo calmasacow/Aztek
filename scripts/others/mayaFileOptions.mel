@@ -1,0 +1,34 @@
+// mayaFileOptions: the Maya ASCII/Binary file options: whether full attribute names are written. The
+// result string is "v=<0|1>;".
+
+global proc int mayaFileOptions(string $parent, string $action, string $initialSettings,
+	string $resultCallback)
+{
+	if ($action == "post") {
+		catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+		setParent $parent;
+		columnLayout -adjustableColumn true mayaVerboseCol;
+		checkBoxGrp -label "" -label1 "Use Full Names For Attributes" -numberOfCheckBoxes 1
+			-columnWidth 2 260 mayaVerboseGrp;
+		string $options[];
+		tokenize $initialSettings ";" $options;
+		for ($option in $options) {
+			string $pair[];
+			tokenize $option "=" $pair;
+			if (size($pair) > 1 && $pair[0] == "v")
+				checkBoxGrp -edit -value1 ($pair[1] != "0") mayaVerboseGrp;
+		}
+		catchQuiet(`setUITemplate -popTemplate`);
+		return 1;
+	}
+	if ($action == "query") {
+		int $verbose = 0;
+		if (`checkBoxGrp -exists mayaVerboseGrp`)
+			$verbose = `checkBoxGrp -query -value1 mayaVerboseGrp`;
+		string $result = "v=" + $verbose + ";";
+		if (`exists $resultCallback`)
+			catchQuiet(`eval($resultCallback + " \"" + $result + "\"")`);
+		return 1;
+	}
+	return 0;
+}

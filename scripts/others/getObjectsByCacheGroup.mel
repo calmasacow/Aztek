@@ -1,0 +1,56 @@
+// getObjectsByCacheGroup: objects sorted by the cache that drives them, with the group separator between
+// groups and the uncached ones last.
+
+global string $gCacheGroupSeparator = "*";
+
+proc int objSharesCache(string $obj, string $otherCaches[])
+{
+	if (!`exists findExistingCaches`)
+		return 0;
+	string $caches[] = findExistingCaches($obj);
+	for ($cache in $caches)
+		if (`stringArrayContains $cache $otherCaches`)
+			return 1;
+	return 0;
+}
+
+global proc string[] getObjectsByCacheGroup(string $objs[])
+{
+	string $separator = "*";
+	if (size($objs) <= 1)
+		return $objs;
+
+	string $result[];
+	string $cacheless[];
+	for ($i = 0; $i < size($objs); $i++) {
+		string $obj = $objs[$i];
+		if (`stringArrayContains $obj $result`)
+			continue;
+		string $caches[];
+		if (`exists findExistingCaches`)
+			$caches = findExistingCaches($obj);
+		if (size($caches) == 0) {
+			$cacheless[size($cacheless)] = $obj;
+			continue;
+		}
+		$result[size($result)] = $obj;
+		for ($j = $i + 1; $j < size($objs); $j++)
+			if (objSharesCache($objs[$j], $caches))
+				$result[size($result)] = $objs[$j];
+		$result[size($result)] = $separator;
+	}
+
+	if (size($cacheless) == size($objs))
+		return $cacheless;
+	if (size($result) > 0 && $result[size($result) - 1] == $separator)
+		$result[size($result) - 1] = "";
+	string $trimmed[];
+	for ($item in $result)
+		if ($item != "")
+			$trimmed[size($trimmed)] = $item;
+	for ($obj in $cacheless) {
+		$trimmed[size($trimmed)] = $separator;
+		$trimmed[size($trimmed)] = $obj;
+	}
+	return $trimmed;
+}

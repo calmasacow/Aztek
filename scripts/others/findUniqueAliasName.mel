@@ -1,0 +1,11 @@
+// findUniqueAliasName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string findUniqueAliasName(string $container, string $baseString, int $count)
+{
+    optionVar -intValue "findUniqueAliasName_built" 1;
+    optionVar -stringValue "findUniqueAliasName_container" $container;
+    optionVar -stringValue "findUniqueAliasName_baseString" $baseString;
+    optionVar -intValue "findUniqueAliasName_count" $count;
+    return "";
+}

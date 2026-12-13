@@ -1,0 +1,73 @@
+// AEcharacterTemplate: the character node page with the member attributes as editable controls.
+
+global proc characterSetMembersReplace(string $attrName)
+{
+    if (!`columnLayout -exists characterMemberLayout`)
+        return;
+    setParent characterMemberLayout;
+    for ($child in `columnLayout -query -childArray characterMemberLayout`)
+        if ($child != "")
+            catchQuiet(`deleteUI $child`);
+
+    for ($attr in `listConnections -plugs true $attrName`) {
+        string $parts[];
+        if (tokenize($attr, ".", $parts) < 2)
+            continue;
+        string $short[] = `listAttr -shortNames $attr`;
+        string $plug = $parts[0] + "." + ((size($short) > 0) ? $short[0] : $parts[1]);
+        if (`nodeType $plug` == "character")
+            continue;
+        string $type = "";
+        catchQuiet($type = `getAttr -type $plug`);
+        float $min = -25.0;
+        float $max = 25.0;
+        if (`match "\\.t[xyz]$" $plug` != "") { $min = -100; $max = 100; }
+        else if (`match "\\.r[xyz]$" $plug` != "") { $min = -360; $max = 360; }
+        else if (`match "\\.s[xyz]$" $plug` != "") { $min = -10; $max = 10; }
+
+        if ($type == "double" || $type == "float" || $type == "doubleAngle"
+                || $type == "doubleLinear" || $type == "time") {
+            attrFieldSliderGrp -enable true -min `minfloat` -max `maxfloat`
+                -sliderMinValue $min -sliderMaxValue $max -label $plug -attribute $plug;
+        } else if ($type == "bool") {
+            string $box = `checkBoxGrp -label $plug -label1 ""`;
+            connectControl -index 2 $box $plug;
+        } else if ($type == "enum") {
+            attrEnumOptionMenuGrp -label $plug -attribute $plug;
+        }
+    }
+}
+
+global proc characterSetMembersNew(string $attrName)
+{
+    if (!`frameLayout -exists characterMemberFrameLayout`)
+        frameLayout -borderVisible false -collapsable true -labelVisible false
+            -collapse false characterMemberFrameLayout;
+    if (!`columnLayout -exists characterMemberLayout`)
+        columnLayout characterMemberLayout;
+    setParent ..;
+    setParent ..;
+    characterSetMembersReplace($attrName);
+}
+
+global proc AEcharacterTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout("Character Set Attributes") -collapse 1;
+    editorTemplate -callCustom "characterSetMembersNew" "characterSetMembersReplace" "dnSetMembers";
+    editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    string $hidden[] = {"dagSetMembers", "linearValues", "angularValues", "unitlessValues",
+        "timeValues", "memberWireframeColor", "isLayer", "edgesOnlySet", "verticesOnlySet",
+        "facetsOnlySet", "editPointsOnlySet", "renderableOnlySet", "annotation", "partition",
+        "timeClipValues", "angularClipValues", "linearClipValues", "unitlessClipValues",
+        "clipEvaluate", "activeClipConnected", "clipIndexMap", "timelineClipStart",
+        "timelineClipEnd", "evalCharacterKeys", "channelSetColor", "channelSetColorIndex"};
+    for ($attr in $hidden)
+        editorTemplate -suppress $attr;
+    if (`exists AEcontainerNodeSuppress`)
+        AEcontainerNodeSuppress($nodeName);
+}

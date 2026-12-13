@@ -1,0 +1,39 @@
+// updateMotionTrail: forces the selected motion trails and snapshots to rebuild.
+
+proc int updateSnapshotInList(string $historyNodes[])
+{
+	int $count = 0;
+	for ($node in $historyNodes) {
+		string $type = `nodeType $node`;
+		if ($type != "snapshot" && $type != "motionTrail")
+			continue;
+		int $state = 0;
+		catchQuiet($state = `getAttr ($node + ".nodeState")`);
+		catchQuiet(`setAttr ($node + ".nodeState") ($state == 2 ? 0 : 2)`);
+		catchQuiet(`refresh`);
+		catchQuiet(`setAttr ($node + ".nodeState") $state`);
+		$count++;
+	}
+	return $count;
+}
+
+global proc updateMotionTrail()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select a motion trail to update.";
+		return;
+	}
+	int $count = 0;
+	string $future[] = {};
+	catchQuiet($future = `listHistory -future true -leaf false -pruneDagObjects true`);
+	$count += updateSnapshotInList($future);
+	string $history[] = {};
+	catchQuiet($history = `listHistory -future false -leaf true -pruneDagObjects true`);
+	$count += updateSnapshotInList($history);
+	string $all[] = {};
+	catchQuiet($all = `listHistory -future true -leaf true -pruneDagObjects true`);
+	$count += updateSnapshotInList($all);
+	if ($count == 0)
+		error "The selection has no motion trail or snapshot.";
+}

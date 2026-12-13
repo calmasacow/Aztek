@@ -1,0 +1,19 @@
+// showPreloadReferenceEditor: opens the Preload Reference Editor.
+
+source "preloadReferenceEditorPanel";
+
+global proc showPreloadReferenceEditor()
+{
+	string $title = "Preload Reference Editor";
+	string $window = "";
+	if (`exists createPreloadRefEdPanel`) {
+		catchQuiet($window = `window -menuBar true -titleBar true -title $title PreLoadRefEditor`);
+		catchQuiet(`createPreloadRefEdPanel($window)`);
+		if ($window != "")
+			catchQuiet(`showWindow $window`);
+	} else if (`exists layoutDialog`) {
+		catchQuiet(`layoutDialog -title $title -ui "createPreloadRefEdPanel(\"preloadReferenceEditorDialog\")"`);
+	} else {
+		warning "The Preload Reference Editor is not in this build.";
+	}
+}

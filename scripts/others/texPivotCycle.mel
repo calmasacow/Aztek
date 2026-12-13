@@ -1,0 +1,31 @@
+// texPivotCycle: put the selected mesh's UV pivot at one of nine positions in its UV bounds.
+global proc texPivotCycle(string $cycleType, string $position)
+{
+    string $selection[] = `ls -selection`;
+    texCheckSelection("comps");
+    if (size($selection) == 0) return;
+    string $parts[]; tokenize($selection[0], ".", $parts);
+    string $mesh = $parts[0];
+    float $u0 = 0.0; float $u1 = 1.0; float $v0 = 0.0; float $v1 = 1.0;
+    if ($cycleType == "uvRange") {
+        catchQuiet($u0 = `optionVar -q polyUVpivotMinU`);
+        catchQuiet($u1 = `optionVar -q polyUVpivotMaxU`);
+        catchQuiet($v0 = `optionVar -q polyUVpivotMinV`);
+        catchQuiet($v1 = `optionVar -q polyUVpivotMaxV`);
+    } else {
+        float $box[] = `polyEvaluate -boundingBoxComponent2d`;
+        $u0 = $box[0]; $u1 = $box[1]; $v0 = $box[2]; $v1 = $box[3];
+    }
+    float $cu = ($u0 + $u1) * 0.5; float $cv = ($v0 + $v1) * 0.5;
+    float $u = $cu; float $v = $cv;
+    if ($position == "topLeft") { $u = $u0; $v = $v1; }
+    else if ($position == "topMiddle") { $u = $cu; $v = $v1; }
+    else if ($position == "topRight") { $u = $u1; $v = $v1; }
+    else if ($position == "middleLeft") { $u = $u0; $v = $cv; }
+    else if ($position == "middle") { $u = $cu; $v = $cv; }
+    else if ($position == "middleRight") { $u = $u1; $v = $cv; }
+    else if ($position == "bottomLeft") { $u = $u0; $v = $v0; }
+    else if ($position == "bottomMiddle") { $u = $cu; $v = $v0; }
+    else if ($position == "bottomRight") { $u = $u1; $v = $v0; }
+    catchQuiet(`setAttr ($mesh + ".uvPivot") $u $v`);
+}

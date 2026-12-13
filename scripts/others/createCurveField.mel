@@ -1,0 +1,37 @@
+// createCurveField: makes a volume axis field shaped along the selected VFX curves, or along a new line when no curve
+// is selected. The field follows the curve.
+
+global proc createCurveField()
+{
+	string $curves[] = `ls -selection -dag -type nurbsCurve`;
+	string $selection[] = `ls -selection`;
+	string $objects[];
+	for ($object in $selection) {
+		string $objectCurves[] = `ls -dag -type nurbsCurve $object`;
+		if (size($objectCurves) == 0)
+			$objects[size($objects)] = $object;
+	}
+	if (size($selection) != size($objects) && size($objects) > 0)
+		select $objects;
+	if (`exists VolumeAxis`)
+		catchQuiet(`VolumeAxis`);
+	string $fields[] = `ls -selection -dag -type volumeAxisField`;
+	if (size($fields) == 0) {
+		optionVar -intValue createCurveFieldRequest 1;
+		return;
+	}
+	string $field = $fields[0];
+	string $curve = "";
+	if (size($curves) > 0) {
+		$curve = $curves[0];
+	} else {
+		catchQuiet($curve = `curve -degree 3 -point -4 0 0 -point -2 0 0 -point 0 0 0 -point 2 0 0 -point 4 0 0`);
+	}
+	if ($curve == "")
+		return;
+	catchQuiet(`setAttr ($field + ".volumeShape") 7`);
+	catchQuiet(`setAttr ($field + ".awayFromAxis") 0`);
+	catchQuiet(`setAttr ($field + ".alongAxis") 0.5`);
+	catchQuiet(`setAttr ($field + ".directionalSpeed") 0.0`);
+	catchQuiet(`connectAttr ($curve + ".worldSpace[0]") ($field + ".inputCurve")`);
+}

@@ -1,0 +1,16 @@
+// AElightFogTemplate: the light fog page.
+
+global proc AElightFogTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Light Fog Attributes") -collapse 0;
+	AElightFogCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEblackHoleControl`)
+		AEblackHoleControl($nodeName);
+	AElightFogInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

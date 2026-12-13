@@ -1,0 +1,27 @@
+// Remove one target group from a blendShape node.
+
+global proc int blendShapeDeleteTargetGroup(string $bsn, int $inTgtGrp)
+{
+    string $weightAttr = $bsn + ".weight[" + $inTgtGrp + "]";
+    if (!`objExists $weightAttr`)
+        return 0;
+    if (`getAttr -lock $weightAttr`)
+    {
+        warning "The target is locked and cannot be removed.";
+        return 0;
+    }
+    string $source = `connectionInfo -sourceFromDestination $weightAttr`;
+    if ($source != "")
+    {
+        string $parts[];
+        `tokenize $source "." $parts`;
+        if (size($parts) == 2 && `nodeType $parts[0]` == "combinationShape")
+            delete $parts[0];
+    }
+    removeMultiInstance -break true $weightAttr;
+    if (`objExists ($bsn + ".parentDirectory[" + $inTgtGrp + "]")`)
+        removeMultiInstance -break true ($bsn + ".parentDirectory[" + $inTgtGrp + "]");
+    if (`objExists ($bsn + ".nextTarget[" + $inTgtGrp + "]")`)
+        removeMultiInstance -break true ($bsn + ".nextTarget[" + $inTgtGrp + "]");
+    return 1;
+}

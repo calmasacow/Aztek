@@ -1,0 +1,52 @@
+// performBendCurves: the Bend Curves option box, its callbacks and its action.
+
+proc performBendCurvesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Bend Curves" -intValue bendCurvesAllSelected 1;
+}
+
+proc string bendCurvesOptions()
+{
+	return " -allSelected " + (`optionVar -query bendCurvesAllSelected`);
+}
+
+proc string bendCurvesHelp()
+{
+	return "Bend Curves";
+}
+
+proc string bendCurvesAssembleCmd()
+{
+	return "bendCurves" + bendCurvesOptions();
+}
+
+global proc performBendCurvesSetup(string $parent, int $forceFactorySettings)
+{
+	performBendCurvesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true bendCurvesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query bendCurvesAllSelected` bendCurvesAllCB;
+	setParent ..;
+}
+
+global proc performBendCurvesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists bendCurvesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 bendCurvesAllCB`);
+		optionVar -intValue bendCurvesAllSelected $all;
+	}
+}
+
+global proc string performBendCurves(int $action)
+{
+	performBendCurvesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = bendCurvesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return bendCurvesOptions();
+}

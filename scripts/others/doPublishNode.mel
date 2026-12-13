@@ -1,0 +1,32 @@
+// doPublishNode: publishes or unpublishes the selected node's attributes on its container.
+global proc doPublishNode(int $version, string $args[])
+{
+    int $publish = $args[0];
+    string $selection[] = `ls -selection`;
+    if (size($selection) > 1) {
+        error "Select one node to publish.";
+        return;
+    }
+    if (size($selection) == 0) {
+        error "Select a node to publish.";
+        return;
+    }
+    string $node = $selection[0];
+    string $container = "";
+    catchQuiet($container = `container -query -findContainer $node`);
+    if ($container == "") {
+        error "The node is not in an asset.";
+        return;
+    }
+    if ($publish) {
+        if (`exists publishNodeNamePrompt`)
+            catchQuiet(`publishNodeNamePrompt $container`);
+        else
+            optionVar -stringValue ("publishNode_" + $node) $container;
+    } else {
+        if (`exists doNodePublish`)
+            catchQuiet(`doNodePublish $node $container 0`);
+        else
+            warning "Unpublishing a node is not available.";
+    }
+}

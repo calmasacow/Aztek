@@ -1,0 +1,37 @@
+// contextXGenSwitchToolsMM: the XGen grooming brushing menu. XGen is XJEN's area here and its plug-in is not loaded,
+// so the menu is left as it is and the answer is 0; the caller falls back to the poly menu.
+
+global proc int contextXGenSwitchToolsMM(string $parent)
+{
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded "xgenToolkit"`);
+	if (!$loaded || !`exists getGroomingToolIndex`)
+		return 0;
+	if (!`popupMenu -exists $parent`)
+		return 0;
+	catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+	setParent -menu $parent;
+	int $index = 0;
+	if (`exists getGroomingToolIndex`)
+		catchQuiet($index = getGroomingToolIndex());
+	if ($index == -1)
+		return 0;
+	menuItem -label "Grab" -command "xgmSetGrabBrushTool" -radialPosition "N" -enableCommandRepeat true;
+	menuItem -label "Grab Options" -command "XgmSetGrabBrushToolOption" -optionBox true -radialPosition "N" -enableCommandRepeat true;
+	menuItem -label "Length" -command "xgmSetLengthBrushTool" -radialPosition "NE" -enableCommandRepeat true;
+	menuItem -label "Length Options" -command "XgmSetLengthBrushToolOption" -optionBox true -radialPosition "NE" -enableCommandRepeat true;
+	menuItem -label "Part" -command "xgmSetPartBrushTool" -radialPosition "E" -enableCommandRepeat true;
+	menuItem -label "Part Options" -command "XgmSetPartBrushToolOption" -optionBox true -radialPosition "E" -enableCommandRepeat true;
+	menuItem -label "Smooth" -command "xgmSetSmoothBrushTool" -radialPosition "SE" -enableCommandRepeat true;
+	menuItem -label "Smooth Options" -command "XgmSetSmoothBrushToolOption" -optionBox true -radialPosition "SE" -enableCommandRepeat true;
+	menuItem -label "Comb" -command "xgmSetCombBrushTool" -radialPosition "S" -enableCommandRepeat true;
+	menuItem -label "Comb Options" -command "XgmSetCombBrushToolOption" -optionBox true -radialPosition "S" -enableCommandRepeat true;
+	menuItem -label "Noise" -command "xgmSetNoiseBrushTool" -radialPosition "SW" -enableCommandRepeat true;
+	menuItem -label "Noise Options" -command "XgmSetNoiseBrushToolOption" -optionBox true -radialPosition "SW" -enableCommandRepeat true;
+	menuItem -label "Clump" -command "xgmSetClumpBrushTool" -radialPosition "W" -enableCommandRepeat true;
+	menuItem -label "Clump Options" -command "XgmSetClumpBrushToolOption" -optionBox true -radialPosition "W" -enableCommandRepeat true;
+	menuItem -label "Freeze" -command "xgmSetFreezeBrushTool" -radialPosition "NW" -enableCommandRepeat true;
+	menuItem -label "Freeze Options" -command "XgmSetFreezeBrushToolOption" -optionBox true -radialPosition "NW" -enableCommandRepeat true;
+	setParent -menu ..;
+	return 1;
+}

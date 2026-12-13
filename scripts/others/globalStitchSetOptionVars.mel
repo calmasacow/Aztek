@@ -1,0 +1,14 @@
+// globalStitchSetOptionVars: the global stitch options, at the factory values when asked.
+
+global proc globalStitchSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Stitch.Global Stitch"
+		-intValue globalStitchKeepOriginal 0
+		-intValue globalStitchCorners 1
+		-intValue globalStitchEdges 1
+		-intValue globalStitchSmoothness 0
+		-intValue globalStitchCheckInteriors 0
+		-floatValue globalStitchMaxSeparation 0.1
+		-floatValue globalStitchModificationResistance 0.01
+		-intValue globalStitchSampling 1;
+}

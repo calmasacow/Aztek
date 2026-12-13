@@ -1,0 +1,17 @@
+// createFontPopup: shows the font dialog and runs the callback with the chosen font. The dialog is the host's when
+// it has one; otherwise the request is remembered.
+
+global proc createFontPopup(string $popupArgs, string $command, string $extraArg, string $layout)
+{
+	if ($extraArg == "NULL")
+		$extraArg = "";
+	string $font = "";
+	if (`exists fontDialog`)
+		catchQuiet($font = `eval ("fontDialog " + $popupArgs)`);
+	if ($font == "") {
+		optionVar -stringValue createFontPopupRequest $layout;
+		return;
+	}
+	string $call = $command + " " + $extraArg + " \"" + $layout + "\" \"" + $font + "\";";
+	catchQuiet(eval($call));
+}

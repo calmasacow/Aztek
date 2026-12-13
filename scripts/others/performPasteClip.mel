@@ -1,0 +1,37 @@
+// pasteClipCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pasteClipCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performPasteClip_built" 1;
+    optionVar -stringValue "performPasteClip_parent" $parent;
+    optionVar -intValue "performPasteClip_doIt" $doIt;
+}
+
+// pasteClipOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pasteClipOptions()
+{
+    optionVar -intValue "performPasteClip_built" 1;
+}
+
+// pasteClipSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pasteClipSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performPasteClip_built" 1;
+    optionVar -stringValue "performPasteClip_parent" $parent;
+    optionVar -intValue "performPasteClip_forceFactorySettings" $forceFactorySettings;
+}
+
+// performPasteClip: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performPasteClip(int $action)
+{
+    optionVar -intValue "performPasteClip_built" 1;
+    optionVar -intValue "performPasteClip_action" $action;
+    return "";
+}

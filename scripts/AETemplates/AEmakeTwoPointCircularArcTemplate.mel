@@ -1,0 +1,11 @@
+// AEmakeTwoPointCircularArcTemplate: the Attribute Editor page of the AEmakeTwoPointCircularArcTemplate node, built from the shared page helper.
+global proc AEmakeTwoPointCircularArcTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Two Point Circular Arc", 0);
+	AEtRows({"point1", "point2", "directionVector", "radius", "toggleArc"});
+	AEtCall("AEcircularArcCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

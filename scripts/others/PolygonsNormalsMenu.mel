@@ -1,0 +1,48 @@
+// PolygonsNormalsMenu: the polygon normals menu. It holds the vertex normal edit tool, the lock and unlock rows, the
+// average, face, reverse and conform operations, and the soften, harden and angle rows.
+
+global proc PolygonsNormalsMenu(string $parent)
+{
+    if (!`isTrue "PolygonsExists"`)
+        return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Vertex Normal Edit Tool" -image "vertexNormalEdit.png"
+        -command "polyNormalEditCtx";
+    menuItem -optionBox true -image "vertexNormalEdit.png"
+        -command "polyNormalEditOptions";
+    menuItem -label "Set Vertex Normal" -image "polySetVertexNormal.png"
+        -command "performPolySetNormal 1";
+    menuItem -optionBox true -image "polySetVertexNormal.png"
+        -command "polySetNormalOptions";
+    menuItem -divider true;
+    menuItem -label "Lock Normal" -image "polyNormalLock.png"
+        -command "polyNormalPerVertex -freezeNormal true";
+    menuItem -label "Unlock Normal" -image "polyNormalUnlock.png"
+        -command "polyNormalPerVertex -unfreezeNormal true";
+    menuItem -label "Average Normals" -image "polyNormalAverage.png"
+        -command "performPolyAverageNormal 1";
+    menuItem -optionBox true -image "polyNormalAverage.png"
+        -command "polyAverageNormalOptions";
+    menuItem -divider true;
+    menuItem -label "Set to Face" -image "polyNormalSetToFace.png"
+        -command "performPolySetToFaceNormal 1";
+    menuItem -optionBox true -image "polyNormalSetToFace.png"
+        -command "polySetToFaceNormalOptions";
+    menuItem -label "Reverse" -image "polyNormal.png"
+        -command "polyNormal -normalMode 0";
+    menuItem -optionBox true -image "polyNormal.png"
+        -command "polyNormalOptions";
+    menuItem -label "Conform" -image "polyNormalsConform.png"
+        -command "polyNormal -normalMode 3";
+    menuItem -divider true;
+    menuItem -label "Soften Edge" -image "polySoftEdge.png"
+        -command "polySoftEdge 180";
+    menuItem -label "Harden Edge" -image "polyHardEdge.png"
+        -command "polySoftEdge 0";
+    menuItem -label "Set Normal Angle" -image "polyNormalSetAngle.png"
+        -command "polySoftEdgeOptions";
+    setParent -menu ..;
+}

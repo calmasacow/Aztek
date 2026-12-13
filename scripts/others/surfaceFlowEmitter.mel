@@ -1,0 +1,14 @@
+// surfaceFlowEmitter: the emitter driving a flow.
+proc string sfNodeOf(string $object)
+{
+    string $found = "";
+    if (!`objExists $object`) return "";
+    string $links[] = `listConnections -type "emitter" -d 1 -s 0 $object`;
+    if (size($links) > 0) return $links[0];
+    return "";
+}
+
+global proc string surfaceFlowEmitter(string $object)
+{
+    return `sfNodeOf $object`;
+}

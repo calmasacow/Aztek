@@ -1,0 +1,52 @@
+// performSelContiguousEdges: the Select Contiguous Edges option box, its callbacks and its action.
+
+proc selContiguousEdgesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Select Contiguous Edges" -intValue selContiguousEdgesAllSelected 1;
+}
+
+proc string selContiguousEdgesOptions()
+{
+	return " -allSelected " + (`optionVar -query selContiguousEdgesAllSelected`);
+}
+
+proc string selContiguousEdgesHelp()
+{
+	return "Select Contiguous Edges";
+}
+
+proc string selContiguousEdgesAssembleCmd()
+{
+	return "selContiguousEdges" + selContiguousEdgesOptions();
+}
+
+global proc performSelContiguousEdgesSetup(string $parent, int $forceFactorySettings)
+{
+	selContiguousEdgesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true selContiguousEdgesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query selContiguousEdgesAllSelected` selContiguousEdgesAllCB;
+	setParent ..;
+}
+
+global proc performSelContiguousEdgesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists selContiguousEdgesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 selContiguousEdgesAllCB`);
+		optionVar -intValue selContiguousEdgesAllSelected $all;
+	}
+}
+
+global proc string performSelContiguousEdges(int $action)
+{
+	selContiguousEdgesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = selContiguousEdgesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return selContiguousEdgesOptions();
+}

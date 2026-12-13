@@ -1,0 +1,52 @@
+// AEanimCurveCommon: the weight, colour and expand rows shared by animation curves.
+
+global proc animCurveExpand_CB(string $nodeType)
+{
+	optionVar -iv ("animCurveExpand" + $nodeType) 1;
+}
+
+global proc AEupdateWeightOptionGrp(string $parent, string $control, string $nodeName)
+{
+	if (`control -exists $control`)
+		checkBoxGrp -e -v1 (`getAttr ($nodeName + ".weightedTangents")`) $control;
+}
+
+global proc AEcurveColorNew(string $plug)
+{
+	colorSliderGrp -label "Curve Color" AEcurveColorSlider;
+	connectControl AEcurveColorSlider $plug;
+}
+
+global proc AEcurveColorReplace(string $plug)
+{
+	if (!`colorSliderGrp -exists AEcurveColorSlider`) AEcurveColorNew($plug);
+	else connectControl AEcurveColorSlider $plug;
+}
+
+global proc AEanimCurveNew(string $attr)
+{
+	string $parts[];
+	tokenize($attr, ".", $parts);
+	if (`checkBoxGrp -exists AEanimCurveWeighted`) {
+		checkBoxGrp -e -label "" -label1 "Weighted Tangents" AEanimCurveWeighted;
+	} else {
+		checkBoxGrp -label "" -label1 "Weighted Tangents" AEanimCurveWeighted;
+	}
+	connectControl -index 2 AEanimCurveWeighted ($parts[0] + ".weightedTangents");
+}
+
+global proc AEanimCurveReplace(string $attr)
+{
+	if (`checkBoxGrp -exists AEanimCurveWeighted`)
+		AEupdateWeightOptionGrp(``setParent -q``, "AEanimCurveWeighted", `plugNode $attr`);
+	AEanimCurveNew($attr);
+}
+
+global proc AEanimCurveCommon(string $nodeName)
+{
+	editorTemplate -beginLayout("Animation Curve Attributes");
+	editorTemplate -addControl "rotationInterpolation";
+	editorTemplate -addControl "weightedTangents";
+	editorTemplate -callCustom "AEcurveColorNew" "AEcurveColorReplace" "curveColor";
+	editorTemplate -endLayout;
+}

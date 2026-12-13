@@ -1,0 +1,84 @@
+// The #1928 batch through the bundled scripts: the option box round trip, the displacement updater's guards,
+// and every Attribute Editor template and callback of the batch.
+
+source getOptionBox;
+source toggleVisibilityAndKeepSelectionOptions;
+toggleVisibilityAndKeepSelectionOptions();
+if (!`radioButtonGrp -exists toggleVisibilityAndKeepSelectionBehaviour`)
+    error "the option box did not build its radio group";
+radioButtonGrp -edit -select 2 toggleVisibilityAndKeepSelectionBehaviour;
+toggleVisibilityAndKeepSelectionCallback(getOptionBox(), 0);
+if (`optionVar -q toggleVisibilityAndKeepSelectionBehaviour` != 2)
+    error "Apply did not store the choice";
+toggleVisibilityAndKeepSelectionSetup(getOptionBox(), 1);
+if (`optionVar -q toggleVisibilityAndKeepSelectionBehaviour` != 1)
+    error "Reset did not restore the factory choice";
+
+source updateAnimatedDisplacement;
+doUpdateAnimatedDisplacement("noNode", "noMesh", "noShader");
+polyCube -n batchCube;
+string $batchShader = `createNode displacementShader`;
+doUpdateAnimatedDisplacement("batchCube", "batchCubeShape", $batchShader);
+doUpdateAnimatedDisplacementImp("batchCube", "batchCubeShape", $batchShader, "none.displacementShader", {});
+updateAnimatedDisplacement("batchCube", "batchCubeShape", $batchShader);
+
+string $files[] = {"AEHIKEffector2StateTemplate", "AEHIKFK2StateTemplate", "AEHIKPinning2StateTemplate",
+    "AEHIKSK2StateTemplate", "AEHIKState2EffectorTemplate", "AEHIKState2FKTemplate", "AEHIKState2SKTemplate",
+    "AEblackHoleControl", "AEblindDataTemplateTemplate", "AEboundaryTemplate", "AEbulletInitialStateTemplate",
+    "AEbulletRigidBodyConstraintShapeTemplate", "AEbulletSoftBodyShapeTemplate", "AEclusterHandleWtNodeNew"};
+for ($file in $files) {
+    source $file;
+    if (!`exists $file`)
+        error ("the page procedure is missing: " + $file);
+}
+
+if (!`window -exists ae1928BatchWindow`)
+    window ae1928BatchWindow;
+columnLayout ae1928BatchColumn;
+
+AEHIKEffector2StateTemplate("effectorNode");
+AEHIKFK2StateTemplate("fkNode");
+AEHIKPinning2StateTemplate("pinNode");
+AEHIKSK2StateTemplate("skNode");
+AEHIKState2EffectorTemplate("stateEffectorNode");
+AEHIKState2FKTemplate("stateFkNode");
+AEHIKState2SKTemplate("stateSkNode");
+AEblackHoleControl("matteNode");
+AEblindDataTemplateTemplate("blindNode");
+AEboundaryTemplate("boundaryNode");
+AEbulletInitialStateTemplate("bulletNode");
+AEbulletRigidBodyConstraintShapeTemplate("bulletConstraintNode");
+AEbulletSoftBodyShapeTemplate("bulletSoftNode");
+
+HIKEffector2StateAddControl("LeftHand");
+HIKFK2StateAddControl("LeftArm");
+HIKPinning2StateAddControl("LeftHand");
+HIKSK2StateAddControl("LeftArm");
+HIKState2EffectorAddControl("LeftHand");
+HIKState2FKAddControl("LeftArm");
+HIKState2SKAddControl("LeftArm");
+
+string $mat = `createNode lambert`;
+setAttr ($mat + ".matteOpacityMode") 0;
+AEblackHoleDimControl($mat);
+checkblindDataTemplateEnable("blindNode");
+
+createNode transform -n boundaryNode;
+addAttr -longName endPoint -attributeType bool -defaultValue 0 boundaryNode;
+addAttr -longName endPointTolerance -attributeType double boundaryNode;
+string $boundary = "boundaryNode";
+setAttr ($boundary + ".endPoint") 1;
+AEcheckEndPoint($boundary);
+setAttr ($boundary + ".endPoint") 0;
+AEcheckEndPoint($boundary);
+
+createNode transform -n neverSleepNode;
+addAttr -longName neverSleeps -attributeType bool -defaultValue 0 neverSleepNode;
+addAttr -longName initiallySleeping -attributeType bool -defaultValue 0 neverSleepNode;
+callUpdateNeverSleep("neverSleepNode");
+callUpdateConstraintUI("neverSleepNode");
+callUpdateSoftbodyUI("neverSleepNode");
+
+polyCube -n batchWeightedCube;
+AEclusterHandleWtNodeNew("batchWeightedCube.translate");
+AEclusterHandleWtNodeReplace("batchWeightedCube.translate");

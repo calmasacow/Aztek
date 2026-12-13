@@ -1,0 +1,15 @@
+// AErockTemplate: Attribute Editor page.
+global proc AErockTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Rock Attributes" -collapse 0;
+string $controls1[] = {"color1", "color2", "grainSize", "diffusion", "mixRatio"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtexture3dCommon`) AEtexture3dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

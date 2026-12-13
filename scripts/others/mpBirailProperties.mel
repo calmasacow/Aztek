@@ -1,0 +1,9 @@
+// mpBirailProperties: retired; the Birail tools build their property sheets themselves now.
+
+global proc mpBirailProperties()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("mpBirailProperties", "mpBirailProperties.mel");
+	else
+		warning "mpBirailProperties is obsolete.";
+}

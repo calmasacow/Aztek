@@ -233,8 +233,11 @@ private:
     void show_preferences();
     // Preferences, open at a category.
     void show_preferences_at(const QString& category);
+    // Press the native Preferences dialog's Save button, as savePrefsChanges asks.
+    void save_preferences();
     void show_tool_settings();
     void show_dope_sheet();
+    void show_trax_editor();
     void show_node_editor();
     void show_hypershade();
     // Assigning materials, to the object under the marking menu or the selection when hit is empty.
@@ -262,6 +265,7 @@ private:
     QWidget* graph_window_ = nullptr;
     QWidget* uv_window_ = nullptr;
     QWidget* dope_window_ = nullptr;
+    QWidget* trax_window_ = nullptr;
     QWidget* node_window_ = nullptr;
     QWidget* hypershade_window_ = nullptr;
     CommandLine* command_line_ = nullptr;

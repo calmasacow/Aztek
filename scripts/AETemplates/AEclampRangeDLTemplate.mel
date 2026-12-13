@@ -1,0 +1,13 @@
+// AEclampRangeDLTemplate: Attribute Editor page.
+global proc AEclampRangeDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Clamp Range", {"input", "minimum", "maximum"});
+} else {
+    editorTemplate -beginLayout "Clamp Range" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -addControl "minimum";
+    editorTemplate -addControl "maximum";
+    editorTemplate -endLayout;
+}
+}

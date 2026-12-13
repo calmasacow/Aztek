@@ -1,0 +1,27 @@
+// Data-server definitions used by the motion-capture import.
+
+proc int catchdevice(string $dev, string $server)
+{
+    return catch(`defineDataServer -d $dev -s $server`);
+}
+
+proc string buildConfigClause(string $config)
+{
+    $config = substitute("^[ \t]*", $config, "");
+    if (`match("^-", $config)` != "")
+        return " " + $config + " ";
+    string $configPath[] = {".", "$MAYA_USER_CONFIG/mocap", "/usr/autodesk/userconfig/maya/mocap"};
+    string $found = `searchPathArray $config $configPath`;
+    if ($found == "")
+        return " ";
+    return " -c " + $found + " ";
+}
+
+global proc initDataServer()
+{
+    string $devices[] = {};
+    if (`exists dataServer`)
+        $devices = `dataServer -q -device`;
+    for ($device in $devices)
+        catchdevice($device, "default");
+}

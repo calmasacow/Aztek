@@ -1,0 +1,11 @@
+// AEhyperGraphInfoTemplate: the bookmark list of the hypergraph info node.
+
+global proc AEhyperGraphInfoTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "bookmarks";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

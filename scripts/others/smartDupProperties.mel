@@ -1,0 +1,16 @@
+// smartDupProperties: the Smart Duplicate settings block of the Move tool property sheet.
+
+global proc smartDupProperties(int $collapsed)
+{
+	frameLayout -collapsable true -collapse $collapsed -label "Smart Duplicate Settings" manipMoveSmartDuplicateFrame;
+		columnLayout;
+			separator -style "none";
+			checkBoxGrp -numberOfCheckBoxes 1 -label1 "Enable Smart Extrude" manipEnableSmartExtrude_CBG;
+			checkBoxGrp -numberOfCheckBoxes 1 -label1 "Enable Smart Duplicate" manipEnableSmartDuplicate_CBG;
+			optionMenuGrp -label "Geometry Type" smartDupGeoType;
+				menuItem -label "Copy";
+				menuItem -label "Instance";
+			setParent -menu ..;
+		setParent ..;
+	setParent ..;
+}

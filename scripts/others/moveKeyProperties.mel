@@ -1,0 +1,24 @@
+// moveKeyProperties: the property sheet of the Move Key tool: the move mode, key replacement and falloff.
+
+global proc moveKeyProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	catchQuiet(`setParent $parent`);
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout moveKey;
+	frameLayout -collapsable true -collapse false -label "Move Key Settings" moveKeyFrame;
+	columnLayout -rowSpacing 5 moveKeyOptions;
+	separator -style "none";
+	if (`exists createMoveKeysRadioOptions`)
+		createMoveKeysRadioOptions();
+	checkBoxGrp -label1 "Move Replace Keys" -annotation "Replace the keys the moved ones land on"
+		moveReplaceKeys;
+	optionMenuGrp -label "Move Falloff" moveKeyFunction;
+	menuItem -label "Constant" -annotation "Move every key the same" moveKeyFuncConstant;
+	menuItem -label "Linear" -annotation "Fall off evenly from the moved key" moveKeyFuncLinear;
+	menuItem -label "Exponential" -annotation "Fall off faster farther from the moved key" moveKeyFuncPower;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

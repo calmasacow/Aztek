@@ -1,0 +1,23 @@
+// texSortShellsByBounds: order shells by the size of their UV bounds, largest first.
+global proc string[] texSortShellsByBounds(string $shellList[], string $direction)
+{
+    string $sorted[];
+    string $pairs[];
+    for ($i = 0; $i < size($shellList); $i++) {
+        float $box[] = eval("polyEvaluate -boundingBoxComponent2d " + $shellList[$i]);
+        float $size = 0.0;
+        if ($direction == "right" || $direction == "left") $size = $box[1] - $box[0];
+        else $size = $box[2] - $box[3];
+        string $key = (string)$size;
+        while (size($key) < 18) $key = "0" + $key;
+        $pairs[size($pairs)] = ($key + "|" + $i);
+    }
+    $pairs = `sort $pairs`;
+    for ($i = 0; $i < size($pairs); $i++) {
+        string $bits[]; tokenize($pairs[$i], "|", $bits);
+        $sorted[size($sorted)] = $shellList[(int)$bits[1]];
+    }
+    string $out[];
+    for ($i = size($sorted) - 1; $i >= 0; $i--) $out[size($out)] = $sorted[$i];
+    return $out;
+}

@@ -1,0 +1,13 @@
+// setExrLayerOverride: remembers the OpenEXR layer the reader should show.
+
+global proc setExrLayerOverride(string $layer)
+{
+	global string $gExrLayerOverride;
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded OpenEXRLoader.so`);
+	if ($loaded) {
+		$gExrLayerOverride = $layer;
+	} else {
+		warning "The OpenEXR loader plug-in is not loaded.";
+	}
+}

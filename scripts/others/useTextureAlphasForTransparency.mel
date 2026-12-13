@@ -1,0 +1,24 @@
+// useTextureAlphasForTransparency: connects a colour file texture's alpha to a material's transparency when
+// nothing else drives it.
+
+global proc useTextureAlphasForTransparency()
+{
+	string $materials[] = `ls -materials`;
+	for ($material in $materials) {
+		if (!`attributeQuery -exists -node $material "color"` || !`attributeQuery -exists -node $material "transparency"`)
+			continue;
+		string $colourSources[] = {};
+		catchQuiet($colourSources = `listConnections -source true -destination false ($material + ".color")`);
+		string $transparencySources[] = {};
+		catchQuiet($transparencySources = `listConnections -source true -destination false ($material + ".transparency")`);
+		if (size($colourSources) == 0 || size($transparencySources) > 0)
+			continue;
+		string $texture = $colourSources[0];
+		int $hasAlpha = 0;
+		if (`nodeType $texture` == "file")
+			catchQuiet($hasAlpha = `getAttr ($texture + ".fileHasAlpha")`);
+		if (!$hasAlpha || !`objExists ($texture + ".outTransparency")`)
+			continue;
+		catchQuiet(`connectAttr ($texture + ".outTransparency") ($material + ".transparency")`);
+	}
+}

@@ -1,0 +1,74 @@
+// performAutoCustomTangents: applies automatic or custom tangents to the selected curves.
+
+global float $gAutoCustomTangentCoeff = 0.5;
+
+global proc float cubicCoeff()
+{
+	global float $gAutoCustomTangentCoeff;
+	return $gAutoCustomTangentCoeff;
+}
+
+global proc setCubicCoeff(float $coeff)
+{
+	global float $gAutoCustomTangentCoeff;
+	$gAutoCustomTangentCoeff = $coeff;
+}
+
+proc performAutoCustomTangentsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Animation.AutoCustomTangents"
+		-floatValue autoCustomTangentCoeff 0.5
+		-intValue autoCustomTangentsSelectedOnly 1;
+}
+
+global proc autoCustomTangentsSetup(string $parent, int $forceFactorySettings)
+{
+	performAutoCustomTangentsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true autoCustomTangentsLayout;
+		floatSliderGrp -field true -label "Cubic Coefficient" -min 0 -max 1
+			-value (`optionVar -query autoCustomTangentCoeff`) autoTangentCoeffSlider;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Selected Only"
+			-value1 (`optionVar -query autoCustomTangentsSelectedOnly`) autoTangentsSelectedCB;
+	setParent ..;
+}
+
+global proc autoCustomTangentsCallback(string $parent, int $doIt)
+{
+	if (!$doIt)
+		return;
+	float $coeff = 0.5;
+	int $selected = 1;
+	if (`floatSliderGrp -exists autoTangentCoeffSlider`)
+		catchQuiet($coeff = `floatSliderGrp -query -value autoTangentCoeffSlider`);
+	if (`checkBoxGrp -exists autoTangentsSelectedCB`)
+		catchQuiet($selected = `checkBoxGrp -query -value1 autoTangentsSelectedCB`);
+	optionVar -floatValue autoCustomTangentCoeff $coeff;
+	optionVar -intValue autoCustomTangentsSelectedOnly $selected;
+	setCubicCoeff($coeff);
+}
+
+global proc string autoCustomTangentsWidgets(string $tabLayout)
+{
+	return "autoCustomTangentsLayout";
+}
+
+global proc string autoCustomTangentsOptions(int $applyOptions, string $selectionConnection, string $options)
+{
+	return " -coeff " + cubicCoeff() + $options;
+}
+
+global proc string performAutoCustomTangentsAssembleCmd(int $applyOptions, string $selectionConnection, string $options)
+{
+	return "autoTangent" + autoCustomTangentsOptions($applyOptions, $selectionConnection, $options);
+}
+
+global proc string performAutoCustomTangents(int $action, int $applyOptions, string $selectionConnection, string $options)
+{
+	if ($action == 3 || $action == 4) {
+		string $command = performAutoCustomTangentsAssembleCmd($applyOptions, $selectionConnection, $options);
+		catchQuiet(`eval($command)`);
+	}
+	return "coeff=" + cubicCoeff() + ";" + $options;
+}

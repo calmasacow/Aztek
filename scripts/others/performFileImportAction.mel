@@ -56,3 +56,20 @@ global proc int performFileImportAction(string $theFile)
     file -import $theFile;
     return 1;
 }
+
+// Import a file with the silent mode set for the file action, so no import report is shown.
+global proc int performFileSilentImportAction(string $theFile)
+{
+    global string $gOperationMode;
+    string $saved = $gOperationMode;
+    $gOperationMode = "SilentImport";
+    int $result = 0;
+    if (`exists "performFileAction"`) {
+        catchQuiet($result = `performFileAction $theFile 1 ""`);
+    } else {
+        catchQuiet(`file -import $theFile`);
+        $result = 1;
+    }
+    $gOperationMode = $saved;
+    return $result;
+}

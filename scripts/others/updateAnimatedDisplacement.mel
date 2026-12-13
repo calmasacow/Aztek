@@ -1,0 +1,75 @@
+// updateAnimatedDisplacement: rebuilds the polygon copy of an animated displacement map, so a cached mesh
+// follows the map as it animates. It is meant to be called from an expression.
+
+// Swap the displacement mesh, keeping whoever read the old one connected to the new one.
+global proc doUpdateAnimatedDisplacementImp(string $obj, string $mesh, string $displacementInput,
+	string $shadOutDisp, string $oldSel[])
+{
+	if (!`exists displacementToPoly`) {
+		warning "updateAnimatedDisplacement: this build has no displacementToPoly; the mesh was left alone.";
+		return;
+	}
+
+	setAttr ($obj + ".intermediateObject") false;
+	select -r $obj;
+	displacementToPoly;
+	string $newDisp[] = `ls -selection -dag -type mesh`;
+	setAttr ($obj + ".intermediateObject") true;
+
+	disconnectAttr $displacementInput $shadOutDisp;
+
+	string $oldDisp = "";
+	string $history[] = `listHistory ($mesh + ".inMesh")`;
+	for ($i = 1; $i < size($history); $i++)
+		if (`nodeType $history[$i]` == "mesh")
+			$oldDisp = $history[$i];
+
+	if ($oldDisp != "") {
+		string $dest[] = `connectionInfo -dfs ($oldDisp + ".outMesh")`;
+		if (size($dest) > 0)
+			connectAttr -force ($newDisp[0] + ".outMesh") $dest[0];
+		setAttr ($newDisp[0] + ".intermediateObject") true;
+		string $transforms[] = `listTransforms $oldDisp`;
+		if (size($transforms) > 0)
+			delete $transforms;
+	} else {
+		connectAttr -force ($newDisp[0] + ".outMesh") ($mesh + ".inMesh");
+	}
+
+	select -r $oldSel;
+}
+
+global proc doUpdateAnimatedDisplacement(string $obj, string $mesh, string $displacementInput)
+{
+	if (!`objExists $obj` || !`objExists $mesh` || !`objExists $displacementInput`)
+		return;
+
+	string $oldSel[] = `ls -selection`;
+	string $engines[] = `listConnections -destination true -shapes true -type "shadingEngine"
+		($obj + ".instObjGroups[0]")`;
+	if (size($engines) < 1)
+		return;
+
+	string $shadOutDisp = $engines[0] + ".displacementShader";
+	string $connected[] = `connectionInfo -sfd $shadOutDisp`;
+	if (size($connected) < 1) {
+		connectAttr $displacementInput $shadOutDisp;
+	} else if ($displacementInput != $connected[0]) {
+		return;
+	}
+
+	int $undo = `undoInfo -query -state`;
+	undoInfo -state false;
+	catch(doUpdateAnimatedDisplacementImp($obj, $mesh, $displacementInput, $shadOutDisp, $oldSel));
+	undoInfo -state $undo;
+}
+
+global proc updateAnimatedDisplacement(string $obj, string $mesh, string $displacementInput)
+{
+	string $call = "doUpdateAnimatedDisplacement " + $obj + " " + $mesh + " " + $displacementInput + ";";
+	int $playing = `play -query -state`;
+	if ($playing)
+		eval $call;
+	else
+		evalDeferred $call;
+}

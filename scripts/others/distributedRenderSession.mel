@@ -1,0 +1,33 @@
+// distributedRenderSession: finds the dispatcher and starts a distributed render session.
+
+global proc int findDispatcherPath()
+{
+	string $path = "";
+	catchQuiet($path = `getenv MAYA_DISPATCHER`);
+	if ($path != "" && `file -query -exists $path`)
+		return 1;
+	string $root = "";
+	catchQuiet($root = `getenv MAYA_LOCATION`);
+	if ($root != "" && `file -query -exists ($root + "/bin/dispatcher")`)
+		return 1;
+	return 0;
+}
+
+global proc distributedRenderSession()
+{
+	if (!findDispatcherPath()) {
+		warning "The distributed render dispatcher was not found.";
+		return;
+	}
+	catchQuiet(`eval("dispatcher &")`);
+}
+
+global proc int startDistributedRender(string $fileName, string $fileType)
+{
+	if ($fileName == "" || !`file -query -exists $fileName`)
+		return 0;
+	if (!findDispatcherPath())
+		return 0;
+	catchQuiet(`eval("dispatcher -file \"" + $fileName + "\" -type \"" + $fileType + "\"")`);
+	return 1;
+}

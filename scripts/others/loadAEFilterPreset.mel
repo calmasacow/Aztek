@@ -1,0 +1,25 @@
+// Load a saved attribute-editor filter preset.
+
+global proc loadAEFilterPreset(string $presetName)
+{
+    string $typesVar = $presetName + "AEShowFilterTypes";
+    string $statesVar = $presetName + "AEShowFilterStates";
+    if (!`optionVar -exists $typesVar`)
+    {
+        warning ("There is no attribute-editor filter preset named " + $presetName + ".");
+        return;
+    }
+    string $types[] = `optionVar -q $typesVar`;
+    int $states[] = `optionVar -q $statesVar`;
+    optionVar -clearArray activeAEShowFilterTypes;
+    optionVar -clearArray activeAEShowFilterStates;
+    int $count = size($types);
+    for ($i = 0; $i < $count; $i++)
+    {
+        optionVar -sva activeAEShowFilterTypes $types[$i];
+        int $state = 1;
+        if ($i < size($states))
+            $state = $states[$i];
+        optionVar -iva activeAEShowFilterStates $state;
+    }
+}

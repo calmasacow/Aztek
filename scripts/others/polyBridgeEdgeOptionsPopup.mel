@@ -1,0 +1,15 @@
+// polyBridgeEdgeOptionsPopup: softness and curve type entries for the bridge edge node.
+global proc polyBridgeEdgeOptionsPopup(string $node)
+{
+    int $curve = 0;
+    catchQuiet($curve = `getAttr ($node + ".curveType")`);
+    menuItem -label "Soften/Harden Edges" -radialPosition "SE" -subMenu 1;
+        menuItem -label "Soften" -radialPosition "SE" -command ("setAttr " + $node + ".smoothingAngle 180");
+        menuItem -label "Harden" -radialPosition "NE" -command ("setAttr " + $node + ".smoothingAngle 0");
+    setParent -m ..;
+    menuItem -label "Curve Type" -radialPosition "N" -subMenu 1;
+        menuItem -label "Linear" -checkBox ($curve == 0) -radialPosition "W" -command ("setAttr " + $node + ".curveType 0");
+        menuItem -label "Smooth" -checkBox ($curve == 1) -radialPosition "N" -command ("setAttr " + $node + ".curveType 1");
+        menuItem -label "Curve" -checkBox ($curve == 2) -radialPosition "E" -command ("setAttr " + $node + ".curveType 2");
+    setParent -m ..;
+}

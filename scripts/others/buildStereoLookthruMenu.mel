@@ -1,0 +1,67 @@
+// buildStereoLookthruMenu: the Look Through Selected submenu for the stereo camera rigs.
+global proc switchToStereoPanel(string $panel)
+{
+    catchQuiet(`scriptedPanel -e -replace $panel StereoPanel`);
+}
+
+global proc stereoCameraLookThroughSelected(string $panelEditor)
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded "stereoCamera"`);
+    if ($loaded) catchQuiet(python("from maya.app.stereo import stereoCameraCustomPanel"));
+    if ($loaded) catchQuiet(python("stereoCameraCustomPanel.switchToSelected(\"" + $panelEditor + "\")"));
+}
+
+global proc stereoCameraSwitchToCamera(string $camera, string $panel)
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded "stereoCamera"`);
+    if (!$loaded) return;
+    switchToStereoPanel($panel);
+    catchQuiet(python("from maya.app.stereo import stereoCameraCustomPanel"));
+    catchQuiet(python("stereoCameraCustomPanel.switchToCamera(\"" + $camera + "\", \"StereoPanelEditor\")"));
+}
+
+proc int stereoViewerActiveAndHasSet(string $panel)
+{
+    if ($panel != "StereoPanel") return 0;
+    string $rig = "";
+    catchQuiet($rig = `stereoCameraView -q -rigRoot StereoPanelEditor`);
+    int $isSet = 0;
+    if ($rig != "") catchQuiet($isSet = `objectType -isa "cameraSet" $rig`);
+    return $isSet;
+}
+
+global proc lookThroughNewStereoCamera(string $rigType, string $panel)
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded "stereoCamera"`);
+    if (!$loaded) { warning "The stereo camera plug-in is not loaded."; return; }
+    catchQuiet(python("from maya.app.stereo import stereoCameraRig"));
+    string $res[] = python("stereoCameraRig.createStereoCameraRig(rigName='" + $rigType + "')");
+    if (size($res) > 0 && $res[0] != "") {
+        switchToStereoPanel($panel);
+        stereoCameraLookThroughSelected("StereoPanelEditor");
+        string $camera = "";
+        catchQuiet($camera = `modelEditor -q -camera StereoPanelEditor`);
+        if ($camera != "") catchQuiet(`viewSet -p $camera`);
+    }
+}
+
+global proc buildStereoLookthruMenu(string $parent, string $panel)
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -q -loaded "stereoCamera"`);
+    if (!$loaded) catchQuiet(`loadPlugin -quiet "stereoCamera"`);
+    setParent -menu $parent;
+    menu -e -deleteAllItems $parent;
+    int $layer = stereoViewerActiveAndHasSet($panel);
+    string $rigs[];
+    catchQuiet($rigs = `stereoRigManager -listRigs`);
+    for ($rig in $rigs) {
+        menuItem -label ("New Stereo Camera (" + $rig + ")") -image "viewStereo.png"
+            -command ("lookThroughNewStereoCamera(\"" + $rig + "\", \"" + $panel + "\")");
+        menuItem -label ("New Camera Set (" + $rig + ")") -enable $layer -image "viewStereo.png"
+            -command ("addCameraToStereoCameraSet(\"" + $rig + "\", \"" + $panel + "\")");
+    }
+}

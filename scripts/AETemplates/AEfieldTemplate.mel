@@ -1,0 +1,11 @@
+// AEfieldTemplate: the complete Attribute Editor page for a field node.
+
+global proc AEfieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEfieldCommon`)
+		AEfieldCommon($nodeName);
+	AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

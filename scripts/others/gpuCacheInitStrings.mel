@@ -1,0 +1,7 @@
+// gpuCacheInitStrings: registers the GPU cache plug-in's localized strings.
+
+global proc gpuCacheInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("gpuCache", "gpuCache.pres.mel")`);
+}

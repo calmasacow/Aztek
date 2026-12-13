@@ -131,3 +131,46 @@ global proc string performKeyReducer(int $action, string $selectionConnection)
         evalEcho $cmd;
     return $cmd;
 }
+
+// Interactive preview: the box's controls can update the tool as they move, and the Apply button is off while it is
+// active because the tool itself applies the change.
+
+global proc int keyReducerPreviewToolActive()
+{
+    int $active = 0;
+    catchQuiet($active = (`currentCtx` == "filterKeyReducerCtx"));
+    return $active;
+}
+
+global proc keyReducerPreviewInit(int $state)
+{
+    keySetOptionPreviewInit("keyReducer", $state);
+    string $callback = $state ? "keyReducerPreviewUpdate" : "";
+    if (`floatFieldGrp -exists keyReducerPrecisionField`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback keyReducerPrecisionField;
+    string $apply = getOptionBoxApplyBtn();
+    if ($apply != "")
+        button -edit -enable (!$state) $apply;
+}
+
+global proc keyReducerPreviewEnable()
+{
+    keyReducerPreviewInit(1);
+    keyReducerPreviewUpdate();
+    if (`exists setToolTo`)
+        catchQuiet(`setToolTo filterKeyReducerCtx`);
+}
+
+global proc keyReducerPreviewUpdate()
+{
+    global string $gOptionBox;
+    string $parent = $gOptionBox;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    catchQuiet(`keyReducerCallback $parent false "" 0`);
+}
+
+global proc keyReducerPreviewDisable()
+{
+    keyReducerPreviewInit(0);
+}

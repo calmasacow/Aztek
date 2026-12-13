@@ -1,0 +1,31 @@
+// skinClusterFilterList: the skin clusters the bind operation should use, from the option box choices.
+
+global proc string[] skinClusterFilterList(string $clusters[], string $filter)
+{
+	string $filtered[];
+	if (size($clusters) == 0)
+		return $filtered;
+	int $found = 0;
+	if ($filter != "") {
+		string $prefix = "skinCluster" + `capitalizeString $filter`;
+		string $selectedText = "";
+		string $unselectedText = "";
+		catchQuiet($selectedText = `optionVar -query ($prefix + "Selected")`);
+		catchQuiet($unselectedText = `optionVar -query ($prefix + "Unselected")`);
+		string $selected[] = {};
+		string $unselected[] = {};
+		catchQuiet($selected = stringToStringArray($selectedText, " "));
+		catchQuiet($unselected = stringToStringArray($unselectedText, " "));
+		for ($cluster in $clusters) {
+			if (`stringArrayContains $cluster $selected`) {
+				$filtered[size($filtered)] = $cluster;
+				$found = 1;
+			} else if (`stringArrayContains $cluster $unselected`) {
+				$found = 1;
+			}
+		}
+	}
+	if (!$found)
+		$filtered[size($filtered)] = $clusters[0];
+	return $filtered;
+}

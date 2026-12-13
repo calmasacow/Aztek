@@ -1,0 +1,13 @@
+// setCurveNormalization: normalizes or denormalizes the curves the graph editor shows.
+
+global proc setCurveNormalization(int $doNormalize, string $editor)
+{
+	optionVar -intValue doNormalizeCurves $doNormalize;
+	if ($doNormalize) {
+		if (`exists normalizeCurves`)
+			catchQuiet(`normalizeCurves $editor`);
+	} else if (`exists denormalizeCurves`) {
+		catchQuiet(`denormalizeCurves $editor true`);
+	}
+	catchQuiet(`animCurveEditor -edit -lookAt selected $editor`);
+}

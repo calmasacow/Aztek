@@ -1,0 +1,20 @@
+// performCalcKernelFalloff: recompute the falloff of the selected pose in the Pose Editor.
+global proc int performCalcKernelFalloff()
+{
+    string $poses[];
+    if (`exists "getPoseEditorTreeviewSelection"`)
+        catchQuiet($poses = `getPoseEditorTreeviewSelection 2`);
+    if (size($poses) == 0) {
+        error "Select a pose in the Pose Editor first.";
+        return 0;
+    }
+    string $parts[];
+    tokenize($poses[0], ".", $parts);
+    if (size($parts) < 2) return 0;
+    string $name = "";
+    if (`exists "poseInterpolatorPoseName"`)
+        catchQuiet($name = `poseInterpolatorPoseName $parts[0] $parts[1]`);
+    if (`exists "poseInterpolatorCalcKernelFalloff"`)
+        catchQuiet(`poseInterpolatorCalcKernelFalloff($parts[0], $name)`);
+    return 1;
+}

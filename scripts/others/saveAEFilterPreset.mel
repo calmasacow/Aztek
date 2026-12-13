@@ -1,0 +1,56 @@
+// saveAEFilterPreset: asks for a name and saves the Attribute Editor's current filter types and states under it.
+
+global proc saveAEFilterPreset()
+{
+	string $answer = "";
+	catchQuiet($answer = `promptDialog -title "Save Preset" -message "Enter a preset name:"
+		-text "Preset Name" -button "OK" -button "Cancel" -defaultButton "OK"
+		-cancelButton "Cancel" -dismissString "Cancel"`);
+	if ($answer != "OK")
+		return;
+	string $preset = "";
+	catchQuiet($preset = `promptDialog -query`);
+	if ($preset == "") {
+		warning "Enter a preset name.";
+		return;
+	}
+	string $presets[] = {};
+	if (`optionVar -exists AEshowPresets`)
+		catchQuiet($presets = `optionVar -query AEshowPresets`);
+	int $count = size($presets);
+	if ($count == 0 || strcmp($preset, $presets[$count - 1]) > 0) {
+		optionVar -stringValueAppend AEshowPresets $preset;
+	} else if (!`stringArrayContains $preset $presets`) {
+		optionVar -stringArray AEshowPresets;
+		int $added = 0;
+		for ($index = 0; $index < $count; $index++) {
+			if (!$added && strcmp($presets[$index], $preset) > 0) {
+				optionVar -stringValueAppend AEshowPresets $preset;
+				$added = 1;
+			}
+			optionVar -stringValueAppend AEshowPresets $presets[$index];
+		}
+	}
+	string $typesVar = $preset + "AEShowFilterTypes";
+	string $statesVar = $preset + "AEShowFilterStates";
+	if (`optionVar -exists $typesVar`) {
+		optionVar -remove $typesVar;
+		optionVar -remove $statesVar;
+	}
+	string $types[] = {};
+	if (`optionVar -exists activeAEShowFilterTypes`)
+		catchQuiet($types = `optionVar -query activeAEShowFilterTypes`);
+	int $states[] = {};
+	if (`optionVar -exists activeAEShowFilterStates`)
+		catchQuiet($states = `optionVar -query activeAEShowFilterStates`);
+	for ($index = 0; $index < size($types); $index++) {
+		optionVar -stringValueAppend $typesVar $types[$index];
+		int $show = 1;
+		if ($index < size($states))
+			$show = $states[$index];
+		optionVar -intValueAppend $statesVar $show;
+	}
+	global string $gAEFocusNode;
+	if ($gAEFocusNode != "" && `exists updateAE`)
+		catchQuiet(`updateAE $gAEFocusNode`);
+}

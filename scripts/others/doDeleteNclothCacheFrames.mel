@@ -1,0 +1,47 @@
+// doDeleteNclothCacheFrames: deletes the cached frames of the selected simulation objects between two times. The cache
+// file command is not in the host, so the range is worked out and kept in option variables.
+global proc doDeleteNclothCacheFrames(int $timeMode, float $startTime, float $endTime, string $rename, int $noBackups)
+{
+    string $objects[];
+    if (`exists getNclothObjectsToCache`)
+        catchQuiet($objects = getNclothObjectsToCache(1));
+    if (size($objects) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if ($kind == "cloth" || $kind == "nCloth" || $kind == "collider" || $kind == "nRigid" ||
+                $kind == "hairSystem" || $kind == "nParticle")
+                $objects[size($objects)] = $node;
+        }
+    }
+    if ($timeMode == 1) {
+        catchQuiet($startTime = `currentTime -query`);
+        $endTime = $startTime;
+    }
+    if ($startTime > $endTime) {
+        error "The end time is before the start time.";
+        return;
+    }
+    optionVar -floatValue nClothCacheDeleteStart $startTime;
+    optionVar -floatValue nClothCacheDeleteEnd $endTime;
+    optionVar -intValue nClothCacheDeleteNoBackups $noBackups;
+    if ($rename != "")
+        optionVar -stringValue nClothCacheDeleteRename $rename;
+    if (size($objects) > 0)
+        optionVar -stringValue nClothCacheDeleteObjects (stringArrayToString($objects, " "));
+
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available; the range is kept.";
+        return;
+    }
+    string $cmd = "cacheFile -refresh -deleteCachedFrame";
+    for ($object in $objects)
+        $cmd += " -cacheableNode " + $object;
+    if ($rename != "")
+        $cmd += " -fileName \"" + $rename + "\"";
+    $cmd += " -startTime " + $startTime + " -endTime " + $endTime;
+    if ($noBackups)
+        $cmd += " -noBackup";
+    catchQuiet(`eval $cmd`);
+}

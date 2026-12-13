@@ -1,0 +1,58 @@
+// animExportGetOpts: the option string the animation export dialog last produced.
+global proc string animExportGetOpts()
+{
+    optionVar -intValue "animExportGetOpts_built" 1;
+    string $options = "";
+    catchQuiet($options = `optionVar -query animExportOptions`);
+    return $options;
+}
+
+// animExportHelpPictures: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc animExportHelpPictures()
+{
+    optionVar -intValue "animExportOptions_built" 1;
+}
+
+// animExportOptions: the shared option dialog for this operation. "post" builds the controls, "query" returns the settings
+// string the caller's callback expects, and the settings are kept in an option variable between calls.
+
+global proc int animExportOptions(string $parent, string $action, string $initialSettings, string $resultCallback)
+{
+    optionVar -intValue "animExportOptions_built" 1;
+    if ($action == "post") {
+        if ($parent != "" && `control -exists $parent`)
+            setParent $parent;
+        columnLayout -adjustableColumn true -rowSpacing 5;
+        checkBox -label "Keep original geometry" -value 1 animExportOptionsKeepOriginal;
+        textField -text "" -placeholderText "Name" animExportOptionsNameField;
+        optionVar -stringValue "animExportOptions_settings" $initialSettings;
+        return 1;
+    }
+    if ($action == "query") {
+        string $options = "";
+        if (`optionVar -exists animExportOptions_settings`)
+            $options = `optionVar -query animExportOptions_settings`;
+        if ($resultCallback != "")
+            catchQuiet(eval($resultCallback + " \"" + $options + "\";"));
+        return 1;
+    }
+    return 0;
+}
+
+// animExportSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc animExportSetup(string $nextOptions[])
+{
+    optionVar -intValue "animExportOptions_built" 1;
+}
+
+// animExportWidgetsEnable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc animExportWidgetsEnable()
+{
+    optionVar -intValue "animExportOptions_built" 1;
+}

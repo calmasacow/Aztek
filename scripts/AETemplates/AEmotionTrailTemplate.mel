@@ -1,0 +1,15 @@
+// AEmotionTrailTemplate: the Attribute Editor page of the AEmotionTrailTemplate node, built from the shared page helper.
+global proc AEmotionTrailTemplate(string $nodeName)
+{
+	global string $motionTrailTemplateName;
+	AEtBeginPage();
+	AEtPanelOpen("Motion Trail Attributes", 0);
+	AEtHide({"update"});
+	AEtRows({"startTime", "endTime", "increment"});
+	string $obj = "Motion Obj";
+	editorTemplate -callCustom ( "AEinputNew \"" + $obj + "\"" ) ( "AEinputReplace \"" + $obj+ "\"" ) "inputMatrix";
+	AEtPanelClose();
+	AEtHide({"animCurveChanged", "frames", "points", "localPosition", "keyframes", "keyframeTimes", "keyframeFlags", "inputGeom"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

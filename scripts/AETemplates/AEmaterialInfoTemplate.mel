@@ -1,0 +1,75 @@
+// AEmaterialInfoTemplate: the shading group, material and texture connections of a
+// materialInfo node.
+
+global proc AEgoToMIConnected(string $connected)
+{
+	select $connected;
+	editSelected;
+}
+
+global proc AEshowMIConnectionsReplace(string $shadingGroup, string $material, string $texture)
+{
+	string $groups[] = `listConnections $shadingGroup`;
+	textField -e -tx $groups[0] shadingGroupConnected;
+	if ($groups[0] == "")
+		symbolButton -e -en 0 goToConnectedShadingGroup;
+	else
+		symbolButton -e -c ("AEgoToMIConnected " + $groups[0]) goToConnectedShadingGroup;
+	string $materials[] = `listConnections $material`;
+	textField -e -tx $materials[0] materialConnected;
+	if ($materials[0] == "")
+		symbolButton -e -en 0 goToConnectedMaterial;
+	else
+		symbolButton -e -c ("AEgoToMIConnected " + $materials[0]) goToConnectedMaterial;
+	string $textures[] = `listConnections $texture`;
+	textField -e -tx $textures[0] textureConnected;
+	if ($textures[0] == "")
+		symbolButton -e -en 0 goToConnectedTexture;
+	else
+		symbolButton -e -c ("AEgoToMIConnected " + $textures[0]) goToConnectedTexture;
+}
+
+global proc AEshowMIConnectionsNew(string $shadingGroup, string $material, string $texture)
+{
+	string $groups[] = `listConnections $shadingGroup`;
+	rowLayout -nc 3;
+	text -label "Shading Group" shadingGroupName;
+	textField -ed 0 -tx $groups[0] shadingGroupConnected;
+	if ($groups[0] == "")
+		symbolButton -i "inArrow.png" -en 0 goToConnectedShadingGroup;
+	else
+		symbolButton -i "inArrow.png" -c ("AEgoToMIConnected " + $groups[0]) goToConnectedShadingGroup;
+	setParent ..;
+	string $materials[] = `listConnections $material`;
+	rowLayout -nc 3;
+	text -label "Material" materialName;
+	textField -ed 0 -tx $materials[0] materialConnected;
+	if ($materials[0] == "")
+		symbolButton -i "inArrow.png" -en 0 goToConnectedMaterial;
+	else
+		symbolButton -i "inArrow.png" -c ("AEgoToMIConnected " + $materials[0]) goToConnectedMaterial;
+	setParent ..;
+	string $textures[] = `listConnections $texture`;
+	rowLayout -nc 3;
+	text -label "Texture" textureName;
+	textField -ed 0 -tx $textures[0] textureConnected;
+	if ($textures[0] == "")
+		symbolButton -i "inArrow.png" -en 0 goToConnectedTexture;
+	else
+		symbolButton -i "inArrow.png" -c ("AEgoToMIConnected " + $textures[0]) goToConnectedTexture;
+	setParent ..;
+}
+
+global proc AEmaterialInfoTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -callCustom "AEshowMIConnectionsNew" "AEshowMIConnectionsReplace" "shadingGroup" "material" "texture";
+	editorTemplate -addControl "texturePlug";
+	editorTemplate -suppress "textureChannel";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

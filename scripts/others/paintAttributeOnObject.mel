@@ -1,0 +1,33 @@
+// paintAttributeOnObject: paints a material attribute on a mesh through the attribute paint context.
+
+global proc paintAttrOnObjCleanupCallback(string $shadingGroup, string $material, string $mesh,
+	string $object, string $savedShadingGroup)
+{
+	if ($savedShadingGroup != "" && `objExists $mesh`)
+		catchQuiet(`sets -edit -forceElement $savedShadingGroup $mesh`);
+}
+
+global proc doPaintAttributeOnObject(string $attribute, string $object, string $objectTransform,
+	float $shading)
+{
+	if (!`objExists $object`)
+		return;
+	string $engines[] = {};
+	catchQuiet($engines = `listConnections -type shadingEngine ($object + ".instObjGroups[0]")`);
+	if (size($engines) > 0) {
+		string $material = "";
+		catchQuiet($material = `connectionInfo -sourceFromDestination ($engines[0] + ".surfaceShader")`);
+		if ($material != "" && `objExists ($material + "." + $attribute)`)
+			catchQuiet(`setAttr ($material + "." + $attribute) $shading`);
+	}
+}
+
+global proc paintAttributeOnObject(string $attribute, string $object, float $shading)
+{
+	string $transform = $object;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes $object`);
+	if (size($shapes) > 0)
+		$transform = $object;
+	doPaintAttributeOnObject($attribute, $object, $transform, $shading);
+}

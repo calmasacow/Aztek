@@ -1,0 +1,30 @@
+// commonTexSelectionConstraintsOptionsPopup: the UV selection constraints: facing, borders, edge loops, edge rings
+// and shells.
+
+global proc commonTexSelectionConstraintsOptionsPopup()
+{
+	menuItem -version "2018" -label "Selection Constraints" -subMenu true;
+		radioMenuItemCollection;
+		int $back = 0;
+		int $border = 0;
+		int $uvBorder = 0;
+		int $loop = 0;
+		int $ring = 0;
+		int $shell = 0;
+		catchQuiet($back = `polySelectConstraint -uvComponents true -query -shell`);
+		catchQuiet($border = `polySelectConstraint -uvComponents true -query -border`);
+		catchQuiet($uvBorder = `polySelectConstraint -uvComponents true -query -uvBorder`);
+		catchQuiet($loop = `polySelectConstraint -uvComponents true -query -edgeLoop`);
+		catchQuiet($ring = `polySelectConstraint -uvComponents true -query -edgeRing`);
+		catchQuiet($shell = `polySelectConstraint -uvComponents true -query -shell`);
+		menuItem -label "Off" -radioButton (!$back && !$border && !$uvBorder && !$loop && !$ring && !$shell)
+			-command "texSelConstSet \"off\"";
+		menuItem -label "Back Facing" -radioButton ($back == 2) -command "texSelConstSet \"backFacing\"";
+		menuItem -label "Front Facing" -radioButton ($back == 1) -command "texSelConstSet \"frontFacing\"";
+		menuItem -label "Geometry Borders" -radioButton ($border != 0) -command "texSelConstSet \"geometryBorder\"";
+		menuItem -label "Texture Borders" -radioButton ($uvBorder != 0) -command "texSelConstSet \"textureBorder\"";
+		menuItem -label "UV Edge Loop" -radioButton ($loop != 0) -command "texSelConstSet \"uvEdgeLoop\"";
+		menuItem -label "UV Edge Ring" -radioButton ($ring != 0) -command "texSelConstSet \"uvEdgeRing\"";
+		menuItem -label "UV Shell" -radioButton ($shell != 0) -command "texSelConstSet \"uvShell\"";
+	setParent -menu ..;
+}

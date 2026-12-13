@@ -1,0 +1,9 @@
+// Component marking menu for rotate.
+
+global proc buildXYZRotMM()
+{
+    menuItem -label "Rotate" -command "setToolTo rotateContext" -radialPosition "N";
+    menuItem -label "X" -command "manipRotateContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Y" -command "manipRotateContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Z" -command "manipRotateContext -e -mode 2" -radialPosition "W";
+}

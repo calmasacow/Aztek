@@ -1,0 +1,7 @@
+// AEapplyConnectionOverrideTemplate: the Attribute Editor page of the AEapplyConnectionOverrideTemplate node, built from the shared page helper.
+global proc AEapplyConnectionOverrideTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"original", "previous", "next"});
+	AEtEndPage();
+}

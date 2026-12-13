@@ -1,0 +1,9 @@
+// hideShowLayer: the retired layer visibility command; scripts are told to use the layer editor instead.
+
+global proc hideShowLayer(string $state, string $hideShow)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("hideShowLayer", "hideShowLayer.mel");
+	else
+		warning "hideShowLayer is obsolete; use the Display Layer editor.";
+}

@@ -1,0 +1,9 @@
+// manipRotateOptionsPopup: opens the Rotate tool's marking menu options.
+
+global proc manipRotateOptionsPopup()
+{
+	if (`exists rotateMarkingMenuImpl`)
+		rotateMarkingMenuImpl();
+	else
+		warning "The Rotate tool marking menu is not in this build.";
+}

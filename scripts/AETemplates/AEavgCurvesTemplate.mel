@@ -1,0 +1,17 @@
+// AEavgCurvesTemplate: the Attribute Editor page of the AEavgCurvesTemplate node, built from the shared page helper.
+global proc AEavgCurvesTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Average Curves History", 0);
+	string $input1 = "Input 1";
+	string $input2 = "Input 2";
+	editorTemplate -callCustom ("AEinputNew \"" + $input1 + "\"") ("AEinputReplace \"" + $input1 + "\"") "inputCurve1";
+	editorTemplate -callCustom ("AEinputNew \"" + $input2 + "\"") ("AEinputReplace \"" + $input2 + "\"") "inputCurve2";
+	AEtRows({"weight1", "weight2"});
+	editorTemplate -beginNoOptimize;
+	AEtRows({"automaticWeight", "normalizeWeights"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

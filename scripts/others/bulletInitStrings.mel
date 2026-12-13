@@ -1,0 +1,7 @@
+// Load the Bullet plug-in strings.
+
+global proc bulletInitStrings()
+{
+    if (`exists loadPluginLanguageResources`)
+        loadPluginLanguageResources("bullet", "bullet.pres.mel");
+}

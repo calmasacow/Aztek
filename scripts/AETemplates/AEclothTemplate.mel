@@ -1,0 +1,15 @@
+// AEclothTemplate: Attribute Editor page.
+global proc AEclothTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Cloth Attributes" -collapse 0;
+string $controls1[] = {"gapColor", "uColor", "vColor", "uWidth", "vWidth", "uWave", "vWave", "randomness", "widthSpread", "brightSpread"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtexture2dCommon`) AEtexture2dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

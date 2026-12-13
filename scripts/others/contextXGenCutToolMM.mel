@@ -1,0 +1,63 @@
+// contextXGenCutToolMM: the XGen cut tool's marking menu and its toggle commands.
+proc int xgmCutValue(string $flag)
+{
+    int $v = 0;
+    catchQuiet($v = `xgmCutBrushContext -q $flag xgmCutBrushTool`);
+    return $v;
+}
+
+proc string xgmCutMode()
+{
+    string $v = "";
+    catchQuiet($v = `xgmCutBrushContext -q -mode xgmCutBrushTool`);
+    return $v;
+}
+
+global proc xgmToggleCutInvertFrozenEffect()
+{
+    int $v = !xgmCutValue("-freezeMode");
+    catchQuiet(`xgmCutBrushContext -e -freezeMode $v xgmCutBrushTool`);
+}
+
+global proc xgmToggleCutPreselectionHighlight()
+{
+    int $v = !xgmCutValue("-ps");
+    catchQuiet(`xgmCutBrushContext -e -ps $v xgmCutBrushTool`);
+}
+
+global proc xgmToggleCutShowFrozen()
+{
+    int $v = !xgmCutValue("-sf");
+    catchQuiet(`xgmCutBrushContext -e -sf $v xgmCutBrushTool`);
+}
+
+global proc xgmToggleCutFilterBackfaces()
+{
+    int $v = !xgmCutValue("-fb");
+    catchQuiet(`xgmCutBrushContext -e -fb $v xgmCutBrushTool`);
+}
+
+global proc xgmSwitchCutMode(string $cutMode)
+{
+    catchQuiet(`xgmCutBrushContext -e -mode $cutMode xgmCutBrushTool`);
+}
+
+global proc contextXGenCutToolMM()
+{
+    menuItem -label "Invert Frozen Effect" -command "xgmToggleCutInvertFrozenEffect"
+        -checkBox (xgmCutValue("-freezeMode")) -radialPosition "N" -enableCommandRepeat true;
+    menuItem -label "Preselection Highlight" -command "xgmToggleCutPreselectionHighlight"
+        -checkBox (xgmCutValue("-ps")) -radialPosition "E" -enableCommandRepeat true;
+    menuItem -label "Show Frozen" -command "xgmToggleCutShowFrozen"
+        -checkBox (xgmCutValue("-sf")) -radialPosition "SE" -enableCommandRepeat true;
+    menuItem -label "Filter Backfaces" -command "xgmToggleCutFilterBackfaces"
+        -checkBox (xgmCutValue("-fb")) -radialPosition "NW" -enableCommandRepeat true;
+    menuItem -label "Cut Mode" -subMenu true -radialPosition "W" -enableCommandRepeat true;
+        string $mode = xgmCutMode();
+        menuItem -label "Screen" -radialPosition "W" -radioButton ($mode == "screen")
+            -command "xgmSwitchCutMode(\"screen\")";
+        menuItem -label "Volume" -radialPosition "S" -radioButton ($mode == "volume")
+            -command "xgmSwitchCutMode(\"volume\")";
+    setParent -m ..;
+    setParent -menu ..;
+}

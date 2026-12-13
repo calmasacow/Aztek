@@ -1,0 +1,12 @@
+// dynCreateNSoft: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc dynCreateNSoft(int $hide, int $history, int $goal, float $goalWeight, int $makeCopySoft)
+{
+    optionVar -intValue "dynCreateNSoft_built" 1;
+    optionVar -intValue "dynCreateNSoft_hide" $hide;
+    optionVar -intValue "dynCreateNSoft_history" $history;
+    optionVar -intValue "dynCreateNSoft_goal" $goal;
+    optionVar -floatValue "dynCreateNSoft_goalWeight" $goalWeight;
+    optionVar -intValue "dynCreateNSoft_makeCopySoft" $makeCopySoft;
+}

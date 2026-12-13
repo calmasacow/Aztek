@@ -1,0 +1,11 @@
+// AEroundDLTemplate: Attribute Editor page.
+global proc AEroundDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Round", {"input"});
+} else {
+    editorTemplate -beginLayout "Round" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

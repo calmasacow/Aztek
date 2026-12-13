@@ -1,0 +1,25 @@
+// polyGridUV: snap the selected UVs to the nearest grid line or cell centre.
+global proc polyGridUV(int $gridU, int $gridV, int $toCenters)
+{
+    string $selected[] = `ls -sl`;
+    string $uvs[] = `filterExpand -ex true -sm 35`;
+    if (size($uvs) == 0) {
+        int $convert = 0;
+        catchQuiet($convert = `optionVar -q polyAutoConvertAction`);
+        if ($convert == 1 && `exists "PolySelectConvert"`) { catchQuiet(`PolySelectConvert 4`); $uvs = `filterExpand -ex true -sm 35`; }
+        if (size($uvs) == 0) { error "Select UVs to snap to the grid."; return; }
+    }
+    if ($toCenters == 0 && $gridU <= 0) $gridU = 1;
+    if ($gridU == 0) $gridU = 1;
+    if ($gridV == 0) $gridV = 1;
+    $gridU = abs($gridU); $gridV = abs($gridV);
+    float $iu = 1.0 / $gridU; float $iv = 1.0 / $gridV;
+    for ($uvName in $uvs) {
+        float $uv[] = `polyEditUV -q -u -v $uvName`;
+        float $u = floor($uv[0] / $iu + 0.5) * $iu;
+        float $v = floor($uv[1] / $iv + 0.5) * $iv;
+        if ($toCenters) { $u += $iu * 0.5; $v += $iv * 0.5; }
+        catchQuiet(`polyEditUV -r off -u $u -v $v $uvName`);
+    }
+    select -replace $selected;
+}

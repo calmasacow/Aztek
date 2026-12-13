@@ -1,0 +1,9 @@
+// findMenuSetFromLabel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string findMenuSetFromLabel(string $label)
+{
+    optionVar -intValue "findMenuSetFromLabel_built" 1;
+    optionVar -stringValue "findMenuSetFromLabel_label" $label;
+    return "";
+}

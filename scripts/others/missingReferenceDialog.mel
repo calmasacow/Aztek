@@ -1,0 +1,80 @@
+// missingReferenceDialog: the box that appears when a scene's reference file cannot be found. It shows the path, offers
+// to copy it, to stop, skip, browse or retry, and keeps the "bake path changes" and "remember" choices.
+
+proc string missingReferenceCleanPath(string $filename)
+{
+    int $unc = `startsWith $filename "//"`;
+    string $path = `substituteAllString $filename "//" "/"`;
+    if ($unc)
+        $path = "/" + $path;
+    if (`about -windows`)
+        $path = `substituteAllString $path "/" "\\"`;
+    return $path;
+}
+
+global proc copyTextToClipboard(string $text)
+{
+    // The host has no system clipboard command of its own; the text is kept where a later caller can read it and a
+    // Python clipboard, when the build has one, gets it as well.
+    optionVar -stringValue missingReferenceClipboard $text;
+    catchQuiet(`python "from maya.common.ui import setClipboardData; setClipboardData(r'" + $text + "')"`);
+}
+
+global proc missingReferenceDialogDismissCmd(string $baseString)
+{
+    string $answer = $baseString;
+    if (`optionVar -query missingReferenceDialogRememberSettingVar`)
+        $answer = "Always" + $baseString;
+    optionVar -remove missingReferenceDialogRememberSettingVar;
+    layoutDialog -dismiss $answer;
+}
+
+global proc createMissingReferenceDialog(string $filename)
+{
+    string $form = `setParent -query`;
+    formLayout -edit -width 500 $form;
+
+    string $shown = `missingReferenceCleanPath $filename`;
+    string $message = `format -s $shown "The reference file cannot be found:\n%1"`;
+    string $escaped = `substituteAllString $shown "\\" "\\\\"`;
+
+    string $label = `text -align "left" -label $message`;
+    string $copy = `button -label "Copy" -height 22 -width 60
+        -command ("copyTextToClipboard \"" + $escaped + "\"")`;
+    string $rule = `separator -style "single" -height 1`;
+    string $bake = `checkBox -label "Bake path changes"  -value (`optionVar -query missingReferenceDialogBakeChanges`)`;
+    string $remember = `checkBox -label "Remember settings" -value false`;
+    string $stop = `button -label "Ignore Reference" -command "missingReferenceDialogDismissCmd \"Abort\""`;
+    string $skip = `button -label "Skip" -command "missingReferenceDialogDismissCmd \"Skip\""`;
+    string $browse = `button -label "Browse" -command "missingReferenceDialogDismissCmd \"Browse\""`;
+    string $retry = `button -label "Retry" -command "missingReferenceDialogDismissCmd \"Retry\""`;
+
+    optionVar -transient -intValue missingReferenceDialogRememberSettingVar 0;
+    optionVar -init false -category "File References" -iv missingReferenceDialogBakeChanges 0;
+
+    checkBox -edit
+        -onCommand "optionVar -intValue missingReferenceDialogBakeChanges 1"
+        -offCommand "optionVar -intValue missingReferenceDialogBakeChanges 0" $bake;
+    checkBox -edit
+        -onCommand "optionVar -intValue missingReferenceDialogRememberSettingVar 1"
+        -offCommand "optionVar -intValue missingReferenceDialogRememberSettingVar 0" $remember;
+
+    formLayout -edit
+        -attachForm $label "top" 10 -attachForm $label "left" 10
+        -attachControl $label "right" 5 $copy
+        -attachForm $copy "top" 5 -attachForm $copy "right" 10
+        -attachControl $rule "top" 5 $copy -attachForm $rule "left" 0 -attachForm $rule "right" 0
+        -attachControl $bake "top" 5 $rule -attachForm $bake "left" 10
+        -attachControl $remember "top" 5 $bake -attachForm $remember "left" 10
+        -attachControl $stop "top" 8 $remember -attachForm $stop "left" 10 -attachForm $stop "bottom" 8
+        -attachControl $skip "top" 8 $remember -attachForm $skip "bottom" 8
+        -attachControl $browse "top" 8 $remember -attachForm $browse "bottom" 8
+        -attachControl $retry "top" 8 $remember -attachForm $retry "bottom" 8 -attachForm $retry "right" 10
+        $form;
+}
+
+global proc string missingReferenceDialog(string $filename)
+{
+    return `layoutDialog -title "Reference File Not Found"
+        -ui ("createMissingReferenceDialog(\"" + $filename + "\")")`;
+}

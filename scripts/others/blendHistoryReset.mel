@@ -1,0 +1,14 @@
+// Reset the blend history controls.
+
+global proc string blendHistoryReset(string $parent, string $node, string $widget)
+{
+    setParent $parent;
+    if (`control -exists $widget`)
+    {
+        int $auto = 0;
+        if (`objExists ($node + ".autoDirection")`)
+            $auto = `getAttr ($node + ".autoDirection")`;
+        control -edit -value $auto $widget;
+    }
+    return $node;
+}

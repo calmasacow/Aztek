@@ -1,0 +1,37 @@
+// createPolyPipeValues: fills the Create Polygon Pipe tool property sheet from its context.
+
+global proc createPolyPipeValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyPipeCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyPipeCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyPipeCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyPipeCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyPipeAxis`)
+		optionMenuGrp -edit -select $axis polyPipeAxis;
+	if (`optionMenuGrp -exists polyPipeUVSet`)
+		optionMenuGrp -edit -select $createUVs polyPipeUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changePipeAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyPipeAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyPipeAxis`);
+	catchQuiet(`createPolyPipeCtx -edit -axis $axis $toolName`);
+}
+
+global proc changePipeUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyPipeUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyPipeUVSet`);
+	catchQuiet(`createPolyPipeCtx -edit -createUVs $uv $toolName`);
+}

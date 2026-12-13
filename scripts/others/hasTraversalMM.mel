@@ -1,0 +1,6 @@
+// hasTraversalMM: whether the traversal marking menu builder is in this build.
+
+global proc int hasTraversalMM()
+{
+	return `exists buildTraversalMM`;
+}

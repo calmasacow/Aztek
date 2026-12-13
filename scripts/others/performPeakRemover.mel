@@ -115,3 +115,46 @@ global proc string performPeakRemover(int $action, string $selectionConnection)
         evalEcho $cmd;
     return $cmd;
 }
+
+// Interactive preview: the box's controls can update the tool as they move, and the Apply button is off while it is
+// active because the tool itself applies the change.
+
+global proc int peakRemoverPreviewToolActive()
+{
+    int $active = 0;
+    catchQuiet($active = (`currentCtx` == "filterPeakRemoverCtx"));
+    return $active;
+}
+
+global proc peakRemoverPreviewInit(int $state)
+{
+    keySetOptionPreviewInit("peakRemover", $state);
+    string $callback = $state ? "peakRemoverPreviewUpdate" : "";
+    if (`floatFieldGrp -exists peakRemoverThresholdField`)
+        floatFieldGrp -edit -dragCommand $callback -changeCommand $callback peakRemoverThresholdField;
+    string $apply = getOptionBoxApplyBtn();
+    if ($apply != "")
+        button -edit -enable (!$state) $apply;
+}
+
+global proc peakRemoverPreviewEnable()
+{
+    peakRemoverPreviewInit(1);
+    peakRemoverPreviewUpdate();
+    if (`exists setToolTo`)
+        catchQuiet(`setToolTo filterPeakRemoverCtx`);
+}
+
+global proc peakRemoverPreviewUpdate()
+{
+    global string $gOptionBox;
+    string $parent = $gOptionBox;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    catchQuiet(`peakRemoverCallback $parent false "" 0`);
+}
+
+global proc peakRemoverPreviewDisable()
+{
+    peakRemoverPreviewInit(0);
+}
